@@ -23,7 +23,7 @@ use App\Enums\Accounting\AccountingRecordType;
 use App\Support\Refusal;
 
 /**
- * The fake accounting plugin (docs/design.md PAY-15, INT-5): posts to {@see FakeBooks}. It finds an
+ * The fake accounting plugin (PAY-15, INT-5): posts to {@see FakeBooks}. It finds an
  * earlier try's object by the record's reference before it makes one, takes back a void's object or counts
  * one already gone as done, makes a customer of a payer or a vendor of a person paid at their first posting
  * and refers to it after, and answers the refusal a test lines up for a record.

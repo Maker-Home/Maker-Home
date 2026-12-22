@@ -18,7 +18,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 
 /**
- * A case's messages as an include of its read (docs/design.md API-25, R577, PAY-26, R172): the first page
+ * A case's messages as an include of its read (API-25, R577, PAY-26, R172): the first page
  * of the list of the messages sent about it, newest first, 25 to a page, which listRecoveryCaseMessages
  * goes on from. Both build their page in {@see RecoveryCaseMessages}, so a page and its cursor are the
  * same wherever they are read.

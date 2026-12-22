@@ -11,7 +11,7 @@ use App\Support\Hooks\WebhookDeliveryFilter;
 use Illuminate\Validation\Rule;
 
 /**
- * The fields that say which deliveries of outgoing webhooks the log keeps (docs/design.md INT-8, ADM-5,
+ * The fields that say which deliveries of outgoing webhooks the log keeps (INT-8, ADM-5,
  * ADM-1): only one subscription's, one state's or one hook's deliveries, each if wanted, as the log and a
  * delivery's place in it both read them.
  */

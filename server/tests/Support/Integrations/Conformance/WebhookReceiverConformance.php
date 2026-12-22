@@ -17,7 +17,7 @@ use App\Support\Refusal;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The conformance suite of the `webhookReceiver` contract (docs/design.md INT-5, INT-9, SEC-26): a
+ * The conformance suite of the `webhookReceiver` contract (INT-5, INT-9, SEC-26): a
  * receiver's own test extends it. A genuine call is proven and names its record, and a call sent again is
  * named by the same sender's id where the receiver reads one; a forged one, a genuine
  * one replayed long after it was signed and a genuine one whose body was changed are each refused with a

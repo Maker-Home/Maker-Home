@@ -32,7 +32,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The check-ins and the no-shows of a class (docs/design.md EVT-9, AGR-6): the one writer of
+ * The check-ins and the no-shows of a class (EVT-9, AGR-6): the one writer of
  * {@see CheckIn} and {@see NoShow} rows. A registration confirmed for the session is checked in once, from the organization's minutes before it starts, or earlier where the
  * caller confirms it ({@see EarlyStarts}); a person not current in everything the session asks to be signed,
  * the agreements its place requires and each its program asks ({@see RegistrationChecks::askedOf()}), is
@@ -52,7 +52,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 final readonly class CheckIns
 {
-    /** The words of a check-in or a mark of a registration that was canceled, which the practice session answers too (docs/design.md EVT-48). */
+    /** The words of a check-in or a mark of a registration that was canceled, which the practice session answers too (EVT-48). */
     public const string CANCELED = 'That registration was canceled.';
 
     /**
@@ -214,7 +214,7 @@ final readonly class CheckIns
 
     /**
      * Remove a check-in, which a second tap does. Each signature request made for it ends in the same
-     * transaction (docs/design.md AGR-6): it is kept, through the audit path, run out now where it had not,
+     * transaction (AGR-6): it is kept, through the audit path, run out now where it had not,
      * and no longer names the check-in, so a code or a link already sent no longer works. The requests are
      * taken first, in the order a signature through one takes its rows: the request, then the session and the
      * registration.
@@ -405,7 +405,7 @@ final readonly class CheckIns
 
     /**
      * The refusal of a mark once the session's attendance is submitted, to a caller who does not manage events: the
-     * one sentence, which the practice session answers too (docs/design.md EVT-48).
+     * one sentence, which the practice session answers too (EVT-48).
      */
     public static function submitted(): Refusal
     {
@@ -475,7 +475,7 @@ final readonly class CheckIns
     /**
      * The refusal of a second check-in of a person, by the time they were checked in, where the
      * organization is, or as arrived and waiting to sign: the one sentence, which the practice session answers too
-     * (docs/design.md EVT-48). The answer carries the check-in beside it.
+     * (EVT-48). The answer carries the check-in beside it.
      *
      * @param  ?\DateTimeImmutable  $checkedInAt  When they were checked in, where the organization is; null for a person who arrived and waits to sign.
      */

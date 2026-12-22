@@ -40,7 +40,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Carries a refund out (docs/design.md PAY-10, PAY-16, PAY-50; decision 20 of the plan): the worker's half
+ * Carries a refund out (PAY-10, PAY-16, PAY-50; decision 20 of the plan): the worker's half
  * of what {@see RefundOrders} confirmed, and the one place a refund's outcome is recorded. It holds the
  * order's named lock for the whole of its work, so the job, a repeat of it and an admin settling it by hand
  * never work one refund at once, and calls the plugin that took the payment outside any transaction, under
@@ -155,7 +155,7 @@ final readonly class RefundWorker
 
     /**
      * Take the lock the worker works a refund under, for the open transaction, as settling it by hand takes it
-     * first: what the check of that write's `If-Match` takes first too (docs/design.md API-26).
+     * first: what the check of that write's `If-Match` takes first too (API-26).
      *
      * @param  RefundOrder  $order  The refund.
      * @return bool Whether it was taken; false while the worker holds it past the wait.

@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PATCH /admin/profile-fields/{profileFieldKey}`: the Save of a profile field's page, which is its form
- * ({@see ShowProfileField}; docs/design.md MEM-13, changeProfileField): its name, who sees a person's value and
+ * ({@see ShowProfileField}; MEM-13, changeProfileField): its name, who sees a person's value and
  * the website directory's tick, with its choices sent whole, as their list will stand, where the form drew
  * them, as it does for a field of a choice type alone. The key and the type are never sent: they do not
  * change. The call is made where any of them differs from what the form was drawn with (the hidden fields

@@ -1,5 +1,5 @@
 {{--
-    The sign-in page (docs/design.md API-13, SEC-16, SEC-20, SEC-70): Sign in with a passkey first, then,
+    The sign-in page (API-13, SEC-16, SEC-20, SEC-70): Sign in with a passkey first, then,
     under "or", the email address, the password and Sign in, and under them the ways to a reset and to the
     page that sends a sign-in link. Every way is offered to every address alike, and a refusal never says
     which part was wrong.

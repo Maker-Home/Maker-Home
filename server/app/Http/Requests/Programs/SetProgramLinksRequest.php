@@ -14,7 +14,7 @@ use App\Support\Programs\ProgramLinkInput;
 use App\Support\WebUrl;
 
 /**
- * The input of setting the links a program lists of its own (docs/design.md EVT-11): every link it lists from
+ * The input of setting the links a program lists of its own (EVT-11): every link it lists from
  * now, in order, each a title, a description and a URL.
  */
 #[Describes('Every link the program lists from now, in order, with no limit on their count: none for none. Each replaces what was at its place, and those past the list are removed.', field: 'links')]

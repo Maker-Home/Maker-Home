@@ -24,7 +24,7 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * Every signature of the agreements given in a period (docs/design.md AGR-9, AGR-2, AGR-8, REP-4): who signed
+ * Every signature of the agreements given in a period (AGR-9, AGR-2, AGR-8, REP-4): who signed
  * which agreement and version, as whom, in what name, where and when, at a check-in tablet the type of
  * credential shown and who had pointed it, the newest first. The agreement is the one its parameter names,
  * or each agreement the areas at the top list as the lists stand when it is run ({@see ReportAgreements}),

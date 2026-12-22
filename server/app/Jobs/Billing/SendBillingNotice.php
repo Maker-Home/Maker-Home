@@ -8,7 +8,7 @@ use App\Jobs\JobQueue\QueuedJob;
 use App\Services\Billing\BillingNotices;
 
 /**
- * Sends one of the billing schedule's notices ahead of a renewal (docs/design.md PAY-20, MSG-2), once the
+ * Sends one of the billing schedule's notices ahead of a renewal (PAY-20, MSG-2), once the
  * transaction that claimed it has committed, since the notifier refuses inside one. Its reason is checked
  * as it is sent.
  */

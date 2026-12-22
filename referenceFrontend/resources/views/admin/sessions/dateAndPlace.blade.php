@@ -1,5 +1,5 @@
 {{--
-    A session's section Date and place, as the session's page draws it (docs/design.md EVT-15, EVT-8), in two
+    A session's section Date and place, as the session's page draws it (EVT-15, EVT-8), in two
     parts, each drawn where `parts` names it:
     - `times`: while $timesOpen says the session is not over, Date and time (admin.events.dateAndTime), its
       Starts and Ends with its Areas under them (admin.events.areas, EVT-25), offered from $areas and every

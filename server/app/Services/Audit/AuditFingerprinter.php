@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Audit;
 
 /**
- * The fingerprint that chains each audit entry to the one before it (docs/design.md AUD-6).
+ * The fingerprint that chains each audit entry to the one before it (AUD-6).
  *
  * The fingerprint is the SHA-256 of the entry's chained columns, written as JSON in one fixed form: keys
  * in order at every depth, the time as ISO 8601 in UTC to the microsecond, the changes decoded, no

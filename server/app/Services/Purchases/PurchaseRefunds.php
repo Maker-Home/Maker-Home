@@ -21,7 +21,7 @@ use App\Support\Memberships\Money;
 use App\Support\Purchases\PurchaseRefund;
 
 /**
- * Where the money of a purchase that could not be given is (docs/design.md PAY-24, P6): worked out when it
+ * Where the money of a purchase that could not be given is (PAY-24, P6): worked out when it
  * is read from every payment its charges took, whoever refunds or releases it, in a fixed number of
  * statements however many payments, refunds and credits there are, and never stored.
  */

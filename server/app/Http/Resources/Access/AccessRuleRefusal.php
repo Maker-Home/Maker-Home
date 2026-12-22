@@ -7,7 +7,7 @@ namespace App\Http\Resources\Access;
 use App\Models\Access\AccessRecord;
 
 /**
- * The plugin's rule that refused an access check first (docs/design.md ACC-2 step 8, ACC-13, INT-10): the
+ * The plugin's rule that refused an access check first (ACC-2 step 8, ACC-13, INT-10): the
  * plugin's name, and the rule's own reason code, none where the rule could not answer.
  */
 final readonly class AccessRuleRefusal

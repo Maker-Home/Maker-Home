@@ -10,7 +10,7 @@ use Tests\Support\Audit\AuditedModelCensus;
 use Tests\TestCase;
 
 /**
- * The session requests part's record passes the audit census (docs/design.md AUD-9, R51): every column and
+ * The session requests part's record passes the audit census (AUD-9, R51): every column and
  * every reference declared, no column the database fills, no foreign key that acts; and the database
  * holds a request to a program or a suggestion whole, days and times of the fixed words, an end that is
  * whole, and one open request for a person and a program.

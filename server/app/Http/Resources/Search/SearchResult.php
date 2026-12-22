@@ -7,7 +7,7 @@ namespace App\Http\Resources\Search;
 use App\Support\Search\SearchResult as Line;
 
 /**
- * One line of a search (docs/design.md ADM-13): a record the caller may read through the operation that
+ * One line of a search (ADM-13): a record the caller may read through the operation that
  * owns it, drawn from the record as that operation would give it to the caller. A record the caller may
  * not be given makes no line.
  */

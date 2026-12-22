@@ -33,7 +33,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
- * An item stands on its own (docs/design.md SVC-4, SVC-5, SVC-6, PAY-29): a recurring item is billed,
+ * An item stands on its own (SVC-4, SVC-5, SVC-6, PAY-29): a recurring item is billed,
  * lapses and ends by its own payments and dates. A tote and a monthly donation, both for members in good
  * standing, go the same way: a membership that lapses, or is canceled and ended, stops neither, so each
  * is raised and paid on its day and stays active; and each left unpaid past its own grace expires while

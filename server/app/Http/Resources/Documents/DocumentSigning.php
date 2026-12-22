@@ -10,7 +10,7 @@ use App\Models\Documents\Document as DocumentRecord;
 use App\Support\Contract\Format;
 
 /**
- * The terms on which a document must be signed, as the API gives them (docs/design.md CNT-7, AGR-1, AGR-4, MEM-6):
+ * The terms on which a document must be signed, as the API gives them (CNT-7, AGR-1, AGR-4, MEM-6):
  * what it is required for, from which day it holds a membership at pending until it is signed, whether it holds
  * any now, and how long a signature counts. A document that
  * must be signed is an agreement; one that need not be has no terms.

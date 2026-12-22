@@ -11,7 +11,7 @@
     one whose permissions the person holds none of is disabled, with no link, says in the kit's one
     sentence that they do not have permission for it, and is never marked as the page shown. Each group is a
     <details> element, open when it holds the page shown, so the menu works with script off; the Developer
-    group is drawn as a secondary one, grey and set apart at the foot (docs/design.md ADM-20). An entry its
+    group is drawn as a secondary one, grey and set apart at the foot (ADM-20). An entry its
     group marks as most come for is drawn marked, first in its group (ADM-22). The switch is drawn only where
     $showsSwitch says the API gives the person a permission a role gives, so a member with no role, who
     holds only what their standing gives, never sees it; the

@@ -12,7 +12,7 @@ use App\Enums\Ledger\InvoiceLineType;
 use App\Support\Refusal;
 
 /**
- * The cases of failed payments until the recovery part binds its own (docs/design.md PAY-22): none is
+ * The cases of failed payments until the recovery part binds its own (PAY-22): none is
  * opened, and none is open.
  */
 final readonly class RefusingRecoveryCaseRepository implements RecoveryCaseRepository, StubBinding

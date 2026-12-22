@@ -13,7 +13,7 @@ use Tests\Support\Audit\AuditedModelCensus;
 use Tests\TestCase;
 
 /**
- * The payments part's records pass the audit census (docs/design.md AUD-9, R51): every column and every
+ * The payments part's records pass the audit census (AUD-9, R51): every column and every
  * reference declared, no column the database fills, no foreign key that acts; a person has one saved
  * method at a time, and only a failed charge says why it failed.
  */

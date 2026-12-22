@@ -22,7 +22,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Api\GuardedWrites;
 
 /**
- * settleChargeByHand through the whole API layer (docs/design.md PAY-16, PRM-14, SEC-10, SEC-17, SEC-59,
+ * settleChargeByHand through the whole API layer (PAY-16, PRM-14, SEC-10, SEC-17, SEC-59,
  * SEC-62, API-4): an admin who has looked at the payment company's records settles a charge stuck past
  * the setting's age, taken, as the worker would have recorded it, once for one key, or not taken, which
  * frees its lines; a settling rolled back leaves no payment, job or hook; a charge not yet stuck is refused; a member, a key and an unknown charge are refused;

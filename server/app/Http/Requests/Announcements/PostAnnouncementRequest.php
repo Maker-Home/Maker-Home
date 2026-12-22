@@ -16,7 +16,7 @@ use Illuminate\Validation\Validator;
 use Psr\Clock\ClockInterface;
 
 /**
- * The input of posting an announcement (docs/design.md MSG-12): its title, its body, its start and end, who
+ * The input of posting an announcement (MSG-12): its title, its body, its start and end, who
  * sees it on the website, and the ticks of where else it goes: email and text to the members in good
  * standing and each destination a post goes to, at its start, and each pinned destination it is kept in from
  * its start to its end. A text and a post carry the title and the body together, so where either is ticked

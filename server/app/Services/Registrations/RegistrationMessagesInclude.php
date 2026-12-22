@@ -26,7 +26,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 
 /**
- * A registration's messages as an include of its read (docs/design.md API-25, EVT-46): the first page of the
+ * A registration's messages as an include of its read (API-25, EVT-46): the first page of the
  * list of the messages about it, newest first, 10 to a page, which listRegistrationMessages goes on from.
  * Both build their page here, so a page and its cursor are the same wherever they are read, and the answer of
  * a message written is built here too. The include is given by the list's own permission, to the person, a

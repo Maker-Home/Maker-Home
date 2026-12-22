@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The charges and refunds a payment company made, read in one by one (docs/design.md PAY-14), for a
+ * The charges and refunds a payment company made, read in one by one (PAY-14), for a
  * company that reports no payout to tie them to: `company_transactions`, a record, kept as it was written
  * (P7).
  *

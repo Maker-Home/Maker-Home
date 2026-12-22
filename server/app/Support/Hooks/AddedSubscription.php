@@ -7,7 +7,7 @@ namespace App\Support\Hooks;
 use App\Models\Hooks\WebhookSubscription;
 
 /**
- * A subscription just made, with its signing secret as it is shown this once (docs/design.md INT-8).
+ * A subscription just made, with its signing secret as it is shown this once (INT-8).
  * The secret is kept only encrypted, and nothing reads it back for a person again.
  */
 final readonly class AddedSubscription

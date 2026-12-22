@@ -8,7 +8,7 @@ use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 
 /**
- * Referrals, as joining records them (docs/design.md REF-1, MEM-4): the one call placing a join makes with
+ * Referrals, as joining records them (REF-1, MEM-4): the one call placing a join makes with
  * the code the visitor typed, inside the charge's own transaction and under the locks placing holds. It is
  * never refused and never fails placing: a code that writes no referral is logged and nothing else.
  */

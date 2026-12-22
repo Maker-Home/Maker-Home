@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Support\Imports\ImportRunRecord;
 
 /**
- * Resolves `importRunId` in a path (docs/design.md SEC-10): a run, by its public id. Whether the caller
+ * Resolves `importRunId` in a path (SEC-10): a run, by its public id. Whether the caller
  * may reach it is the permission function's, asked next.
  */
 final readonly class ImportRunPathResolver implements PathRecordResolver

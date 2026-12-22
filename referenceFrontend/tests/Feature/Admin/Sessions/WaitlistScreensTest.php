@@ -9,7 +9,7 @@ use App\Support\Admin\Sessions\SessionWords;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The card "Waiting list" on the admins' page of a session (docs/design.md EVT-31,
+ * The card "Waiting list" on the admins' page of a session (EVT-31,
  * `listSessionWaitlistEntries`), drawn where the session has a waiting list, for an admin the API says may see
  * every registration: which way it works, then each person waiting in order, by name or by the address of
  * a place made without signing in, with since when and whether a seat is offered and until when; with

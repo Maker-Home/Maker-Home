@@ -18,7 +18,7 @@ use App\Support\Sessions\SessionRuleSet;
 
 /**
  * What a registration rests on and which registrations are linked to it, as the API gives them
- * (docs/design.md CERT-5, EVT-7): each registration by its id with its session's id and title, the earlier
+ * (CERT-5, EVT-7): each registration by its id with its session's id and title, the earlier
  * one it rests on with the day it ends and a linked one with the day it starts, where
  * the organization is.
  */

@@ -7,7 +7,7 @@ namespace App\Support\People;
 use App\Enums\People\StatedAge;
 
 /**
- * A change to the details a person keeps up to date themselves (docs/design.md MEM-13): only the
+ * A change to the details a person keeps up to date themselves (MEM-13): only the
  * details marked as sent are changed, and a detail sent as null is removed. The two names are changed
  * here too, where sent; the date of birth is not: it is corrected under a role (MEM-1, AGE-1). The age
  * saved where no date of birth is known is changed here, where sent, by a caller who may correct the

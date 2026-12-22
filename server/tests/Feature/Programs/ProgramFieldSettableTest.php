@@ -17,7 +17,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
  * Which of a program's fields a caller may set for a person, as the person's read answers it for the program
- * it names (docs/design.md EVT-1, MEM-13, PRM-5): the one decider's answer, which the set through the
+ * it names (EVT-1, MEM-13, PRM-5): the one decider's answer, which the set through the
  * program keeps to. A guide on the program's list is answered exactly the listed fields for their student;
  * a person who is not their student, an instructor of another program and a retired program are answered
  * none; an admin who sets each field for every person is answered each field whose own set they hold and

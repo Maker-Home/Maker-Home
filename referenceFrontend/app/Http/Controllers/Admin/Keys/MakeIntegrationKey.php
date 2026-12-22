@@ -21,7 +21,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /admin/keys/new`: make an integration key (`makeIntegrationKey`, docs/design.md API-22, PRM-12),
+ * `POST /admin/keys/new`: make an integration key (`makeIntegrationKey`, API-22, PRM-12),
  * which asks for a recent reauthentication. The key is shown on the page that answers this request and on
  * no other: it is never put in the session, a log line, a redirect or a later page, and the page is not
  * stored along the way.

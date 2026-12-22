@@ -17,7 +17,7 @@ use App\Support\Refusal;
 
 /**
  * The payments PayPal took over a period for the subscriptions it runs itself, read for the core
- * (docs/design.md MIG-35) from PayPal's transaction search ({@see PayPalApi::searchTransactions()}), with
+ * (MIG-35) from PayPal's transaction search ({@see PayPalApi::searchTransactions()}), with
  * each record's payer asked for beside its details. It only reads.
  *
  * PayPal's search names, in `paypal_reference_id`, "the PayPal-generated base ID" of a record, and in

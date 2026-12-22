@@ -1,4 +1,4 @@
-// The plans screens (docs/design.md MEM-3, MEM-6, D238, D317), on a desktop: a plan changed on its page
+// The plans screens (MEM-3, MEM-6, D238, D317), on a desktop: a plan changed on its page
 // by the head's Save, in place, with the people on it one press away.
 
 import { runFixture } from '../../helpers/fixtures.js';

@@ -24,7 +24,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * A person's activity, one list in time order (docs/design.md ADM-2, R525, P6): the lines of every
+ * A person's activity, one list in time order (ADM-2, R525, P6): the lines of every
  * source in {@see ActivitySources} merged when asked, from records the parts already keep. Nothing is
  * stored.
  *

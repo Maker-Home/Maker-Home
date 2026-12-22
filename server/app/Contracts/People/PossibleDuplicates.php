@@ -8,7 +8,7 @@ use App\Models\People\Person;
 use App\Support\People\PossibleDuplicate;
 
 /**
- * Likely duplicates of a person (docs/design.md MEM-14): people who stand and share the same name and
+ * Likely duplicates of a person (MEM-14): people who stand and share the same name and
  * date of birth, an email address, a phone number or a postal address. It answers candidates and
  * decides nothing; merging is an admin's choice.
  */

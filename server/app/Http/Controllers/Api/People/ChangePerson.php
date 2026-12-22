@@ -23,7 +23,7 @@ use App\Support\People\ImportCharge;
 use App\Support\Refusal;
 
 /**
- * Change a person's names, contact details and emergency contact (docs/design.md MEM-13, PRM-15): the
+ * Change a person's names, contact details and emergency contact (MEM-13, PRM-15): the
  * person changes their own, a guardian keeps their child's up to date, and an admin changes anyone's, as
  * the permission function says. The legal name is changed here by the person, a guardian, or an admin who
  * may also correct that person's record (`members.legalName.edit`), until an ID check accepts it: then

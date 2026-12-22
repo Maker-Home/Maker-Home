@@ -17,7 +17,7 @@ use App\Support\Imports\ImportFields;
 use App\Support\Integrations\InstalledPlugin;
 
 /**
- * The source's refunds brought as refunds of the payments they gave back of (docs/design.md R498, MIG-3,
+ * The source's refunds brought as refunds of the payments they gave back of (R498, MIG-3,
  * PAY-14): each share brought once, marked as the import's, dated the source's day, telling nobody and
  * moving no day; a refund split over two payments brought on each with its own share; a share the source
  * changed since, or no longer gives, listed by the payer and left; the comparison's refund lines counting

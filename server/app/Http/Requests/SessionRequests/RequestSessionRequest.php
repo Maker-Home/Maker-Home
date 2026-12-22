@@ -14,7 +14,7 @@ use App\Support\SessionRequests\SessionRequestAsk;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of asking for a session (docs/design.md EVT-17): a program by its id, or a program suggested by a
+ * The input of asking for a session (EVT-17): a program by its id, or a program suggested by a
  * name and a description, never both, with the days and times that suit.
  */
 #[Describes('The program asked for. Sent where no suggestion is, and refused beside one.', field: 'programId', checkedBeyondRules: true)]

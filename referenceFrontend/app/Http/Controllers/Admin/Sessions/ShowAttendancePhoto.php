@@ -13,7 +13,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /admin/sessions/{sessionId}/attendance/registrations/{registrationId}/photo`: one person's photo on a
- * session's roster on the admin's side, drawn large (docs/design.md POR-12, MEM-13), which a tap on the photo
+ * session's roster on the admin's side, drawn large (POR-12, MEM-13), which a tap on the photo
  * of their row opens in the kit's modal, with Close back to the attendance page ({@see RosterPhoto}). The
  * roster is read as the attendance page reads it, so whoever may read the roster sees the page.
  */

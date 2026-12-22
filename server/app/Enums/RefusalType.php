@@ -54,7 +54,7 @@ enum RefusalType: string
 
     /**
      * Whether a call answered with a refusal of this type fails, and so is counted against its source's
-     * failure limit (docs/design.md SEC-7): every type a caller's own call brings about. Never one over a
+     * failure limit (SEC-7): every type a caller's own call brings about. Never one over a
      * limit, since each retry would lengthen the wait, never one of the server's own state, and never a
      * write's missing or stale version tag, which another caller's save or a client that read nothing first
      * brings about and which guesses nothing (API-26).

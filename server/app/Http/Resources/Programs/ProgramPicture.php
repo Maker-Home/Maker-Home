@@ -10,7 +10,7 @@ use App\Support\Contract\Format;
 use App\Support\PublicId;
 
 /**
- * A program's picture, as the API gives it (docs/design.md EVT-1, EVT-38, SEC-17): the URL of its read, with
+ * A program's picture, as the API gives it (EVT-1, EVT-38, SEC-17): the URL of its read, with
  * its id, and its width and height, as its header gave them. Every session of the program shows it as its own,
  * under the same id. Its bytes never change under its id, so a changed picture is a new URL.
  */

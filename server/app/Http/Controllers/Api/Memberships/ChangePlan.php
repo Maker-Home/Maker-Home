@@ -12,7 +12,7 @@ use App\Services\Memberships\PlanService;
 use App\Support\Refusal;
 
 /**
- * Change a plan, its price included (docs/design.md MEM-3, ACC-16, PRM-2, D175): only the fields sent
+ * Change a plan, its price included (MEM-3, ACC-16, PRM-2, D175): only the fields sent
  * change. The areas it grants and its hours are two of them, each sent whole, written in the same
  * transaction as the rest and each kept in the audit trail as a line of its own; one refusal changes
  * nothing. Only what is sent is judged, so the areas or the hours sent alone are never refused for a fact

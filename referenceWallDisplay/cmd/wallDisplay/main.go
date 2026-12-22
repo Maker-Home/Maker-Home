@@ -231,7 +231,7 @@ func newClient(address, key, pin string, client *http.Client, port *server.HookP
 }
 
 // listenForHooks takes the server's hook on a port of every address of the device until the context
-// ends (docs/design.md HW-7), and answers the channel that carries a word for each hook that passes.
+// ends (HW-7), and answers the channel that carries a word for each hook that passes.
 // Port 0 takes none, and answers nil.
 func listenForHooks(ctx context.Context, port int, h home, down *atomic.Bool, log *slog.Logger) (<-chan struct{}, error) {
 	listener, err := hooks.Listen(port)

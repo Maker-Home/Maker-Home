@@ -37,7 +37,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Psr\Log\LoggerInterface;
 
 /**
- * Session requests (docs/design.md EVT-17): the one place a request is made, changed and ended. A person
+ * Session requests (EVT-17): the one place a request is made, changed and ended. A person
  * asks for a program, or suggests a class that does not exist yet; asking is refused while a class of the
  * program is coming, since the person registers or joins its waitlist instead. One open request is held for
  * a person and a program. When a session of the program is published, every open request for it ends as

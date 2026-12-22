@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The Feedback widget (docs/design.md ADM-19): its two script files, served from the frontend's own address
+ * The Feedback widget (ADM-19): its two script files, served from the frontend's own address
  * outside the steps of the web group, so they start and read no session; and the endpoint the widget sends a
  * report to, which passes it on to the server as the person signed in through this browser.
  */

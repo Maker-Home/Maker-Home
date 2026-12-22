@@ -27,7 +27,7 @@ use App\Support\Permissions\StartingRoles;
 use App\Support\System\SystemSettings;
 
 /**
- * The notices of holdings of extra items (docs/design.md MSG-2, SVC-2, SVC-6): to the holder, a
+ * The notices of holdings of extra items (MSG-2, SVC-2, SVC-6): to the holder, a
  * item taken, or taken with its unit assigned, which says which unit and where, and, for one the holder
  * took or bought themselves and that is included with nothing, how it is stopped at any time
  * ({@see RecurringItemStopSentences}); a holding that will

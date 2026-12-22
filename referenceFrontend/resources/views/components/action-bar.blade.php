@@ -1,5 +1,5 @@
 {{--
-    The bar of a page's quick acts (docs/design.md POR-12): up to three acts in one row, the slot, the middle
+    The bar of a page's quick acts (POR-12): up to three acts in one row, the slot, the middle
     one the page's primary, as the page draws them with <x-button> or a form of its own. On a narrow screen,
     below 62rem, it is fixed to the foot of the window, above the page, so the acts are under the thumb at
     every scroll position, and the page's body gets room at its foot so its last row is never under the

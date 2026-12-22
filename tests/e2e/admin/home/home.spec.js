@@ -1,4 +1,4 @@
-// The admin home (docs/design.md QUE-1), on a desktop: the menu, which offers what the API says the admin
+// The admin home (QUE-1), on a desktop: the menu, which offers what the API says the admin
 // may do, in its groups, with the switch to the member's pages and the account menu in the header.
 
 import { openPage } from '../../helpers/pages.js';

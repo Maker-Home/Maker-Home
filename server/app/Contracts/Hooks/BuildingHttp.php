@@ -8,7 +8,7 @@ use App\Support\Hooks\OutboundResponse;
 use App\Support\Refusal;
 
 /**
- * The one way the server calls a piece of hardware inside the building (docs/design.md SEC-65, HW-7, HW-4):
+ * The one way the server calls a piece of hardware inside the building (SEC-65, HW-7, HW-4):
  * the hook that tells it to read its state, and the send of a key to a piece whose type says its key is
  * sent, with the question before it whether the piece is there and will take one, over plain HTTP. Only the sender of hooks, the report that places a piece's address and the send of
  * a key hold it; a plugin never does, and every other call out goes through {@see OutboundHttp}.

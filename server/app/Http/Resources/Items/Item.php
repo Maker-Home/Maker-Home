@@ -19,7 +19,7 @@ use App\Support\Items\IncludedWith;
 use App\Support\PublicId;
 
 /**
- * An item of the Store, as the API gives it (docs/design.md D307, POR-20, SVC-1, SVC-3, PAY-18, PAY-67):
+ * An item of the Store, as the API gives it (D307, POR-20, SVC-1, SVC-3, PAY-18, PAY-67):
  * its description, whether it is a donation, the prices it is offered at, its pictures, who may take it, its grace, the tax class its lines are set apart in, and for an item that
  * hands out numbered units how many it has, how many are free, how many stand in each state and how many people wait for one. A unit
  * is free while it is neither retired, held nor asked by the item's waitlist, and the units of it included

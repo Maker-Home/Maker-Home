@@ -10,7 +10,7 @@ use App\Support\Portal\PortalMenuEntry;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The member's Notifications page (docs/design.md NTF-3, POR-9), at `/portal/notifications`
+ * The member's Notifications page (NTF-3, POR-9), at `/portal/notifications`
  * (routes/web/portalNotifications.php), as an entry of the account menu, after the profile: how the
  * person is told is one of their own settings.
  */

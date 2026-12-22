@@ -40,7 +40,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Feature\Registrations\RegistrationsTestCase;
 
 /**
- * A session an import brought is a live session here (docs/design.md MIG-6, EVT-3, PAY-16): a member
+ * A session an import brought is a live session here (MIG-6, EVT-3, PAY-16): a member
  * registers for it and pays its member's price, copied from the source, as for any session, and the
  * payment confirms the registration. Bringing it charged nobody; the registration is the member's own act.
  * A run that moves it tells each person registered here once, with the notice a move by an admin sends,

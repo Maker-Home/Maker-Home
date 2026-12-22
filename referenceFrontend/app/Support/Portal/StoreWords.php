@@ -21,11 +21,11 @@ use App\Support\Admin\Words;
 
 /**
  * The words the member's Store and its card Recurring write for what the item operations answer
- * (docs/design.md POR-20, PAY-18, SVC-1 to SVC-12): each price's button, Buy for an item and Give for a
+ * (POR-20, PAY-18, SVC-1 to SVC-12): each price's button, Buy for an item and Give for a
  * donation; the one line of price an item's tile shows; a price as the page that buys it shows it; how
  * often a recurring item is charged; when it is next charged; the words of End, or Stop for a donation;
  * which picture the Store shows for an item; and the words of an item's waitlist and of a unit offered
- * from it (docs/design.md SVC-10). A value of a list this client does not know
+ * from it (SVC-10). A value of a list this client does not know
  * is written by {@see Words::of()}, never as the value.
  */
 final class StoreWords

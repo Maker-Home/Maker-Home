@@ -15,7 +15,7 @@ use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
 /**
- * A backup's decrypted contents, handed on a part at a time (docs/design.md OPS-35, R84): the dump of the
+ * A backup's decrypted contents, handed on a part at a time (OPS-35, R84): the dump of the
  * database in `pg_dump`'s custom format, or the copy of the audit trail as one line of JSON for each
  * entry. It reads a backup exactly as the restore test does, and nothing decrypted is written to disk
  * here. What the backup holds and when it was made are read from its sealed header and told before the

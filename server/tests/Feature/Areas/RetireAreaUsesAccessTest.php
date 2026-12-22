@@ -33,7 +33,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Badges\PhoneKey;
 
 /**
- * Who is let in once an area is retired with what uses it moved (docs/design.md ACC-29, EVT-34, AGE-4,
+ * Who is let in once an area is retired with what uses it moved (ACC-29, EVT-34, AGE-4,
  * ACC-2), asked of the one decider through a reader: the reader at the retired area now stands at the area
  * that takes it, and the pass of a coming session and a member's registration that opened the retired area's
  * door open it there; and a person the retired area's age line shut out is still shut out at a tool that

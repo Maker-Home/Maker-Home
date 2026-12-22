@@ -9,7 +9,7 @@ use App\Models\People\Household;
 use App\Models\People\Person;
 
 /**
- * The registrations of the people on a family account (docs/design.md PRM-15, D142, D187, SEC-10): an
+ * The registrations of the people on a family account (PRM-15, D142, D187, SEC-10): an
  * adult on the account, its payer or another adult, reads the registrations of everyone on it; a person
  * under 18 on it reads nobody else's, which is answered as not found, as a person outside the account's is.
  */

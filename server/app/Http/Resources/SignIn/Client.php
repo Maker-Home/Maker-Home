@@ -10,7 +10,7 @@ use App\Support\Contract\Format;
 use App\Support\PublicId;
 
 /**
- * A registered client, as the API gives it (docs/design.md API-14): never its secret.
+ * A registered client, as the API gives it (API-14): never its secret.
  */
 final readonly class Client
 {

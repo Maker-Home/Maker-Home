@@ -21,7 +21,7 @@ use App\Support\Notifications\Wording;
 use Psr\Log\LoggerInterface;
 
 /**
- * A new session pass sent in place of a lost one (docs/design.md EVT-33, R57, SEC-14, SEC-36): the notice
+ * A new session pass sent in place of a lost one (EVT-33, R57, SEC-14, SEC-36): the notice
  * `events.passReissued`, sent by the job the operation that asks for it pushes, to the address the
  * registration's confirmation went to.
  *

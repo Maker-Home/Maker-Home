@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Units of an item included with a role or a certification (docs/design.md SVC-11): a row of
+ * Units of an item included with a role or a certification (SVC-11): a row of
  * `item_included_units` is included with exactly one of a plan, a role or a certification, so `plan_id`
  * may now be empty and the row names a role in `role_id` or a certification in `certification_id`. One
  * offered row at most for an item and a role, and for an item and a certification, as for a plan. A

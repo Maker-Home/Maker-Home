@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Hardware;
 
 /**
- * The last report a piece of hardware made of its health (docs/design.md HW-15, R520): every fault it had
+ * The last report a piece of hardware made of its health (HW-15, R520): every fault it had
  * then, none where it was well, when it came, and what it said it showed (HW-14).
  */
 final readonly class HealthReport

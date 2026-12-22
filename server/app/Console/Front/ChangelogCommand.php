@@ -7,7 +7,7 @@ namespace App\Console\Front;
 use Psr\Clock\ClockInterface;
 
 /**
- * `mh changelog`: write the admin home's What's new file, {@see FILE}, from git (docs/design.md QUE-1):
+ * `mh changelog`: write the admin home's What's new file, {@see FILE}, from git (QUE-1):
  * the commits of the last {@see DAYS} days that carry a `Changelog:` trailer or note ({@see ChangelogEntries}).
  * `mh update` writes it too, in production, once the routes and views are built.
  *

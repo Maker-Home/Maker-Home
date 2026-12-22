@@ -218,7 +218,7 @@ final readonly class RouteWalk
     }
 
     /**
-     * The census of what a personal token is shut out of (docs/design.md API-18, PRM-14): a personal token is
+     * The census of what a personal token is shut out of (API-18, PRM-14): a personal token is
      * its person's own sign-in, so every operation that asks a permission takes the scope everything, unless
      * it is first-party, declares the one closure ({@see ChangesCredentials}), or is an operation of a link's
      * token or a hand-over's alone. An operation whose answer
@@ -278,7 +278,7 @@ final readonly class RouteWalk
 
     /**
      * What is wrong with the census of the operations that do not yet serve a key alone ({@see KeyCensus},
-     * docs/design.md PRM-14): an operation that declares {@see NoKeyYet} with no row of `C2` or `D`; a row of
+     * PRM-14): an operation that declares {@see NoKeyYet} with no row of `C2` or `D`; a row of
      * `C2` or `D` whose operation does not declare it, or is not served at all; a fact whose operation declares
      * it, or whose permission a role gives; a row whose file is not there; and more rows of a type than its
      * limit, so that the table only shrinks.
@@ -351,7 +351,7 @@ final readonly class RouteWalk
     }
 
     /**
-     * What is wrong with how writes declare the record's version tag (docs/design.md API-26): a write, any
+     * What is wrong with how writes declare the record's version tag (API-26): a write, any
      * method but GET, that declares neither form of {@see RequireIfMatch}; and `of` a name that is a parameter
      * of its path with no record's answer registered, or that is neither a parameter of its path nor a record's
      * registered name.
@@ -560,7 +560,7 @@ final readonly class RouteWalk
     }
 
     /**
-     * The census of what a list's filters read (docs/design.md API-5, SEC-10): every filter of a list,
+     * The census of what a list's filters read (API-5, SEC-10): every filter of a list,
      * and of a neighbors read, says which field of a row it reads, or the permission that shows what it
      * reads ({@see Filter}), or is in {@see self::filtersEveryoneSees()} with its reason. An order needs
      * neither: each value of `sort` names the field it orders by, which the generator holds to a field
@@ -837,7 +837,7 @@ final readonly class RouteWalk
 
     /**
      * The operations open to a personal token and a key alone whose answer carries a secret that works on its
-     * own, or that act on the caller's own sign-in, each with its reason (docs/design.md PRM-14): what a
+     * own, or that act on the caller's own sign-in, each with its reason (PRM-14): what a
      * leaked credential could do with each, and why that is no change of how its person signs in and makes
      * no credential that outlasts revoking it. An operation added here is a review point.
      *

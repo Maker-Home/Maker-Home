@@ -13,7 +13,7 @@ use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Http\Request;
 
 /**
- * A sign-in link or a reset link asked for an address typed on the sign-in pages (docs/design.md SEC-16,
+ * A sign-in link or a reset link asked for an address typed on the sign-in pages (SEC-16,
  * SEC-20, MSG-6, R79): the page asks here and answers at once, the same for every address, and whether a
  * link goes is decided in the worker ({@see SendSignInLink}).
  *

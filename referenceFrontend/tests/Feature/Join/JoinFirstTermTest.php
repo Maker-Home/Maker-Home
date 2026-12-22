@@ -7,7 +7,7 @@ namespace Tests\Feature\Join;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * A plan whose first term starts after a program, where a visitor chooses a plan (docs/design.md MEM-24): under
+ * A plan whose first term starts after a program, where a visitor chooses a plan (MEM-24): under
  * its price, on the list of plans and on the plan's own page, when the first term starts, with the limit on
  * its start as the organization's read gives it where one is set, and that the person takes classes and events as
  * a member until then; a plan that names no program says nothing of it.

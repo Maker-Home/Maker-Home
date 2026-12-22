@@ -17,7 +17,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of adding a piece of hardware (docs/design.md D38, R586, HW-5, P6, ACC-24): what it is called, its
+ * The input of adding a piece of hardware (D38, R586, HW-5, P6, ACC-24): what it is called, its
  * type, where it is located, if wanted, and the types of credential it reads, if chosen, each one its type may read. The area it belongs to is not sent: it follows from where it
  * is located.
  */

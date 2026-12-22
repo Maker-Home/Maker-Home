@@ -46,7 +46,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The rate limits part (docs/design.md SEC-7, SEC-28, SEC-54, SEC-55, SEC-63): the one caller-address
+ * The rate limits part (SEC-7, SEC-28, SEC-54, SEC-55, SEC-63): the one caller-address
  * function, a named limiter for every rate limit class with its failure limit, the blocked
  * addresses, the security events with their daily purge and the task list a person reads them in, and the
  * settings that give every number.

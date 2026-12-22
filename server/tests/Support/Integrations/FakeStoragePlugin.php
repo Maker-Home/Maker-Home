@@ -16,7 +16,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * A working storage plugin in memory (docs/design.md INT-5, section 6.2): it keeps each object's bytes
+ * A working storage plugin in memory (INT-5, docs/design.md section 6.2): it keeps each object's bytes
  * under its name, gives them back, lists them in byte order and removes them, and refuses a name that is
  * not a plain path of segments, as a real store must.
  */

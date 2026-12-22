@@ -18,7 +18,7 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key marks completions and submits a session's attendance (docs/design.md EVT-10, CERT-3,
+ * An integration key marks completions and submits a session's attendance (EVT-10, CERT-3,
  * API-22, AUD-1): a key given the permission to take attendance marks and clears a completion and submits
  * the class, and each certification the submission grants, or a mark set after it, names the key and no
  * person, with the key as its audit entry's actor. A repeat of the submission changes nothing. A key acts

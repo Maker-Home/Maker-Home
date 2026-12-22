@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The age lines of tools and areas (docs/design.md AGE-4, PRM-13): a tool's line for an age band
+ * The age lines of tools and areas (AGE-4, PRM-13): a tool's line for an age band
  * (`tool_age_lines`) and an area's (`area_age_lines`) are rows of their own, as a course's are, named by
  * the age the band starts at, one for a band at most. A band with no row reads alone. A tool's or an area's
  * read gains its lines, so the answers kept for a repeat of making one, which hold the shape of before,

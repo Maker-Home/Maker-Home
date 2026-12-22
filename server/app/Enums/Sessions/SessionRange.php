@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Sessions;
 
 /**
- * Which sessions of a run a cancel or a move reaches (docs/design.md EVT-15), the usual calendars' three
+ * Which sessions of a run a cancel or a move reaches (EVT-15), the usual calendars' three
  * choices. A session that has started, is canceled or holds attendance is left as it is, whichever is chosen.
  */
 enum SessionRange: string

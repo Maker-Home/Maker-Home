@@ -11,7 +11,7 @@ use App\Support\Contract\Format;
 use App\Support\PublicId;
 
 /**
- * A person who teaches a session, as its page names them (docs/design.md EVT-11, MEM-13): their id, their
+ * A person who teaches a session, as its page names them (EVT-11, MEM-13): their id, their
  * name and the address of the photo they gave, which is read by its own operation, and nothing else of them. What it
  * holds is decided by the session and not by the caller's relationship to the person: a session's page names
  * its instructors to everyone who may read the session whole, so a person signing up sees who teaches it.

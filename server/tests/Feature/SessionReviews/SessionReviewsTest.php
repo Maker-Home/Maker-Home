@@ -24,7 +24,7 @@ use App\Support\SessionReviews\SessionReviewSettings;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Session reviews (docs/design.md EVT-47): asked of each person checked in once a session's attendance is handed
+ * Session reviews (EVT-47): asked of each person checked in once a session's attendance is handed
  * in, where its program asks for reviews, by the notice's sequence with its one reminder; answered once,
  * keeping the questions as they were asked; the permission to quote withdrawn by its person; and what a program's
  * reviews say, naming nobody, to its instructors.

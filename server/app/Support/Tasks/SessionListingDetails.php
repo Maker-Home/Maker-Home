@@ -8,7 +8,7 @@ use App\Enums\SessionListings\SessionListingDue;
 use App\Support\PublicId;
 
 /**
- * What a task of the list of listings to post is about (docs/design.md EVT-38, QUE-2, QUE-3): the session,
+ * What a task of the list of listings to post is about (EVT-38, QUE-2, QUE-3): the session,
  * the place it is posted to, and what is due there. Computed when the task is read.
  */
 final readonly class SessionListingDetails

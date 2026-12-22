@@ -1,7 +1,7 @@
 <?php
 
 /*
- * An index for the audit trail's filter by where the work that acted started (docs/design.md AUD-7, AUD-4):
+ * An index for the audit trail's filter by where the work that acted started (AUD-7, AUD-4):
  * people and keys, through a request or the command line, or the system, through a job or an import. The
  * people's acts are a small part of the trail, so a page's count reads them from the index and not from the
  * whole table. It ends in the trail's order, newest first by its place in the chain.

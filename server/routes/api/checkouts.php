@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the checkouts tag (docs/design.md PAY-2, PAY-4, PAY-9, PAY-24, PAY-25, PAY-46, D130,
+ * The operations of the checkouts tag (PAY-2, PAY-4, PAY-9, PAY-24, PAY-25, PAY-46, D130,
  * D137, SEC-12, SEC-18; decisions 23 to 25 of the plan): the payment plugins on offer and the script of
  * one that shows its own fields, a checkout started, completed with the payer's entry, read and tried again
  * after a decline, and a checkout that saves or replaces a payment method and charges nothing. Loaded under

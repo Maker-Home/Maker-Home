@@ -9,7 +9,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The affiliations' references to people, for a merge (docs/design.md MEM-14, MEM-23): each affiliation names the
+ * The affiliations' references to people, for a merge (MEM-14, MEM-23): each affiliation names the
  * person who holds it, who recorded it and who ended it. Each is moved to the person kept, so the person
  * kept holds the merged person's affiliations. A merge refuses nothing and removes nothing.
  */

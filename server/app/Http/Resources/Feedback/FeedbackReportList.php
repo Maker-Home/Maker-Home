@@ -7,7 +7,7 @@ namespace App\Http\Resources\Feedback;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * A page of feedback reports (docs/design.md ADM-19), newest first.
+ * A page of feedback reports (ADM-19), newest first.
  */
 final readonly class FeedbackReportList
 {

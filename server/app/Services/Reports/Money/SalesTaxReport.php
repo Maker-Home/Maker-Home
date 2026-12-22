@@ -20,7 +20,7 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * Sales tax over a period (docs/design.md PAY-69, REP-4, REP-1, D310), in the shape the return asks for:
+ * Sales tax over a period (PAY-69, REP-4, REP-1, D310), in the shape the return asks for:
  * a row for each tax class the lines keep, taxable and untaxed apart, with the sales received and the
  * sales refunded; then a row for each tax by name and rate, with the tax collected and the tax
  * refunded. The figures are those of the ledger read over the period ({@see LedgerPeriods::movements()}),

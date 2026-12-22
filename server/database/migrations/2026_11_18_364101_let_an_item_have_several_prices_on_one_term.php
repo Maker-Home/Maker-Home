@@ -1,7 +1,7 @@
 <?php
 
 /*
- * An item may have several prices on one term, at different amounts (docs/design.md SVC-1, PAY-18). The
+ * An item may have several prices on one term, at different amounts (SVC-1, PAY-18). The
  * one price for each term an item had gives way to one price for each term and amount, and at most one
  * with no amount on a term, which the database holds: the unique index on the item and the term is
  * dropped, and one on the item, the term and the amount, with no amount counted as one value, takes its

@@ -10,7 +10,7 @@ use App\Http\Resources\Messages\NotificationGroupChange;
 use App\Support\Refusal;
 
 /**
- * Turn every notification of a group off for the whole organization at once (docs/design.md NTF-1, MIG-42),
+ * Turn every notification of a group off for the whole organization at once (NTF-1, MIG-42),
  * with a recent reauthentication: a group is a shortcut over the notifications in it that have a switch. One
  * that is always enabled is left as it is, and so is one already off. A key that names no group is not found.
  */

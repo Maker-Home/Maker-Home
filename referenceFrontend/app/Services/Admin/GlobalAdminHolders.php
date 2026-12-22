@@ -12,7 +12,7 @@ use App\ApiClient\UnexpectedAnswer;
 use App\Support\Admin\Roles\UnreadableResponse;
 
 /**
- * Who holds the global admin permission now, as the person is shown them (docs/design.md PRM-8): every page of
+ * Who holds the global admin permission now, as the person is shown them (PRM-8): every page of
  * listPermissionHolders, up to {@see MOST_PAGES}, read for the card of who has command-line access to the
  * server and for the search its line of pills adds from, so the two offer the same people.
  */

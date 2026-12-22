@@ -22,7 +22,7 @@ use App\Support\Api\Caller;
 use App\Support\PublicId;
 
 /**
- * The answer for a broadcast (docs/design.md MSG-4, MSG-8): its record, its results counted now, who ordered
+ * The answer for a broadcast (MSG-4, MSG-8): its record, its results counted now, who ordered
  * its send where the caller is signed in or is an integration key, and, before its send starts, how many each channel would
  * reach now, counted as its preview counts them, and where its post to each destination stands, and the
  * announcement that holds it, where one does. A row of the list is answered without its lists, its

@@ -26,7 +26,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A payment method a payment company keeps for a person (docs/design.md PAY-3, PAY-46, INT-13): the
+ * A payment method a payment company keeps for a person (PAY-3, PAY-46, INT-13): the
  * payment company's token, kept encrypted under the keyring, and the hints the payment company gave with it, which are
  * all a person sees of it. It stays with the payment company that issued it. It is the person's saved method from
  * the moment it was saved until it ended, and a person has one at a time; a method handed over from

@@ -9,7 +9,7 @@ use App\Support\Contract\MinimumFields;
 use App\Support\SignIn\RedirectUri;
 
 /**
- * The input of changing a client (docs/design.md API-14): a new name, new return addresses, or both,
+ * The input of changing a client (API-14): a new name, new return addresses, or both,
  * each address one {@see RedirectUri} allows (R62).
  */
 #[MinimumFields(1)]

@@ -13,7 +13,7 @@ use App\Support\Contract\QueryBoolean;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of listing the holdings of certifications (docs/design.md CERT-6, CERT-13): only those of one
+ * The input of listing the holdings of certifications (CERT-6, CERT-13): only those of one
  * certification, only those that stand one way today, only those of certifications that carry permissions
  * (PRM-8), each if wanted, and the page.
  */

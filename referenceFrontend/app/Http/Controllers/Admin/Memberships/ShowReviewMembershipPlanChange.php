@@ -21,7 +21,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/memberships/{membershipId}/plan/{planId}`: Review a change of a member's plan before it is made
- * (docs/design.md MEM-7, PAY-39, PAY-41, `readMembership`, `previewMembershipPlanChange`, which writes nothing):
+ * (MEM-7, PAY-39, PAY-41, `readMembership`, `previewMembershipPlanChange`, which writes nothing):
  * for a move up or a plan of the same price, what the payer is charged today with its two lines, and the next
  * renewal; for a move down, its two lines and its two ways, the end of the paid term with no refund or now with
  * what goes back to the payment method that paid and what stays as credit, one of which the admin chooses; now

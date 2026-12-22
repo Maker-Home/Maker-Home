@@ -46,7 +46,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Who reads what of a session (docs/design.md API-25, ADM-1, EVT-2, EVT-26, EVT-29, INS-3): the one read
+ * Who reads what of a session (API-25, ADM-1, EVT-2, EVT-26, EVT-29, INS-3): the one read
  * and the one list, each asked by every type of caller of every type of session, the clock stopped. A caller
  * who reads every session, by a role whose powers are live, by that person's personal token, narrowed or not
  * where it was given the events area, or by a key given the permission, reads every session whole, a draft and a private one included, with the facts that manage it,

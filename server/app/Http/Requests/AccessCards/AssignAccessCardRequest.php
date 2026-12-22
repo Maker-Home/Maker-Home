@@ -14,7 +14,7 @@ use App\Support\Contract\PresentedCredentialInput;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of assigning an access card (docs/design.md ACC-6, ACC-18, LOG-3): the card's number, as a
+ * The input of assigning an access card (ACC-6, ACC-18, LOG-3): the card's number, as a
  * reader at a desk types it, what to list it by, and the person's card it replaces, if any. The number is
  * a scanned credential: never logged, kept as given or repeated back.
  */

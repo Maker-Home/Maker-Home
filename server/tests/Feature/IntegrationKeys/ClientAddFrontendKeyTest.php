@@ -27,7 +27,7 @@ use Tests\Support\IntegrationKeys\WorkBeforeLock;
 use Tests\Support\MemoryLogger;
 
 /**
- * `mh client add --frontend-key` (docs/design.md API-17, API-14, OPS-31): registering a frontend's client
+ * `mh client add --frontend-key` (API-17, API-14, OPS-31): registering a frontend's client
  * from the server also makes the frontend's integration key, so a real install can make its first call.
  * The key holds the one permission a frontend's key holds, is made for the system admin named, is
  * printed once beside the client's id and secret, and is written on the audit path as the command line's

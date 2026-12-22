@@ -25,7 +25,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/people/{personId}/paper-signatures/new`: the page that records an agreement the person signed
- * on paper, with its scan (docs/design.md AGR-2, AGR-7, D317, recordPaperSignature, setSignatureScan): an
+ * on paper, with its scan (AGR-2, AGR-7, D317, recordPaperSignature, setSignatureScan): an
  * act's page that is its form, opened from the Agreements card of the person's page, with Back alone to
  * that page, carrying the list it was opened from ({@see ChangeProgram::listOf()}), Record where Save stands,
  * and no More and no Discard. Without the permission to record one its fields and Record are drawn disabled

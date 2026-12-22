@@ -16,7 +16,7 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\SystemWords;
 
 /**
- * The migrations of the System status page as they declare themselves (docs/design.md ADM-17,
+ * The migrations of the System status page as they declare themselves (ADM-17,
  * listMigrations): whether a migration has applied or waits, and how its deferred steps stand, each in
  * the words its rows read ({@see SystemWords}), both shown from the start. It has no search, no orders,
  * no report and no stepping, since the operation takes no search or order and the server has no report

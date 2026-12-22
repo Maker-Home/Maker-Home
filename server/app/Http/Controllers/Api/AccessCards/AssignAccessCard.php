@@ -15,7 +15,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Assign an access card to a person, or replace one of theirs with it (docs/design.md ACC-6, ACC-18,
+ * Assign an access card to a person, or replace one of theirs with it (ACC-6, ACC-18,
  * D195, D273, NTF-9). An admin's page of a person calls it, once a reader at the desk has typed the
  * number of a blank card held to it, and so does whoever onboards the person, in onboarding. A
  * person may hold several cards, and a new one unassigns no other unless it names the one it replaces,

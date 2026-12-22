@@ -6,7 +6,7 @@ namespace App\Support;
 
 /**
  * The key a record is known by where its type is named by a key and has no public id, as a profile field is
- * (docs/design.md ADM-1, MEM-13).
+ * (ADM-1, MEM-13).
  *
  * A value object, as {@see PublicId} is for a record that has one: it is made only by {@see of()}, which
  * refuses anything that is not the shape its type's keys have, so that neither a database id, a name nor a

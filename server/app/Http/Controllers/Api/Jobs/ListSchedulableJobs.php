@@ -12,7 +12,7 @@ use App\Support\Refusal;
 use App\Support\Scheduling\SchedulableJobs;
 
 /**
- * List the jobs that can be scheduled (docs/design.md OPS-12, D134): only those that declare themselves
+ * List the jobs that can be scheduled (OPS-12, D134): only those that declare themselves
  * schedulable, with the parameters each declares, by key.
  */
 final readonly class ListSchedulableJobs

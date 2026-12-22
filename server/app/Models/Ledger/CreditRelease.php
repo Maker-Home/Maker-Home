@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The treasurer's decision to let a credit awaiting a decision be spent (docs/design.md PAY-41, PAY-54): the
+ * The treasurer's decision to let a credit awaiting a decision be spent (PAY-41, PAY-54): the
  * credit, why, and the admin who released it. Released, the credit is the payer's to spend as any other, and
  * it no longer awaits. One for a credit at most. Written only through {@see Ledger}.
  *

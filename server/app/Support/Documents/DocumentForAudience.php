@@ -13,7 +13,7 @@ use App\Services\Documents\DocumentPathResolver;
 use App\Support\PeopleSets\PeopleSetChoice;
 
 /**
- * A document that is for a set of people, as a path or a list names it (docs/design.md CNT-1, CNT-2, CNT-7): the
+ * A document that is for a set of people, as a path or a list names it (CNT-1, CNT-2, CNT-7): the
  * document, the version it stands at, and the set, which is the document's own audience and in no version.
  *
  * It is a record for a set of people, so the permission function reaches it through `audience` for a

@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/feedback/reports/{feedbackReportId}/reopen`: Reopen on a closed feedback report's page
- * (docs/design.md ADM-19, reopenFeedbackReport): it is new again and back in the Feedback list. Back on the
+ * (ADM-19, reopenFeedbackReport): it is new again and back in the Feedback list. Back on the
  * report's page, where a refusal is drawn in the API's words, keeping the place the page was opened from.
  */
 final readonly class ReopenFeedbackReport

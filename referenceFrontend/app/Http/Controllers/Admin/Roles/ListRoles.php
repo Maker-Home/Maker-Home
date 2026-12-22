@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/roles`: the roles, a page at a time by the API's cursor (docs/design.md PRM-3, ADM-1), drawn from
+ * `GET /admin/roles`: the roles, a page at a time by the API's cursor (PRM-3, ADM-1), drawn from
  * what the list declares ({@see RoleList}): its address is read by the list's reader, which keeps its page. Each role has a count for each area of the permissions it holds there of those a role can be
  * given, "65 of 71", and the badge All for a role with All permissions; its name leads to its page with the
  * list's address, so the page steps through the list. Making a role and giving one are offered to a holder of

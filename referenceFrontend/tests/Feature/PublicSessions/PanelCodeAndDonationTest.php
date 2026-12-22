@@ -26,7 +26,7 @@ use Tests\Support\ItemAnswers as S;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * A discount code and a donation on the member's side of a session's panel (docs/design.md PAY-17,
+ * A discount code and a donation on the member's side of a session's panel (PAY-17,
  * PAY-18), with the client faked and failing on any call it did not expect: Apply quotes the side's lines
  * with the code and draws the quote's lines, the discount and the new total; a refused code is drawn in
  * the server's words with the old total; Remove; a donation's set amount and "Other amount" are quoted as a

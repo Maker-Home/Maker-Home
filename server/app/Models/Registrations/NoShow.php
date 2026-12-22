@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A registration marked a no-show at its session by whoever takes its attendance (docs/design.md EVT-9):
+ * A registration marked a no-show at its session by whoever takes its attendance (EVT-9):
  * one for a registration, and never beside a check-in, which clears it. The mark changes nothing of whether the person attended. Written only through
  * {@see CheckIns}.
  *

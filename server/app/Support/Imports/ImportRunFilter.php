@@ -8,7 +8,7 @@ use App\Enums\Imports\ImportRunState;
 use App\Enums\Imports\ImportRunType;
 
 /**
- * Which runs a list keeps to (docs/design.md MIG-3): one source's, one state's, one type's, or every run.
+ * Which runs a list keeps to (MIG-3): one source's, one state's, one type's, or every run.
  */
 final readonly class ImportRunFilter
 {

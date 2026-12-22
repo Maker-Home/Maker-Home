@@ -16,7 +16,7 @@ use App\Support\WebUrl;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of setting the links a session lists of its own (docs/design.md EVT-11, EVT-15): every link it lists
+ * The input of setting the links a session lists of its own (EVT-11, EVT-15): every link it lists
  * from now, in order, each a title, a description and a URL, and which sessions of its run.
  */
 #[Describes('Every link the session lists from now, in order: none for none. Each replaces what was at its place, and those past the list are removed.', field: 'links')]

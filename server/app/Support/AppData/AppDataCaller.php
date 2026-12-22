@@ -11,7 +11,7 @@ use App\Support\SignIn\CurrentAccessToken;
 use Illuminate\Http\Request;
 
 /**
- * Whose app data a call reaches (docs/design.md API-27): a call that comes through an app, a person's
+ * Whose app data a call reaches (API-27): a call that comes through an app, a person's
  * token issued to a registered client, reaches that app's data alone; one that comes through no app, a
  * personal token, reaches its person's data of any app. The person is the permission function's: only
  * the relationship own gives the permission. Nothing here refuses a caller for being a token or a key.

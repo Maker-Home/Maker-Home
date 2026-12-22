@@ -34,7 +34,7 @@ use App\Support\Reports\ReportSort;
 use App\Support\Sessions\PricingLevelDetails;
 
 /**
- * The list of programs, declared as a report (docs/design.md REP-3, ADM-1, EVT-17), so it can be saved as
+ * The list of programs, declared as a report (REP-3, ADM-1, EVT-17), so it can be saved as
  * a view, exported and sent on a schedule: every program that is on file by the end of a day, those not retired or the retired ones alone,
  * by name, or in another of the list's orders, under the filters of the list `listPrograms` by the same names. It reads its rows through the
  * list's own query ({@see Programs::listQuery()}), each value checked by the list's own rules, and each

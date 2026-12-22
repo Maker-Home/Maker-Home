@@ -42,7 +42,7 @@ use Illuminate\Routing\Router;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The schemas of answers, from the PHP types that declare them (docs/design.md API-1, SEC-10).
+ * The schemas of answers, from the PHP types that declare them (API-1, SEC-10).
  *
  * An answer is a resource class: `final readonly`, its public properties its fields in their order, as
  * {@see ResponseWriter} writes them. A property's type is its schema: `string`, `int`,

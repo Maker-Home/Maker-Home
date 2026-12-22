@@ -21,7 +21,7 @@ use App\Support\Refusal;
 use App\Support\Registrations\SessionPurchaseAsk;
 
 /**
- * Take the seat offered to a place on a session's waitlist (docs/design.md EVT-31, EVT-4): it asks a live
+ * Take the seat offered to a place on a session's waitlist (EVT-31, EVT-4): it asks a live
  * offer, and opens a purchase of seats as buying them does, for the place's person, or with the place's
  * address for one made without signing in, with no bound on free seats. The purchase holds its seats until
  * the later of the usual hold and the offer's end, and from then on all is the purchase's: what is asked to be signed, the

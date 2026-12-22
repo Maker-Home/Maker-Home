@@ -10,7 +10,7 @@ use App\Http\Resources\Memberships\Money;
 use App\Support\Ledger\DueItem;
 
 /**
- * One thing that falls due (docs/design.md PAY-33, PAY-13, MIG-27): what it is for, its words, its list
+ * One thing that falls due (PAY-33, PAY-13, MIG-27): what it is for, its words, its list
  * price and the days it pays for, whether a free month covers it, whether it renews by invoice, and why its
  * renewal is held, where it is.
  */

@@ -16,7 +16,7 @@ use PHPUnit\Framework\TestCase;
 use Plugins\PayPal\PayPalReading;
 
 /**
- * What the PayPal plugin reads as its payouts (docs/design.md PAY-14, PAY-51): each withdrawal of the
+ * What the PayPal plugin reads as its payouts (PAY-14, PAY-51): each withdrawal of the
  * account's balance to the bank, made by hand or by PayPal's automatic sweep, with the payments, refunds,
  * chargebacks and fees it carried since the withdrawal before it, read from PayPal's transaction search
  * as recorded, the clock stopped. Each adds up, a balance left in the account is an adjustment, the records

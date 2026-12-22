@@ -16,7 +16,7 @@ use App\Support\Scheduling\JobParameter;
 use Psr\Log\LoggerInterface;
 
 /**
- * Posts each task list's daily summary to the admin channels it is set to (docs/design.md QUE-4, SLK-6). It
+ * Posts each task list's daily summary to the admin channels it is set to (QUE-4, SLK-6). It
  * decides nothing about the tasks, which are worked out when asked. Safe to run twice: a summary goes
  * to a place once a day, and a summary a place could not take is handed over again by a later run that
  * day. The task lists part's service provider schedules it hourly; it takes no

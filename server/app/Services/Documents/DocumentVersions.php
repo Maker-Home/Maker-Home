@@ -19,7 +19,7 @@ use App\Support\PeopleSets\PeopleSetChoice;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * The numbered versions of a document (docs/design.md CNT-4, CNT-7): the one place a version is written and the
+ * The numbered versions of a document (CNT-4, CNT-7): the one place a version is written and the
  * files it held are read. A new text of a document is a version, with who made it, and so is a file put on it,
  * replaced or taken off, each holding the document's title, body and files as they are after the change, its
  * files by name, type and size, and who made it: a person or an integration key, or neither for the system's own act. A version of a

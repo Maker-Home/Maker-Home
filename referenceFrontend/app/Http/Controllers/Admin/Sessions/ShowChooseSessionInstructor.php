@@ -15,7 +15,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/sessions/{sessionId}/instructors/choose`: the form that adds an instructor to a class
- * (docs/design.md EVT-11, setSessionInstructors), a choice among its program's instructors not named on it
+ * (EVT-11, setSessionInstructors), a choice among its program's instructors not named on it
  * yet ({@see SessionInstructorCard}), which Add instructor in the head of the session's card Instructors opens
  * in a modal, and which is a page of its own with script off. It reads the session (readSession), for its
  * version tag and, for a session of a run, which sessions the change can reach, and the program's instructors

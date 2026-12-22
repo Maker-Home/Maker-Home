@@ -8,7 +8,7 @@ use App\Enums\People\DuplicateReason;
 use App\Models\People\Person;
 
 /**
- * A person on record whom another looks like, and why (docs/design.md MEM-14). A warning for an admin;
+ * A person on record whom another looks like, and why (MEM-14). A warning for an admin;
  * nothing is decided by it.
  */
 final readonly class PossibleDuplicate

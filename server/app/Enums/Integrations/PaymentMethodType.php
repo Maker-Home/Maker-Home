@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Integrations;
 
 /**
- * What a saved method draws on (docs/design.md PAY-3).
+ * What a saved method draws on (PAY-3).
  */
 enum PaymentMethodType: string
 {

@@ -7,7 +7,7 @@ namespace App\Http\Resources\SignIn;
 use App\Support\SignInPages\MadeTemporaryPassword;
 
 /**
- * A temporary password just set for a person (docs/design.md SEC-69): the one answer that ever carries it.
+ * A temporary password just set for a person (SEC-69): the one answer that ever carries it.
  * The person signs in with it once, and is led straight to choosing a new password.
  */
 final readonly class TemporaryPassword

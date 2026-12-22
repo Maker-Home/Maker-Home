@@ -21,7 +21,7 @@ use App\Support\SignIn\CurrentAccessToken;
 use Illuminate\Routing\Router;
 
 /**
- * What the calling app keeps about the person as an include of the read of who is calling (docs/design.md API-25,
+ * What the calling app keeps about the person as an include of the read of who is calling (API-25,
  * API-27, R577): the one JSON object readAppData answers for that app, an empty object where nothing is kept, so a
  * frontend draws its frame from one call. The app is the one the token in use was issued through. A token issued
  * through no app, a personal token, calls through none: it is not given the include, which is left out of

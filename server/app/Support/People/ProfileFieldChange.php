@@ -7,7 +7,7 @@ namespace App\Support\People;
 use App\Enums\People\ProfileFieldVisibility;
 
 /**
- * What changes of a field the organization defines (docs/design.md MEM-13, DIR-1): each part sent, and
+ * What changes of a field the organization defines (MEM-13, DIR-1): each part sent, and
  * nothing else. Its key and its type never change.
  */
 final readonly class ProfileFieldChange

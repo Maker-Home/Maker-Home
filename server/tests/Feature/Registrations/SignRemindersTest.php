@@ -27,7 +27,7 @@ use Tests\Support\Agreements\TestAgreements;
 use Tests\Support\Registrations\ProgramAgreementsAsked;
 
 /**
- * The reminder before a class of what is still to sign (docs/design.md AGR-5, AGR-8, NTF-3, NTF-4), with the
+ * The reminder before a class of what is still to sign (AGR-5, AGR-8, NTF-3, NTF-4), with the
  * clock stopped: a registration whose session starts within the setting's seconds, made before that window
  * opened, whose person has anything left, is reminded once by the scheduled job, the person with their own
  * links and a child's guardians each with the child's page, and nobody else; a second run, and a run late,

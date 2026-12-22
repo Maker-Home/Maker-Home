@@ -16,7 +16,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /admin/instructor-pay/classes/{sessionId}/earnings/{personEarningId}/amount`: Change amount, from
- * a row of the Waiting tab (docs/design.md INS-5, correctPersonEarning): the figure the instructor is
+ * a row of the Waiting tab (INS-5, correctPersonEarning): the figure the instructor is
  * to have for the class in all, never below nothing, with the treasurer's reason, offered to a person who
  * may manage instructor pay. It reads the class's lines once, finds the row's line among them, and shows
  * the instructor's lines of the class as the server answers them, each with its amount and status; it

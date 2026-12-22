@@ -29,7 +29,7 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\SessionListings\HeldNamedLock;
 
 /**
- * What keeps a listing from being posted twice or lost (docs/design.md EVT-13, EVT-38, QUE-3, P8): a
+ * What keeps a listing from being posted twice or lost (EVT-13, EVT-38, QUE-3, P8): a
  * marking made while the listing's job holds it is refused as unavailable, and a publication whose run's
  * listings are held is tried again; a marking made while a call was out stands after the call; a transport
  * posts again only where its post would read otherwise; a plugin the registry will not hand out is tried

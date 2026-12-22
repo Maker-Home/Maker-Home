@@ -13,7 +13,7 @@ use Tests\Support\RateLimits\LimiterStore;
 
 /**
  * Calls of one source sent side by side, each in a process of its own, released together from a gate
- * (docs/design.md SEC-7): of calls that will all fail, no more reach their operation than the class's
+ * (SEC-7): of calls that will all fail, no more reach their operation than the class's
  * failure number, however many are in flight, and the rest are answered over the limit; and successes
  * side by side leave nothing counted against the source.
  *

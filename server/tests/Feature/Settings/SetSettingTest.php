@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Feature\System\SystemTestCase;
 
 /**
- * The operation setSetting (docs/design.md OPS-16, SEC-4, AUD-9): a value replaces the setting's own,
+ * The operation setSetting (OPS-16, SEC-4, AUD-9): a value replaces the setting's own,
  * through the audit path; a secret is stored encrypted, never answered, and recorded as changed without
  * its value; a setting once encrypted stays encrypted; a setting kept by key is never replaced whole.
  */

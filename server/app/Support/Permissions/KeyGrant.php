@@ -7,7 +7,7 @@ namespace App\Support\Permissions;
 use App\Enums\Catalogue\Permission;
 
 /**
- * What a key holds now and where it holds it (docs/design.md PRM-12, HW-2, HW-11), as the integration keys
+ * What a key holds now and where it holds it (PRM-12, HW-2, HW-11), as the integration keys
  * part reads it for the permission function, which decides what it allows. A key holds its permissions
  * for every record, or, for the key of a piece of hardware of a type that is pointed at an event, at one
  * event: there the permission function holds each permission an instructor of a class holds over it only

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A course lists the fields of a person its instructors may set for its students (docs/design.md EVT-1,
+ * A course lists the fields of a person its instructors may set for its students (EVT-1,
  * MEM-13): `course_editable_fields`, one row for each field on a course's list, in the list's order. A
  * field is a person's own (`privatePhoto`, `dateOfBirth`, `emergencyContact`) or one of the organization's
  * fields (`profileField`), which names the field exactly then. A course lists a field once. A record,

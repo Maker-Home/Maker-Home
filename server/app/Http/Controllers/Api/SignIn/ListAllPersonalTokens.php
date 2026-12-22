@@ -12,7 +12,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * List every personal token there is (docs/design.md API-18, SEC-21): the admin's page of apps and keys
+ * List every personal token there is (API-18, SEC-21): the admin's page of apps and keys
  * draws it, so an admin sees which tokens of people can call the API and revokes one with
  * `revokePersonalToken`. Each is a token that has not ended and is not revoked, with whose it is, its
  * name, what it may do, when it was made, when it ends and when it was last used, the newest first; never

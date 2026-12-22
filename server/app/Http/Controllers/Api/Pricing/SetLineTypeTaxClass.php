@@ -13,7 +13,7 @@ use App\Support\Pricing\LineTypeInPath;
 use App\Support\Refusal;
 
 /**
- * Put a type of invoice line in a tax class, or in none (docs/design.md PAY-65, PAY-66, PAY-72): its lines
+ * Put a type of invoice line in a tax class, or in none (PAY-65, PAY-66, PAY-72): its lines
  * are taxed from then on as that class is. Putting it in a taxed class takes the advice it was put there
  * on, which its row keeps, so its audit entry carries it. A line a thing set apart in a class of its own
  * keeps its own (PAY-67). A price already worked out keeps the taxes it was worked out with, and a line

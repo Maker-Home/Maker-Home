@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that assigned an item to a person (docs/design.md SVC-2, API-22): a key given the
+ * The integration key that assigned an item to a person (SVC-2, API-22): a key given the
  * permission to assign items assigns one as an admin does, and the holding records the key as who assigned
  * it. The table gains `assigned_by_integration_key_id`, null for a holding a person assigned, one a member
  * took, or one an import brought. A check holds that at most one of the two is set. Every row on file

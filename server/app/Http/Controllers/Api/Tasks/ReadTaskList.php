@@ -12,7 +12,7 @@ use App\Support\Tasks\TaskListInPath;
 use Illuminate\Http\Request;
 
 /**
- * Read one task list's settings (docs/design.md QUE-3, QUE-4): the roles it is given to and where it posts,
+ * Read one task list's settings (QUE-3, QUE-4): the roles it is given to and where it posts,
  * whoever it is given to, and how many of its tasks the caller is given.
  */
 final readonly class ReadTaskList

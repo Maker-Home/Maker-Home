@@ -8,7 +8,7 @@ use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Support\Contract\QueryBoolean;
 
 /**
- * The fields that say which orders to give money back the list of them keeps (docs/design.md ADM-1,
+ * The fields that say which orders to give money back the list of them keeps (ADM-1,
  * PAY-10, PAY-16): the states and whether stuck, each optional, as the list and an order's place in it
  * both read them.
  */

@@ -15,7 +15,7 @@ use Psr\Log\LoggerInterface;
 use Tests\Support\Notifications\RecordingTransport;
 
 /**
- * The calls that keep a channel's members, as the core is handed them (docs/design.md INT-11, INT-12,
+ * The calls that keep a channel's members, as the core is handed them (INT-11, INT-12,
  * INT-15, SLK-1): a plugin that declares the ability and does not implement its calls does not fit; a
  * call to a transport that does not declare it is the core's fault and throws; and a transport that
  * throws is a fault answered as unavailable.

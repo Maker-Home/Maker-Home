@@ -10,7 +10,7 @@ use App\Contracts\Capabilities\SessionListingRequest;
 use App\Enums\Sessions\SessionRegistration;
 
 /**
- * What a listing of a session says now (docs/design.md EVT-13, EVT-38, EVT-2), as a visitor reads the
+ * What a listing of a session says now (EVT-13, EVT-38, EVT-2), as a visitor reads the
  * session, with the digest of exactly that. Nothing of a person is in it.
  */
 final readonly class PreparedListing

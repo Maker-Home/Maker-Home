@@ -9,7 +9,7 @@ use App\Services\Ledger\Ledger;
 
 /**
  * Whether a charge on its way at a payment company pays a line, which the ledger's writer asks before it
- * voids an invoice whole, and whether a charge was ordered for a line (docs/design.md PAY-5, PAY-40, MEM-2): a charge ordered, being sent or waiting on the
+ * voids an invoice whole, and whether a charge was ordered for a line (PAY-5, PAY-40, MEM-2): a charge ordered, being sent or waiting on the
  * company may still take the money, so what it pays is not voided under it. The part that charges answers
  * it, read under the payer's ledger lock that its own writes take ({@see Ledger::payerLock()}).
  */

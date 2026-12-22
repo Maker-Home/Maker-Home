@@ -12,7 +12,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Put a guardian on a person's record (docs/design.md AGE-8, PRM-15): an adult by a recorded date of
+ * Put a guardian on a person's record (AGE-8, PRM-15): an adult by a recorded date of
  * birth tied to a person under 18 by their date of birth or the age saved on them. One guardian can have several children, and a
  * child more than one guardian. Tying them again changes nothing. The guardian is named in the body and
  * asked as the child in the path is: one the caller may not reach is refused as an id of none is.

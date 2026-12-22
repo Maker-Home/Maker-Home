@@ -13,7 +13,7 @@ use Carbon\CarbonImmutable;
 use Tests\Feature\Admin\IntegrationScreenTestCase;
 
 /**
- * The access record's screen (docs/design.md ACC-13, SEC-8, SEC-59, ADM-1): the checks listed newest first
+ * The access record's screen (ACC-13, SEC-8, SEC-59, ADM-1): the checks listed newest first
  * as the API answers them, under the list's bar drawn from what the list declares, with When, Allowed and
  * Reason shown from the start and the person, tool, area and hardware under Add filter, each left out
  * without the permission that shows it; each day sent as the moment it begins, a row's link drawing its

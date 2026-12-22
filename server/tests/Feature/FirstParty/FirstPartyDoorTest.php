@@ -24,7 +24,7 @@ use Tests\Support\FirstParty\FirstPartySampleOperations;
 use Tests\Support\FirstParty\WithholdingAuthorizer;
 
 /**
- * The first-party step (docs/design.md API-13, API-17, SEC-54), each row of what it refuses: a call with
+ * The first-party step (API-13, API-17, SEC-54), each row of what it refuses: a call with
  * no key, with a key that does not hold the mark, or whose client is removed, is answered
  * `permissionMissing` naming the mark before a browser's session is opened or anything is counted; a
  * call that states no address of the person, or an address of the frontend that is not its key's own

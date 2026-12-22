@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The server's root, `/` (docs/design.md API-13): it sends a browser to the first-party frontend's home,
+ * The server's root, `/` (API-13): it sends a browser to the first-party frontend's home,
  * and is not found while none is registered. Outside the `signIn` prefix, it passes through the first
  * three steps of the pages' layer alone (SignInPagesGroup::BEFORE_SESSION): the pages' own headers, a
  * refusal answered as a page, and the limit by source. Never the browser's session, which would save a

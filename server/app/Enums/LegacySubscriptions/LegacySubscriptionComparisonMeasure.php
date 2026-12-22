@@ -6,7 +6,7 @@ namespace App\Enums\LegacySubscriptions;
 
 /**
  * What a line of the comparison of the legacy subscriptions on record with the ones a payment company runs
- * counts (docs/design.md MIG-35, MIG-37), on both sides: the payment company's live subscriptions, and the active ones on record here;
+ * counts (MIG-35, MIG-37), on both sides: the payment company's live subscriptions, and the active ones on record here;
  * and, of the subscriptions whose membership the import source still bills, the company's payments beside
  * the payments the listener would have recorded.
  */

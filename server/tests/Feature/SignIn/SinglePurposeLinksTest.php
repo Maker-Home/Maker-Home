@@ -46,7 +46,7 @@ use Tests\Support\SignIn\LinkSampleOperations;
 use Tests\Support\TableText;
 
 /**
- * Single-purpose links (docs/design.md SEC-32, API-19, API-24, R56): a link is issued for one record
+ * Single-purpose links (SEC-32, API-19, API-24, R56): a link is issued for one record
  * and exchanged, through `exchangeSinglePurposeLink`, for a token of its type's scope that reaches that
  * record and nothing else of anyone's, the receiver's own records included; a link works, at the exchange
  * and at every call of its token, only while its record stands and still goes to whom it was sent; once

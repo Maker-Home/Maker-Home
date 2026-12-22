@@ -869,7 +869,7 @@ final readonly class MemberSides
 
     /**
      * Who may attend: the person first, then each other person the server says they may register, in its
-     * order, adults first (`others`, docs/design.md EVT-3, EVT-12). A child says "Under 18", or "Under 18.
+     * order, adults first (`others`, EVT-3, EVT-12). A child says "Under 18", or "Under 18.
      * Comes with a guardian." where the session takes them only with one, and keeps the tick; anyone else the
      * server says cannot be registered now is drawn disabled with the server's words. Empty where the
      * server names nobody, for the person alone.
@@ -901,7 +901,7 @@ final readonly class MemberSides
 
     /**
      * Whether the side says that each adult signs their own agreements: the people named hold an adult
-     * and the session asks something to be signed (docs/design.md AGR-5).
+     * and the session asks something to be signed (AGR-5).
      *
      * @param  Session  $session  The session.
      * @param  list<SessionOther>  $others  The other people the server names.

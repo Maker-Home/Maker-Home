@@ -11,7 +11,7 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List the channels the chat plugins can add and remove people in (docs/design.md SLK-4, D288): the form
+ * List the channels the chat plugins can add and remove people in (SLK-4, D288): the form
  * that makes a channel a directory sync reads it to offer the channels that exist. Each chat plugin in use that
  * keeps channels' members, by name, and its channels in the chat service's own order, each with whether
  * it is synced already. The chat service's general channel, archived channels and channels shared with

@@ -21,7 +21,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * A membership's renewal held because its last term was given back (docs/design.md PAY-6, PAY-10, R567):
+ * A membership's renewal held because its last term was given back (PAY-6, PAY-10, R567):
  * a line raised here for the membership that starts the day after its last paid day, and that was refunded
  * whole with the paid-through day moved back ({@see RefundedTerms}), voided whole, or paid and then given
  * back whole by voids and refunds together, after the

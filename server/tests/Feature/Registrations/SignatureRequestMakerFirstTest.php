@@ -13,7 +13,7 @@ use App\Support\Registrations\MadeSignatureRequest;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A signature request for a person at onboarding, made under the locks (docs/design.md SEC-10, AGR-6): the
+ * A signature request for a person at onboarding, made under the locks (SEC-10, AGR-6): the
  * maker is judged before the person, so a maker who no longer may make one is refused at the records for the
  * permission it asks, whether the person is there or merged away; to a maker who may, a person merged away is
  * not found, and one who is there is given a code.

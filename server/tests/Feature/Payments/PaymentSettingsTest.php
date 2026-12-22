@@ -26,7 +26,7 @@ use Tests\Support\Imports\HeldRecords;
 use Tests\Support\Payments\GivenPaymentPluginUses;
 
 /**
- * The payment settings (docs/design.md PAY-4, PAY-10, PAY-49, PAY-50, ADM-18, INT-15): the matrix takes
+ * The payment settings (PAY-4, PAY-10, PAY-49, PAY-50, ADM-18, INT-15): the matrix takes
  * exactly its three lists, a yes only for a payment plugin that is on and fits, and one in a customer column
  * only for a plugin that takes payments at checkout; the setting that names the plugin refunding each import
  * source's payments takes only an installed source and a plugin that is on and can refund a charge made

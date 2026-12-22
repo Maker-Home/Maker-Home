@@ -32,7 +32,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * What each session of a span of days did (docs/design.md REP-4, REP-1, REP-2, REP-9): a row for each session
+ * What each session of a span of days did (REP-4, REP-1, REP-2, REP-9): a row for each session
  * published by the moment the run is for, not a private use of an area, that started in the
  * span, canceled ones included with their state. It gives the session's title, day, program, categories and
  * instructors as every class page shows them, its seats as {@see SessionRules} reads them, and the seats

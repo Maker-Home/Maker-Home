@@ -26,7 +26,7 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 use Psr\Clock\ClockInterface;
 
 /**
- * The classes the signed-in person teaches (docs/design.md POR-12, EVT-11), as `listSessions` answers them
+ * The classes the signed-in person teaches (POR-12, EVT-11), as `listSessions` answers them
  * when asked with the person's own id as `instructorId`: those registered for here and not canceled,
  * today's first, then by the next to start, then those over, the latest first.
  *
@@ -214,7 +214,7 @@ final class TeachingSessions implements PooledReader
     }
 
     /**
-     * The practice class's id (docs/design.md EVT-48), one fixed id for every person ({@see PracticeId::SESSION}):
+     * The practice class's id (EVT-48), one fixed id for every person ({@see PracticeId::SESSION}):
      * where a real class's card offers its guided tour, which runs on the practice class, to a person to whom
      * teaching is offered, whom the server gives the practice class as the read of who is calling says. Null for
      * anyone else. Nothing is read for it.

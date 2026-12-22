@@ -63,7 +63,7 @@ use Tests\Support\Integrations\FakePaymentPlugin;
 use Tests\Support\Purchases\TestPurchaseType;
 
 /**
- * The census of the columns that hold values encrypted under the keyring (docs/design.md SEC-64): the
+ * The census of the columns that hold values encrypted under the keyring (SEC-64): the
  * test fills every registered store through its own service, so it checks every store whatever ran
  * before it. Every column a store names holds an encrypted value, and every column of the migrated
  * database that holds one, a JSON column read as its text, is named by a registered store; otherwise a

@@ -12,7 +12,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /admin/organization/logo`: remove the organization's logo (docs/design.md OPS-9,
+ * `DELETE /admin/organization/logo`: remove the organization's logo (OPS-9,
  * `removeOrganizationLogo`), from its "are you sure" in the card The organization on the Settings page;
  * every page's header shows the name again. Back to the Settings page, which says so, or shows the API's
  * refusal in the card.

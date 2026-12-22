@@ -12,7 +12,7 @@ use App\Support\Refusal;
 use App\Support\Search\SearchResultId;
 
 /**
- * Read where a result stands among its group's lines of a search (docs/design.md ADM-1, ADM-14): the
+ * Read where a result stands among its group's lines of a search (ADM-1, ADM-14): the
  * result before it and the result after it, so that a record's page opened from a search can step
  * through the search as through a list. The lines are exactly those `listSearchResults` would give the
  * caller for the same words, to the best 250 documents, and the neighbors are found among them, so they

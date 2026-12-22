@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin's follow-up of failed payments (docs/design.md PAY-21 to PAY-26, PAY-35): the payments board,
+ * The admin's follow-up of failed payments (PAY-21 to PAY-26, PAY-35): the payments board,
  * one case of a failed payment with its notes and the form that adds one, a contact logged, a reminder, a
  * hold and its release, its membership's grace extended and the extension removed, and closed with a reason.
  */

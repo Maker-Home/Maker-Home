@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Backups;
 
 /**
- * What a row of `backup_runs` records (docs/design.md OPS-3, OPS-35, R84).
+ * What a row of `backup_runs` records (OPS-3, OPS-35, R84).
  */
 enum BackupRunType: string
 {

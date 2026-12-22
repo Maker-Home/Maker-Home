@@ -16,7 +16,7 @@ use Tests\Support\CalendarAnswers as C;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * The guided tour of the instructor's card (docs/design.md POR-21, POR-12, EVT-48), with the client faked: its
+ * The guided tour of the instructor's card (POR-21, POR-12, EVT-48), with the client faked: its
  * fourteen steps in the card's order; Take the tour, which asks the server to set the practice class for the
  * tour, scans once so the card shows the answer with Add a walk-in, and starts the tour on the card it comes back
  * to; Start over; the practice class's card, which the server answers as any class, with its banner and the "?"

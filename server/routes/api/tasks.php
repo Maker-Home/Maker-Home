@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the task lists tag (docs/design.md QUE-1 to QUE-4, D155): the caller's task lists, a task list's
+ * The operations of the task lists tag (QUE-1 to QUE-4, D155): the caller's task lists, a task list's
  * settings, its tasks, and assigning, unassigning, resolving and noting a task. Loaded under /api/v1 in the
  * api group.
  */

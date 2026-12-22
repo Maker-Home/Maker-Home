@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Reports;
 
 /**
- * What a column of a report holds (docs/design.md REP-1, REP-3): how each of its cells is written.
+ * What a column of a report holds (REP-1, REP-3): how each of its cells is written.
  */
 enum ReportColumnType: string
 {

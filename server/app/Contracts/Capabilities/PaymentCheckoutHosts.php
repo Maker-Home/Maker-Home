@@ -6,7 +6,7 @@ namespace App\Contracts\Capabilities;
 
 /**
  * The outside hosts a checkout page must allow for a payment company's card fields, each under the
- * directive of the page's policy it is for (docs/design.md SEC-18, PAY-2): scripts, frames, connections,
+ * directive of the page's policy it is for (SEC-18, PAY-2): scripts, frames, connections,
  * images, style sheets and fonts. A plugin's manifest declares the most it will ever need; a checkout's presentation names
  * what that checkout needs, which is never more than the manifest declares, so a page allows only the
  * hosts that plugin's manifest names.

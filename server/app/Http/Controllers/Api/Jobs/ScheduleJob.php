@@ -15,7 +15,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Schedule a job (docs/design.md OPS-12, AUD-4, SEC-59): a schedulable job, with the parameters it
+ * Schedule a job (OPS-12, AUD-4, SEC-59): a schedulable job, with the parameters it
  * declares, on one of the eight schedules or once at a time. Its runs are the system's doing at this
  * person's request.
  *

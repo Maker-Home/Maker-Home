@@ -15,7 +15,7 @@ use Tests\Support\Files\LocalStorageInTest;
 
 /**
  * The private photo and the reader the other parts take make the file store only when a file is asked
- * for (docs/design.md MEM-13, SEC-17): one made before a storage plugin was put in use keeps a photo with
+ * for (MEM-13, SEC-17): one made before a storage plugin was put in use keeps a photo with
  * that plugin and gives it back, as a worker that ran before an admin switched one on would.
  */
 final class PhotoStoreInUseLaterTest extends MembershipsTestCase

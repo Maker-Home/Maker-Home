@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/plans/{planId}`: one plan's page, which is its form (docs/design.md MEM-3, ACC-16, ADM-1, D317,
+ * `GET /admin/plans/{planId}`: one plan's page, which is its form (MEM-3, ACC-16, ADM-1, D317,
  * readPlan), under its head. Opened from the list of plans, its head steps through that list ({@see Stepping},
  * with readPlanNeighbors asked in the round after the plan is given) and Back leads to the list as it was
  * paged; opened any other way, Back alone leads to the list, "Back to Plans". Every press of the page that

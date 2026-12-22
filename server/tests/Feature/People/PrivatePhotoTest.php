@@ -19,7 +19,7 @@ use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A person's private photo through the operations (docs/design.md MEM-13, MEM-18, SEC-10, SEC-17):
+ * A person's private photo through the operations (MEM-13, MEM-18, SEC-10, SEC-17):
  * kept by an admin who holds the permission apart, with a live second factor, of a person whose name they
  * may see, as the photo a person gives is kept, one at a time; never kept by anyone of their own record,
  * whatever they hold, never removed by the person, never kept by a key or with a personal token, and

@@ -7,7 +7,7 @@ namespace App\Support\Permissions;
 use App\Enums\Catalogue\Permission;
 
 /**
- * One permission a holding gives, everywhere or only under one limit (docs/design.md PRM-5).
+ * One permission a holding gives, everywhere or only under one limit (PRM-5).
  *
  * {@see within()} is the one rule of what a source gives under its limits, for a role held with a limit
  * and a certification whose permissions reach its area or its program alike: a source with no limit gives

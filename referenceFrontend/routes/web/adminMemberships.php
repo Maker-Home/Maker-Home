@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin screens' plans and memberships (docs/design.md MEM-3, MEM-6, MEM-11): plans listed, made and
+ * The admin screens' plans and memberships (MEM-3, MEM-6, MEM-11): plans listed, made and
  * changed, the areas and the hours each grants among its fields (ACC-16); a membership read, ended early, canceled and kept for its payer, its plan changed for its payer with its
  * review and a scheduled change removed (MEM-7), the people on its plan added, sent their link again and taken off with the
  * member's own presses (MEM-2), free months given to it and taken back (PAY-73), and its renewal resumed, and one assigned to a person, at an address under the

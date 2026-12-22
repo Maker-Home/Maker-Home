@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Admin\Permissions;
 
 /**
- * One tick box of a row that stands for several permissions (docs/design.md PRM-1): a cell, under View,
+ * One tick box of a row that stands for several permissions (PRM-1): a cell, under View,
  * Create, Edit or Delete, or an extra tick after the four. A cell holds every permission of the row in
  * that column and on no tick, and a cell with nothing under it is drawn as a
  * grey dash. A tick holds the permissions the catalogue of rows names for it. Nothing in the API is a box:

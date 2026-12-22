@@ -7,7 +7,7 @@ namespace App\Http\Requests\SignInPages;
 use App\Services\SignInPages\Passwords;
 
 /**
- * The security page's form that changes a password (docs/design.md SEC-20, SEC-59): the password in use,
+ * The security page's form that changes a password (SEC-20, SEC-59): the password in use,
  * which is the reauthentication the change asks for unless an emailed link gave it, and the new one twice.
  */
 final class ChangePasswordRequest extends PageRequest

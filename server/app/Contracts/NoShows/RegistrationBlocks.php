@@ -7,7 +7,7 @@ namespace App\Contracts\NoShows;
 use App\Models\NoShows\RegistrationBlock;
 
 /**
- * The blocks from registering that hold (docs/design.md EVT-21). Nothing holds here while the migration of
+ * The blocks from registering that hold (EVT-21). Nothing holds here while the migration of
  * the no-shows' records is pending.
  */
 interface RegistrationBlocks

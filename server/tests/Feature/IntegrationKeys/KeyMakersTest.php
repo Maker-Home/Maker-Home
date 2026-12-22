@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * Who a key's maker is, and what that gives the key (docs/design.md PRM-12, API-22, R71, R72): a key
+ * Who a key's maker is, and what that gives the key (PRM-12, API-22, R71, R72): a key
  * keeps what it was given whatever becomes of its maker, a role ended or past its end or a suspension, and
  * is listed as having outlived its maker while the maker does not hold it all, a frontend's key as well;
  * a key that can no longer be used has outlived nobody, and the list's filter reads only the keys the

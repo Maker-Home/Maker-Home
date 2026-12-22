@@ -14,7 +14,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * List the fields the organization defines for people's profiles (docs/design.md MEM-13, DIR-1, SEC-10,
+ * List the fields the organization defines for people's profiles (MEM-13, DIR-1, SEC-10,
  * SEC-11): those in use, by their keys. Anyone may read them, since a field's definition is no person's,
  * but for the fields of the class admins keep for their own work: those are listed only to a caller who
  * sees that class of every person or who manages the fields, so a stranger does not learn what the

@@ -32,7 +32,7 @@ use Illuminate\Support\Str;
 use Psr\Clock\ClockInterface;
 
 /**
- * The one audit path (docs/design.md AUD-1, AUD-9; docs/codingStandards.md, Answers, failures and
+ * The one audit path (AUD-1, AUD-9; docs/codingStandards.md, Answers, failures and
  * guards): every save and delete of a record model comes through here, from the
  * {@see Audited} trait.
  *

@@ -7,7 +7,7 @@ namespace App\Enums;
 use App\ApiClient\SearchGroup;
 
 /**
- * The two areas whose header holds the search box (docs/design.md D212): the admin's, which asks the
+ * The two areas whose header holds the search box (D212): the admin's, which asks the
  * server for every group and lets the server leave out the groups the person may not search, and the
  * member's, which asks for the member's groups alone, programs and documents (ADM-13). Each area has its own results
  * page and its own page of one group, drawn in its own layout, and each line leads to the page of that
@@ -45,7 +45,7 @@ enum SearchArea: string
 
     /**
      * Whether a record's page opened from a line of this group steps through the group's lines
-     * (docs/design.md ADM-1): in the admin's area, the people and the sessions, whose pages already step
+     * (ADM-1): in the admin's area, the people and the sessions, whose pages already step
      * through their lists; the member's area steps through nothing.
      *
      * @param  SearchGroup  $group  The line's group.

@@ -7,7 +7,7 @@ namespace App\Support\Permissions;
 use App\Enums\Catalogue\Permission;
 
 /**
- * What a list of permissions held by a role, a certification or a key gives (docs/design.md PRM-1, PRM-3): the
+ * What a list of permissions held by a role, a certification or a key gives (PRM-1, PRM-3): the
  * one place the global admin permission is turned into what it gives. A holder gives each permission it holds
  * that a role may hold; a mine key or a permission built in alone is given by its relationships or by good
  * standing, never by a holder, so it is given by none. A holder of the global admin permission gives every

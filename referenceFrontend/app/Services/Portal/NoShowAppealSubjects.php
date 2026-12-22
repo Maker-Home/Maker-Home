@@ -11,7 +11,7 @@ use App\ApiClient\Session;
 use App\Support\Portal\NoShowAppealWords;
 
 /**
- * What a form that appeals a no-show shows of it (docs/design.md EVT-22): the registration, read by the
+ * What a form that appeals a no-show shows of it (EVT-22): the registration, read by the
  * caller the form calls with (`readRegistration`), and the day its class ended, from the class as
  * anyone may read it (`readSession`). The portal's modal reads both with the person's own token, and the
  * link's page the registration with the link's token and the class with none. A class that cannot be read

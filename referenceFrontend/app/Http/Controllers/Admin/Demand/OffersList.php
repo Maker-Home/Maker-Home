@@ -15,7 +15,7 @@ use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
 
 /**
- * The Offers tab of the Demand page as its list declares itself (docs/design.md ADM-1, EVT-18,
+ * The Offers tab of the Demand page as its list declares itself (ADM-1, EVT-18,
  * listTeachingOffers): the program, the class and the status, each shown from the start, and the built-in
  * view Open, which the tab opens. It has no search, no orders, no report and no stepping, since the
  * operation takes none of them. It asks the API for a page of the offers with the query as the list's

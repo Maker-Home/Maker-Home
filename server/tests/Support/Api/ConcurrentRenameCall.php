@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * A process of its own that renames one thing of the audit tests through the whole HTTP kernel at the same
- * moment as a partner, for the test of a deadlock made on purpose (docs/design.md API-28): it boots the
+ * moment as a partner, for the test of a deadlock made on purpose (API-28): it boots the
  * application afresh against the run's database, registers the operation that exists only in the tests
  * ({@see RunAgainOperations}) with a caller who may use it, and holds its own session lock, which its try lets
  * go once it holds the path's thing and before it takes the second ({@see Operations\RunAgainScript::$holdsSecond}).

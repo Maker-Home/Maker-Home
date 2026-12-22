@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\SessionReviews;
 
 /**
- * The type of a question of a session review (docs/design.md EVT-47): what it takes as an answer.
+ * The type of a question of a session review (EVT-47): what it takes as an answer.
  */
 enum SessionReviewQuestionType: string
 {

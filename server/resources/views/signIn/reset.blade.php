@@ -1,5 +1,5 @@
 {{--
-    The page that asks for a link to choose a new password (docs/design.md SEC-16, SEC-20). While a step of
+    The page that asks for a link to choose a new password (SEC-16, SEC-20). While a step of
     signing in asks a check of the caller (SEC-15), the form draws it and the button is switched off until
     it answers.
 --}}

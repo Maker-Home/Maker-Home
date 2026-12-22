@@ -9,7 +9,7 @@ use Illuminate\Contracts\Session\Session;
 
 /**
  * What the browser's session keeps between the pages of a reauthentication given by an emailed link
- * (docs/design.md SEC-59): the last link that landed, so the page the browser is sent on to, whose
+ * (SEC-59): the last link that landed, so the page the browser is sent on to, whose
  * address holds no secret, knows what it found, and a press by link gives only the reauthentication that link names
  * (App\Services\Admin\Reauthentications). It holds no secret: a link's secret is passed on to the API once, in
  * the body of a call, and kept nowhere here. What a link gives the reauthentication for is the form the dialog keeps

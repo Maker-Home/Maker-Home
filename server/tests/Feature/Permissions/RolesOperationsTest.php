@@ -16,7 +16,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
 
 /**
- * The operations on the catalogue and the roles (docs/design.md PRM-1, PRM-3, PRM-7, PRM-8):
+ * The operations on the catalogue and the roles (PRM-1, PRM-3, PRM-7, PRM-8):
  * listPermissions, listPermissionHolders, listRoles, createRole, readRole, changeRole and retireRole,
  * each through the whole API layer and the real permission function.
  *

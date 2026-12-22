@@ -12,7 +12,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /portal/teaching/{sessionId}/registrations/{registrationId}/photo`: one person's photo on a class's
- * roster, drawn large (docs/design.md POR-12, MEM-13), which a tap on the photo of their row opens in the
+ * roster, drawn large (POR-12, MEM-13), which a tap on the photo of their row opens in the
  * kit's modal, with Close back to the teaching card ({@see RosterPhoto}). The roster is read as the card
  * reads it, so whoever may read the roster sees the page.
  */

@@ -11,7 +11,7 @@ use App\Support\Admin\Lists\ListRegistry;
 use App\Support\Kit\NoPermission;
 
 /**
- * The stored log's screen (docs/design.md LOG-4, SEC-59) through the whole frontend, the API answering
+ * The stored log's screen (LOG-4, SEC-59) through the whole frontend, the API answering
  * as the contract describes listLogEntries, which asks for a recent reauthentication. The lines are drawn
  * under the list's bar, from what the list declares: When, Level, Request id and Done by shown from the
  * start and the line's id under Add filter, each day sent as the moment it begins, each link into the

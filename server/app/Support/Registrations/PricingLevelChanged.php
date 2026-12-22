@@ -10,7 +10,7 @@ use App\Support\Memberships\Money;
 use App\Support\Purchases\StartedPurchase;
 
 /**
- * What a change of a registration's pricing level did (docs/design.md EVT-44): changed it at once, giving
+ * What a change of a registration's pricing level did (EVT-44): changed it at once, giving
  * back what the new level costs less, or opened a purchase that pays what it costs more, the registration
  * keeping its level until the purchase is paid, or charged the payer's saved method for it, the registration
  * keeping its level until the charge succeeds.

@@ -16,7 +16,7 @@ use Tests\Support\InPlace;
 use Tests\Support\RequirementAnswers as R;
 
 /**
- * The last step of a person's onboarding, Grant (docs/design.md MEM-22, CERT-15, ACC-30, SEC-59), with the client
+ * The last step of a person's onboarding, Grant (MEM-22, CERT-15, ACC-30, SEC-59), with the client
  * faked: Grant drawn disabled, naming what is still needed, for a person who meets none of what is required and for
  * one who meets some, and opening the confirm once every requirement is met, whatever the caller may read of the
  * records behind them; a requirement two certifications share drawn and named once; Grant drawn disabled without

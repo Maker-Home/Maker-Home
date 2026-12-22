@@ -13,7 +13,7 @@ use App\Services\Access\AccessDecision;
 use App\Support\Areas\AreaChain;
 
 /**
- * What the one decider is asked (docs/design.md ACC-1, ACC-12, EVT-34, EVT-36): may this person come in
+ * What the one decider is asked (ACC-1, ACC-12, EVT-34, EVT-36): may this person come in
  * at this moment, at this place, which is in service or not, on the credential shown. The person is the
  * one a credential resolved to, or nobody where it resolved to no one who stands. The place is the tool
  * or the area the hardware that asked is located at; hardware located nowhere asks at no place, in

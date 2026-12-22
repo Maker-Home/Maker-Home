@@ -23,7 +23,7 @@ use App\Support\Refusal;
 use App\Support\Registrations\RegistrationAsk;
 
 /**
- * Register a person for a session, as an admin (docs/design.md EVT-3), with a reason kept on the
+ * Register a person for a session, as an admin (EVT-3), with a reason kept on the
  * registration: at no charge, which confirms it at once, or with an invoice raised to the person for the
  * seat and the materials, left for them to pay, which confirms it once paid. Nobody's saved method is
  * charged. The checks of registering are the same as a person's own, in the same order; whether the person

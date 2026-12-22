@@ -7,7 +7,7 @@ namespace App\Enums\People;
 use App\Contracts\Includes\RecordIncludeName;
 
 /**
- * The includes of a person's read (docs/design.md API-25, R577): what a caller may ask for by name in
+ * The includes of a person's read (API-25, R577): what a caller may ask for by name in
  * `include`, answered beside the person under `included`. Each is the first page of a list that has an
  * operation of its own, which goes on from the page's `nextCursor`, but for the note, one object given whole.
  */

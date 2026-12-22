@@ -9,7 +9,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The cards' references to people, for a merge (docs/design.md MEM-14, ACC-6): each card names the
+ * The cards' references to people, for a merge (MEM-14, ACC-6): each card names the
  * person it is assigned to. The merged person's cards move to the person kept, each as it was, so a card
  * the merged person carries goes on being theirs under the record kept, and a card the merged person
  * assigned names the person kept as its assigner. A merge refuses nothing and removes nothing.

@@ -10,7 +10,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 
 /**
- * Proves a notification Square posted (docs/design.md SEC-26), as Square documents it: the header
+ * Proves a notification Square posted (SEC-26), as Square documents it: the header
  * `x-square-hmacsha256-signature` carries the base64 of the HMAC-SHA256, under the webhook
  * subscription's signature key, of the subscription's notification address followed by the body exactly
  * as it arrived. The address is the one in the settings, as Square holds it, and never one read from the

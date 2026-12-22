@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A line of what an instructor earned answers the payment it is on, `payment` (docs/design.md INS-6), and an
+ * A line of what an instructor earned answers the payment it is on, `payment` (INS-6), and an
  * item of a queue answers what a line of instructor pay is, `instructorEarning` (QUE-2), so the answers kept
  * for a repeat of setting an instructor's figure and of adding a note to a queue's item, which hold the
  * shape of before, are forgotten.

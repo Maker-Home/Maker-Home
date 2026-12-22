@@ -10,7 +10,7 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The index on the record each invoice line is for (docs/design.md PAY-16, SVC-2, OPS-11): its deferred
+ * The index on the record each invoice line is for (PAY-16, SVC-2, OPS-11): its deferred
  * step, which a test run's database is migrated without, is run here twice, as `mh db redefer` may run it,
  * and leaves one valid index; and the statement a take reads an earlier take's charge not yet settled by
  * can read the lines through the index.

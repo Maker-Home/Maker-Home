@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The billing schedule's tables (docs/design.md PAY-6, PAY-20, PAY-33, MIG-27).
+ * The billing schedule's tables (PAY-6, PAY-20, PAY-33, MIG-27).
  *
  * A membership that renews by invoice (`invoice_renewals`, a record) is a row for each change of it: the
  * membership and whether it renews by invoice from then on. Rows are only added, and a membership's

@@ -51,7 +51,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Clock\ClockInterface;
 
 /**
- * Programs (docs/design.md EVT-1, EVT-5, AGE-4, PRM-13, R570): the one place a program, its categories and its
+ * Programs (EVT-1, EVT-5, AGE-4, PRM-13, R570): the one place a program, its categories and its
  * lines for the age bands are made, changed, retired, found and listed. Who may do which is the permission
  * function's; each change, of a line or a category as of the program, is audited. A program's rules, who can
  * come and whether the agreements of its place are asked, and its name, text and categories are read by every session of it
@@ -461,7 +461,7 @@ final readonly class Programs implements ProgramRepository
     /**
      * The query of every program that the list's filters keep, those not retired or the retired ones alone, in the order asked and then by
      * row key, so the order is total. The list pages it, and the programs' report reads its rows through it
-     * (docs/design.md REP-3), and a program's place in it is read through it, so a view of the list and
+     * (REP-3), and a program's place in it is read through it, so a view of the list and
      * stepping through it keep to what the list does. Its order is {@see ordered()}'s.
      *
      * @param  ?list<ProgramAudience>  $audiences  Only the programs for these audiences; null for every one.
@@ -511,7 +511,7 @@ final readonly class Programs implements ProgramRepository
     }
 
     /**
-     * Where a program stands in the list of programs (docs/design.md ADM-1, R526): the programs before and
+     * Where a program stands in the list of programs (ADM-1, R526): the programs before and
      * after it under the list's own filters and order, its place and the total, as {@see listQuery()} lists
      * them, so nothing is filtered after the rows are read. A program the list no longer keeps, a retired one
      * among them, keeps its place by its own values of the order.

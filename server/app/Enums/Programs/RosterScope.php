@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Programs;
 
 /**
- * Whom a program's instructors see (docs/design.md EVT-1): the people registered for the sessions they
+ * Whom a program's instructors see (EVT-1): the people registered for the sessions they
  * teach, or with it the members in good standing who have not completed the program. It is the program's,
  * the same for every session of it and every instructor of it.
  */

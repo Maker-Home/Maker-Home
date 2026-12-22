@@ -33,7 +33,7 @@ use Tests\Support\Notifications\TransportOutbox;
 use Tests\Support\RateLimits\GuessesCountedOnce;
 
 /**
- * Answering the code texted to a phone number, through its operation (docs/design.md SEC-14, MSG-9,
+ * Answering the code texted to a phone number, through its operation (SEC-14, MSG-9,
  * API-13, LOG-3, SEC-10): called by a first-party frontend of the test's own, with its marked key and the
  * person's token, for a browser signed in to the token's sign-in session, with the real permission
  * function. A right answer confirms the number and a second press does nothing; a wrong one is refused

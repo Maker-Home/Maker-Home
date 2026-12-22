@@ -20,7 +20,7 @@ use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The five operations of the imports tag (docs/design.md MIG-2, MIG-3, MIG-29), each through the whole API
+ * The five operations of the imports tag (MIG-2, MIG-3, MIG-29), each through the whole API
  * layer: answered as declared and never stored along the way; an undeclared field refused; an id that names
  * nothing, or a person the caller does not reach, refused alike.
  */

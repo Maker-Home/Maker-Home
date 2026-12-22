@@ -15,7 +15,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * The admin's Session settings page (docs/design.md ADM-21), in routes/web/adminSessionSettings.php. The menu
+ * The admin's Session settings page (ADM-21), in routes/web/adminSessionSettings.php. The menu
  * offers it in the Programs group, to a person who may read settings. The page is given what its last
  * form left ({@see FormFaults}).
  */

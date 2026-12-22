@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Capabilities;
 
 /**
- * What a transport answers for a message it took (docs/design.md MSG-8).
+ * What a transport answers for a message it took (MSG-8).
  */
 final readonly class SentMessage
 {

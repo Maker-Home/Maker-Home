@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Memberships;
 
 /**
- * What a line of the type `membership` in a person's activity says happened (docs/design.md ADM-2, MEM-2,
+ * What a line of the type `membership` in a person's activity says happened (ADM-2, MEM-2,
  * MEM-6, MEM-7, MEM-10).
  */
 enum MembershipActivity: string

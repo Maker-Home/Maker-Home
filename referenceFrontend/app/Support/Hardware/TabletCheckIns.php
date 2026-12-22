@@ -23,7 +23,7 @@ use Illuminate\Http\RedirectResponse;
 use Psr\Clock\ClockInterface;
 
 /**
- * The presses at a check-in tablet (docs/design.md HW-11, EVT-9, AGR-6), each through the tablet's own
+ * The presses at a check-in tablet (HW-11, EVT-9, AGR-6), each through the tablet's own
  * client, so the server decides what the tablet reaches: a check-in by a code scanned or by a name
  * pressed, and the request to sign for a check-in that waits to sign. Each leaves one answer
  * for the screen ({@see TabletAnswers}) and goes back to the class's screen.
@@ -41,7 +41,7 @@ use Psr\Clock\ClockInterface;
  * signing page alone ({@see TabletSigning}) and opens that page. A key the server no longer takes is
  * forgotten, and the browser goes to the set-up page.
  *
- * A scan at "Sign an agreement" (docs/design.md HW-12, AGR-5) makes a request from the badge or the class
+ * A scan at "Sign an agreement" (HW-12, AGR-5) makes a request from the badge or the class
  * pass scanned, which asks the first agreement the tablet's place requires that the person has not
  * signed, keeps its code the same way, with no check-in, and opens the signing page. A person with
  * nothing left is told so in the server's words, as good news; any other refusal is the server's words,

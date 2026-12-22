@@ -34,7 +34,7 @@ use Tests\TestCase;
 
 /**
  * Signing in on the frontend's own form through the whole application, with the server's first-party
- * operations scripted from the contract and its token address faked (docs/design.md API-13, API-14,
+ * operations scripted from the contract and its token address faked (API-13, API-14,
  * SEC-19, D199): the form, a password passed on, the code asked for and exchanged, the second factor's
  * step, each refusal, the finish and the silent finish, signing out, and the token's renewal. The return
  * address stated to the server is the frontend's own listed address, whatever Host a request names

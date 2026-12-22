@@ -19,7 +19,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 /**
- * Laravel's own exceptions as the API's one envelope, in one place (docs/design.md API-3): a failed
+ * Laravel's own exceptions as the API's one envelope, in one place (API-3): a failed
  * validation is malformed, an unknown path or method is not found, a record another caller removed
  * while the request was writing it ({@see RecordGone}) is not found, too many requests is over the limit
  * with the time to wait, a request too large is `requestTooLarge` (413), maintenance is `unavailable`

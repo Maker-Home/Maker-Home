@@ -16,7 +16,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /feedback`: the endpoint the Feedback widget sends its report to (docs/design.md ADM-19). It takes the
+ * `POST /feedback`: the endpoint the Feedback widget sends its report to (ADM-19). It takes the
  * widget's one multipart request, `report` and an optional `screenshot` and `video`, and passes it on to the
  * server's `sendFeedbackReport` as the person signed in through this browser, the report's text as it came
  * and each file's bytes as they came; it judges none of them, so the server alone decides what a report is

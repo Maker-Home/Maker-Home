@@ -9,7 +9,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of changing the marks of a check-in (docs/design.md EVT-9): whether the person came late,
+ * The input of changing the marks of a check-in (EVT-9): whether the person came late,
  * whether they left early, and how many of the registration's guests came, each left as it is where not
  * sent.
  */

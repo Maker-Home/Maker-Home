@@ -10,7 +10,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * What a key's program last said of itself (docs/design.md INT-14, API-22): the first product of the
+ * What a key's program last said of itself (INT-14, API-22): the first product of the
  * `User-Agent` of a call with a key is kept with the stamp of that call, at most once every ten seconds and with no
  * audit entry, and a key's read and the list show it; a header that states nothing that fits is kept as
  * none and the call is answered all the same; a call at the token address keeps its client too.

@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /admin/keys/{integrationKeyId}`: revoke a key, which stops working at once and stays listed as
- * revoked (`revokeIntegrationKey`, docs/design.md API-22, SEC-29). It asks for a recent reauthentication,
+ * revoked (`revokeIntegrationKey`, API-22, SEC-29). It asks for a recent reauthentication,
  * and goes with the key's version tag the box was drawn with ({@see RecordTags}).
  */
 final readonly class RevokeIntegrationKey

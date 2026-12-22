@@ -13,7 +13,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Change a unit of an extra item (docs/design.md SVC-1, SVC-12): its number, or where it is, as when
+ * Change a unit of an extra item (SVC-1, SVC-12): its number, or where it is, as when
  * a tote is relabeled or moved. Who holds it does not change. The answer is the unit as its read gives it,
  * with its new tag (API-26).
  */

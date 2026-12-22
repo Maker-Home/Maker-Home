@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\FrontendSignIn;
 
 /**
- * The second factor before anything is issued (docs/design.md SEC-2, API-13): after a right password a
+ * The second factor before anything is issued (SEC-2, API-13): after a right password a
  * person with a second factor holds only a sign-in in progress in the browser's session, so no code is
  * given for the browser, no sign-in session is started and no code is written, however often it asks.
  */

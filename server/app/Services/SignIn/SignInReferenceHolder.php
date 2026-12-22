@@ -13,7 +13,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The sign-in part's references to people, for a merge (docs/design.md MEM-14): the sign-in sessions
+ * The sign-in part's references to people, for a merge (MEM-14): the sign-in sessions
  * and personal tokens. The sessions of the sign-in that is not kept are ended, so the discarded record's
  * browsers and tokens never open the kept one, but for the sessions of single-purpose links, which are the
  * links' own; then every session of the person merged is moved to the person kept, ended or not, through

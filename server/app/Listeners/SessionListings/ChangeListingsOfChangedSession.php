@@ -13,7 +13,7 @@ use App\Support\Hooks\HookAnnouncement;
 use Illuminate\Contracts\Bus\Dispatcher;
 
 /**
- * Posts a session where it is listed (docs/design.md EVT-13, EVT-38, INT-7, P8): the session listings part's listener on `session.changed`: a job is pushed for each listing of the session's run, which changes what was posted where what it says now differs. It runs in a worker
+ * Posts a session where it is listed (EVT-13, EVT-38, INT-7, P8): the session listings part's listener on `session.changed`: a job is pushed for each listing of the session's run, which changes what was posted where what it says now differs. It runs in a worker
  * after the change is committed, as the system, and holds nothing of the session back. A hook delivered twice
  * pushes the jobs twice, and each finds nothing due the second time.
  */

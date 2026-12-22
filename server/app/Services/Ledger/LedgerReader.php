@@ -64,7 +64,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * Reads the ledger (docs/design.md PAY-5, PAY-13, PAY-32, P6): what a line and an invoice come to, what a
+ * Reads the ledger (PAY-5, PAY-13, PAY-32, P6): what a line and an invoice come to, what a
  * payer owes and has in credit, the open lines for a thing, a payment with what it paid, and the lists.
  * Nothing it answers is stored: each figure is added up from the rows when it is asked, and a list kept to
  * one state is filtered by the same sums worked out in the query.
@@ -267,7 +267,7 @@ final readonly class LedgerReader
 
     /**
      * What each line comes to now, or at a moment, as {@see FiguresQuery::lineFigures()} decides it: at a moment, from
-     * the rows on file by then alone (docs/design.md REP-2), so a report for a past day reads what was
+     * the rows on file by then alone (REP-2), so a report for a past day reads what was
      * owed at that day's end.
      *
      * @param  list<int>  $lineKeys  The lines' row keys.
@@ -301,7 +301,7 @@ final readonly class LedgerReader
     }
 
     /**
-     * When each line came to owe nothing (docs/design.md PAY-31, REP-2): the moment of the ledger write
+     * When each line came to owe nothing (PAY-31, REP-2): the moment of the ledger write
      * that left it owing nothing for good, after the last moment it owed something, as
      * {@see FiguresQuery::owedSteps()} reads what it owed after each write. Null for a line that owes now.
      * Read for every line in one statement.
@@ -332,7 +332,7 @@ final readonly class LedgerReader
     }
 
     /**
-     * What each of some lines owed, each at a moment of its own (docs/design.md REP-2), as
+     * What each of some lines owed, each at a moment of its own (REP-2), as
      * {@see FiguresQuery::owedSteps()} reads it: what it owed after the last write made by that moment;
      * nothing for a line not yet made then. Read for every pair asked in one statement.
      *
@@ -392,7 +392,7 @@ final readonly class LedgerReader
 
     /**
      * The lines, of some, that were paid in full and then given back whole with a void among what gave them
-     * back (docs/design.md PAY-7, PAY-10, PAY-42, P6): voids alone, or voids and refunds together, returned
+     * back (PAY-7, PAY-10, PAY-42, P6): voids alone, or voids and refunds together, returned
      * everything that paid them, so nothing paid stays on them. A line given back by refunds alone is left
      * out, since whether that moves the paid-through day back is the refund's own answer (PAY-10). A line
      * voided before it was ever paid in full is left out, since it never paid for anything. Each comes with
@@ -709,7 +709,7 @@ final readonly class LedgerReader
     }
 
     /**
-     * The payments whose credit awaits a decision now, the oldest first (docs/design.md PAY-24, PAY-41,
+     * The payments whose credit awaits a decision now, the oldest first (PAY-24, PAY-41,
      * QUE-3): a credit marked so, with no release, of which refunds have not taken the whole, and of which
      * refunds under way do not hold all that is left. A payment whose refund is on its way waits for that
      * refund, and is the treasurer's again only where it fails. Nothing is stored to say a payment awaits: it
@@ -956,7 +956,7 @@ final readonly class LedgerReader
     }
 
     /**
-     * Whether an invoice was brought by an import and is still billed at its source (docs/design.md MIG-14,
+     * Whether an invoice was brought by an import and is still billed at its source (MIG-14,
      * MIG-23): the one answer to it, which every write that takes money for an invoice asks, the ledger's
      * own and the charger's. It is so while the source that brought it, named by the import's key for it
      * ({@see MoneyImport::invoiceKey()}), is on; a source that is off bills nothing, and an invoice whose
@@ -1053,7 +1053,7 @@ final readonly class LedgerReader
     }
 
     /**
-     * Where an invoice stands in the list a filter keeps (docs/design.md ADM-1, R526): the invoices on
+     * Where an invoice stands in the list a filter keeps (ADM-1, R526): the invoices on
      * either side, its place and the total, placed by its own row whether or not the filter keeps it now.
      *
      * @param  InvoiceFilter  $filter  What the list is kept to.
@@ -1204,7 +1204,7 @@ final readonly class LedgerReader
     }
 
     /**
-     * Where a payment stands in the list of payments (docs/design.md ADM-1, PAY-5): the payments on either
+     * Where a payment stands in the list of payments (ADM-1, PAY-5): the payments on either
      * side, its place and the total, placed by its own row whether or not the list holds it.
      *
      * @param  ?Person  $payer  The payer the list is kept to; null for every payment.
@@ -1244,7 +1244,7 @@ final readonly class LedgerReader
     }
 
     /**
-     * What a short line shows of each of some invoices (docs/design.md ADM-13): whose it is now
+     * What a short line shows of each of some invoices (ADM-13): whose it is now
      * ({@see PresentPayer::whoseInvoice()}), what it
      * comes to and what is owed, worked out from the rows as {@see FiguresQuery::invoiceFigures()} does for a list, so
      * the invoices are read in two statements however many there are.
@@ -1283,7 +1283,7 @@ final readonly class LedgerReader
     }
 
     /**
-     * What a short line shows of each of some payments (docs/design.md ADM-13): the payment, who paid it
+     * What a short line shows of each of some payments (ADM-13): the payment, who paid it
      * and what its refunds gave back, in six statements however many there are.
      *
      * @param  list<string>  $publicIds  The payments' ids; one not on file is left out.
@@ -1331,7 +1331,7 @@ final readonly class LedgerReader
     }
 
     /**
-     * Where an order to pay credit out stands in the list of its payer's orders (docs/design.md ADM-1,
+     * Where an order to pay credit out stands in the list of its payer's orders (ADM-1,
      * PAY-41): the orders on either side, its place and the total, placed by its own row.
      *
      * @param  Person  $payer  Whose orders the list holds.

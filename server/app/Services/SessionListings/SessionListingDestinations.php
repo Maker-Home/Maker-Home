@@ -14,7 +14,7 @@ use App\Support\Notifications\TransportDestination;
 use App\Support\SessionListings\SessionListingDestination;
 
 /**
- * The destinations a session can be posted to (docs/design.md EVT-13, EVT-38, SLK-5, P6), worked out at each read
+ * The destinations a session can be posted to (EVT-13, EVT-38, SLK-5, P6), worked out at each read
  * and never stored: each plugin in use that is a session publisher, and each message transport in use that
  * posts to a destination and has at least one destination set on the notice of a session posted. A plugin
  * the registry hands to nothing, one held back on a developer's machine among them, is no destination. The core

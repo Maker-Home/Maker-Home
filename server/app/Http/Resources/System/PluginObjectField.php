@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\System;
 
 /**
- * A field of a typed object of the plugin interfaces (docs/design.md INT-19).
+ * A field of a typed object of the plugin interfaces (INT-19).
  */
 final readonly class PluginObjectField
 {

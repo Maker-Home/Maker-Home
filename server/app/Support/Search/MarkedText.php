@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Search;
 
 /**
- * A text of a line of a search result, with the places to mark in it (docs/design.md ADM-13): the text is
+ * A text of a line of a search result, with the places to mark in it (ADM-13): the text is
  * drawn from the record, never from the engine's copy, and the marks are where it holds the words that
  * matched. A client draws each piece escaped.
  */

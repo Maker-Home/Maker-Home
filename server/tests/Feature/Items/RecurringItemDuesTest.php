@@ -30,7 +30,7 @@ use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The holdings as the billing schedule asks them (docs/design.md SVC-3, SVC-5, PAY-33, MIG-14, MIG-28): a
+ * The holdings as the billing schedule asks them (SVC-3, SVC-5, PAY-33, MIG-14, MIG-28): a
  * tote taken part way through a term is charged for its days up to the next billing day and then falls due
  * on that day for a whole term; a lapsed member's holding is renewed as a member's is (SVC-5); and a holding the store bills is
  * never invoiced here, by the schedule or by the charger, until it is switched.

@@ -12,7 +12,7 @@ use App\Support\Refusal;
 use App\Support\SignIn\CurrentAccessToken;
 
 /**
- * Reauthentications (docs/design.md SEC-59, API-13, API-14): asked for through the API, given on the sign-in
+ * Reauthentications (SEC-59, API-13, API-14): asked for through the API, given on the sign-in
  * pages, and read and used up by the API layer through {@see ReauthenticationVerifier}.
  *
  * A reauthentication is asked for one operation and the records its path names, on the sign-in session of the

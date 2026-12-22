@@ -9,7 +9,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The references to people of what they chose about notifications, for a merge (docs/design.md MEM-14,
+ * The references to people of what they chose about notifications, for a merge (MEM-14,
  * NTF-3, MSG-9): every choice moves to the person kept but one of a notification the kept person chose
  * for already, which is removed; every consent to texts moves, the merged person's standing one withdrawn
  * first where the kept person holds one. Nothing refuses a merge.

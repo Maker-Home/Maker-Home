@@ -11,7 +11,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of listing the person payments (docs/design.md INS-6): one instructor's, and those
+ * The input of listing the person payments (INS-6): one instructor's, and those
  * paid from one day and until another, where asked, and the page.
  */
 #[Describes('Only the payments to this instructor. An id that names nobody lists nothing.', field: 'personId')]

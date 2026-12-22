@@ -41,7 +41,7 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpFoundation\Response as BaseResponse;
 
 /**
- * Turns what an operation returned into its answer (docs/design.md API-1, API-3, API-6, SEC-10, R129).
+ * Turns what an operation returned into its answer (API-1, API-3, API-6, SEC-10, R129).
  *
  * An operation returns a resource, null, or a {@see Refusal}. A resource is a `final readonly` class
  * whose public typed properties are the answer's fields, in their order: a string, number, boolean or
@@ -271,7 +271,7 @@ final readonly class ResponseWriter
 
     /**
      * A record's version tag as the caller would be given it, in the shape named, or null where the record is
-     * not given to the caller or its class carries no tag (docs/design.md API-26). It is written as an answer
+     * not given to the caller or its class carries no tag (API-26). It is written as an answer
      * is, and records nothing: no person counted as answered, no role stamped as having shown a field.
      *
      * @param  object  $resource  The record, as its read or its list's row builds it.

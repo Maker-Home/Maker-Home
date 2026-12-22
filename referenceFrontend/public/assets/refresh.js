@@ -4,7 +4,7 @@
 // go short of it, the indicator goes back up and nothing happens. The indicator is drawn hidden and
 // marked data-mh-refresh, so with script off nothing is drawn, and the browser's own pull to refresh,
 // where it has one, is turned off only while this script runs, by a class on the root element, so there
-// is one indicator and never two (docs/design.md POR-2). It reacts to touches alone, never to a mouse,
+// is one indicator and never two (POR-2). It reacts to touches alone, never to a mouse,
 // and not while a dialog or a menu's sheet is open, nor to a drag inside a part of the page that is
 // itself scrolled down. It keeps nothing, writes nothing to a browser store and talks to no address.
 'use strict';

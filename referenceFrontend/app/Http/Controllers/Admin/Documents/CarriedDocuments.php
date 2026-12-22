@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 
 /**
  * The documents a program or a certification carries, as the group Documents of its Edit draws them
- * (docs/design.md CNT-7, changeProgram, changeCertification): the group ticks every document not deleted
+ * (CNT-7, changeProgram, changeCertification): the group ticks every document not deleted
  * that the caller may read (listDocuments), those the record carries first, in its order, and the rest by
  * title, each ticked one with its position (1, 2, …). The ticked ones go whole, ordered by the positions
  * sent ({@see sent()}), as one more field of the record's change, and only where they differ from what the

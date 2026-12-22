@@ -17,7 +17,7 @@ use App\Support\Ledger\PaidLineHandlerFailed;
 
 /**
  * A handler of a line paid in full that throws, on each path but a payment and an amount waived, which the
- * writer's own test drives (docs/design.md PAY-16; decision 11 of the plan): a void of part and a line
+ * writer's own test drives (PAY-16; decision 11 of the plan): a void of part and a line
  * priced at nothing move no money, so they store nothing and throw; an invoice's lines that give back are
  * kept whole as credit; and credit is left unspent.
  */

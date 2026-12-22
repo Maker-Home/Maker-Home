@@ -1,6 +1,6 @@
 {{--
     Whether an integration key passes on sign-ins, as the API answers it (`firstParty` and `clientId`,
-    docs/design.md API-13, API-17), and the client it serves: by name and linked where $name is given,
+    API-13, API-17), and the client it serves: by name and linked where $name is given,
     by its id where the caller may not list the clients or the client is gone. A key that serves no client
     and holds no mark reads $none. Nothing is worked out here but the words.
 --}}

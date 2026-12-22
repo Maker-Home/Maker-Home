@@ -13,7 +13,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 
 /**
- * The session pass's page (docs/design.md EVT-33, EVT-35), with the client faked: it reads the session the
+ * The session pass's page (EVT-33, EVT-35), with the client faked: it reads the session the
  * query names, as anyone reads it, and draws its title, its day and time and where it is held, with the
  * holder the pass is drawn in, what to do with it, Print and the line about a newer pass, the same signed
  * in or not; with no session, a malformed one or one refused it draws the pass with no facts; a class

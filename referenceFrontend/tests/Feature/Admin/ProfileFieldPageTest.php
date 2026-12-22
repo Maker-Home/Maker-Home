@@ -13,7 +13,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * A profile field's page, which is its form (docs/design.md MEM-13, ADM-1, D317): the list of fields leads to
+ * A profile field's page, which is its form (MEM-13, ADM-1, D317): the list of fields leads to
  * each with its address and the page steps through it, by key (readProfileFieldNeighbors); the page draws the
  * fields the old Edit drew, its key and its type as text, with the words before an answer would be lost; Save
  * sends what the old form sent for the same choices, with the field's tag, and nothing for a form sent as drawn;

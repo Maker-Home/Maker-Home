@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/payments/{paymentId}/provider-reference`: give the payment company's own id for the charge
- * of a payment the import brought (docs/design.md PAY-10, D217, setPaymentProviderReference), from its form
+ * of a payment the import brought (PAY-10, D217, setPaymentProviderReference), from its form
  * ({@see ShowProviderReferenceForm}), so it can be given back from here. The server reads that charge from the
  * payment company and keeps the id only where it matches the payment; a refusal names what does not match,
  * and goes back to the form, which then offers to refund it at the company and record that here. The API

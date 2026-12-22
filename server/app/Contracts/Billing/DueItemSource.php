@@ -9,7 +9,7 @@ use App\Support\Ledger\DueItem;
 use App\Support\Stubs\DueItemSources;
 
 /**
- * A part that bills something, as the billing schedule asks it (docs/design.md PAY-33, P5): memberships,
+ * A part that bills something, as the billing schedule asks it (PAY-33, P5): memberships,
  * services, recurring donations. The schedule is the one decider of what is charged when; a source only
  * answers what it owns, and is registered in {@see DueItemSources} from its part's
  * service provider. Each answer is worked out from the records when asked, and a source writes nothing.

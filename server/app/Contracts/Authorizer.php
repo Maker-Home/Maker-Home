@@ -11,7 +11,7 @@ use App\Support\PublicId;
 use App\Support\Refusal;
 
 /**
- * "May this caller do this, to this record?" (docs/design.md PRM-11): the one permission function.
+ * "May this caller do this, to this record?" (PRM-11): the one permission function.
  *
  * It answers from the person's roles, their age band, any exception, their relationship to the record
  * (PRM-15) and the scope of the credential they came with (API-24). The API layer asks it twice for an

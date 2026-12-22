@@ -23,7 +23,7 @@ use App\Support\RateLimits\RateLimitTarget;
 use App\Support\Refusal;
 
 /**
- * Join a session's waitlist (docs/design.md EVT-31): a person signed in, or a caller nobody signed in who
+ * Join a session's waitlist (EVT-31): a person signed in, or a caller nobody signed in who
  * sends the address the place's messages go to. It refuses as registering does for the session, the
  * audience and a person registered already, and while seats are left, `sessionNotFull`. A place not ended
  * for the same person or address there is answered as it stands, so the answer is the same whatever is on

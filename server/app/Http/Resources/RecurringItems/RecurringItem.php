@@ -25,7 +25,7 @@ use App\Support\Items\RecurringItemView;
 use App\Support\PublicId;
 
 /**
- * A recurring item, as the API gives it (docs/design.md SVC-2, SVC-4, SVC-8, SVC-12, POR-20, PAY-18): who
+ * A recurring item, as the API gives it (SVC-2, SVC-4, SVC-8, SVC-12, POR-20, PAY-18): who
  * holds it or gives it and who pays for it, the item, the term it is billed on and the amount of each term,
  * its unit, where it stands today,
  * the last day paid for and the next it falls due, whether its ending was asked for and when its unit was

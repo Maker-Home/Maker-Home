@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /admin/recovery-cases/{recoveryCaseId}/grace-extension`: remove the extension of the grace of the
- * membership a case of a failed payment is for (docs/design.md PAY-26, clearGraceExtension), so its grace
+ * membership a case of a failed payment is for (PAY-26, clearGraceExtension), so its grace
  * ends when its plan says again. The case is read for its membership. Back on the case's page as it was
  * opened, where a refusal is drawn in the API's words beside the extension; a person known not to be
  * allowed the call is refused so before anything is sent.

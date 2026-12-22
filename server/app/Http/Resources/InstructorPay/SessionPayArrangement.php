@@ -9,7 +9,7 @@ use App\Enums\InstructorPay\PayArrangementType;
 use App\Http\Resources\Memberships\Money;
 
 /**
- * How the instructors of a session are paid, as the API gives it (docs/design.md INS-3), worked out when
+ * How the instructors of a session are paid, as the API gives it (INS-3), worked out when
  * asked and never stored: the session's own arrangement, or else its program's, its type and what that type
  * needs, every other field null. With neither it has none set, its type null, which is not the same as
  * `none`: `none` says the session is taught unpaid, and none set says nobody has said.

@@ -14,7 +14,7 @@ use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
 
 /**
- * Who a merge tells (docs/design.md MEM-14, MSG-2, NTF-9): the person kept, at every address they have;
+ * Who a merge tells (MEM-14, MSG-2, NTF-9): the person kept, at every address they have;
  * and, each by email and each once, the address the merge released and the one it kept, as the record
  * of the change the hook names holds them, and the address the person kept signs in with now, which a
  * merge of a record with a sign-in into one with none hands over without any change record. Whichever

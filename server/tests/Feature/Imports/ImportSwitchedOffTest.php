@@ -28,7 +28,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
- * Who is a member (docs/design.md MIG-3, MIG-25, and the ruling on who is a member): only a record the
+ * Who is a member (MIG-3, MIG-25, and the ruling on who is a member): only a record the
  * source has switched on is a membership in force. One switched off opens nothing and writes no span, and
  * is counted on a line of its own, never listed as not placed. One linked to a membership the source bills
  * ends it at once, so it reads ended and never in grace; switched on again it is placed afresh; a

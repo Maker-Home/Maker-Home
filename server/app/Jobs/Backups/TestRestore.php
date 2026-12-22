@@ -12,7 +12,7 @@ use App\Support\Scheduling\JobArguments;
 use App\Support\Scheduling\JobParameter;
 
 /**
- * Tests a restore of the newest good backup on a schedule (docs/design.md OPS-3, OPS-35): taken back from
+ * Tests a restore of the newest good backup on a schedule (OPS-3, OPS-35): taken back from
  * the destination, restored into a scratch database, checked, and dropped. The backups part's
  * service provider schedules it every week; it takes no parameters, so a person may also schedule it. It is not
  * a queued job: the scheduler runs it in the tick. A test that fails is recorded and reported by the

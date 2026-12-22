@@ -7,7 +7,7 @@ namespace App\Services\Contract;
 use App\Support\Contract\ClientType;
 
 /**
- * Writes the reference frontend's client from the contract (docs/design.md API-1, R45), the way any
+ * Writes the reference frontend's client from the contract (API-1, R45), the way any
  * client could be generated from the same file: `referenceFrontend/app/ApiClient`, namespace
  * `App\ApiClient`.
  *
@@ -24,7 +24,7 @@ use App\Support\Contract\ClientType;
  *   an operation the contract marks `x-firstParty` hands it the marker `MH-First-Party`, and one that is
  *   also key-only, permission `public`, the marker `MH-Key-Only` beside it, so the transport sends the
  *   browser's handle, device and the frontend's address only where they belong and no person's token
- *   where none belongs (docs/design.md API-13, API-16). The headers the transport states itself are
+ *   where none belongs (API-13, API-16). The headers the transport states itself are
  *   never a method's arguments.
  * - `ApiPool`: one method for each read (GET) that is not first-party, with the client method's name,
  *   arguments and document, built from the same lines, giving a `PendingCall` in place of the answer;
@@ -1278,7 +1278,7 @@ final class ClientGenerator
 
     /**
      * Whether an operation is first-party and called with the frontend's key alone: its permission is
-     * `public`, so no person's token goes with it (docs/design.md API-13). An operation built in alone carries
+     * `public`, so no person's token goes with it (API-13). An operation built in alone carries
      * no `x-permission` and is called with the person's token, since it is the person's own.
      *
      * @param  array<string, mixed>  $operation  The operation.
@@ -1620,7 +1620,7 @@ PHP);
 
         return $this->fixed($this->head().<<<PHP
 /**
- * The reauthentication each operation asks, by its id, as the contract declares it (docs/design.md SEC-59,
+ * The reauthentication each operation asks, by its id, as the contract declares it (SEC-59,
  * D200): a screen reads it to know, before an action is sent, whether the action asks a reauthentication.
  *
  * GENERATED
@@ -1681,7 +1681,7 @@ PHP);
 
         return $this->fixed($this->head().<<<PHP
 /**
- * What the contract states of each operation's permission, by its id (docs/design.md PRM-1, API-10): the
+ * What the contract states of each operation's permission, by its id (PRM-1, API-10): the
  * permission it asks for every record (`x-permission`), or that it is public; who it is built in for
  * (`x-builtIn`), beside that permission or, where it names none, alone; and the permissions its own code
  * also asks (`x-alsoAsks`). A screen reads it to draw a control disabled for a person who lacks what the

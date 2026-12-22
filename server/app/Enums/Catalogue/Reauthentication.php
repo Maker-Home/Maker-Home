@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Catalogue;
 
 /**
- * Whether an operation asks for a reauthentication (docs/design.md SEC-59, API-10): the catalogue
+ * Whether an operation asks for a reauthentication (SEC-59, API-10): the catalogue
  * `x-catalogues.reauthentication`.
  */
 enum Reauthentication: string

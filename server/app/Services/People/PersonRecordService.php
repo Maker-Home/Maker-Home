@@ -24,7 +24,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
- * People's records (docs/design.md MEM-1, MEM-13): the one place a person is made, found and changed,
+ * People's records (MEM-1, MEM-13): the one place a person is made, found and changed,
  * and the one place the contact points that messages go to are kept.
  *
  * A person has at most one email address and one phone number that messages go to. Changing one to an

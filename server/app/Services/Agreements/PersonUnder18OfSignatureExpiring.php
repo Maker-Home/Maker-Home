@@ -16,7 +16,7 @@ use App\Support\Notifications\Recipient;
 
 /**
  * The person under 18 the hook `agreement.signatureExpiring` names, told that their signature of an
- * agreement runs out on a day and that they and a parent or guardian sign it again (docs/design.md AGR-10,
+ * agreement runs out on a day and that they and a parent or guardian sign it again (AGR-10,
  * AGR-8, NTF-4): only while their own part runs out, checked again as the notice is sent
  * ({@see SignatureExpiringAsked}), and only where they have an address the notice can go to. The link opens
  * their own page that signs the version current now. Where no guardian is on record for them, the notice

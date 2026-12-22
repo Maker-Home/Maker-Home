@@ -7,7 +7,7 @@ namespace App\Enums\Permissions;
 use App\Enums\Catalogue\Permission;
 
 /**
- * How far the relationship `instructor` reaches a session for a permission (docs/design.md EVT-11, EVT-46): the one
+ * How far the relationship `instructor` reaches a session for a permission (EVT-11, EVT-46): the one
  * rule of who teaches now for most, and the session's time for messages for the messages about a registration.
  */
 enum InstructorAuthorization: string

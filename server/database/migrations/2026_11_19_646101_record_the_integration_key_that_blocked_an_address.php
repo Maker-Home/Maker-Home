@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that blocked an address (docs/design.md SEC-63, API-22): a key given the permission
+ * The integration key that blocked an address (SEC-63, API-22): a key given the permission
  * to block addresses blocks one, and the block records the key. `blocked_by_person`, the public id of a
  * person, may now be null, and the table gains `blocked_by_integration_key_id`. A block is always made by
  * someone, so exactly one of the two is set. Every row on file keeps its person and names no key. No

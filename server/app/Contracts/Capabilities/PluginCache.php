@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Capabilities;
 
 /**
- * A plugin's own short-lived memory (docs/design.md INT-6, AUD-1): working state that outlives one call
+ * A plugin's own short-lived memory (INT-6, AUD-1): working state that outlives one call
  * and is not a record, such as a public certificate fetched to prove calls, or a mark that a warning was
  * given. It is the plugin's alone, as its store is, and holds only what may be lost at any moment:
  * never a secret, and never a fact the system runs on. A value is kept for the seconds given and is then

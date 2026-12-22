@@ -16,7 +16,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Who calls a purchase's operations (docs/design.md PAY-2, SEC-12): the reauthentication of a purchase's secret, the
+ * Who calls a purchase's operations (PAY-2, SEC-12): the reauthentication of a purchase's secret, the
  * person calling, and whether the caller is the buyer signed in and buying for themselves. A wrong secret
  * is written as a refused credential against the caller's address, and answered exactly as a purchase that
  * does not exist; the rate limit step counts that answer once, as a failure of the operation's class.

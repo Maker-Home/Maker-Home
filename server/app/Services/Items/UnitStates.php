@@ -13,7 +13,7 @@ use App\Support\Items\RecurringItemView;
 use App\Support\Items\UnitStateView;
 
 /**
- * The one decider of where each numbered unit of an extra item stands today (docs/design.md SVC-14, SVC-15,
+ * The one decider of where each numbered unit of an extra item stands today (SVC-14, SVC-15,
  * P6): worked out when asked from the unit, the holding that holds it and the live offers of its item's
  * waitlist, and never stored.
  *

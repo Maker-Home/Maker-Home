@@ -13,7 +13,7 @@ use Illuminate\Http\Response;
 use Illuminate\Routing\Redirector;
 
 /**
- * Signing out on the sign-in pages (docs/design.md SEC-21, API-13): the page offers a press, and the
+ * Signing out on the sign-in pages (SEC-21, API-13): the page offers a press, and the
  * press ends the browser's sign-in session, every token issued under it with it, and starts the
  * browser's session afresh. The page then says the browser is signed out. The person's other sessions
  * and their personal tokens go on.

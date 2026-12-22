@@ -20,7 +20,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/log`: the stored log searched (listLogEntries, docs/design.md LOG-4, LOG-1, LOG-2, R107,
+ * `GET /admin/log`: the stored log searched (listLogEntries, LOG-4, LOG-1, LOG-2, R107,
  * ADM-1), without access to the server, drawn from what the list declares ({@see LogList}): its address is
  * read by the list's reader, and the API is asked with that, each day as the moment it begins in the
  * organization's time zone, paged by its cursor. Over the lines stands the list's bar ({@see ListBars}):

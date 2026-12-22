@@ -15,7 +15,7 @@ use App\Support\Documents\DocumentWriting;
 use App\Support\Refusal;
 
 /**
- * Agreements for tests and the samples (docs/design.md CNT-7, AGR-1), built through the documents' own
+ * Agreements for tests and the samples (CNT-7, AGR-1), built through the documents' own
  * operations as an admin builds one: a document for everyone and not in the menu, then signing turned on
  * over its first version, and a new version published over the one it stands at. Never by writing rows.
  *

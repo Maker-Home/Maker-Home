@@ -7,7 +7,7 @@ namespace Tests\Support\DirectorySyncs;
 use Tests\Support\Integrations\FakeMessageTransportPlugin;
 
 /**
- * The places every {@see KeepingTransport} of one test keeps, and what it carried (docs/design.md INT-5):
+ * The places every {@see KeepingTransport} of one test keeps, and what it carried (INT-5):
  * one in-memory transport per test, bound in the container, since the registry makes a plugin afresh for
  * each hand-out. It counts each removal it is asked for, so a test reads how many one run made.
  */

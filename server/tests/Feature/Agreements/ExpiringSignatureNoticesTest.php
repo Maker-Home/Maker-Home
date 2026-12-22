@@ -41,7 +41,7 @@ use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\SignInPages\RecordingNotifier;
 
 /**
- * Telling a person ahead that their signature of an agreement expires (docs/design.md AGR-10, AGR-8,
+ * Telling a person ahead that their signature of an agreement expires (AGR-10, AGR-8,
  * NTF-4, P6), with the clock stopped, in a time zone behind UTC: while the setting is off, as it starts, a
  * run reads nobody and sends nothing; on, each person whose signature expires within the days ahead is
  * announced `agreement.signatureExpiring` once, and told with a link to sign it again; one outside the days

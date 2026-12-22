@@ -27,7 +27,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/demand/offers/{teachingOfferId}/acceptance`: Accept (`acceptTeachingOffer`,
- * docs/design.md EVT-18, EVT-25), with the key the row or the form drew. For an offer for a class it is
+ * EVT-18, EVT-25), with the key the row or the form drew. For an offer for a class it is
  * sent from the confirm box of its row, with nothing more, and the Offers tab then says "Offer accepted"
  * once. For an offer for a program it is sent from its form ({@see ShowAcceptOffer}): the start chosen
  * among those offered or typed (`start`, and `startsAt` where it is {@see TYPED}), the end typed or left

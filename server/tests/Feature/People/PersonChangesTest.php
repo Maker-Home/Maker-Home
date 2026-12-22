@@ -26,7 +26,7 @@ use Tests\Support\People\ChargedPeople;
 use Tests\Support\Permissions\FixedKeyPermissions;
 
 /**
- * The operations that make and change a person's record (docs/design.md MEM-1, MEM-13, MEM-14, AGE-1,
+ * The operations that make and change a person's record (MEM-1, MEM-13, MEM-14, AGE-1,
  * PRM-15, MIG-25): createPerson warns of likely duplicates; changePerson is the person's own, a
  * guardian's for a young person and an admin's for anyone, the two names among what it changes;
  * setPersonLegalName and changePersonDateOfBirth are under a role only, and nobody changes their own

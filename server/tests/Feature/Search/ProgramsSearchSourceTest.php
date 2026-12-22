@@ -9,7 +9,7 @@ use App\Enums\Catalogue\SearchGroup;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * The search source of the programs part (docs/design.md ADM-13, D212, EVT-17), through the whole API layer
+ * The search source of the programs part (ADM-13, D212, EVT-17), through the whole API layer
  * and the real records: an admin who may see the programs finds every one, and one retired is past; anyone
  * else signed in finds the classes not retired, by name and by description; a caller with no person finds
  * nothing; and the copy follows each change.

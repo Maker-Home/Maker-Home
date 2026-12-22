@@ -7,7 +7,7 @@ namespace Plugins\AffiniPay\Tests;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The plugin's own checkout script, read as text (docs/design.md PAY-1, PAY-2): the gateway frames the
+ * The plugin's own checkout script, read as text (PAY-1, PAY-2): the gateway frames the
  * card's number and security code, and the expiry and the postal code are plain fields the script draws,
  * which carry no name, so no form of the page ever sends them; the script sends nothing itself, the
  * gateway's own script sending all four to the gateway; and what it hands the frontend is the token and

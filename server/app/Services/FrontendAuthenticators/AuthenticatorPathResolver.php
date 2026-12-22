@@ -10,7 +10,7 @@ use App\Services\SecondFactor\SecondFactorService;
 use App\Support\FrontendAuthenticators\AuthenticatorInPath;
 
 /**
- * Resolves `authenticatorId` in a path (docs/design.md SEC-10, SEC-2): one of the authenticator apps of
+ * Resolves `authenticatorId` in a path (SEC-10, SEC-2): one of the authenticator apps of
  * the person the path named before it. Another person's, one removed, an id of the wrong shape and one
  * that never was are all not found. The app is given as a record of its person ({@see AuthenticatorInPath}).
  */

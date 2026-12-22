@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One pinned destination an announcement was posted to (docs/design.md MSG-12): the message transport, its
+ * One pinned destination an announcement was posted to (MSG-12): the message transport, its
  * own id for the destination, the name it listed for the destination at the post, which never follows a later rename,
  * and the holding the destination was taken into for it, once the job that keeps the destinations first took it into
  * one. Fixed once posted, but for its holding.

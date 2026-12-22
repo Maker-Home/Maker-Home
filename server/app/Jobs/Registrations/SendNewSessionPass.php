@@ -8,7 +8,7 @@ use App\Jobs\JobQueue\QueuedJob;
 use App\Services\Registrations\SessionPassNotices;
 
 /**
- * Issues and sends a new session pass in place of a lost one (docs/design.md EVT-33, R57, R42), pushed in the
+ * Issues and sends a new session pass in place of a lost one (EVT-33, R57, R42), pushed in the
  * transaction of the call that asks for it, so a call rolled back sends nothing, and run in the worker,
  * outside any transaction, as the notifier needs. Its payload names the registration, the last pass the new
  * one replaces and the asking: the pass is made in the worker, so its text is never in the queue. A notice

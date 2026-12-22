@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 
 /**
- * A feedback report in the words its pages show (docs/design.md ADM-19): its type, its status with the kit's
+ * A feedback report in the words its pages show (ADM-19): its type, its status with the kit's
  * colour for it, an error's type, what a screenshot or a recording shows, a size, and whether an address the
  * report gives is a link. Every text of a report was written by the page that sent it, so a page draws each as
  * text, and an address is a link only where it is one of this frontend's own pages, by its path alone: never

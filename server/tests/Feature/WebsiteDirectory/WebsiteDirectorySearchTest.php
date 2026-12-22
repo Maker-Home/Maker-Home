@@ -16,7 +16,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\People\PersonProfileTestCase;
 
 /**
- * What a search of the website directory tells, and of whom (docs/design.md DIR-1 to DIR-4, SEC-10, API-5): a
+ * What a search of the website directory tells, and of whom (DIR-1 to DIR-4, SEC-10, API-5): a
  * search reads every listed person and matches the words only against what the website directory shows of
  * each, so neither a page nor its cursor tells of a person who is not shown, or of a value that does
  * not show: a person under 18 or with no date of birth by their name alone, a lapsed or suspended

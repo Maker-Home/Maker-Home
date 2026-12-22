@@ -22,7 +22,7 @@ use Carbon\CarbonImmutable;
 use Psr\Clock\ClockInterface;
 
 /**
- * Ordering a broadcast's send, now or at a set time, and moving it until it starts (docs/design.md MSG-4, MSG-5,
+ * Ordering a broadcast's send, now or at a set time, and moving it until it starts (MSG-4, MSG-5,
  * MSG-7, R185): the one judge of whether a broadcast can be sent.
  *
  * A broadcast is sent only where it goes to at least one list and by at least one channel, each channel has the

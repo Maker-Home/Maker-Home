@@ -2,7 +2,7 @@
 
 /*
  * The starting roles of a system already installed, brought to what a fresh install now makes
- * (docs/design.md PRM-3, PRM-5, PRM-12, R59). The Instructor and Shop steward roles were made with no
+ * (PRM-3, PRM-5, PRM-12, R59). The Instructor and Shop steward roles were made with no
  * limit, so either would reach every person: each is retired where nobody holds it, and where somebody
  * does it is left as it is and reported in the log, for a system admin to end those holdings and retire
  * it. The System admin role is given the permission to state a caller's address, so that a system admin

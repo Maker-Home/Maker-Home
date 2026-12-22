@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A field the organization defines has a type (docs/design.md MEM-13): a line of text, a number, a date,
+ * A field the organization defines has a type (MEM-13): a line of text, a number, a date,
  * yes or no, one choice from a list, or several choices from it, chosen when it is made and never changed.
  * `profile_fields` gains `type`, one of the six, and `choices`, the list in the order people see it, set
  * exactly for the two types that choose from one. A person's value (`profile_field_values.value`) is held in

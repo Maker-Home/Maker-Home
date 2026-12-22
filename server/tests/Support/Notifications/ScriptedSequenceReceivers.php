@@ -12,7 +12,7 @@ use App\Support\Notifications\Recipient;
 use App\Support\PublicId;
 
 /**
- * Who a sequence's steps tell, as a test says (docs/design.md NTF-4): the people the test names for each
+ * Who a sequence's steps tell, as a test says (NTF-4): the people the test names for each
  * record, each with their name as the one value; none for a record the test named nobody for, as a
  * record that is gone tells nobody; and a throw for a record the test says fails to be read, as a part's
  * receivers can.

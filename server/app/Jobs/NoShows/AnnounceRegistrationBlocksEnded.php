@@ -17,7 +17,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Every day, tells of each approved block from registering that ran out, once: the person is told they can
- * register again and the hook `registrationBlock.ended` is announced (docs/design.md EVT-21). It decides
+ * register again and the hook `registrationBlock.ended` is announced (EVT-21). It decides
  * nothing derived: whether a block holds is worked out whenever it is asked, and a block stops holding at
  * its end whether or not this has run. Safe to run twice, and a run after a gap tells of every block that
  * ran out meanwhile. The no-shows part's service provider schedules it daily; it takes no parameters, so a

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Why a person's legal name last changed (docs/design.md MEM-13, AUD-1): `people` gains
+ * Why a person's legal name last changed (MEM-13, AUD-1): `people` gains
  * `legal_name_change_reason`, the reason an admin gave with the legal name, written with every change of
  * the legal name so that each change's audit entry holds its own reason, null where none was given. It
  * starts null for every person. It renames nothing and refuses nothing. A check holds it to 500 characters.

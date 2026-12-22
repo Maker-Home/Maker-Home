@@ -16,7 +16,7 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * The page of one person's code to sign on a roster (docs/design.md POR-12, AGR-6), which Show code on their row
+ * The page of one person's code to sign on a roster (POR-12, AGR-6), which Show code on their row
  * or their sheet opens in the kit's modal, and which is a page of its own with script off: the teaching card's
  * and the admin's attendance page's, each with its own routes and layout. The roster is read for the person
  * (a registration that is not a confirmed one of the session is not found, as one that does not exist), and

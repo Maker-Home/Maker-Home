@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Certifications;
 use App\Support\Admin\PlaceShown;
 
 /**
- * The agreements that the areas not retired require (docs/design.md ACC-30, CERT-15), by their document's id:
+ * The agreements that the areas not retired require (ACC-30, CERT-15), by their document's id:
  * what an area requires to be there is set on the area, and a certification's page does not offer it as the
  * certification's own requirement or document. Read from the rows of the list of areas the page already read,
  * each of which carries what it requires, so no area is read alone; where the areas were not listed, none is

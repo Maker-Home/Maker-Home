@@ -13,7 +13,7 @@ use App\Support\Refusal;
 
 /**
  * Start a checkout that saves a payment method for a person who has none, and charges nothing
- * (docs/design.md PAY-9, PAY-46): saving where none is saved asks for no reauthentication. The answer is how the
+ * (PAY-9, PAY-46): saving where none is saved asks for no reauthentication. The answer is how the
  * checkout is shown and its secret, given this once; completing it saves the method, which a worker
  * carries out at the plugin. A person with a saved method is refused `methodAlreadySaved`, and replaces
  * it with replacePaymentMethod. It is refused without an `Idempotency-Key`.

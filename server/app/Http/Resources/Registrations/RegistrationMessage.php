@@ -17,7 +17,7 @@ use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
 
 /**
- * A message about a registration, as the API gives it (docs/design.md EVT-46): who wrote it and what they were
+ * A message about a registration, as the API gives it (EVT-46): who wrote it and what they were
  * to the registration then, how it arrived, its words, how many attachments a reply carried that were not
  * kept, and when. Its writer is a reference to a person, given as every reference is (SEC-10), so the link
  * that manages a registration is given no name but its own person's. Who it was sent to, on which channel and

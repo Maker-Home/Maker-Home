@@ -22,7 +22,7 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Encrypts again under the current keys what is kept under the master key (docs/design.md SEC-64), for
+ * Encrypts again under the current keys what is kept under the master key (SEC-64), for
  * when the master key or a part's derived key is replaced: every value of every re-encryptable store the
  * parts registered ({@see ReencryptableStores}) made under a retired master key (one given in
  * `MH_ENCRYPTION_KEY_PREVIOUS`) or an older version of its purpose.

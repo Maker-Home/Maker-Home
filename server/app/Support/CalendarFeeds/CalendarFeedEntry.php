@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\CalendarFeeds;
 
 /**
- * One session as a calendar feed holds it (docs/design.md EVT-14, API-23): one `VEVENT` of
+ * One session as a calendar feed holds it (EVT-14, API-23): one `VEVENT` of
  * the file. A private feed's entry holds no place and no link.
  */
 final readonly class CalendarFeedEntry

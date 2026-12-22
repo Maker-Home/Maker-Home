@@ -10,7 +10,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\Admin\MoneyAnswers as M;
 
 /**
- * The admin's disputes (docs/design.md PAY-11, W-16, QUE-3), with the client faked: the list, open ones
+ * The admin's disputes (PAY-11, W-16, QUE-3), with the client faked: the list, open ones
  * as it opens and every one on a chip; one dispute with its reports and notes, which says nothing is
  * done to the member and why its payment is not refunded; a note added; and the task list of disputes
  * leading to a dispute's page. The dispute's page under the record head is held by DisputeAndRecoveryPagesTest.

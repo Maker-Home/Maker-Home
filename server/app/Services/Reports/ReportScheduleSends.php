@@ -11,7 +11,7 @@ use Illuminate\Database\Query\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
- * The claims that a report schedule was sent for a day it was due (docs/design.md REP-5, the working
+ * The claims that a report schedule was sent for a day it was due (REP-5, the working
  * table `report_schedule_sends`), written through the working store and no other way. A day is claimed
  * before it is sent and finished once every holder was told, or once nothing is to be sent for it, so a
  * day missed is found from the last day claimed, a send that failed part way is finished by a later run,

@@ -35,7 +35,7 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Places a source's invoices and payments (docs/design.md MIG-2, MIG-3, MIG-22, MIG-23, D179), writing
+ * Places a source's invoices and payments (MIG-2, MIG-3, MIG-22, MIG-23, D179), writing
  * only through the ledger's silent writer, as the import, each record in a transaction of its own: what
  * it brings is marked as the import's, announces nothing, runs no handler of a paid line, sends nothing and
  * moves no date.

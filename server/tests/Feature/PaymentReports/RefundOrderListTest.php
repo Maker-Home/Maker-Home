@@ -14,7 +14,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 
 /**
- * listRefundOrders through the whole API layer (docs/design.md PAY-10, PAY-16, SEC-10, R129, R637): an
+ * listRefundOrders through the whole API layer (PAY-10, PAY-16, SEC-10, R129, R637): an
  * admin lists the orders to give money back the newest first, each as its read gives it, kept to some
  * states, a lapsed order told from one still awaiting its confirmation as its read tells it, and to those
  * stuck or not; a refund is stuck only once it is sent or pending past the setting's age since it was

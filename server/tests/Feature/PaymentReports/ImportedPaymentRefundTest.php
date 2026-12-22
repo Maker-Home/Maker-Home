@@ -35,7 +35,7 @@ use Tests\Support\Imports\HeldImportSource;
 use Tests\Support\Imports\HeldRecords;
 
 /**
- * orderRefund and confirmRefundOrder of a payment that the import brought (docs/design.md PAY-10, D217,
+ * orderRefund and confirmRefundOrder of a payment that the import brought (PAY-10, D217,
  * API-4): one that carries the payment company's own id for its charge is given back through the plugin
  * the setting names for its import source, with the same two calls, the same never-twice rules and the
  * same refusals as one taken here, whole or in part; one with no such id, of a source the setting does

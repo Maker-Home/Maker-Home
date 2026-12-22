@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * A message about a class suggestion that names an area, which a steward of the area or an admin writes to the
- * person who suggested it (docs/design.md EVT-17, EVT-46): who wrote it, what they were to the suggestion then, and its words.
+ * person who suggested it (EVT-17, EVT-46): who wrote it, what they were to the suggestion then, and its words.
  * The suggestion's messages are its thread, read newest first; there is no record of a thread. Kept as it was
  * written. Written only through {@see SessionRequestMessages}.
  *

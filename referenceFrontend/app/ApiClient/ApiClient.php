@@ -5243,7 +5243,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Set one of the lines of every session of a program, the seat (`classSeat`) or the materials fee (`materialsFee`) of one of its pricing levels (EVT-43), apart in a tax class, or put it back in the class of its type.
+     * Set one of the lines of every session of a program, the seat (`classSeat`) or the materials fee (`materialsFee`) of one of its pricing levels, apart in a tax class, or put it back in the class of its type.
      *
      * `PUT /api/v1/programs/{programId}/lineTypes/{lineType}/taxClass`, permission money.taxClass.edit.
      *
@@ -18871,7 +18871,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Link a source's record that a run could not place to a person by hand, with a standing reauthentication, since the source is then in charge of that person's details as a run's link makes it (MIG-25, SEC-59).
+     * Link a source's record that a run could not place to a person by hand, with a standing reauthentication, since the source is then in charge of that person's details as a run's link makes it.
      *
      * `POST /api/v1/people/{personId}/importLinks`, permission system.importLink.create.
      *

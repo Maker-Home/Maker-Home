@@ -10,7 +10,7 @@ use App\Models\Broadcasts\Broadcast;
 use App\Services\Broadcasts\BroadcastPreviews;
 
 /**
- * Preview a broadcast as its recipients will get it (docs/design.md MSG-4, MSG-5, D201): its page shows each
+ * Preview a broadcast as its recipients will get it (MSG-4, MSG-5, D201): its page shows each
  * channel's message, from the saved versions or from versions not yet saved, and how many it would go to
  * now, before it is sent. Nothing is sent and nothing is stored.
  */

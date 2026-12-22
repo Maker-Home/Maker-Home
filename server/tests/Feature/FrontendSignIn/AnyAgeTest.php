@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\FrontendSignIn;
 
 /**
- * A person under 18 signs in through a first-party frontend as anyone does (docs/design.md SEC-2,
+ * A person under 18 signs in through a first-party frontend as anyone does (SEC-2,
  * PRM-9): no date of birth is read on the way in, and the code is given as for anybody.
  */
 final class AnyAgeTest extends FrontendSignInTestCase

@@ -12,7 +12,7 @@ use App\Support\Ids;
 use Illuminate\Http\Request;
 
 /**
- * A closure as the pages that declare it carry it from one to the next (docs/design.md EVT-27): the
+ * A closure as the pages that declare it carry it from one to the next (EVT-27): the
  * period as typed, From and Until each a date and a time where the organization is, the reason, the
  * announcement's fields as the New announcement form names them ({@see AnnouncementInput}), and the choice
  * for each session of the period by its id. Each page sends all of it again as hidden fields of its form, so

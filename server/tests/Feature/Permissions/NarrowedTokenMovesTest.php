@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Memberships\MembershipsTestCase;
 
 /**
- * The eight operations whose scope moves with their resource (docs/design.md API-18, PRM-1): a token narrowed
+ * The eight operations whose scope moves with their resource (API-18, PRM-1): a token narrowed
  * to an area reaches an operation by the area of the permission it asks, so plans and items, whose
  * permissions are of members, are reached by a token narrowed to Members and no longer by one narrowed to
  * Money, and a document's signing, whose permissions are of messages, by a token narrowed to Messages and no

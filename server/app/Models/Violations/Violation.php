@@ -29,7 +29,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * A violation (docs/design.md VIO-2 to VIO-9): a record that a person broke a rule of the organization, of one
+ * A violation (VIO-2 to VIO-9): a record that a person broke a rule of the organization, of one
  * violation type, with what happened, the words for the person, what follows, where it happened, links and
  * files, who recorded it and when. It keeps the points, the days it counts and whether the person is told as
  * its type had them when it was recorded. Whether it counts is worked out when asked, from when it happened,

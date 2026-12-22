@@ -17,7 +17,7 @@ use Tests\ApiTestCase;
 use Tests\Support\CheckoutGuard\TestChallengePlugin;
 
 /**
- * The operations of the checkout guard (docs/design.md SEC-12, SEC-15, SEC-29, SEC-55, API-1): anyone
+ * The operations of the checkout guard (SEC-12, SEC-15, SEC-29, SEC-55, API-1): anyone
  * reads how checkout stands, with the challenge to show to a caller who is nobody while a challenge
  * plugin is on; an admin pauses and resumes it in one step, audited; and the counts the guard alerts on
  * are listed, an email address and a card by type alone and a signed-in payer by name only to a caller

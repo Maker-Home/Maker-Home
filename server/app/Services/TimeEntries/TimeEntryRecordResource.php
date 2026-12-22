@@ -16,7 +16,7 @@ use App\Support\Api\ResolvedPath;
 
 /**
  * A person's time entry at a class as the class's list gives it to the caller, its row there, built again
- * under the session's lock, for the check of a write's `If-Match` (docs/design.md API-26, INS-2). An entry has
+ * under the session's lock, for the check of a write's `If-Match` (API-26, INS-2). An entry has
  * no read of one and is named by the class and the person together, so it is registered under its type,
  * `timeEntry`. The session's row is locked, as the correction locks it first. Nothing is answered to a caller the
  * list would not give the entry: one without the permission the list declares, an instructor who reaches the

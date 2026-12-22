@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * The migration that forgets the kept answers of adding hardware (docs/design.md HW-4): the kept answers of
+ * The migration that forgets the kept answers of adding hardware (HW-4): the kept answers of
  * addHardware, whose answer is now the piece alone, are removed, and every other operation's are kept.
  */
 final class HardwareKeptAnswersMigrationTest extends TestCase

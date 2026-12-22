@@ -23,7 +23,7 @@ use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Appeals of no-shows (docs/design.md EVT-22): a person, their guardian, or the link the no-show's notice
+ * Appeals of no-shows (EVT-22): a person, their guardian, or the link the no-show's notice
  * carries, appeals one no-show that counts, once, while appeals of it are open; and an admin declines one
  * that waits, with a reason. Each is one transaction that takes its locks in the order every write of a
  * registration takes them: the registration's row for update first, then its person held, and for a decline

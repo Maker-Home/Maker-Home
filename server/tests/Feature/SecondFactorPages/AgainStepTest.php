@@ -32,7 +32,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\SignInPages\SampleAdmins;
 
 /**
- * The second factor given again (docs/design.md SEC-21, SEC-2, R127): a client sends a signed-in person
+ * The second factor given again (SEC-21, SEC-2, R127): a client sends a signed-in person
  * whose role's powers have lapsed to `/signIn/secondFactor/again` with its id, a return address it
  * registered and its state. The step proves the browser's sign-in session and sends the browser back
  * with the state, and the powers are live again; a wrong answer is counted; a browser not signed in at

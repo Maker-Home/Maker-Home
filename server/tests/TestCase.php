@@ -133,7 +133,7 @@ abstract class TestCase extends LaravelTestCase
 
     /**
      * Send a request as Laravel's test does, naming the listener `direct` where the test named none
-     * (docs/design.md SEC-54, SEC-68): a test's request is plain HTTP, and the server holds a plain request
+     * (SEC-54, SEC-68): a test's request is plain HTTP, and the server holds a plain request
      * on any other listener, or on none, to the rule for legacy hardware. A test that names a listener of
      * its own, in the server variables it sends or set, is sent on it.
      *

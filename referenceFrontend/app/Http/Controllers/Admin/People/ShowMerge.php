@@ -15,7 +15,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/people/{personId}/merges/{mergedPersonId}`: the two records side by side before one is
- * merged into the other (docs/design.md MEM-14), the exact change shown before it is made. The record in
+ * merged into the other (MEM-14), the exact change shown before it is made. The record in
  * the path's first place is kept and the second is merged into it; both histories are kept. Where
  * either has a sign-in, the person chooses on this page whose sign-in is kept, and the merge then
  * belongs to mergePeopleWithSignIn, which asks a reauthentication each time. The form carries the kept

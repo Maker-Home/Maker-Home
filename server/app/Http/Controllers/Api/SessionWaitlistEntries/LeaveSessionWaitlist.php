@@ -17,7 +17,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Leave a session's waitlist (docs/design.md EVT-31): the place ends as left. With a seat offered this says
+ * Leave a session's waitlist (EVT-31): the place ends as left. With a seat offered this says
  * no to it, and the seat passes on at once. An admin of events removes a place this way. One ended is
  * answered as it stands.
  *

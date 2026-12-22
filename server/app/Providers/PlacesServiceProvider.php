@@ -38,7 +38,7 @@ use App\Support\Permissions\GrantLimitRecords;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The tools and areas part (docs/design.md ACC-29, ACC-12, D126, D284, D285): the places that access is
+ * The tools and areas part (ACC-29, ACC-12, D126, D284, D285): the places that access is
  * controlled to, with the out-of-service mark of a tool or an area. Areas nest, and a tool belongs to an
  * area or to none.
  *

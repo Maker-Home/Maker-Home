@@ -12,7 +12,7 @@ use App\Models\People\Person;
 use App\Models\Programs\Program;
 
 /**
- * The answers of instructor applications (docs/design.md EVT-41): each with its person, its program and its
+ * The answers of instructor applications (EVT-41): each with its person, its program and its
  * status, for a page in two statements, or in none where the people and the programs are in hand.
  */
 final readonly class InstructorApplicationResources

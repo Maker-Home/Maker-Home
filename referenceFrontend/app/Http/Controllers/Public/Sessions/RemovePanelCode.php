@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /sessions/{sessionId}/discount-code`: "Remove" under the discount code applied on the member's side of
- * a session's panel (docs/design.md PAY-17): the code kept for the session is forgotten ({@see PanelChoices}),
+ * a session's panel (PAY-17): the code kept for the session is forgotten ({@see PanelChoices}),
  * and the side is drawn again from a fresh quote without it, for the people the form carries back. It asks
  * the server nothing, since nothing was claimed. It acts in place, as Apply does ({@see ShowSession::YOURS}).
  */

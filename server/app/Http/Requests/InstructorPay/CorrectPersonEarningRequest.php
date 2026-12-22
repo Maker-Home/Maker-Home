@@ -11,7 +11,7 @@ use App\Support\Contract\Example;
 use App\Support\Memberships\Money;
 
 /**
- * The input of setting what an instructor earned for a session (docs/design.md INS-5): the figure the
+ * The input of setting what an instructor earned for a session (INS-5): the figure the
  * instructor is to have for the session, never below nothing, and the reason.
  */
 #[Describes('The figure the instructor is to have for the session, in all: not a difference. Nothing is allowed.', field: 'amount')]

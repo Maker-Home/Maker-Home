@@ -11,7 +11,7 @@ use App\Support\Hooks\HookNames;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of subscribing an outside url (docs/design.md INT-8): the URL and the hooks it
+ * The input of subscribing an outside url (INT-8): the URL and the hooks it
  * chooses. Whether the URL may be called is the operation's to answer.
  */
 #[Example(['url' => 'https://listener.example.org/hooks', 'hooks' => ['person.created', 'membership.lapsed']])]

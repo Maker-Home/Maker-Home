@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The record a credit is given for (docs/design.md REF-2, REF-4): the system gives a credit once for a record
+ * The record a credit is given for (REF-2, REF-4): the system gives a credit once for a record
  * elsewhere, such as a referral, and names that record on the credit, so a repeat finds the credit given and
  * gives nothing more. Null for every other credit. Unique, so the database holds "once" where code does not.
  * The ledger's refusing trigger already refuses a change of every column of a credit but its payer, so the

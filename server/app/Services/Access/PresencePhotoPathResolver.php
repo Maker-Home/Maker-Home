@@ -9,7 +9,7 @@ use App\Models\Files\StoredFile;
 use App\Services\People\PersonPhotos;
 
 /**
- * Resolves `presencePhotoId` in a path (docs/design.md SEC-10, HW-10): a file kept as a person's photo, by
+ * Resolves `presencePhotoId` in a path (SEC-10, HW-10): a file kept as a person's photo, by
  * its public id. Whether the roster shows it now is the operation's to answer, as not found, the same as an
  * id of no file.
  */

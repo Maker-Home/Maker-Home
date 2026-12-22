@@ -24,7 +24,7 @@ use Illuminate\Testing\TestResponse;
 use Tests\Support\RateLimits\GuessesCountedOnce;
 
 /**
- * The public operation quotePrice (docs/design.md PAY-17, PAY-68, PAY-70, SEC-7): the price of a plan the
+ * The public operation quotePrice (PAY-17, PAY-68, PAY-70, SEC-7): the price of a plan the
  * public can buy, as it would be invoiced today, with its discount and its taxes by name; a code that
  * cannot be used is one answer whatever the reason, written as a refused credential against the caller's
  * address and counted once, as a failure of its class; a signed-in caller is priced as the payer; several things in `items` are priced

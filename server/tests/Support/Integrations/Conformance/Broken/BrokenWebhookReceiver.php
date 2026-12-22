@@ -13,7 +13,7 @@ use App\Support\Refusal;
 
 /**
  * A receiver whose sender signs nothing, broken on purpose in one way, so a test can show the webhook
- * receiver's conformance suite failing it (docs/design.md SEC-26, PAY-54, R204, R205). With no flaw it
+ * receiver's conformance suite failing it (SEC-26, PAY-54, R204, R205). With no flaw it
  * keeps every rule: the door answers ask back for every call and asks nobody; asking back asks the sender
  * once, at {@see SENDER_HOST}, which confirms a call it sent byte for byte, named by its id; a call
  * whose `x-broken-signature` header is the HMAC-SHA-256 of its body under {@see SECRET} is to be asked

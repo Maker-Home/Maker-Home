@@ -9,7 +9,7 @@ use App\ApiClient\ToolSessionEndReason;
 use App\ApiClient\ToolSessionMode;
 
 /**
- * What the pages say of a tool's sessions (docs/design.md ACC-9): how long one ran, how a tool's sessions
+ * What the pages say of a tool's sessions (ACC-9): how long one ran, how a tool's sessions
  * run, and how one ended, each worked out from what the API answered, deciding nothing.
  */
 final readonly class ToolSessionWords

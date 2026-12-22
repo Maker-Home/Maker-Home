@@ -26,7 +26,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder;
 
 /**
- * Grants the certifications that the groups a source's people are in stand for (docs/design.md CERT-12,
+ * Grants the certifications that the groups a source's people are in stand for (CERT-12,
  * CERT-13, MIG-21, MIG-22), through the certifications part, once every person of the run is placed, and
  * makes a certification for each group that nothing here stands for yet.
  *

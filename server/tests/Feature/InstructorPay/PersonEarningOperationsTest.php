@@ -27,7 +27,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Who reads, approves and changes what instructors earned (docs/design.md INS-4, INS-5, PRM-2, SEC-10,
+ * Who reads, approves and changes what instructors earned (INS-4, INS-5, PRM-2, SEC-10,
  * SEC-59, QUE-3): a person reads their own alone, another instructor of the class none of it, a role that
  * sees money everyone's, a key with that permission the list and nothing else, a personal token one's own;
  * the treasurer approves once and changes an amount with a reason, approved as it is made, their own lines as

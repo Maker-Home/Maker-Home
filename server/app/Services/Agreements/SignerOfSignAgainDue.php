@@ -14,7 +14,7 @@ use App\Support\Notifications\Recipient;
 
 /**
  * The person 18 or older the hook `agreement.signAgainDue` names, told to sign the new version of an
- * agreement by a day (docs/design.md AGR-3, NTF-1, NTF-4): with the agreement's name, the day in words
+ * agreement by a day (AGR-3, NTF-1, NTF-4): with the agreement's name, the day in words
  * and a link to sign the version that is current when the notice is sent. Its reason is checked again
  * first ({@see SignAgainDueAsked}). A person under 18 and their guardians are told by notices of their
  * own ({@see PersonUnder18OfSignAgainDue}, {@see GuardiansOfSignAgainDue}).

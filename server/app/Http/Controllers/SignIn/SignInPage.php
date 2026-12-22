@@ -26,7 +26,7 @@ use Illuminate\Http\Response;
 use Illuminate\Routing\Redirector;
 
 /**
- * The sign-in page (docs/design.md API-13, API-14, SEC-16, SEC-20, SEC-70): a passkey first, then a
+ * The sign-in page (API-13, API-14, SEC-16, SEC-20, SEC-70): a passkey first, then a
  * password, with the ways to a reset and to an emailed link, whose form is a page of its own.
  *
  * A passkey's challenge is made each time the page is drawn, kept in the browser's session for its one

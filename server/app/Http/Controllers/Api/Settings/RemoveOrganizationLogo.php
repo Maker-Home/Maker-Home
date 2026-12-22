@@ -8,7 +8,7 @@ use App\Services\System\OrganizationLogos;
 use App\Support\Refusal;
 
 /**
- * Remove the organization's logo (docs/design.md OPS-9): its file, then its record, so every page shows the
+ * Remove the organization's logo (OPS-9): its file, then its record, so every page shows the
  * organization's name in its place. Its address is not found from then on.
  */
 final readonly class RemoveOrganizationLogo

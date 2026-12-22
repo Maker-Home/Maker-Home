@@ -20,7 +20,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /admin/hardware/{hardwareId}/key`: Set up, in a piece's More (docs/design.md HW-3, HW-4): make
+ * `POST /admin/hardware/{hardwareId}/key`: Set up, in a piece's More (HW-3, HW-4): make
  * the key of a piece that holds no working key, with `makeIntegrationKey`, the piece's name as the key's
  * name, its id, and its type's preset from the catalogue ({@see HardwarePresets}). Making a key asks a
  * recent reauthentication, so the person may first confirm it is them, and the press is then sent again.

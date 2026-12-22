@@ -29,7 +29,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/documents/{documentId}`: one document's page, which is its form (docs/design.md CNT-1, CNT-3,
+ * `GET /admin/documents/{documentId}`: one document's page, which is its form (CNT-1, CNT-3,
  * CNT-4, CNT-7, AGR-1, AGR-3, ADM-1, D317, readDocument), for a text, a link and an agreement alike, under its
  * head, in three sections: Details, the form; Files, after it; and Versions. Opened from the list of
  * documents, its head steps through that list ({@see Stepping}, with readDocumentNeighbors asked in the

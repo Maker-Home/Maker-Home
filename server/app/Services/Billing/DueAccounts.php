@@ -14,7 +14,7 @@ use App\Support\System\SystemSettings;
 use Illuminate\Contracts\Bus\Dispatcher;
 
 /**
- * Which accounts are billed today (docs/design.md PAY-6, PAY-33; decision 31 of the plan): from the hour
+ * Which accounts are billed today (PAY-6, PAY-33; decision 31 of the plan): from the hour
  * of the organization's day a setting gives, every payer any source names with something due today, or
  * due on a day the job missed and not yet invoiced, gets a job of its own that bills them for today. The
  * schedule decides what is due; this only asks it, and pushes. A payer pushed twice is billed once, by

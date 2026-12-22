@@ -11,7 +11,7 @@ use Tests\Support\Audit\AuditedModelCensus;
 use Tests\TestCase;
 
 /**
- * The referrals part's records pass the audit census (docs/design.md AUD-9, R51): every column and every
+ * The referrals part's records pass the audit census (AUD-9, R51): every column and every
  * reference declared, no column the database fills, no foreign key that acts; and a settlement is one of its
  * values and is written with the moment it was settled.
  */

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The import source's record that brought an access card (docs/design.md MIG-2, ACC-6): `access_cards`
+ * The import source's record that brought an access card (MIG-2, ACC-6): `access_cards`
  * gains `import_link_id`, nullable, the link of the record whose card the import assigned, and
  * `import_field`, the import's field of that record the card's number was in (`accessCard` or
  * `secondAccessCard`), so a number that field names later in its place replaces it; both null for a card

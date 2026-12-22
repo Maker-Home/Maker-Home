@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
- * The relationships of PRM-15 between two people (docs/design.md PRM-15, SEC-10, AGE-7, D142), read
+ * The relationships of PRM-15 between two people (PRM-15, SEC-10, AGE-7, D142), read
  * from the guardianships, the households and the dates of birth at the moment asked. It decides no
  * permission: the permission function asks it, and the rows of PRM-15 say what each relationship
  * reaches.

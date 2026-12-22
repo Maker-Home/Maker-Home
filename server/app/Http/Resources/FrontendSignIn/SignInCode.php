@@ -8,7 +8,7 @@ use App\Support\Contract\Example;
 use App\Support\SignIn\IssuedSignInCode;
 
 /**
- * The one-time code of a signed-in browser (docs/design.md API-13, API-14): what the frontend exchanges at
+ * The one-time code of a signed-in browser (API-13, API-14): what the frontend exchanges at
  * the token address, with the verifier its challenge was made from and the return address it sent, for the
  * person's token. The code is shown once and works once.
  */

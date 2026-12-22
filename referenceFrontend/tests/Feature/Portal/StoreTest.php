@@ -18,7 +18,7 @@ use Tests\Support\InPlace;
 use Tests\Support\ItemAnswers as S;
 
 /**
- * The member's Store (docs/design.md POR-20, PAY-18, SVC-2, SVC-4, SVC-8, W-20), with the client faked:
+ * The member's Store (POR-20, PAY-18, SVC-2, SVC-4, SVC-8, W-20), with the client faked:
  * the card Recurring and the cards Items and Donations from their two reads; each button's words for a
  * price paid once, a recurring price and a donation; buying each, with the price shown before the press,
  * paid by the saved card and back at the Store once paid; a donation of an amount the giver chooses; a

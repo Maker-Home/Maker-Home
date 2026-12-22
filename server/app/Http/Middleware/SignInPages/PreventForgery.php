@@ -7,7 +7,7 @@ namespace App\Http\Middleware\SignInPages;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 
 /**
- * Laravel's own forgery check on the sign-in pages (docs/design.md SEC-18, D176).
+ * Laravel's own forgery check on the sign-in pages (SEC-18, D176).
  *
  * A request that changes something passes when the browser itself marks it as coming from the same
  * origin, or when it carries the secret tied to the browser's session; coming from the same site is

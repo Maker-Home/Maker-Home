@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Metrics;
 
 /**
- * A metric's number as it was worked out when asked (docs/design.md REP-1, REP-9, P6): never stored.
+ * A metric's number as it was worked out when asked (REP-1, REP-9, P6): never stored.
  */
 final readonly class MetricValue
 {

@@ -19,7 +19,7 @@ use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Support\Facades\DB;
 
 /**
- * How second-factor answers are counted (docs/design.md SEC-2, SEC-20, SEC-63, R97, R98): before they
+ * How second-factor answers are counted (SEC-2, SEC-20, SEC-63, R97, R98): before they
  * are checked, for the person over a day, the first few free, each wrong one past them making the next
  * wait from a minute, doubling, to an hour; a right answer clears it all; a session in which the second
  * factor was proven already counts for itself; and nothing is counted inside a transaction.

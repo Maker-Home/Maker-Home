@@ -9,7 +9,7 @@ use App\Support\SettingDeclaration;
 use App\Support\Settings\SettingChecks;
 
 /**
- * The settings of memberships (docs/design.md MEM-24): the limit on the first term's start, the days after a
+ * The settings of memberships (MEM-24): the limit on the first term's start, the days after a
  * new member's first day of cover on which the first term of a plan that names a program starts anyway, where
  * they have not completed the program by then; 0 for none, so the term waits for the program alone.
  */

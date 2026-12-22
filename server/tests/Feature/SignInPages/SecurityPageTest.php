@@ -18,7 +18,7 @@ use Illuminate\Support\Str;
 use Tests\Support\SignInPages\KnownBreaches;
 
 /**
- * The security page (docs/design.md API-13, R37, SEC-20, SEC-21, MEM-21): a browser not signed in signs in
+ * The security page (API-13, R37, SEC-20, SEC-21, MEM-21): a browser not signed in signs in
  * first and comes back; a new password asks for the one in use, ends every other browser's session and
  * keeps this one; a new sign-in address asks for the password, is confirmed from the new address and
  * names this session; the way back is offered only to an address the client registered exactly; and

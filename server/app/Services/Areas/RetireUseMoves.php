@@ -22,7 +22,7 @@ use App\Support\Sessions\SessionPlaceInput;
 use App\Support\Sessions\SessionSchedule;
 
 /**
- * The moves of retiring an area that are other parts' records (docs/design.md ACC-29, EVT-25, EVT-34,
+ * The moves of retiring an area that are other parts' records (ACC-29, EVT-25, EVT-34,
  * EVT-39, CERT-1, AGE-4), each through the code that moves one by hand, so each is audited, announced and
  * told as that move is: every coming session held in the area retired is held in the area that takes it, its
  * times kept, each of its rows that names the area retired naming the area that takes it, parts kept, as

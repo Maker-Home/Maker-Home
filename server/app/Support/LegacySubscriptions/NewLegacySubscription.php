@@ -7,7 +7,7 @@ namespace App\Support\LegacySubscriptions;
 use App\Support\Memberships\Money;
 
 /**
- * What an admin makes a legacy subscription with by hand (docs/design.md PAY-53): the plugin whose payment
+ * What an admin makes a legacy subscription with by hand (PAY-53): the plugin whose payment
  * company runs it, the membership it pays for, and what is known of it at the company.
  */
 final readonly class NewLegacySubscription

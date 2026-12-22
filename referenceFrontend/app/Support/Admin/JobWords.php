@@ -10,7 +10,7 @@ use App\ApiClient\ScheduledJobRunState;
 use App\ApiClient\ScheduledJobTiming;
 
 /**
- * The words of the jobs screens (docs/design.md OPS-4, OPS-12): where a background job and a run of a
+ * The words of the jobs screens (OPS-4, OPS-12): where a background job and a run of a
  * scheduled job stand, which the lists' bars offer as their choices and their built-in views, and each
  * row's badge reads; and when a scheduled job runs. A job a person scheduled runs on one of the API's
  * schedules, whose fixed times the scheduler keeps in UTC and the page shows as the organization's own

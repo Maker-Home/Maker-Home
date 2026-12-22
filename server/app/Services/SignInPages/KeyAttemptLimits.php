@@ -23,7 +23,7 @@ use Illuminate\Http\Request;
 use Psr\Log\LoggerInterface;
 
 /**
- * The numbers a first-party frontend's key is held to whatever it states (docs/design.md SEC-28, SEC-63):
+ * The numbers a first-party frontend's key is held to whatever it states (SEC-28, SEC-63):
  * the password checks it passes on a minute, and the sign-in and reset links it asks an hour, each for a
  * browser not yet known to the address typed.
  *

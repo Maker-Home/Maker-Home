@@ -7,7 +7,7 @@ namespace App\Http\Resources\Access;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One page of the access record (docs/design.md ACC-13, API-5).
+ * One page of the access record (ACC-13, API-5).
  */
 final readonly class AccessRecordList
 {

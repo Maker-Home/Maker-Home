@@ -24,7 +24,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PATCH /admin/discount-codes/{discountCodeId}`: the Save of a discount code's page, which is its form
- * (docs/design.md PAY-17, D317, changeDiscountCode): what it is, its uses in all and for each person, a
+ * (PAY-17, D317, changeDiscountCode): what it is, its uses in all and for each person, a
  * limit left empty lifted, and its days, the last left empty for no end. A field that cannot be sent sends
  * nothing, and the form says which. The code is read first, and only the fields typed otherwise than it
  * stands are sent, in one call, with the version tag the form was drawn with ({@see RecordTags}), so a

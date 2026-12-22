@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\SignIn;
 
 /**
- * Why a sign-in session ended (docs/design.md SEC-21, API-14, API-15, API-18, SEC-29), as its record
+ * Why a sign-in session ended (SEC-21, API-14, API-15, API-18, SEC-29), as its record
  * keeps it. Running out by itself (idle, greatest age, a personal token's end) is derived when asked and
  * never written.
  */

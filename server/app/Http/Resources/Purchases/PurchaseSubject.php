@@ -8,7 +8,7 @@ use App\Enums\Purchases\PurchaseSubjectType;
 use App\Models\Purchases\Purchase;
 
 /**
- * What a purchase buys from, as the API gives it (docs/design.md PAY-2, POR-20): a session, a plan or an
+ * What a purchase buys from, as the API gives it (PAY-2, POR-20): a session, a plan or an
  * item, by its id, with its name as it was when the purchase was made.
  */
 final readonly class PurchaseSubject

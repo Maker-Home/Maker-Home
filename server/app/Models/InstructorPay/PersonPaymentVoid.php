@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The void of a person payment recorded by mistake (docs/design.md INS-6, P7): why, and who voided
+ * The void of a person payment recorded by mistake (INS-6, P7): why, and who voided
  * it, a person or an integration key. The payment stays as it was written and is still shown, as voided;
  * its lines of earnings are worked out as owed again. At most one for a payment. Kept as written; a merge
  * moves who voided it. Written only through {@see PersonPayments}.

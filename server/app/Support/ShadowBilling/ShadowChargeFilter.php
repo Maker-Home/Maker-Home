@@ -7,7 +7,7 @@ namespace App\Support\ShadowBilling;
 use App\Enums\ShadowBilling\ShadowChargeDifference;
 
 /**
- * What a list of shadow billing's comparison is kept to (docs/design.md MIG-15): a range of days, both
+ * What a list of shadow billing's comparison is kept to (MIG-15): a range of days, both
  * included, the differences a row must show one of, and one payer.
  */
 final readonly class ShadowChargeFilter

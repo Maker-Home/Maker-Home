@@ -12,7 +12,7 @@ use Tests\Support\Audit\PersonFieldTrail;
 use Tests\Support\TableText;
 
 /**
- * Why a person was suspended is a sensitive field of theirs (docs/design.md AUD-7, AUD-9, MEM-10): its
+ * Why a person was suspended is a sensitive field of theirs (AUD-7, AUD-9, MEM-10): its
  * value is kept apart from the entry, read in the trail by whoever may see the person's suspension, the
  * admin class, and removed with the record's kept-apart values.
  */

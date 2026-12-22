@@ -12,7 +12,7 @@ use Tests\Support\TestClock;
 
 /**
  * A registration on the strength of a certification on its way, made while the earlier seat it rests on
- * is being canceled (docs/design.md CERT-5): the registration takes the earlier registration's row for
+ * is being canceled (CERT-5): the registration takes the earlier registration's row for
  * share, so it waits for the cancel that holds the row, then sees it canceled and is refused
  * `certificationRequired`. No later registration is left resting on a seat that is gone.
  *

@@ -14,7 +14,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Why a class is closed to its instructor (docs/design.md EVT-11, POR-12): the session's read tells a person
+ * Why a class is closed to its instructor (EVT-11, POR-12): the session's read tells a person
  * named to teach it, who holds no role, why they take no attendance at it, in the sentence the teaching card
  * shows: a draft, which its named instructor reads, and one past the organization's days after it ended. One
  * in their reach says nothing, and a draft is still refused to a person who does not teach it.

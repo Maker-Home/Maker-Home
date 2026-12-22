@@ -2,7 +2,7 @@
 
 /*
  * A course and a certification answer the documents they carry, a class its course's, a holding its
- * certification's, and a document the courses and certifications it goes with (docs/design.md CNT-7), so the
+ * certification's, and a document the courses and certifications it goes with (CNT-7), so the
  * answers kept for a repeat of each operation that keeps one of those, which hold the shape of before, are
  * forgotten, and Laravel's cache, which may hold an answer of before, is emptied.
  */

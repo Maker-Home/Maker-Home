@@ -12,7 +12,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Retry a posting to the books now (docs/design.md PAY-15, QBO-5, W-150): one that failed, or one that waits
+ * Retry a posting to the books now (PAY-15, QBO-5, W-150): one that failed, or one that waits
  * for a person once they mapped again, picked the vendor or connected again. It answers the posting as it
  * then stands, posted or refused again in the books' words. A retry is safe to repeat: the plugin finds an
  * earlier try's object by the record's reference before it makes one.

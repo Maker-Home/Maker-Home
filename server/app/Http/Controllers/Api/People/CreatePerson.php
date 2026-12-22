@@ -23,7 +23,7 @@ use App\Support\People\PossibleDuplicate;
 use App\Support\Refusal;
 
 /**
- * Start a new person's record, with no sign-in (docs/design.md MEM-1, MEM-14, MEM-20). The answer warns
+ * Start a new person's record, with no sign-in (MEM-1, MEM-14, MEM-20). The answer warns
  * of the people already on record whom the new person looks like, and merging is an admin's choice. It takes
  * what a change of the person takes, and the note admins keep on them (ADM-2), each under the permission
  * its own change asks for the person just made: an age saved, where no date of birth is known, under

@@ -14,7 +14,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Recovery\ConcurrentRetry;
 
 /**
- * A change of a household's payer while a retry of its case is ordered (docs/design.md D218, PAY-34): the
+ * A change of a household's payer while a retry of its case is ordered (D218, PAY-34): the
  * change holds the household's row in its transaction, as the change of payer does, and the retry, in a
  * process of its own, reads who pays under the household's lock, so it waits for the change and then
  * tries the new payer's saved method, never the former payer's.

@@ -15,7 +15,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Take a cancellation back (docs/design.md MEM-9, PAY-28): its payer, or an admin acting for them, keeps a
+ * Take a cancellation back (MEM-9, PAY-28): its payer, or an admin acting for them, keeps a
  * canceled membership until its last day has passed, and it renews again as it did. The payer is asked no
  * reauthentication; an admin is asked a recent one. No hook is announced, and every adult on the plan is
  * told. One not canceled is answered as it stands, so the same press made twice is one. The answer is the

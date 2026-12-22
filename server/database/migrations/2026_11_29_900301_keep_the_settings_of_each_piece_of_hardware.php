@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A piece of hardware's settings (docs/design.md HW-17): `hardware.settings`, every name its type states,
+ * A piece of hardware's settings (HW-17): `hardware.settings`, every name its type states,
  * by name, checked against the type's list when set. Null while none was ever set, when each is at the
  * value it starts from.
  */

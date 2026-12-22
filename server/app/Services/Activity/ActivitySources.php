@@ -9,7 +9,7 @@ use App\Enums\Activity\ActivityType;
 use Illuminate\Container\Attributes\Singleton;
 
 /**
- * Every type of line in a person's activity, each with its source (docs/design.md ADM-2, R525). The
+ * Every type of line in a person's activity, each with its source (ADM-2, R525). The
  * part that keeps a type's records adds its source once, under its case of {@see ActivityType}, from its
  * own service provider's `boot()`, and the activity part changes no line when a part lands.
  *

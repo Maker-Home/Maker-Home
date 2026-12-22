@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * Who reads the demand for a program (docs/design.md EVT-20, PRM-15, SEC-2): an admin who holds the
+ * Who reads the demand for a program (EVT-20, PRM-15, SEC-2): an admin who holds the
  * permission for every program reads it on every program, by the list and by the id; a person on a program's
  * list of instructors reads it on that program and no other, and only with a second factor live; a member
  * who reads the program, and a key without the permission, are given none. The three filters on demand are

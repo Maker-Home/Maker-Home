@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * Which doors are outside doors (docs/design.md D122, D285, EVT-34): the way into the outermost area
+ * Which doors are outside doors (D122, D285, EVT-34): the way into the outermost area
  * that has a reader that can ask, an area at which hardware that reads credentials is located, with no
  * such hardware at any area above it. Where a site holds a building and only the building has a reader,
  * the building's door is an outside door. A reader counts only while it can ask: it is set up and a key

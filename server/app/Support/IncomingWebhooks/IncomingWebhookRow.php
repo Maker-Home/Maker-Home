@@ -10,7 +10,7 @@ use App\Enums\IncomingWebhooks\IncomingWebhookState;
 use App\Support\PublicId;
 
 /**
- * One stored incoming call (docs/design.md OPS-13, INT-9), as the webhook queue holds it. Its body is
+ * One stored incoming call (OPS-13, INT-9), as the webhook queue holds it. Its body is
  * what its receiver kept of the call ({@see WebhookReceiver::redact()}),
  * never logged and never shown in a dump (LOG-3). A refused call keeps none, a call the purge cleared
  * keeps none and says when it was cleared, one whose kept body no key reads carries none and says so, and

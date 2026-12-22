@@ -15,7 +15,7 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Declared by an operation whose own code can refuse (docs/design.md API-3, API-1): the refusal codes it
+ * Declared by an operation whose own code can refuse (API-3, API-1): the refusal codes it
  * can answer, beyond the ones the API layer gives for its declarations. An operation that answers a code
  * it did not declare has a defect, which is logged as an error; the answer still leaves as it is, since
  * the caller is owed the refusal.

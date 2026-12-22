@@ -8,7 +8,7 @@ use App\Enums\Violations\ViolationThreshold;
 use App\Support\PublicId;
 
 /**
- * What a task of Violations to review is about (docs/design.md VIO-5): the person's points and the threshold
+ * What a task of Violations to review is about (VIO-5): the person's points and the threshold
  * they reach, and the type and the day of their newest counting violation.
  */
 final readonly class ViolationReviewDetails

@@ -17,7 +17,7 @@ use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
 
 /**
- * Writes the API contract from the code (docs/design.md API-1, D153, D171, R45): every operation of the
+ * Writes the API contract from the code (API-1, D153, D171, R45): every operation of the
  * given routes, as {@see OperationDescriber} reads it, inside the {@see ContractFrame}, with the
  * catalogues and the sign-in pages as the two root blocks, and the calls the server makes to outside
  * addresses, as their parts declare them ({@see OutgoingWebhooks}), as the `webhooks` block: every one

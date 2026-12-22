@@ -20,7 +20,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 
 /**
- * `GET /hardware`: the page of the hardware this browser is (docs/design.md HW-13, HW-7). With no key
+ * `GET /hardware`: the page of the hardware this browser is (HW-13, HW-7). With no key
  * kept, the browser goes to the set-up page. Otherwise the hardware reads itself
  * (`readCurrentIntegrationKey`) through its own client, and the page is the screen its record names: for a
  * type that states its layouts, the screen of the layout set on its record in {@see layoutScreens()}, and for

@@ -1,4 +1,4 @@
-// Joining online (docs/design.md MEM-4, MEM-5, D224, D243), with the development payment plugin, whose
+// Joining online (MEM-4, MEM-5, D224, D243), with the development payment plugin, whose
 // fields are plain test fields that choose the outcome. The joiningScreens fixture makes a plan the public
 // can buy and the agreement that holds memberships. A visitor goes from the public home to Join, chooses
 // the plan, gives their details, typing the address twice, signs the agreement on its own page by typing

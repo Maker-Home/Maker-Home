@@ -9,7 +9,7 @@ use App\Enums\Catalogue\Reauthentication;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
 /**
- * Beginning a passkey's set-up through a first-party frontend (docs/design.md SEC-2, SEC-59, R274,
+ * Beginning a passkey's set-up through a first-party frontend (SEC-2, SEC-59, R274,
  * API-13): the options are made for the frontend's own address and leave out the person's passkeys
  * there, a reauthentication is asked each time, and the person the path names is the caller alone.
  */

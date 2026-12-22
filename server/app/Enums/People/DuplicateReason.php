@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\People;
 
 /**
- * Why one person looks like another (docs/design.md MEM-14). Each is a warning for an admin to weigh,
+ * Why one person looks like another (MEM-14). Each is a warning for an admin to weigh,
  * never a decision.
  */
 enum DuplicateReason: string

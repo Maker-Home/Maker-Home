@@ -35,7 +35,7 @@ use Tests\Support\Notifications\RecordingTransport;
 use Tests\Support\Notifications\TransportOutbox;
 
 /**
- * The daily summary of the task list Payments to recover (docs/design.md PAY-27, QUE-4, SLK-9, P6): for the
+ * The daily summary of the task list Payments to recover (PAY-27, QUE-4, SLK-9, P6): for the
  * organization's day before, the cases opened, the cases that need a personal contact now, and the cases
  * recovered with their sum, each worked out when the post is made. It is posted in place of the task list's
  * plain line, once a day to each destination the task list posts its summary to, and names nobody.

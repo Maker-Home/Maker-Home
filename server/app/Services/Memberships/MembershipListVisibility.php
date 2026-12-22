@@ -13,7 +13,7 @@ use App\Support\Refusal;
 
 /**
  * Whether a caller may read the list of memberships, and whose memberships it shows them
- * (docs/design.md ADM-1, API-5, SEC-10, R129): the one answer for the list itself and for a membership's
+ * (ADM-1, API-5, SEC-10, R129): the one answer for the list itself and for a membership's
  * place in it.
  *
  * Every field of a membership, and so every field a filter or the order reads, is of the visibility class

@@ -12,7 +12,7 @@ use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
 /**
- * The referrals part's references to people, for a merge (docs/design.md MEM-14, REF-1): the referrals each
+ * The referrals part's references to people, for a merge (MEM-14, REF-1): the referrals each
  * person made and the one they joined by move to the person kept, and the codes. Each row moves through its
  * own audit path, and a row that would then say nothing or say twice what another says is removed through
  * it too.

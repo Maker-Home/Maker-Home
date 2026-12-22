@@ -18,7 +18,7 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Contracts\Container\Container;
 
 /**
- * Places each certification a class names for its teachers that has no area (docs/design.md MIG-2, CERT-11),
+ * Places each certification a class names for its teachers that has no area (MIG-2, CERT-11),
  * as the import places one when it makes a class: in the area the category area map of the source the
  * organization imports from names for the first of the class's categories it names one for, else in the area
  * the certifications the class grants share ({@see InstructorCertificationAreas}). One that has an area is

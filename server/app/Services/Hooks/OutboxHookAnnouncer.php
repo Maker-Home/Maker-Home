@@ -19,7 +19,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The hook announcer (docs/design.md INT-7, MIG-22): the one way a part says that something happened.
+ * The hook announcer (INT-7, MIG-22): the one way a part says that something happened.
  *
  * It refuses outside a transaction. In one, it writes the hook's row in the outbox and pushes the one job
  * that fans it out, both in the caller's transaction: the queue is the database's, never held back for

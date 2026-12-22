@@ -26,7 +26,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/roles/{roleId}`: one role's page, which is its form (docs/design.md PRM-3, PRM-7, PRM-8, ADM-1,
+ * `GET /admin/roles/{roleId}`: one role's page, which is its form (PRM-3, PRM-7, PRM-8, ADM-1,
  * D317, readRole), under its head. Opened from the list of roles, its head steps through that list
  * ({@see Stepping}, with readRoleNeighbors asked once the role is given) and Back leads to the list; opened from
  * another page of the admin screens, Back alone leads there; opened any other way, Back alone leads to the list.

@@ -9,7 +9,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Sessions\SessionRegistration;
 
 /**
- * Whether a session asks agreements, `agreementsAsked`, is its program's (docs/design.md EVT-1, AGR-4, P6): a
+ * Whether a session asks agreements, `agreementsAsked`, is its program's (EVT-1, AGR-4, P6): a
  * class always asks them, so its program answers true and is refused false, and its session answers true; a
  * program of type event says whether it asks them, and its session answers what the program says, at each
  * read, a change of the program included.

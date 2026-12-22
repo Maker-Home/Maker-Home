@@ -1,4 +1,4 @@
-// A visitor joins a mailing list from the visitor's home (docs/design.md MSG-3, SEC-16). A fixture makes a
+// A visitor joins a mailing list from the visitor's home (MSG-3, SEC-16). A fixture makes a
 // list open to the public. On a phone the visitor types an address at example.test into the
 // card beside the calendar, chooses the list where several are open, presses Subscribe and sees the card
 // redrawn in place as "Check your email." The address is the development mail folder's alone: the

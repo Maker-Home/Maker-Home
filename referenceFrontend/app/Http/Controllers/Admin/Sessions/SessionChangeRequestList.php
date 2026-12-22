@@ -13,7 +13,7 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The requests to move or cancel one class as the list declares itself (docs/design.md ADM-1, EVT-11,
+ * The requests to move or cancel one class as the list declares itself (ADM-1, EVT-11,
  * listSessionChangeRequests, readSessionChangeRequestNeighbors): no search, no orders, the newest first, every
  * one to an admin who runs sessions and to an instructor their own, as the API decides. Its route is the class's
  * page ({@see ShowSession}), which draws no list of them, only the line that leads to the request that waits; the

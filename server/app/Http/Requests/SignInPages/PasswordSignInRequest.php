@@ -7,7 +7,7 @@ namespace App\Http\Requests\SignInPages;
 use App\Services\SignInPages\Passwords;
 
 /**
- * The sign-in form (docs/design.md SEC-16, SEC-20): an address and a password, offered to every
+ * The sign-in form (SEC-16, SEC-20): an address and a password, offered to every
  * address alike.
  */
 final class PasswordSignInRequest extends PageRequest

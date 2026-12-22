@@ -17,7 +17,7 @@ use Tests\Support\CheckoutGuard\TestChallengePlugin;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Who is asked the challenge while a challenge plugin is on (docs/design.md SEC-12, SEC-15, API-18,
+ * Who is asked the challenge while a challenge plugin is on (SEC-12, SEC-15, API-18,
  * API-22): only a caller who is nobody, from the first checkout. An integration key that holds the permission starts a checkout of
  * another person's invoice with no answer, and so does a personal token whose person may; a checkout the
  * key started and that was declined is tried again by the key with no answer, and by a caller who is

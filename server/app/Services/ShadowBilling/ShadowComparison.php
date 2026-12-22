@@ -25,7 +25,7 @@ use App\Support\Stubs\RenewalHolds;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The comparison of shadow billing (docs/design.md MIG-15, MIG-40, P6): each shadow charge set beside the
+ * The comparison of shadow billing (MIG-15, MIG-40, P6): each shadow charge set beside the
  * renewal invoice the import source raised for it, worked out when asked and never stored.
  *
  * A charge is paired with a renewal invoice an import brought for the same payer, the one raised nearest

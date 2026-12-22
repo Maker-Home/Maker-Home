@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The access record keeps a door kept unlocked by itself for an event (docs/design.md EVT-39, ACC-13):
+ * The access record keeps a door kept unlocked by itself for an event (EVT-39, ACC-13):
  * an entry of the action `unlock`, written once for each reader and span by the read of the reader's own
  * state, names the event (`event_id`) and the moment the door stops being kept unlocked
  * (`unlocked_until`), and no person. Both are set exactly on an unlock entry, an allowed unlock entry is

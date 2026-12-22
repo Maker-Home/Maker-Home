@@ -8,7 +8,7 @@ use App\Support\Api\Caller;
 use Closure;
 
 /**
- * The programs on whose list of instructors a caller's person is (docs/design.md CERT-11, EVT-20), for the
+ * The programs on whose list of instructors a caller's person is (CERT-11, EVT-20), for the
  * relationship `programInstructor`, read once for each caller and kept only as long as that caller lives:
  * one request, or one job. So a page of programs costs the same statements however many of them the caller
  * teaches, the answers of one request agree with each other, and a change to a program's list takes effect

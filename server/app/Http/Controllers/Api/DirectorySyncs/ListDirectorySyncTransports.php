@@ -15,7 +15,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
- * List the chat transports a directory sync can be made at (docs/design.md SLK-4): for a holder of the
+ * List the chat transports a directory sync can be made at (SLK-4): for a holder of the
  * permission to view directory syncs, so a screen names the chat service and offers a choice of them. Each
  * chat plugin in use that declares it adds and removes people in its channels, the same test making a
  * directory sync makes, in name order. Held whole and paged by the shared pager. It asks

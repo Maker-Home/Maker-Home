@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Models\Violations\ViolationType;
 
 /**
- * The violation type a path's `violationTypeId` names, retired or not (docs/design.md VIO-1).
+ * The violation type a path's `violationTypeId` names, retired or not (VIO-1).
  */
 final readonly class ViolationTypePathResolver implements PathRecordResolver
 {

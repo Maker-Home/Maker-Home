@@ -8,7 +8,7 @@ use App\Models\DirectorySyncs\DirectorySync;
 use App\Services\DirectorySyncs\DirectorySyncs;
 
 /**
- * Stop a directory sync (docs/design.md SLK-4): an admin presses Stop syncing on the Directory sync page. The
+ * Stop a directory sync (SLK-4): an admin presses Stop syncing on the Directory sync page. The
  * channel and the people in it stay at the chat service, and nobody is added or removed any more.
  */
 final readonly class RemoveDirectorySync

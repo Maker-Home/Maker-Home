@@ -7,7 +7,7 @@ namespace App\Http\Resources\Hardware;
 use App\Support\Hardware\Screen;
 
 /**
- * What a piece of hardware is told to show while it waits (docs/design.md INT-14, R519, D38, HW-9), as an
+ * What a piece of hardware is told to show while it waits (INT-14, R519, D38, HW-9), as an
  * admin typed it: a layout's name and its named values, or a web page address. Always there: an empty
  * layout with no values and no address is nothing set, and the hardware shows its own words. The server knows no layout and reads
  * no value; the words are the organization's, never a person's and never a credential.

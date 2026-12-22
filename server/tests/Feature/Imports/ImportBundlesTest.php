@@ -20,7 +20,7 @@ use App\Support\Integrations\InstalledPlugin;
 
 /**
  * A group of people paid for together at the source is a household here, kept as the source keeps it
- * (docs/design.md MIG-2, D194, R87): a person who joins it joins the household, one who leaves it leaves
+ * (MIG-2, D194, R87): a person who joins it joins the household, one who leaves it leaves
  * the household with their place closed on its last day, a change of who pays at the source changes the
  * payer here and whose record the household's membership is read from, and a group with nobody to pay
  * for it, or two, is listed as not placed with nothing changed.

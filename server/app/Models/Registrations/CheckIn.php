@@ -23,7 +23,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * A registration checked in at its session (docs/design.md EVT-9, AGR-6): when the person
+ * A registration checked in at its session (EVT-9, AGR-6): when the person
  * arrived, and when they were checked in, whether they came late or left early, and the type of code
  * scanned to check them in, where one was, and how many of the guests the registration brings came
  * with them, and who made it: a person, or an integration key that called alone, set by the call that made

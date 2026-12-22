@@ -29,7 +29,7 @@ use Tests\Support\Audit\Things;
 use Tests\Support\MemoryLogger;
 
 /**
- * When a given role was last used (docs/design.md PRM-8): each yes the permission function gives because
+ * When a given role was last used (PRM-8): each yes the permission function gives because
  * of a role stamps that holding, at most once an hour, and the answers that carry `lastUsedAt` read it. A
  * field shown with a permission stamps the role that gives it, unless it is declared no use.
  */

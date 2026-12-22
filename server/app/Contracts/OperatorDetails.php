@@ -6,7 +6,7 @@ namespace App\Contracts;
 
 /**
  * Where a command was run from, as the audit trail records a write from the command line: the host and
- * the operating-system account of the person at the terminal (docs/design.md OPS-31, AUD-1).
+ * the operating-system account of the person at the terminal (OPS-31, AUD-1).
  */
 interface OperatorDetails
 {

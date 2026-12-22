@@ -12,7 +12,7 @@ use App\Support\PublicId;
 
 /**
  * One no-show in a person's history, as the API gives it to the admin who decides their blocks
- * (docs/design.md EVT-21): the registration and its session with the day it ended, where it stands on the
+ * (EVT-21): the registration and its session with the day it ended, where it stands on the
  * ladder now, why an admin excused it, and the block it called for. One that no longer counts is history
  * all the same. It is its person's record, given only to a caller who may see that person's name (SEC-10).
  */

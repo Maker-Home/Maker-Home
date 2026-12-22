@@ -12,7 +12,7 @@ use App\Support\Imports\ImportRunRecord;
 use App\Support\Refusal;
 
 /**
- * List the records an import run could not place (docs/design.md MIG-3), in the order the run met them,
+ * List the records an import run could not place (MIG-3), in the order the run met them,
  * each with the source's reference for it and why, so a person settles each and nothing is guessed.
  *
  * Only a line of the newest finished run of the whole source is linked by hand or settled, and whether a

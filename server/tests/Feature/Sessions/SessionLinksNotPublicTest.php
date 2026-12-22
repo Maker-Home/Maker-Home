@@ -16,7 +16,7 @@ use App\Support\SessionListings\ListingRun;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The links a session lists of its own are never public (docs/design.md EVT-11): the calendar's list to a visitor
+ * The links a session lists of its own are never public (EVT-11): the calendar's list to a visitor
  * and to a member not registered, the public calendar feed and a registrant's own feed, the text an outside
  * listing posts, what search keeps and the lines it answers, every notice of a registration and every hook the
  * outbox holds carry none of them, while the person registered reads them on the session.

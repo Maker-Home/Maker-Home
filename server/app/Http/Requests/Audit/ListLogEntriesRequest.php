@@ -17,7 +17,7 @@ use App\Support\System\LogFilter;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of searching the stored log (docs/design.md LOG-4, R107): a span of time or a preset of
+ * The input of searching the stored log (LOG-4, R107): a span of time or a preset of
  * days, a request, a person, the lowest level, one line's id and the fingerprint of the errors that are one
  * item of the system faults list, each optional, and the page.
  */

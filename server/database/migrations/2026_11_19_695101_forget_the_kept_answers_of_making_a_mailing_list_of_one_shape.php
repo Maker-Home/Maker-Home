@@ -2,7 +2,7 @@
 
 /*
  * A mailing list has one shape for every caller, which says whether it takes a sign-up from the public,
- * `takesSignUps` (docs/design.md MSG-3, API-25), so the answers kept for a repeat of making a list, which hold
+ * `takesSignUps` (MSG-3, API-25), so the answers kept for a repeat of making a list, which hold
  * the shape of before, are forgotten.
  */
 

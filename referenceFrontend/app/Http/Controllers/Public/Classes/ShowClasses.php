@@ -29,7 +29,7 @@ use Illuminate\Http\Response;
 use Psr\Log\LoggerInterface;
 
 /**
- * `GET /classes`: the visitor's Classes page (docs/design.md POR-8, EVT-17, EVT-41), in the public layout,
+ * `GET /classes`: the visitor's Classes page (POR-8, EVT-17, EVT-41), in the public layout,
  * beside the calendar: every program the organization teaches, grouped by category.
  *
  * It reads, in one round, listPrograms with no token, every page by its cursor, as the server answers a

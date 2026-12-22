@@ -16,7 +16,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Http\Request;
 
 /**
- * A person's password set or changed on the sign-in pages (docs/design.md SEC-20, SEC-21, MSG-2): from a
+ * A person's password set or changed on the sign-in pages (SEC-20, SEC-21, MSG-2): from a
  * set-up link, from a reset link, or on the security page.
  *
  * In one transaction the password is set, every other browser's sign-in session of the person is ended

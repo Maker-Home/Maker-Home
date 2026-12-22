@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Checkouts (docs/design.md PAY-2, PAY-24, PAY-25, section 8.2; decisions 23 and 24 of the plan): a
+ * Checkouts (PAY-2, PAY-24, PAY-25, docs/design.md section 8.2; decisions 23 and 24 of the plan): a
  * payer's way to pay through a payment plugin's own fields or pages, begun at the plugin and completed
  * with what the payer's entry gave.
  *

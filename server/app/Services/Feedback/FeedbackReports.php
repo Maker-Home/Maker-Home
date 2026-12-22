@@ -28,7 +28,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Feedback reports (docs/design.md ADM-19): the one place a report is stored, closed, reopened and deleted,
+ * Feedback reports (ADM-19): the one place a report is stored, closed, reopened and deleted,
  * and its files deleted once it has been closed long enough. Every change runs in one transaction and goes
  * through the audit path.
  *

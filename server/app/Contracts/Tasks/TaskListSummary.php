@@ -9,7 +9,7 @@ use App\Support\Tasks\TaskListDeclaration;
 
 /**
  * A task list's own daily summary, which its declaration may name ({@see TaskListDeclaration}) and which is
- * posted in place of the plain line of the task list's name and count (docs/design.md QUE-4, SLK-6, SLK-9).
+ * posted in place of the plain line of the task list's name and count (QUE-4, SLK-6, SLK-9).
  * {@see TaskListSummaries} asks it, once a day for each place the task list posts its summary to, for its notice
  * and the values of that day's post, and adds the link to the task list's page as `link`.
  *

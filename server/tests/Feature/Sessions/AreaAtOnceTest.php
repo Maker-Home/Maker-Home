@@ -11,7 +11,7 @@ use Tests\Support\Sessions\ConcurrentSessionChange;
 use Tests\Support\TestClock;
 
 /**
- * Two sessions moved into one area at overlapping times, sent at once (docs/design.md EVT-25, R228,
+ * Two sessions moved into one area at overlapping times, sent at once (EVT-25, R228,
  * R396): each call runs in a process of its own, released together from a gate, so the two truly meet on
  * the real lock of the area's row and the real commit. One is saved; the other waits for it, sees it and
  * is refused with `areaClash`, and saves nothing.

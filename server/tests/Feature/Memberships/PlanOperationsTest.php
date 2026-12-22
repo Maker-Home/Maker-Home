@@ -22,7 +22,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The operations on plans (docs/design.md MEM-2, MEM-3, MEM-8, PRM-2, D175): createPlan and changePlan under the
+ * The operations on plans (MEM-2, MEM-3, MEM-8, PRM-2, D175): createPlan and changePlan under the
  * treasurer's permission, readPlan and listPlans under the permission to view plans, each answered as it
  * declares, never stored along the way, refusing a field it does not declare and an id it does not know.
  */

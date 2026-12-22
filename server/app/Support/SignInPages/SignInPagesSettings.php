@@ -9,7 +9,7 @@ use App\Support\SettingDeclaration;
 use App\Support\Settings\SettingChecks;
 
 /**
- * The settings the sign-in pages read (docs/design.md SEC-20, SEC-32, SEC-63, R28, R33), each a whole
+ * The settings the sign-in pages read (SEC-20, SEC-32, SEC-63, R28, R33), each a whole
  * number.
  *
  * Each type of link lives a number of seconds of its own: a sign-in or reset link minutes, a set-up

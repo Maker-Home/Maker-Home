@@ -25,7 +25,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PATCH /portal/onboarding/{personId}/program-fields`: Confirm or Edit's save on the step of a field the
- * program lists (docs/design.md MEM-22, MEM-13, setPersonProgramFields): sets the one field named
+ * program lists (MEM-22, MEM-13, setPersonProgramFields): sets the one field named
  * ({@see FIELD}, its token) through the program the person's page was opened from ({@see OnboardingFrom}),
  * with the value sent: the date of birth, the emergency contact, or the value of one of the
  * organization's fields, in its type's form ({@see ProfileFieldInput::fromForm()}); a value emptied is sent as null, which removes it. Confirm sends the value on

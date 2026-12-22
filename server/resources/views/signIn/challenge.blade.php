@@ -1,6 +1,6 @@
 {{--
     The check a sign-in page draws while its step asks one of its caller (App\Services\SignInPages\SignInPageChallenges,
-    docs/design.md SEC-15): the element the check's widget is drawn into, of the class the challenge names,
+    SEC-15): the element the check's widget is drawn into, of the class the challenge names,
     with the challenge's id, the script's address, its function that draws a widget and the widget's
     options as JSON, and the pages' script that draws it (public/assets/signIn/challenge.js). Each form of
     the step sends the answer in its hidden field (signIn.challengeField), and its button, drawn switched

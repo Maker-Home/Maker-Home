@@ -1,4 +1,4 @@
-// The portal's service worker, of the project's own (docs/design.md POR-3, ACC-28; docs/codingStandards.md,
+// The portal's service worker, of the project's own (POR-3, ACC-28; docs/codingStandards.md,
 // JavaScript). /portal/service-worker.js answers this file, and the portal's script registers it with the
 // scope /portal.
 //

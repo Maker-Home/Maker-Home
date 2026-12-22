@@ -21,7 +21,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Database\QueryException;
 
 /**
- * The counts and the claims the checkout guard judges by (docs/design.md SEC-12), in two working tables.
+ * The counts and the claims the checkout guard judges by (SEC-12), in two working tables.
  *
  * `checkout_attempt_counts` holds, for each source and each minute, how many checkouts the guard let
  * start, how many outcomes were noted and how many of them were declines. `checkout_guard_claims` holds

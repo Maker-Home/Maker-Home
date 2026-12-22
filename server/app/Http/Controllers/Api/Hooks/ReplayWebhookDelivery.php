@@ -15,7 +15,7 @@ use App\Support\Refusal;
 use Illuminate\Contracts\Bus\Dispatcher;
 
 /**
- * Send an outgoing webhook delivery again (docs/design.md INT-8, ADM-5): the same body, with the same
+ * Send an outgoing webhook delivery again (INT-8, ADM-5): the same body, with the same
  * hook id, is put on the job queue for the same address, with the job queue's tries again.
  *
  * A delivery that is waiting already is answered as it stands and its job is not pushed again, also when

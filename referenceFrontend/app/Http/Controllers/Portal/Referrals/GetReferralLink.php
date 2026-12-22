@@ -15,7 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT /portal/referrals/code`: "Get my link" on the member's Referrals page (docs/design.md REF-1,
+ * `PUT /portal/referrals/code`: "Get my link" on the member's Referrals page (REF-1,
  * `setReferralCode`), which makes their referral code where they have none and answers the one they have
  * otherwise. It acts in place: back to the page, whose card of the link draws the link with Copy, or the
  * server's refusal in its words.

@@ -23,7 +23,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * The card "Check-in tablets" on a class's page (docs/design.md HW-11), in the class's options that the teaching
+ * The card "Check-in tablets" on a class's page (HW-11), in the class's options that the teaching
  * card opens and on the admin's session page alike: every check-in tablet, read from `listSessionCheckInTablets`, by name, with
  * its location and status where the server gives them (only to a person who may see hardware), and Point
  * here on one that is available, Release behind its "are you sure" on one pointed here, with "Pointed

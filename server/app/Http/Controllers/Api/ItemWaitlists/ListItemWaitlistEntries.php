@@ -16,7 +16,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * List the entries on the waitlist of an extra item, for admins (docs/design.md SVC-10): the admin's
+ * List the entries on the waitlist of an extra item, for admins (SVC-10): the admin's
  * waitlist page of an item calls it. In line order, the first to join first, in one state or all, each
  * with its position, its offer and the offers it let run out. An entry whose person the caller may not see
  * is left out. Every field of an entry is its person's account, so the filter by state is taken only

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The messages an admin writes to one person from the person's page (docs/design.md ADM-2, MSG-8): one row
+ * The messages an admin writes to one person from the person's page (ADM-2, MSG-8): one row
  * for each message written. A row is a record, audited, with a public id, kept as it was written; no column
  * has a default and no foreign key acts by itself (R51). Who wrote it is a person or an integration key,
  * always exactly one. Whether the person was reached, and how each channel stands, are the messages of the row's

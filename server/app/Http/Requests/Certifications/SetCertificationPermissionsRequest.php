@@ -9,7 +9,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of setting what a certification carries (docs/design.md PRM-3, PRM-5, PRM-7): its permissions and
+ * The input of setting what a certification carries (PRM-3, PRM-5, PRM-7): its permissions and
  * where they reach, sent whole.
  */
 #[Describes('The permissions the certification holds, the whole list. A permission that is built in, which only a relationship or good standing gives, is refused. The global admin permission is refused with globalAdminOnCertification: give it with a role.', field: 'permissions', checkedBeyondRules: true)]

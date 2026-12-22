@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 
 /**
  * Where the page on which a parent or guardian signs their part of their child's agreement comes back
- * to (docs/design.md AGR-5, AGR-8): the child's registrations, named by `from=registrations` in the
+ * to (AGR-5, AGR-8): the child's registrations, named by `from=registrations` in the
  * field {@see AgreementReturn::FROM} of its address or its form; or else the child's page. Only that one
  * word is taken, never an address, so the page leads nowhere else.
  */

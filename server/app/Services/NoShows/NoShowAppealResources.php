@@ -17,7 +17,7 @@ use App\Models\Registrations\Registration;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 
 /**
- * The answers of appeals of no-shows (docs/design.md EVT-22): each with its person, its no-show and its
+ * The answers of appeals of no-shows (EVT-22): each with its person, its no-show and its
  * class, its status worked out now, and the block its no-show called for, in a fixed number of statements
  * whatever the person's history.
  */

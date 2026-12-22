@@ -25,7 +25,7 @@ use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
 /**
- * The payment company's own id for the charge of a payment (docs/design.md PAY-10, PAY-50, D217): the
+ * The payment company's own id for the charge of a payment (PAY-10, PAY-50, D217): the
  * charge's own for a payment taken here, and, for one the import brought, the id an admin gives once,
  * copied from the company's dashboard, so the payment can be given back through the plugin the setting
  * names for its source. The id is held to the payment before it is kept: the plugin reads that charge from the company,

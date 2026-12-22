@@ -25,7 +25,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The search source of the certifications part (docs/design.md ADM-13, D212, PRM-5, CERT-1), through the
+ * The search source of the certifications part (ADM-13, D212, PRM-5, CERT-1), through the
  * whole API layer and the real records and the real permission function: a caller finds exactly the
  * certifications the list of them gives that caller. An admin who sees every one finds one by its name and
  * by its description; an area's steward only those managed from their area and the areas inside it; an

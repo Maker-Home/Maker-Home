@@ -11,7 +11,7 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key accepts and declines an offer to teach (docs/design.md EVT-18, API-22, AUD-1): a key
+ * An integration key accepts and declines an offer to teach (EVT-18, API-22, AUD-1): a key
  * given the permissions ends an offer, and the offer names the key and no person, with the key as its audit
  * entry's actor. A repeat of the same press ends it once. The answer shows nobody who ended it, so it gains
  * no field.

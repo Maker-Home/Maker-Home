@@ -20,7 +20,7 @@ use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
 
 /**
- * One person on the roster of a session (docs/design.md ADM-1, EVT-9, EVT-10, EVT-12): the registration, the
+ * One person on the roster of a session (ADM-1, EVT-9, EVT-10, EVT-12): the registration, the
  * person, where it stands and each document the session asks that they have still to sign, with who still signs it, how many guests they
  * bring, the address of the roster's photo of them where it is given, whether they attended and their check-in, the
  * record listSessionCheckIns lists, so the roster is read in one list (POR-12), when the session pass that works was last issued (EVT-33), where they are marked no-shows, and their mark of completion with what they earned, or of Did not complete

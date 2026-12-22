@@ -15,7 +15,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/instructor-pay/payments/{personPaymentId}`: a person payment, from a row of the
- * Paid tab (docs/design.md INS-6, readPersonPayment): how and when it was paid, its reference, its
+ * Paid tab (INS-6, readPersonPayment): how and when it was paid, its reference, its
  * amount, the lines it covers (Class, Worked from, Amount), its note, who recorded it and, where it was
  * voided, who voided it and why; and, for a person who may read the postings to the books (PAY-15, QBO-6),
  * its posting line, with Retry where it offers one, a step of the modal ({@see RecordPostings}). It reads the

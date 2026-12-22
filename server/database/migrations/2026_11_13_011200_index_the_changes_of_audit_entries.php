@@ -1,7 +1,7 @@
 <?php
 
 /*
- * An index on what each audit entry changed (docs/design.md AUD-7), so a person's history finds the
+ * An index on what each audit entry changed (AUD-7), so a person's history finds the
  * records that name them, and the records that name those, through the index and not by reading every
  * entry. It holds each field's values, so it answers "which entries hold this value as a field's before
  * or after" (jsonb_path_ops, containment only). It is built in a deferred step, without locking the

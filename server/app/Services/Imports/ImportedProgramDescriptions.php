@@ -19,7 +19,7 @@ use App\Support\Refusal;
 
 /**
  * The programs an import source's events made, with the source's events that are classes of each and
- * whether a person has changed each one's description since (docs/design.md MIG-6, MIG-25, EVT-1): what a
+ * whether a person has changed each one's description since (MIG-6, MIG-25, EVT-1): what a
  * one-off reads to bring the descriptions the import wrote up to what the source holds now.
  *
  * A program is one in use that a live link of type `program` from the source leads to. Its sessions are those

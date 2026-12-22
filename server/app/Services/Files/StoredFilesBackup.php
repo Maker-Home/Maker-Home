@@ -16,7 +16,7 @@ use Illuminate\Database\ConnectionInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The stored files' part of a backup (docs/design.md OPS-3, OPS-30, OPS-35, SEC-17): every file a backup's
+ * The stored files' part of a backup (OPS-3, OPS-30, OPS-35, SEC-17): every file a backup's
  * database records goes with it, so a restore brings back the bytes beside the rows and the keys.
  *
  * The files are those the database records in the backup's own snapshot, each read from the plugin

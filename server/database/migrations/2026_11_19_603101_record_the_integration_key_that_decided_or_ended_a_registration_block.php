@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that decided or ended a block from registering (docs/design.md EVT-21, API-22): a key
+ * The integration key that decided or ended a block from registering (EVT-21, API-22): a key
  * given the permission to decide blocks approves, declines and ends one early, and the block records the
  * key. The table gains `decided_by_integration_key_id` and `ended_by_integration_key_id`, each null for an
  * act a person made or the system's own: the ladder withdraws a block as the system, and a block that runs

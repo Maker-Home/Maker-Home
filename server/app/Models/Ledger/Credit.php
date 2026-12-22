@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * An amount in a payer's favor (docs/design.md PAY-41, PAY-42): why, the payment or the line it came
+ * An amount in a payer's favor (PAY-41, PAY-42): why, the payment or the line it came
  * from, and the line it gives back of where a void gave back what was paid of a line. Each use of it is a {@see PaymentAllocation} or a {@see CreditPayout}; what is left of a
  * payer's credit is worked out from them when asked. A credit awaiting a decision is a payment whose
  * handlers could not take it, kept for the treasurer to decide on, and is not spent by itself. Written

@@ -11,7 +11,7 @@ use App\Support\Access\AreaHoursInForce;
 use App\Support\Areas\AreaChain;
 
 /**
- * The hours of each area of a place's chain, for the access decision (docs/design.md ACC-16, ACC-2 step 4),
+ * The hours of each area of a place's chain, for the access decision (ACC-16, ACC-2 step 4),
  * read where they are kept ({@see AreaHours}) in one statement however deep the chain, and none for a tool
  * in no area. It decides nothing and keeps nothing (P6).
  */

@@ -10,7 +10,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of listing the charges (docs/design.md PAY-16): only charges that stand in some states, only
+ * The input of listing the charges (PAY-16): only charges that stand in some states, only
  * those stuck or only those not, each if wanted, as {@see ChargeListFields}
  * reads them, and the page.
  */

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The accounting export (docs/design.md PAY-15, QBO-3, QBO-4, QBO-10, PAY-76).
+ * The accounting export (PAY-15, QBO-3, QBO-4, QBO-10, PAY-76).
  *
  * `accounting_postings`, working state as the payment companies' own transactions are: one row for each
  * record of money tried at the accounting plugin, by the record's type and this system's reference for it,

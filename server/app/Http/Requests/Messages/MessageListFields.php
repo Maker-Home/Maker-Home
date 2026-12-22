@@ -14,7 +14,7 @@ use App\Support\Notifications\MessageFilter;
 use Illuminate\Validation\Validator;
 
 /**
- * The fields that say which messages a list of them keeps (docs/design.md MSG-8, ADM-1): sources, channels and
+ * The fields that say which messages a list of them keeps (MSG-8, ADM-1): sources, channels and
  * states, each one or more with a comma between, and when they were recorded, by two moments or by a preset of
  * days, each optional, as both lists of messages read them ({@see filter()}).
  */

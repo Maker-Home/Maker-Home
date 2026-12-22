@@ -18,7 +18,7 @@ use Carbon\CarbonImmutable;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * The one-off ask-reviews-of-imported-programs (docs/design.md EVT-47, MIG-6): a dry run writes nothing and
+ * The one-off ask-reviews-of-imported-programs (EVT-47, MIG-6): a dry run writes nothing and
  * says what would be turned on; a write has a program the import made that does not ask for reviews ask,
  * through the ordinary change of a program, and lists one that asks already as unchanged.
  *

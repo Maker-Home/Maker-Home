@@ -14,7 +14,7 @@ use Tests\Support\InPlace;
 use Tests\Support\ProgramAnswers;
 
 /**
- * Addresses with words (docs/design.md POR-24), with the client faked: a program's address is its id and the
+ * Addresses with words (POR-24), with the client faked: a program's address is its id and the
  * words of its name, a session's its id and the words of its program's name and its day; an address with
  * words that differ, or none, is answered with a permanent redirect to the right one, the query kept; a
  * program's one address draws the visitor's page and the member's; a press made on the page comes back to

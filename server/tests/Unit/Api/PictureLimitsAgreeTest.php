@@ -12,7 +12,7 @@ use App\Services\SessionReviews\SessionReviewPictures;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The reference frontend's limits for a picture are the API's own (docs/design.md MEM-13, SVC-1, EVT-38, EVT-42): its
+ * The reference frontend's limits for a picture are the API's own (MEM-13, SVC-1, EVT-38, EVT-42): its
  * picture field makes a picture smaller in the browser where it is past them, and no answer of the API
  * gives them, so the frontend keeps the numbers in one file. The two apps share no code and the
  * frontend's own checks forbid it a path into the server, so the comparison is held here, with the most pictures

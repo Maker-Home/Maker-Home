@@ -7,7 +7,7 @@ namespace App\Http\Resources\Billing;
 use App\Enums\Integrations\PaymentMethodType;
 
 /**
- * What may be shown of the saved method renewals are charged to (docs/design.md PAY-3, PAY-32): its
+ * What may be shown of the saved method renewals are charged to (PAY-3, PAY-32): its
  * display hints, and never its token.
  */
 final readonly class BillingSavedMethodHints

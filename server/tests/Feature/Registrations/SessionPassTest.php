@@ -32,7 +32,7 @@ use Tests\Support\MailingLists\QueuedJobWithId;
 use Tests\Support\TableText;
 
 /**
- * The session pass issued (docs/design.md EVT-33, EVT-35, SEC-36, R42, R57, R278, D303): each confirmation
+ * The session pass issued (EVT-33, EVT-35, SEC-36, R42, R57, R278, D303): each confirmation
  * of a seat priced as a nonmember's carries "Your pass for the day:" and the link of the page that shows
  * it, several seats labeled; a member's seat carries none; the pass is made in the worker and only its
  * fingerprint is kept, in no record, log, job or audit entry; a send tried again issues one more and stops

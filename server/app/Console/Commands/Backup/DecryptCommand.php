@@ -19,7 +19,7 @@ use Symfony\Component\Console\Output\StreamOutput;
 
 /**
  * `mh backup decrypt`: write a backup's decrypted contents, taken back from the destination, to standard
- * output (docs/design.md OPS-35, R84): the dump of the database in `pg_dump`'s custom format, for
+ * output (OPS-35, R84): the dump of the database in `pg_dump`'s custom format, for
  * `pg_restore` or `pg_restore --list`, or the copy of the audit trail as one line of JSON for each entry.
  * It refuses to write to a terminal, which the bytes would only scramble. What the backup holds and when it
  * was made are said on the error stream before the first byte, and that it ran is logged. It changes

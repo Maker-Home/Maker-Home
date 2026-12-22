@@ -16,7 +16,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Confirm a sign-up to a mailing list (docs/design.md MSG-3, MSG-5, SEC-32): the press on the page the
+ * Confirm a sign-up to a mailing list (MSG-3, MSG-5, SEC-32): the press on the page the
  * link in the sign-up's email opens, with the token that link was exchanged for. The address is on the
  * list from now on. Opening the link changed nothing; this does.
  *

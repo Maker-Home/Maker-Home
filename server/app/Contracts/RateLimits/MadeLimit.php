@@ -10,7 +10,7 @@ use App\Support\PublicId;
 
 /**
  * The count of a rate limit class that counts what its operation makes and not every call
- * ({@see RateLimitClass::countsWhatIsMade()}, docs/design.md EVT-11, SEC-7): the rate limit step asks the
+ * ({@see RateLimitClass::countsWhatIsMade()}, EVT-11, SEC-7): the rate limit step asks the
  * limit and counts nothing, and the operation counts here once it has made what it makes. A call refused
  * for any reason makes nothing and is not counted, and a repeat answered from its first answer runs
  * nothing and is not counted again. An operation that makes what is counted on some calls alone asks the

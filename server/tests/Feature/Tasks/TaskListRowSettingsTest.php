@@ -10,7 +10,7 @@ use App\Support\Tasks\TaskListDeclaration;
 use App\Support\Tasks\TaskListDeclarations;
 
 /**
- * The list of task lists carries each task list's settings to a caller who may read them (docs/design.md QUE-3,
+ * The list of task lists carries each task list's settings to a caller who may read them (QUE-3,
  * QUE-4): the roles it is given to and where it posts, as readTaskList gives them, so a page of every task list's
  * settings reads the list once; and such a caller is given every task list, those of their roles marked as theirs, while
  * a worker who may not read the settings is given their own alone.

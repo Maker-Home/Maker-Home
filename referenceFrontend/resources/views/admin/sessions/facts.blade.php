@@ -1,6 +1,6 @@
 {{--
     The parts of a session's form that are not its times, as New session's two steps and a session's page draw
-    them (App\Http\Controllers\Admin\Sessions\SessionInput; docs/design.md EVT-1, EVT-28, W-39), each drawn
+    them (App\Http\Controllers\Admin\Sessions\SessionInput; EVT-1, EVT-28, W-39), each drawn
     where `parts` names it:
     - `program`: New session's first step, the pick (admin/sessions/pick.blade.php): the field Program, the
       kit's combobox (<x-combobox>, `value`) over the programs (admin.picks.programs), each row with its type

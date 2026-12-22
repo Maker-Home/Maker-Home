@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\MailingLists;
 
 /**
- * A person's choice of a list that does not concern them (docs/design.md SEC-10, MSG-5): the list is judged
+ * A person's choice of a list that does not concern them (SEC-10, MSG-5): the list is judged
  * against the person before anything is chosen, and is refused exactly as an id that names no list is, in
  * the same status and the same words, so a person learns nothing of lists not shown to them. Who may reach a
  * record is a permission, so this part has its full set.

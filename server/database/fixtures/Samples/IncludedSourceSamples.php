@@ -27,7 +27,7 @@ use App\Support\Refusal;
 use Database\Fixtures\AreaPermissions;
 
 /**
- * The sample units included with a role and with a certification (docs/design.md SVC-11), made at the end
+ * The sample units included with a role and with a certification (SVC-11), made at the end
  * of a load, once the programs have their instructors: a Shop steward role, which manages certifications,
  * given to one sample member for the wood shop alone, includes two totes; and the instructor certification
  * of the first sample program that has one includes one locker. Each row is made where its item has none of

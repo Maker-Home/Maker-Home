@@ -18,7 +18,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The session passes (docs/design.md EVT-33, EVT-35, SEC-36, D303): the one place they are issued and
+ * The session passes (EVT-33, EVT-35, SEC-36, D303): the one place they are issued and
  * replaced, and where a registration's passes, whose a scanned pass is and the registration of a pass
  * are read.
  *

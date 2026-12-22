@@ -38,7 +38,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The violations recorded on people (docs/design.md VIO-2 to VIO-10), and the one home of whether a violation
+ * The violations recorded on people (VIO-2 to VIO-10), and the one home of whether a violation
  * counts and of a person's points (VIO-3), each worked out when asked and never stored (P6).
  *
  * A violation counts from the moment it happened for the days it keeps, and then no longer; one withdrawn

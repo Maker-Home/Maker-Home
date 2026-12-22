@@ -8,7 +8,7 @@ use App\ApiClient\AnnouncementChannel;
 use App\Support\Api\ShownRefusal;
 
 /**
- * One message transport as the form of a new announcement draws it (docs/design.md MSG-12): its name, a
+ * One message transport as the form of a new announcement draws it (MSG-12): its name, a
  * heading over its ticks; the channels it offers a tick for, email and text, each drawn under the first
  * transport that carries it now; for one that posts to destinations, the destinations it lists now, or the
  * server's refusal to list them, in which case it offers none; and, among those destinations, each it lists as

@@ -36,7 +36,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Registrations\AttendanceTestCase;
 
 /**
- * The reports of sessions (docs/design.md REP-4, REP-1, REP-2, REP-10), each run through the engine as a
+ * The reports of sessions (REP-4, REP-1, REP-2, REP-10), each run through the engine as a
  * client runs it: what each session of a period did, with its income shown only to a reader who lists every
  * payment, narrowed to a program, a category or an instructor and grouped by program, in the same statements
  * for ten sessions as for one; the programs not taught for a while; and the nonmembers who joined after an

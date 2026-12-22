@@ -9,7 +9,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Merging one person's record into another's (docs/design.md MEM-14).
+ * Merging one person's record into another's (MEM-14).
  *
  * In one transaction every reference to the merged person, in every part that holds one, moves to the
  * person kept, each move leaving its own audit entry; then the merged person names the one kept and is

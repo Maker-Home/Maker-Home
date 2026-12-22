@@ -10,7 +10,7 @@ use App\ApiClient\MigrationStepState;
 use App\Enums\Tone;
 
 /**
- * The words of the System status page (docs/design.md ADM-17): where a migration stands, how its
+ * The words of the System status page (ADM-17): where a migration stands, how its
  * deferred steps stand as a whole and each step, which the list's bar offers as its choices and each
  * row's badge reads, a number, a count with its noun, and a size on disk in the units the Backups page shows. A
  * state a newer server sends that this frontend does not know is read as its key in words

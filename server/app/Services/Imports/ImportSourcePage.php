@@ -28,7 +28,7 @@ use Cron\CronExpression;
 use Psr\Clock\ClockInterface;
 
 /**
- * What the imports part adds to the page of each import source (docs/design.md MIG-3, MIG-6, R575): lines
+ * What the imports part adds to the page of each import source (MIG-3, MIG-6, R575): lines
  * that say how its last run ended, of which type, and when, whether a run waits or runs now, how many
  * records that run left waiting for a person, and which run is due next and when; and the section of its
  * runs, which says which of the import's acts the caller may take and how many records wait for a person.

@@ -8,7 +8,7 @@ use Illuminate\Session\DatabaseSessionHandler;
 
 /**
  * Laravel's database store of browsers' sessions, but for the row of a session a first-party call runs
- * on (docs/design.md API-16, SEC-54): it names no person and no address beside the session. Laravel would
+ * on (API-16, SEC-54): it names no person and no address beside the session. Laravel would
  * write the person the default guard names and the request's address and browser, which on that path are
  * the token's person, kept as a public id the column cannot hold, and the frontend's own host. The table,
  * the connection and the lifetime are those of the store it stands in for.

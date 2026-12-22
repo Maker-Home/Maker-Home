@@ -18,7 +18,7 @@ use Carbon\CarbonImmutable;
 use Tests\ApiTestCase;
 
 /**
- * The operations of session requests (docs/design.md EVT-17, P12, SEC-10, SEC-17): asking for a program or
+ * The operations of session requests (EVT-17, P12, SEC-10, SEC-17): asking for a program or
  * suggesting a class, refused while a class is coming, for a program asked for already, for a program for
  * members by a nonmember, and past the open suggestions one person may have; listing one's own and every
  * one; changing the days and times, and an admin putting a suggestion under a program; withdrawing one's

@@ -25,7 +25,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Starts sequences and sends their steps as they come due (docs/design.md NTF-4, PAY-23, decision 31).
+ * Starts sequences and sends their steps as they come due (NTF-4, PAY-23, decision 31).
  *
  * A part starts a sequence about one of its records with {@see start()}, in the transaction that changes
  * the record, and a sequence anchored to a day of its record with that day as well, as the moment it begins, so a change rolled back starts nothing; a start outside any transaction throws, since a

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the pay arrangements tag (docs/design.md INS-3): how the instructors of a program's classes,
+ * The operations of the pay arrangements tag (INS-3): how the instructors of a program's classes,
  * and of one class, are paid, and each instructor's share of a class, set and cleared. Setting one is a
  * permission of its own, which the events role and the treasurer start with. Loaded under /api/v1 in the api
  * group.

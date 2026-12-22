@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that recorded an ID check for a change of sign-in address (docs/design.md MEM-21,
+ * The integration key that recorded an ID check for a change of sign-in address (MEM-21,
  * API-22): a key given the permission changes another person's sign-in address, and the check records
  * the key. `seen_by_person_id` may now be null, beside `seen_by_integration_key_id`. A check is always
  * recorded by someone, so exactly one of the two is set. Every row on file keeps its person and names no

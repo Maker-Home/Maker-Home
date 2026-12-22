@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * What a person meets of their no-shows (docs/design.md EVT-21, POR-8): a registration that is a no-show
+ * What a person meets of their no-shows (EVT-21, POR-8): a registration that is a no-show
  * answers its step and why it was excused to its person, a guardian and a caller who reads blocks, and to
  * anyone else who reads it only that it is a no-show;
  * the list of a person's registrations keeps their no-shows or those attended; the person answers until

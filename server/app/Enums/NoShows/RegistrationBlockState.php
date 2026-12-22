@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\NoShows;
 
 /**
- * Where a block from registering stands (docs/design.md EVT-21): waiting for an admin, or how it was
+ * Where a block from registering stands (EVT-21): waiting for an admin, or how it was
  * decided.
  */
 enum RegistrationBlockState: string

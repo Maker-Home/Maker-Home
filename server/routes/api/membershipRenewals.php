@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the membership renewals tag (docs/design.md PAY-32, PAY-33, D197): a membership that renews
+ * The operations of the membership renewals tag (PAY-32, PAY-33, D197): a membership that renews
  * by invoice, and a renewal resumed that a term given back held. Loaded under /api/v1 in the api group.
  */
 

@@ -2,7 +2,7 @@
 
 /*
  * An automatic channel becomes a directory sync, and the member directory becomes the website directory,
- * by name alone (docs/design.md SLK-4, DIR-1 to DIR-4). Every table, column, index, constraint and sequence
+ * by name alone (SLK-4, DIR-1 to DIR-4). Every table, column, index, constraint and sequence
  * whose name says so takes the new name: the tables `automatic_channels`, `automatic_channel_additions`,
  * `automatic_channel_refusals`, `channel_sync_marks` and `directory_listings`, the column
  * `automatic_channel_id` wherever it is, and the columns `in_directory` and `shown_in_directory`. They are

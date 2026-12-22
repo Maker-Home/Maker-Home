@@ -11,7 +11,7 @@ use App\Support\Api\Caller;
 
 /**
  * Who the list of profile fields gives the fields of the class admins keep for their own work
- * (docs/design.md MEM-13, SEC-10, SEC-11): a caller who sees that class of every person, or who manages
+ * (MEM-13, SEC-10, SEC-11): a caller who sees that class of every person, or who manages
  * the fields. Anyone else is given the other fields alone, so a stranger does not learn what the
  * organization records about its members. The list and a field's neighbors both ask it here, once a call.
  */

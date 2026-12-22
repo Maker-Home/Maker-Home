@@ -9,7 +9,7 @@ use App\Models\Sessions\Session;
 use App\Models\TimeEntries\TimeEntry;
 
 /**
- * How long each instructor of a class taught it (docs/design.md INS-2, INS-4), worked out from the times
+ * How long each instructor of a class taught it (INS-2, INS-4), worked out from the times
  * recorded and never stored: the stop recorded or else the scheduled end, less the start recorded or else
  * the scheduled start, never below nothing. In two statements, however many classes and people. While the
  * migration that adds the table is pending, the scheduled times stand.

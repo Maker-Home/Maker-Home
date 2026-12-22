@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * An operation that does not yet record a key as the one who did it (docs/design.md PRM-14, API-22): its own
+ * An operation that does not yet record a key as the one who did it (PRM-14, API-22): its own
  * code names a person as the actor, so a key that calls alone, which may hold its permission, is answered
  * `noCredential` ({@see StandardRefusals::noKeyYet()}) after the permission step and before its path's
  * records, its input or anything else is read, and nothing is written. A person's token, alone or beside a

@@ -39,7 +39,7 @@ use App\Support\Ledger\NewPayment;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Credit a buyer may spend comes off a purchase (docs/design.md PAY-32, PAY-41), the clock stopped. A buyer on
+ * Credit a buyer may spend comes off a purchase (PAY-32, PAY-41), the clock stopped. A buyer on
  * record is shown it as `creditApplied`, and `amountDue` is what the checkout is for; the first checkout keeps
  * what comes off as the purchase's hold, once, under the buyer's lock, so a billing run between the checkout
  * and the payment spends none of it, a payout takes only what is not held, and the card pays the rest. A

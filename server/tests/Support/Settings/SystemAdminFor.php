@@ -14,7 +14,7 @@ use Tests\Support\FakeActorContext;
 /**
  * A system admin on file, made as the people and permissions parts make one, for a test that runs
  * `mh oneoff reencrypt-secrets` with `--for`: the one-off writes only for a person who holds the global
- * admin permission (docs/design.md OPS-31, SEC-29).
+ * admin permission (OPS-31, SEC-29).
  */
 final readonly class SystemAdminFor
 {

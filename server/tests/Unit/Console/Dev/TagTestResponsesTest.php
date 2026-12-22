@@ -8,7 +8,7 @@ use App\Support\Dev\TestResponseTags;
 use PHPUnit\Framework\TestCase;
 
 /**
- * What `mh dev tag-test-responses` writes (docs/design.md API-26), over fixture files before and after: a
+ * What `mh dev tag-test-responses` writes (API-26), over fixture files before and after: a
  * body scripted for an operation gains a tag in every record its schema tags, after the id or first, and
  * none in a record the schema does not tag, such as a file; a body written as a constant is walked where
  * it is written; any other array with an `'id'` gains one after it, but for a place in the table of those

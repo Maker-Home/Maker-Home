@@ -12,7 +12,7 @@ use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
 
 /**
- * Receivers a test binds in the container (docs/design.md NTF-1, R42): one person, told a notice that
+ * Receivers a test binds in the container (NTF-1, R42): one person, told a notice that
  * carries a secret value, as an emailed link does, so a test can follow a secret through a hook's job.
  */
 final readonly class SecretReceivers implements NotificationReceivers

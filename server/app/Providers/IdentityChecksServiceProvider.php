@@ -18,7 +18,7 @@ use App\Support\People\PersonReferenceHolders;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The identity checks part (docs/design.md MEM-18, MEM-14): the record that a person's identity document
+ * The identity checks part (MEM-18, MEM-14): the record that a person's identity document
  * was looked at in person, in onboarding or on the admin's page of a person.
  *
  * It adds the include `identityChecks` to a person's read, and registers its holder of references to

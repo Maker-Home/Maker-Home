@@ -8,7 +8,7 @@ use App\Http\Resources\Billing\BillingDueThing;
 use App\Support\Memberships\Money;
 
 /**
- * One payer's renewal expected on a day, as the billing schedule reads it (docs/design.md PAY-33): the
+ * One payer's renewal expected on a day, as the billing schedule reads it (PAY-33): the
  * payer's public id, the day, what falls due and what is held, and the list total, which leaves a held
  * renewal out. It names nobody: whoever reads it decides whom a reader may be given.
  */

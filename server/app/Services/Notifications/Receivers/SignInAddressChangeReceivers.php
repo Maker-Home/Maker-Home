@@ -14,7 +14,7 @@ use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
 
 /**
- * Who a changed sign-in address tells (docs/design.md MSG-2, NTF-9, MEM-21): the person at every address
+ * Who a changed sign-in address tells (MSG-2, NTF-9, MEM-21): the person at every address
  * they have, and also the new sign-in address and the old one, each by email, where either is not the
  * address their messages go to, since the old one may be the only one an intruder does not hold. The
  * old address comes first, so a send that fails for another holds it up least. It is read from the

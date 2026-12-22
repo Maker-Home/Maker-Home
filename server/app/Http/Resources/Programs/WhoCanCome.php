@@ -7,7 +7,7 @@ namespace App\Http\Resources\Programs;
 use App\Enums\Sessions\ProgramAudience;
 
 /**
- * Who can come, as the API gives it (docs/design.md EVT-1, AGE-4, R570): one group, in one shape wherever
+ * Who can come, as the API gives it (EVT-1, AGE-4, R570): one group, in one shape wherever
  * it is answered, a program's and every session's. It says who it is for and gives the line for every age
  * band, youngest first. A session's is its program's, read at the moment of the answer.
  */

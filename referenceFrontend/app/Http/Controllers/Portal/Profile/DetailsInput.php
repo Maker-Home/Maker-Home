@@ -12,7 +12,7 @@ use App\Support\Admin\FormInput;
 use Illuminate\Http\Request;
 
 /**
- * The portal's details form as `changePerson` takes it (docs/design.md POR-9, MEM-13): the legal name,
+ * The portal's details form as `changePerson` takes it (POR-9, MEM-13): the legal name,
  * the display name, the email address of a person with no sign-in, as a child's is, the phone, the postal
  * address and the emergency contact. The inputs are named as the operation names its fields
  * (`postalAddress[city]`), so a field the API finds at fault is marked on its input. A part of the contact

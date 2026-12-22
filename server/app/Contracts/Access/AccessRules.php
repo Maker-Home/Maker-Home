@@ -9,7 +9,7 @@ use App\Services\Access\AccessDecision;
 use App\Support\Access\RuleVerdict;
 
 /**
- * What the access decision reads of the rules plugins add (docs/design.md ACC-2 step 8, INT-10, P3, P5):
+ * What the access decision reads of the rules plugins add (ACC-2 step 8, INT-10, P3, P5):
  * the answer of each rule asked now, in the order of the plugins' names, each with its plugin's name. A
  * rule that fails, cannot be made, does not fit or runs past its time answers that it failed, and is never
  * left out. It decides nothing: what an answer does to the decision is {@see AccessDecision}'s alone. The

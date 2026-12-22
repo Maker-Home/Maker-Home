@@ -10,7 +10,7 @@ use Illuminate\Http\Response;
 
 /**
  * The page a registration's link answers with, at the link's own address, when it does not work
- * (docs/design.md SEC-32, EVT-4): the session has ended, the link was used up, or it was never one. It says
+ * (SEC-32, EVT-4): the session has ended, the link was used up, or it was never one. It says
  * so in the API's own words where the API gave a reason this frontend may show, such as a wait, and
  * offers to sign in, where a person whose address is confirmed sees their registrations.
  */

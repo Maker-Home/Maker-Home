@@ -1,4 +1,4 @@
-// Donating (docs/design.md PAY-18), with the development payment plugin, whose fields are plain test
+// Donating (PAY-18), with the development payment plugin, whose fields are plain test
 // fields that choose the outcome. A fixture makes a donation anyone may give, at a set amount monthly. A
 // visitor opens Donate from the public menu, types their name and email address once, presses the
 // monthly button, pays at the checkout page and is thanked on the donation's own page.

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * event_waitlist_entries.pricing_level_id (docs/design.md EVT-31, EVT-43): the pricing level a place waits
+ * event_waitlist_entries.pricing_level_id (EVT-31, EVT-43): the pricing level a place waits
  * for, where its event limits its seats by numbers on its levels, which then has a waiting list for each
  * level with a number and none of its own; null for a place on the one list of an event limited by its own
  * number. No foreign key acts (R51).

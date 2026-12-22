@@ -1,4 +1,4 @@
-// The script of the dialog that confirms it is you (docs/design.md SEC-18, SEC-59, D200). The server
+// The script of the dialog that confirms it is you (SEC-18, SEC-59, D200). The server
 // draws the dialog open, as a box at the top of the page, with an ordinary form for each way, so that
 // it works without this file. Here it is opened as a modal over the page, and Escape follows its Cancel
 // link, which drops what waited. A form of the dialog is sent once by the script every page loads

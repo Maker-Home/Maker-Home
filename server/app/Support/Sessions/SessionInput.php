@@ -7,7 +7,7 @@ namespace App\Support\Sessions;
 use App\Enums\Sessions\WaitlistMode;
 
 /**
- * What a caller sent of a session's own facts (docs/design.md EVT-1, EVT-5, EVT-12, EVT-28, EVT-29), to
+ * What a caller sent of a session's own facts (EVT-1, EVT-5, EVT-12, EVT-28, EVT-29), to
  * make one or to change one: each fact with whether it was sent at all, since a fact left out is filled
  * from a previous session where one is made, and left as it is where one is changed. A session's name,
  * text, who can come, how a person comes, seats and pricing levels are its program's and are never sent. A null that was sent

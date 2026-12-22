@@ -12,7 +12,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/memberships/{membershipId}/cancel`: cancel a membership for its payer (docs/design.md MEM-9,
+ * `POST /admin/memberships/{membershipId}/cancel`: cancel a membership for its payer (MEM-9,
  * `cancelMembership`): it runs to its last paid day and then ends, nothing more is charged and nothing is
  * refunded. The API asks an admin for a recent reauthentication, so the first answer may draw the dialog
  * that confirms it is you over the page, and its one answer sends the kept form again. One canceled already

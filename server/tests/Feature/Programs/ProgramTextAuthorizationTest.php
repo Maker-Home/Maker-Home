@@ -22,7 +22,7 @@ use Tests\Feature\Sessions\InstructorSessionActsTestCase;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Who may change a program's description and picture (docs/design.md EVT-1, EVT-11, POR-12, PRM-12, SEC-2):
+ * Who may change a program's description and picture (EVT-1, EVT-11, POR-12, PRM-12, SEC-2):
  * the full set, as permissions are. A person on the program's list of instructors changes both with a live
  * second factor, and is refused as for scheduling while it is not; a person taken off the list, a person
  * still on it whose instructor certification expired, a person named on a session of it who is not on its list, an instructor of another program, a registrant and a member

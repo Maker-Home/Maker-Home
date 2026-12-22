@@ -11,7 +11,7 @@ use App\Services\Feedback\FeedbackFiles;
 use App\Services\Files\StoredFiles;
 
 /**
- * Sending a feedback report and reading it (docs/design.md ADM-19): any signed-in person sends one, with its
+ * Sending a feedback report and reading it (ADM-19): any signed-in person sends one, with its
  * screenshot and recording, and the server stamps the sender and the time and keeps the rest as the page's
  * claim, held to the protocol's caps. The id the page gave a report is stored once for each sender. A report
  * the protocol refuses names the field at fault, a file of a type or a size a report does not take stores

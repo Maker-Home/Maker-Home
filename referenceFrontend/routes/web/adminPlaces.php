@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin pages of tools and areas (docs/design.md ACC-29, ACC-12): one set of controllers serves both,
+ * The admin pages of tools and areas (ACC-29, ACC-12): one set of controllers serves both,
  * each route saying which by its default `type`, and the acts of return to service and retire by `act`.
  * A tool's or an area's page is its form, saved by one Save: its own fields, its age rules (AGE-4), and an
  * area's weekly hours (ACC-16) and its own requirements, agreements signed and the ID check (ACC-30). A new

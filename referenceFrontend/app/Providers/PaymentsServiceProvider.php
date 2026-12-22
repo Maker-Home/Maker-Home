@@ -9,7 +9,7 @@ use App\Support\Portal\PortalMenuEntry;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The member's Billing page (docs/design.md POR-6, PAY-36), at `/portal/payments`
+ * The member's Billing page (POR-6, PAY-36), at `/portal/payments`
  * (routes/web/portalPayments.php), as an entry of the member's menu, at the place the phase 2 plan gives
  * the member's account (its appendix C). The checkout under `/checkout` and the pay link's pages under
  * `/pay` are reached from pages and messages, and have no entry.

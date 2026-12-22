@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /admin/roles/people/{personId}/{roleGrantId}`: end a person's role now (`endRoleGrant`,
- * docs/design.md PRM-7, SEC-21), which asks for a reauthentication each time. The API refuses one's own and
+ * PRM-7, SEC-21), which asks for a reauthentication each time. The API refuses one's own and
  * the last system admin's.
  */
 final readonly class EndRoleGrant

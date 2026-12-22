@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Who checked a person in (docs/design.md EVT-9, EVT-34, API-22): a check-in records the person who made it,
+ * Who checked a person in (EVT-9, EVT-34, API-22): a check-in records the person who made it,
  * or the integration key where a key called alone, so that a check-in an instructor of the class made can let
  * the person onto a tool that waits for one. A row made before this names neither, so at most one of the two
  * is set. No foreign key acts (R51).

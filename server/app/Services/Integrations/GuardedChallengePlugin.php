@@ -14,7 +14,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
- * A challenge plugin as the core is handed it (docs/design.md INT-11): every call goes through the
+ * A challenge plugin as the core is handed it (INT-11): every call goes through the
  * guard.
  */
 final readonly class GuardedChallengePlugin implements ChallengeInterface

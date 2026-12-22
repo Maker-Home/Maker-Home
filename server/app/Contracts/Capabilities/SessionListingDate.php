@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Capabilities;
 
 /**
- * One date a listing names, a session's start and end (docs/design.md EVT-13): one session's, or each of a
+ * One date a listing names, a session's start and end (EVT-13): one session's, or each of a
  * run of repeats'.
  */
 final readonly class SessionListingDate

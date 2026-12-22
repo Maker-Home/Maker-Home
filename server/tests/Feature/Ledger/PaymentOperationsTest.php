@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 
 /**
- * The operations on payments, balances and payouts of credit (docs/design.md PAY-5, PAY-10, PAY-12,
+ * The operations on payments, balances and payouts of credit (PAY-5, PAY-10, PAY-12,
  * PAY-13, PAY-41, SEC-59, PRM-15): recordExternalPayment once for one key, with what is paid beyond what is
  * owed kept as credit; readPayment and listPersonPayments with the receipt's facts for the payer and
  * nobody else; listPayments; the balance on the person's record; and a payout of credit ordered, then confirmed with a

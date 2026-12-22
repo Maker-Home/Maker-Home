@@ -12,7 +12,7 @@ use App\Services\System\StoredLog;
 use App\Support\Refusal;
 
 /**
- * Search the stored log (docs/design.md LOG-1, LOG-2, LOG-4): by time, by request, by person and by
+ * Search the stored log (LOG-1, LOG-2, LOG-4): by time, by request, by person and by
  * level, newest first, without access to the server. Lines are kept for as long as a setting keeps
  * them.
  */

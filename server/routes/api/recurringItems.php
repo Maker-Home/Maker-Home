@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the recurringItems tag (docs/design.md SVC-2 to SVC-8, SVC-11, SVC-12): who holds an
+ * The operations of the recurringItems tag (SVC-2 to SVC-8, SVC-11, SVC-12): who holds an
  * extra item and a holding's place in that list, taking one and assigning one, ending one and renewing one,
  * and a unit with its holder. Loaded
  * under /api/v1 in the api group.

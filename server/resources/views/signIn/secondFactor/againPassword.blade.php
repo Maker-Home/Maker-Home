@@ -1,5 +1,5 @@
 {{--
-    The second factor given again on a development machine (docs/design.md R127, OPS-37), where no one is
+    The second factor given again on a development machine (R127, OPS-37), where no one is
     asked for one: the password stands in for it, there and nowhere else, and brings the role's powers
     back as the sign-in did.
 --}}

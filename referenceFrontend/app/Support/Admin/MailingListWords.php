@@ -13,7 +13,7 @@ use App\ApiClient\PeopleSetRecordType;
 use App\Enums\Tone;
 
 /**
- * What the mailing list screens say of a list (docs/design.md MSG-3, MIG-25): its type, its status and
+ * What the mailing list screens say of a list (MSG-3, MIG-25): its type, its status and
  * the people a computed list follows, in plain words. Every word is worked out from what the API
  * answered, and decides nothing.
  */

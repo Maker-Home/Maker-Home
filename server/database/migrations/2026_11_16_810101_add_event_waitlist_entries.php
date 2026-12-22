@@ -1,7 +1,7 @@
 <?php
 
 /*
- * An event's waitlist (docs/design.md EVT-31): each place on it, `event_waitlist_entries`, a record. A
+ * An event's waitlist (EVT-31): each place on it, `event_waitlist_entries`, a record. A
  * place is a person's, or an address's alone for one made without signing in, never both; it asks some
  * seats, keeps a digest of the caller's address it was made from, and keeps the offer of a seat while one
  * stands: until when, whether it is shared with every place that fits, and when its reminder was sent. It

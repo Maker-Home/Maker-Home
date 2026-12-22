@@ -32,7 +32,7 @@ use Tests\Support\Ledger\RecordingPaidLineHandler;
 
 /**
  * An integration key orders a payout of a person's credit, confirms it, and releases a payment's credit
- * awaiting a decision (docs/design.md PAY-41, SEC-59, API-22, AUD-1): a key given the permission to pay
+ * awaiting a decision (PAY-41, SEC-59, API-22, AUD-1): a key given the permission to pay
  * credit out does each once for one press, and each moves the credit exactly once, as a person's act does.
  * The order, the confirmation and the release each name the key and no person, with the key as their audit
  * entries' actor, and the order's key and its confirmation's are given only to a reader who may see

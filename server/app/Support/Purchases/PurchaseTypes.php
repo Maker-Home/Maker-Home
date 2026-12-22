@@ -10,7 +10,7 @@ use App\Enums\Purchases\PurchaseType as PurchaseTypeValue;
 use App\Support\Stubs\WaitingStubs;
 
 /**
- * The parts that answer each type of purchase (docs/design.md PAY-2): the part that sells a type adds its
+ * The parts that answer each type of purchase (PAY-2): the part that sells a type adds its
  * class here, from its own service provider's `boot()`, under the type's value. The ground asks it before
  * a checkout is begun, before a charge is ordered, when the charge succeeds and when a purchase with
  * nothing to pay is completed. A type nobody added is named by {@see WaitingStubs}, and a purchase of it

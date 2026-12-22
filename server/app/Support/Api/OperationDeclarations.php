@@ -50,7 +50,7 @@ use Illuminate\Validation\Rules\Enum;
 use Illuminate\Validation\Rules\In;
 
 /**
- * Reads what an operation declares from its route (docs/design.md API-1, API-10).
+ * Reads what an operation declares from its route (API-1, API-10).
  *
  * An operation is a route in the `api` group whose action is a single-action controller. It declares
  * itself with route middleware, and the middleware that declares is the middleware that enforces: four
@@ -728,7 +728,7 @@ final readonly class OperationDeclarations
 
     /**
      * The permission declaration that is no form of the rule: `public` alone. Anything else is a problem, since a
-     * route names no key (docs/design.md API-10).
+     * route names no key (API-10).
      *
      * @param  list<string>  $values  The middleware's parameters.
      * @param  list<string>  $problems  The problems met so far.
@@ -809,7 +809,7 @@ final readonly class OperationDeclarations
     }
 
     /**
-     * What a form builds in, or names as its record, that its path cannot give (docs/design.md PRM-15). A
+     * What a form builds in, or names as its record, that its path cannot give (PRM-15). A
      * relationship is to a record, so on a path that names no record it reaches nothing, unless the operation's
      * own code asks each record (`eachRecord`), or, for a relationship of
      * {@see PermissionRoute::OWN_RECORD_RELATIONSHIPS}, it acts on the caller's own records alone (`ownRecords`),

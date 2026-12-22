@@ -9,7 +9,7 @@ use App\Support\Accounting\AccountingPostingRow;
 use App\Support\PublicId;
 
 /**
- * Resolves `postingId` in a path (docs/design.md SEC-10, PAY-15): a posting to the books, by its id.
+ * Resolves `postingId` in a path (SEC-10, PAY-15): a posting to the books, by its id.
  */
 final readonly class AccountingPostingPathResolver implements PathRecordResolver
 {

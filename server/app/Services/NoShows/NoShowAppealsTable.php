@@ -8,7 +8,7 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Asks the database whether the appeals of no-shows are there yet (docs/design.md EVT-22), and keeps the
+ * Asks the database whether the appeals of no-shows are there yet (EVT-22), and keeps the
  * answer once it is yes: a migration is never taken back, so the table stays. Until that migration has
  * run, nobody appeals, no appeal is read, queued or declined, no notice carries an appeal's link and a
  * merge moves nothing of them, so a server whose code is newer than its database keeps taking attendance,

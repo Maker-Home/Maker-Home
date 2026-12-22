@@ -17,7 +17,7 @@ use App\Support\SignInPages\OpenedLink;
 
 /**
  * Sign a browser in with the address and the password a person typed on a first-party frontend
- * (docs/design.md API-13, SEC-2, SEC-16, SEC-20, SEC-63, SEC-69, R97, R99): the browser the stated handle
+ * (API-13, SEC-2, SEC-16, SEC-20, SEC-63, SEC-69, R97, R99): the browser the stated handle
  * names is signed in, or a second factor is asked next, exactly as the server's sign-in page does it.
  *
  * The flow the page runs decides everything, and this operation answers its state. A wrong guess is

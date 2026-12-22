@@ -13,7 +13,7 @@ use App\Support\Notifications\NotificationEntry;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of changing what a person chose for several notifications at once (docs/design.md NTF-3,
+ * The input of changing what a person chose for several notifications at once (NTF-3,
  * POR-9): for each, its key, the version tag of the choice as the list of the person's choices gave it,
  * and the channels wanted, as one change of one choice takes them. Each request of the batch is one change,
  * as Google's guide has a batch carry its requests (AIP-234).

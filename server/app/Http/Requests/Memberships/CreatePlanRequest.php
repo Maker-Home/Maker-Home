@@ -16,7 +16,7 @@ use App\Support\Refusal;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of making a plan (docs/design.md MEM-3, ACC-16): its name, its price for one term, its term,
+ * The input of making a plan (MEM-3, ACC-16): its name, its price for one term, its term,
  * how many people it covers, its grace period in seconds, whether it needs approval and whether the public
  * can buy it, each required, and a description, the areas it grants, its hours and the program its first
  * term starts after (MEM-24), which may be left out.

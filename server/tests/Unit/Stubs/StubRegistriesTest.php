@@ -21,7 +21,7 @@ use Tests\Support\Stubs\SampleDueItemSource;
 use Tests\TestCase;
 
 /**
- * The registries parts add to at boot (docs/design.md PAY-33, SEC-32): the sources of things to bill, the
+ * The registries parts add to at boot (PAY-33, SEC-32): the sources of things to bill, the
  * reasons a renewal is held, and who answers for each type of single-purpose link. Each starts empty, takes
  * one entry of a type, makes a registered entry only when first asked, and answers from what was
  * registered. Each is made here, so a part that registers in the application's edits nothing of this.

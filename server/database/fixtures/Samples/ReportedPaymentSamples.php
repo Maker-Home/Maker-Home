@@ -45,7 +45,7 @@ use Illuminate\Database\ConnectionInterface;
 
 /**
  * A chapter of the sample set: what the development payment plugin reports, so the treasurer's task lists
- * have items (docs/design.md PAY-11, PAY-55). Three members who hold a saved card paid through it at the
+ * have items (PAY-11, PAY-55). Three members who hold a saved card paid through it at the
  * real now: two the next term of their membership, one a seat in a class; and each payment was disputed
  * with their bank, reported as the plugin's incoming call hands a dispute to the core, one of them today
  * and two a few days ago. A payment the plugin took for a subscription it runs itself, from an address

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\System;
 
 /**
- * An optional ability of a plugin interface (docs/design.md INT-4, INT-19): what a plugin that declares it can
+ * An optional ability of a plugin interface (INT-4, INT-19): what a plugin that declares it can
  * do, and the PHP interface it then implements where the ability adds calls.
  */
 final readonly class PluginInterfaceAbility

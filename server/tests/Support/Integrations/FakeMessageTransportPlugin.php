@@ -31,7 +31,7 @@ use Carbon\CarbonImmutable;
 use Psr\Clock\ClockInterface;
 
 /**
- * A working message transport in memory (docs/design.md INT-5): it carries email, text and chat to a person
+ * A working message transport in memory (INT-5): it carries email, text and chat to a person
  * or a destination, and keeps every message it is handed, a repeated idempotency key included, since a
  * transport keeps no answer of its own (R101): a core that handed one message over twice shows two. An
  * address the test refuses is refused as the outside system would refuse it. It finds the accounts the

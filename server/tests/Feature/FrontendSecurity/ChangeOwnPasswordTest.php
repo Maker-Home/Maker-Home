@@ -11,7 +11,7 @@ use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\Reauthenticating;
 
 /**
- * The operation changeOwnPassword (docs/design.md SEC-20, SEC-21, SEC-59, R94, R99): a person signed in
+ * The operation changeOwnPassword (SEC-20, SEC-21, SEC-59, R94, R99): a person signed in
  * through a first-party frontend changes their password, with a reauthentication each time that, for a person
  * who has a password, is given only with the password in use. The new password is judged before the reauthentication
  * is looked at, so one refused uses up no reauthentication. The change ends every other browser's sign-in session of

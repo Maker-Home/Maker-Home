@@ -10,7 +10,7 @@ use App\Support\Backups\BackupKeys;
 use App\Support\Refusal;
 
 /**
- * The backups' own keys (docs/design.md OPS-30, SEC-4, SEC-64): `MH_BACKUP_KEY`, which every backup is
+ * The backups' own keys (OPS-30, SEC-4, SEC-64): `MH_BACKUP_KEY`, which every backup is
  * made with, and `MH_BACKUP_KEY_PREVIOUS`, the retired ones a backup made before a replacement is read
  * with, both read in `config/backups.php` and nowhere else. A process without the key, or with one in the
  * wrong form, makes no backup and reads none: each one asked for fails, says why and is reported. Outside

@@ -32,7 +32,7 @@ use Tests\Support\Integrations\Greedy\GreedyTransport;
 use Tests\Support\Integrations\ScriptedPlugin;
 
 /**
- * What the registry hands out, and to whom (docs/design.md INT-11, INT-15, SEC-25, INT-6): a plugin
+ * What the registry hands out, and to whom (INT-11, INT-15, SEC-25, INT-6): a plugin
  * that faults is rolled back to the call before its fault is kept, a database error it caused included;
  * a plugin that is off is handed to nothing and has no address for incoming calls; a plugin that takes more than
  * its manifest names, or than any plugin may be given, is never made; a plugin whose manifest an update

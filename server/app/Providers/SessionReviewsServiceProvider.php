@@ -46,7 +46,7 @@ use App\Support\Stubs\SinglePurposeLinkTypes;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * Session reviews (docs/design.md EVT-47): one person's answers about one class they came to, asked once its
+ * Session reviews (EVT-47): one person's answers about one class they came to, asked once its
  * attendance is handed in, where its program asks for reviews.
  *
  * It declares and checks the part's settings, listens on `session.attendanceSubmitted` to ask for the reviews,

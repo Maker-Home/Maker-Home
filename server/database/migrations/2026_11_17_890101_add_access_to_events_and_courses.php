@@ -1,7 +1,7 @@
 <?php
 
 /*
- * What a registration lets its holder into (docs/design.md EVT-34, D122, D285, R392): an event holds the
+ * What a registration lets its holder into (EVT-34, D122, D285, R392): an event holds the
  * areas whose readers it opens (`event_access_areas`), the tools it opens with whether each waits for an
  * instructor (`event_access_tools`), the window before each meeting starts and after it ends
  * (`events.access_starts_before_seconds`, `events.access_ends_after_seconds`, each 0 to 7,200 seconds),

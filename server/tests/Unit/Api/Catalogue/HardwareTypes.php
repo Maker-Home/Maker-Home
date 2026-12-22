@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Api\Catalogue;
 
 /**
- * Each hardware type's facts, as the catalogue must give them (docs/design.md D38, HW-3, HW-9): its own
+ * Each hardware type's facts, as the catalogue must give them (D38, HW-3, HW-9): its own
  * permissions, the types of place it may be located at, the layouts it draws, null for a type that states
  * none, and the preset of its device's key: the permissions, pace and allowed networks a page sends to
  * make it, whether it takes releases (HW-15), the types of credential a piece of it may read (ACC-24), and

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * What the payment companies report, and refunds (docs/design.md PAY-10, PAY-11, PAY-20, PAY-50, INT-16,
+ * What the payment companies report, and refunds (PAY-10, PAY-11, PAY-20, PAY-50, INT-16,
  * SEC-59): the orders to give money of a payment back, with what each gives back of each line; the
  * disputes a payment company reported, each a record of the charge it is about, with every report of
  * where it stands and the notes admins wrote; and the reports that matched no charge yet.

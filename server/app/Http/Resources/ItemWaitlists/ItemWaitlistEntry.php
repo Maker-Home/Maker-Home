@@ -16,7 +16,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * An entry on the waitlist of an extra item, as the API gives it (docs/design.md SVC-10): the item,
+ * An entry on the waitlist of an extra item, as the API gives it (SVC-10): the item,
  * the person, where it stands and its position in line, the offer it holds, and how it ended with the
  * holding taking the item opened. To a caller who may list the holdings of items, also how many
  * offers it let run out. It is its person's account, given only to a caller who may see that class of the

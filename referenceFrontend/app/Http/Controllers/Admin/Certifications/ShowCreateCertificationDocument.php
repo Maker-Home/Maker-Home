@@ -16,7 +16,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/certifications/{certificationId}/documents/new`: a certification's New document
- * (docs/design.md CNT-7, PRM-5, D317, readCertification, createCertificationDocument), the document's page
+ * (CNT-7, PRM-5, D317, readCertification, createCertificationDocument), the document's page
  * drawn with no document ({@see DocumentForm::drawNew()}): "New document" under the record head, Back alone
  * to the certification by its name, and Create; its title, its text in the editor with Preview, and who can
  * read it, starting at the holders of this certification, as an area's steward writes a tool's procedure.

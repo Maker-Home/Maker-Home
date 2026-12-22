@@ -33,7 +33,7 @@ use Illuminate\Database\ConnectionInterface;
 use Psr\Clock\ClockInterface;
 
 /**
- * The sample admins of a development machine (docs/design.md OPS-37): a system admin, and a second sample
+ * The sample admins of a development machine (OPS-37): a system admin, and a second sample
  * sign-in who holds the Membership role alone, each signing in with their sample address and sample
  * password ({@see SampleAdmin}), with no password to set up. The one place either is made.
  *

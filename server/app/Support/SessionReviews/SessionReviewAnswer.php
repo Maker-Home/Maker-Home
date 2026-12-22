@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\SessionReviews;
 
 /**
- * One answer sent for a question of a session review (docs/design.md EVT-47): the question's key and the one
+ * One answer sent for a question of a session review (EVT-47): the question's key and the one
  * answer its type takes, the others null.
  */
 final readonly class SessionReviewAnswer

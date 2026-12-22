@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Registrations for sessions as they stand (docs/design.md EVT-3, EVT-6, POR-8, ADM-1): one by its id, the
+ * Registrations for sessions as they stand (EVT-3, EVT-6, POR-8, ADM-1): one by its id, the
  * live ones of a person or a session, a page of them, the seats they take, and the lines of the invoice a
  * registration's seat is on. It reads and never writes.
  */

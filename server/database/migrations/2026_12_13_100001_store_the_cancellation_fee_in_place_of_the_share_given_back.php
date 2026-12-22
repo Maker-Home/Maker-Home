@@ -2,7 +2,7 @@
 
 /*
  * An event's and a course's terms state the cancellation fee after the full-refund deadline, the share of what
- * was paid that is kept, in place of the share given back (docs/design.md EVT-7): `events.refund_percent_after`
+ * was paid that is kept, in place of the share given back (EVT-7): `events.refund_percent_after`
  * and `courses.refund_percent_after` become `cancellation_fee_percent`, each value stored as 100 less it and
  * null left null, with their range checks renamed. The organization's setting `eventRefundAfterDeadline`
  * becomes `eventCancellationFeePercent`, its value 100 less the old. The materials fee is kept from the

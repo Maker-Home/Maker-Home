@@ -31,7 +31,7 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * The board summary (docs/design.md REP-4, REP-1, REP-2, REP-9, REP-10): one page of lines for a span of
+ * The board summary (REP-4, REP-1, REP-2, REP-9, REP-10): one page of lines for a span of
  * days, each given for the period and then for the period of the same length just before it
  * ({@see ReportEngine::previousOf()}), so each can be read beside the last. Its sections are the members,
  * by plan and standing at the period's end, with the joins, the departures and the net change; the income,

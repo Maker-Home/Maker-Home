@@ -8,7 +8,7 @@ use App\Support\Recovery\RecoverySettings;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The settings of recovery (docs/design.md PAY-21, D63): the retry days start at days 3 and 7, and a value
+ * The settings of recovery (PAY-21, D63): the retry days start at days 3 and 7, and a value
  * written to them is a short list of whole days, each after the one before.
  */
 final class RecoverySettingsTest extends TestCase

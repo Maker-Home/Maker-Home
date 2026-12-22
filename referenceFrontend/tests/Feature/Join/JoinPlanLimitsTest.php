@@ -7,7 +7,7 @@ namespace Tests\Feature\Join;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * What a limited plan grants, where a visitor chooses a plan (docs/design.md MEM-3, ACC-16): under its
+ * What a limited plan grants, where a visitor chooses a plan (MEM-3, ACC-16): under its
  * price, the areas it names and its hours put short, on the list of plans and on the plan's own page; a
  * plan that names neither says neither, as before.
  */

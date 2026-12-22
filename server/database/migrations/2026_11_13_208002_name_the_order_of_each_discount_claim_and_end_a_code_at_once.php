@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Two facts of discount codes that nothing recorded (docs/design.md PAY-17).
+ * Two facts of discount codes that nothing recorded (PAY-17).
  *
  * discount_redemptions.order_kind: the kind of the order that claimed a use, beside its own reference, so
  * the part that makes orders of that kind can answer whether the order is still live, and the claim of an

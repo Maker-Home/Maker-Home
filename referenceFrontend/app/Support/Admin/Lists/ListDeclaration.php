@@ -9,7 +9,7 @@ use App\Enums\ListFilterType;
 
 /**
  * What an admin list declares about itself, once, where its screen registers it
- * in its own service provider (docs/design.md ADM-1): its route, its operation, the read of a record's
+ * in its own service provider (ADM-1): its route, its operation, the read of a record's
  * neighbors and the report where it has them; the search box; its filters, in the order the bar draws
  * them; its orders, each a value of the operation's `sort`; and its built-in views. The list's reader
  * ({@see ListReader}), its bar ({@see ListBars}) and stepping from a record ({@see Stepping}) all read it,
@@ -133,7 +133,7 @@ final readonly class ListDeclaration
 
     /**
      * The list's filters and search as its report takes them, by the same names, for a saved view
-     * (docs/design.md REP-3): each field of the query but the order and the page, a yes or no as
+     * (REP-3): each field of the query but the order and the page, a yes or no as
      * the report writes it, and a day of a range taken as moments as the moment it begins in the
      * organization's time zone, in ISO 8601 with its offset; a range's preset as the preset, by its value;
      * and a choice that is the address's own as the field it sends, with what its value, or its default

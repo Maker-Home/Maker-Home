@@ -10,7 +10,7 @@ use App\Support\PublicId;
 
 /**
  * When one instructor of a session was to start and end it, and when they really started and stopped it
- * (docs/design.md INS-1, INS-2, POR-12). It has no id of its own: its session and its instructor name it. A time that is null is not recorded, and the scheduled time then stands for it.
+ * (INS-1, INS-2, POR-12). It has no id of its own: its session and its instructor name it. A time that is null is not recorded, and the scheduled time then stands for it.
  */
 final readonly class TimeEntry
 {

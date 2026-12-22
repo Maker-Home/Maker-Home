@@ -14,7 +14,7 @@ use App\Services\Permissions\RecordPermissions;
 use App\Support\Refusal;
 
 /**
- * Read where a unit stands in the list of its item's units (docs/design.md ADM-1, SVC-12): the units before and
+ * Read where a unit stands in the list of its item's units (ADM-1, SVC-12): the units before and
  * after it in the list's own order, by where each is, then by number, retired ones included, its place and the
  * total, so that a unit's page can step through its item's units. It stands under the list's own path, beside
  * it, and takes the list's filters.

@@ -8,7 +8,7 @@ use App\Jobs\JobQueue\QueuedJob;
 use App\Services\Memberships\MembershipNotices;
 
 /**
- * Sends one of the notices of a membership canceled or kept to every adult on its plan (docs/design.md MEM-9,
+ * Sends one of the notices of a membership canceled or kept to every adult on its plan (MEM-9,
  * PAY-28, MSG-2): pushed in the transaction that caused it, so a change rolled back leaves no job, and run in
  * the worker, outside any transaction, as the notifier needs. A notice whose transport cannot take it now
  * throws, and the job is tried again; the notifier sends nothing twice for one cause.

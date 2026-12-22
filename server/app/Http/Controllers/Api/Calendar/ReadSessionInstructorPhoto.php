@@ -17,7 +17,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Read the photo an instructor of a session gave, as the file (docs/design.md EVT-11, MEM-13, SEC-17): the
+ * Read the photo an instructor of a session gave, as the file (EVT-11, MEM-13, SEC-17): the
  * photo a session's page shows beside each instructor's name, so a person signing up sees who teaches it.
  * It is given to every caller who may read the session, signed in or not, for each person named on
  * the session as one who teaches it, as the page names them: a session for members, a session nobody

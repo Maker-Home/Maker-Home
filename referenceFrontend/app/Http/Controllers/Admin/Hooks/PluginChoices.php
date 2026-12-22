@@ -13,7 +13,7 @@ use App\Support\Admin\PluginPage;
 use Illuminate\Container\Attributes\Scoped;
 
 /**
- * The plugins the log of incoming webhooks is filtered by (docs/design.md ADM-1, OPS-13, listPlugins):
+ * The plugins the log of incoming webhooks is filtered by (ADM-1, OPS-13, listPlugins):
  * those with an incoming webhook address, up to the largest page the API gives, asked only of a person
  * who may see plugins. The container keeps one for the request (AdminHooksServiceProvider), so the
  * plugins are read once for the page: the bar's Plugin and the names in the table both come from that

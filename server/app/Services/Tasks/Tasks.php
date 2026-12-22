@@ -34,7 +34,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Clock\ClockInterface;
 
 /**
- * The tasks of a task list with what people left on them (docs/design.md QUE-2, P6): the one place a task list's
+ * The tasks of a task list with what people left on them (QUE-2, P6): the one place a task list's
  * tasks are listed, counted and found, assigned, resolved and noted.
  *
  * A task is what the task list's reader says now and is never stored; nobody ticks one off where its fact can

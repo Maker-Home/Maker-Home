@@ -11,7 +11,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * The no-show that called for a block from registering, as the block gives it (docs/design.md EVT-21):
+ * The no-show that called for a block from registering, as the block gives it (EVT-21):
  * the registration, its session and the day the session ended.
  */
 final readonly class RegistrationBlockRegistration

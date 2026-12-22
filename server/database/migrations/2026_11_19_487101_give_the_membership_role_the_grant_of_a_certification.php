@@ -2,7 +2,7 @@
 
 /*
  * The starting Membership role of a system already installed holds certifications at edit, as a fresh
- * install now makes it (docs/design.md PRM-3, MEM-22), so that whoever holds it grants a certification by
+ * install now makes it (PRM-3, MEM-22), so that whoever holds it grants a certification by
  * hand and does every step of bringing a new member on. The role is found by the key it was made with
  * (roles.starting_key), whatever an admin has since called it, and is changed only where its
  * certifications level is still view: a level an admin set to anything else is left alone, and where the

@@ -12,7 +12,7 @@ use App\Support\PeopleSets\PeopleSets;
 use Psr\Clock\ClockInterface;
 
 /**
- * The documents a program and a certification carry, as other records' answers name them (docs/design.md CNT-7):
+ * The documents a program and a certification carry, as other records' answers name them (CNT-7):
  * each by its id, its title, whether it must be signed and a link's web address where the caller may read it, in
  * the record's order. What a caller is given, by a
  * program, a certification, a class, a registration, a holding or a notice, is only what they may read, asked once

@@ -14,7 +14,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /admin/categories/{categoryId}`: retire a category (docs/design.md EVT-29, retireCategory), sent from the "are
+ * `DELETE /admin/categories/{categoryId}`: retire a category (EVT-29, retireCategory), sent from the "are
  * you sure" box of its row, and go back to the list, which no longer shows it. The sessions in the category
  * keep it, and it is offered to no new session, as the API keeps it. A refusal is shown at the
  * top of the list, inside it, in the API's words. It goes with the version tag of the category's row as the

@@ -24,7 +24,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A case of a failed payment (docs/design.md PAY-21, PAY-22, PAY-34, D106): one thing whose lines were
+ * A case of a failed payment (PAY-21, PAY-22, PAY-34, D106): one thing whose lines were
  * not paid, its payer, why, the charge that failed, and the day it was opened, from which its retries and
  * its steps are counted. The lines it is about are its {@see RecoveryCaseLine} rows. It is a record of its
  * payer, so a link's token issued for it sees what the payer sees of their own (SEC-32). Where it stands is

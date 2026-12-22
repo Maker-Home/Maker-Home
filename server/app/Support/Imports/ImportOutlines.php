@@ -9,7 +9,7 @@ use App\Enums\Integrations\ImportType;
 use App\Services\Imports\ImportedDocuments;
 
 /**
- * What a run read of a source that gives outlines (docs/design.md MIG-2, MIG-3, MIG-6): every invoice and
+ * What a run read of a source that gives outlines (MIG-2, MIG-3, MIG-6): every invoice and
  * payment as the source's lists show it, and which of them wait for a full read that this run did not
  * make, because their payer is not placed or was left for a later run. A full run's outlines are whole,
  * and the comparison's figures of the source come from them; a document that waits is counted as still to

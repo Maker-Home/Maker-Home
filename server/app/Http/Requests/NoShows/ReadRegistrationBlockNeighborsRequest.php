@@ -9,7 +9,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of a block's place in the list of blocks from registering (docs/design.md ADM-1, EVT-21): the
+ * The input of a block's place in the list of blocks from registering (ADM-1, EVT-21): the
  * list's own filters, each optional, as {@see RegistrationBlockListFields} reads them for the list, and no
  * page.
  */

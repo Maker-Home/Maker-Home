@@ -13,7 +13,7 @@ use App\Services\SessionRequests\SessionRequestResources;
 use App\Support\Refusal;
 
 /**
- * List a person's session requests (docs/design.md EVT-17), newest first: the portal's list of the
+ * List a person's session requests (EVT-17), newest first: the portal's list of the
  * person's own requests, and a person's page for an admin who runs events.
  */
 final readonly class ListPersonSessionRequests

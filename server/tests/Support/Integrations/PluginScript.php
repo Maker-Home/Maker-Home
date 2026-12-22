@@ -13,7 +13,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * What the scripted plugins of a test do, by plugin name (docs/design.md INT-11): which of their calls
+ * What the scripted plugins of a test do, by plugin name (INT-11): which of their calls
  * throw, answer nonsense or take too long, which incoming calls fail to process, and what they processed.
  * The test binds one in the container, and every scripted plugin it is handed reads it.
  */

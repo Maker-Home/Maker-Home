@@ -11,7 +11,7 @@ use App\Support\Api\Caller;
 use Illuminate\Http\Request;
 
 /**
- * Read an area (docs/design.md ACC-29, ACC-12): its facts, whether it is in service, and the hardware
+ * Read an area (ACC-29, ACC-12): its facts, whether it is in service, and the hardware
  * located at it, each piece with its state, for a caller who may see hardware
  * there. An area's page reads it when it opens.
  */

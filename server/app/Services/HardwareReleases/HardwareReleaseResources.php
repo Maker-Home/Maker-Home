@@ -26,7 +26,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * The answers for releases (docs/design.md HW-15): the one place a release's answer is put together for a
+ * The answers for releases (HW-15): the one place a release's answer is put together for a
  * caller, each fact read once for all the releases of an answer, so a page of them costs the same few
  * statements as one. Its program's size and SHA-256 are its stored file's. Whether a piece runs it is
  * worked out when asked, from the version each piece of its type that is not retired last stated, by the

@@ -10,7 +10,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\Admin\ViolationAnswers as V;
 
 /**
- * The task list Violations to review (docs/design.md VIO-5, QUE-2), with the client faked: a task names the
+ * The task list Violations to review (VIO-5, QUE-2), with the client faked: a task names the
  * person, their points and the threshold they reach, the newest counting violation's type and day, and leads to
  * that violation's page beside the person's.
  */

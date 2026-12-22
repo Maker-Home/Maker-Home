@@ -9,7 +9,7 @@ use App\Models\SignIn\SignInSession;
 use Carbon\CarbonImmutable;
 
 /**
- * A single-purpose link just exchanged (docs/design.md API-19, SEC-32): the token, shown this once and
+ * A single-purpose link just exchanged (API-19, SEC-32): the token, shown this once and
  * kept by nobody here, with when it ends, the link's type and the public id of the record it is for.
  */
 final readonly class ExchangedLink

@@ -7,7 +7,7 @@ namespace App\Http\Resources\Roles;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One page of the catalogue of permissions (docs/design.md PRM-1, PRM-8, API-5).
+ * One page of the catalogue of permissions (PRM-1, PRM-8, API-5).
  */
 final readonly class PermissionList
 {

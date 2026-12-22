@@ -16,7 +16,7 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * A program's list of instructors (docs/design.md CERT-11, EVT-11): the people who hold the certification
+ * A program's list of instructors (CERT-11, EVT-11): the people who hold the certification
  * the program names for its teachers, current or due for renewal, worked out each time from their holdings
  * and kept in no list of its own (P6). Adding a person grants it by hand, and taking one off revokes it,
  * each through the certifications part's own grant and revocation ({@see CertificationRepository}), which asks

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Memberships;
 
 /**
- * A plan's grace periods, each with the day it began to apply (docs/design.md MEM-3, MEM-17): standing
+ * A plan's grace periods, each with the day it began to apply (MEM-3, MEM-17): standing
  * for a day reads the grace that held on that day. The grace that held on a day is the one that began
  * last on or before it; a day before every one of them reads the first, since nothing else is on file
  * for it. Two that began on the same day are told apart by the order given, the later winning.

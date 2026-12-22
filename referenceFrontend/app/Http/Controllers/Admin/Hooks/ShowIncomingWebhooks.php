@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/incoming-webhooks`: the log of incoming webhooks (docs/design.md OPS-13, INT-9, ADM-5, ADM-1,
+ * `GET /admin/incoming-webhooks`: the log of incoming webhooks (OPS-13, INT-9, ADM-5, ADM-1,
  * listIncomingWebhooks), every call a plugin's outside system made and where its processing stands, drawn
  * from what the list declares ({@see IncomingWebhookList}): its address is read by the list's reader, and
  * the API is asked with that, paged by its cursor. Over the calls stands the list's bar ({@see ListBars}):

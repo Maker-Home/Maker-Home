@@ -20,7 +20,7 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key cancels a registration (docs/design.md EVT-7, PAY-10, API-22, AUD-1): a key given the
+ * An integration key cancels a registration (EVT-7, PAY-10, API-22, AUD-1): a key given the
  * permission to cancel registrations cancels any as an admin does, and the registration, the refund it
  * orders and confirms, and the void of what was still owed each name the key and no person, with the key
  * as their audit entries' actor. A repeat of the same press cancels once and refunds once. The key is given

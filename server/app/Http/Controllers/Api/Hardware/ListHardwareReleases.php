@@ -11,7 +11,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * List the releases hardware takes from the server (docs/design.md HW-15): newest first, each with its type,
+ * List the releases hardware takes from the server (HW-15): newest first, each with its type,
  * version, size and SHA-256, who uploaded it and when, and whether some piece states it runs it now. The
  * Hardware page reads it to show its Releases and to offer a release in Update and Update all.
  *

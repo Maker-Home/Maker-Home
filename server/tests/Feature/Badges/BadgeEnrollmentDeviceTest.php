@@ -13,7 +13,7 @@ use App\Support\Refusal;
 use Tests\Support\Badges\PhoneKey;
 
 /**
- * A phone that sets its badge up again replaces its own earlier enrollment (docs/design.md ACC-26,
+ * A phone that sets its badge up again replaces its own earlier enrollment (ACC-26,
  * NTF-9): a client names the device it enrolls for, and the person's own live enrollment under the same
  * device id is revoked as the new one is made, before the count against the limit. A revoked one and
  * another person's are never touched, an enrollment with no device id replaces nothing, a refusal

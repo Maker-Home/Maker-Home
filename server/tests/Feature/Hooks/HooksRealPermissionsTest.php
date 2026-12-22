@@ -40,7 +40,7 @@ use Tests\Support\Hooks\FakeOutboundHttp;
 use Tests\Support\Hooks\FixedHostResolver;
 
 /**
- * The hooks part's operations on the real permission function (docs/design.md PRM-11, INT-8): callers
+ * The hooks part's operations on the real permission function (PRM-11, INT-8): callers
  * signed in through the sign-in part's fixture, each given a real role through the permissions part's
  * services, and integration keys made through their own operation. Only reauthentications are given by the
  * test, the call out is faked and host names resolve as the test says.

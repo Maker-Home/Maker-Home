@@ -12,7 +12,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of recording an affiliation for a lower price (docs/design.md MEM-23): its type and the day it runs
+ * The input of recording an affiliation for a lower price (MEM-23): its type and the day it runs
  * out. Who recorded it is the caller, and when is now. Nothing of the document is sent.
  */
 #[Describes('The affiliation type shown. A retired type is refused as unknownReference.', field: 'affiliationTypeId')]

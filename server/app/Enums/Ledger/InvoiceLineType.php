@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Ledger;
 
 /**
- * What a line of an invoice is for (docs/design.md PAY-5, section 22.3). A line also carries its own
+ * What a line of an invoice is for (PAY-5, docs/design.md section 22.3). A line also carries its own
  * words, so a type added later needs no new table. The part that owns what a type is for says what follows
  * when a line of it is paid, and whether another system bills it.
  */

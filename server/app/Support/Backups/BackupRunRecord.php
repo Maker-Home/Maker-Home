@@ -10,7 +10,7 @@ use App\Enums\Backups\BackupRunType;
 use App\Enums\Integrations\BackupType;
 
 /**
- * One row of `backup_runs` (docs/design.md OPS-3, OPS-35, OPS-36): a backup of the database or of the
+ * One row of `backup_runs` (OPS-3, OPS-35, OPS-36): a backup of the database or of the
  * audit trail, or a restore test, with what it was, where it went and how it ended.
  */
 final readonly class BackupRunRecord

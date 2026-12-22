@@ -14,7 +14,7 @@ use App\Support\Files\FileRefused;
 use App\Support\Refusal;
 
 /**
- * Add a picture or a PDF as evidence of a violation (docs/design.md VIO-2, SEC-17), from Add in the Evidence
+ * Add a picture or a PDF as evidence of a violation (VIO-2, SEC-17), from Add in the Evidence
  * card of the violation's page, or right after Record violation. A violation has at most ten. The file's type is
  * read from its bytes and it is kept encrypted. A withdrawn violation takes none.
  */

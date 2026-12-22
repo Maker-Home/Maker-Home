@@ -11,7 +11,7 @@ use Illuminate\Routing\Route;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The origin rule (docs/design.md SEC-49, EVT-16, API-16): a courtesy to browsers, which says whether a
+ * The origin rule (SEC-49, EVT-16, API-16): a courtesy to browsers, which says whether a
  * page from another site may read an answer, and never a control. It stops no request.
  *
  * An answer of a public operation, a refusal included, says that any origin may read it, so another

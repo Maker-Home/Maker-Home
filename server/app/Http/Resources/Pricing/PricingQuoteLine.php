@@ -9,7 +9,7 @@ use App\Http\Resources\Memberships\Money;
 use App\Support\Ledger\PricedLine;
 
 /**
- * One priced line of a price quote, as the API gives it (docs/design.md PAY-68, PAY-70): what it is, its
+ * One priced line of a price quote, as the API gives it (PAY-68, PAY-70): what it is, its
  * list price, what the rules took off, its price before tax, which is the price shown, its taxes by name
  * and its total.
  */

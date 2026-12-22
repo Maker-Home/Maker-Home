@@ -12,7 +12,7 @@ use App\Support\Sessions\SessionAccess;
 use App\Support\Sessions\TimeSpan;
 
 /**
- * One registration as the access decision reads it at a scan (docs/design.md EVT-34, EVT-35, EVT-36, P6):
+ * One registration as the access decision reads it at a scan (EVT-34, EVT-35, EVT-36, P6):
  * where it stands, whether its session is canceled, whether the address its confirmation went to is
  * proven, whether it is refunded, what its class lets its holder into, the session's start and end with the
  * areas it books and for which part, who teaches the class, and when one of them checked the registration

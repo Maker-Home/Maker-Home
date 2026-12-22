@@ -32,7 +32,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * `GET /waitlist/{sessionWaitlistEntryId}`: the page the link in a waiting list's message opens, for a place
- * joined without signing in (docs/design.md EVT-31, SEC-32). It reads that one place with the link's token
+ * joined without signing in (EVT-31, SEC-32). It reads that one place with the link's token
  * (`readSessionWaitlistEntry`), never with the token of whoever is signed in through this browser, and says
  * what the server answered and decides nothing: the session's title, with a link to its page; how many seats
  * the place is for; and where it stands, by the server's state alone. Waiting, its place in line and
@@ -162,7 +162,7 @@ final readonly class ShowWaitlistPlace
 
     /**
      * The seats a choice of pricing level is drawn for, where the place waits in the session's own list and
-     * the session offers several levels (docs/design.md EVT-31, EVT-43): each by its key, "seat1" first, and
+     * the session offers several levels (EVT-31, EVT-43): each by its key, "seat1" first, and
      * the words that name it (public.events.levelChoice).
      *
      * @param  int  $quantity  The seats the place is for.

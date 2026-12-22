@@ -1,5 +1,5 @@
 {{--
-    The field that takes an access card's number (docs/design.md ACC-6, ACC-18), the one every form that
+    The field that takes an access card's number (ACC-6, ACC-18), the one every form that
     assigns a card draws: an admin's Assign card and Replace, and onboarding's Assign card. $form is the
     form's name on its page, which names the field's id and reads the refusal's words for `number`; $hint
     is the line under it. The number is a member's secret (App\Support\SecretFields::CARD_NAMES): the field

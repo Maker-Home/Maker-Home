@@ -12,7 +12,7 @@ use App\Support\PublicId;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The operation refuseIncomingWebhook (docs/design.md OPS-13, INT-15, R213): a failed call an admin gives
+ * The operation refuseIncomingWebhook (OPS-13, INT-15, R213): a failed call an admin gives
  * up is marked refused, holds its record's later calls no more, which then go on, and no longer keeps
  * its plugin from being switched off; a proven one keeps what was kept of it whatever its size, names
  * who gave it up, is kept the days of the setting from when it was given up, and can be replayed, while

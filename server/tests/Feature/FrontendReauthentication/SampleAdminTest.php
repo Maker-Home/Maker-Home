@@ -23,7 +23,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\SignInPages\SampleAdmins;
 
 /**
- * The sample admin's reauthentication through a first-party frontend's dialog (docs/design.md OPS-37, D192,
+ * The sample admin's reauthentication through a first-party frontend's dialog (OPS-37, D192,
  * R127): on a developer's machine the sample password gives the reauthentication and records the development
  * sign-in again, so the one answer brings the role's powers back too and the action is done; in
  * production the sample password is refused as too short and gives nothing, exactly as the server's

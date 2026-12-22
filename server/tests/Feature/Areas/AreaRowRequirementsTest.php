@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Areas;
 
 /**
- * Each row of the list of areas carries what a person must have to be in it (docs/design.md ACC-30, R581): its own
+ * Each row of the list of areas carries what a person must have to be in it (ACC-30, R581): its own
  * requirements and those of each area above it, as the area's read gives them, so a page of areas reads none of
  * them alone.
  */

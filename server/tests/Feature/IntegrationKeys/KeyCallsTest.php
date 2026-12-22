@@ -27,7 +27,7 @@ use Tests\ApiTestCase;
 use Tests\Support\StaticSettings;
 
 /**
- * A key presented in `MH-Integration-Key` (docs/design.md API-22, API-17, SEC-54, PRM-14, INT-14,
+ * A key presented in `MH-Integration-Key` (API-22, API-17, SEC-54, PRM-14, INT-14,
  * SEC-7): a live key is the caller, alone or beside a person's token, and is stamped as having called at
  * most once every ten seconds; a wrong secret behind a right short id, a revoked key, a key past its end and a
  * replaced key's old text are refused at once and counted as refused credentials; a key alone never

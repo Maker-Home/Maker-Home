@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Purchases;
 
 /**
- * Where a purchase stands with one agreement it asks (docs/design.md AGR-2): the version, for whom, whether
+ * Where a purchase stands with one agreement it asks (AGR-2): the version, for whom, whether
  * it is required, whether a guardian signs it, and whether it is signed: kept with the purchase, or, for a buyer on record, current on
  * their own record.
  */

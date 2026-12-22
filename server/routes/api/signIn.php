@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The sign-in part's operations of the signIn tag (docs/design.md API-14, API-15, API-18, SEC-21,
+ * The sign-in part's operations of the signIn tag (API-14, API-15, API-18, SEC-21,
  * SEC-59): the token in use, reauthentications, and a person's sign-in sessions and personal tokens. Loaded
  * under /api/v1 in the api group. Passport's two OAuth addresses are not operations and are registered by
  * the part's service provider.

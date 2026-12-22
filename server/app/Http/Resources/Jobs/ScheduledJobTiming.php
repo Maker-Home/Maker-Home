@@ -7,7 +7,7 @@ namespace App\Http\Resources\Jobs;
 use App\Enums\Scheduling\ScheduleFrequency;
 
 /**
- * When a built-in job runs, as it is declared in code (docs/design.md OPS-12).
+ * When a built-in job runs, as it is declared in code (OPS-12).
  */
 final readonly class ScheduledJobTiming
 {

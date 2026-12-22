@@ -23,7 +23,7 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 
 /**
- * Brings the storage the store bills, by a count of the racks (docs/design.md MIG-28, OPS-15): each row
+ * Brings the storage the store bills, by a count of the racks (MIG-28, OPS-15): each row
  * of a CSV file of the count is one holding, recorded as billed by the store, paid there through a day,
  * its first term here from the day after, and announced to nobody. It is billed here only once it is
  * switched, one holding at a time, in the step that stops the charge at the store.

@@ -11,7 +11,7 @@ use App\Support\Contract\IdTypedBy;
 use App\Support\Contract\NamedInput;
 
 /**
- * The input of giving a person a role (docs/design.md PRM-4, PRM-5, PRM-6): the role, when it ends by
+ * The input of giving a person a role (PRM-4, PRM-5, PRM-6): the role, when it ends by
  * itself, where it is given for a time, and the one record it is limited to, where it is. Whether the
  * role exists, and whether it can be limited so, are the operation's to answer.
  */

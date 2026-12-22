@@ -13,7 +13,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Set a piece of hardware's settings (docs/design.md HW-17): the values its type states, sent whole, which
+ * Set a piece of hardware's settings (HW-17): the values its type states, sent whole, which
  * replace what it had. An admin saves the Settings section of the hardware's page. The piece reads them with
  * readCurrentIntegrationKey, and hears of a change by its hook. It asks the permission for the piece and no
  * reauthentication, as setting its screen does. A piece of a type that states no settings, and one that is

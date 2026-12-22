@@ -27,7 +27,7 @@ use Tests\Support\FakeActorContext;
 use Tests\TestCase;
 
 /**
- * The setting of who may have a shell on the server (docs/design.md PRM-8, R244): a structured setting
+ * The setting of who may have a shell on the server (PRM-8, R244): a structured setting
  * that starts empty, takes only an object keyed by person id with each value true, is changed in place
  * one person at a time so that a change never puts back what another made meanwhile, and is stored
  * through the settings' one path like any other, and is answered as an object with nobody on it as with

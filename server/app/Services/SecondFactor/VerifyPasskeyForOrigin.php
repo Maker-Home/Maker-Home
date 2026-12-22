@@ -17,7 +17,7 @@ use Webauthn\PublicKeyCredentialRequestOptions;
 
 /**
  * The passkeys library's check of a passkey's answer to a challenge, for the address of the request in
- * hand (docs/design.md SEC-2, R274): only a passkey that belongs to that address answers, and only from
+ * hand (SEC-2, R274): only a passkey that belongs to that address answers, and only from
  * that address's origin, to a challenge made for it. A passkey of another address is refused as one not
  * recognized, before its signature is read. The address is {@see PasskeyOrigin}'s at each call, never
  * the library's shared configuration.

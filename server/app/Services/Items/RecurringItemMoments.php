@@ -24,7 +24,7 @@ use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The moments of holdings of extra items that a day brings (docs/design.md SVC-5, SVC-6, SVC-8), each
+ * The moments of holdings of extra items that a day brings (SVC-5, SVC-6, SVC-8), each
  * announced once, each by the holding's own state and nothing of a membership (SVC-5): a holding that will
  * expire within the days a setting gives and will not renew, because its ending was asked for, announced
  * as expiring and told to its holder; one whose grace has passed, announced as expired and told to its

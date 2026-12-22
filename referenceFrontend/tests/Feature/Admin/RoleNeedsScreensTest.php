@@ -12,7 +12,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The screens of a role that needs certifications (docs/design.md PRM-7, PRM-8, CERT-8), with the client
+ * The screens of a role that needs certifications (PRM-7, PRM-8, CERT-8), with the client
  * faked: the ticks of the certifications in use on a role's page and a new role's form, drawn disabled
  * for anyone but a system admin; the step before saving with the server's preview of who would stop; the
  * save that sends what the role needs; the report's card of the roles stopped by training, ten at a time,

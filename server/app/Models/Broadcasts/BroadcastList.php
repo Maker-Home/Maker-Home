@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One mailing list a broadcast goes to (docs/design.md MSG-4). Made and removed only through {@see BroadcastRepository}.
+ * One mailing list a broadcast goes to (MSG-4). Made and removed only through {@see BroadcastRepository}.
  *
  * @property int $id
  * @property string $public_id

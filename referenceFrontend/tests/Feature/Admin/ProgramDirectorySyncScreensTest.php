@@ -16,7 +16,7 @@ use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * A program's Synced program directory card (docs/design.md SLK-4, SLK-12), with the client faked: the
+ * A program's Synced program directory card (SLK-4, SLK-12), with the client faked: the
  * directory syncs of the people who completed the program, read with the set and the program, and of the
  * holders of each certification it grants, read with that set and the certification, each with its channel
  * named with its chat service, the directory it follows, Last synced and Status, and Stop syncing redrawing

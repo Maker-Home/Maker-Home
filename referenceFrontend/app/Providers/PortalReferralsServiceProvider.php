@@ -11,7 +11,7 @@ use App\Support\Portal\PortalMenuEntry;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The member's Referrals page (docs/design.md REF-1, REF-4), at `/portal/referrals`
+ * The member's Referrals page (REF-1, REF-4), at `/portal/referrals`
  * (routes/web/portalReferrals.php), as an entry of the member's menu along the bar, at Billing's position,
  * where its name sorts after Billing and the family account. It is offered only while the organization
  * offers referrals, as readOrganization answers it, which every page reads once; while it does not, the

@@ -8,7 +8,7 @@ use App\Contracts\ActorContext;
 use App\Support\PublicId;
 
 /**
- * The person a scheduled backup or restore test is for (docs/design.md AUD-4): the one a person's
+ * The person a scheduled backup or restore test is for (AUD-4): the one a person's
  * scheduled row names, as the scheduler acts for them; nobody for a built-in run.
  */
 final readonly class ScheduledFor

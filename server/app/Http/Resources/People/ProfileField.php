@@ -13,7 +13,7 @@ use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\ShownWith;
 
 /**
- * A field the organization defines for people's profiles, as the API gives it (docs/design.md MEM-13,
+ * A field the organization defines for people's profiles, as the API gives it (MEM-13,
  * DIR-1): its key, its name, its type and its choices, who sees a person's value of it, whether a member may
  * show their value in the website directory, and, to a caller who manages the fields, how many people have
  * a value of it.

@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PUT /portal/onboarding/{personId}/date-of-birth`: the person's date of birth, read off their ID, on the
- * agreement's step of their onboarding where no age is on record (docs/design.md MEM-22, AGE-1, AGR-8,
+ * agreement's step of their onboarding where no age is on record (MEM-22, AGE-1, AGR-8,
  * `changePersonDateOfBirth`): saves it on the person and goes back to their page, whose steps are drawn
  * again for it, a person under 18 signing their own part and a parent or guardian theirs. The day is sent as
  * typed; nothing is checked here that the API checks. A refusal goes back there too, drawn in the step's row

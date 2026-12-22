@@ -83,7 +83,7 @@ use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The certifications part (docs/design.md CERT-1, CERT-4, CERT-6, CERT-7, CERT-8, CERT-9, CERT-13,
+ * The certifications part (CERT-1, CERT-4, CERT-6, CERT-7, CERT-8, CERT-9, CERT-13,
  * PRM-5): the certifications as admins define them, who holds each, granting by hand, revoking, and where
  * each holding stands, worked out from its grants.
  *

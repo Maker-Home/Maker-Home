@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the frontendSignInLinks tag (docs/design.md API-13, SEC-14, SEC-16, SEC-20, SEC-32,
+ * The operations of the frontendSignInLinks tag (API-13, SEC-14, SEC-16, SEC-20, SEC-32,
  * MEM-21, R96, R141): every link of the sign-in pages lands on a first-party frontend, and these are its
  * steps. A frontend asks for a sign-in or reset link for an address typed, opens a link that landed on
  * it, presses a sign-in link, sets a new password from a set-up or reset link, and presses a link that

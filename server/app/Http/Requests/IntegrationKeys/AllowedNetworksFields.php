@@ -9,7 +9,7 @@ use App\Support\IntegrationKeys\AllowedNetworks;
 use Illuminate\Validation\Validator;
 
 /**
- * A key's allowed networks, as they are sent (docs/design.md API-22, SEC-60): one object of two fields, the
+ * A key's allowed networks, as they are sent (API-22, SEC-60): one object of two fields, the
  * building's network by reference and ranges of the key's own, sent whole, in one shape on making a key
  * and on setting its networks. Its words, said once here, are the words of both operations.
  */

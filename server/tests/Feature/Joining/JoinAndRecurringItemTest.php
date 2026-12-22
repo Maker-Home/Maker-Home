@@ -17,7 +17,7 @@ use Tests\Support\Purchases\ShownPurchaseTotal;
 
 /**
  * A visitor's joining and a visitor's recurring item purchase with one new address, paid at once
- * (docs/design.md MEM-4, SVC-8): both give the address a sign-in, so they share one lock and one check.
+ * (MEM-4, SVC-8): both give the address a sign-in, so they share one lock and one check.
  * Whichever is completed first is charged; the other is refused `paymentUnderWay` with nothing charged, and
  * once the first is placed and its address on file, `accountExists`, so no second record is left with a
  * renewing card and no sign-in.

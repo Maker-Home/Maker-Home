@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * A refusal for a missing permission names the certification that would give it, were its holding
- * counting (docs/design.md CERT-6, CERT-9, PRM-8, API-3): its words say that it has run out, or that it
+ * counting (CERT-6, CERT-9, PRM-8, API-3): its words say that it has run out, or that it
  * was revoked, the one that stopped last where several would; the code and the permission named stay; a
  * person who never held one is given the standard words; it
  * is read only on that refusal, in the same statements however many holdings stopped, and never on a yes.

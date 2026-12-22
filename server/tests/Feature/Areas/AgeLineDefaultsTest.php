@@ -20,7 +20,7 @@ use App\Support\SettingDeclarations;
 use Tests\Support\StaticSettings;
 
 /**
- * Each band's default line on a new tool and a new area (docs/design.md AGE-3, PRM-13): a tool or an area
+ * Each band's default line on a new tool and a new area (AGE-3, PRM-13): a tool or an area
  * made starts with each band's default as its own line, a band with none alone; a default whose age starts
  * no band is not copied; a default changed later changes nothing already made; and with no defaults every
  * band starts alone.

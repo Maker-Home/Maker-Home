@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\LegacySubscriptions;
 
 /**
- * The rules the legacy subscriptions part's inputs share (docs/design.md PAY-53).
+ * The rules the legacy subscriptions part's inputs share (PAY-53).
  */
 final class LegacySubscriptionFields
 {

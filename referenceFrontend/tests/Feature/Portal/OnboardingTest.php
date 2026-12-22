@@ -12,7 +12,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The first page of onboarding (docs/design.md MEM-22, POR-12), with the client faked: Orientation in the
+ * The first page of onboarding (MEM-22, POR-12), with the client faked: Orientation in the
  * home's Utilities card (POR-22), working for a person who may record an ID check, with Roster disabled for
  * one who teaches nothing, no entry of the menu, and the page's way back to Home; no card for a person who
  * may use neither; the page for one who may not, which calls nothing; a name's results in the two reads by the

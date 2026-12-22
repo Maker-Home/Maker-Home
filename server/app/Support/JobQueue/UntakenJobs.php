@@ -7,7 +7,7 @@ namespace App\Support\JobQueue;
 use Carbon\CarbonImmutable;
 
 /**
- * The jobs no worker has taken, at one moment (docs/design.md OPS-4): how many, and since when the one due
+ * The jobs no worker has taken, at one moment (OPS-4): how many, and since when the one due
  * longest on a queue no worker is at has waited.
  */
 final readonly class UntakenJobs

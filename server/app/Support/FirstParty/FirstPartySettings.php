@@ -8,7 +8,7 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The settings of the first-party step, by name, with their defaults (docs/design.md SEC-7, SEC-63).
+ * The settings of the first-party step, by name, with their defaults (SEC-7, SEC-63).
  * One number: how many browsers' sessions one frontend's key may keep in a minute, set well above honest
  * use, since each person who begins to sign in on a frontend opens one. A key past it is a key in other
  * hands, or a frontend gone wrong: it alerts. From an address new to the key a call that would open one

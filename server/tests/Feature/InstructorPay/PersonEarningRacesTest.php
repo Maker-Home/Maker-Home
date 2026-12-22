@@ -12,7 +12,7 @@ use Tests\Support\InstructorPay\ConcurrentApproval;
 use Tests\Support\InstructorPay\ConcurrentEarningChange;
 
 /**
- * Approvals of what an instructor earned sent together (docs/design.md INS-5): each in a process of its
+ * Approvals of what an instructor earned sent together (INS-5): each in a process of its
  * own, released together from a gate. Of two approvals at once of one line, the line's lock lets one
  * write the approval and the other find it there, so it is approved once. Of two figures set at once, and
  * of two jobs at once after a refund, the session's lock lets one write its line and the other find the

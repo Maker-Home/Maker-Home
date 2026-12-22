@@ -13,7 +13,7 @@ use App\Support\Refusal;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The conformance suite of the `backupDestinationInterface` contract (docs/design.md INT-5, OPS-34): a destination's
+ * The conformance suite of the `backupDestinationInterface` contract (INT-5, OPS-34): a destination's
  * own test extends it. A backup it stores is held whole, as its checksum says; storing it again stores
  * nothing new; and, where it declares them, it gives the same bytes back, lists it and removes it. Its own
  * test answers without throwing. The files it reads are made in the run's own temp directory.

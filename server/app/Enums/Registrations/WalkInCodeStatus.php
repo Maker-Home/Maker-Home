@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Registrations;
 
 /**
- * Where a walk-in code stands (docs/design.md EVT-40), worked out each time and never stored.
+ * Where a walk-in code stands (EVT-40), worked out each time and never stored.
  */
 enum WalkInCodeStatus: string
 {

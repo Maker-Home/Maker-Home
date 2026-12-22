@@ -21,7 +21,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The boundary of every plugin call (docs/design.md INT-11): a throw, a call past its time, or an
+ * The boundary of every plugin call (INT-11): a throw, a call past its time, or an
  * answer the contract does not allow becomes a recorded fault and a refusal, so a plugin cannot fail
  * the core in any other way.
  *

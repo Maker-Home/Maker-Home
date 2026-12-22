@@ -22,7 +22,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Credit a payer may spend comes off a registration (docs/design.md PAY-32, EVT-7), the clock stopped: a
+ * Credit a payer may spend comes off a registration (PAY-32, EVT-7), the clock stopped: a
  * person's own registration spends it first and charges the saved method the rest; one it covers is confirmed
  * at once with no charge; an admin's registration lowers the invoice it leaves to pay; a charge that fails
  * gives the credit back; and a person's own cancel of a seat paid part by credit gives the card's part back to

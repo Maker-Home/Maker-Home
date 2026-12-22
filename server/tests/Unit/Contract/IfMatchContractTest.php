@@ -10,7 +10,7 @@ use Tests\TestCase;
 
 /**
  * A write's declaration of the record's version tag is written into the contract and the client
- * (docs/design.md API-26, API-1): a write that takes it takes `If-Match` as a required header, answers 412
+ * (API-26, API-1): a write that takes it takes `If-Match` as a required header, answers 412
  * `changedSinceRead` and 428 `ifMatchNeeded`, and is `x-ifMatch` with the name it is of; one that takes none
  * is `x-ifMatch` with its reason, and takes no header for it. The generated client gives each write that takes
  * it a required `$ifMatch` argument, and no other method.

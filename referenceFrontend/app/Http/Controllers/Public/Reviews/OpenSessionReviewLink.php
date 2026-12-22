@@ -18,7 +18,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /session-reviews/open?secret=…`: where the link in the notice that asks for a session review lands
- * (docs/design.md EVT-47, SEC-32). The link's secret is exchanged at once, in the body of a call that carries
+ * (EVT-47, SEC-32). The link's secret is exchanged at once, in the body of a call that carries
  * no person's token, and the browser is sent on to the review's page, whose address holds no secret; this
  * address is never kept and sends no referrer (App\Support\SecretFields). The token the exchange gives is kept
  * in this browser's session, apart from a signed-in person's. Opening the link answers nothing: Send review is

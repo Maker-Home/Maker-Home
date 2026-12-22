@@ -29,7 +29,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Registering a family (docs/design.md EVT-3, AGE-6, PRM-15, EVT-40): any adult of a household ticks
+ * Registering a family (EVT-3, AGE-6, PRM-15, EVT-40): any adult of a household ticks
  * anyone who has a place in it, adults and children alike, and pays once from their own saved method, for
  * the amount they were shown. The one rule of who may be named is the permission function's
  * relationships, read at the call; a person under 18, a person outside the household and one whose place

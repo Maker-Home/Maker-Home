@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the memberships tag (docs/design.md MEM-3, MEM-6, MEM-9, MEM-11, PAY-26, PRM-15, D175): plans,
+ * The operations of the memberships tag (MEM-3, MEM-6, MEM-9, MEM-11, PAY-26, PRM-15, D175): plans,
  * memberships with their standing derived when read, an admin's assignment without charge and its end, an admin's free months (PAY-73), a
  * membership canceled and kept, and joining online. Loaded under /api/v1 in the api group.
  */

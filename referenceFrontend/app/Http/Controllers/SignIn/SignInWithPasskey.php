@@ -17,7 +17,7 @@ use Illuminate\Http\Response;
 
 /**
  * `POST /sign-in/passkey`: pass the browser's answer to the sign-in page's passkey challenge on to the
- * server (docs/design.md SEC-70, API-13, D199). It checks nothing and keeps nothing: the server decides.
+ * server (SEC-70, API-13, D199). It checks nothing and keeps nothing: the server decides.
  * Signed in, the passkey stands for both factors, so no second factor's step follows: the sign-in is
  * finished and the browser goes to the page asked for. Refused, the sign-in page is drawn again with the
  * server's own words above the passkey's button, and a new challenge. A refusal of this site's own (its

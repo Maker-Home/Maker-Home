@@ -7,7 +7,7 @@ namespace App\Support\Backups;
 use App\Enums\Integrations\BackupType;
 
 /**
- * The form of an encrypted backup file (docs/design.md OPS-3, OPS-30): what {@see EncryptedBackupWriter}
+ * The form of an encrypted backup file (OPS-3, OPS-30): what {@see EncryptedBackupWriter}
  * writes and {@see EncryptedBackupReader} reads.
  *
  * The file opens with a header: the four bytes `MHBK`, the format's version as one byte, the version of

@@ -18,7 +18,7 @@ use App\Support\Registrations\WalkInCodeSent;
 use App\Support\Sessions\GuestRule;
 
 /**
- * The input of registering for a session (docs/design.md EVT-3, AGE-6, PAY-17, PAY-18): the session, the
+ * The input of registering for a session (EVT-3, AGE-6, PAY-17, PAY-18): the session, the
  * other people registered along with the person, and a discount code and a donation the person adds. Nothing is signed here: what the session asks is signed on its own (AGR-5).
  * Whether the session and each other person may be given is the operation's to answer, with `unknownReference`.
  */

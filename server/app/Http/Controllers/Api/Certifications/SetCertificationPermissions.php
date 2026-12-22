@@ -15,7 +15,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Set what a certification carries (docs/design.md PRM-3, PRM-5, PRM-7, CERT-1): a system admin presses
+ * Set what a certification carries (PRM-3, PRM-5, PRM-7, CERT-1): a system admin presses
  * Save in the permissions of a certification's page, after its preview. The permissions it holds,
  * one by one, and where they reach are sent whole, and take effect on the next request of everyone
  * who holds it. A certification never carries the global admin permission, and nobody raises what a

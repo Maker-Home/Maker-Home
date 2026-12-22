@@ -7,8 +7,8 @@ namespace App\Support;
 use App\Services\SignInPages\FrontendHome;
 
 /**
- * A link to a page of the reference frontend (docs/design.md POR-24; docs/codingStandards.md, Pages): the
- * origin of the first-party frontend on file (docs/design.md API-13, {@see FrontendHome}), read here and
+ * A link to a page of the reference frontend (POR-24; docs/codingStandards.md, Pages): the
+ * origin of the first-party frontend on file (API-13, {@see FrontendHome}), read here and
  * nowhere else on the server, followed by one of {@see FrontendPaths} and its query. Every link the server
  * builds to the frontend is made here, so where the address comes from is decided in this one class.
  */

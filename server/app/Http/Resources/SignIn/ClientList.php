@@ -7,7 +7,7 @@ namespace App\Http\Resources\SignIn;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One page of the registered clients (docs/design.md API-14, API-5).
+ * One page of the registered clients (API-14, API-5).
  */
 final readonly class ClientList
 {

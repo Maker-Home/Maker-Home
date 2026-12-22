@@ -13,7 +13,7 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List the broadcasts, the newest first, of one status where one is asked (docs/design.md MSG-4): the admins'
+ * List the broadcasts, the newest first, of one status where one is asked (MSG-4): the admins'
  * table of broadcasts, each with its status and its results now. A row leaves out the broadcast's lists and its
  * destinations, which its read gives.
  */

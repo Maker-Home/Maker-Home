@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support;
 
 /**
- * A plugin as readPlugin and listPlugins answer it (docs/design.md R575), for the tests of the screens
+ * A plugin as readPlugin and listPlugins answer it (R575), for the tests of the screens
  * that read plugins: its id, its version tag, name and capability, and its page's sections, made from the fields a test
  * writes in one flat list.
  */

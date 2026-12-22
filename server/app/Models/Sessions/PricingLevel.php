@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One pricing level of a program, or a session's recorded copy of one (docs/design.md EVT-43, EVT-5, PAY-67): one of the ways
+ * One pricing level of a program, or a session's recorded copy of one (EVT-43, EVT-5, PAY-67): one of the ways
  * the session is registered for, at its position among its owner's. It has a name, a line of description, a
  * member's price, a nonmember's price and a materials fee, each null for none and zero for free, the most
  * registrations of it at one session, and the tax class its seat and its materials fee are each set apart in,

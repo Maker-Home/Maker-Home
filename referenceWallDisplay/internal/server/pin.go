@@ -12,7 +12,7 @@ import (
 	"sync"
 )
 
-// Pinning the server's certificate (docs/design.md HW-4). A display set up by a key typed with the
+// Pinning the server's certificate (HW-4). A display set up by a key typed with the
 // fingerprint of its server's certificate pins it: a call to that server trusts the certificate whose
 // SHA-256 is that fingerprint, and nothing else about it is checked, not its name, its dates or who
 // signed it. This is the pattern Go's crypto/tls documents for a certificate checked by the program

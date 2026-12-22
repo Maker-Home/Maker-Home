@@ -10,7 +10,7 @@ use App\Support\Tasks\TaskListDeclarations;
 use App\Support\Tasks\TaskListInPath;
 
 /**
- * Resolves `taskListKey` in a path (docs/design.md QUE-1, SEC-10): a declared task list, with what is set on
+ * Resolves `taskListKey` in a path (QUE-1, SEC-10): a declared task list, with what is set on
  * it. A key that is not in the catalogue, or that no part declared, is not found. Whether the caller
  * may reach the task list is the permission function's, asked next: a task list given to none of the caller's
  * roles is answered as not found too.

@@ -34,7 +34,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Psr\Log\LoggerInterface;
 
 /**
- * Email the link (docs/design.md AGR-6, AGR-8, SEC-14, SEC-32): signature requests sent by email for a
+ * Email the link (AGR-6, AGR-8, SEC-14, SEC-32): signature requests sent by email for a
  * person who waits to sign at a session's check-in, each a link to sign on their own phone.
  *
  * One press makes one request for each address the link goes to, under the session's lock, as a code is
@@ -367,7 +367,7 @@ final readonly class SignatureRequestEmails
 
     /**
      * The refusal of a link to sign sent by email once the person of a check-in was sent their number of them:
-     * the one sentence, which the practice session answers too (docs/design.md EVT-48).
+     * the one sentence, which the practice session answers too (EVT-48).
      *
      * @param  string  $name  The person's name, as the roster gives it.
      */
@@ -378,7 +378,7 @@ final readonly class SignatureRequestEmails
 
     /**
      * The refusal of a link to sign sent by email once the class was sent its number of them in an hour, with the
-     * seconds to wait: the one sentence, which the practice session answers too (docs/design.md EVT-48).
+     * seconds to wait: the one sentence, which the practice session answers too (EVT-48).
      *
      * @param  \DateTimeImmutable  $until  When a link may be sent again, where the organization is.
      * @param  int  $seconds  How long until then, at least one.

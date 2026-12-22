@@ -9,7 +9,7 @@ use App\Enums\NoShows\RegistrationBlockState;
 use App\Models\NoShows\RegistrationBlock;
 
 /**
- * The blocks from registering that hold (docs/design.md EVT-21): an approved block holds from its start
+ * The blocks from registering that hold (EVT-21): an approved block holds from its start
  * until its end, the moment of its end counting as over, as a suspension does. Nothing holds while the
  * migration of the no-shows' records is pending.
  */

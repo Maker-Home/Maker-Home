@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A person's private calendar feed (docs/design.md EVT-14, API-23): that the person has a feed address,
+ * A person's private calendar feed (EVT-14, API-23): that the person has a feed address,
  * and when it was made. The address holds a secret, of which the row keeps the fingerprint alone, and the
  * person has one address at most. A new address replaces the row whole. Written only through
  * {@see CalendarFeeds}.

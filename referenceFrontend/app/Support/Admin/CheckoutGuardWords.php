@@ -14,7 +14,7 @@ use App\Enums\Tone;
 
 /**
  * The words the public checkout page writes for what the checkout guard's operations answer
- * (docs/design.md SEC-12, SEC-15, SEC-29): how public checkout stands and why, what each alert counted
+ * (SEC-12, SEC-15, SEC-29): how public checkout stands and why, what each alert counted
  * and which of the guard's numbers it reached. A value of a list this client does not know is written by
  * {@see Words::of()}, never as the value.
  */

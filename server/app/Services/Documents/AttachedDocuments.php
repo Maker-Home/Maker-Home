@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * The documents a program and a certification carry (docs/design.md CNT-7): the one place each list is written and
+ * The documents a program and a certification carry (CNT-7): the one place each list is written and
  * read. A list is in the order it is shown, at most {@see MOST}, each document once and none retired, sent whole and
  * replacing the record's own; a record starts with none, and one document may go with a program and with a
  * certification. Each row goes through the audit path, as a change of the record it belongs to. A document a

@@ -11,7 +11,7 @@ use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Refusal;
 
 /**
- * A file is reached only through its own document (docs/design.md CNT-3, SEC-19). Two guards hold it: the
+ * A file is reached only through its own document (CNT-3, SEC-19). Two guards hold it: the
  * document's files are found among that document's alone, and the files part gives a stored file only to
  * the record that owns it. Each test here fails when the first guard is taken away, whatever the second
  * does, and the first fails too when the second is taken away, so neither stands untested.

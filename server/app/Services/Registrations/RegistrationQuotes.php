@@ -15,7 +15,7 @@ use App\Support\Pricing\QuoteAsk;
 use App\Support\Registrations\SeatCharge;
 
 /**
- * A session's seat and its materials as things anyone may ask the price of (docs/design.md EVT-3, PAY-17),
+ * A session's seat and its materials as things anyone may ask the price of (EVT-3, PAY-17),
  * the registrations part's two entries in {@see QuotableThings}: named by the session's id, each priced by
  * the one rule registering bills a seat by ({@see RegistrationChecks::seatCharge()}), for the person the
  * ask is for as registering prices them ({@see RegistrationChecks::priceFor()}), or at the member's price

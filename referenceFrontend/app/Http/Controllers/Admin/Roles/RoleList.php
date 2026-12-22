@@ -14,7 +14,7 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The list of roles as it declares itself (docs/design.md ADM-1, PRM-3, listRoles, readRoleNeighbors): no
+ * The list of roles as it declares itself (ADM-1, PRM-3, listRoles, readRoleNeighbors): no
  * filter, no search and no order of its own, the oldest first, its page alone in its address. It draws no
  * bar. A role's page opened from it steps through it, its neighbors read from the server with nothing but
  * the role's id.

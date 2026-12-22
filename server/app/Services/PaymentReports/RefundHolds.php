@@ -12,7 +12,7 @@ use App\Models\PaymentReports\RefundOrder;
 use App\Models\PaymentReports\RefundOrderLine;
 
 /**
- * What refunds confirmed and not yet settled hold (docs/design.md PAY-5, PAY-10, PAY-41): of a line, of the
+ * What refunds confirmed and not yet settled hold (PAY-5, PAY-10, PAY-41): of a line, of the
  * credit a payment left, and of a credit an order names, as a move down made now names the credit it left;
  * and whether the refund made at once of a payment's credit is under way or went back (PAY-24).
  * The ledger's writer asks it before it voids a line or releases a credit, its reader before it counts a

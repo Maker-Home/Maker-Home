@@ -20,7 +20,7 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\MarkdownCases;
 
 /**
- * The reader of a document's text written in Markdown (docs/design.md CNT-7, SEC-19): every case of the
+ * The reader of a document's text written in Markdown (CNT-7, SEC-19): every case of the
  * shared file read into its tree, and what the editor gives back of it into the same tree; no link made
  * but of the three schemes and no file or picture but of the document's own, in any case of the file; and
  * a node the walk does not name drawn as its typed text, whatever made it.

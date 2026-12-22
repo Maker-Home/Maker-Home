@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\CheckoutGuard;
 
 /**
- * Which of the checkout guard's numbers a count has reached in the window (docs/design.md SEC-12).
+ * Which of the checkout guard's numbers a count has reached in the window (SEC-12).
  */
 enum CheckoutGuardThreshold: string
 {

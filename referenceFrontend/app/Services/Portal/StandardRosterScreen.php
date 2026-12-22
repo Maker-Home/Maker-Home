@@ -10,7 +10,7 @@ use App\Support\Portal\RosterScreen;
 use App\Support\Sessions\RosterLine;
 
 /**
- * The standard roster's screen (docs/design.md POR-12, EVT-9): the card as it is, its rows given nothing
+ * The standard roster's screen (POR-12, EVT-9): the card as it is, its rows given nothing
  * more, Submit's box counting who checked in, completed and did not come, and the card's guided tour.
  */
 final readonly class StandardRosterScreen implements RosterScreen

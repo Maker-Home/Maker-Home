@@ -1,7 +1,7 @@
 <?php
 
 /*
- * An id of its own for each count of security events (docs/design.md SEC-28, SEC-64, QUE-2): the id the
+ * An id of its own for each count of security events (SEC-28, SEC-64, QUE-2): the id the
  * security events queue names the count's item by, which a take or a note of the item holds. It was made
  * from the row key under a key derived from the master key, so replacing the master key gave every item a
  * new id and left its takes and notes behind. security_events.public_id is a random id, as every id that

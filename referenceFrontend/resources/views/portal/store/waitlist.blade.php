@@ -1,5 +1,5 @@
 {{--
-    The waitlist of a numbered item with no unit free (docs/design.md SVC-10), on the item's page
+    The waitlist of a numbered item with no unit free (SVC-10), on the item's page
     (portal.store.item, App\Http\Controllers\Portal\Store\ShowStoreItem), inside its part
     ShowStoreItem::WAITLIST, for the signed-in person's entry that stands, as the server answers it
     ($waitlist['entry']):

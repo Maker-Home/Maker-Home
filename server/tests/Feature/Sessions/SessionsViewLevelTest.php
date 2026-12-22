@@ -9,7 +9,7 @@ use App\Enums\Sessions\SessionRegistration;
 use Database\Fixtures\SessionFixture;
 
 /**
- * A role at the level view in sessions reads and never writes (docs/design.md PRM-2, PRM-3): it calls every
+ * A role at the level view in sessions reads and never writes (PRM-2, PRM-3): it calls every
  * read of categories, programs, sessions and the calendar, and is refused every write of them.
  */
 final class SessionsViewLevelTest extends SessionsTestCase

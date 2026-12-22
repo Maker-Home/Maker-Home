@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * How an admin screen answers what the API answered (docs/design.md API-3, SEC-59).
+ * How an admin screen answers what the API answered (API-3, SEC-59).
  *
  * A form's call is settled the one way: done, the browser goes back to the page with a sentence that
  * says so; refused, it goes back with the API's refusal in the API's own words and what the person typed

@@ -9,7 +9,7 @@ use App\Contracts\Capabilities\ProviderIdFields;
 use App\Contracts\Capabilities\WebhookReceiver;
 
 /**
- * How what a payment plugin keeps of an incoming call is read for the card check (docs/design.md PAY-1,
+ * How what a payment plugin keeps of an incoming call is read for the card check (PAY-1,
  * R317, INT-9, R350), in the reading for any text that is not a payer's entry ({@see PaymentCardDigits::otherText()}).
  *
  * What is kept of a form-encoded call, the whole form as it came, is read field by field: each name and

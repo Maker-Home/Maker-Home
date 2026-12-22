@@ -12,7 +12,7 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List the move off the import source (docs/design.md MIG-16, MIG-17, MIG-14): a row for each membership
+ * List the move off the import source (MIG-16, MIG-17, MIG-14): a row for each membership
  * the import source bills, or once billed, with how the source says it renews, the day it is paid
  * through, whether its payer has a card saved here, whether it can be switched now and every reason it
  * cannot, as the switch would refuse it with no reason given, and, once it is billed here, the day it was

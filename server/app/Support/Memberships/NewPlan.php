@@ -8,7 +8,7 @@ use App\Enums\Memberships\PlanTerm;
 use App\Support\Hours\WeeklyHours;
 
 /**
- * The facts of a plan to be made (docs/design.md MEM-3, MEM-24).
+ * The facts of a plan to be made (MEM-3, MEM-24).
  */
 final readonly class NewPlan
 {

@@ -16,7 +16,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * The admin screens for the catalogue of notifications (docs/design.md NTF-1): their menu entry,
+ * The admin screens for the catalogue of notifications (NTF-1): their menu entry,
  * offered to a person the API says may read the catalogue, and the list of notifications, which a
  * notification's page steps through, and what the last form left for the catalogue's page. Their routes
  * are routes/web/adminNotifications.php, loaded with the others.

@@ -19,7 +19,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 
 /**
- * A person's access cards as an include of their read (docs/design.md API-25, R577, ACC-6): the first page
+ * A person's access cards as an include of their read (API-25, R577, ACC-6): the first page
  * of the list of their cards, newest first, unassigned ones included, fifty to a page, which is the list's
  * own default page. listAccessCards goes on from it. Both build their page here, so a page and its cursor
  * are the same wherever they are read. Never a card's number.

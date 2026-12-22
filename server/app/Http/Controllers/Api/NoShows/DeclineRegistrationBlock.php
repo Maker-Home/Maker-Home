@@ -16,7 +16,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Decline a block from registering that waits (docs/design.md EVT-21), with the admin's words. Nobody is
+ * Decline a block from registering that waits (EVT-21), with the admin's words. Nobody is
  * told, and the no-show that called for it calls for no block again. An integration key given the permission
  * does it too, and the block records the key as who decided it (API-22); until the migration that keeps it has
  * run, a key is refused as unavailable.

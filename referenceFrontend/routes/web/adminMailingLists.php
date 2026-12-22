@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin pages of mailing lists (docs/design.md MSG-3, MSG-4, MIG-25): the list; New mailing list, a page
+ * The admin pages of mailing lists (MSG-3, MSG-4, MIG-25): the list; New mailing list, a page
  * that is its form; one list's page, which is its form, with its recipients, saved to its own address; and
  * taking a list over from the import and retiring it. App\Providers\AdminMailingListsServiceProvider adds the
  * menu entry.

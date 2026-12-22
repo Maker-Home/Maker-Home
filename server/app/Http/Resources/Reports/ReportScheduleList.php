@@ -7,7 +7,7 @@ namespace App\Http\Resources\Reports;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One page of the report schedules (docs/design.md REP-5, API-5).
+ * One page of the report schedules (REP-5, API-5).
  */
 final readonly class ReportScheduleList
 {

@@ -24,7 +24,7 @@ use Tests\Support\ProgramAnswers;
 use Tests\Support\RosterAnswers;
 
 /**
- * Teaching on the member's side (docs/design.md POR-12, EVT-9, EVT-10, EVT-11, AGR-6), with the client
+ * Teaching on the member's side (POR-12, EVT-9, EVT-10, EVT-11, AGR-6), with the client
  * faked: the menu's entry for everyone signed in; the list of classes, today's
  * first, and with none; the card in the order an instructor works: its top, its groups and each row's one
  * button, the person's sheet that More opens, the waiting row, Mark completed once the class has

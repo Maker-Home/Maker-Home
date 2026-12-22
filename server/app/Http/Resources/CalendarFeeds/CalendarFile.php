@@ -8,7 +8,7 @@ use App\Contracts\TextResource;
 use App\Support\CalendarFeeds\CalendarFileWriter;
 
 /**
- * A calendar feed as an iCalendar file (docs/design.md EVT-14, API-23), which any calendar program reads
+ * A calendar feed as an iCalendar file (EVT-14, API-23), which any calendar program reads
  * and fetches again: one `VEVENT` a session, written as {@see CalendarFileWriter} says.
  */
 final readonly class CalendarFile implements TextResource

@@ -1,5 +1,5 @@
 {{--
-    How a person comes to every session of a program (docs/design.md EVT-28), on a program's form and on a new
+    How a person comes to every session of a program (EVT-28), on a program's form and on a new
     program's fields of New session: two radio buttons, Required: people register here, and Not needed: just
     show up, with the line "It is free." on the second (App\Support\Admin\Sessions\SessionWords::registration()).
     $form and $faults are the form's; $value is the choice drawn, `here` or `none`; $disabled draws it

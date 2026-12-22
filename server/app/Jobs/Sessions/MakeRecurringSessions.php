@@ -18,7 +18,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Every day, makes the next sessions of each recurrence that never ends, so each keeps its sessions made the
- * setting's days ahead of today where the organization is (docs/design.md EVT-15): each a copy of its run's
+ * setting's days ahead of today where the organization is (EVT-15): each a copy of its run's
  * last session that is not canceled, as a repeat makes them ({@see SessionRepeats::makeAhead()}). The runs are
  * found in a fixed number of statements however many there are, and a run that needs nothing costs nothing
  * more. Each run is made in a transaction of its own, so one run that fails leaves the others made; each

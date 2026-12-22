@@ -13,7 +13,7 @@ use App\Support\Api\SectionPager;
 use App\Support\Refusal;
 
 /**
- * List the scheduled jobs (docs/design.md OPS-12, OPS-4): every built-in job by key, with when it runs as
+ * List the scheduled jobs (OPS-12, OPS-4): every built-in job by key, with when it runs as
  * it is declared, then the jobs people scheduled in the order they were made, each with when its last run
  * and its last success started.
  */

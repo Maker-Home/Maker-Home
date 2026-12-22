@@ -7,7 +7,7 @@ namespace App\Http\Resources\SessionReviews;
 use App\Http\Resources\SessionRequests\SessionSummary;
 
 /**
- * What the reviews of one session of a program say, with no name (docs/design.md EVT-47): how many were asked
+ * What the reviews of one session of a program say, with no name (EVT-47): how many were asked
  * and answered, and, once at least the organization's fewest were answered, the figures of each question and
  * the words people wrote; and the pictures people added, apart from the words.
  */

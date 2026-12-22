@@ -15,7 +15,7 @@ use App\Support\Database\MigrationStepsStatus;
 use App\Support\Database\MigrationStepStatus;
 
 /**
- * Where the database's migrations stand (docs/design.md OPS-11, ADM-17): which have applied, in which
+ * Where the database's migrations stand (OPS-11, ADM-17): which have applied, in which
  * upgrade and when, where that was recorded, which the code holds and wait, whether the code still holds each one's file, and how each
  * one's deferred steps stand. `mh db status`, `readSystemStatus` and `listMigrations` read through it, so
  * they show the same.

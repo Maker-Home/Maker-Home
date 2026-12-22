@@ -14,7 +14,7 @@ use Carbon\CarbonImmutable;
 use Psr\Clock\ClockInterface;
 
 /**
- * See what is being limited (docs/design.md SEC-7, SEC-28): each source or target over a limit now, with
+ * See what is being limited (SEC-7, SEC-28): each source or target over a limit now, with
  * the seconds until it may call again.
  */
 final readonly class ListRateLimitHits

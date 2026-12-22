@@ -13,7 +13,7 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key corrects an instructor's times at a class (docs/design.md INS-2, API-22, AUD-1): a key
+ * An integration key corrects an instructor's times at a class (INS-2, API-22, AUD-1): a key
  * given the permission corrects an entry, and the entry names the key and no person, with the key as its
  * audit entry's actor. The same correction sent again leaves one entry, still the key's. The key is given
  * only to a reader who may see integration keys.

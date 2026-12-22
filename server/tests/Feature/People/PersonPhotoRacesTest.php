@@ -24,7 +24,7 @@ use Tests\Support\Registrations\ConcurrentRegistration;
 
 /**
  * A guarded write of a person's photo sent beside a write that first makes a row referring to the person and
- * then takes the person's row (docs/design.md API-26, MEM-14): a member's own registration for a paid class,
+ * then takes the person's row (API-26, MEM-14): a member's own registration for a paid class,
  * which writes the registration and then reads the member's credit under their ledger lock and their row.
  * Each runs in a process of its own. The photo's check takes the person's row first in its transaction, and
  * the photo's writer asks for no stronger lock of it afterwards, so the registration's share of the row,

@@ -20,7 +20,7 @@ use Tests\Support\IntegrationKeys\KeyActsTestCase;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key schedules a job (docs/design.md OPS-12, AUD-4, API-22, AUD-1): a key given the
+ * An integration key schedules a job (OPS-12, AUD-4, API-22, AUD-1): a key given the
  * permission to schedule jobs puts one on the schedule, and the row names the key and no person, with the key
  * as its audit entry's actor; the job's runs are the system's for nobody, with the job as their cause. The
  * key is given only to a reader who may see integration keys. The check holds a row to one who scheduled it.

@@ -16,7 +16,7 @@ use Tests\Feature\Memberships\MembershipsTestCase;
 use Tests\Support\Billing\ConcurrentBillingDay;
 
 /**
- * Two begins of one account's billing day sent together (docs/design.md PAY-33; the BillingDays header):
+ * Two begins of one account's billing day sent together (PAY-33; the BillingDays header):
  * each runs in a process of its own, released together from a gate, so they truly meet; the account's
  * lock lets one write and the other read what it wrote, so one row stands and both are answered its day.
  * A begin of a person's membership sent with the merge of that person into another (MEM-14): the merge

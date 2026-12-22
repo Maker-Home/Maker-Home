@@ -15,7 +15,7 @@ use Tests\Feature\Sessions\InstructorSessionActsTestCase;
 use Tests\Support\Api\GuardedWrites;
 
 /**
- * The writes of a program take its tag (docs/design.md API-26, EVT-1, EVT-17, EVT-38), the clock stopped, and a
+ * The writes of a program take its tag (API-26, EVT-1, EVT-17, EVT-38), the clock stopped, and a
  * change of one of its instructors takes the tag of that instructor's line in the program's list: each is
  * refused from a tag another admin's change moved past, with nothing written and no audit entry, and taken
  * from the current one, answering the program, or the line, with its new tag. Its next session, worked out from

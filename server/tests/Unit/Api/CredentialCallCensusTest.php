@@ -9,7 +9,7 @@ use Tests\TestCase;
 
 /**
  * Every place in the server's code that changes how a person signs in or makes a credential is a row of
- * the census, with its operation and its reason (docs/design.md API-18, API-22, PRM-14), and a call added
+ * the census, with its operation and its reason (API-18, API-22, PRM-14), and a call added
  * anywhere fails until it is reviewed.
  */
 final class CredentialCallCensusTest extends TestCase

@@ -6,7 +6,7 @@ namespace App\Support\Admin\Sessions;
 
 /**
  * The settings of the organization's terms for registering and canceling and of reviews, which the Session
- * settings page reads and sets (docs/design.md EVT-7, EVT-44, EVT-47, ADM-21): `sessionRegistrationClosesHoursBefore`,
+ * settings page reads and sets (EVT-7, EVT-44, EVT-47, ADM-21): `sessionRegistrationClosesHoursBefore`,
  * `sessionPricingLevelChangeHoursBefore`, `sessionCancelHoursBefore` and `sessionCancellationFeePercent`, by
  * the field of the terms' table each is drawn in; `sessionKeepsMaterialsFee`, whether a person's cancel after
  * the full-refund deadline keeps the materials fee; and `reviewsAsked`, whether a program's classes ask

@@ -40,7 +40,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 use Tests\Support\MemoryLogger;
 
 /**
- * giveFreeMonths, listFreeMonthGrants and revokeFreeMonthGrant (docs/design.md PAY-73, PRM-15, API-22,
+ * giveFreeMonths, listFreeMonthGrants and revokeFreeMonthGrant (PAY-73, PRM-15, API-22,
  * API-26): an admin who may assign memberships gives one free months with a reason written for the member,
  * after a recent reauthentication and under an idempotency key; the payer is told once; the membership's read
  * counts the months left, worked out from the grants and the term lines that used one, oldest grant first; a

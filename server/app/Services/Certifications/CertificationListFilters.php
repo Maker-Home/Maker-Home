@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Certifications;
 
 /**
- * The search and the filters of the list of certifications (docs/design.md CERT-1, MEM-22, ADM-1), as the
+ * The search and the filters of the list of certifications (CERT-1, MEM-22, ADM-1), as the
  * list and a certification's place in it both take them from their requests
  * (App\Http\Requests\Certifications\CertificationListFields).
  */

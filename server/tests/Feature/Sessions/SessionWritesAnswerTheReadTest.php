@@ -10,7 +10,7 @@ use Carbon\CarbonImmutable;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An event's writes answer the event as reading it gives it to the caller (docs/design.md API-25, ADM-1,
+ * An event's writes answer the event as reading it gives it to the caller (API-25, ADM-1,
  * EVT-29): a caller who reads every session is answered what readSession answers them, with the facts that
  * manage it, the pay of its instructors to one who sees it alone; an instructor who changes an event's text
  * is answered it as the calendar answers them, with no online link and no state; a repeat answers each

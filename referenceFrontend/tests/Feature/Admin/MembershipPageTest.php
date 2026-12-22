@@ -12,7 +12,7 @@ use App\Support\SignIn\TokenGrant;
 use Tests\Support\InPlace;
 
 /**
- * A membership's page under the record head (docs/design.md MEM-6, MEM-9, MEM-11, PAY-73, ADM-1, D317): no
+ * A membership's page under the record head (MEM-6, MEM-9, MEM-11, PAY-73, ADM-1, D317): no
  * Save, Back alone to the person or to the page it was opened from, its acts in More and Switch plan where
  * Save would stand. Its presses change what a person is billed, so who may press what and what is sent has its
  * full set: each press a person is known not to be allowed is refused before anything is sent, and its refusal

@@ -15,7 +15,7 @@ use App\Support\Memberships\Money;
 use App\Support\System\SystemSettings;
 
 /**
- * The reimbursement requests of the sample set (docs/design.md PAY-74 to PAY-76): the instructor of the class
+ * The reimbursement requests of the sample set (PAY-74 to PAY-76): the instructor of the class
  * whose attendance the attendance chapter submits asks to be paid back twice for that class, paid out, and the
  * sample admin approves the second, so the page of instructor pay shows one waiting and one line of the type
  * reimbursement. Three members ask from Billing, naming no class: one paid out, which the admin approves, so the

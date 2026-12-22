@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/recovery-cases/{recoveryCaseId}/notes`: write a note on a case of a failed payment
- * (docs/design.md PAY-26, PAY-35, addRecoveryCaseNote), from one of two forms, named in the field `form`.
+ * (PAY-26, PAY-35, addRecoveryCaseNote), from one of two forms, named in the field `form`.
  * The form Add note opens on the case's Notes card ({@see ShowAddRecoveryCaseNote}) records a contact where
  * "I contacted the payer" is ticked, and goes back to the case's page as it was opened; Log a contact ({@see ShowLogContact}) always records one, and goes back
  * to the payments board where it was opened from there ({@see CaseForms}). A contact is the case's last

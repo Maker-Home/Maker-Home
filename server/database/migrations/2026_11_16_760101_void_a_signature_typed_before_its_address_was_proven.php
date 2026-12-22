@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A signature that stops counting (docs/design.md AGR-2, MEM-14, D214): a merge voids each signature
+ * A signature that stops counting (AGR-2, MEM-14, D214): a merge voids each signature
  * typed while registering by the record whose sign-in is not kept, for itself or as a guardian, since it
  * was typed before anyone proved the address was theirs. The signature itself stays as it was written;
  * the void is a record of its own, `agreement_signature_voids`, one for a signature at most, with the

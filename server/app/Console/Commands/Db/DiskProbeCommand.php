@@ -14,7 +14,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 /**
  * `mh db disk-probe`: print the statements a database superuser runs, once, to install the probe through
  * which the database host reports its free disk, and to let this server's account execute it
- * (docs/design.md OPS-11, OPS-35; {@see DatabaseHostDiskProbe}).
+ * (OPS-11, OPS-35; {@see DatabaseHostDiskProbe}).
  *
  * Where the server's account is not a superuser, as in production, the migrations cannot install the
  * probe, and until a superuser does, the disk shows as unknown: every deferred step refuses and the

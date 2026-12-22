@@ -18,7 +18,7 @@ use App\Support\People\PersonReferenceHolders;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The app data part (docs/design.md API-27): what an app keeps about a person, one JSON object for one
+ * The app data part (API-27): what an app keeps about a person, one JSON object for one
  * app and one person, read and written through {@see AppDataService} alone. It registers its holder of
  * references to people for a merge. Removing an app removes what it kept, in the sign-in part's removal
  * of the client.

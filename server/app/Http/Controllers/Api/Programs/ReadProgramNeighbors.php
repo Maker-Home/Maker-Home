@@ -18,7 +18,7 @@ use App\Support\Programs\ProgramForAudience;
 use App\Support\Refusal;
 
 /**
- * Read where a program stands in the list of programs (docs/design.md ADM-1, R526): the programs before and
+ * Read where a program stands in the list of programs (ADM-1, R526): the programs before and
  * after it under the list's own search, filters and order, as listing the programs gives them to the
  * caller, its place and the total, so that a program's page can step through the list it was opened from.
  * Each neighbor is named by its name. The list is worked out afresh and nothing is kept. It is read as the

@@ -13,7 +13,7 @@ use App\Services\Categories\Categories;
 use App\Support\Refusal;
 
 /**
- * List the categories of program (docs/design.md EVT-29, EVT-2): those not retired, by name, each its id,
+ * List the categories of program (EVT-29, EVT-2): those not retired, by name, each its id,
  * which the calendar is filtered by, its name, and how many coming sessions name it, as every caller sees
  * them whole on the calendar. Anyone may read them, signed in or not, and every caller is answered the
  * same. A retired category is listed nowhere.

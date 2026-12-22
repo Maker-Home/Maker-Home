@@ -10,7 +10,7 @@ use Tests\Support\InPlace;
 use Tests\Support\ItemAnswers as S;
 
 /**
- * The search of a Store item's recurring items (docs/design.md ADM-1, SVC-7), with the client faked: the
+ * The search of a Store item's recurring items (ADM-1, SVC-7), with the client faked: the
  * bar draws the search before its filters, Apply sends it to listRecurringItems by its name from the
  * address beside the item, and a person who may not see the holders' accounts of everyone is drawn it
  * disabled.

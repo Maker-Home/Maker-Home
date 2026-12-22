@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that made a blast, and the one that ordered its send (docs/design.md MSG-4, API-22):
+ * The integration key that made a blast, and the one that ordered its send (MSG-4, API-22):
  * a key given the permission makes a blast and orders its send as an admin does, and the blast records the
  * key. `blasts` gains `made_by_integration_key_id` beside `made_by_person_id`, and
  * `ordered_by_integration_key_id` beside `ordered_by_person_id`, each with its index. Each person column may

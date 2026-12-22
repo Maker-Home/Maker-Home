@@ -15,7 +15,7 @@ use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
 
 /**
- * One person on the roster of who is in the building, as the API gives it (docs/design.md HW-10, SEC-67,
+ * One person on the roster of who is in the building, as the API gives it (HW-10, SEC-67,
  * ACC-8): their display name shortened as a reader shows it, the area at the top they are in, and the
  * moment of their latest allowed scan, and the address of the photo the roster shows of them where it shows one
  * (HW-14, MEM-13). Nothing else of the person is here. Their id is given only to a caller who may see

@@ -38,7 +38,7 @@ use PhpParser\ParserFactory;
 
 /**
  * What `mh dev tag-test-responses` adds to the tests of both applications, so a scripted answer and a test
- * that reads one carry every record's version tag, `etag` (docs/design.md API-26): it parses each file and
+ * that reads one carry every record's version tag, `etag` (API-26): it parses each file and
  * writes only what it adds, as text put in at the places the parser found, so every other character stays
  * as it was and an item added to an array written over several lines is a line of its own.
  *

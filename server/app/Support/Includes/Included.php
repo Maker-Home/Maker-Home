@@ -8,7 +8,7 @@ use App\Contracts\Includes\RecordIncludeName;
 use App\Services\Includes\IncludeReader;
 
 /**
- * What a read gives beside its record for the includes a caller named (docs/design.md API-25, R579), as
+ * What a read gives beside its record for the includes a caller named (API-25, R579), as
  * {@see IncludeReader} reads it: each include given, every include the caller may be given, and those
  * named that wait until the caller confirms it is them. An include the caller may not see is in none.
  */

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The treasurer's page of instructor pay (docs/design.md INS-4, INS-5): its Waiting tab, a
+ * The treasurer's page of instructor pay (INS-4, INS-5): its Waiting tab, a
  * line's Approve, and Change amount, a form of its own that the tab opens in a modal, with its save; its
  * Approved tab, with Record payment, a form of its own that a card opens in a modal, and its save; and its
  * Paid tab, with a payment's own page and Void, a form of its own, each opened in a modal (INS-6). A

@@ -41,7 +41,7 @@ use Database\Fixtures\RecurringItemFixture;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Taking an extra item (docs/design.md SVC-2, SVC-3, SVC-12; decision 11 of the plan): takeItem
+ * Taking an extra item (SVC-2, SVC-3, SVC-12; decision 11 of the plan): takeItem
  * holds a free unit for the member at once and orders the charge of the days up to the next billing day to
  * the saved method of the person who pays; a repeat with the same key takes nothing more; the charge
  * recorded paid records the span; a charge that fails undoes the take, frees the unit and voids the line,

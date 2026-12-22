@@ -14,7 +14,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\PluginSettingView;
 
 /**
- * The settings section of a plugin's page (docs/design.md INT-2, INT-4, INT-6, INT-9, INT-12, SEC-25,
+ * The settings section of a plugin's page (INT-2, INT-4, INT-6, INT-9, INT-12, SEC-25,
  * OPS-6, D278, D289, R575): its state and whether it fits, as its manifest describes it, with its settings and no
  * secret. A plugin that does not fit is used for nothing, in any state. Answered only to a caller who may
  * view plugins.

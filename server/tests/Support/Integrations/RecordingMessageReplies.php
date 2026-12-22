@@ -10,7 +10,7 @@ use App\Contracts\Capabilities\ReplyReceived;
 use App\Support\Refusal;
 
 /**
- * The core's handler of replies for a transport's own tests (docs/design.md INT-5, EVT-46): it keeps every reply
+ * The core's handler of replies for a transport's own tests (INT-5, EVT-46): it keeps every reply
  * it is handed, in order, and answers what the test sets, placed by default.
  */
 final class RecordingMessageReplies implements MessageReplies

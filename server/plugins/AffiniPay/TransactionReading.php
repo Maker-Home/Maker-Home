@@ -20,7 +20,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * The charges and refunds the gateway made over a period, one by one, read for the core's reconciliation
- * (docs/design.md PAY-14) from its search of transactions (`GET /v1/transactions`), a page at a time. The
+ * (PAY-14) from its search of transactions (`GET /v1/transactions`), a page at a time. The
  * gateway reports no payout to the bank and no fee, so this list is all it gives to set beside the ledger.
  * It only reads.
  *

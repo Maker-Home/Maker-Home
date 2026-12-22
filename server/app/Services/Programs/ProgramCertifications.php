@@ -30,7 +30,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * A program's certifications (docs/design.md CERT-1, CERT-3, CERT-5, CERT-6, PRM-5): what it grants and
+ * A program's certifications (CERT-1, CERT-3, CERT-5, CERT-6, PRM-5): what it grants and
  * what it refreshes, which stay on the certification, and what it requires before registering, kept here.
  * It makes and changes a program together with what it grants, refreshes and requires, in one transaction, answers
  * the three lists a caller may see, and says which of those it requires a person does not hold.

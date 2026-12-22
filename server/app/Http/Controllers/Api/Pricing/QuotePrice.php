@@ -28,7 +28,7 @@ use App\Support\Pricing\QuoteAsk;
 use App\Support\Refusal;
 
 /**
- * Ask the price of a thing, or of several (docs/design.md PAY-17, PAY-68, PAY-70, INT-10): a type of thing
+ * Ask the price of a thing, or of several (PAY-17, PAY-68, PAY-70, INT-10): a type of thing
  * and its id, or the amount the payer chose, or several such things in `items`, each as many times as its
  * quantity, and a discount code, priced for today as they would be invoiced together, with each discount and
  * each tax by name, and the total. Several things are one request to the price quote, as one invoice's lines

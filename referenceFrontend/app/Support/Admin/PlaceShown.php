@@ -18,7 +18,7 @@ use App\ApiClient\Tool;
 use App\ApiClient\ToolSessionMode;
 
 /**
- * A tool or an area as the admin pages draw it (docs/design.md ACC-29, ACC-12, D284, D285): the two
+ * A tool or an area as the admin pages draw it (ACC-29, ACC-12, D284, D285): the two
  * records share their facts but one each, so the Tools page and the Areas page, and a tool's page and an
  * area's, share their templates. A tool names the area it belongs to; an area names the area it is inside
  * and its address. A value taken from an area above names that area. Its requirements are the

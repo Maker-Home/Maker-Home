@@ -12,7 +12,7 @@ use App\Support\Refusal;
  * What every {@see RecordingTransport} of one test carried, the addresses the test makes them refuse,
  * find unavailable for a number of tries, or throw for, the accounts they find by email address, the
  * places a post may go to at each, and the pinned destinations a {@see RecordingPinTransport} keeps,
- * with every read and write of them (docs/design.md INT-5, MSG-12): one per test,
+ * with every read and write of them (INT-5, MSG-12): one per test,
  * bound in the container, since the registry makes a plugin afresh for each hand-out.
  */
 final class TransportOutbox

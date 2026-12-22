@@ -26,7 +26,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * What happens to a card beyond its operations (docs/design.md MEM-14, SEC-64): a merge moves the merged
+ * What happens to a card beyond its operations (MEM-14, SEC-64): a merge moves the merged
  * person's cards to the person kept, each as it was, so a card assigned goes on resolving to the person
  * kept; and once the master key is replaced, every card is still matched and none can be assigned a second
  * time, the digest key and each number are encrypted again, and each digest stays as it was.

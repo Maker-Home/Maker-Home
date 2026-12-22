@@ -17,7 +17,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * The admin screens of certifications (docs/design.md CERT-1, CERT-2, CERT-4, CERT-9): their menu entry in
+ * The admin screens of certifications (CERT-1, CERT-2, CERT-4, CERT-9): their menu entry in
  * the Access group, shown to a person who may see certifications, and the list registers its
  * declaration ({@see CertificationList}), so its bar is drawn from it. The routes are
  * routes/web/adminCertifications.php.

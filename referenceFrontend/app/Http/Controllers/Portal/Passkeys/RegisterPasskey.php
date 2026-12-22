@@ -21,7 +21,7 @@ use Illuminate\Http\Response;
 
 /**
  * `POST /portal/security/passkeys`: register the passkey or security key the browser made for the set-up
- * waiting in it (docs/design.md POR-16, SEC-2, `registerPasskey`). The answer is the page that says it
+ * waiting in it (POR-16, SEC-2, `registerPasskey`). The answer is the page that says it
  * was added, at which address it works, and the person's new recovery codes, which are on that page and
  * nowhere else: never in the session, a log line or a later page, and the page is not stored (SEC-62).
  *

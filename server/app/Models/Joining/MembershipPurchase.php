@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A purchase of a membership (docs/design.md MEM-4): the purchase and the plan it joins, written once when
+ * A purchase of a membership (MEM-4): the purchase and the plan it joins, written once when
  * the purchase is opened. What the person typed is the purchase's own working state, never here.
  *
  * @property int $id

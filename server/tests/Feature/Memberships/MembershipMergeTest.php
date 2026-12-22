@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * A merge of two people moves their memberships to the person kept, each row once through its audit
- * path, and both histories stay (docs/design.md MEM-14).
+ * path, and both histories stay (MEM-14).
  */
 final class MembershipMergeTest extends MembershipsTestCase
 {

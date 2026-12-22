@@ -10,7 +10,7 @@ use App\Support\Ledger\PricedLine;
 use App\Support\PublicId;
 
 /**
- * A purchase as read now (docs/design.md PAY-2): the record, where it stands, its lines as priced, each
+ * A purchase as read now (PAY-2): the record, where it stands, its lines as priced, each
  * agreement it asks with whether it is signed, the checkout last begun for it, what completing it made,
  * whether a charge for it is going through, whether the discount code kept with it is applied, for one that
  * could not be given, where its money is, and what of its buyer's credit comes off it.

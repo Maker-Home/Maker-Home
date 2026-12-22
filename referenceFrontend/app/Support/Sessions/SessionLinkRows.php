@@ -10,7 +10,7 @@ use App\ApiClient\SetSessionLinksRequestLinks;
 use App\Support\Admin\FormInput;
 
 /**
- * The rows of a session's links as a form draws and sends them (docs/design.md EVT-11): the instructor's
+ * The rows of a session's links as a form draws and sends them (EVT-11): the instructor's
  * Links on the teaching card and the section Links of the admin's session page draw the same rows
  * (events.linkRow, inside the kit's repeater), each a title, a description, a web address and a position, under one field
  * ({@see FIELD}). The list is sent whole (`setSessionLinks`); nothing here is

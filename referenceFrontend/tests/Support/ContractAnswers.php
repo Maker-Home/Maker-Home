@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support;
 
 /**
- * The check that an answer a test scripts is one the contract gives (docs/design.md API-1): many clients
+ * The check that an answer a test scripts is one the contract gives (API-1): many clients
  * build against `api/openapi.json`, so a fake that answers what no server would makes a test pass for a
  * screen that fails against the real API. The scripted transports ask it of every answer as it is
  * scripted, and a test fails at once, naming the operation, for a status the operation does not answer,

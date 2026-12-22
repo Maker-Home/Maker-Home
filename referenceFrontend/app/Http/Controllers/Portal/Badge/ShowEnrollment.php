@@ -15,7 +15,7 @@ use Illuminate\Http\JsonResponse;
 
 /**
  * `GET /portal/badge/enrollments/{badgeEnrollmentId}`: whether one of the signed-in person's phones is
- * still enrolled, for the badge page to ask whenever it has the network (docs/design.md ACC-28, POR-5,
+ * still enrolled, for the badge page to ask whenever it has the network (ACC-28, POR-5,
  * `listBadgeEnrollments`, which the server offers in place of a read of one). The enrollment is looked
  * for among the person's own, newest first, a page at a time; one that is not theirs, or is revoked, is
  * not enrolled.

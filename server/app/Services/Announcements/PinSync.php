@@ -28,7 +28,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Keeps each current announcement in the pinned destinations it ticked (docs/design.md MSG-12, MSG-1), and
+ * Keeps each current announcement in the pinned destinations it ticked (MSG-12, MSG-1), and
  * gives each destination back what it held before once the last of them has ended, unless a person changed it.
  * What the job each minute does, under a lock of its own, so two runs at once are one after the other and
  * the second, finding the lock held, does nothing. Nothing else queues a step: a post, a change and a retire

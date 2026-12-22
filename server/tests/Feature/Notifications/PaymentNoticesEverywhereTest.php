@@ -35,7 +35,7 @@ use Tests\Support\Notifications\ScriptedReason;
 use Tests\Support\Notifications\ScriptedSequenceReceivers;
 
 /**
- * The four notices about a person's own payments that go on every channel (docs/design.md NTF-9, NTF-3,
+ * The four notices about a person's own payments that go on every channel (NTF-9, NTF-3,
  * NTF-4, PAY-20, PAY-23, MSG-6): a payment that failed, each notice of its recovery to the payer; a saved
  * card about to expire; a saved card that has expired; and a dispute. Each goes on every channel the person
  * has whatever they chose, and on the one they have where they have one; an address listed for a complaint

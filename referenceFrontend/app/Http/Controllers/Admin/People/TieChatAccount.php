@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/people/{personId}/chat-accounts`: tie a person to their account at a chat transport by hand,
- * where the system found none by their email address (docs/design.md SLK-2), by `tieChatAccount`, with
+ * where the system found none by their email address (SLK-2), by `tieChatAccount`, with
  * the transport chosen and the transport's own id for the account, from Link chat account
  * ({@see ShowLinkChatAccount}), and the person's version tag the form was drawn with ({@see RecordTags}). A
  * refusal, an account another person holds among them, goes back to that form in the API's words. Linked, the browser goes to the Messages section of the person's page.

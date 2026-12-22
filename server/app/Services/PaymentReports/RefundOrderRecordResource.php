@@ -15,7 +15,7 @@ use App\Support\Api\ResolvedPath;
 
 /**
  * An order to refund a payment, as its read gives it, built again under the locks its writes take, in the one
- * order they take them, for the check of a write's `If-Match` (docs/design.md API-26, PAY-10, PAY-16): the
+ * order they take them, for the check of a write's `If-Match` (API-26, PAY-10, PAY-16): the
  * lock the worker works a refund under, which settling it by hand takes first ({@see RefundWorker::lockToSettle()});
  * then the ledger lock of the payment's payer and of each payer of the lines it paid, with their rows, which a
  * confirmation takes first ({@see RefundOrders::lockPayersOf()}); then the order's row; then what

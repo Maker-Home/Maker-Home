@@ -7,7 +7,7 @@ namespace App\Support\Backups;
 use Illuminate\Database\Connection;
 
 /**
- * How many rows each table of a database holds (docs/design.md OPS-35), as the connection sees it now:
+ * How many rows each table of a database holds (OPS-35), as the connection sees it now:
  * read in a backup's snapshot when it is made, and again in the scratch database it is restored into,
  * so the two can be compared.
  */

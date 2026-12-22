@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A field the organization defines for people's profiles (docs/design.md MEM-13): its key, its name, its
+ * A field the organization defines for people's profiles (MEM-13): its key, its name, its
  * type and, for a type that chooses from a list, its choices, who
  * sees a person's value of it, and whether a member may show their value in the website directory and be found
  * by it there (DIR-1, DIR-3). A field is retired, never removed: a retired field takes no value, shows

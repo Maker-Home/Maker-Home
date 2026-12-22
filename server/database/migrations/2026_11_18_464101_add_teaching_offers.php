@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Offers to teach (docs/design.md EVT-18): `teaching_offers`, a record, and
+ * Offers to teach (EVT-18): `teaching_offers`, a record, and
  * `teacher_needed_announcements`, a working table.
  *
  * An offer names its instructor and its course and, for an offer to teach a class that is coming with no

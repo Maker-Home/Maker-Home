@@ -8,7 +8,7 @@ use App\Support\Tours\Tour;
 use App\Support\Tours\TourStep;
 
 /**
- * The guided tour of the bar over an admin list (docs/design.md POR-21, ADM-1), one for every list
+ * The guided tour of the bar over an admin list (POR-21, ADM-1), one for every list
  * with the bar and for no list of its own: <x-list-bar> draws it, so it starts by itself the first
  * time a person opens any such list in that browser, once for them all. Each step names a control of
  * the bar by its `data-mh-tour-target`. A step whose control the bar does not draw, or does not show,

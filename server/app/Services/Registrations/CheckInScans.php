@@ -26,7 +26,7 @@ use App\Support\Sessions\SeatsTaken;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Whose registration a code scanned at a session's check-in is (docs/design.md EVT-9, POR-12, ACC-4, ACC-5,
+ * Whose registration a code scanned at a session's check-in is (EVT-9, POR-12, ACC-4, ACC-5,
  * EVT-33, SEC-7, SEC-10): the teacher card scans the badge a member shows or the pass a nonmember shows,
  * and this finds the registration of this class to check in, or says why there is none.
  *
@@ -161,7 +161,7 @@ final readonly class CheckInScans
 
     /**
      * The refusal of a person not registered for the class, which names nobody, by whether a seat is free for them
-     * now: the one sentence, which the practice session answers too (docs/design.md EVT-48).
+     * now: the one sentence, which the practice session answers too (EVT-48).
      *
      * @param  bool  $free  Whether registering is open now and a seat is free for them.
      */
@@ -196,7 +196,7 @@ final readonly class CheckInScans
 
     /**
      * The refusal of a pass of another class that the caller may read, naming it and its day: the one
-     * sentence, which the practice session answers too (docs/design.md EVT-48).
+     * sentence, which the practice session answers too (EVT-48).
      *
      * @param  string  $title  The other session's title.
      * @param  \DateTimeImmutable  $day  When it starts, where the organization is.

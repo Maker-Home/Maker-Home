@@ -20,7 +20,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/invoices/{invoiceId}/lines/{lineId}/adjustments`: correct one line of an invoice from its
- * form (docs/design.md PAY-5, W-15 step 3, createInvoiceAdjustment), and go back to the invoice. A choice not made,
+ * form (PAY-5, W-15 step 3, createInvoiceAdjustment), and go back to the invoice. A choice not made,
  * or an amount that cannot be read, is marked and nothing is sent. The API asks a recent
  * reauthentication, so the dialog may be drawn over the form's page; a refusal, as for more than is owed
  * or a refund of the line still under way, goes back to the form in the API's words.

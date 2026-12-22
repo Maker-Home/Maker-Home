@@ -10,7 +10,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The waitlists' references to people, for a merge (docs/design.md MEM-14): a place names its person and
+ * The waitlists' references to people, for a merge (MEM-14): a place names its person and
  * who ended it, and each moves to the person kept. Where both records hold a place not ended at one
  * session, the later of the two is first ended as left, so the person kept holds one.
  */

@@ -16,7 +16,7 @@ use App\Support\Refusal;
 
 /**
  * Send one version of a broadcast to the caller, and to nobody else, as its recipients will get it
- * (docs/design.md MSG-4, D201, R81): its page's "Send yourself a test". The long version goes by email; the
+ * (MSG-4, D201, R81): its page's "Send yourself a test". The long version goes by email; the
  * short one by text where the caller may be texted, and otherwise as a chat message to them. A repeat with
  * the same idempotency key is answered as the first and sends nothing (API-4). The message is recorded on
  * the caller's own page, marked as a test of the broadcast, and counts toward no cap and no result. A test

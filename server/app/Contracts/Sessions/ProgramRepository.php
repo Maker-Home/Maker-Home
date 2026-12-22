@@ -7,7 +7,7 @@ namespace App\Contracts\Sessions;
 use App\Support\Sessions\ProgramDetails;
 
 /**
- * How another part reads a program, the reusable definition of a class (docs/design.md EVT-1): by its
+ * How another part reads a program, the reusable definition of a class (EVT-1): by its
  * public id, or by the row keys an event holds. Both answer a retired program too, since a session that
  * names one keeps it.
  */

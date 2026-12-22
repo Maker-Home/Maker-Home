@@ -6,7 +6,7 @@ namespace App\Support\Secrets;
 
 /**
  * Laravel's own encryption key, derived from the master key, so that one secret starts the server
- * (docs/design.md SEC-4, SEC-64).
+ * (SEC-4, SEC-64).
  *
  * `config/app.php` sets `app.key` from {@see current()} and `app.previous_keys` from {@see previous()}.
  * The key is the keyring's derived key for the purpose `framework`; the previous keys are the same

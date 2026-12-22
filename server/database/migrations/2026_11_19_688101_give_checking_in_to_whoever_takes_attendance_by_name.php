@@ -2,7 +2,7 @@
 
 /*
  * Checking a person in, finding one by a typed name and making a waiver request at check-in are a
- * permission of their own, events.checkIn.make (docs/design.md EVT-9, HW-11), where events.attendance.take
+ * permission of their own, events.checkIn.make (EVT-9, HW-11), where events.attendance.take
  * gave them before. So nobody loses a check-in, every integration key given events.attendance.take, and
  * every role that carries it by name, is given events.checkIn.make beside it. A role that holds the old
  * one by its level in events holds the new one by that level as well, and is not written. The other

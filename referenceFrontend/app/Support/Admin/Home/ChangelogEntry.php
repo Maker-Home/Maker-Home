@@ -7,7 +7,7 @@ namespace App\Support\Admin\Home;
 use App\Enums\Tone;
 
 /**
- * One change of the admin home's What's new band (docs/design.md QUE-1): its commit's prefix and the
+ * One change of the admin home's What's new band (QUE-1): its commit's prefix and the
  * sentences its Changelog trailer or note gives for an admin.
  */
 final readonly class ChangelogEntry

@@ -9,7 +9,7 @@ use App\Services\Audit\MigrationWindow;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The migration that makes each who's-here screen a wall display (docs/design.md HW-14, HW-9): a piece of
+ * The migration that makes each who's-here screen a wall display (HW-14, HW-9): a piece of
  * the old type becomes a wall display showing who's here, with no words, and its key stays and still
  * reads the roster; a reader is not changed; and running it again changes nothing.
  */

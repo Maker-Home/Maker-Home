@@ -17,7 +17,7 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key starts a checkout of an invoice (docs/design.md PAY-2, PAY-24, API-22, AUD-1): a key
+ * An integration key starts a checkout of an invoice (PAY-2, PAY-24, API-22, AUD-1): a key
  * given the permission starts a checkout of any invoice as an admin does, and the checkout names the key and
  * no person as who started it, with the key as its audit entry's actor; once the payer's entry completes it,
  * the charge it orders names the key too. A repeat under the same key begins one checkout. A key without the

@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PUT /sessions/{sessionId}/purchases/{purchaseId}/donation`: a choice of the donation line on the held step
- * of the nonmember's side (docs/design.md PAY-18, `setPurchaseDonation`): a donation item's price with an
+ * of the nonmember's side (PAY-18, `setPurchaseDonation`): a donation item's price with an
  * amount of its own, or "Other amount" with the amount typed, sent once with the purchase's secret this
  * browser keeps ({@see HeldPurchases::secretOf()}), never from the request. The server prices every line
  * again, and the side then draws the total it answered, its Pay button's amount with it. It acts in place

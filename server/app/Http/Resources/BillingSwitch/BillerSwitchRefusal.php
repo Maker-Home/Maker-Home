@@ -7,7 +7,7 @@ namespace App\Http\Resources\BillingSwitch;
 use App\Enums\Catalogue\RefusalCode;
 
 /**
- * One reason a membership cannot be switched to this system now (docs/design.md MIG-14): the code and
+ * One reason a membership cannot be switched to this system now (MIG-14): the code and
  * the words the switch would be refused with.
  */
 final readonly class BillerSwitchRefusal

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Sessions;
 
 /**
- * An area a session books, resolved (docs/design.md EVT-25): the area's row key and the part of the session it
+ * An area a session books, resolved (EVT-25): the area's row key and the part of the session it
  * is held for, both moments or neither, neither meaning the whole session. The span it holds is worked out
  * from the session's at each use, never stored.
  */

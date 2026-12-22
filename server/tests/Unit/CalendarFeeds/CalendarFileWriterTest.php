@@ -10,7 +10,7 @@ use Database\Fixtures\Samples\CertificationSamples;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A calendar feed written as RFC 5545 writes an iCalendar file (docs/design.md EVT-14, API-23): the object
+ * A calendar feed written as RFC 5545 writes an iCalendar file (EVT-14, API-23): the object
  * with its version, product, name and refresh interval (RFC 7986); one `VEVENT` a session with its id, stamp,
  * times in UTC, title and status, and its place and link where given; every line ending in CRLF and folded
  * at 75 octets with a leading space, never inside a character; and text escaped, a backslash, a semicolon,

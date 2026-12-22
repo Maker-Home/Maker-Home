@@ -11,7 +11,7 @@ use App\Support\Contract\Describes;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of reading a payer's account (docs/design.md API-25, R577, PAY-32): the includes to give beside
+ * The input of reading a payer's account (API-25, R577, PAY-32): the includes to give beside
  * the account, each optional.
  */
 #[Describes('The includes to give beside the account, by name with a comma between and each once, as `invoices,payments`. Left out, the account alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.', field: 'include', checkedBeyondRules: true)]

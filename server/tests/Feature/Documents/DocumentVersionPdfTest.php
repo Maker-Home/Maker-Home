@@ -29,7 +29,7 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\TableText;
 
 /**
- * A version of an agreement given as a PDF (docs/design.md AGR-1, AGR-2, CNT-7, SEC-17): sent in base64 inside the
+ * A version of an agreement given as a PDF (AGR-1, AGR-2, CNT-7, SEC-17): sent in base64 inside the
  * one publish in place of the body, written as a version of format `pdf` with an empty body and its one stored
  * file, or not at all; refused as invalidArgument where it is not exactly one of the two or not base64, and as a file
  * refused where its bytes are not a PDF or are too many, and undone where no storage plugin can keep it or a

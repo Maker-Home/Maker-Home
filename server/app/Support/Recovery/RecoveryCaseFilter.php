@@ -8,7 +8,7 @@ use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Recovery\RecoveryCaseStatus;
 
 /**
- * What the list of cases across people is kept to (docs/design.md PAY-35): each filter is left out, as
+ * What the list of cases across people is kept to (PAY-35): each filter is left out, as
  * empty or null, for every case.
  */
 final readonly class RecoveryCaseFilter

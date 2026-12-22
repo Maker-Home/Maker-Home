@@ -7,7 +7,7 @@ namespace App\Http\Resources\Broadcasts;
 use App\Enums\Broadcasts\BroadcastChannel;
 
 /**
- * What came of a broadcast's send on one channel, as the API gives it (docs/design.md MSG-4, MSG-8): counted
+ * What came of a broadcast's send on one channel, as the API gives it (MSG-4, MSG-8): counted
  * when asked from its messages and never kept. Before the send starts every count is 0. A test is counted
  * nowhere.
  */

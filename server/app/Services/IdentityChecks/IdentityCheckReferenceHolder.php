@@ -9,7 +9,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The identity checks' references to people, for a merge (docs/design.md MEM-14, MEM-18): each check
+ * The identity checks' references to people, for a merge (MEM-14, MEM-18): each check
  * names the person whose document it was and the person who checked it. Both are moved to the person
  * kept, so the person kept is shown as checked. A merge refuses nothing and removes nothing.
  */

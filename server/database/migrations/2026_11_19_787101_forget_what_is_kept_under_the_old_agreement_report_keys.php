@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The four agreement reports take new keys, so none is named for one agreement (docs/design.md AGR-9, REP-4):
+ * The four agreement reports take new keys, so none is named for one agreement (AGR-9, REP-4):
  * waiverStatus becomes agreementStatus, waiverSignatures agreementSignatures, waiversRunningOut
  * agreementSignaturesExpiring and waiverUnsignedForEvents agreementsUnsignedForEvents. What is kept under an
  * old key, a saved view, a schedule, a run or an export, names a report that is no longer there, and is

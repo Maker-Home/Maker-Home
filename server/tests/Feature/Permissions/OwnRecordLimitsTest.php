@@ -19,7 +19,7 @@ use App\Support\Refusal;
 use Tests\Feature\Memberships\MembershipsTestCase;
 
 /**
- * All permissions is every permission a role can give and nothing more (docs/design.md PRM-3, PRM-7, SEC-61,
+ * All permissions is every permission a role can give and nothing more (PRM-3, PRM-7, SEC-61,
  * MEM-14, MEM-21): what the code refuses a person on their own record it refuses a holder of the global admin
  * permission too. Each limit is asked through its operation, by a system admin on their own record, and
  * nothing is written: merging their own record with one that holds a permission they lack, which a

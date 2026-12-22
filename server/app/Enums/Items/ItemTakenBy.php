@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Items;
 
 /**
- * Who may take an item (docs/design.md SVC-1, SVC-2, POR-20): members in good standing by themselves,
+ * Who may take an item (SVC-1, SVC-2, POR-20): members in good standing by themselves,
  * as an item starts, only a person an admin gives it to, or anyone, a member or not.
  */
 enum ItemTakenBy: string

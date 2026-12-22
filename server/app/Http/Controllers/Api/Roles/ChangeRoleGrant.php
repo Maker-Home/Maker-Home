@@ -16,7 +16,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Change when a person's role ends (docs/design.md PRM-5, PRM-6, PRM-7): a new end, or none, and, where it
+ * Change when a person's role ends (PRM-5, PRM-6, PRM-7): a new end, or none, and, where it
  * is sent, the one record the holding is limited to, or none. Nobody changes their own, and the last
  * system admin's holding is not given an end. A person the caller may
  * not read is refused, by the API layer, before anything is done (R129).

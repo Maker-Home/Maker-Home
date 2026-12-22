@@ -16,7 +16,7 @@ use App\Support\Scheduling\JobParameter;
 use Psr\Log\LoggerInterface;
 
 /**
- * Every hour, orders the retries of the cases of failed payments that are due (docs/design.md PAY-21, D63;
+ * Every hour, orders the retries of the cases of failed payments that are due (PAY-21, D63;
  * decision 31 of the plan): of each open case held by no admin whose latest failure may work later, the
  * retry day of the setting that has come and was not tried ({@see RecoveryRetries::retryDue()}). It decides
  * nothing derived: where a case stands is asked as it runs. Safe to run twice: a retry is ordered under a

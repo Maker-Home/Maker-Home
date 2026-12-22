@@ -11,7 +11,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of listing every referral (docs/design.md REF-4): only one member's, only one new member's and
+ * The input of listing every referral (REF-4): only one member's, only one new member's and
  * only those standing some ways now, each where asked, and the page.
  */
 #[Describes('Only the referrals this member made. An id that names nobody lists nothing.', field: 'referrerId')]

@@ -18,7 +18,7 @@ use App\Support\Portal\PortalRefusals;
 use App\Support\Portal\StoreWords;
 
 /**
- * What the card Recurring draws (resources/views/features/billing/recurring.blade.php, docs/design.md POR-20):
+ * What the card Recurring draws (resources/views/features/billing/recurring.blade.php, POR-20):
  * the signed-in person's recurring items not ended, from `listPersonRecurringItems`, or the API's refusal
  * in its own words. The Store, the Membership page and the Payments page draw the card, and the Store's
  * controller asks for it as its page opens. A page that reads the person's record with the items included

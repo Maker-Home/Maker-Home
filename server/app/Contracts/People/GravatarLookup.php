@@ -7,7 +7,7 @@ namespace App\Contracts\People;
 use App\Support\Refusal;
 
 /**
- * The lookup of a person's picture at Gravatar by the hash of their address (docs/design.md MEM-13,
+ * The lookup of a person's picture at Gravatar by the hash of their address (MEM-13,
  * SEC-65): the hash is all that leaves, and only to that service. Part of the system, not a plugin.
  */
 interface GravatarLookup

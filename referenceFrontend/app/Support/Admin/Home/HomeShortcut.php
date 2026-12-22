@@ -7,7 +7,7 @@ namespace App\Support\Admin\Home;
 use Illuminate\Contracts\Routing\UrlGenerator;
 
 /**
- * One shortcut of the admin's home (docs/design.md QUE-1, D262): what it says, the icon beside it, the
+ * One shortcut of the admin's home (QUE-1, D262): what it says, the icon beside it, the
  * route it opens, where it stands, and the operation its page reads by: a person who may not call it is drawn it
  * disabled. A shortcut to a form opens it in a modal, as the form's own list does. It is a link and asks the API nothing. A shortcut to a list kept to today is given today's day, in the organization's time zone, for
  * the route's query.

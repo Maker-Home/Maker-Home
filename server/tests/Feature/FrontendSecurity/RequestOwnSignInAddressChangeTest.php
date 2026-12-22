@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * The operation requestOwnSignInAddressChange (docs/design.md MEM-21, SEC-16, SEC-59, R95, R241): a person
+ * The operation requestOwnSignInAddressChange (MEM-21, SEC-16, SEC-59, R95, R241): a person
  * signed in through a first-party frontend asks to change their own sign-in address, with a reauthentication
  * each time. A link goes to the new address and nothing changes until it is opened there. While the undo
  * of their last own change can still be pressed, a further one is refused `undoPending` and nothing is

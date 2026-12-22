@@ -13,7 +13,7 @@ use App\Services\Registrations\WaitlistResources;
 use App\Support\Refusal;
 
 /**
- * List the places on a session's waitlist, for admins (docs/design.md EVT-31): by joining, in one state or
+ * List the places on a session's waitlist, for admins (EVT-31): by joining, in one state or
  * all, each with its address and its missed offers.
  */
 final readonly class ListSessionWaitlistEntries

@@ -15,7 +15,7 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key assigns an access card (docs/design.md ACC-6, API-22, AUD-1): a key given the
+ * An integration key assigns an access card (ACC-6, API-22, AUD-1): a key given the
  * permission assigns a card, and the card names the key as who assigned it and no person, with the key as
  * its audit entry's actor; a repeat for the same person answers the card as it stands. The key is given
  * only to a reader who may see integration keys. A key without the permission is refused. A person's card

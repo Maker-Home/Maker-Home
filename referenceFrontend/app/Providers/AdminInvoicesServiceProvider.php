@@ -16,7 +16,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * The admin's invoices (docs/design.md PAY-5, PAY-12, PAY-19, ADM-1, W-15), in
+ * The admin's invoices (PAY-5, PAY-12, PAY-19, ADM-1, W-15), in
  * routes/web/adminInvoices.php: the list and one invoice, an invoice raised by hand and charged, a line
  * adjusted and a payment made outside recorded. The menu offers the invoices, in the Money group,
  * to a person who may list them, and the list registers its declaration ({@see InvoiceList}). Each page is given what its last form left ({@see FormFaults}).

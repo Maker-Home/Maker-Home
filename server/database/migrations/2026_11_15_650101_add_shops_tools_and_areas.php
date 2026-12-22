@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Shops, tools and areas as records (docs/design.md ACC-29, ACC-12, HW-1, HW-5, R598, D109, D126).
+ * Shops, tools and areas as records (ACC-29, ACC-12, HW-1, HW-5, R598, D109, D126).
  *
  * shops is a record: a name, and when it was retired. A shop steward's role is limited to one.
  *

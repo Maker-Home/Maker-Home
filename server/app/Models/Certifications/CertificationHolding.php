@@ -23,7 +23,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * The single record that one person holds one certification (docs/design.md CERT-6, CERT-9, CERT-13):
+ * The single record that one person holds one certification (CERT-6, CERT-9, CERT-13):
  * the grants under it, only ever added to, give its periods, and where it stands is worked out from the
  * last of them, never stored (P6). A person holds at most one that is not revoked of a certification. A
  * revocation is recorded on it with when, by whom and why, and a later grant starts a new holding.

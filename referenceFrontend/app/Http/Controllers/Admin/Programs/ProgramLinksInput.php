@@ -14,7 +14,7 @@ use App\Support\Sessions\SessionLinkRows;
 use Illuminate\Http\Request;
 
 /**
- * The card Links of the program's page (docs/design.md EVT-11): the links the program lists of its own, which
+ * The card Links of the program's page (EVT-11): the links the program lists of its own, which
  * every session of it shows after the program's documents, as the rows a session's links are drawn with
  * (events.linkRow, {@see SessionLinkRows}), with no limit on their count, beside the line of what the list was
  * drawn with ({@see DRAWN}), so that Save sends the list (`setProgramLinks`) only where it changed. A form that

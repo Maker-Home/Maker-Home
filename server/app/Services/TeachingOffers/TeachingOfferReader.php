@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Offers to teach as they stand (docs/design.md EVT-18): one by its id, an instructor's open one for a
+ * Offers to teach as they stand (EVT-18): one by its id, an instructor's open one for a
  * program or a class, and the pages of a list. It writes nothing.
  */
 final readonly class TeachingOfferReader

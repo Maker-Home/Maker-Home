@@ -20,7 +20,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Api\GuardedWrites;
 
 /**
- * The writes of items, their units and their holdings take the record's tag (docs/design.md API-26, SVC-1,
+ * The writes of items, their units and their holdings take the record's tag (API-26, SVC-1,
  * SVC-4, SVC-12), the clock stopped: changing an item, changing a unit and retiring it, ending a holding,
  * finding its unit empty and renewing it are each refused from a tag another's change moved past, with nothing
  * written and no audit entry, and taken from the current one, answering the record with its new tag where it

@@ -37,7 +37,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Writes the import source's roll to match what {@see SourceRoll} decides, while the roll is still read
- * (docs/design.md MIG-42, MIG-29, QUE-2): the work of the hourly job. It decides nothing of what the
+ * (MIG-42, MIG-29, QUE-2): the work of the hourly job. It decides nothing of what the
  * source should show: each item of the task list Out of step with the source is asked of the roll again,
  * and what is written is what the roll says. Only a source that declares it writes the roll is written,
  * through its guard, which refuses every write outside production before the source is asked (OPS-6).

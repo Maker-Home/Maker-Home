@@ -14,7 +14,7 @@ use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
 /**
- * What standing answers for a membership whose grace no admin extended (docs/design.md MEM-6, PAY-26):
+ * What standing answers for a membership whose grace no admin extended (MEM-6, PAY-26):
  * every day from before it began to past its lapse reads as the plan's grace alone makes it, the days on
  * which it may change are the spans' and the grace's alone, and reading the facts of a page costs the same
  * few statements whatever its length, the extensions read with the spans. Held so that an extension

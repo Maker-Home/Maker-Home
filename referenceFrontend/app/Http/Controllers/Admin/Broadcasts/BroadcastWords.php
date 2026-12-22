@@ -14,7 +14,7 @@ use App\Enums\Tone;
 use App\Support\Admin\Words;
 
 /**
- * A broadcast's facts as the admin's broadcast screens say them (docs/design.md MSG-4, MSG-5): its status, its
+ * A broadcast's facts as the admin's broadcast screens say them (MSG-4, MSG-5): its status, its
  * channels, the sums of its results, the versions its channels carry, where each destination's post
  * stands, and the sentence the window that sends it says first, of how many each channel reaches now.
  * Every figure is the server's: the sentence reads `recipientCounts` and adds nothing up, since one

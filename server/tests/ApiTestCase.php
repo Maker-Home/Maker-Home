@@ -95,7 +95,7 @@ abstract class ApiTestCase extends TestCase
     }
 
     /**
-     * Call a write as a client that read its record first (docs/design.md API-26): with `If-Match` set to the
+     * Call a write as a client that read its record first (API-26): with `If-Match` set to the
      * tag the record's read gives the same caller now, where the write takes its record's tag and the caller
      * sent none ({@see self::withTagOfWritten()}), and checked as {@see self::callOperation()} checks it. For a
      * test of something else than the tag: a test of the tag sends it by hand.
@@ -202,7 +202,7 @@ abstract class ApiTestCase extends TestCase
 
     /**
      * The headers of a write whose record has no read of one and takes the tag of its row of a list
-     * (docs/design.md API-26): those given, with `If-Match` set to the `etag` of the row whose `id` is the one
+     * (API-26): those given, with `If-Match` set to the `etag` of the row whose `id` is the one
      * given, on whichever page of the list it stands, as the list gives it to the same caller now. Where no
      * row has it, or the list refuses the caller, the headers are given as they are.
      *
@@ -218,7 +218,7 @@ abstract class ApiTestCase extends TestCase
 
     /**
      * Where a write takes the tag of a record that has no read of one, the list that gives its row and how its
-     * row is known there (docs/design.md API-26): a check-in in its session's check-ins, a time entry in its
+     * row is known there (API-26): a check-in in its session's check-ins, a time entry in its
      * class's entries, a session request in its person's requests, a category in the categories
      * in use, an instructor of a program in the program's instructors, and a membership's switch row in the
      * list of the move off the import source. Null for any other record.
@@ -247,7 +247,7 @@ abstract class ApiTestCase extends TestCase
     /**
      * Where a write takes the tag of a record given in several shapes and its read gives the caller none, the
      * lists of its other shapes, in the order a client of the caller finds them, and how its row is known in each
-     * (docs/design.md API-26): a registration as the roster gives it in its session's roster, as an instructor of
+     * (API-26): a registration as the roster gives it in its session's roster, as an instructor of
      * the class finds it, and as its person's no-shows give it, as an admin who decides no-shows finds it. None
      * for any other record.
      *
@@ -311,7 +311,7 @@ abstract class ApiTestCase extends TestCase
 
     /**
      * The body of paying an invoice with its payer's saved method as a client that read it sends it
-     * (docs/design.md PAY-16): as `expectedTotal`, the amount due the invoice's read gives the caller. Where the
+     * (PAY-16): as `expectedTotal`, the amount due the invoice's read gives the caller. Where the
      * read gives the caller no amount, the amount sent is nothing, in the invoice's currency, which the call
      * holds them to as it holds anyone.
      *
@@ -330,7 +330,7 @@ abstract class ApiTestCase extends TestCase
 
     /**
      * The headers of a write whose record has no read of one and takes the tag of its row of a list
-     * (docs/design.md API-26): those given, with `If-Match` set to the `etag` of the row whose field has the
+     * (API-26): those given, with `If-Match` set to the `etag` of the row whose field has the
      * value, on whichever page of the list it stands, as the list gives it to the same caller now. Where no row
      * has it, or the list refuses the caller, the headers are given as they are.
      *
@@ -359,7 +359,7 @@ abstract class ApiTestCase extends TestCase
 
     /**
      * The headers of a write whose record has no read of one and takes the tag it carries where an answer nests
-     * it (docs/design.md API-26), such as a signature among an agreement's signatures: those given, with
+     * it (API-26), such as a signature among an agreement's signatures: those given, with
      * `If-Match` set to the `etag` of the record whose `id` is the one given, found anywhere in the answer the
      * same caller is given now. Where none has it, the headers are given as they are.
      *
@@ -574,7 +574,7 @@ abstract class ApiTestCase extends TestCase
     /**
      * An answer, or a part of one, without the version tag of any record in it and without the address of the
      * picture beside any person it mentions, at every depth: what a test compares whole, since the tag is made
-     * from the whole record (docs/design.md API-26) and the address is worked out at each read from the
+     * from the whole record (API-26) and the address is worked out at each read from the
      * person's picture, which its own tests hold ({@see ResponseWriter::PHOTO_URL}).
      *
      * @param  array<mixed>|\stdClass|scalar|null  $answer  The answer as `json()` or `json_decode()` gives it, or a value in it.

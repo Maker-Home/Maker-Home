@@ -15,7 +15,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * List a session's access record (docs/design.md EVT-37, EVT-39, ACC-13): every check made with start of a
+ * List a session's access record (EVT-37, EVT-39, ACC-13): every check made with start of a
  * session pass of a registration for the session, allowed or refused, an ask left out since it acted on nothing,
  * and every entry that a door was kept unlocked by itself for the session, together, newest first, each the
  * access record's entry as listAccessRecords gives it, with the registration the pass is for. A replaced pass's checks are kept.

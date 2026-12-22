@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Notifications;
 
 /**
- * Where one message on one channel goes (docs/design.md MSG-1, SEC-14): a person's address on the
+ * Where one message on one channel goes (MSG-1, SEC-14): a person's address on the
  * channel, or a destination, and for a chat channel the transport the account or the destination is at; and
  * whether the address is one known to be the person's. An email address is known when it was confirmed
  * or is one they sign in with; a chat account and a destination are always known, since nobody types

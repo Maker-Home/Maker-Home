@@ -18,7 +18,7 @@ use Tests\Support\InPlace;
 use Tests\Support\MemoryLogger;
 
 /**
- * The saves of a tool's page and an area's, which is its form (docs/design.md ACC-29, ACC-16, AGE-4, PRM-13,
+ * The saves of a tool's page and an area's, which is its form (ACC-29, ACC-16, AGE-4, PRM-13,
  * D317), with the client faked: the
  * group Age rules, a row for each band with the three settings, and an area's group Hours, its rows, under
  * the place's own fields; each drawn disabled with the kit's sentence and never sent for a person who may

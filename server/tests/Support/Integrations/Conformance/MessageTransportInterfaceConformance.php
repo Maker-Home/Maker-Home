@@ -22,7 +22,7 @@ use App\Support\Refusal;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The conformance suite of the `messageTransportInterface` contract (docs/design.md INT-5): a transport's own test
+ * The conformance suite of the `messageTransportInterface` contract (INT-5): a transport's own test
  * extends it, and the transport is accepted when it passes. It carries a message on each channel it
  * declares, to a person and, where it declares it, to a destination; it keeps no answer of its own,
  * since the core records each one and hands a message over once (R101); where it declares that it finds

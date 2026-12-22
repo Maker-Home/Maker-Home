@@ -17,7 +17,7 @@ use App\Support\Admin\Lists\NeighborsRead;
 
 /**
  * The runs of one import source, as the Import runs section of its plugin's page declares them
- * (docs/design.md ADM-1, MIG-3, listImportRuns, readImportRunNeighbors): the plugin by its id in the page's
+ * (ADM-1, MIG-3, listImportRuns, readImportRunNeighbors): the plugin by its id in the page's
  * path, the filter of the record set elsewhere, where a run stands, by the name the page reads
  * (`runState`), sent as the operation's `state`, and its type, by the operation's own name (`type`), since
  * the plugin's page carries no type of its own. Its page is read by the section's own cursor (`runsCursor`),

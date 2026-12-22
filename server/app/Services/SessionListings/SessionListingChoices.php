@@ -13,7 +13,7 @@ use App\Support\SessionListings\ListingChoice;
 use Illuminate\Contracts\Bus\Dispatcher;
 
 /**
- * Where whoever manages a session chose to post it (docs/design.md EVT-13, EVT-38, EVT-15): the choices are
+ * Where whoever manages a session chose to post it (EVT-13, EVT-38, EVT-15): the choices are
  * sent whole, each destination at most once, and replace every choice before; a destination left out follows its
  * default. A session's options are every destination a session can be posted to now until its run is published, and
  * afterwards the destinations of its run's listings, so a destination taken into use later is no option of it. A repeat

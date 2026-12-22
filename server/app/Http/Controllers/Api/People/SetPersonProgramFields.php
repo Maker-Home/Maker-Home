@@ -23,7 +23,7 @@ use App\Support\Programs\EditableFieldItem;
 use App\Support\Refusal;
 
 /**
- * Set a student's fields through their program (docs/design.md EVT-1, MEM-13, AGE-1, PRM-5): the date of
+ * Set a student's fields through their program (EVT-1, MEM-13, AGE-1, PRM-5): the date of
  * birth, the emergency contact and values of the organization's fields, each only where the program named
  * lists it and the caller may set it for the person: as their instructor, the person their student through
  * it and the caller holding members.programField.edit within it, or by the field's own set for every person,

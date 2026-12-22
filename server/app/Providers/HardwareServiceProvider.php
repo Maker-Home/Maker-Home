@@ -63,7 +63,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The hardware part (docs/design.md D38, HW-3, MEM-14): what the organization attaches or places, each
+ * The hardware part (D38, HW-3, MEM-14): what the organization attaches or places, each
  * piece of a type, set up by an integration key tied to it.
  *
  * It binds the part's services; resolves the path parameter `hardwareId`, which names its record, and those

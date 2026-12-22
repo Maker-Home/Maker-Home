@@ -8,7 +8,7 @@ use App\Enums\SignIn\SignInFactor;
 use App\Support\SecondFactorPages\SecondPress;
 
 /**
- * A reauthentication given with a passkey in a first-party frontend's dialog (docs/design.md SEC-59, R274,
+ * A reauthentication given with a passkey in a first-party frontend's dialog (SEC-59, R274,
  * API-13): a passkey of the frontend's address is offered with a challenge for that address, kept in the
  * browser's session that began it for its one answer; the answer gives the reauthentication; a challenge is answered
  * once, only in the browser that began it, and beginning again replaces it. A person whose passkeys all

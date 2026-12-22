@@ -14,7 +14,7 @@ use App\Services\Programs\ProgramInstructors;
 use App\Services\Programs\Programs;
 
 /**
- * The chapter of instructor applications (docs/design.md EVT-41, CERT-11), made at the real now through
+ * The chapter of instructor applications (EVT-41, CERT-11), made at the real now through
  * the programs and the instructor applications parts, as an admin and a member would: the first of the
  * set's programs in use with nobody active for it is given one active instructor; the next such program is
  * given one instructor, who is then marked not active; and the first sample member who signs in applies to

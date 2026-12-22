@@ -15,7 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * Start over and Take the tour on the practice class's card (docs/design.md POR-21, EVT-48): each asks the
+ * Start over and Take the tour on the practice class's card (POR-21, EVT-48): each asks the
  * server to start the class over (`resetPracticeSession`), and goes back to its card. Take the tour asks for it
  * set for the tour, and the card then starts the tour at once. Take the tour is a
  * link, since a real class's card leads to it by one (the offer and the "?" in its head); like Start over, it

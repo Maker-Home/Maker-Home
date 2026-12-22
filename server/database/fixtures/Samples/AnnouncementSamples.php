@@ -14,7 +14,7 @@ use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 
 /**
- * A chapter of the sample set: announcements on the homes (docs/design.md MSG-12), each with a period set
+ * A chapter of the sample set: announcements on the homes (MSG-12), each with a period set
  * from the moment the load began. One ended by its end, one retired, two current, one shown to everyone and
  * one to those signed in only, and one scheduled to start in five days. None is ticked for email, text or a
  * destination, so none makes a broadcast and loading the samples sends nothing. Each is found by its title, so

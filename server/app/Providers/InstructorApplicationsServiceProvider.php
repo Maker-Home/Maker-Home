@@ -35,7 +35,7 @@ use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * Instructor applications (docs/design.md EVT-41): a member applies to teach a program that needs more
+ * Instructor applications (EVT-41): a member applies to teach a program that needs more
  * instructors, and an admin who manages sessions evaluates them and certifies them to teach it, or declines.
  *
  * It keeps one answer of whether the applications' table is there yet, resolves the path parameter

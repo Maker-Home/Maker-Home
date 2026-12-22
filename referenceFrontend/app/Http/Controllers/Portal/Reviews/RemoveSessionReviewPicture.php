@@ -13,7 +13,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * Remove on a picture of the person's review (docs/design.md EVT-47), behind the kit's "are you sure" box: the
+ * Remove on a picture of the person's review (EVT-47), behind the kit's "are you sure" box: the
  * picture is gone, from the program's page too. The card is drawn again in place; a refusal is drawn in it.
  */
 final readonly class RemoveSessionReviewPicture

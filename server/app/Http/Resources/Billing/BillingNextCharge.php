@@ -7,7 +7,7 @@ namespace App\Http\Resources\Billing;
 use App\Http\Resources\Memberships\Money;
 
 /**
- * What falls due next on an account (docs/design.md PAY-32, PAY-33): the day, each line with its tax,
+ * What falls due next on an account (PAY-32, PAY-33): the day, each line with its tax,
  * the tax by name, and the total, priced as it would be charged today. Credit is spent on it before the saved method is.
  */
 final readonly class BillingNextCharge

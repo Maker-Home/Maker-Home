@@ -10,7 +10,7 @@ use App\Services\Payments\PaymentPluginUses;
 use App\Support\SettingDeclaration;
 
 /**
- * The settings of the charger (docs/design.md PAY-16, PAY-48): how long a charge may stay sent with no
+ * The settings of the charger (PAY-16, PAY-48): how long a charge may stay sent with no
  * answer recorded before it is settled by reading it at its payment company, how long an order made with
  * the payer there may wait unsent before it is dropped, how long an order the company keeps saying it
  * cannot take now is tried before it fails, how long a charge may stay sent or pending before an admin is

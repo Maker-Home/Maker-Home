@@ -30,7 +30,7 @@ use Tests\Support\StaticSettings;
 use Tests\Support\System\RecordingAlerts;
 
 /**
- * A plugin in use that does not fit is one fault while it holds (docs/design.md INT-12, SEC-25, LOG-5,
+ * A plugin in use that does not fit is one fault while it holds (INT-12, SEC-25, LOG-5,
  * QUE-3): however often the core looks for plugins, one line at error is reported, which the system
  * faults task list shows as one item while the plugin stays so, and not again as a line of its own; the
  * item leaves once the plugin fits again. Two plugins that do not fit are two alerts, each naming

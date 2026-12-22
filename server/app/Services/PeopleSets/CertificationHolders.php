@@ -13,7 +13,7 @@ use App\Services\Certifications\CertificationHoldings;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * The holders of one certification (docs/design.md MSG-3, CNT-1, CERT-6): a person whose holding of it
+ * The holders of one certification (MSG-3, CNT-1, CERT-6): a person whose holding of it
  * counts at the moment, current or due for renewal, as the certifications part works it out; an expired,
  * lapsed or revoked holding does not. Read for a document (CNT-7), it holds an expired holding too, while
  * it can still be renewed, and never a lapsed or revoked one. It is chosen with a certification on record

@@ -13,7 +13,7 @@ use App\Support\SettingDeclarations;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The challenges part (docs/design.md SEC-15): the one way the core asks a challenge on a public form
+ * The challenges part (SEC-15): the one way the core asks a challenge on a public form
  * ({@see Challenges}), for a checkout and a step of signing in alike, and its setting, the challenge plugin
  * it asks through, which is not switched off while the setting names it
  * ({@see PluginDependents::namedBySetting()}) and is checked as it is saved.

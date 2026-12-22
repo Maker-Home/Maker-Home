@@ -18,7 +18,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 
 /**
- * The signature requests made for a person as an include of their read (docs/design.md API-25, MEM-22,
+ * The signature requests made for a person as an include of their read (API-25, MEM-22,
  * AGR-6): the first page of the list of the requests made for them at onboarding, never a class's, newest
  * first, fifty to a page, which is the list's own default page. listPersonSignatureRequests goes on from
  * it. Both build their page here, so a page and its cursor are the same wherever they are read. Never a

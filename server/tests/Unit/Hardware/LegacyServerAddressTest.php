@@ -9,7 +9,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The check of the setting `legacyHardwareServerAddress` (docs/design.md HW-4), the address a piece whose
+ * The check of the setting `legacyHardwareServerAddress` (HW-4), the address a piece whose
  * key is sent is told to call: empty, or `http://`, a host and a port, at most 63 bytes, and nothing else.
  */
 final class LegacyServerAddressTest extends TestCase

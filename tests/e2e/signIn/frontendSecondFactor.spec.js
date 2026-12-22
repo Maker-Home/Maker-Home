@@ -1,4 +1,4 @@
-// The second factor on the frontend, driven as a person does (docs/design.md SEC-2, SEC-21, SEC-59,
+// The second factor on the frontend, driven as a person does (SEC-2, SEC-21, SEC-59,
 // API-13, D199): a password alone does not sign in a person with an app and a code from it does; a
 // recovery code signs in once; a wrong code is refused and drawn back empty, and the right one then goes
 // through; a role holder with no second factor is led from the password to setting one up, sees the

@@ -22,7 +22,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /admin/demand/suggestions/{sessionRequestId}/messages`: the messages about a class suggestion, which the
- * stewards of its area write to the person who suggested it (docs/design.md EVT-17, EVT-46,
+ * stewards of its area write to the person who suggested it (EVT-17, EVT-46,
  * `listSessionRequestMessages`), for a steward of its area and an admin who manages sessions. Message the steward on
  * the Suggestions tab opens it in a modal, and a notice's link opens it as a page of its own: the thread newest
  * first, then "Your message" and Send ({@see SendSuggestionMessage}). A closed suggestion keeps its thread to

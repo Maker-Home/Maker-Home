@@ -15,7 +15,7 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List the cases of failed payments a person pays for (docs/design.md PAY-22, POR-6), the newest first,
+ * List the cases of failed payments a person pays for (PAY-22, POR-6), the newest first,
  * each with where it stands now: what the portal's banner shows while one is open. The list is kept to
  * standings as the list across people is, and with no standing it holds every case; the portal's banner
  * reads it kept to the open ones, `retrying,waitingOnMember,withAdmins`. A member reads their own; who

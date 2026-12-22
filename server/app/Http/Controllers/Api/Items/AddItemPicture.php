@@ -13,7 +13,7 @@ use App\Support\Files\PictureUrls;
 use App\Support\Refusal;
 
 /**
- * Add a picture to an item, after the ones it has (docs/design.md SVC-1, POR-20, SEC-17): an item has at
+ * Add a picture to an item, after the ones it has (SVC-1, POR-20, SEC-17): an item has at
  * most six. Its type is read from its bytes, whatever it is said to be, and its width and height from its
  * own header. It is shown to everyone who may read the item.
  */

@@ -12,7 +12,7 @@ use App\Support\Contract\Filter;
 use App\Support\Contract\InputDefault;
 
 /**
- * The input of listing the announcements (docs/design.md MSG-12): only those that stand one way, if wanted,
+ * The input of listing the announcements (MSG-12): only those that stand one way, if wanted,
  * the scheduled or the ended ones only to a caller who reads every broadcast, as {@see AnnouncementListFields}
  * reads it, and the page.
  */

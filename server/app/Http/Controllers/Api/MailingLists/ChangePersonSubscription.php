@@ -18,7 +18,7 @@ use App\Support\MailingLists\PersonMailingList;
 use App\Support\Refusal;
 
 /**
- * Choose one mailing list for a person, or leave it (docs/design.md MSG-5, POR-9): for the email address
+ * Choose one mailing list for a person, or leave it (MSG-5, POR-9): for the email address
  * known to be theirs, the one lists are sent to, which needs no email to confirm it since it is known to be
  * theirs already. Only the person chooses, signed in or by their personal token. The choice is their own
  * act, kept for ever, and one that would change nothing writes nothing. A list the import source is in

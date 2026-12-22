@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The default of each place an event is posted to, by type of event (docs/design.md EVT-38):
+ * The default of each place an event is posted to, by type of event (EVT-38):
  * `event_publisher_defaults`, a record, one row for a place and a type of event, the place being a plugin
  * and the type `class` or `generalEvent`, saying whether that place posts that type. A row is written only
  * when an admin sets the place's defaults, and a place with no row for a type posts it. No column has a

@@ -12,7 +12,7 @@ use App\Services\SignInPages\LinkMessages;
 use App\Services\SignInPages\SignInAccounts;
 
 /**
- * Makes a person's set-up link and sends it to their sign-in address (docs/design.md MEM-4, W-4): the
+ * Makes a person's set-up link and sends it to their sign-in address (MEM-4, W-4): the
  * worker of {@see SetUpLinks}. The link is made here, so its secret is never in the queue. It lands on
  * the first-party frontend whose call caused it, whose origin the job carries, else on the frontend on
  * file, or on the server's page while none is registered ({@see LinkLandings}). A person who may no

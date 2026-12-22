@@ -8,7 +8,7 @@ use App\Http\Resources\Reference;
 use App\Support\Contract\References;
 
 /**
- * An admin's unlock of a piece of hardware that holds now (docs/design.md HW-16): when it ends and when it
+ * An admin's unlock of a piece of hardware that holds now (HW-16): when it ends and when it
  * was made, and who made it. While it holds the door stays open, or the machine stays switched on, for
  * anyone, and nobody who uses it is recorded.
  */

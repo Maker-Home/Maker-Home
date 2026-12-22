@@ -22,7 +22,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * The reads of the card Recent activity on a piece of hardware's page (docs/design.md ADM-16, HW-7,
+ * The reads of the card Recent activity on a piece of hardware's page (ADM-16, HW-7,
  * ACC-13), for a piece whose type's preset holds the access check: the last {@see LINES} deliveries to the
  * piece's own hook subscription (`listWebhookDeliveries` by that subscription's id), and the last
  * {@see LINES} entries of the access record from the piece (`listAccessRecords` by its id), both sent

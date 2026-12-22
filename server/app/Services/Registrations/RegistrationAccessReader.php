@@ -26,7 +26,7 @@ use App\Support\Sessions\TimeSpan;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * The registrations as the access part reads them (docs/design.md EVT-33 to EVT-37, P5, P6): for a scan,
+ * The registrations as the access part reads them (EVT-33 to EVT-37, P5, P6): for a scan,
  * the registration a session pass is for, or the registrations of a person whose window could hold the
  * moment, each with its moments, its session's access, its session's start and end with its areas, the people
  * named to teach the class as they stand at the scan, and when one of those people checked it in, read in a

@@ -19,7 +19,7 @@ use App\Support\Refusal;
 
 /**
  * Set an extra item's lines apart in a tax class, or put them back in the class of their type of line
- * (docs/design.md PAY-66, PAY-67, PAY-72): its lines are taxed from then on as that class is. Setting it
+ * (PAY-66, PAY-67, PAY-72): its lines are taxed from then on as that class is. Setting it
  * apart in a taxed class takes the advice it was set apart on, which the item's row keeps, so its audit
  * entry carries it. A price already worked out keeps the taxes it was worked out with, and a line already
  * invoiced keeps the class it was priced in.

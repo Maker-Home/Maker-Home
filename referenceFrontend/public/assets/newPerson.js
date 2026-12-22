@@ -1,5 +1,5 @@
 // The Guardian group of a new person's page (resources/views/admin/people/newGuardianCard.blade.php,
-// docs/design.md ADM-2, AGE-8), which admin/people/create.blade.php loads. The group, marked
+// ADM-2, AGE-8), which admin/people/create.blade.php loads. The group, marked
 // data-mh-minor-only, is drawn always, so it stands with script off. This script shows it only while the date
 // of birth typed (data-mh-birth-date) makes the person younger than the age the group names
 // (data-mh-adult-age), or a guardian is in it, and while it is hidden its field is not sent. A person picked

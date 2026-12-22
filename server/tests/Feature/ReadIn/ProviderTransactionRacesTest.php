@@ -12,7 +12,7 @@ use Tests\Feature\PaymentReports\PaymentReportsTestCase;
 use Tests\Support\ReadIn\ConcurrentProviderTransactions;
 
 /**
- * One page of a plugin's transactions, written at the same moment by two processes (docs/design.md PAY-14,
+ * One page of a plugin's transactions, written at the same moment by two processes (PAY-14,
  * P7): released together from a gate, with no run lock between them, they write each transaction once,
  * since the unique key on the plugin and the company's id is the last guard and a row the other wrote
  * first is taken as already written.

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * What the press that confirms the address of a purchase of seats gave (docs/design.md EVT-4, D214,
+ * What the press that confirms the address of a purchase of seats gave (EVT-4, D214,
  * SEC-32): `event_purchases.address_outcome`, null until the press, then `created` where nobody was on file
  * and the address became the sign-in address of the record the purchase made, `linked` where one record
  * was on file and the registrations are now that record's, or `notLinked` where more than one was, or the

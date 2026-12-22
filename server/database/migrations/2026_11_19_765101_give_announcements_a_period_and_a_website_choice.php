@@ -1,7 +1,7 @@
 <?php
 
 /*
- * An announcement has a start and an end, and a choice of who sees it on the website (docs/design.md MSG-12):
+ * An announcement has a start and an end, and a choice of who sees it on the website (MSG-12):
  * `starts_at` and `ends_at`, the end after the start, and `website_visibility`, `everyone` for the visitors'
  * home and every home of a person signed in, or `signedIn` for those homes alone. They take the place of
  * `on_website`. Whether it is scheduled, current or ended is worked out from them and when it was retired,

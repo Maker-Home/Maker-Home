@@ -24,7 +24,7 @@ use Tests\Support\TableText;
 use Tests\TestCase;
 
 /**
- * A wrong guess at a secret, a code or an address, counted once (docs/design.md SEC-7, SEC-28, SEC-63): an
+ * A wrong guess at a secret, a code or an address, counted once (SEC-7, SEC-28, SEC-63): an
  * operation that takes one answers a wrong guess with its own refusal and writes it as one `badCredential`
  * event against the caller's address, and the rate limit step alone counts it, as a failure of the
  * operation's class. So a source is answered its own refusal for each of the class's failure number of

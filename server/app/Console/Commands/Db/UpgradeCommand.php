@@ -17,7 +17,7 @@ use Illuminate\Console\Attributes\Signature;
 
 /**
  * `mh db upgrade`: apply the pending migrations with Laravel's `migrate`, then schedule the deferred
- * steps of each one that has them (docs/design.md OPS-11).
+ * steps of each one that has them (OPS-11).
  *
  * Which steps to schedule is read from the stored rows, never from what this process applied: every
  * applied migration whose steps are all still waiting and never started is scheduled, whichever process

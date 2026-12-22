@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /sessions/{sessionId}/purchases/{purchaseId}/discount-code`: "Remove" under a discount code applied
- * on the held step of the nonmember's side (docs/design.md PAY-17, `clearPurchaseDiscountCode`), with the
+ * on the held step of the nonmember's side (PAY-17, `clearPurchaseDiscountCode`), with the
  * purchase's secret this browser keeps. The server prices every line again without the code, and the side
  * draws the total it answered. It acts in place, as Apply does ({@see NonmemberSide::PART}); a refusal is
  * drawn beside the press in the server's words. A purchase this browser does not hold sends nothing and

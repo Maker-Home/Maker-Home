@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Closures;
 
 /**
- * What a closure does to one session of its period, as the board chooses (docs/design.md EVT-27, D107). A
+ * What a closure does to one session of its period, as the board chooses (EVT-27, D107). A
  * session of the period that is not named is kept as it is.
  */
 enum ClosureSessionAction: string

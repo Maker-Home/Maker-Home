@@ -12,7 +12,7 @@ use App\Support\SettingDeclaration;
 use App\Support\SettingDeclarations;
 
 /**
- * What readSystemStatus answers of the plugins (docs/design.md ADM-17, INT-12, INT-15): how many plugins
+ * What readSystemStatus answers of the plugins (ADM-17, INT-12, INT-15): how many plugins
  * in use are handed to nothing, one whose folder is missing among them, and how many settings send work
  * to a plugin that cannot take it, counted as `mh plugins waiting` counts them. The run keeps what every
  * other test left, so each count is read before and after.

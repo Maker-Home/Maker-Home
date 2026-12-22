@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that made a version of a document (docs/design.md CNT-4, API-22): a key given the
+ * The integration key that made a version of a document (CNT-4, API-22): a key given the
  * permission to write documents makes, publishes, puts a file on and removes a file from a document, and the
  * version records the key. The table gains `made_by_integration_key_id`. A version made by the system, as a
  * key's did before, names neither, so at most one of its makers is set. Every row on file keeps its person

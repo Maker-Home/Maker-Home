@@ -135,7 +135,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The memberships part (docs/design.md MEM-3, MEM-6, MEM-11, MIG-14, MIG-25): plans, memberships
+ * The memberships part (MEM-3, MEM-6, MEM-11, MIG-14, MIG-25): plans, memberships
  * and their paid spans, standing derived for any moment, and the announcement of what the
  * dates make true, daily as the organization's day turns.
  *

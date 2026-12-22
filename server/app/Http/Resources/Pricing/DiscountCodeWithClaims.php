@@ -14,7 +14,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * A discount code with its claims that stand, as reading one code gives it (docs/design.md PAY-17): every
+ * A discount code with its claims that stand, as reading one code gives it (PAY-17): every
  * fact of {@see DiscountCode}, and each claim not released, the newest first, at most 200, with whether it
  * counts as a use, so an admin can see which orders hold its uses and free one an order holds for good.
  */

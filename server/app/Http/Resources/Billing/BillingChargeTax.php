@@ -7,7 +7,7 @@ namespace App\Http\Resources\Billing;
 use App\Http\Resources\Memberships\Money;
 
 /**
- * One tax on the next charge or on one of its lines (docs/design.md PAY-32, PAY-68): its name, as an
+ * One tax on the next charge or on one of its lines (PAY-32, PAY-68): its name, as an
  * invoice's line names its taxes, and its amount, from the same figures the charge's tax is worked out from.
  */
 final readonly class BillingChargeTax

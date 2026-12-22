@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Imports;
 
 /**
- * Where an import run is (docs/design.md MIG-3): taken and waiting for a worker, running, finished with
+ * Where an import run is (MIG-3): taken and waiting for a worker, running, finished with
  * its counts and its comparison, or failed, with what it had done kept.
  */
 enum ImportRunState: string

@@ -14,7 +14,7 @@ use App\Services\Ledger\LedgerReader;
 use App\Services\PaymentReports\RefundedTerms;
 
 /**
- * The terms of memberships that are no longer paid because what paid them went back (docs/design.md PAY-7,
+ * The terms of memberships that are no longer paid because what paid them went back (PAY-7,
  * PAY-10, MEM-6, R567, P6): a term refunded whole with the paid-through day moved back
  * ({@see RefundedTerms}), and a term paid in full and then given back whole with a void among what gave it
  * back, by voids alone or by voids and refunds together ({@see LedgerReader::givenBackWhole()}). Standing

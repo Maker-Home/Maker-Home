@@ -14,7 +14,7 @@ use Psr\Log\LoggerInterface;
 use Tests\Support\MemoryLogger;
 
 /**
- * Who the trail and the watch see on the sign-in pages (docs/design.md AUD-1, AUD-3, SEC-28): a wrong
+ * Who the trail and the watch see on the sign-in pages (AUD-1, AUD-3, SEC-28): a wrong
  * password is logged as a warning and counted as a security event against the caller's address and the
  * fingerprint of the address it was typed for, with
  * the same work for an address on file and one that is not, and never with the address or the password;

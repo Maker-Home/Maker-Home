@@ -29,7 +29,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The pace of the sends of broadcasts (docs/design.md MSG-4, MSG-8, NTF-7): what the run each minute does, under
+ * The pace of the sends of broadcasts (MSG-4, MSG-8, NTF-7): what the run each minute does, under
  * a lock of its own, so two runs at once are one after the other and the second, finding the lock held,
  * does nothing.
  *

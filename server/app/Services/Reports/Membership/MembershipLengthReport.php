@@ -23,7 +23,7 @@ use App\Support\Reports\ReportRowValues;
 use Carbon\CarbonImmutable;
 
 /**
- * How long members stay, on a day (docs/design.md REP-4, REP-1, MEM-6): each member on the day, counted by
+ * How long members stay, on a day (REP-4, REP-1, MEM-6): each member on the day, counted by
  * how long they have been a member without a break up to it, in six bands, by the plan of the membership
  * their standing comes from. A member is who the one place the reports count members says
  * ({@see MemberCounts}), in good standing or in grace, so the members of every band add up to the members

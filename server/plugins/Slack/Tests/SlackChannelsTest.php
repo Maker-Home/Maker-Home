@@ -16,7 +16,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The Slack plugin keeps the members of the workspace's channels (docs/design.md SLK-1, SLK-4, D288) by
+ * The Slack plugin keeps the members of the workspace's channels (SLK-1, SLK-4, D288) by
  * the methods Slack's reference documents, and answers each of Slack's errors as done, not allowed there,
  * or unavailable.
  */

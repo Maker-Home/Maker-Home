@@ -28,7 +28,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 
 /**
- * A renewal and a take charge only the total their caller was shown (docs/design.md EVT-40, PAY-16,
+ * A renewal and a take charge only the total their caller was shown (EVT-40, PAY-16,
  * SVC-4, SVC-11), the clock stopped: each sends `expectedTotal`, the total `yours.renewal` or the take's
  * preview gave, and where what the call would charge now is not that amount, to the minor unit and in its
  * currency, it is refused `priceChanged` with the new total, and nothing is written, held or charged. A

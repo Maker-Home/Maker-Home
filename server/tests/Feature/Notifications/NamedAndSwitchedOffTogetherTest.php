@@ -15,7 +15,7 @@ use Tests\Support\Integrations\ConcurrentPluginWork;
 
 /**
  * Naming a transport for email and switching that transport off, released together by two admins
- * (docs/design.md INT-13, INT-15, R213): each runs in a process of its own, released from one gate. The
+ * (INT-13, INT-15, R213): each runs in a process of its own, released from one gate. The
  * save of the setting takes the lock every change of a plugin's state holds before its check, and the
  * switch-off reads the setting as stored under it, so one of the two is refused and the setting never
  * names a transport that is off. Neither is answered with a database error.

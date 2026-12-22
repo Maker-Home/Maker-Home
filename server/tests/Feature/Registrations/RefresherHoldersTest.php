@@ -19,7 +19,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Only holders of a certification register for its refresher (docs/design.md CERT-7): a person who holds
+ * Only holders of a certification register for its refresher (CERT-7): a person who holds
  * it current, due for renewal, or expired and not yet lapsed takes a seat at a class of its refresher
  * program; a person who holds none, or one that has lapsed, is refused `certificationRequired`, told to
  * take the program that grants it, and a child a guardian registers is named. An admin's registration is not refused, and an attendee typed, who is

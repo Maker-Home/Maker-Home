@@ -19,7 +19,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * What the browser specs of one session's own page build on (docs/codingStandards.md, Browser tests;
- * docs/design.md EVT-2, EVT-12, EVT-28): one session of each state the page draws, each made through the
+ * EVT-2, EVT-12, EVT-28): one session of each state the page draws, each made through the
  * events part's services as an operation would make it, from the clock, under placeholder names; and a
  * member in good standing and a person with no membership, each signing in with a password.
  *

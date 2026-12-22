@@ -16,7 +16,7 @@ use Illuminate\Routing\Router;
 use Tests\TestCase;
 
 /**
- * The delivery a receiver is sent is declared once (docs/design.md API-1, INT-8): the contract's
+ * The delivery a receiver is sent is declared once (API-1, INT-8): the contract's
  * `webhooks.hookDelivery` and its body's schema are written from the hooks part's declaration, in every
  * contract the code generates, and only one made of some routes on purpose leaves it out.
  */

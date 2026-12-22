@@ -13,7 +13,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
- * Record saved methods another payment company handed over to this plugin's payment company (docs/design.md PAY-48, W-91
+ * Record saved methods another payment company handed over to this plugin's payment company (PAY-48, W-91
  * step 2): each pair gives a saved method's old token and its new token here. Each method found waits
  * until the plugin says the payment company holds the new token, which a worker asks it afterwards; it then becomes the
  * saved method in place of the old, at this payment company, and the member does nothing. A pair that names no

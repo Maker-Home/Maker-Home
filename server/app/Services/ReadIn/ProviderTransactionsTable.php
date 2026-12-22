@@ -8,7 +8,7 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Asks the database whether `provider_transactions` is there yet (docs/design.md PAY-14), and keeps the
+ * Asks the database whether `provider_transactions` is there yet (PAY-14), and keeps the
  * answer once it is yes: a migration is never taken back, so the table stays. Until the migration that adds
  * it has run, the reading of the payment companies' transactions reads nothing, so a server whose code is
  * newer than its database runs its other reads as ever.

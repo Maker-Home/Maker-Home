@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Capabilities;
 
 /**
- * What a publisher answers for a listing it published (docs/design.md EVT-13): the place's own id for it,
+ * What a publisher answers for a listing it published (EVT-13): the place's own id for it,
  * which the core hands back to update or unpublish it, and where a person finds it there.
  */
 final readonly class PublishedSessionListing

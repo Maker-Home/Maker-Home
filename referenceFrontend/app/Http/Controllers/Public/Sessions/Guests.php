@@ -9,7 +9,7 @@ use App\Support\Admin\FormInput;
 use Illuminate\Http\Request;
 
 /**
- * The people a person brings to a session (docs/design.md R569, EVT-4): how many the panel's choice sent,
+ * The people a person brings to a session (R569, EVT-4): how many the panel's choice sent,
  * and the words every page says of them. A nonmember is never called a guest, so the words say "people
  * you are bringing" on every side.
  */

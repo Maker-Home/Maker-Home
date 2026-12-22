@@ -12,7 +12,7 @@ use App\Support\Refusal;
 use App\Support\SecondFactor\PasskeyCeremony;
 
 /**
- * Checking a person's second factor on the sign-in pages (docs/design.md SEC-2, SEC-7, SEC-21, D117):
+ * Checking a person's second factor on the sign-in pages (SEC-2, SEC-7, SEC-21, D117):
  * what the person can prove with, the challenge a passkey answers, and the three checks. A check that
  * succeeds records on the sign-in session which factor was proven, and now; that is what gives a role's
  * powers their two timers (SEC-21) and what a reauthentication is given with (SEC-59).

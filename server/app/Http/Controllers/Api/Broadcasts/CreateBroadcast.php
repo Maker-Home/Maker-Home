@@ -15,7 +15,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Make a broadcast (docs/design.md MSG-4, D201): an admin's new message to mailing lists, made a draft, with as
+ * Make a broadcast (MSG-4, D201): an admin's new message to mailing lists, made a draft, with as
  * much of it as is written so far. Whether it can be sent is judged when its send is ordered. The
  * idempotency key is required, so a broadcast sent twice is made once.
  *

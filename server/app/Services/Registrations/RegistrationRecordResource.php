@@ -25,7 +25,7 @@ use App\Support\Api\ResolvedPath;
 
 /**
  * A registration in every shape it is given to clients, built again under its rows' locks, for the check of a
- * write's `If-Match` (docs/design.md API-26, EVT-3, EVT-10, EVT-21): a write takes the tag of any of them the
+ * write's `If-Match` (API-26, EVT-3, EVT-10, EVT-21): a write takes the tag of any of them the
  * caller is given. Its session is held first, shared, as the writes of a registration hold it, and then the
  * registration's row is locked. Its shapes, in the order they are tried, each with the mark its tag carries
  * where it is given, `r` for a read and for an item of a list of its own class, `l` for a row of a page:

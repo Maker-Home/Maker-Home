@@ -7,7 +7,7 @@ namespace App\Services\Integrations;
 use App\Contracts\Capabilities\PluginStore;
 
 /**
- * One plugin's own store (docs/design.md INT-6): {@see PluginStores}, held to that plugin's record.
+ * One plugin's own store (INT-6): {@see PluginStores}, held to that plugin's record.
  */
 final readonly class OwnPluginStore implements PluginStore
 {

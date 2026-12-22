@@ -22,7 +22,7 @@ use App\Support\Includes\Included;
 use App\Support\PublicId;
 
 /**
- * What the server holds about the token a call was made with (docs/design.md API-15, SSO-14, SEC-21,
+ * What the server holds about the token a call was made with (API-15, SSO-14, SEC-21,
  * R580): who it stands for, with their name, the address they sign in with and the permission keys they
  * hold apart from any one record, its client, its scopes, its times, its sign-in session with when each
  * factor was last proven there, whether the person's roles count now, whether they teach a session now or may

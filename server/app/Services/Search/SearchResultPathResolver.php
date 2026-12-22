@@ -10,7 +10,7 @@ use App\Support\Refusal;
 use App\Support\Search\SearchResultId;
 
 /**
- * Resolves `resultId` in a path (docs/design.md ADM-1, ADM-14): the public id of a record a search found,
+ * Resolves `resultId` in a path (ADM-1, ADM-14): the public id of a record a search found,
  * which the group named before it in the path reads. A result is no record of the search part's own, so
  * the path gives only its id: the operation reads the record through the group's source, for its caller,
  * and answers not found where the caller may not be given it. An id not of the shape of a public id is

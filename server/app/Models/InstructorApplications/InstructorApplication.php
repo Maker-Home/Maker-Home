@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * An instructor application (docs/design.md EVT-41): a person asks to be evaluated to teach a program, with
+ * An instructor application (EVT-41): a person asks to be evaluated to teach a program, with
  * a few words on what they know of it, and how it ended, when, by whom and an admin's reason. Whether it is
  * open is worked out from how it ended, never stored apart. Written only through
  * {@see InstructorApplications}.

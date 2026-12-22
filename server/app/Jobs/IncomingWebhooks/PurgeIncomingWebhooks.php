@@ -12,7 +12,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Purges the incoming calls that are done with, refused or processed, older than the setting keeps them
- * whole (docs/design.md OPS-13, AUD-1, R205): a call that names no sender's id is removed, and one that
+ * whole (OPS-13, AUD-1, R205): a call that names no sender's id is removed, and one that
  * names one has its body and headers cleared, its row kept with its plugin and that id for the days a
  * sender's id is kept; a call that waits or has failed stays. The days a sender's id is kept are never
  * fewer than the longest any installed receiver says its sender may send a call again, so a sender's late

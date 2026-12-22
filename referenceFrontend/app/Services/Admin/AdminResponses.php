@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * How an admin screen answers the browser after it has called the API (docs/design.md API-3, SEC-59).
+ * How an admin screen answers the browser after it has called the API (API-3, SEC-59).
  *
  * A page whose operation was refused shows the refusal in the API's own words, in the admin layout,
  * under a status that fits it. An action that was refused goes back to its form with the refusal and
@@ -65,7 +65,7 @@ final readonly class AdminResponses
 
     /**
      * The refused page of an admin's page that only a role opens, where the API's read of it is also open
-     * to people who hold no role (docs/design.md PRM-11, SEC-21): null where the person may make the call
+     * to people who hold no role (PRM-11, SEC-21): null where the person may make the call
      * the page stands on through a role whose powers count now. One who may not is refused as the API
      * refuses a missing permission; one whose roles' powers do not count now is refused as needing the
      * second factor, which draws the dialog that asks for it, so neither is shown what the API gives a
@@ -201,7 +201,7 @@ final readonly class AdminResponses
 
     /**
      * The status a page shown with a refusal is answered with: the one decider for every screen
-     * (docs/design.md API-3). A rule's refusal, and a code a newer server sends that this frontend's
+     * (API-3). A rule's refusal, and a code a newer server sends that this frontend's
      * client does not know, are 422.
      *
      * @param  ShownRefusal  $refusal  The refusal.

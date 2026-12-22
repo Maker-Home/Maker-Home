@@ -8,7 +8,7 @@ use App\ApiClient\MailingListView;
 use App\Support\Admin\FormFaults;
 
 /**
- * What the card a visitor joins a mailing list from draws (docs/design.md MSG-3,
+ * What the card a visitor joins a mailing list from draws (MSG-3,
  * `public/lists/joinCard.blade.php`), on the visitor's home and on its own page ({@see ShowListJoin}): the
  * lists open to the public as listMailingLists answered them, which one is chosen, the form's
  * idempotency key, the page the press comes back to, and whether the last press asked for the email that

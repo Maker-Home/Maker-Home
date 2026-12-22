@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that invited a person to a plan (docs/design.md MEM-2, API-22): a key given the
+ * The integration key that invited a person to a plan (MEM-2, API-22): a key given the
  * permission to manage the people on a plan adds an adult by an invitation, and the invitation records
  * the key as who invited them. `invited_by_person_id` may now be null, and the table gains
  * `invited_by_integration_key_id`. An invitation is always made by someone, so a check holds that exactly

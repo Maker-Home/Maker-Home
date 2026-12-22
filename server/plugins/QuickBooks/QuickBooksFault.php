@@ -8,7 +8,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 
 /**
- * A refusal QuickBooks Online answered (docs/design.md QBO-5, QBO-6): its first error's code, message and
+ * A refusal QuickBooks Online answered (QBO-5, QBO-6): its first error's code, message and
  * detail, and the element it names, read from `Fault.Error[0]`, with the status and Intuit's own id of the
  * request (`intuit_tid`), which the log keeps. The codes it is read by are QuickBooks' documented error codes
  * (docs/design.md section 21, to confirm in the sandbox: SANDBOX_CHECKS.md): 610 an object deleted, 2500 a

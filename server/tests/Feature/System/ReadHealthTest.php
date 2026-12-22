@@ -25,7 +25,7 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\StaticSettings;
 
 /**
- * The operation readHealth (docs/design.md OPS-4, OPS-10): public, for monitoring, and it says whether the
+ * The operation readHealth (OPS-4, OPS-10): public, for monitoring, and it says whether the
  * server can do its work and nothing else. It says failing when its database does not answer, when the
  * scheduler has stopped ticking, and when a job has waited on the queue with no worker taking it; the log
  * says which.

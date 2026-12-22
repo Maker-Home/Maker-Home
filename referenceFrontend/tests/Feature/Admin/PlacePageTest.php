@@ -14,7 +14,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * A tool's page and an area's, which is its form (docs/design.md ACC-29, ACC-12, ADM-1, D317), with the client
+ * A tool's page and an area's, which is its form (ACC-29, ACC-12, ADM-1, D317), with the client
  * faked, beside what its Save sends (PlaceEditScreensTest, AreaRequirementsScreensTest): under the record head,
  * with links to its sections, no Edit, and Stop access here or Allow access again, by the place's own mark,
  * and Delete in More; stepping through the Tools page as it was filtered and through the Areas page, whose rows

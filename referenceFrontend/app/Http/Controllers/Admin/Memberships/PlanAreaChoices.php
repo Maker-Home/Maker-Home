@@ -13,7 +13,7 @@ use App\Support\Admin\AreaTree;
 use App\Support\Admin\PlaceShown;
 
 /**
- * The areas the group Areas of a plan's form names (docs/design.md MEM-3, ACC-16): each area listAreas
+ * The areas the group Areas of a plan's form names (MEM-3, ACC-16): each area listAreas
  * gives the person, which gives none retired, as their tree, then each area the plan grants that the list
  * does not give, by the name the plan's answer gives it, marked retired where the list of the retired ones,
  * read only then, gives it. The line of pills draws those the plan grants, so a save, which sends the list

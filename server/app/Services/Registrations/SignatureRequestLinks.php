@@ -17,7 +17,7 @@ use App\Support\Refusal;
 use App\Support\SignIn\LinkSubject;
 
 /**
- * The single-purpose link of a signature request sent by email (docs/design.md AGR-6, SEC-32): it reads that
+ * The single-purpose link of a signature request sent by email (AGR-6, SEC-32): it reads that
  * one request and signs its agreement through it, and nothing else. It goes to the person the request names,
  * the person waiting or a parent or guardian on record, or to the typed address alone, which belongs to
  * nobody on record. It works while the request is open, so it stops once its agreement is signed through it or

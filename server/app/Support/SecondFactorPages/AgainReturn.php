@@ -9,7 +9,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Session\Session;
 
 /**
- * The way back to a client while a person gives their second factor again (docs/design.md SEC-21, R127):
+ * The way back to a client while a person gives their second factor again (SEC-21, R127):
  * the client's registered return address and its state, kept in the browser's session for the sign-in
  * session the browser held when the client sent it, so the step's forms and a second factor set up
  * meanwhile can send the browser back. It is taken out when it is used.

@@ -31,7 +31,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The billing day of each account, the one reader and writer of it (docs/design.md PAY-33, PAY-29, PAY-44,
+ * The billing day of each account, the one reader and writer of it (PAY-33, PAY-29, PAY-44,
  * D78, R186, R245; the plan's decision 29). An account is a household where a membership covers one, and
  * otherwise the person who pays. A household's day belongs to the household, so a change of who pays for
  * it moves no day. A day is asked by membership or by household, and the two cannot disagree: a person

@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/no-shows/{registrationId}/appeal`: Send appeal, from the modal Appeal opens
- * (docs/design.md EVT-22, appealNoShow), with the reason and the form's idempotency key, so a second press
+ * (EVT-22, appealNoShow), with the reason and the form's idempotency key, so a second press
  * appeals once. Sent, the browser goes back to the page it was opened from, which says so, and in the modal
  * the parts that show the no-show are drawn again (public/assets/parts.js). A reason left empty is refused
  * here and never sent; a refusal of the server comes back to the modal in its words, with the reason typed.

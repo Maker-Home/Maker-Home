@@ -1,6 +1,6 @@
 {{--
     "Sign an agreement" at a check-in tablet (App\Http\Controllers\Hardware\Tablet\ShowTablet,
-    ShowTabletAgreements, docs/design.md HW-11, HW-12, AGR-5): a screen of its own on the page shell as a
+    ShowTabletAgreements, HW-11, HW-12, AGR-5): a screen of its own on the page shell as a
     kiosk, with no menu and nothing a touch could follow away, and nothing of anyone. The heading, then
     the line that reads the page again every $readAgain seconds, the tablet's heartbeat (#tabletStatus):
     empty while the server answers, the server's words where it refused ($refusal), that the tablet takes

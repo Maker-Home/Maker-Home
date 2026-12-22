@@ -16,7 +16,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Set a temporary password for another person (docs/design.md SEC-69, SEC-20, SEC-21, AUD-9, NTF-9): the
+ * Set a temporary password for another person (SEC-69, SEC-20, SEC-21, AUD-9, NTF-9): the
  * server makes it and answers it this once, with when it ends; nothing answers it again. It replaces the
  * person's password and any earlier temporary one, ends every sign-in session of theirs and uses up their
  * unused links, and the person is told on every channel they have. Signing in with it leads straight to

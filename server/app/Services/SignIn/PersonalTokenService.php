@@ -32,7 +32,7 @@ use Illuminate\Database\Eloquent\Model;
 use Psr\Clock\ClockInterface;
 
 /**
- * Personal tokens (docs/design.md API-18, D128, R52, D177): the one place a member's token for their
+ * Personal tokens (API-18, D128, R52, D177): the one place a member's token for their
  * own scripts is made, found, listed and revoked.
  *
  * Each is Passport's personal access token, issued on a sign-in session of its own type, whose public id

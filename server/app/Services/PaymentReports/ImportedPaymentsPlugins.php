@@ -15,7 +15,7 @@ use App\Support\PaymentReports\PaymentReportsSettings;
 
 /**
  * The check of the setting that names, for each import source, the payment plugin its payments are
- * refunded through (docs/design.md PAY-10, PAY-50, INT-15): each key the name of an installed import
+ * refunded through (PAY-10, PAY-50, INT-15): each key the name of an installed import
  * source, and each value the id of a payment plugin that is on, fits and can refund a charge made
  * elsewhere. A source the setting does not name is not refunded here. The same answer is the save's check
  * and the line `mh plugins waiting` prints for a value already stored, and the payment settings page draws

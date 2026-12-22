@@ -13,7 +13,7 @@ use App\Support\Secrets\Keyring;
 
 /**
  * Writes a transaction's audit entries to the trail, inside that transaction, just before it commits
- * (docs/design.md AUD-6, AUD-9).
+ * (AUD-6, AUD-9).
  *
  * It takes the chain's lock first, a PostgreSQL advisory lock held until the transaction ends, so the
  * chain is locked only for the commit, never for the work before it: two transactions committing at once

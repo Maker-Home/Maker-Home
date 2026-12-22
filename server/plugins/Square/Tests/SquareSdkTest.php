@@ -25,7 +25,7 @@ use Square\Types\GetLocationResponse;
 use Square\Types\Money;
 
 /**
- * Square's SDK as the plugin makes it (docs/design.md D291): at the address the sandbox setting chooses,
+ * Square's SDK as the plugin makes it (D291): at the address the sandbox setting chooses,
  * under the settings' token and the SDK's API version, through Laravel's client with the care every call
  * out takes, retried once with a bounded wait, and what it throws turned into the plugin's own answers
  * with nothing of the body in them.

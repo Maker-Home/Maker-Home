@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * A part of a page reading itself again while it waits for one thing to settle (the header
- * MH-Read-Again, public/assets/parts.js) is an ordinary request for sign-in (docs/design.md SEC-21):
+ * MH-Read-Again, public/assets/parts.js) is an ordinary request for sign-in (SEC-21):
  * sent here to the Hardware page, whose calls are few, through the whole frontend and its real
  * transport, the API scripted from the contract. Its calls carry no mark of their own; with nobody
  * signed in it is sent to sign in, and a call refused for the second factor begins the dialog, each as

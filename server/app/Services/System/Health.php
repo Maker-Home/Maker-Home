@@ -17,7 +17,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Whether the server can do its work, for the health address (docs/design.md OPS-4, OPS-10): its database
+ * Whether the server can do its work, for the health address (OPS-4, OPS-10): its database
  * answers, its scheduler is ticking, and work waiting on the job queue is being taken by a worker.
  *
  * Every watch the system keeps runs inside the scheduler, so a stopped scheduler is seen only from

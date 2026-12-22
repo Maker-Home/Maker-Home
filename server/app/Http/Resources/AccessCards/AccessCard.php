@@ -11,7 +11,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * A person's access card, as the API gives it (docs/design.md ACC-6, ACC-18, MEM-22): whose it is, its
+ * A person's access card, as the API gives it (ACC-6, ACC-18, MEM-22): whose it is, its
  * name, when it was assigned and by whom, and, once unassigned, when that was. Never its number, which no
  * answer shows.
  */

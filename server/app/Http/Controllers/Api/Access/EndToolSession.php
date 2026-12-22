@@ -13,7 +13,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * End a tool session (docs/design.md ACC-8, ACC-9, ACC-24): the reader that opened it says it ended, as
+ * End a tool session (ACC-8, ACC-9, ACC-24): the reader that opened it says it ended, as
  * Done, its timer, the tool reported idle, or the reader switched the tool off itself, and when, where it
  * could not send the end at once. The first end heard stands: a repeat, or an end of a session ended
  * already, changes nothing and is answered the same, with no body. A session another key opened, and any

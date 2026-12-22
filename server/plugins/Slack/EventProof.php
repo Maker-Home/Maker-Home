@@ -10,7 +10,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 
 /**
- * Proves a call Slack posted to the app (docs/design.md SEC-26), as Slack documents it: the call carries
+ * Proves a call Slack posted to the app (SEC-26), as Slack documents it: the call carries
  * `X-Slack-Request-Timestamp`, the seconds since the epoch when Slack sent it, and `X-Slack-Signature`,
  * `v0=` and the hexadecimal HMAC-SHA256, under the app's signing secret, of `v0:<timestamp>:<body>` with
  * the body exactly as it arrived. A timestamp more than five minutes from the call's arrival, either way,

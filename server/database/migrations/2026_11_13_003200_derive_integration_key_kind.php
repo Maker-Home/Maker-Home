@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration keys part (docs/design.md API-22, API-17, P6): a key's kind follows from the
+ * The integration keys part (API-22, API-17, P6): a key's kind follows from the
  * permissions it was given, so the stored kind is dropped. Nothing read it, and keeping it beside the
  * permissions let the two disagree. The kind is worked out when asked (IntegrationKeyKind::of()), and
  * making a key refuses permissions that fit no kind. The audit entries that named the kind stay as

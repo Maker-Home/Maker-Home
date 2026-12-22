@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 
 /**
  * How an admin screen answers what a person sent, and how it carries on after a reauthentication
- * (docs/design.md SEC-59, API-3).
+ * (SEC-59, API-3).
  *
  * A form is sent, the action (App\Contracts\ProvenAction) makes its call, and the browser is sent on: to
  * the page for what was done, with the sentence that says so; back to the form, with the API's refusal

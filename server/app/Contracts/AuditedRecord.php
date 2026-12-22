@@ -11,7 +11,7 @@ use App\Support\Audit\AuditReference;
 use App\Support\Audit\PersonFields;
 
 /**
- * A record: an Eloquent model that is written only through the audit path (docs/design.md AUD-1).
+ * A record: an Eloquent model that is written only through the audit path (AUD-1).
  *
  * A record model implements this and uses the traits {@see Audited} and
  * {@see HasPublicId}, which give it everything here but its audit classes.

@@ -19,7 +19,7 @@ use App\Support\Contract\NotARecord;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of defining a certification (docs/design.md CERT-1, CERT-6, CERT-7, CERT-15, CNT-7): its name, and whatever
+ * The input of defining a certification (CERT-1, CERT-6, CERT-7, CERT-15, CNT-7): its name, and whatever
  * else is wanted, the documents it carries among them, each with the default it takes when left out.
  */
 #[Describes(CertificationFields::NAME_WORDS, field: 'name')]

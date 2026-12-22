@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Contracts\Reports\ReportDefinition;
 
 /**
- * Resolves `reportKey` in a path (docs/design.md REP-4): a report of the catalogue, by its key. A key of
+ * Resolves `reportKey` in a path (REP-4): a report of the catalogue, by its key. A key of
  * the wrong shape, or one the catalogue does not hold, is not found.
  */
 final readonly class ReportKeyPathResolver implements PathRecordResolver

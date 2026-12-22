@@ -25,7 +25,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The second factor in a sign-in (docs/design.md SEC-2, API-13, API-14, D117): a person who has one is not
+ * The second factor in a sign-in (SEC-2, API-13, API-14, D117): a person who has one is not
  * signed in by their password or an emailed link alone. The browser is sent to the step, no sign-in session
  * exists and no code goes back to a client until the second factor is given; a code from the app, a
  * recovery code (once) and a passkey each finish it; a wrong answer is counted against the person and,

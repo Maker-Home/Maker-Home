@@ -10,7 +10,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * A plan that is not joined online at its public read and at joining it (docs/design.md SEC-10, MEM-3,
+ * A plan that is not joined online at its public read and at joining it (SEC-10, MEM-3,
  * MEM-4, PAY-67): a caller without `members.plan.view` is refused naming it, by the read and by joining
  * alike, since joining asks the read's rule first. A caller who holds it reads the plan, and is answered
  * that it is not found where they join it, as before. An id that names no plan is not found to everyone.

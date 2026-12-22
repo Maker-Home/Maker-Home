@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Sessions\SetUpForSessions;
 
 /**
- * readProgramNeighbors (docs/design.md ADM-1, R526): a program's place in the list of programs under the
+ * readProgramNeighbors (ADM-1, R526): a program's place in the list of programs under the
  * list's own search, filters and order, as listing the programs gives it to the caller. The programs on
  * either side are those beside it on the list's own pages, by name and by the last session either way, a
  * tie of programs never offered and one of classes that started together broken as the list breaks it; a program the search no

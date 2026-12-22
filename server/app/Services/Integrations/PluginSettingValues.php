@@ -15,7 +15,7 @@ use App\Support\Secrets\KeyPurpose;
 use App\Support\Secrets\Keyring;
 
 /**
- * The values of the plugins' settings (docs/design.md INT-6, SEC-4, SEC-64): the one place they are
+ * The values of the plugins' settings (INT-6, SEC-4, SEC-64): the one place they are
  * read and written.
  *
  * Only a key the plugin's manifest declares has a value. A secret is stored encrypted through the

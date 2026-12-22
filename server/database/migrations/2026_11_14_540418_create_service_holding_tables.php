@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The holdings of extra services (docs/design.md SVC-2, SVC-4, SVC-5, SVC-6, SVC-8, SVC-12, MIG-28): who
+ * The holdings of extra services (SVC-2, SVC-4, SVC-5, SVC-6, SVC-8, SVC-12, MIG-28): who
  * holds a service, who pays for it, the unit it hands out, the days paid for, and the confirming that a
  * unit was found empty.
  *

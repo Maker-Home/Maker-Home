@@ -10,7 +10,7 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
 
 /**
- * What the portal's Appeal shares (docs/design.md EVT-22): the form's name, as its refusal names it, the
+ * What the portal's Appeal shares (EVT-22): the form's name, as its refusal names it, the
  * longest reason the server takes, what is said once it is sent, and the page it comes back to. It is
  * opened from the home's To finish (`from=home`), from the panel of the missed class (`from=session`, with
  * the session's id), from a guardian's page of their child's registrations (`from=child`, with the child's

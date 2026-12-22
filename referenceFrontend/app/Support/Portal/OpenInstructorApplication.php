@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Portal;
 
 /**
- * One row of "Your applications" on the Teaching page (docs/design.md EVT-41, POR-12): an open
+ * One row of "Your applications" on the Teaching page (EVT-41, POR-12): an open
  * application to teach a program, as listPersonInstructorApplications answers it, with the address that
  * withdraws it, and its id and version tag, which Withdraw sends back (App\Support\Admin\RecordTags).
  */

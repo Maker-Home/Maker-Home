@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Accounting;
 
 /**
- * Where a record's posting to the books stands (docs/design.md PAY-15, QBO-5).
+ * Where a record's posting to the books stands (PAY-15, QBO-5).
  */
 enum AccountingPostingState: string
 {

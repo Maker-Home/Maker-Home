@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Capabilities;
 
 /**
- * One page of records from a source (docs/design.md MIG-2).
+ * One page of records from a source (MIG-2).
  */
 final readonly class ImportPage
 {

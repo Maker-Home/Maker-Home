@@ -64,7 +64,7 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Memberships\ShownPlanChange;
 
 /**
- * A renewal a free month covers (docs/design.md PAY-73, PAY-5, PAY-7, PAY-33, PAY-43, PAY-68, P6, P7), on
+ * A renewal a free month covers (PAY-73, PAY-5, PAY-7, PAY-33, PAY-43, PAY-68, P6, P7), on
  * the real price quote: a monthly renewal with a month left is raised with its dues taken off whole by a
  * change that names the month's reason, taxed nothing, paid in full as raised and its span recorded, with no
  * charge, no payment row and nothing asked of the payment company; anything else due that day is charged as

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The backups' own wiring, from the environment (docs/design.md OPS-3, OPS-30, SEC-4, SEC-64).
+ * The backups' own wiring, from the environment (OPS-3, OPS-30, SEC-4, SEC-64).
  *
  * MH_BACKUP_KEY is the key every backup is made with, in the master key's form (<version>:<hex>, as
  * mh config generate-key prints), and is not the master key: a backup alone is not the whole system.

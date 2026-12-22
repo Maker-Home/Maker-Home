@@ -10,7 +10,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * A test's own answers to the permission function's two questions for one key (docs/design.md PRM-1), which
+ * A test's own answers to the permission function's two questions for one key (PRM-1), which
  * {@see GrantsEachKey} asks of each key an operation names in turn. Such a function is asked, too, what the
  * real one is asked of a record's reach and of every record ({@see RecordAuthorization}), which {@see GrantsEachKey}
  * answers from its own answers: the test case puts it in that place wherever a test puts it in the permission

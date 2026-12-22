@@ -14,7 +14,7 @@ use App\Support\Imports\ImportRunView;
 use App\Support\Refusal;
 
 /**
- * List the import runs (docs/design.md MIG-3, MIG-6): every run, the newest first, kept to one source or
+ * List the import runs (MIG-3, MIG-6): every run, the newest first, kept to one source or
  * one state where asked, each with its comparison. A run that ended is removed, with what it could not
  * place, once it is older than a setting keeps runs; each source's latest finished run stays, whatever
  * its age.

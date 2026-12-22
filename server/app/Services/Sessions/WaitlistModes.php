@@ -10,7 +10,7 @@ use App\Models\Sessions\Session;
 use App\Support\Sessions\WaitlistSettings;
 
 /**
- * The one reader of the way a session's waiting list works (docs/design.md EVT-31): the way it states, or
+ * The one reader of the way a session's waiting list works (EVT-31): the way it states, or
  * the organization's default, read when asked, so a session that states none follows a change of it.
  */
 final readonly class WaitlistModes

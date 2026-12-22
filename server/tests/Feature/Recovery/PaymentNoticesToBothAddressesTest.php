@@ -40,7 +40,7 @@ use Tests\Support\Notifications\ScriptedReason;
 use Tests\Support\Notifications\TransportOutbox;
 
 /**
- * The notices about a person's own payments that go to both of their addresses (docs/design.md NTF-9,
+ * The notices about a person's own payments that go to both of their addresses (NTF-9,
  * MEM-21, MSG-6), sent through the real notifier to an email transport that keeps what it carries: where a
  * payer has a confirmed address for messages beside the address they sign in with, a payment that failed
  * (the first notice of its case, an admin's reminder and the final notice before access ends) and a saved

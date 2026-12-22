@@ -15,7 +15,7 @@ use App\Support\Documents\DocumentForAudience;
 use App\Support\Refusal;
 
 /**
- * Publish a version of a document (docs/design.md CNT-4, CNT-7): its whole text, kept as its next version with
+ * Publish a version of a document (CNT-4, CNT-7): its whole text, kept as its next version with
  * the document's files as they stand, under the person who wrote it. The version before is kept as it was, and
  * a text that is the current version's again writes nothing. The idempotency key is required, so a version
  * sent twice is written once. A version of a document that must be signed may require everyone to sign it again

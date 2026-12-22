@@ -14,7 +14,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * Replays a delivery (docs/design.md INT-8, ADM-5), by `replayWebhookDelivery`: the same hook, with the
+ * Replays a delivery (INT-8, ADM-5), by `replayWebhookDelivery`: the same hook, with the
  * same id, is put on the job queue for the same address. It acts in place, and keeps where the delivery's page
  * was opened from.
  */

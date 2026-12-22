@@ -25,7 +25,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A mailing list (docs/design.md MSG-3, MIG-25): its name and what it is for; its type, a computed list
+ * A mailing list (MSG-3, MIG-25): its name and what it is for; its type, a computed list
  * naming the set of people it is, with the plan or role the set names, or a subscribed list, which says
  * whether the public may ask to join it; which system is in charge of it; and when it was retired. Who is
  * on it is never kept here: a computed list is worked out from the set when it is used, and a subscribed

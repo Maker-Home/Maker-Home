@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * An agreement's next version given as a PDF on Edit's form (docs/design.md AGR-1, AGR-3, CNT-7), with the
+ * An agreement's next version given as a PDF on Edit's form (AGR-1, AGR-3, CNT-7), with the
  * client faked: Type, Text or PDF, starting at the document's own, and PDF drawn disabled with why on a
  * document that need not be signed; with PDF, the one publish with the file's bytes in base64, the title,
  * the day and the key, its sentence, and 'Nothing changed' where the answer is the version drawn

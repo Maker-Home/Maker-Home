@@ -32,7 +32,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Log\LoggerInterface;
 
 /**
- * The renewals by invoice that were not paid (docs/design.md PAY-8, PAY-13, PAY-22, MIG-27). A membership
+ * The renewals by invoice that were not paid (PAY-8, PAY-13, PAY-22, MIG-27). A membership
  * that renews by invoice has no charge that can fail: its invoice is raised on the due day, told to the
  * payer, and nothing is charged. Where its term's line still owes something on the day after the
  * invoice's due day, a case of a failed payment opens for it under the cause `invoiceNotPaid`, which names

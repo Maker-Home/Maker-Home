@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /admin/no-shows/registrations/{registrationId}/excuse`: Clear excuse, from the confirm box
- * of a no-show's row on a block's page or a person's page (`clearNoShowExcuse`, docs/design.md EVT-21).
+ * of a no-show's row on a block's page or a person's page (`clearNoShowExcuse`, EVT-21).
  * The page it was sent from then says "Excuse cleared" once; a refusal is shown at its top in the
  * server's words. It goes with the registration's version tag as the page drew it ({@see RecordTags}).
  */

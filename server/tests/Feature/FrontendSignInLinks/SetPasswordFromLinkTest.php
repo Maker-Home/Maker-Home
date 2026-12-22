@@ -11,7 +11,7 @@ use App\Support\SignInPages\SignInPagesNotices;
 use Tests\ApiTestCase;
 
 /**
- * The operation setPasswordFromLink (docs/design.md SEC-20, SEC-21, R141): the reset link a browser
+ * The operation setPasswordFromLink (SEC-20, SEC-21, R141): the reset link a browser
  * opened sets the password chosen, ends the person's other browsers' sign-ins and signs this browser in
  * with a new handle; a password the account does not take is `invalidArgument` naming `password`, with nothing
  * changed and the link still unused; a password sent for an opening replaced by another link opened in

@@ -17,7 +17,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Who a student is (docs/design.md EVT-1, PRM-15), the one rule the programs part answers: a person
+ * Who a student is (EVT-1, PRM-15), the one rule the programs part answers: a person
  * registered for a session of the program that the instructor teaches now, and, where the program's roster
  * scope is `notCompleted`, for an instructor on its list, every member in good standing who has not
  * completed it. Never one who completed it, one in grace or lapsed, or a nonmember; a program that grants

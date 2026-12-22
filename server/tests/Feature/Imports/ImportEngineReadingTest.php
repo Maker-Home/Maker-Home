@@ -16,7 +16,7 @@ use Psr\Log\LoggerInterface;
 use Tests\Support\MemoryLogger;
 
 /**
- * How the import engine reads its source and how a run ends when something fails (docs/design.md MIG-2,
+ * How the import engine reads its source and how a run ends when something fails (MIG-2,
  * MIG-3, R86, LOG-3): every page to the end, before anything is placed; one record for each source id
  * however often the source gives it; a refusal on a later page fails the run with nothing placed; a
  * source that throws fails it; and a failure while placing keeps what was written, with its links and

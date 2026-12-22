@@ -8,7 +8,7 @@ use App\Enums\Registrations\PrerequisiteCancelReason;
 use App\Models\Sessions\Session;
 
 /**
- * How a later registration whose prerequisite class was not passed stands (docs/design.md CERT-5): the
+ * How a later registration whose prerequisite class was not passed stands (CERT-5): the
  * window to register for another session of the program that grants what it missed, which ends the setting
  * `prerequisiteRegisterWindowHours` after the earlier session's attendance was submitted, the classes open to
  * it now, and whether it is due to be canceled now, since when, and why. Worked out when asked and never

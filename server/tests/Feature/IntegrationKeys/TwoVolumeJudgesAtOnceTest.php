@@ -13,7 +13,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\IntegrationKeys\ConcurrentVolumeRaiser;
 
 /**
- * Two judgements of the keys' volumes running at the same moment (docs/design.md SEC-28): each runs in a
+ * Two judgements of the keys' volumes running at the same moment (SEC-28): each runs in a
  * process of its own, released together from a gate, so their claims truly meet. A key far above its norm
  * on the day just ended is counted once, by one of them, and neither fails.
  *

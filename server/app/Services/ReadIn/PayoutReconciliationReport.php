@@ -18,7 +18,7 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * The reconciliation of payouts, declared as a report (docs/design.md PAY-14, REP-1, REP-3): each payout
+ * The reconciliation of payouts, declared as a report (PAY-14, REP-1, REP-3): each payout
  * a payment company paid out in a period, with what it paid set beside what the ledger has for the
  * charges it carried. One plugin's, or every one's. It names nobody, and is worked out from the payouts
  * read and the ledger each time it is run ({@see Reconciliation}); nothing of it is stored.

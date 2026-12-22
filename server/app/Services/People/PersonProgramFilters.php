@@ -18,7 +18,7 @@ use App\Support\Programs\StudentSet;
 use App\Support\Refusal;
 
 /**
- * The programs a list of people keeps to (docs/design.md ADM-1, EVT-1, API-5): the one reading of
+ * The programs a list of people keeps to (ADM-1, EVT-1, API-5): the one reading of
  * `registeredForProgramId`, `completedProgramId` and `notCompletedProgramId` for the list, a person's place
  * in it and the people's report. Each stands alone and may name a program of its own. The first keeps to
  * the people registered for a session of the program; the other two to those who have, or have not,

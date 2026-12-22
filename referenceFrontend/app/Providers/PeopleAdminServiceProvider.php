@@ -29,7 +29,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * The admin screens' people (docs/design.md ADM-1, ADM-2, MEM-10, MEM-14): the list of people, a new
+ * The admin screens' people (ADM-1, ADM-2, MEM-10, MEM-14): the list of people, a new
  * person, a person's page with its forms, and merging two records, in routes/web/adminPeople.php. The
  * menu offers the list to a person who may list people, and the list registers its declaration
  * ({@see PeopleList}), so its bar is drawn from it and a person's page steps through it, as the list of a

@@ -18,7 +18,7 @@ use App\Support\Search\SearchQuery;
 use App\Support\Search\SearchWriteResult;
 
 /**
- * A working search engine in memory (docs/design.md ADM-13), kept in a {@see FakeSearchEngineState}: it
+ * A working search engine in memory (ADM-13), kept in a {@see FakeSearchEngineState}: it
  * fits a collection to its fields, writes and removes documents, lists them in the byte order of their
  * ids, counts them, and finds a document whose searched fields hold every word typed, whole or as a word's beginning,
  * without regard to case, among those that meet every condition. It reports the words that matched, and

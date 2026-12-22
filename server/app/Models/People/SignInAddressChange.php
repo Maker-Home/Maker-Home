@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One change of a person's sign-in address (docs/design.md MEM-21, MSG-2, AUD-3): the address they
+ * One change of a person's sign-in address (MEM-21, MSG-2, AUD-3): the address they
  * signed in with before, the one they sign in with after, and the ID check that allowed it when an
  * admin made it for them. Written in the change's own transaction by {@see SignInAddressService},
  * and never changed after but to follow a merge.

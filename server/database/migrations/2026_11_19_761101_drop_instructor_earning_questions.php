@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A line of what an instructor earned is no longer questioned in the system (docs/design.md INS-5, INS-7):
+ * A line of what an instructor earned is no longer questioned in the system (INS-5, INS-7):
  * an instructor who thinks a line is wrong tells the treasurer, who changes it. The table of the questions,
  * `instructor_earning_questions`, is dropped with its rows.
  */

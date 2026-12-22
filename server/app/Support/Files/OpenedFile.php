@@ -7,7 +7,7 @@ namespace App\Support\Files;
 use App\Enums\Files\StoredFileType;
 
 /**
- * A stored file opened through the record it belongs to (docs/design.md SEC-17, CNT-3, HW-15): what its
+ * A stored file opened through the record it belongs to (SEC-17, CNT-3, HW-15): what its
  * record says of it and its bytes as a stream, decrypted as they are read where it was kept encrypted. The
  * bytes are read once, from the start, even where only those from a byte part way are given; what is
  * read is held to the size and the fingerprint its record holds, so a file changed where it is kept is

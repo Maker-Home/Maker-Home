@@ -17,7 +17,7 @@ use App\Support\Programs\ProgramForAudience;
 
 /**
  * A person on a program's list of instructors as that list gives them to the caller, their row there, built
- * again under the program's lock, for the check of a write's `If-Match` (docs/design.md API-26, EVT-17). A line
+ * again under the program's lock, for the check of a write's `If-Match` (API-26, EVT-17). A line
  * of the list has no read of one and is named by the program and the person together, so it is registered
  * under its type, `programInstructor`. The program's row is locked, as a change of the line locks it. Nothing is
  * answered to a caller the list would not give the line: one without the permission the list declares for

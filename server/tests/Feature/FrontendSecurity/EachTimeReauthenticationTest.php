@@ -15,7 +15,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
 /**
- * The actions that change how a person signs in ask a reauthentication each time (docs/design.md SEC-59, R424): a
+ * The actions that change how a person signs in ask a reauthentication each time (SEC-59, R424): a
  * standing reauthentication given in the same browser and sign-in session, inside its hour, never covers one.
  */
 final class EachTimeReauthenticationTest extends FrontendSecurityTestCase

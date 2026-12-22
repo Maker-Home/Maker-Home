@@ -24,7 +24,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * The sales made at a payment company outside this system, at its own register or on one of its own
- * invoices, declared as a report for the treasurer (docs/design.md PAY-61, PAY-63, PAY-64, PAY-18, REP-1):
+ * invoices, declared as a report for the treasurer (PAY-61, PAY-63, PAY-64, PAY-18, REP-1):
  * each sale taken on a day of a period, and each refund of one given back on a day of it, on the day it
  * went back, with the payment company, the location, the channel, the member it belongs to where one matched,
  * and its amount, tax and donation, a refund's below nothing. A run may keep to one channel. A run for a

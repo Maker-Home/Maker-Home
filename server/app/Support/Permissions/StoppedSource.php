@@ -8,7 +8,7 @@ use App\Models\Certifications\CertificationHolding;
 
 /**
  * A holding of a certification that no longer counts, with what it would give of one permission were it
- * counting (docs/design.md CERT-6, CERT-9, PRM-8): the source a refusal for that missing permission names.
+ * counting (CERT-6, CERT-9, PRM-8): the source a refusal for that missing permission names.
  */
 final readonly class StoppedSource
 {

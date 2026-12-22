@@ -74,7 +74,7 @@ use Tests\Support\Imports\HeldRecords;
 use Tests\Support\Memberships\ShownPlanChange;
 
 /**
- * A change of plan gives back only out of the latest line that holds today (docs/design.md PAY-42, PAY-16,
+ * A change of plan gives back only out of the latest line that holds today (PAY-42, PAY-16,
  * PAY-69, R645): where that line is void, stands at nothing, or there is none, the change credits nothing and
  * names nothing, and still goes through. A void of a line a later line gave back part of takes no more than
  * the line charges less that part, so an amount waived is never given back. A credit that takes all the line

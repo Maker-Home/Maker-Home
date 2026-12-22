@@ -9,7 +9,7 @@ use Illuminate\Http\Response;
 
 /**
  * The page a session review's link answers with, at its own address, when it no longer stands
- * (docs/design.md EVT-47, SEC-32), whatever the cause: the review was sent with it, it closed, or it was
+ * (EVT-47, SEC-32), whatever the cause: the review was sent with it, it closed, or it was
  * never one. It calls nothing, and offers to sign in to the person's registrations, where a review they
  * sent is read back.
  */

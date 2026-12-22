@@ -9,7 +9,7 @@ use App\ApiClient\RoleGrant;
 use App\ApiClient\RoleGrantLimit;
 
 /**
- * What a list of holdings says of a holding's limit (docs/design.md PRM-5), the one place of these words:
+ * What a list of holdings says of a holding's limit (PRM-5), the one place of these words:
  * "Limited to the area {name}", "Limited to the program {name}" or "Limited to the mailing list {name}",
  * named from the records the page read ({@see LimitChoices}); where the record is not among them, "Limited
  * to one area", "one program" or "one mailing list". A holding with no limit has no line.

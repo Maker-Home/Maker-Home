@@ -7,7 +7,7 @@ namespace App\Http\Resources\Hooks;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One page of the delivery log of outgoing webhooks (docs/design.md INT-8, API-5).
+ * One page of the delivery log of outgoing webhooks (INT-8, API-5).
  */
 final readonly class WebhookDeliveryList
 {

@@ -10,7 +10,7 @@ use App\Support\Ids;
 
 /**
  * What the server said of an emailed link this browser opened, kept for the pages that follow its
- * landing (docs/design.md API-13, SEC-14, SEC-20, SEC-32, MEM-21, D199): what a press of it does, whose
+ * landing (API-13, SEC-14, SEC-20, SEC-32, MEM-21, D199): what a press of it does, whose
  * it is, whose sign-in a press replaces, the address a confirming link names and whether confirming a
  * new sign-in address moves the messages too, and for a link that sets a password the least and the
  * suggested length. The undo of a changed sign-in address and the confirming of an address for messages

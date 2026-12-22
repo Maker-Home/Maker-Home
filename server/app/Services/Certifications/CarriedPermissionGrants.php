@@ -20,7 +20,7 @@ use App\Support\Permissions\PermissionGrant;
 use App\Support\Refusal;
 
 /**
- * Who may make a new holder of a certification that carries permissions (docs/design.md PRM-7, CERT-4,
+ * Who may make a new holder of a certification that carries permissions (PRM-7, CERT-4,
  * CERT-11, EVT-41): every such power traces back to a person appointed to a role, so no chain of holders
  * forms. {@see CertificationHoldings::grant()} asks it of every grant, before it writes anything, so a
  * grant by hand, adding a program's instructor, accepting an instructor application and a completion that

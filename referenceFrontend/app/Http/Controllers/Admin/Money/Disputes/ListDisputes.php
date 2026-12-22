@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/disputes`: the Disputes page (docs/design.md PAY-11, W-16, ADM-1, listDisputes), the newest
+ * `GET /admin/disputes`: the Disputes page (PAY-11, W-16, ADM-1, listDisputes), the newest
  * first, a page of the API's list at a time, drawn from what the list declares ({@see DisputeList}): its
  * address is read by the list's reader, and the API is asked with that. Over the list stands the list's bar
  * ({@see ListBars}): Views, with the built-in view Open, the Open filter and Clear all. An address the reader

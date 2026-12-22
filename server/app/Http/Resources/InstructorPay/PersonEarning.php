@@ -12,7 +12,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * A line of what one person earned for one session, or is owed back, as the API gives it (docs/design.md INS-4, INS-5):
+ * A line of what one person earned for one session, or is owed back, as the API gives it (INS-4, INS-5):
  * a `pay` line worked out when the session's attendance was submitted, a `correction` that names the line
  * it corrects and says why, or a `reimbursement`, money paid back against a receipt and not pay, written by
  * the approval of a reimbursement request paid out, for one person, naming a session only where the request does, or by its void, which names the line it voids and says why

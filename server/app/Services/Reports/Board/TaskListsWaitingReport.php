@@ -22,7 +22,7 @@ use App\Support\Reports\ReportRowValues;
 use App\Support\Reports\ReportsSettings;
 
 /**
- * The task lists waiting too long (docs/design.md REP-4, REP-5, QUE-2, P6): for each task list with an item whose
+ * The task lists waiting too long (REP-4, REP-5, QUE-2, P6): for each task list with an item whose
  * fact has held longer than the setting's days, how many such items it has and since when the oldest has
  * waited. A task list says only what waits now and keeps no past, so the report reads the present and takes
  * no day ({@see ReportPeriodType::Now}). Each task list's tasks are its reader's own ({@see Tasks::getDetails()}),

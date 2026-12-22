@@ -21,7 +21,7 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * The refusals and limits counted over a period (docs/design.md REP-4, SEC-7, SEC-28, REP-9): for each
+ * The refusals and limits counted over a period (REP-4, SEC-7, SEC-28, REP-9): for each
  * type of security event, and for a limit each rate limit class, the refusals counted and the sources
  * they came from. It answers the rate limit hits (over a limit, a failure limit reached), the refused
  * sign-ins (a wrong password, by the caller's address and for one sign-in address) and the permission

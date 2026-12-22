@@ -14,7 +14,7 @@ use App\Support\Refusal;
 
 /**
  * List what this system would have charged while the import source bills, beside what the source charged
- * (docs/design.md MIG-15, MIG-40): an admin's page of shadow billing reads it before any membership is
+ * (MIG-15, MIG-40): an admin's page of shadow billing reads it before any membership is
  * switched, to see and explain every difference. Each row is one term of a membership as it fell due here,
  * with what it would have cost before tax, its tax and its total, and the source's renewal invoice of the
  * same payer raised nearest that day, within 15 days, with its own figures and what was paid of it. A row

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The courses part's records (docs/design.md EVT-1, EVT-5, AGE-4, PRM-13).
+ * The courses part's records (EVT-1, EVT-5, AGE-4, PRM-13).
  *
  * A course (`courses`) is what every class of it shares: its name, its description as plain text, and its
  * defaults, each null where the course gives none: a member's price, a nonmember's price and a materials

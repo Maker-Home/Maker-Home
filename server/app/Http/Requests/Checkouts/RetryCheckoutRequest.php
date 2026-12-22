@@ -8,7 +8,7 @@ use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
 
 /**
- * The input of trying a declined checkout again (docs/design.md PAY-2, SEC-12): its secret, and the answer
+ * The input of trying a declined checkout again (PAY-2, SEC-12): its secret, and the answer
  * to the checkout guard's challenge where one is asked.
  */
 #[Describes('The secret the checkout was started with, which is its credential: its id alone is none.', field: 'secret')]

@@ -9,7 +9,7 @@ use App\Support\Admin\Closures\ClosureWords;
 use App\Support\Kit\NoPermission;
 
 /**
- * Whether the person may declare or lift a closure (docs/design.md EVT-27): the call itself,
+ * Whether the person may declare or lift a closure (EVT-27): the call itself,
  * declareClosure or liftClosure, and the permission each also asks, the one sendBroadcast asks, since
  * each posts an announcement (MSG-12). Declare a closure, Declare the closure and Lift the closure are
  * drawn disabled with what this says.

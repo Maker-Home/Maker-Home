@@ -18,7 +18,7 @@ use Tests\Support\Audit\PersonFieldTrail;
 use Tests\Support\TableText;
 
 /**
- * An admin's note on a person (docs/design.md ADM-2, SEC-10, AUD-9): read and set only with the note's own
+ * An admin's note on a person (ADM-2, SEC-10, AUD-9): read and set only with the note's own
  * permissions, given by a role and by no relationship, so the person never reads their own note, while an admin
  * who holds the permission reads theirs; the person's own read carries none of it. A change is audited, its text
  * kept apart and read in the trail only with the note's class. A merge joins the two notes under the person kept.

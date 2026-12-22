@@ -1,6 +1,6 @@
 {{--
     A person as a page names them where they stand as the person in a row, a fact or a card head
-    (docs/design.md MEM-13): their picture, then their name. The name leads to their page where the
+    (MEM-13): their picture, then their name. The name leads to their page where the
     signed-in person may open it as far as is known with no read
     (App\Services\Admin\CurrentPerson::mayOpenPersonUnread()), and is plain text otherwise: a name is not a
     control, so it is never drawn disabled. Any other attribute (a data-testid, a class) goes on the link,

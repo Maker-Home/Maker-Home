@@ -11,7 +11,7 @@ use App\Support\Contract\Filter;
 use App\Support\Contract\InputDefault;
 
 /**
- * The input of a document's place in the list of documents (docs/design.md ADM-1, CNT-1, CNT-7): the list's own
+ * The input of a document's place in the list of documents (ADM-1, CNT-1, CNT-7): the list's own
  * filters, each optional, as {@see DocumentListFields} reads them for the list, and no page.
  */
 #[Describes('`true` for only the documents listed on the portal\'s Resources list, `false` for only those that are not. Left out for both.', field: 'inMenu')]

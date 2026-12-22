@@ -18,7 +18,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The base of the tests of affiliations for a lower price (docs/design.md MEM-23), on the people operations'
+ * The base of the tests of affiliations for a lower price (MEM-23), on the people operations'
  * base: every step of the API layer real, the real permission function, callers named by bearer token,
  * every setting at its default. A type and an affiliation made for setup are made through the part's own services.
  */

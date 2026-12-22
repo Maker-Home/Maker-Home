@@ -1,6 +1,6 @@
 {{--
     The card "Check-in tablets" on a class's page, the teaching card's and the admin's session page's
-    (App\Services\Sessions\CheckInTabletsCard, docs/design.md HW-11), from $tablets: each tablet by its
+    (App\Services\Sessions\CheckInTabletsCard, HW-11), from $tablets: each tablet by its
     name, with its location and status where the server gave them, "Pointed here" and Release, behind
     the kit's "are you sure", on one pointed at this class, Point here on one available, and "In use" on
     one that is neither. "No check-in tablets are set up." where there is none. Where the person may not

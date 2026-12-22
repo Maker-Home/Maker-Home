@@ -7,7 +7,7 @@ namespace App\Support\Portal;
 use App\Enums\PortalIconSize;
 
 /**
- * The installed portal's icon made from the organization's logo (docs/design.md POR-2): the logo, scaled to
+ * The installed portal's icon made from the organization's logo (POR-2): the logo, scaled to
  * fit and centred, on a square filled with the kit's light surface colour ({@see PortalShell::LIGHT_SURFACE}),
  * the logo's transparency laid over the fill, as a PNG with no transparency of its own. It reads the logo's
  * bytes and gives the icon's bytes, and keeps nothing. GD decodes a PNG, a JPEG or a WebP, the three types a

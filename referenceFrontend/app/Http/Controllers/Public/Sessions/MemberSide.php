@@ -15,7 +15,7 @@ use App\Support\Payments\AmountShown;
 use App\Support\Portal\NoShowAppealWords;
 
 /**
- * What the member's side of a session's panel draws for the person signed in (docs/design.md EVT-3,
+ * What the member's side of a session's panel draws for the person signed in (EVT-3,
  * EVT-7, EVT-12, AGE-6), as {@see MemberSides} read it from the server, for
  * public/sessions/memberSide.blade.php. It holds words and decides nothing: whether the person may register
  * and what is missing are the server's `yours`, the amount is the server's quote, the saved card is the
@@ -29,7 +29,7 @@ use App\Support\Portal\NoShowAppealWords;
  *   where there is nothing to pay. Where the server names an agreement as still to sign, the side says so
  *   by its title and offers to sign it now, on its own page, or to register and sign it later; the button is the same.
  *   Where there is something to pay and the person was not let in with a session walk-in code, the
- *   discount code and the donation line (docs/design.md PAY-17, PAY-18), and, with a code or a donation
+ *   discount code and the donation line (PAY-17, PAY-18), and, with a code or a donation
  *   kept, the quote's lines and total; every figure is the quote's.
  * - {@see MISSING}: the server says they may not register now: what is missing, in its own words, in
  *   place of the button.
@@ -51,7 +51,7 @@ use App\Support\Portal\NoShowAppealWords;
  * - {@see UNKNOWN}: the server did not say what the session is to them: one sentence, and no button.
  * - {@see WAITING}: the charge of their last press, or the payment of the seat held for another card, is still being settled: that it is taking longer than
  *   usual and nothing needs paying again, a link that checks again, and the page checks again by itself.
- * - {@see JOIN}: the session is full and its waiting list open to them (docs/design.md EVT-31): "This class
+ * - {@see JOIN}: the session is full and its waiting list open to them (EVT-31): "This class
  *   is full." where its seats stand full, and "Join the waiting list"; nothing is paid to join.
  * - {@see WAITLISTED}: they stand on its waiting list: their place in line, or the seat offered to them
  *   and until when with "Take the seat"; and "Leave the waiting list", which declines a seat offered.
@@ -241,7 +241,7 @@ final readonly class MemberSide
      *                            session asks something to be signed.
      * @param  ?string  $joinKey  The idempotency key of "Join the waiting list for" a sold-out pricing level,
      *                            where the side registers at a session that waits by level and the person
-     *                            holds no place (docs/design.md EVT-31); null otherwise.
+     *                            holds no place (EVT-31); null otherwise.
      * @param  ?string  $waitlistLevelId  The pricing level of their place, where it waits in a level's list: a
      *                                    seat offered is taken at that level, so "Take the seat" sends it for
      *                                    each person and offers no choice; null otherwise.

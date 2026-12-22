@@ -7,7 +7,7 @@ namespace App\Support\Admin\Permissions;
 use Psr\Log\LoggerInterface;
 
 /**
- * The permissions as every screen that shows or sets them draws them (docs/design.md PRM-1, PRM-3, PRM-15),
+ * The permissions as every screen that shows or sets them draws them (PRM-1, PRM-3, PRM-15),
  * read from the catalogues the server generates, as plain arrays in the shapes the generated client gives
  * them: the permissions (`listPermissions`, by key), the rows (`PermissionRows::rows()`), the holders of
  * built-in permissions with their titles (`Relationship::title()` and `BuiltInHolder::title()`, by name), the

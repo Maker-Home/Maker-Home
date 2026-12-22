@@ -39,7 +39,7 @@ use App\Support\Stubs\SinglePurposeLinkTypes;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The mailing lists part (docs/design.md MSG-3, MSG-5, MSG-11, MIG-25, SEC-14): lists, computed and
+ * The mailing lists part (MSG-3, MSG-5, MSG-11, MIG-25, SEC-14): lists, computed and
  * subscribed, the addresses messages go to, sign-ups and their confirming, subscriptions and the
  * unsubscribes kept for ever.
  *

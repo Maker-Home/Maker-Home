@@ -1,5 +1,5 @@
 {{--
-    The security page (docs/design.md API-13, R37, SEC-20, MEM-21): a signed-in person changes their own
+    The security page (API-13, R37, SEC-20, MEM-21): a signed-in person changes their own
     password and sign-in address here, and goes on to the page of their second factors. Each change asks
     for the password in use, or, for a person with no second factor, an emailed link pressed in this
     browser for that change, in place of it.

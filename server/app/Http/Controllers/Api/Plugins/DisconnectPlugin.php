@@ -14,7 +14,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Disconnect a plugin connected by OAuth (docs/design.md INT-17, D127): it revokes its tokens at its
+ * Disconnect a plugin connected by OAuth (INT-17, D127): it revokes its tokens at its
  * company and forgets them, which is a change of its keys, told to the board. The tokens are forgotten
  * even where the company cannot be reached. It answers the plugin's page.
  */

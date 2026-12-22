@@ -22,12 +22,12 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * The plugins (docs/design.md ADM-4, INT-2, INT-15, R575): every plugin whose directory is in place and
+ * The plugins (ADM-4, INT-2, INT-15, R575): every plugin whose directory is in place and
  * that the API shows the person something of, with its capability, and its state and its recent faults
  * where the person may see its settings, by `listPlugins`, filtered by capability and state as the
  * operation takes them, a page at a time by the API's cursor. The filter by state is drawn only for a
  * person the API says may see plugins' settings, since it filters by a field nobody else is shown
- * (docs/design.md SEC-10): the states to filter by are then every state, and otherwise none.
+ * (SEC-10): the states to filter by are then every state, and otherwise none.
  */
 final readonly class ShowPlugins
 {

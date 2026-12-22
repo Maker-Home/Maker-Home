@@ -29,7 +29,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /portal/store`: the member's Store, laid out as a shop (docs/design.md POR-20, PAY-18, SVC-1, SVC-2,
+ * `GET /portal/store`: the member's Store, laid out as a shop (POR-20, PAY-18, SVC-1, SVC-2,
  * SVC-4, W-20): under the headings Items and Donations, a grid of tiles (`<x-item-tile>`), one for each
  * item offered that a member buys themselves or that anyone may, from one `listItems`: its first picture,
  * its name, one line of price and, for a numbered item, how many units are free or that it is sold out,
@@ -40,7 +40,7 @@ use Illuminate\Http\Response;
  * the rest is drawn. End and Stop act in place (public/assets/parts.js) and redraw the card
  * ({@see self::RECURRING}).
  *
- * First of all, above the grids, the card Offered to you (docs/design.md SVC-10), from one more read, the
+ * First of all, above the grids, the card Offered to you (SVC-10), from one more read, the
  * person's waitlist entries (`listPersonItemWaitlistEntries`, one page): a row for each that the server
  * says holds a unit offered to them, until when, with Buy it, a link to the item's page, where its
  * prices lead to the page that buys it, and No thanks behind an "are you sure" ({@see LeaveItemWaitlist}),
@@ -48,7 +48,7 @@ use Illuminate\Http\Response;
  * offer, or the read refused, the card is not drawn.
  *
  * Kept to a program, `?programId=`, the page is the Store's items that program lists for every session of it
- * (docs/design.md EVT-45, SVC-13, W-135), from `listItems` with the same filter, in the order listed, those the
+ * (EVT-45, SVC-13, W-135), from `listItems` with the same filter, in the order listed, those the
  * whole Store does not show among them, with a line that names the program, from its read (`readProgram`), and
  * a link back to the whole Store; neither card is drawn there. No control draws the filter: it arrives in the
  * address, from a registration's Store items or a link an admin shares. A filter that names what the caller

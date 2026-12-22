@@ -10,7 +10,7 @@ use Illuminate\Database\Events\NoPendingMigrations;
 
 /**
  * When a run of migrations has ended, or found none to run, makes the starting roles where no role was
- * ever made (docs/design.md PRM-3): so an install has them, from the migrations or from a base file, and
+ * ever made (PRM-3): so an install has them, from the migrations or from a base file, and
  * each is made with the schema every migration has made. A run that only shows what it would do, or
  * that goes down, makes nothing.
  */

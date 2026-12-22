@@ -12,7 +12,7 @@ use Tests\Support\Api\GuardedWrites;
 
 /**
  * A rename and a retirement of a category of session take the tag of its row in the list of categories
- * (docs/design.md API-26, EVT-29), the clock stopped: each is refused from a tag another admin's rename moved
+ * (API-26, EVT-29), the clock stopped: each is refused from a tag another admin's rename moved
  * past, with nothing written and no audit entry, and taken from the current one; a rename answers the row with
  * its new version, and a retired category leaves the list.
  *

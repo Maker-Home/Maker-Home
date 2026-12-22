@@ -9,7 +9,7 @@ use App\Contracts\PathRecordResource;
 use Closure;
 
 /**
- * Which resolver turns each path parameter into its record (docs/design.md SEC-10): one per parameter
+ * Which resolver turns each path parameter into its record (SEC-10): one per parameter
  * name, registered by the part that owns the record, in its service provider's `boot()`:
  *
  *     $this->app->make(PathRecords::class)->register('personId', fn (): PathRecordResolver => $this->app->make(PersonPathResolver::class));
@@ -18,7 +18,7 @@ use Closure;
  * route walk fails an operation whose path has a parameter that nothing resolves.
  *
  * Beside its resolver, a part registers the answer of each record a write's `If-Match` may name
- * ({@see PathRecordResource}, docs/design.md API-26): under the path parameter that names the record, or, for a
+ * ({@see PathRecordResource}, API-26): under the path parameter that names the record, or, for a
  * record named by nothing of its own, under its type in lowerCamelCase (`checkoutState`). One name means one
  * thing everywhere here too, so it is registered once, and the route walk fails a write that declares
  * `If-Match` of a name with no answer.

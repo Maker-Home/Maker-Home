@@ -12,7 +12,7 @@ use Tests\Support\CreditAnswers;
 use Tests\Support\ItemAnswers as S;
 
 /**
- * The ways to pay on the Donate page (docs/design.md PAY-4, PAY-18), with the client faked: where the
+ * The ways to pay on the Donate page (PAY-4, PAY-18), with the client faked: where the
  * payment settings offer more than one payment plugin, the form draws them once at its top, from what
  * the offered prices it shows say their checkout asks, one set for the gifts paid once and one for those
  * that save the card, each read once for the page; the press sends the one chosen to the checkout of the

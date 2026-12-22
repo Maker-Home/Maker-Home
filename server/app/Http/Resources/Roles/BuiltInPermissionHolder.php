@@ -7,7 +7,7 @@ namespace App\Http\Resources\Roles;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One holder of a built-in permission, as a row of the catalogue of permissions names it (docs/design.md PRM-15):
+ * One holder of a built-in permission, as a row of the catalogue of permissions names it (PRM-15):
  * a relationship, a member in good standing or any signed-in person, by its name; or a pair of relationships that
  * must hold at once, one to each path parameter's record, with the words a screen shows for it.
  */

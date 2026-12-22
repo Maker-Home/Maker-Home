@@ -23,7 +23,7 @@ use Tests\Support\Api\RecordingKeyVerifier;
 use Tests\Support\Permissions\FixedKeyPermissions;
 
 /**
- * readPersonNeighbors (docs/design.md ADM-1, R526, SEC-10, SEC-48): a person's place in a list of people,
+ * readPersonNeighbors (ADM-1, R526, SEC-10, SEC-48): a person's place in a list of people,
  * under the list's own words, filters and order. The people on either side are those beside them on the
  * list's own pages, for each order and both ways; a person worked out of the list keeps their place; a
  * list kept to one standing answers its neighbors, a place and a total, as any list does; and the call is

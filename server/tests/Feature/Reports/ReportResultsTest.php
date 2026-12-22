@@ -21,7 +21,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
 
 /**
- * What a run gives (docs/design.md REP-1, REP-3, REP-7, REP-8): its rows held to the row limit and
+ * What a run gives (REP-1, REP-3, REP-7, REP-8): its rows held to the row limit and
  * marked cut, a cut run never exported, each group with how many rows it holds, money with its currency
  * and its totals the report's own, a report that says it holds no personal data held to naming nobody,
  * and the people list's standings derived a batch at a time.

@@ -13,7 +13,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * A block from registering for missed sessions, as the API gives it (docs/design.md EVT-21): the person,
+ * A block from registering for missed sessions, as the API gives it (EVT-21): the person,
  * where it stands, the no-show that called for it and that no-show's step now, how many days it runs and
  * from when until when, and who decided it, when, and who ended it early and why. While it waits, its days
  * and its end are what an approval would write now. It is its person's record, given only to a caller who

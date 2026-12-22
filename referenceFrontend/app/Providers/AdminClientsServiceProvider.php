@@ -17,7 +17,7 @@ use Illuminate\View\View as BladeView;
 
 /**
  * The admin screens for clients: their menu entry, offered to a person the API says may view
- * the clients (docs/design.md API-14), and the list of apps as it declares itself ({@see AppList}). An app's
+ * the clients (API-14), and the list of apps as it declares itself ({@see AppList}). An app's
  * page is given what its last form left ({@see FormFaults}). The routes are routes/web/adminClients.php, which the application
  * loads with every route file.
  */

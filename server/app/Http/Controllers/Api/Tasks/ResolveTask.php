@@ -15,7 +15,7 @@ use App\Support\Tasks\TaskListInPath;
 use Illuminate\Http\Request;
 
 /**
- * Resolve a task (docs/design.md QUE-2, LOG-5, SEC-28): a page of the system faults or the security
+ * Resolve a task (QUE-2, LOG-5, SEC-28): a page of the system faults or the security
  * events task list sends it when a person presses Resolve. Only those two task lists' tasks have no fact that
  * changes, so only they are resolved; every other task list's task leaves when its fact changes and is refused.
  * A resolution covers every occurrence of the task so far, so the task leaves the task list and its count at

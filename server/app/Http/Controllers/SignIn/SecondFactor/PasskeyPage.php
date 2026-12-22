@@ -27,7 +27,7 @@ use Illuminate\Routing\Redirector;
 use Psr\Clock\ClockInterface;
 
 /**
- * Registering a passkey or security key (docs/design.md SEC-2, D117, D170): the page hands the
+ * Registering a passkey or security key (SEC-2, D117, D170): the page hands the
  * registration's options to the pages' one script, which asks the browser to make the credential and
  * sends it back in the form, with what the person calls it.
  *

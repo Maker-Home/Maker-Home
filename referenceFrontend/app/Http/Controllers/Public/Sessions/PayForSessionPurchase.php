@@ -23,7 +23,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /sessions/{sessionId}/purchases/{purchaseId}/checkouts`: "Pay" on the held step of the nonmember's
- * side of a session's panel (docs/design.md EVT-4, EVT-6, D222, `startPurchaseCheckout`). It starts the
+ * side of a session's panel (EVT-4, EVT-6, D222, `startPurchaseCheckout`). It starts the
  * checkout of the seats held, with the form's idempotency key so a second press starts one, and sends the
  * browser to the checkout page, where the card is typed and the charge is waited for. Once it is paid the
  * checkout page sends the browser back to the session's page, which says they are registered; where the

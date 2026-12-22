@@ -13,7 +13,7 @@ use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
 
 /**
- * The plain words a paying page says about a payment (docs/design.md PAY-16, D222, SEC-12): why one did
+ * The plain words a paying page says about a payment (PAY-16, D222, SEC-12): why one did
  * not go through, said as what to do about it, and the two ways public checkout can stand that stop a
  * payment before it starts, paused and asking one more check. A failure reason is the system's own word,
  * and a person reads these sentences in its place.

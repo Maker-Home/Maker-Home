@@ -7,7 +7,7 @@ namespace App\Support\Audit;
 use App\Contracts\ChangedRecordsListener;
 
 /**
- * The listeners the audit path tells which records a transaction changed (docs/design.md AUD-1): each part
+ * The listeners the audit path tells which records a transaction changed (AUD-1): each part
  * that keeps something in step with the records adds its listener here once, from its own
  * service provider. A listener is made the first time a transaction tells it, so nothing is built at boot.
  */

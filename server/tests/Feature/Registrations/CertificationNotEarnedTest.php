@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Purchases\ShownPurchaseTotal;
 
 /**
- * A certification on its way that was not earned in time (docs/design.md CERT-5, QUE-2, QUE-3): when the
+ * A certification on its way that was not earned in time (CERT-5, QUE-2, QUE-3): when the
  * earlier class's attendance is submitted without the person's completion, the notice is pushed, and where
  * the later registration is due to be canceled at once, as with no class to take first, it is a task of the
  * list of certifications not earned from that moment until the system cancels it (the window and the

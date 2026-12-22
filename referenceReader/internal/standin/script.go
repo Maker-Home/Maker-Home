@@ -48,7 +48,7 @@ func (s Screen) MarshalJSON() ([]byte, error) {
 }
 
 // scriptAnswer is what the script answers one scan with, in the shape of the access check's answer
-// (docs/design.md ACC-8).
+// (ACC-8).
 type scriptAnswer struct {
 	Allowed   bool
 	Reason    string

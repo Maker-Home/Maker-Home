@@ -30,7 +30,7 @@ use Tests\Support\Purchases\ShownPurchaseTotal;
 use Tests\Support\TableText;
 
 /**
- * A nonmember registers and pays for a class (docs/design.md EVT-4, EVT-6, AGE-6, R419): the purchase
+ * A nonmember registers and pays for a class (EVT-4, EVT-6, AGE-6, R419): the purchase
  * holds the seat until its time and then lets it go with nothing run; a payment that fails makes nobody;
  * the payment makes the person, the registration and one invoice; a parent registers a child and signs the
  * agreement for both; a free event is completed with no checkout; and the confirmation carries nothing typed.

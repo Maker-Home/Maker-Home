@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/plugins/{pluginId}/runs/{importRunId}/links/{personId}`: link a record a run could not place to a person
- * here by hand (docs/design.md MIG-3, MIG-25), by `linkImportedRecord`. It is sent only from the confirm
+ * here by hand (MIG-3, MIG-25), by `linkImportedRecord`. It is sent only from the confirm
  * that named the person ({@see ConfirmImportLink}), which the person reached by finding them
  * ({@see FindPersonToLink}), so no typed id is ever sent. The form names the source and the record as the
  * run listed them. The operation asks for a reauthentication each time, for that person, so the dialog that

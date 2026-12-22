@@ -22,7 +22,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The identity checks made in person (docs/design.md MEM-18, MEM-14): the one place a check is
+ * The identity checks made in person (MEM-18, MEM-14): the one place a check is
  * recorded, a person's checks are listed, and a merge moves the people a check names.
  *
  * A check records that a person's identity document was looked at in person, its type, who looked and

@@ -12,7 +12,7 @@ use App\Support\Contract\Filter;
 use App\Support\Contract\InputDefault;
 
 /**
- * The input of listing an item's units (docs/design.md SVC-14): the states and the place the list is kept
+ * The input of listing an item's units (SVC-14): the states and the place the list is kept
  * to, each if wanted, and the page.
  */
 #[Describes(self::STATE_WORDS, field: 'state')]

@@ -26,7 +26,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A reimbursement request (docs/design.md PAY-74 to PAY-77): a person asks to be paid back for something they
+ * A reimbursement request (PAY-74 to PAY-77): a person asks to be paid back for something they
  * bought for the organization, with the amount, what it was for, the way they ask for it, paid out or credit,
  * the receipt ({@see ReimbursementReceipt}) and, where asked on a class they are named on, the class; and how it
  * ended once, when, by whom, the treasurer's reason, the amount approved and the line owed or the credit the

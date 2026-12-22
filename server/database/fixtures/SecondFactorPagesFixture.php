@@ -21,7 +21,7 @@ use App\Support\Refusal;
 use PragmaRX\Google2FA\Google2FA;
 
 /**
- * People with a second factor, for tests and for the browser stage (docs/design.md SEC-2, SEC-21, OPS-31):
+ * People with a second factor, for tests and for the browser stage (SEC-2, SEC-21, OPS-31):
  * built through the second factor part's own services. An authenticator app's secret and its recovery
  * codes are handed back once, as the pages show them, so a spec can make the codes the person's app would.
  *

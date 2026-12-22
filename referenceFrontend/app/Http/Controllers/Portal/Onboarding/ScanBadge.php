@@ -21,7 +21,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/onboarding/{personId}/badge-scans`: Scan badge, on the step of a credential that accepts a QR
- * badge (docs/design.md MEM-22, CERT-15, ACC-28): the member's badge read with the camera, as the first page's
+ * badge (MEM-22, CERT-15, ACC-28): the member's badge read with the camera, as the first page's
  * scan reads one (`identifyPerson`), which uses the code once and so puts a use of the badge on record, the
  * use the requirement asks. Where the badge is this person's, the step's panel says so and the step reads as
  * done; where it is another person's, "That badge is someone else's."; a code the server refuses, in the

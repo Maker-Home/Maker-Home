@@ -9,7 +9,7 @@ use App\Models\MailingLists\MailingList;
 use App\Models\People\Person;
 
 /**
- * A mailing list as one person has it (docs/design.md MSG-5): what a path that names a person and then a
+ * A mailing list as one person has it (MSG-5): what a path that names a person and then a
  * list resolves the list to, so the permission function finds the caller's relationship to the person
  * whose choice of it this is, as it does for any record of a person.
  */

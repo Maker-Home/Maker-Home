@@ -8,7 +8,7 @@ use Tests\ApiTestCase;
 
 /**
  * A person's own earlier purchase with a walk-in code is let go before the code is asked
- * (docs/design.md EVT-40, EVT-3): a member who pays by another card and presses again, a visitor who sends
+ * (EVT-40, EVT-3): a member who pays by another card and presses again, a visitor who sends
  * the purchase they replace, and a member who opened a purchase and then registers by saved method each
  * keep the code's one seat. The code's read tells the person whose open purchase holds it that they may
  * still register with it.

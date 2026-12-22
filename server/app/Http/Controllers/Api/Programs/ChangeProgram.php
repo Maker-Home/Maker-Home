@@ -18,7 +18,7 @@ use App\Support\Programs\ProgramForAudience;
 use App\Support\Refusal;
 
 /**
- * Change a program (docs/design.md EVT-1, EVT-5, AGE-4, PRM-13): only what is sent changes, a value sent as
+ * Change a program (EVT-1, EVT-5, AGE-4, PRM-13): only what is sent changes, a value sent as
  * null is taken away, and the lines, where sent, replace the program's whole. Each change of a line is in
  * the audit trail like any other. Its prices, materials fee, length and seats hold for every session of it at
  * once, as its rules do; what a person paid, and a purchase already open, keep their own. What a session's

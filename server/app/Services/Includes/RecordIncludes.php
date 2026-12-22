@@ -11,7 +11,7 @@ use App\Support\Api\PageRequest;
 use Illuminate\Container\Attributes\Singleton;
 
 /**
- * Every include of every record's read, each with what gives it (docs/design.md API-25, R578, P12). The
+ * Every include of every record's read, each with what gives it (API-25, R578, P12). The
  * part that keeps an include's records adds it once, under its name, from its own service provider's
  * `boot()`, and the read changes no line when a part lands.
  *

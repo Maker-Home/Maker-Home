@@ -23,7 +23,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\FakeActorContext;
 
 /**
- * Members not seen for a while (docs/design.md REP-4, ACC-13), run through the engine as a client runs it
+ * Members not seen for a while (REP-4, ACC-13), run through the engine as a client runs it
  * and worked by its job: a member whose last entry is inside the days is not listed, one whose last entry
  * is before them is, with its day and the days since, and one never seen is listed first; a person who is
  * no member is not listed; a steward kept to some areas is refused it; and the same statements are read

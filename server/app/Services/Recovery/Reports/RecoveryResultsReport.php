@@ -22,7 +22,7 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * Recovery results (docs/design.md PAY-31, REP-4, REP-1, REP-2, REP-9): for the cases of failed payments
+ * Recovery results (PAY-31, REP-4, REP-1, REP-2, REP-9): for the cases of failed payments
  * opened in a period, as they stood at its end by the one decider, a row for each cause and a row for all
  * of them: how many were recovered, ended unpaid or are still open, what failed and what was recovered,
  * the recovery rate, the median days to recover, the amount at risk and the amount lost. A case recovered

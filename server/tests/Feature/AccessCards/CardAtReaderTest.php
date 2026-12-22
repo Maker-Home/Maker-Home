@@ -36,7 +36,7 @@ use Tests\Support\Hardware\DeviceKeys;
 use Tests\Support\TableText;
 
 /**
- * An access card at a reader (docs/design.md ACC-2, ACC-4, ACC-6, ACC-13, ACC-24, SEC-10, LOG-3, P5), end
+ * An access card at a reader (ACC-2, ACC-4, ACC-6, ACC-13, ACC-24, SEC-10, LOG-3, P5), end
  * to end with the clock stopped: at a reader whose record says it reads cards, a member's card lets them
  * in and the record says `accessCard`, whatever zeros lead its number and whatever case its letters have,
  * and every refusal is the one decider's own, as for any credential. A number that differs from a card's in

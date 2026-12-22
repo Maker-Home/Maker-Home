@@ -13,7 +13,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of accepting an offer to teach (docs/design.md EVT-18, EVT-25): for an offer for a program, the
+ * The input of accepting an offer to teach (EVT-18, EVT-25): for an offer for a program, the
  * start of the draft session made of it, its end, the areas it is held in and whether a double booking of
  * one is saved; for an offer for a session, nothing.
  */

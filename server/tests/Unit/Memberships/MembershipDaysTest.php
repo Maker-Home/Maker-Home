@@ -11,7 +11,7 @@ use Tests\Support\Integrations\StoppedClock;
 use Tests\Support\StaticSettings;
 
 /**
- * The days memberships are counted in are the organization's (docs/design.md MEM-6): a moment's day is
+ * The days memberships are counted in are the organization's (MEM-6): a moment's day is
  * the day it falls on in that zone, and a day is asked about at its own last moment, also where the
  * clock change skips its midnight.
  */

@@ -25,7 +25,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * readDocumentNeighbors (docs/design.md ADM-1, CNT-1, CNT-2, CNT-7): a document's place in the list of documents
+ * readDocumentNeighbors (ADM-1, CNT-1, CNT-2, CNT-7): a document's place in the list of documents
  * under the list's own filters, as listing the documents gives it to the caller. The documents on either side are
  * those beside it on the list's own pages, two of one title told apart by when each was made; for every type of
  * caller they are the rows a walk of the list gives that caller, so the two cannot drift. Each filter keeps its

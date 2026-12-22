@@ -8,7 +8,7 @@ use App\ApiClient\TeachingOffer;
 
 /**
  * One open offer to teach under its program's row of "Classes you teach" on the Teaching page
- * (docs/design.md EVT-18, POR-12): what it offers in one line, "You offered: Laser cutting on Monday,
+ * (EVT-18, POR-12): what it offers in one line, "You offered: Laser cutting on Monday,
  * Mon 2 March" for a class or "You offered: Mon 9 March, 6:00 pm; Sat 14 March, 10:00 am" for a program,
  * and Withdraw, which sends back the offer's id and version tag (App\Support\Admin\RecordTags).
  */

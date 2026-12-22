@@ -7,7 +7,7 @@ namespace App\Contracts\Sessions;
 use App\Models\Sessions\Session;
 
 /**
- * How long each instructor of a class taught it (docs/design.md INS-2, INS-4), as the class times part
+ * How long each instructor of a class taught it (INS-2, INS-4), as the class times part
  * answers it to the instructor pay part: the stop recorded or else the scheduled end, less the start
  * recorded or else the scheduled start, never below nothing. A time not recorded, as at every class that
  * is not timed, is the scheduled one.

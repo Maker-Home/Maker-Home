@@ -29,7 +29,7 @@ use App\Support\Refusal;
 
 /**
  * Show a code to sign, or email the link, at onboarding: make a signature request for a person to sign one
- * agreement on their own phone, never on the admin's device (docs/design.md MEM-22, AGR-6). A code is shown
+ * agreement on their own phone, never on the admin's device (MEM-22, AGR-6). A code is shown
  * on the admin's screen for the person to scan, and its answer carries the code's secret, this once; a new
  * code for the same person and agreement ends the one before it. The link goes by email to the address the
  * person's messages go to, or to one the admin typed for this one message. A person under 18 signs their

@@ -15,7 +15,7 @@ use App\Support\Pricing\ChargedTaxRate;
 use App\Support\Pricing\Millionths;
 
 /**
- * The tax rule that reads the treasurer's table (docs/design.md INT-10, PAY-66 to PAY-68, PAY-71): each tax
+ * The tax rule that reads the treasurer's table (INT-10, PAY-66 to PAY-68, PAY-71): each tax
  * in force on the day of the request, on the line's price after the price rules, rounded on its own to the
  * nearest minor unit, half up. A credit line gives its tax back by the same arithmetic; one that gives back
  * part of a line already charged gives it back at the rates that line carried, which its thing names, and

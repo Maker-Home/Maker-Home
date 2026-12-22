@@ -8,7 +8,7 @@ use App\Models\People\Person;
 
 /**
  * A set of people with a second, longer reading for a record that is read while what the set follows can
- * still be renewed (docs/design.md CNT-7, CERT-6, CERT-7): the holders of a certification read its document
+ * still be renewed (CNT-7, CERT-6, CERT-7): the holders of a certification read its document
  * while their holding is current, due for renewal or expired, and not once it has lapsed or been revoked.
  * Its plain reading ({@see PeopleSet}) stays what every other record, list and channel asks.
  */

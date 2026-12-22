@@ -12,7 +12,7 @@ use App\Support\Contract\Filter;
 use App\Support\Contract\InputDefault;
 
 /**
- * The input of listing the mailing lists (docs/design.md MSG-3, API-25): only the lists that take a sign-up from
+ * The input of listing the mailing lists (MSG-3, API-25): only the lists that take a sign-up from
  * the public, or only those that do not, as {@see MailingListListFields} reads it; a page at a time.
  */
 #[Describes('`true` for only the lists that take a sign-up from the public, `false` for only those that do not, which only a caller who reads every list is given. Left out for every list the caller may read.', field: 'takesSignUps')]

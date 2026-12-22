@@ -21,7 +21,7 @@ use Illuminate\Http\Response;
 
 /**
  * `POST /admin/hardware/{hardwareId}/keys/{integrationKeyId}/replacements`: Replace key, on the Hardware
- * page (docs/design.md HW-4, API-22): give a set-up piece's key a new value with `replaceIntegrationKey`,
+ * page (HW-4, API-22): give a set-up piece's key a new value with `replaceIntegrationKey`,
  * the old one stopping at once, which is how a device is set up again; the key stays tied to the piece and
  * keeps its networks. It asks a reauthentication, so the person may first confirm it is them. The new
  * value is a secret shown once, so the answer is the one-time key page, headed "Set up" and the piece's

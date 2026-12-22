@@ -8,7 +8,7 @@ use App\Support\Contract\MayBeLeftOut;
 
 /**
  * One page of what a person chose for each notification that tells people one by one, in the order of
- * the notifications' keys (docs/design.md NTF-3, API-5).
+ * the notifications' keys (NTF-3, API-5).
  */
 final readonly class NotificationPreferenceList
 {

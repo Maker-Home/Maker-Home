@@ -7,7 +7,7 @@ namespace App\Http\Resources\Calendar;
 use App\Enums\Catalogue\RefusalCode;
 
 /**
- * What keeps the caller from registering for a session now (docs/design.md EVT-3, EVT-12, AGR-4): the code
+ * What keeps the caller from registering for a session now (EVT-3, EVT-12, AGR-4): the code
  * and the words registering would refuse with at this moment, the same words, so a screen never promises
  * what registering then refuses. An agreement still to sign is never missing: it is named apart
  * ({@see SessionToSign}).

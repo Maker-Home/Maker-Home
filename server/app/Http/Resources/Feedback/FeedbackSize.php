@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Feedback;
 
 /**
- * A width and a height in pixels, as the page that sent a feedback report gave them (docs/design.md ADM-19).
+ * A width and a height in pixels, as the page that sent a feedback report gave them (ADM-19).
  */
 final readonly class FeedbackSize
 {

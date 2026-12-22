@@ -12,7 +12,7 @@ use App\Models\People\Person;
 use App\Support\PublicId;
 
 /**
- * A dispute as it is read (docs/design.md PAY-11): the dispute, its payer, its charge and payment, where it
+ * A dispute as it is read (PAY-11): the dispute, its payer, its charge and payment, where it
  * stands now, every report of it and its notes.
  */
 final readonly class DisputeView

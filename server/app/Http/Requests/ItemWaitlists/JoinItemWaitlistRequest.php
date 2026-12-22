@@ -10,7 +10,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of joining the waitlist of an extra item (docs/design.md SVC-10): the item. Whether it is
+ * The input of joining the waitlist of an extra item (SVC-10): the item. Whether it is
  * offered is the operation's to answer, with `unknownReference`.
  */
 #[Describes('The service to wait for a unit of.', field: 'itemId')]

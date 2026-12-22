@@ -11,7 +11,7 @@ use App\Services\Memberships\MembershipService;
 use Illuminate\Http\Request;
 
 /**
- * Have a membership renew by invoice (docs/design.md MIG-27, PAY-13): from its next billing day on, what
+ * Have a membership renew by invoice (MIG-27, PAY-13): from its next billing day on, what
  * falls due for it is invoiced and told to its payer, who pays it by cash, by check or by a transfer, and
  * nothing of it is charged to a saved method. Setting it again changes nothing.
  * It is made from the membership as the caller read it (API-26), and answers the membership as its read

@@ -10,7 +10,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Items\ConcurrentItemUnitChange;
 
 /**
- * Two requests on the units of one item sent together (docs/design.md SVC-12; the ItemUnits
+ * Two requests on the units of one item sent together (SVC-12; the ItemUnits
  * header): each runs in a process of its own, released together from a gate, so they truly meet. Of two
  * that add one number, the lock on the item's row lets one add it and answers the other that the
  * number is taken, with the index beneath never reached as a failure; a unit retired while another is

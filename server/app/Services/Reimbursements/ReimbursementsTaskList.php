@@ -16,7 +16,7 @@ use App\Support\Tasks\ReimbursementRequestDetails;
 use App\Support\Tasks\TaskDetails;
 
 /**
- * The treasurer's task list Reimbursements (docs/design.md PAY-76, QUE-2, QUE-3): each reimbursement request that
+ * The treasurer's task list Reimbursements (PAY-76, QUE-2, QUE-3): each reimbursement request that
  * waits, since it was made; and each approved paid out whose line is owed, since it was approved. A request is
  * one item, about its person, with its class where it names one, the amount and what it was for. A request
  * leaves by itself when it is approved as credit, declined or withdrawn, and, approved paid out, when its line

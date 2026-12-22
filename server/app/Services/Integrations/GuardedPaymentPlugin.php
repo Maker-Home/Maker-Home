@@ -45,7 +45,7 @@ use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
 /**
- * A payment plugin as the core is handed it (docs/design.md INT-11, section 8.2): the one wrapper the
+ * A payment plugin as the core is handed it (INT-11, docs/design.md section 8.2): the one wrapper the
  * registry hands out, and every call goes through the guard. It carries every call of the contract and of
  * the abilities that add calls, in the core's own answers: it is not itself a plugin, since it answers
  * what no plugin may.

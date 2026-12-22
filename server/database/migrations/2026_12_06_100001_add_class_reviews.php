@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Class reviews (docs/design.md EVT-47).
+ * Class reviews (EVT-47).
  *
  * courses.class_reviews_asked says whether the course's classes ask their attendees for a review. It is
  * false for every course that exists.

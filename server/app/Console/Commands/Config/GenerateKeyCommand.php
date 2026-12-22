@@ -13,7 +13,7 @@ use Illuminate\Contracts\Config\Repository;
 
 /**
  * `mh config generate-key`: make a master encryption key in the form `MH_ENCRYPTION_KEY` takes
- * (docs/design.md SEC-4, SEC-64) and print it for the person to put in the environment.
+ * (SEC-4, SEC-64) and print it for the person to put in the environment.
  *
  * It needs no key of its own, so it runs on a machine that has none yet; it writes nothing and keeps no
  * copy. A replacement key is given the next version, so the values made under the old one can still be

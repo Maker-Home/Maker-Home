@@ -35,7 +35,7 @@ use Tests\Support\Payments\ConcurrentPaymentsWork;
 
 /**
  * The refund made at once of what a charge could not apply, sent together with what else may touch its
- * money (docs/design.md PAY-24, PAY-10, PAY-16): each piece runs in a process of its own, released together
+ * money (PAY-24, PAY-10, PAY-16): each piece runs in a process of its own, released together
  * from a gate, so they truly meet. The worker's run and a hand settlement of one charge give one payment and
  * one order; a refund at once failing while the treasurer releases the credit, or orders a refund of it,
  * lets one of them win and nothing go back twice; a void of a line of the charge, by another payer of the

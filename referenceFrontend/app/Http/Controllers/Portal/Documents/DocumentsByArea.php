@@ -16,7 +16,7 @@ use App\Services\Sessions\SessionDocumentsToSign;
 use App\Support\Admin\CertificationWords;
 
 /**
- * The Resources page's one list, grouped by area (docs/design.md POR-15, CNT-2, CNT-7, EVT-11), from
+ * The Resources page's one list, grouped by area (POR-15, CNT-2, CNT-7, EVT-11), from
  * the three answers the page reads and nothing else:
  *
  * - A menu document the person is in the audience of (`yours.inAudience`) goes in the organization's group. One

@@ -9,7 +9,7 @@ use App\Http\Middleware\ResolvePathRecords;
 
 /**
  * What a path parameter names when it names an entry of a fixed catalogue that is the same for every
- * caller, and no record (docs/design.md SEC-10): a group of search, say. No relationship reaches it and
+ * caller, and no record (SEC-10): a group of search, say. No relationship reaches it and
  * nothing of a person is in it, so the step for the records of a path does not ask the permission
  * function about it ({@see ResolvePathRecords}): the operation is asked as one whose path names no
  * record ({@see CheckRecordPermission}). Only an entry the catalogue holds is resolved, so another key is

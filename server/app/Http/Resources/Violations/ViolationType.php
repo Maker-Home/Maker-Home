@@ -8,7 +8,7 @@ use App\Models\Violations\ViolationType as ViolationTypeRecord;
 use App\Support\PublicId;
 
 /**
- * A violation type, as the API gives it (docs/design.md VIO-1): its name and description, the points a
+ * A violation type, as the API gives it (VIO-1): its name and description, the points a
  * violation of it adds, how many days one counts, whether the person is told, what usually follows, and
  * whether it is retired. A change to a type changes nothing recorded.
  */

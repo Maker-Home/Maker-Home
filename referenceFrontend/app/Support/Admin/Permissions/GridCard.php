@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Admin\Permissions;
 
 /**
- * One area's card (docs/design.md PRM-1): its rows, in the catalogue's order, the blocks of built-in
+ * One area's card (PRM-1): its rows, in the catalogue's order, the blocks of built-in
  * permissions of its groups that have no row, and the short list "Also" of what has no cell, as the two
  * marks of a frontend's key. Its total is the count of single permissions a role can be given in it, so
  * nothing built in is counted.

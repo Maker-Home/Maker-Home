@@ -18,7 +18,7 @@ use Illuminate\Http\Response;
 
 /**
  * `POST /join/purchases/{purchaseId}/cancellation`: "Choose another plan" on the page of a joining still
- * open (docs/design.md MEM-4, `cancelPurchase`). The server lets the purchase go, so it no longer counts
+ * open (MEM-4, `cancelPurchase`). The server lets the purchase go, so it no longer counts
  * against the joinings one email may have open, and the browser goes to the plans. A refusal, a payment
  * under way among them, is drawn on the purchase's page in the server's words. A purchase this session did
  * not start is the page that says so.

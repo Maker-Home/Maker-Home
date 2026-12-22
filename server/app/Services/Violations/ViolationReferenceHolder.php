@@ -9,7 +9,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The violations as a holder of references to people (docs/design.md MEM-14): a merge moves each violation that
+ * The violations as a holder of references to people (MEM-14): a merge moves each violation that
  * names the person merged away, as whose it is or who recorded, withdrew or reviewed it, to the person kept.
  */
 final readonly class ViolationReferenceHolder implements PersonReferenceHolder

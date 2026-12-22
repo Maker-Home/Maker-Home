@@ -10,7 +10,7 @@ use App\Support\Contract\Describes;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of recording an agreement signed on paper (docs/design.md AGR-2, AGR-7, AGR-8): the agreement,
+ * The input of recording an agreement signed on paper (AGR-2, AGR-7, AGR-8): the agreement,
  * the number of the version on the paper, which may be any of its versions, the day it was signed, and its
  * signatures. The person's own is the name as it is written on the paper. A person under 18 has a second
  * part, a parent or guardian's: their name as it is written there, and the guardian on record who signed,

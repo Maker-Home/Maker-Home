@@ -13,7 +13,7 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List a person's certifications (docs/design.md CERT-6, CERT-10, D142, PRM-5): every holding of theirs
+ * List a person's certifications (CERT-6, CERT-10, D142, PRM-5): every holding of theirs
  * the caller may see, revoked ones included, by the certification's name, each as it stands today with
  * its last grant. A person reads their own on the portal, an adult of a household those of its people, and
  * an admin reads them on the person's page. An area's steward is given only the holdings of the

@@ -8,7 +8,7 @@ use App\Contracts\Ledger\PaidLineHandler;
 use App\Support\Ledger\PaidLine;
 
 /**
- * What follows the charge line of a change of plan paid in full (docs/design.md MEM-7, PAY-40): the change
+ * What follows the charge line of a change of plan paid in full (MEM-7, PAY-40): the change
  * takes effect that day, inside the payment's transaction, so the membership is on the new plan the moment
  * the payment is recorded, and the change is announced. Registered for the type of line `planChangeCharge`.
  * It writes, announces, and never refuses.

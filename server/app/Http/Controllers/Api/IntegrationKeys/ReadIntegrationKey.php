@@ -11,7 +11,7 @@ use App\Support\Api\Caller;
 use Illuminate\Http\Request;
 
 /**
- * Read one integration key (docs/design.md API-22, INT-14, PRM-8, SEC-28), revoked or not, with its
+ * Read one integration key (API-22, INT-14, PRM-8, SEC-28), revoked or not, with its
  * health, where it stands, who made it and its recent unusual uses.
  *
  * The key's text is never given: it is shown once, when the key is made or replaced. Whether it is

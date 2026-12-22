@@ -8,7 +8,7 @@ use App\Enums\Broadcasts\BroadcastChannel;
 use App\Support\Notifications\TransportDestination;
 
 /**
- * A change of a broadcast's fields (docs/design.md MSG-4): only what was sent changes, and a version sent as
+ * A change of a broadcast's fields (MSG-4): only what was sent changes, and a version sent as
  * null is cleared.
  */
 final readonly class BroadcastChange

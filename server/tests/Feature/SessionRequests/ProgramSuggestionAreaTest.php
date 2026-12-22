@@ -28,7 +28,7 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\MailingLists\QueuedJobWithId;
 
 /**
- * A class suggestion's area, its stewards and its thread (docs/design.md EVT-17, EVT-46, PRM-5): a suggestion
+ * A class suggestion's area, its stewards and its thread (EVT-17, EVT-46, PRM-5): a suggestion
  * names an area and is read and listed with it; a steward limited to the area lists it and closes it, and one
  * limited to another area reaches none of it; the stewards are told of it with the events role; a steward writes
  * to the person who suggested it, who is told and neither writes nor reads the thread; a request that names no

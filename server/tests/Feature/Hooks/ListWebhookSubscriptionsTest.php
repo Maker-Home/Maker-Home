@@ -10,7 +10,7 @@ use App\Enums\Catalogue\Permission;
 use Tests\Support\Hooks\FakeOutboundHttp;
 
 /**
- * The operation listWebhookSubscriptions (docs/design.md INT-8, ADM-5, PRM-8): the subscriptions that
+ * The operation listWebhookSubscriptions (INT-8, ADM-5, PRM-8): the subscriptions that
  * hold, the newest first, paged, each with when a delivery on it was last taken, and only those that do,
  * or do not, carry personal data when asked.
  */

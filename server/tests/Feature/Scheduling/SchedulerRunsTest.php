@@ -24,7 +24,7 @@ use Tests\Support\MemoryLogger;
 use Tests\TestCase;
 
 /**
- * The scheduler's row for every run (docs/design.md OPS-12, D163): written from Laravel's own events as
+ * The scheduler's row for every run (OPS-12, D163): written from Laravel's own events as
  * a tick runs each job, failed with the error a job threw, skipped when its run before still holds it,
  * ended by the process that finishes a background run, written in the tick by each built-in job's own
  * process, ended as failed by the watch once a dead process left it running past its limit, and purged

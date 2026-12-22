@@ -14,7 +14,7 @@ use App\Support\Contract\InputDefault;
 use App\Support\Contract\ShownWith;
 
 /**
- * The input of listing the certifications (docs/design.md CERT-1, MEM-22, ADM-1): words to search for in
+ * The input of listing the certifications (CERT-1, MEM-22, ADM-1): words to search for in
  * the name; only those that are, or are not, required to enter; only those that carry any permission, or
  * none; each if wanted ({@see CertificationListFields}), and the page.
  */

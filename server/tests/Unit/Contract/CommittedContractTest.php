@@ -17,7 +17,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
- * The committed contract is what the code generates, byte for byte (docs/design.md API-1, D153, D171): a
+ * The committed contract is what the code generates, byte for byte (API-1, D153, D171): a
  * change to an operation that was not written into `api/openapi.json`, an operation whose route is gone,
  * or a word edited by hand fails it. So is the map of the records the reads answer, which the version tags
  * read in place of the routes (API-26). Its words are written for a caller, so none names a table the server

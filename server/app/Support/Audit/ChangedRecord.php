@@ -6,7 +6,7 @@ namespace App\Support\Audit;
 
 /**
  * A record a transaction changed, as the audit path hands it on just before the transaction commits
- * (docs/design.md AUD-1): its type, as the trail names it, and its public id. Never a value of it.
+ * (AUD-1): its type, as the trail names it, and its public id. Never a value of it.
  */
 final readonly class ChangedRecord
 {

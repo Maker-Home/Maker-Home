@@ -13,7 +13,7 @@ use App\ApiClient\PluginSectionType;
 use App\ApiClient\PluginSettings;
 
 /**
- * The sections of a plugin's page as `readPlugin` and `listPlugins` answer them (docs/design.md R575):
+ * The sections of a plugin's page as `readPlugin` and `listPlugins` answer them (R575):
  * each is there only where the API showed it to the person, so a screen asks here and draws what it is
  * given. A type of section this frontend does not know is passed over.
  */

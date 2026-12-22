@@ -19,7 +19,7 @@ use App\Support\Portal\NoticeWords;
 use Illuminate\Http\Request;
 
 /**
- * The catalogue of notifications as it declares itself (docs/design.md ADM-1, NTF-1, listNotifications,
+ * The catalogue of notifications as it declares itself (ADM-1, NTF-1, listNotifications,
  * readNotificationNeighbors): the search over a notification's key and subject, the filters Group, in the
  * order the Groups card draws them, and Status, On, Off or Always on, each shown from the start, the built-in
  * views On and Off, and no order of its own, by key. A notification's page opened from it steps through it,

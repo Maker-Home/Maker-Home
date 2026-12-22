@@ -15,7 +15,7 @@ use App\Support\Api\ResolvedPath;
 
 /**
  * A check-in as the list of a session's check-ins gives it to the caller, its row there, built again under its
- * row's lock, for the check of a write's `If-Match` (docs/design.md API-26, EVT-9). A check-in has no read of
+ * row's lock, for the check of a write's `If-Match` (API-26, EVT-9). A check-in has no read of
  * one. Its session is held, shared, and its registration's row and its own are locked, in the order the
  * changes of a check-in lock them. Nothing is answered to a caller the list would not give it: one without
  * the permission the list declares for the session, or one the roster does not give the person registered.

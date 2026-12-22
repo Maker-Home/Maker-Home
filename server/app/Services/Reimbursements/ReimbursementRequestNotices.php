@@ -17,7 +17,7 @@ use App\Support\Notifications\Wording;
 use App\Support\Permissions\StartingRoles;
 
 /**
- * The notices of reimbursement requests (docs/design.md PAY-74 to PAY-77, NTF-1, NTF-3): the treasurer's role,
+ * The notices of reimbursement requests (PAY-74 to PAY-77, NTF-1, NTF-3): the treasurer's role,
  * which works the list Reimbursements, is told of each new request, which it can turn off; the person who asked
  * is told when theirs is approved, with the amount and the way, declined, with the reason, or voided, with the
  * reason, each about their own money, so none of the three can be turned off; a person finds them among the

@@ -14,7 +14,7 @@ use App\Support\Refusal;
 
 /**
  * The two questions of a test's permission function that an operation asks with one key or with an every-record
- * key and its mine twin (docs/design.md PRM-1): each key is answered in turn, as the test's function answers one,
+ * key and its mine twin (PRM-1): each key is answered in turn, as the test's function answers one,
  * the first yes stands and no key after it is asked, and where none is yes the first key's refusal stands. The
  * class answers one key by {@see GrantsOneKey}.
  *

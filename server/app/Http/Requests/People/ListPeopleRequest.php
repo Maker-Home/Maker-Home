@@ -12,7 +12,7 @@ use App\Support\Contract\Filter;
 use App\Support\Contract\ShownWith;
 
 /**
- * The input of listing people (docs/design.md ADM-1, API-5): words to search for, the filters, the order
+ * The input of listing people (ADM-1, API-5): words to search for, the filters, the order
  * and the page, each optional, as {@see PersonListFields} reads them, the three filters on a program among
  * them (EVT-1).
  */

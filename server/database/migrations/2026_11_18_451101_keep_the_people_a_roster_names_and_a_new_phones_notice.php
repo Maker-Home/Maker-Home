@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Two facts a check-in by a scanned code needs (docs/design.md API-4, SEC-10, EVT-9, ACC-26).
+ * Two facts a check-in by a scanned code needs (API-4, SEC-10, EVT-9, ACC-26).
  *
  * A kept answer to an idempotency key names, beside the people whose records it held, the people it
  * named by a rule of their part, as a class's roster names its people to an instructor: each with the

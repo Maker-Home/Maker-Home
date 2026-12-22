@@ -12,7 +12,7 @@ use App\Models\Documents\DocumentFile;
 use App\Support\PeopleSets\PeopleSetChoice;
 
 /**
- * A file of a document that is shown to a set of people, as a path names it (docs/design.md CNT-3, SEC-10):
+ * A file of a document that is shown to a set of people, as a path names it (CNT-3, SEC-10):
  * files obey the document, so the file is a record for the document's set and is reached, and refused, exactly as
  * its document is. An id that names no file of such a document is given the same way, holding no file, so a
  * caller outside the set is refused as for the document whether the id names a file or not, and learns

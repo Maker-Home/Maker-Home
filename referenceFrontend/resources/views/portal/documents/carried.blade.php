@@ -1,6 +1,6 @@
 {{--
     The documents a program or a certification carries, as another record presents them to the reader
-    (docs/design.md CNT-7): a class's page, a registration, a holding of a certification, and the
+    (CNT-7): a class's page, a registration, a holding of a certification, and the
     instructor's card and the admin's attendance page. Each is a link to the document's own page in the
     portal (portal.documents.show) by its title, a document that is a link is drawn as one: its title opens
     its address in a new tab, with the host beside it, and one given as a PDF links straight to its file,

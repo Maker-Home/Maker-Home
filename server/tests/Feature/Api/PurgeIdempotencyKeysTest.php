@@ -18,7 +18,7 @@ use Tests\TestCase;
 
 /**
  * The kept first answers to idempotency keys are purged daily once no repeat is answered from them
- * (docs/design.md API-4, SEC-64): an answer kept `idempotencyKeyHours` ago goes, a newer one stays and
+ * (API-4, SEC-64): an answer kept `idempotencyKeyHours` ago goes, a newer one stays and
  * still answers its repeat. An answer whose body cannot be read, a streamed file's, is never kept.
  */
 final class PurgeIdempotencyKeysTest extends TestCase

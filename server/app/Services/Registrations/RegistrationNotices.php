@@ -50,7 +50,7 @@ use App\Support\Registrations\RegistrationSettings;
 use App\Support\System\SystemSettings;
 
 /**
- * The notices of registrations for events (docs/design.md MSG-2, EVT-3, EVT-29): a registration
+ * The notices of registrations for events (MSG-2, EVT-3, EVT-29): a registration
  * confirmed, which says when and where, and for an online event carries its link, which nobody but the
  * people registered and the admins is given; and a registration canceled because its payment did not go
  * through; and a registration that rested on an earlier session whose attendance was submitted without its

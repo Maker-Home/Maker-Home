@@ -24,7 +24,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Starts the import run that is due for each import source in use (docs/design.md MIG-6, OPS-12): a source
+ * Starts the import run that is due for each import source in use (MIG-6, OPS-12): a source
  * that is on is scheduled, and one that is off is not. A run is due where no run of the source waits or runs, a mirror's run included, and the newest run of the source that wrote
  * what it read began at least {@see ImportSettings::INCREMENTAL_RUN_MINUTES} ago. The run due is a full run
  * where no full run that wrote what it read has finished, where the newest one began at least

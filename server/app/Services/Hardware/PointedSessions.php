@@ -13,7 +13,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 
 /**
- * The session each piece of hardware reaches now (docs/design.md HW-11, EVT-35): the one place it is worked
+ * The session each piece of hardware reaches now (HW-11, EVT-35): the one place it is worked
  * out, at each read and never stored. A piece reaches the session it is pointed at while it is of a type that
  * is pointed at a session ({@see HardwareType::isPointedAtSession()}), is not retired, and the session is not
  * canceled and its window has not closed: up to, and not including, its end and its

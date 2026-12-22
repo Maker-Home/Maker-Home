@@ -17,7 +17,7 @@ use Database\Fixtures\CategoryFixture;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The operations on programs (docs/design.md EVT-1, EVT-5, AGE-4, PRM-13): a program is made with what every
+ * The operations on programs (EVT-1, EVT-5, AGE-4, PRM-13): a program is made with what every
  * class of it shares, a default left out is no default and zero is free, a price is in the organization's
  * currency, a line names a band as the bands are set now and a band with no line reads alone, a change of
  * a line is audited, and a retired program is listed no more and still read; each answered as it declares,

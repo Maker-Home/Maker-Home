@@ -8,7 +8,7 @@ use App\Http\Resources\Reference;
 use App\Support\Contract\References;
 
 /**
- * One area a session books, as the API gives it (docs/design.md EVT-25): the area, by its id and name,
+ * One area a session books, as the API gives it (EVT-25): the area, by its id and name,
  * and the part of the session it is held for, or null times for the whole session.
  */
 final readonly class CalendarArea

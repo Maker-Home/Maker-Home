@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Payments;
 
 /**
- * Why a saved payment method stopped being one (docs/design.md PAY-9, PAY-46 to PAY-48).
+ * Why a saved payment method stopped being one (PAY-9, PAY-46 to PAY-48).
  */
 enum PaymentsMethodEnd: string
 {

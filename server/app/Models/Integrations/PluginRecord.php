@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * An installed plugin's record (docs/design.md INT-2, INT-15, SEC-25): its name, which is its folder's,
+ * An installed plugin's record (INT-2, INT-15, SEC-25): its name, which is its folder's,
  * whether an admin switched it on or off, and the manifest it runs with, kept from the first time an admin
  * enables it and again each time an update changes it ({@see PluginRecords::keepManifest()}):
  * its version, its fingerprint, and the keys of its abilities and services. It is made the first time an

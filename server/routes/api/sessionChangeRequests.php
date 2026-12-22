@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the class change requests tag (docs/design.md EVT-11, QUE-3): an instructor asking for
+ * The operations of the class change requests tag (EVT-11, QUE-3): an instructor asking for
  * a class they teach to be moved or canceled, made at once while nobody is signed up for it, the requests of one class and every one for an admin who runs
  * events, one request by itself and its place in its class's list, withdrawing one's own, and an admin's approval or decline. Loaded under
  * /api/v1 in the api group.

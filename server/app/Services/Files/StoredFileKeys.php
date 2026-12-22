@@ -8,7 +8,7 @@ use App\Contracts\Settings\ReencryptableStore;
 use App\Support\Settings\StoredSecret;
 
 /**
- * The stored files' own keys as a re-encryptable store (docs/design.md SEC-64, SEC-4): each file kept
+ * The stored files' own keys as a re-encryptable store (SEC-64, SEC-4): each file kept
  * encrypted has a key of its own, kept under the keyring on its record and named by the file's id. A
  * replaced master key encrypts again only that key, through {@see StoredFiles} under the row's lock, and
  * the file itself is never rewritten.

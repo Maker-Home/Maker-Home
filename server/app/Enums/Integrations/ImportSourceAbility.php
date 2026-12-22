@@ -9,7 +9,7 @@ use App\Contracts\Capabilities\MembershipRollWriter;
 use App\Contracts\Capabilities\PluginAbility;
 
 /**
- * The optional abilities of an {@see ImportSourceInterface} (docs/design.md INT-4, MIG-2): which types of record
+ * The optional abilities of an {@see ImportSourceInterface} (INT-4, MIG-2): which types of record
  * it reads, the groups people are in and the plans among them, whether it reads only what changed since a moment, whether it gives outlines of its
  * invoices, payments and sessions, and whether it writes the source's member roll (MIG-42).
  */

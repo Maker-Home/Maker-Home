@@ -13,7 +13,7 @@ use Tests\Support\StaticSettings;
 
 /**
  * Through the front a browser may reach the connector over plain HTTP, and the connector reaches PHP over
- * a socket with no TLS either way (docs/design.md SEC-18, SEC-55): only a request the front states came
+ * a socket with no TLS either way (SEC-18, SEC-55): only a request the front states came
  * over HTTPS is taken for one, by the header the setting names, and any other is sent to the https
  * address before anything of it is served.
  */

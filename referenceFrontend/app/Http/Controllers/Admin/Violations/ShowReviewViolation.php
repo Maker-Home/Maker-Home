@@ -15,7 +15,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/violations/{violationId}/review`: Review, the form that records the board's decision on a
- * violation that counts (docs/design.md VIO-5, reviewViolation), opened in a modal from the Review section of
+ * violation that counts (VIO-5, reviewViolation), opened in a modal from the Review section of
  * the violation's page, and a page of its own with script off. It reads the violation, whose version tag the
  * form carries. The Tally of the person's Violations tab opens the same form for their newest counting
  * violation ({@see ShowReviewNewestViolation}).

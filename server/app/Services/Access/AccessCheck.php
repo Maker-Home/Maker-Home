@@ -38,7 +38,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The access check (docs/design.md ACC-8, ACC-13, ACC-14, SEC-10, LOG-3). Made with start, a credential
+ * The access check (ACC-8, ACC-13, ACC-14, SEC-10, LOG-3). Made with start, a credential
  * was scanned, and the caller acts on the answer; made with ask ({@see ask()}), the same decision is made
  * and recorded and nothing else happens. What follows is the start. It has {@see CredentialScan} find
  * whose the credential is, read that person if they still stand and, for a credential that works, use it

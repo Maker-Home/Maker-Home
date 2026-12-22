@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Each item of a payout (docs/design.md INT-18): the table of the charges a payout carried becomes the table
+ * Each item of a payout (INT-18): the table of the charges a payout carried becomes the table
  * of its items, `payout_items`, a record table. An item is a payment, refund, dispute, dispute given back, fee
  * or other change (`type`), by the payment company's own id, with what it moved the payout by (`amount`) and
  * what the company kept of it (`fee`), each in minor units of the payout's currency. A plugin that reads no

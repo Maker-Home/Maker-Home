@@ -13,7 +13,7 @@ use App\Support\FirstParty\FirstPartyLanding;
 use App\Support\Refusal;
 
 /**
- * Change your sign-in address (docs/design.md MEM-21, SEC-14, SEC-16, SEC-21, R95, R241). A person asks to
+ * Change your sign-in address (MEM-21, SEC-14, SEC-16, SEC-21, R95, R241). A person asks to
  * change their own, as the server's own security page asks it, and the first sentence alone is what a
  * person reads in the frontend's dialog that confirms it is them. A link is sent to the new address, and the address changes only
  * once that link is opened there, on this frontend, naming this browser's sign-in session, which is kept when the person's

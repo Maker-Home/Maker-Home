@@ -20,7 +20,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
  * An integration key approves a line of what an instructor earned and sets an instructor's figure for a class
- * (docs/design.md INS-5, API-22, PRM-14, AUD-1): a key given the permission to manage instructor pay does
+ * (INS-5, API-22, PRM-14, AUD-1): a key given the permission to manage instructor pay does
  * each, and the approval, the correction and the approvals a set gives each name the key and no person, with
  * the key as their audit entries' actor. A repeat of an approval approves once, and a repeat of a set answers
  * the first and makes one correction. The key is given only to a reader who may see integration keys. A key

@@ -14,7 +14,7 @@ use App\Support\Admin\Lists\ListQuery;
 
 /**
  * The people interested in one program, and the Suggestions tab of the Demand page, as each list declares
- * itself (docs/design.md ADM-1, EVT-17, EVT-20, listSessionRequests): the status, shown from the start, and
+ * itself (ADM-1, EVT-17, EVT-20, listSessionRequests): the status, shown from the start, and
  * the built-in view Open, which the ways in open. The people interested are kept to the program a program's
  * row or page sets, which has no pill; the suggestions are the requests with no program. Neither has a
  * search, orders, a report or stepping, since the operation takes none of them. Each asks the API for a

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The stored settings (docs/design.md OPS-9, OPS-16, SEC-4): one row for each setting that has been
+ * The stored settings (OPS-9, OPS-16, SEC-4): one row for each setting that has been
  * given a value; a declared setting with no row reads its declared default. A record, audited, with a
  * public id, written only by App\Services\Settings\SettingsStore. The value is JSON text. A secret's
  * value is kept apart, encrypted through the keyring, in a column of its own whose audit class is

@@ -24,7 +24,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 
 /**
- * What the read of a walk-in code gives of its session (docs/design.md EVT-40, EVT-2, EVT-3): while
+ * What the read of a walk-in code gives of its session (EVT-40, EVT-2, EVT-3): while
  * the code is the caller's to use, `open`, or being paid for or used by their own purchase or registration,
  * the session whole, a session for members included, and what its one seat costs them, the seat and the
  * materials fee together with any tax on them, which is what the purchase then totals and the saved

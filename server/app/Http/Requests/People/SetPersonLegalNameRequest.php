@@ -9,7 +9,7 @@ use App\Http\Requests\OneLine;
 use App\Support\Contract\Describes;
 
 /**
- * The input of setting a person's legal name (docs/design.md MEM-1, MEM-13): the name as one line of
+ * The input of setting a person's legal name (MEM-1, MEM-13): the name as one line of
  * text, and why it changes, one line too, which is required once an ID check has accepted the name.
  */
 #[Describes('The name as the person\'s government ID shows it, used on agreements, invoices and receipts. The display name changes with it while the two are the same.', field: 'legalName')]

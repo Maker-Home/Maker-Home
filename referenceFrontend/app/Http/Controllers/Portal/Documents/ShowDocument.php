@@ -14,7 +14,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /portal/documents/{documentId}`: one document the person may read (docs/design.md POR-15, CNT-7,
+ * `GET /portal/documents/{documentId}`: one document the person may read (POR-15, CNT-7,
  * SEC-19, `readDocument`), one call: its title, its text drawn as its version is drawn, by its `bodyFormat`
  * ({@see VersionBody}), into markup of the frontend's own, never as markup the writer typed, so a script
  * typed into a document shows as text, and

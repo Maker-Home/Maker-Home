@@ -12,7 +12,7 @@ use App\Support\Contract\Filter;
 use App\Support\Contract\InputDefault;
 
 /**
- * The input of listing the documents (docs/design.md CNT-1, CNT-2, CNT-7): only those listed in the menu, or only
+ * The input of listing the documents (CNT-1, CNT-2, CNT-7): only those listed in the menu, or only
  * those not; only those that must be signed, or only those that need not; only those a program or a certification
  * carries, in its order; a page at a time.
  */

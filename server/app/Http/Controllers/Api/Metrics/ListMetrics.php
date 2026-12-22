@@ -20,7 +20,7 @@ use App\Support\Refusal;
 use Psr\Clock\ClockInterface;
 
 /**
- * List the metrics the caller may be given, each worked out now (docs/design.md REP-1, REP-6, P6, P12):
+ * List the metrics the caller may be given, each worked out now (REP-1, REP-6, P6, P12):
  * the numbers an admin's home shows under the numbers to watch, and that a board's post, a screen on a
  * wall or a spreadsheet with a key reads the same way, naming the keys it draws. A metric is one named
  * number with one written definition, never stored. It is given only to a caller who holds the

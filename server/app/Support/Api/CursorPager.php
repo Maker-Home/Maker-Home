@@ -19,7 +19,7 @@ use Illuminate\Support\Str;
 use Psr\Log\LoggerInterface;
 
 /**
- * Pages a list by cursor (docs/design.md API-5, SEC-48, SEC-10), on Laravel's own cursor pagination.
+ * Pages a list by cursor (API-5, SEC-48, SEC-10), on Laravel's own cursor pagination.
  *
  * Laravel's cursor is the values of the order columns of the page's last row, so it carries row keys,
  * which never leave the server. The cursor a caller is given is that cursor sealed with the keyring:
@@ -279,7 +279,7 @@ final readonly class CursorPager
     }
 
     /**
-     * Where one item stands in a list held whole (docs/design.md ADM-1, R526), as {@see slice()} pages it: the
+     * Where one item stands in a list held whole (ADM-1, R526), as {@see slice()} pages it: the
      * item before it, the item after it, its place from 1 and the list's length. The list is the whole list as
      * this caller is given it, after every filter and every cut, in its order, so an item the caller is not
      * given is never a neighbor and is not counted. An item whose key the list does not hold has no place and
@@ -384,7 +384,7 @@ final readonly class CursorPager
     }
 
     /**
-     * Where one row stands in a list (docs/design.md ADM-1, R526): the row before it, the row after it,
+     * Where one row stands in a list (ADM-1, R526): the row before it, the row after it,
      * its place and the total, under the list's own filter and order, in four queries. Two read the rows
      * on either side, the second of them at most two rows, the first of which may be the row itself. Two
      * count, the rows ahead of it and the whole list, and each stops past {@see COUNT_LIMIT}.

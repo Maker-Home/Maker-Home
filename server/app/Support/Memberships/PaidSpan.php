@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Memberships;
 
 /**
- * One paid span as standing reads it (docs/design.md MEM-6, MEM-24): its first day and its last paid day, each
+ * One paid span as standing reads it (MEM-6, MEM-24): its first day and its last paid day, each
  * `Y-m-d`, and whether it is a first term that waits for a program, which covers no day until it starts.
  */
 final readonly class PaidSpan

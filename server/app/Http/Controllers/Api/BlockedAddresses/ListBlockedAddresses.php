@@ -13,7 +13,7 @@ use App\Services\RateLimits\BlockedAddresses;
 use App\Support\Refusal;
 
 /**
- * List the blocked addresses (docs/design.md SEC-7): the blocks that hold now, the newest first.
+ * List the blocked addresses (SEC-7): the blocks that hold now, the newest first.
  */
 final readonly class ListBlockedAddresses
 {

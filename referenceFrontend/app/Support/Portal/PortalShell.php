@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Portal;
 
 /**
- * The files of the portal's installable, offline shell (docs/design.md POR-2, POR-3, ACC-28;
+ * The files of the portal's installable, offline shell (POR-2, POR-3, ACC-28;
  * docs/codingStandards.md, JavaScript): the portal's own script, the badge's script and the QR code
  * encoder it draws with, the service worker's source, the generic icons, and the version that ties the
  * service worker to what it keeps.
@@ -42,7 +42,7 @@ final readonly class PortalShell
     /**
      * The kit's light surface colour, the light value of `--tblr-body-bg` in the kit's stylesheet
      * (`oklch(98.51% 0 0deg)`) as a hex colour: the fill of the icons made from the logo, the installed
-     * portal's splash screen, and the status bar in the light theme (docs/design.md POR-2).
+     * portal's splash screen, and the status bar in the light theme (POR-2).
      */
     public const string LIGHT_SURFACE = '#fafafa';
 
@@ -136,7 +136,7 @@ final readonly class PortalShell
     }
 
     /**
-     * The installed portal's short name, the one written under its icon (docs/design.md POR-2): the name
+     * The installed portal's short name, the one written under its icon (POR-2): the name
      * itself where it has twelve characters or fewer, else the first letter of each of its words in upper
      * case, the words being split on spaces.
      *

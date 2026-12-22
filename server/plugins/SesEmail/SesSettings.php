@@ -9,7 +9,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 
 /**
- * The plugin's settings as saved, read and checked once for each call (docs/design.md INT-6): where
+ * The plugin's settings as saved, read and checked once for each call (INT-6): where
  * and as whom it sends, and which topic and certificate its notices must come from. Nothing here comes
  * from Laravel's configuration or the environment.
  *

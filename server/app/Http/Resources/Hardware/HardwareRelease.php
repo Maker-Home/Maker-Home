@@ -11,7 +11,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * A release, as the API gives it (docs/design.md HW-15): one program for one type of hardware at one
+ * A release, as the API gives it (HW-15): one program for one type of hardware at one
  * version, with its size and SHA-256, who uploaded it and when. One shape for a row of the list and for the
  * answer of an upload. It is never changed: a corrected program is a new release at a new version.
  */

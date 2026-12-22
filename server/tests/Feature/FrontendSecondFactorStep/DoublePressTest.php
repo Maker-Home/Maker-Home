@@ -9,7 +9,7 @@ use App\Support\SignIn\IssuedSignInCode;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A double press is one press (docs/design.md R96, R128): the same right answer sent twice under the
+ * A double press is one press (R96, R128): the same right answer sent twice under the
  * handle it was first sent with, the first answer having given the browser a new handle, is the first
  * answer: the second is signed in to the sign-in session the first started, under a handle of its own,
  * and nothing is checked, counted or started again. The old handle with another answer signs nobody in,

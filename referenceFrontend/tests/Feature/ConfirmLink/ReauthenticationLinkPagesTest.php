@@ -16,7 +16,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 
 /**
  * The three pages of a reauthentication given by an emailed link (App\Http\Controllers\ConfirmLink,
- * docs/design.md SEC-59, R91): the dialog's press that asks for the link, the landing that passes the
+ * SEC-59, R91): the dialog's press that asks for the link, the landing that passes the
  * link's secret on and sends the browser on at once, and the page with the press, which sends the kept
  * form's state with the way `emailedLink` to the kept form's own address. The dialog's press sends the
  * reauthentication's id alone; what it is for is derived from the form the dialog keeps for that reauthentication.

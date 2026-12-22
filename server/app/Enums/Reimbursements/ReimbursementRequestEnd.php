@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Reimbursements;
 
 /**
- * How a reimbursement request ended (docs/design.md PAY-74, PAY-76), kept once when it ends.
+ * How a reimbursement request ended (PAY-74, PAY-76), kept once when it ends.
  */
 enum ReimbursementRequestEnd: string
 {

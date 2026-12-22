@@ -10,7 +10,7 @@ use App\Services\Hooks\WebhookDeliveries;
 
 /**
  * One delivery of a hook to an outgoing webhook, as {@see WebhookDeliveries} reads it from its working
- * table (docs/design.md INT-8): what a path's `webhookDeliveryId` names. Every id here that leaves the
+ * table (INT-8): what a path's `webhookDeliveryId` names. Every id here that leaves the
  * server is a public id; the two row keys stay inside.
  */
 final readonly class WebhookDeliveryRecord

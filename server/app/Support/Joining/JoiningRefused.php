@@ -8,7 +8,7 @@ use App\Support\Api\RefusalResponse;
 use App\Support\Refusal;
 
 /**
- * Starting to join was refused after an earlier purchase was let go (docs/design.md MEM-4, SEC-13):
+ * Starting to join was refused after an earlier purchase was let go (MEM-4, SEC-13):
  * thrown inside the join's own transaction so the earlier purchase stays open, and caught by the joining
  * part, which answers the refusal. It never leaves that part.
  */

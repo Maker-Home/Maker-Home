@@ -54,7 +54,7 @@ use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
- * `GET /portal/onboarding/{personId}`: one person's onboarding (docs/design.md MEM-22, MEM-13, MEM-18,
+ * `GET /portal/onboarding/{personId}`: one person's onboarding (MEM-22, MEM-13, MEM-18,
  * AGR-5, AGR-6, CERT-15, ACC-18, ACC-30, EVT-1, POR-12), made for a phone held beside them. It reads the person
  * once with the records the steps can name (`readPerson` with their agreements, their ID checks, their access
  * cards, their certifications and their signature requests), what the step Grant is for and what each of

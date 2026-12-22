@@ -91,7 +91,7 @@ final readonly class MembershipFixture
     }
 
     /**
-     * A membership whose paid first term waits for a program (docs/design.md MEM-24): its payment recorded its span
+     * A membership whose paid first term waits for a program (MEM-24): its payment recorded its span
      * from some days ago with no last day, so it stands pending until the term starts.
      *
      * @param  ?Plan  $plan  The plan; a new one when null.

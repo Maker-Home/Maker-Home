@@ -12,7 +12,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * An app's page, which is its form (docs/design.md API-14, ADM-1, D317): the list of apps leads to each with
+ * An app's page, which is its form (API-14, ADM-1, D317): the list of apps leads to each with
  * its address and the page steps through it (readClientNeighbors); Save sends the name and the return
  * addresses as the old form did, with the tag the page was drawn with, and nothing for a form sent as drawn;
  * a refusal keeps what was typed; the dialog that confirms it is you stands over the page and the form sent

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Pricing levels (docs/design.md EVT-43, EVT-5, PAY-67): `pricing_levels`, a record, and
+ * Pricing levels (EVT-43, EVT-5, PAY-67): `pricing_levels`, a record, and
  * `event_purchase_seats`, a record.
  *
  * A pricing level is one of the ways an event is registered for. It belongs to a course, whose classes all

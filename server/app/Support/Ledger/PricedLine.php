@@ -7,7 +7,7 @@ namespace App\Support\Ledger;
 use App\Support\Memberships\Money;
 
 /**
- * A thing to bill as the price quote priced it (docs/design.md INT-10, PAY-69, PAY-70): the item, each
+ * A thing to bill as the price quote priced it (INT-10, PAY-69, PAY-70): the item, each
  * adjustment of a price rule with its reason, each tax by name, and the tax class it was priced in, which
  * the ledger keeps on the line so a type moved to another class later never re-files a past sale. The ledger raises an invoice only from these. Its
  * price before tax and its total are worked out from its parts and never stored. Every amount is in the

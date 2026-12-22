@@ -7,7 +7,7 @@ namespace App\Enums\IntegrationKeys;
 use App\Enums\Catalogue\Permission;
 
 /**
- * What an integration key is for (docs/design.md API-17, API-22, PRM-12), worked out from what it was
+ * What an integration key is for (API-17, API-22, PRM-12), worked out from what it was
  * given whenever it is asked, and never chosen or stored apart.
  *
  * A frontend's key holds stating the address of the person it calls for, alone or with the mark of a

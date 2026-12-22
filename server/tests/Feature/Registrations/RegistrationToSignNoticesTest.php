@@ -20,7 +20,7 @@ use Tests\Support\Agreements\TestAgreements;
 use Tests\Support\Registrations\ProgramAgreementsAsked;
 
 /**
- * What a registration's confirmation says is still to sign (docs/design.md AGR-5, AGR-8, NTF-3, NTF-4): each
+ * What a registration's confirmation says is still to sign (AGR-5, AGR-8, NTF-3, NTF-4): each
  * document left, in the order a check-in asks them, with a link for a recipient who can sign it, the person
  * registered their own page and a guardian of a child the child's, and nothing to anyone else who registered
  * them. An adult registered by someone else is sent the confirmation too, with their own links (EVT-3), and a

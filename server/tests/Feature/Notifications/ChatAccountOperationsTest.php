@@ -24,7 +24,7 @@ use Tests\ApiTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
- * Tying a person to their account at a chat transport by hand, and untying it (docs/design.md SLK-2,
+ * Tying a person to their account at a chat transport by hand, and untying it (SLK-2,
  * D149, R78): the answer is the person, whose contact points carry the account; a plugin that does
  * not carry chat and an account not tied are not found, a person the caller does not reach is refused as
  * one of none is; an account another person holds is refused, and nothing is tied to a record a merge took

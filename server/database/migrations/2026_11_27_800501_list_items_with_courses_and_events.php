@@ -1,7 +1,7 @@
 <?php
 
 /*
- * items.shown_in_store and `listed_items`, a record (docs/design.md SVC-13, EVT-45).
+ * items.shown_in_store and `listed_items`, a record (SVC-13, EVT-45).
  *
  * An item says whether the Store shows it. Every item there is shown, as a new one is unless said, and
  * the default that gives them so is dropped once they have it, so no column of a record is filled by

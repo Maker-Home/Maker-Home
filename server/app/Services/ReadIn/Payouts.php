@@ -13,7 +13,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The payouts read from the payment companies (docs/design.md PAY-14, PAY-51, P7): each written once, with
+ * The payouts read from the payment companies (PAY-14, PAY-51, P7): each written once, with
  * the charges it carried, through the audit path, and never changed. A payout reported again, however
  * often, is the one already written, whatever it says the second time. Nothing here writes to the ledger,
  * and which payment here a charge was is worked out when asked, never kept.

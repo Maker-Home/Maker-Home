@@ -11,7 +11,7 @@ use App\Support\RateLimits\PendingFailure;
 use Illuminate\Http\Request;
 
 /**
- * The failure limit of every rate limit class (docs/design.md SEC-7, SEC-28, SEC-63): a call answered with
+ * The failure limit of every rate limit class (SEC-7, SEC-28, SEC-63): a call answered with
  * a refusal of a type that fails ({@see RefusalType::isFailure()}) is counted against its
  * source, by the source its class counts calls by and never by a target any caller can name, in each
  * minute of the clock, against a much lower number of its own, a setting. Past it, every call of that class from that source

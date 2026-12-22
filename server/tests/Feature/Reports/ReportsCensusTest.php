@@ -11,7 +11,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Audit\AuditedModelCensus;
 
 /**
- * The reports part's records pass the audit census (docs/design.md AUD-9, R51), and the kept runs are a
+ * The reports part's records pass the audit census (AUD-9, R51), and the kept runs are a
  * working table.
  *
  * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs: `mh

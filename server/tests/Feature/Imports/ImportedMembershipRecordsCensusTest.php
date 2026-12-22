@@ -10,7 +10,7 @@ use Tests\TestCase;
 
 /**
  * What the import keeps of what a source says of each record of a membership passes the audit census
- * (docs/design.md AUD-9, R51): every column and every reference declared, no column the database fills,
+ * (AUD-9, R51): every column and every reference declared, no column the database fills,
  * no foreign key that acts.
  */
 final class ImportedMembershipRecordsCensusTest extends TestCase

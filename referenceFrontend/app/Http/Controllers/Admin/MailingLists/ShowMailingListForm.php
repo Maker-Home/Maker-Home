@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/mailing-lists/new`: New mailing list (docs/design.md MSG-3, D317), a new record's page that is its
+ * `GET /admin/mailing-lists/new`: New mailing list (MSG-3, D317), a new record's page that is its
  * form, under the record head with Back alone to Mailing lists and Create where Save stands. It asks the list's
  * name, what it is for, its type, and for a computed list the people it follows ({@see MailingListChoices}),
  * or for a subscribed list whether the public may ask to join it. It carries the idempotency key its save

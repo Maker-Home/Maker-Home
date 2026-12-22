@@ -9,7 +9,7 @@ use App\Support\SettingDeclaration;
 use App\Support\Settings\SettingChecks;
 
 /**
- * The settings the second factor part reads (docs/design.md SEC-63, R98): how many wrong answers for a
+ * The settings the second factor part reads (SEC-63, R98): how many wrong answers for a
  * person cost nothing before each wrong answer makes the next one wait.
  */
 final class SecondFactorSettings

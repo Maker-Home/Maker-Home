@@ -10,7 +10,7 @@ use App\Services\Integrations\OwnPluginCache;
 use Psr\Clock\ClockInterface;
 
 /**
- * A plugin's memory that lasts as long as the object (docs/design.md INT-6): what a plugin's own
+ * A plugin's memory that lasts as long as the object (INT-6): what a plugin's own
  * tests hand it, beside a store in memory, where nothing outlives the test. The registry hands every
  * plugin it makes the one kept in the cache ({@see OwnPluginCache}).
  */

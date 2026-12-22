@@ -15,7 +15,7 @@ use Illuminate\Container\Attributes\Scoped;
 use Psr\Log\LoggerInterface;
 
 /**
- * The app data the server keeps for this frontend and the signed-in person (docs/design.md API-27): one
+ * The app data the server keeps for this frontend and the signed-in person (API-27): one
  * JSON object, which holds the guided tours taken (App\Services\Tours\ToursTaken) and the theme chosen
  * (App\Services\Theme\ThemeChoice), each under a key of its own.
  *

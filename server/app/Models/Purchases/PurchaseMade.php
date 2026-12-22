@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One thing completing a purchase made (docs/design.md PAY-2): its type and its public id, written once.
+ * One thing completing a purchase made (PAY-2): its type and its public id, written once.
  *
  * @property int $id
  * @property string $public_id

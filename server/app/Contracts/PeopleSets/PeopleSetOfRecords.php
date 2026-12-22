@@ -8,7 +8,7 @@ use App\Models\People\Person;
 
 /**
  * A set of people chosen with a record (a role, a certification, a plan, a session), read for many of its records
- * at once (docs/design.md CNT-7, AGR-4): which of the sets some records name hold one person, as a document's
+ * at once (CNT-7, AGR-4): which of the sets some records name hold one person, as a document's
  * audience is read, in a fixed number of statements however many records are asked. So whatever asks it for
  * every agreement in use pays once for each set, not once for each record.
  */

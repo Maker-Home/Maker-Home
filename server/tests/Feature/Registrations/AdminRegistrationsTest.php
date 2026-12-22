@@ -10,7 +10,7 @@ use App\Models\Payments\Charge;
 use App\Models\Registrations\Registration;
 
 /**
- * What admins do with registrations (docs/design.md EVT-3, ADM-1): registerPersonForSession registers a
+ * What admins do with registrations (EVT-3, ADM-1): registerPersonForSession registers a
  * person with a reason, at no charge, which confirms at once, or with an invoice left to pay, and never
  * charges anyone's saved method; listSessionRegistrations names each person registered with where their
  * registration stands and whether they have signed the agreement, and leaves out a person the caller may not

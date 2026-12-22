@@ -17,7 +17,7 @@ use App\Support\Search\SearchWriteResult;
 use Psr\Log\LoggerInterface;
 
 /**
- * The search engine as the core is handed it (docs/design.md ADM-13, D261, SEC-48): every call goes
+ * The search engine as the core is handed it (ADM-13, D261, SEC-48): every call goes
  * through one guard, so a throw or an answer the interface does not allow is logged once as an error, by
  * the call's name and the throw's class alone, and answered as `unavailable`. How long a call may take is
  * the engine's own code's to hold: finding to the search's own limit, `searchFindSeconds`.

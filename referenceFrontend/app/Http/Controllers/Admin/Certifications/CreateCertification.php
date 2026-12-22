@@ -24,7 +24,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/certifications`: the Create of a new certification's page (docs/design.md CERT-1, CERT-6,
+ * `POST /admin/certifications`: the Create of a new certification's page (CERT-1, CERT-6,
  * CERT-15, createCertification, D317), and on to the new certification's page. A figure left empty is the
  * operation's own default; a validity left empty is one that never expires. The area and the programs are sent
  * only where the page drew their choice, its requirements whole where it drew them

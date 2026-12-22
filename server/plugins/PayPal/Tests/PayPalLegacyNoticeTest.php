@@ -17,7 +17,7 @@ use Plugins\PayPal\PayPalApi;
 use Plugins\PayPal\PayPalSettings;
 
 /**
- * PayPal's legacy notifications of the subscriptions it runs itself (docs/design.md PAY-54, PAY-56,
+ * PayPal's legacy notifications of the subscriptions it runs itself (PAY-54, PAY-56,
  * SEC-26, SEC-28, INT-16): stored unproven, proven by sending the message back exactly as it came to the
  * address the settings fix, checked as meant for the account in the settings, and only then translated
  * for the core, with PayPal's own time and the payment's id with its status.

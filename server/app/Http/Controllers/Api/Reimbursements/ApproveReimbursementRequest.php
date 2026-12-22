@@ -15,7 +15,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Approve a reimbursement request (docs/design.md PAY-75, PAY-76): for the amount asked, or for any other amount
+ * Approve a reimbursement request (PAY-75, PAY-76): for the amount asked, or for any other amount
  * not below nothing with a reason the person who asked reads, the way it is paid back stated, the person's way
  * where none is sent. Paid out, the approval writes one line owed to the person, of the type `reimbursement`,
  * naming the session where the request does, approved as it is written, owed and paid as any approved line is and

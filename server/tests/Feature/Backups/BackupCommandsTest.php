@@ -15,7 +15,7 @@ use Symfony\Component\Process\Process;
 use Tests\Support\FixedOperatorDetails;
 
 /**
- * The `mh backup` commands (docs/design.md OPS-14, OPS-31, OPS-35, OPS-36, R84): a restore from the
+ * The `mh backup` commands (OPS-14, OPS-31, OPS-35, OPS-36, R84): a restore from the
  * command line names the person it is made for and does nothing without one, and a backup or a restore
  * test names no person and logs the host and the account that ran it;
  * each prints what it did; the status shows the last good backup and the last tested restore, and fails

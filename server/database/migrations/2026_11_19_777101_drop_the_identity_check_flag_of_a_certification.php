@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The ID check is a requirement of a list like any other (docs/design.md CERT-15, ACC-30): an area lists it, or a
+ * The ID check is a requirement of a list like any other (CERT-15, ACC-30): an area lists it, or a
  * certification does, and the grant judges the joined list. The flag that made one certification ask for it,
  * `certifications.requires_id_check`, is dropped.
  */

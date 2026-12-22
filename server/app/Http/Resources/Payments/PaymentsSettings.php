@@ -7,7 +7,7 @@ namespace App\Http\Resources\Payments;
 use App\Http\Resources\Settings\Setting;
 
 /**
- * The payment settings, as their page draws them (docs/design.md PAY-4, PAY-10, ADM-18): the matrix of what
+ * The payment settings, as their page draws them (PAY-4, PAY-10, ADM-18): the matrix of what
  * each payment plugin that is on is used for, and which payment plugin refunds each import source's
  * payments, each with the setting it is saved to and that setting's version tag, so the page works out
  * nothing.

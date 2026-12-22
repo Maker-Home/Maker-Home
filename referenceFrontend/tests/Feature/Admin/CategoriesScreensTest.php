@@ -13,7 +13,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The admin screens for the categories of session (docs/design.md EVT-29): the list, a table that
+ * The admin screens for the categories of session (EVT-29): the list, a table that
  * stacks on a phone, with an empty state that says what to do; New and Rename, each a form's own page
  * that the list opens in a modal; Retire behind the "are you sure" box; the API's refusals in its words;
  * and what changes a category drawn disabled for a person who does not manage them, though the list is

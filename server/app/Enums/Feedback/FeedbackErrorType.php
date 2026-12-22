@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Feedback;
 
 /**
- * What an error a feedback report carries was (docs/design.md ADM-19), as the page that sent it said.
+ * What an error a feedback report carries was (ADM-19), as the page that sent it said.
  */
 enum FeedbackErrorType: string
 {

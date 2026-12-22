@@ -21,7 +21,7 @@ use App\Support\Memberships\MembershipDetails;
 use App\Support\PublicId;
 
 /**
- * A legacy subscription as the API gives it (docs/design.md PAY-53, PAY-58, PAY-59, P6): what its history
+ * A legacy subscription as the API gives it (PAY-53, PAY-58, PAY-59, P6): what its history
  * says of it now, whether its payment is late, and where its member's move to a saved method stands, each
  * worked out when it is read.
  *

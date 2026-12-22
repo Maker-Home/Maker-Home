@@ -56,7 +56,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Memberships (docs/design.md MEM-2, MEM-6, MEM-11, MIG-14, MIG-25, R66): the one place a
+ * Memberships (MEM-2, MEM-6, MEM-11, MIG-14, MIG-25, R66): the one place a
  * membership is opened, given a paid span, a span corrected, ended early, canceled and kept, ended by the import, handed
  * to another biller, found and listed. A paid span is never changed: one that ends earlier than recorded is
  * given a correction, and everything that reads a span's last paid day reads its latest correction.
@@ -886,7 +886,7 @@ final readonly class MembershipService implements MembershipRepository
     }
 
     /**
-     * Where a membership stands in the list a filter keeps (docs/design.md ADM-1, R526): the memberships
+     * Where a membership stands in the list a filter keeps (ADM-1, R526): the memberships
      * on either side, its place and the total, kept to the holders asked for, as a page is.
      * It is placed by its own days of the order whether or not the filter keeps it now. Each neighbor is
      * answered with its holder, as a row of the list names it.
@@ -953,7 +953,7 @@ final readonly class MembershipService implements MembershipRepository
     /**
      * The query of every membership a filter keeps, but for its standing, kept to the holders asked for and
      * ordered by the filter's order and then by row key, so the order is total. The
-     * memberships' report reads its rows through it (docs/design.md REP-3), so a view of the list keeps
+     * memberships' report reads its rows through it (REP-3), so a view of the list keeps
      * to what the list does.
      *
      * @param  MembershipFilter  $filter  The filters and the order.

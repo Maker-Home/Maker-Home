@@ -13,7 +13,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Change a key's name, or how often it is expected to call (docs/design.md INT-14): a key expected to
+ * Change a key's name, or how often it is expected to call (INT-14): a key expected to
  * call that goes quiet is announced, and announced again when it is heard from. Its permissions are not
  * changed. A revoked key is history and is not changed: it is answered as not found.
  *

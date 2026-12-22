@@ -1,4 +1,4 @@
-// The check-in tablet's own two rules for its name's box (docs/design.md HW-11, EVT-9), on the one page
+// The check-in tablet's own two rules for its name's box (HW-11, EVT-9), on the one page
 // that loads this file. The box itself is the kit's combobox (<x-combobox>, public/assets/combobox.js),
 // which asks the page for the matches as the person types and shows them in its list; the page works
 // without either script, the name's form sent with Enter and the page drawn with the matches.

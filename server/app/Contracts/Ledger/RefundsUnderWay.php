@@ -10,7 +10,7 @@ use App\Services\Ledger\Ledger;
 
 /**
  * What refunds on their way at a payment company hold, which the ledger's writer asks before it voids a line
- * or releases a credit, and its reader before it counts a credit to spend (docs/design.md PAY-5, PAY-10,
+ * or releases a credit, and its reader before it counts a credit to spend (PAY-5, PAY-10,
  * PAY-41): a refund confirmed and not yet settled may still go
  * back, so the money it holds is neither given back again as credit nor let go to be spent. The part that
  * orders refunds answers it, under the payer's ledger lock that its own writes take ({@see Ledger::payerLock()}).

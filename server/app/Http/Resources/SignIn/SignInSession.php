@@ -12,7 +12,7 @@ use App\Support\Contract\Derived;
 use App\Support\PublicId;
 
 /**
- * One browser a person is signed in on (docs/design.md SEC-21, POR-16): the device, when it was first
+ * One browser a person is signed in on (SEC-21, POR-16): the device, when it was first
  * seen and last used, and whether it is the one the call was made from.
  */
 final readonly class SignInSession implements PersonRecordResource

@@ -14,7 +14,7 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key confirms a unit found empty (docs/design.md SVC-8, API-22, AUD-1): a key given the
+ * An integration key confirms a unit found empty (SVC-8, API-22, AUD-1): a key given the
  * permission confirms it once for one press, and the release names the key and no person, with the key as its
  * audit entry's actor. A key without the permission is refused and the unit stays held.
  */

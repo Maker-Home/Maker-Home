@@ -11,7 +11,7 @@ use Tests\Support\Badges\PhoneKey;
 use Tests\Support\TableText;
 
 /**
- * What a phone enrolled for a badge is listed by is a sensitive field of its owner (docs/design.md AUD-7,
+ * What a phone enrolled for a badge is listed by is a sensitive field of its owner (AUD-7,
  * AUD-9, R159, ACC-5): its value is kept apart from the entry and removed with the record's kept-apart
  * values. Its answer gives it with no visibility class, so the trail shows it to nobody.
  */

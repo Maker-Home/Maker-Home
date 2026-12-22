@@ -1,4 +1,4 @@
-// What a list that drops down does with script (docs/design.md SEC-18; the kit's dropdown button,
+// What a list that drops down does with script (SEC-18; the kit's dropdown button,
 // resources/views/components/dropdown.blade.php, and the site's menu, menu/group.blade.php). The kit's
 // dropdown button, which draws every menu that drops down from a button, a group of the menu along the
 // top of a wide screen and the header's search bar (components/search-bar.blade.php) are each a

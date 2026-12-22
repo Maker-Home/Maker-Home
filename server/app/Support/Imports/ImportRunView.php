@@ -8,7 +8,7 @@ use App\Http\Resources\Reference;
 use App\Support\PublicId;
 
 /**
- * A run with what an answer about it names (docs/design.md MIG-3, MEM-14, R73): its source's id, the id
+ * A run with what an answer about it names (MIG-3, MEM-14, R73): its source's id, the id
  * of the one person it brought up to date and of the person who started it, each the person kept where
  * that record was merged into another since, its comparison in order, and how many of the records it
  * could not place have been settled since.

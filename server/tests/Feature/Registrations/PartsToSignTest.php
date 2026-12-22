@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Who still signs each agreement a class asks, and the parts it takes, as its roster and its check-ins give
- * them in `toSign` (docs/design.md AGR-6, AGR-8, EVT-9): the parts are `person` and, for a person under 18,
+ * them in `toSign` (AGR-6, AGR-8, EVT-9): the parts are `person` and, for a person under 18,
  * `guardian`, and each is still to sign until it counts; nothing is left for a person who is current, and
  * nothing for a class that asks nothing to be signed. The roster reads it for all its people in the same
  * statements of the agreements, however many it lists, and their ages in one.

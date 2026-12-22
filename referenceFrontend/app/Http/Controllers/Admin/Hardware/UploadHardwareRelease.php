@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/hardware/releases`: Upload, on the form Add release opens from the card Releases of the
- * Hardware page ({@see ShowUploadHardwareRelease}, docs/design.md HW-15): send a program for a type that
+ * Hardware page ({@see ShowUploadHardwareRelease}, HW-15): send a program for a type that
  * takes releases at the version typed, with `uploadHardwareRelease`, its bytes as the body of the call as
  * they came, and back to the Hardware page, which says so, or to the form, which draws the refusal in the
  * server's words. The type, the version and the file are checked for being

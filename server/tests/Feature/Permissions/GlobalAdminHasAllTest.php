@@ -26,7 +26,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Permissions\SwitchedRolePowers;
 
 /**
- * A person who holds the global admin permission passes every permission check (docs/design.md D295,
+ * A person who holds the global admin permission passes every permission check (D295,
  * PRM-7, PRM-8, PRM-12, PRM-14, SEC-21, SEC-59): every permission a role can give, at every record,
  * through a role that carries that permission and no other, and the reads of who may do what say
  * so. The limits that are not permissions still hold: the second factor a role's powers need, a token's

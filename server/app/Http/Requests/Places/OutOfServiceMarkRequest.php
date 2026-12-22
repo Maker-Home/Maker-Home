@@ -10,7 +10,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of taking a tool or an area out of service (docs/design.md ACC-12, R598): the reason, which
+ * The input of taking a tool or an area out of service (ACC-12, R598): the reason, which
  * a reader there shows to whoever scans.
  */
 #[Describes('Why it is out of service, one line that whoever stands there reads. Sent again, it replaces the reason and keeps when the mark was made.', field: 'reason')]

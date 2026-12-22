@@ -18,7 +18,7 @@ use App\Support\System\SystemSettings;
 
 /**
  * Posts an alert to the destination the settings name, at the message transport they name
- * (docs/design.md LOG-5, SLK-6, MSG-1): straight to the transport, inside its guard, with no message
+ * (LOG-5, SLK-6, MSG-1): straight to the transport, inside its guard, with no message
  * record and no job, so an alert still goes out when the job queue or the scheduler is what failed. Where
  * it goes is read from the database, so an outage of the database itself posts nothing: the health
  * address is what reports that (OPS-4).

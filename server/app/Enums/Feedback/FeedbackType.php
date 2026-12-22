@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Feedback;
 
 /**
- * What a feedback report is (docs/design.md ADM-19): the type the person picked in the Feedback panel. The
+ * What a feedback report is (ADM-19): the type the person picked in the Feedback panel. The
  * server keeps its own list of the types it takes, and a report of any other is refused.
  */
 enum FeedbackType: string

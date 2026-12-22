@@ -1,4 +1,4 @@
-// The practice class's row on the Teaching list, and its card drawn as submitted (docs/design.md POR-21,
+// The practice class's row on the Teaching list, and its card drawn as submitted (POR-21,
 // EVT-48). The pages work without this file: the row is then the first of the list.
 //
 // That a person has done the practice class is kept with the person, in the frontend's app data for them

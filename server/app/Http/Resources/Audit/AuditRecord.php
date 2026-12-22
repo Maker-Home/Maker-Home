@@ -7,7 +7,7 @@ namespace App\Http\Resources\Audit;
 use App\Support\PublicId;
 
 /**
- * The record an audit entry is about (docs/design.md AUD-1, OPS-11).
+ * The record an audit entry is about (AUD-1, OPS-11).
  */
 final readonly class AuditRecord
 {

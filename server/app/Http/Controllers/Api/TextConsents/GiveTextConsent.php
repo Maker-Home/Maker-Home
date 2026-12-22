@@ -12,7 +12,7 @@ use App\Services\Notifications\TextConsentRepository;
 use App\Support\Refusal;
 
 /**
- * Record a person's consent to texts (docs/design.md MSG-9, ADM-10): at their own number for messages,
+ * Record a person's consent to texts (MSG-9, ADM-10): at their own number for messages,
  * which was confirmed as theirs, with the version of the wording they were shown, which is kept with the
  * consent. The person gives it themselves, in the portal: a screen an admin hands over to them gives
  * none, since consent to texts is not one of its forms (ADM-10, SEC-33). A consent they held at

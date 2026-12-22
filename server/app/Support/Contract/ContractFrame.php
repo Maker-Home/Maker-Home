@@ -18,14 +18,14 @@ use App\Support\Lists\DatePreset;
 use App\Support\PublicId;
 
 /**
- * The parts of the API contract that are not operations (docs/design.md API-1, D153): the document's
+ * The parts of the API contract that are not operations (API-1, D153): the document's
  * information, its server, its tags, its two security schemes, and the headers, parameters, answers
  * and schemas that every operation shares. The generator writes the operations, the schemas they
  * declare, and the catalogues around these; nothing here is inferred from code.
  *
  * An operation's tag is the folder of its controller, and a tag must be one of {@see TAGS}, which holds
  * every tag with its area, its title and what it covers, those no operation carries yet included. A tag lies
- * in one area (docs/design.md PRM-1), so an operation's area is its tag's. The contract lists only the tags
+ * in one area (PRM-1), so an operation's area is its tag's. The contract lists only the tags
  * an operation carries, in this order, each with its area as `x-area` and its title as `x-displayName`.
  */
 final readonly class ContractFrame

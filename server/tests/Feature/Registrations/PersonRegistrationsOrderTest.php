@@ -22,7 +22,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The order of a person's registrations and when each one's session starts (docs/design.md ADM-2, POR-8,
+ * The order of a person's registrations and when each one's session starts (ADM-2, POR-8,
  * API-5): the newest first without a sort or with `-createdAt`, and the oldest first with `createdAt`, each in pages that
  * neither repeat nor skip one; a cursor given under one sort is refused under the other; the attendance
  * filter keeps its order under `-createdAt`; two made at one moment come by their row across a page's

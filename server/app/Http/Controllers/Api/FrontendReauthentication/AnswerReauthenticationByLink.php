@@ -10,7 +10,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Give a reauthentication by pressing the emailed link this browser opened (docs/design.md SEC-59, SEC-20,
+ * Give a reauthentication by pressing the emailed link this browser opened (SEC-59, SEC-20,
  * R96): the link is used up and the reauthentication given, in one transaction the flow opens, and the browser's
  * session is given a new handle, which the answer carries. A second press within seconds is answered as
  * the first and gives nothing again.

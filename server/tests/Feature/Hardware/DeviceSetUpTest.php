@@ -11,7 +11,7 @@ use App\Enums\Hardware\HardwareKeyDelivery;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
- * Set up of each type whose key is shown (docs/design.md HW-2, HW-4, PRM-12): the piece is added and its key
+ * Set up of each type whose key is shown (HW-2, HW-4, PRM-12): the piece is added and its key
  * made through `makeIntegrationKey` with the type's preset and no end date, as the Hardware page sends it, by an
  * admin who holds what the preset gives. The legacy reader's key is sent, and its own tests hold it.
  */

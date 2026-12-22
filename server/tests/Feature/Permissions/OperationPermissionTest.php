@@ -12,7 +12,7 @@ use Tests\Support\Permissions\Holders\HolderWorldTestCase;
 use Tests\Support\Roles\GrantsPermissions;
 
 /**
- * Each operation asks the permission it declares, and that one alone (docs/design.md PRM-1, API-10): read from
+ * Each operation asks the permission it declares, and that one alone (PRM-1, API-10): read from
  * the contract, every operation that declares a permission is called on the sample set as a role that holds only
  * that permission, which passes the permission step, and as a role that holds every other permission of its area,
  * which is refused `permissionMissing` naming it; where the operation is built in for a relationship, every caller
@@ -71,7 +71,7 @@ final class OperationPermissionTest extends HolderWorldTestCase
      * @var array<string, string>
      */
     private const array OWN_DECIDER = [
-        'setPersonProgramFields' => 'the one decider of a program\'s fields also asks that the caller teach the person through the program, and lets each field\'s own permission set it (R129, docs/design.md PRM-3)',
+        'setPersonProgramFields' => 'the one decider of a program\'s fields also asks that the caller teach the person through the program, and lets each field\'s own permission set it (R129, PRM-3)',
     ];
 
     /** @var ?array<string, string> The path's values of the operation asked where the world holds no record for its path. */

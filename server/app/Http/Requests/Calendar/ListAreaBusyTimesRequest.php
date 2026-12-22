@@ -11,7 +11,7 @@ use App\Support\Contract\Filter;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of reading the times areas are taken by private uses (docs/design.md EVT-26, API-5): a span
+ * The input of reading the times areas are taken by private uses (EVT-26, API-5): a span
  * of days and the page, and nothing else.
  */
 #[Describes('The span\'s first day, where the organization is.', field: 'from')]

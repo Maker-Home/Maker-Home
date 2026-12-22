@@ -30,7 +30,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PATCH /admin/hardware/{hardwareId}`: the Save of a piece of hardware's page, which is its form
- * ({@see ShowHardware}; docs/design.md HW-5, ACC-24, R519, INT-14), sending each group only where what was typed differs from what the form was drawn with
+ * ({@see ShowHardware}; HW-5, ACC-24, R519, INT-14), sending each group only where what was typed differs from what the form was drawn with
  * (the hidden fields {@see DRAWN_NAME}, {@see DRAWN_LOCATION}, {@see DRAWN_READS}, {@see DRAWN_SCREEN}, always
  * the piece's as it stood); a form sent with nothing changed calls nothing. Its calls go in this one order,
  * each with the version tag the call before it answered ({@see SeveralCallSave}):

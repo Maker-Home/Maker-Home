@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Audit\AuditedModelCensus;
 
 /**
- * The stored file as a record (docs/design.md AUD-9, R51, MEM-14, SEC-64): its table passes the audit census,
+ * The stored file as a record (AUD-9, R51, MEM-14, SEC-64): its table passes the audit census,
  * every change of it is in the audit trail with its key withheld, and a file's own key is encrypted again
  * under a replaced master key while the file itself is not touched and still opens.
  */

@@ -23,7 +23,7 @@ use App\Support\Memberships\MembershipDetails;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The recurring items as the billing schedule asks them (docs/design.md SVC-3, SVC-5, PAY-18, PAY-33,
+ * The recurring items as the billing schedule asks them (SVC-3, SVC-5, PAY-18, PAY-33,
  * MIG-14): the one source of the types of line `itemTerm` and `donation`, each recurring item's lines of
  * its own type. A recurring item falls due on the day after its last paid day, and stays due within its
  * item's grace, so a day the schedule missed is picked up; it is billed for one whole term counted from the

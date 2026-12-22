@@ -12,7 +12,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\AppData\ConcurrentAppDataChange;
 
 /**
- * Two changes of what an app keeps about a person sent at once (docs/design.md API-27, API-26): each
+ * Two changes of what an app keeps about a person sent at once (API-27, API-26): each
  * runs in a process of its own, released together from a gate, so they truly meet, the first of them
  * before anything is kept. Each names its own property, and both land: the object holds both, in one row.
  * A change sent with the app's removal leaves nothing kept for the app, whichever wins.

@@ -14,7 +14,7 @@ use Tests\TestCase;
 use Tests\Unit\Contract\Samples\SampleSketches;
 
 /**
- * The reference frontend's client is generated from the contract (docs/design.md API-1, R45): the
+ * The reference frontend's client is generated from the contract (API-1, R45): the
  * committed files are what the generator writes, each obeys the standards' typing rules, and the client
  * calls each operation through its transport and reads its answer as typed values.
  *

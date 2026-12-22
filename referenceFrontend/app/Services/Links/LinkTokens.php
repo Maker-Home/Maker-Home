@@ -8,7 +8,7 @@ use App\ApiClient\ExchangedLinkToken;
 use Illuminate\Contracts\Session\Session;
 
 /**
- * Where the frontend keeps the tokens single-purpose links were exchanged for (docs/design.md SEC-32,
+ * Where the frontend keeps the tokens single-purpose links were exchanged for (SEC-32,
  * SEC-19, decision 57 of the phase 2 plan): in the session store, on the frontend's own server and
  * encrypted, under a key of their own and apart from a signed-in person's token, each by its link's type
  * and the record it is for together, so two links of one record are each kept. The browser holds only the cookie that names the entry. A token is kept until it ends,

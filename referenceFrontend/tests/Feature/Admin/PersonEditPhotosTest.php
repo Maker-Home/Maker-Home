@@ -18,7 +18,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * A person's photo and private photo (docs/design.md MEM-13, MEM-18): the Details section of the person's
+ * A person's photo and private photo (MEM-13, MEM-18): the Details section of the person's
  * page, which is their form, holds a card for each, with the picture the page read at the kit's size and its
  * field, saved by the head's one Save after the other changes, the photo before the private photo, each with
  * the tag the call before answered. A group the caller may not change is drawn disabled, and nothing of it is

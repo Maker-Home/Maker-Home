@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * The migration that keeps a plugin fault's action in a column of its own (docs/design.md INT-11, ADM-4,
+ * The migration that keeps a plugin fault's action in a column of its own (INT-11, ADM-4,
  * D204): the table is put back as it was, without the column, inside a transaction that is rolled back,
  * faults are written as the code before it wrote them, with the action and a colon at the start of the
  * summary, and the migration is run on them. Each start moves into the new column, the summary keeps its

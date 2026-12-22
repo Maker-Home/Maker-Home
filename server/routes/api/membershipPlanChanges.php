@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the membership plan changes tag (docs/design.md MEM-7): a change of a membership's plan
+ * The operations of the membership plan changes tag (MEM-7): a change of a membership's plan
  * previewed, made and removed. Loaded under /api/v1 in the api group.
  */
 

@@ -12,7 +12,7 @@ use App\Support\Scheduling\JobParameter;
 use Psr\Log\LoggerInterface;
 
 /**
- * Brings the engine's copy of what can be searched back in step with the records (docs/design.md ADM-13,
+ * Brings the engine's copy of what can be searched back in step with the records (ADM-13,
  * D212): for each group it makes the collection fit its declared fields, remaking and refilling one that
  * does not, then writes what is missing or different and removes what has no record. So it converges an
  * outage, an import, a lost job and a new version's fields. It decides nothing and writes no record.

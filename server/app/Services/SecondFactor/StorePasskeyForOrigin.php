@@ -19,7 +19,7 @@ use Webauthn\PublicKeyCredentialCreationOptions;
 
 /**
  * The passkeys library's check and store of a new passkey or security key, for the address of the
- * request in hand (docs/design.md SEC-2, R274): the answer is accepted only from that address's origin,
+ * request in hand (SEC-2, R274): the answer is accepted only from that address's origin,
  * to options made for it, and the record names that origin as the address the passkey belongs to. The
  * address is {@see PasskeyOrigin}'s at each call, never the library's shared configuration.
  *

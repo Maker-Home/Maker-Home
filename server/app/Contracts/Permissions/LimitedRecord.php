@@ -7,7 +7,7 @@ namespace App\Contracts\Permissions;
 use App\Support\Permissions\GrantLimit;
 
 /**
- * A record a limited holding can reach (docs/design.md PRM-5, MSG-7): a broadcast, which is under the
+ * A record a limited holding can reach (PRM-5, MSG-7): a broadcast, which is under the
  * mailing lists it goes to. The part that owns the record says whether it is under a limit; the
  * permission function then gives a limited holding's permissions on it, and on no record that is not.
  */

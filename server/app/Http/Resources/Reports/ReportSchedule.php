@@ -18,7 +18,7 @@ use App\Support\PublicId;
 use App\Support\Refusal;
 
 /**
- * A report sent on a schedule (docs/design.md REP-5, REP-7): what, how often, to a role or a shared
+ * A report sent on a schedule (REP-5, REP-7): what, how often, to a role or a shared
  * destination, and whether it has outlived its maker, so it sends nothing.
  */
 final readonly class ReportSchedule

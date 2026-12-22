@@ -28,7 +28,7 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Signatures, and whether a person is current (docs/design.md AGR-2, AGR-3, AGR-5, AGR-8, AGE-7): the one
+ * Signatures, and whether a person is current (AGR-2, AGR-3, AGR-5, AGR-8, AGE-7): the one
  * place a signature is recorded, and the one rule of currency, which {@see AgreementRepository} states.
  *
  * A signature is recorded inside the caller's transaction, with the person it is for and the guardian

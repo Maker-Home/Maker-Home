@@ -10,7 +10,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\PersonCheckedByOperation;
 
 /**
- * The input of assigning a task (docs/design.md QUE-2): the person it is assigned to, the caller
+ * The input of assigning a task (QUE-2): the person it is assigned to, the caller
  * themself or another who works the task list. A person who does not work it is refused exactly as an id of
  * nobody is.
  */

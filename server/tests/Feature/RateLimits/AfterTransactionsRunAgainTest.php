@@ -11,7 +11,7 @@ use Tests\TestCase;
 
 /**
  * What waits for a transaction to end, when the transaction step rolls back a try it will run again
- * (docs/design.md SEC-7, API-28): a count is dropped, since the next try asks it again, and what is run after
+ * (SEC-7, API-28): a count is dropped, since the next try asks it again, and what is run after
  * the end whatever happens, an alert's post, still runs. A rollback that ends the call runs both.
  */
 final class AfterTransactionsRunAgainTest extends TestCase

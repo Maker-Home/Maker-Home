@@ -32,7 +32,7 @@ use Tests\Support\Permissions\Holders\HolderAsker;
 use Tests\Support\Permissions\Holders\HolderWorldTestCase;
 
 /**
- * A merge moves every row of every table that refers to a person to the person kept (docs/design.md MEM-14),
+ * A merge moves every row of every table that refers to a person to the person kept (MEM-14),
  * proven once over the whole schema and never again on each part. A person column is read from the schema, not
  * from a list: a foreign key to `people`, or a column named `person_id` or ending `_person_id`. Every one is
  * moved, or is one of the few the merger leaves on purpose ({@see self::LEFT}), and the list is held whole: it

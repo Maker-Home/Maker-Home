@@ -20,7 +20,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /portal/household`: the family account (docs/design.md MEM-2, PRM-15, D142, D187), drawn from the
+ * `GET /portal/household`: the family account (MEM-2, PRM-15, D142, D187), drawn from the
  * signed-in person's own record (`readPerson`), which names their household: its plan, who pays and the
  * people on it. The payer's account is then asked for (`readAccount`). Where the API answers it, the caller
  * is an adult on the account, the payer or another: the page adds the household's standing and last paid

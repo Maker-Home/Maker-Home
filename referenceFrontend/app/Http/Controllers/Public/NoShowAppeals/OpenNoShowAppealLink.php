@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /no-show-appeals/open?secret=…`: where the link in a no-show's notice lands (docs/design.md EVT-22,
+ * `GET /no-show-appeals/open?secret=…`: where the link in a no-show's notice lands (EVT-22,
  * SEC-32). The link's secret is exchanged at once, in the body of a call that carries no person's token, and
  * the browser is sent on to the appeal's page, whose address holds no secret; this address is never kept and
  * sends no referrer (App\Support\SecretFields). The token the exchange gives is kept in this browser's

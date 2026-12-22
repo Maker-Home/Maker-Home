@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /portal/store/waitlist-entries/{itemWaitlistEntryId}`: Leave the waitlist, or No thanks on a unit
- * offered from it (docs/design.md SVC-10, POR-20, `leaveItemWaitlist`), each behind an "are you sure",
+ * offered from it (SVC-10, POR-20, `leaveItemWaitlist`), each behind an "are you sure",
  * since neither can be undone; No thanks passes the unit on at once. For the signed-in person alone: the
  * API answers another person's entry as one that does not exist. Back to the page the press was made on,
  * which the form names in {@see self::FROM}: the item's page, by the item's id, or the Store. Each acts in

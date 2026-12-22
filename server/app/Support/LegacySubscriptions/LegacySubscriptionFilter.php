@@ -8,7 +8,7 @@ use App\Enums\LegacySubscriptions\LegacySubscriptionLinkedBy;
 use App\Enums\LegacySubscriptions\LegacySubscriptionStatus;
 
 /**
- * What the list of legacy subscriptions is kept to (docs/design.md PAY-53, PAY-58): each a filter, null for
+ * What the list of legacy subscriptions is kept to (PAY-53, PAY-58): each a filter, null for
  * none.
  */
 final readonly class LegacySubscriptionFilter

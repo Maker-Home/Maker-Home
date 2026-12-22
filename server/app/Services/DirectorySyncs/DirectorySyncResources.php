@@ -14,7 +14,7 @@ use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\PeopleSets\PeopleSets;
 
 /**
- * The answers of directory syncs (docs/design.md SLK-4): each channel with the set it follows, its
+ * The answers of directory syncs (SLK-4): each channel with the set it follows, its
  * record named, and how its last run went, read for a whole page in a fixed number of statements.
  */
 final readonly class DirectorySyncResources

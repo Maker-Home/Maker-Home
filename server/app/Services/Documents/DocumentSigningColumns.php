@@ -8,7 +8,7 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Asks the database whether a document keeps whether it must be signed yet (docs/design.md CNT-7; docs/codingStandards.md,
+ * Asks the database whether a document keeps whether it must be signed yet (CNT-7; docs/codingStandards.md,
  * Code survives a pending migration), by asking for `documents.signing`, which the same migration adds with the
  * terms and a version's day to sign again by, and keeps the answer once it is yes: a migration is never taken
  * back, so the column stays. Until the migration has run, no document must be signed: each answers that it need

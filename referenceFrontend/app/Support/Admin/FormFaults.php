@@ -10,7 +10,7 @@ use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Session\Session;
 
 /**
- * What the last form sent on an admin page left for the page drawn after it (docs/design.md API-3): the
+ * What the last form sent on an admin page left for the page drawn after it (API-3): the
  * API's refusal, for the one form it answered, and the sentence that says an action was done. A form
  * that is refused sends the browser back to its page with these flashed, so the page shows the refusal
  * in the API's own words beside that form and marks each field the refusal names. A refusal that names

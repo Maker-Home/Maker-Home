@@ -16,7 +16,7 @@ use Illuminate\Cache\RateLimiter;
 use Psr\Log\LoggerInterface;
 
 /**
- * The browsers one frontend's key may open in a minute (docs/design.md SEC-7, SEC-28, SEC-63): a limit
+ * The browsers one frontend's key may open in a minute (SEC-7, SEC-28, SEC-63): a limit
  * counted by the key and by nothing the key states. Only a browser's session the first-party step keeps
  * is counted, once the call that opened it left something in it, so a call that leaves nothing, or
  * fails, costs nothing. A call that names a browser the key opened before is never counted, so the

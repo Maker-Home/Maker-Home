@@ -20,7 +20,7 @@ use Tests\Support\Integrations\StoppedClock;
 
 /**
  * The fake payment plugin, over a company that signs nothing, passes the webhook receiver's
- * conformance suite by asking back (docs/design.md INT-5, INT-9, SEC-26, PAY-54): every call is answered
+ * conformance suite by asking back (INT-5, INT-9, SEC-26, PAY-54): every call is answered
  * ask back at the door, and asking the company for the call by its id proves the one it sent, however
  * long before it arrived, and refuses one it never sent and one whose body was changed. So the suite's path for a receiver that proves by asking back is proven on a fake.
  */

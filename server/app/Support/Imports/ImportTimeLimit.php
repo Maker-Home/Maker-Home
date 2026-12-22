@@ -8,7 +8,7 @@ use App\Enums\Integrations\ImportType;
 use Psr\Clock\ClockInterface;
 
 /**
- * The time limit of one run while it reads (docs/design.md MIG-3, R86): the queue stops a run's worker
+ * The time limit of one run while it reads (MIG-3, R86): the queue stops a run's worker
  * at the run's own limit, in the middle of whatever it is doing, and a run stopped so never records how
  * it ended. So before each page, and before each wait to ask again, the run checks that the page can
  * still end inside the limit, with the most one call to a plugin may take kept as the margin; where it

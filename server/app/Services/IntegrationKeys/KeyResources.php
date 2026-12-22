@@ -18,7 +18,7 @@ use App\Support\IntegrationKeys\MadeKey;
 use Illuminate\Contracts\Config\Repository;
 
 /**
- * The answers for integration keys (docs/design.md API-22, INT-14, PRM-8, SEC-10, SEC-28): the one place
+ * The answers for integration keys (API-22, INT-14, PRM-8, SEC-10, SEC-28): the one place
  * a key's answer is put together for a caller, each fact read once for all the keys of an answer. Its
  * health is {@see KeyHealth}'s, where it stands {@see IntegrationKeyService::getStatuses()}'s, and its
  * recent unusual uses {@see KeyUnusualUses}'. Its maker is named as a person summary, the person kept

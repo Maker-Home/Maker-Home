@@ -12,7 +12,7 @@ use App\Support\Admin\MembershipWords;
 
 /**
  * What the report of who has which role says of the certifications a holding's role needs
- * (docs/design.md PRM-7, CERT-8), each from the server's answer: for each one the holder lacks now, its
+ * (PRM-7, CERT-8), each from the server's answer: for each one the holder lacks now, its
  * `unmetNeeds`, a line by the need's `reason`: "Training out of date: {certification} ran out on {day}."
  * where it expired or lapsed, "… was revoked on {day}." where it was revoked, "… they do not hold
  * {certification}." where they never held it, "… {certification} was deleted." where it was deleted, and

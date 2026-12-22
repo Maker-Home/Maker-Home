@@ -9,7 +9,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\VersionPdfs;
 
 /**
- * An agreement given as a PDF on the admin's document page and version page (docs/design.md AGR-1, CNT-4),
+ * An agreement given as a PDF on the admin's document page and version page (AGR-1, CNT-4),
  * with the client's answers scripted: each draws the version's title, "PDF" and its size, and the link that
  * opens the file, with no text; a version of a document that is no longer an agreement says it opens a PDF;
  * and a version given as text is drawn as before, with no second read.

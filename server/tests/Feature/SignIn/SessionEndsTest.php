@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * What ends sign-in sessions from elsewhere (docs/design.md SEC-21, SEC-29, MEM-10, MEM-14, D177): a
+ * What ends sign-in sessions from elsewhere (SEC-21, SEC-29, MEM-10, MEM-14, D177): a
  * suspension ends every session of the person and their personal tokens; a changed sign-in address ends
  * their browsers' sessions but the one it was made in, and no personal token; a merge ends the sessions
  * of the sign-in not kept and moves the rest; and signing everyone out ends every session and every

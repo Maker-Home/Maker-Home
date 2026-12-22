@@ -11,7 +11,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
- * The committed client's table of what each operation's permission is (docs/design.md PRM-1, API-10):
+ * The committed client's table of what each operation's permission is (PRM-1, API-10):
  * it holds every operation of the committed contract and no other, and each row says what the
  * contract's `x-permission`, `x-builtIn` and `x-alsoAsks` say. The client is read in a process of its
  * own, since its classes are the frontend's.

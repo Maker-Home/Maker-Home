@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The scheduler's row for every run (docs/design.md OPS-12, D163, AUD-1): which job, its status, the
+ * The scheduler's row for every run (OPS-12, D163, AUD-1): which job, its status, the
  * host and process id it ran in, its start and end, and its error when it failed. A working table,
  * written only by App\Services\Scheduling\SchedulerRuns. A run of a job a person scheduled names that
  * job by its public id, which stays on the row after a one-off job's row is removed. The public id is

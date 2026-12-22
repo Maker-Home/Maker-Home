@@ -11,7 +11,7 @@ use App\Models\Sessions\Session;
 use App\Support\Memberships\Money;
 
 /**
- * A call to register for a session (docs/design.md EVT-3, AGE-6; proposals N4 to N6 of the plan): the session,
+ * A call to register for a session (EVT-3, AGE-6; proposals N4 to N6 of the plan): the session,
  * the person, the other people registered along with them, who registers, and, for an admin's registration,
  * why and whether it is given at no charge, and how many guests the person brings. Who registers is a
  * person or, for a registration with an admin's reason alone, an integration key given the permission to

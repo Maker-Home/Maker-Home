@@ -17,7 +17,7 @@ use App\Support\Api\ShownRefusal;
 use Illuminate\Container\Attributes\Scoped;
 
 /**
- * The two thresholds of points (docs/design.md VIO-1, VIO-4, OPS-9), the settings `violationSuspendAtPoints`
+ * The two thresholds of points (VIO-1, VIO-4, OPS-9), the settings `violationSuspendAtPoints`
  * and `violationEndAtPoints`, read in one call (listSettings, by their keys) where the person may read the
  * settings: the Violation types page's Thresholds card, its form, and the Tally of a person's Violations tab draw
  * them. For a person who may not read the settings nothing is asked, and each is drawn as not shown.

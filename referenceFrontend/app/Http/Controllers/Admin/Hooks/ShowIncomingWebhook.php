@@ -21,7 +21,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/incoming-webhooks/{incomingWebhookId}`: one stored incoming webhook (docs/design.md OPS-13,
+ * `GET /admin/incoming-webhooks/{incomingWebhookId}`: one stored incoming webhook (OPS-13,
  * INT-9, ADM-1), by `readIncomingWebhook`, a record's page with no field of its own under its head, with what
  * was kept of the message, shown as plain text: it was written by an outside system, and can hold a payer's
  * address or a reference to a payment method. Where nothing of it is kept, the page says why: the call was

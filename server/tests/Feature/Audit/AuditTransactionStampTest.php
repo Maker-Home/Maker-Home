@@ -15,7 +15,7 @@ use Tests\Support\FakeActorContext;
 use Tests\TestCase;
 
 /**
- * Every entry one commit writes carries the transaction's id (docs/design.md AUD-1): the entries of one
+ * Every entry one commit writes carries the transaction's id (AUD-1): the entries of one
  * transaction share it, those of a savepoint released inside it as well, a savepoint rolled back leaves
  * nothing of its own behind, each commit has an id of its own, and the chain covers the id as it covers
  * every other column (AUD-6).

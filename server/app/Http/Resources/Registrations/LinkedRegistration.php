@@ -12,7 +12,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * A registration of the same person linked to a registration (docs/design.md CERT-5, EVT-7): one rests on
+ * A registration of the same person linked to a registration (CERT-5, EVT-7): one rests on
  * the other for a certification on its way, so a cancel of the registration cancels this one with it.
  */
 final readonly class LinkedRegistration

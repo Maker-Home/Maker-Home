@@ -16,7 +16,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Api\GuardedWrites;
 
 /**
- * Leaving an item's waitlist takes the place's tag (docs/design.md API-26, SVC-10), the clock stopped: it is
+ * Leaving an item's waitlist takes the place's tag (API-26, SVC-10), the clock stopped: it is
  * refused from a tag another's change moved past, with nothing written and no audit entry, and taken from the
  * current one, answering the place with its new tag. A place's position, worked out at each read from the
  * places ahead of it, leaves its tag as one ahead leaves.

@@ -11,7 +11,7 @@ use App\ApiClient\ProfileFieldVisibility;
 use App\Support\Portal\OnboardingWords;
 
 /**
- * The words of the Profile fields page (docs/design.md MEM-13): a field's type, who sees a person's value
+ * The words of the Profile fields page (MEM-13): a field's type, who sees a person's value
  * of a field, by the field's `visibility`, whether a member may show it in the website directory, how
  * many people have a value, and the page's own sentences. The list and both forms say the same thing in
  * the same words. A person's value is shown by its type in the same words wherever it is shown

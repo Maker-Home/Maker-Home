@@ -7,7 +7,7 @@ namespace Tests\Feature\Reports;
 use App\Enums\Catalogue\Permission;
 
 /**
- * Who may see what of the agreement reports (docs/design.md AGR-9, REP-7, SEC-10, PRM-15): each is refused
+ * Who may see what of the agreement reports (AGR-9, REP-7, SEC-10, PRM-15): each is refused
  * without the permission to run reports and without its own; who is current, the signatures and who runs
  * out give a person who reads their own agreements their own row alone, and a guardian their own and their
  * child's; a standing is shown, and filtered on, only to a caller who sees every person's account; a past

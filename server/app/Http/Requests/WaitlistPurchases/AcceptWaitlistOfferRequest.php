@@ -17,7 +17,7 @@ use App\Support\Sessions\GuestRule;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of taking a seat offered to a place on a session's waitlist (docs/design.md EVT-31, EVT-4), as
+ * The input of taking a seat offered to a place on a session's waitlist (EVT-31, EVT-4), as
  * buying seats takes it: for a place of a person, whether they attend and the other people on record they register; for a
  * place made without signing in, a name, and a date of birth where the session asks it, with each child
  * registered along. The address is the place's own, so no email is sent. Which of

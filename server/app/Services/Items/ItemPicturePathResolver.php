@@ -9,7 +9,7 @@ use App\Models\Items\Item;
 use App\Models\Items\ItemPicture;
 
 /**
- * Resolves `itemPictureId` in a path (docs/design.md SEC-10): a picture of the item that comes before it
+ * Resolves `itemPictureId` in a path (SEC-10): a picture of the item that comes before it
  * in the path, by its public id, so one item's path never reaches another's picture. Whether the caller
  * may reach it is the permission function's, asked next.
  */

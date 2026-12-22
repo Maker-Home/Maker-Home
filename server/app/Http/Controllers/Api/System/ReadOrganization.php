@@ -33,7 +33,7 @@ use App\Support\System\SystemSettings;
 use Illuminate\Http\Request;
 
 /**
- * Read what the organization calls itself (docs/design.md OPS-9, SEC-31, QUE-1): its name, its logo, time zone and
+ * Read what the organization calls itself (OPS-9, SEC-31, QUE-1): its name, its logo, time zone and
  * currency, which a frontend needs before anyone signs in, and which of those three nobody has set yet,
  * so that a client tells a placeholder from a name; the headline of its public home and the line under
  * it, which no view of a frontend holds; the reasons to join, which a person who is not signed in reads

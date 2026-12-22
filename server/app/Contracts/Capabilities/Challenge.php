@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Capabilities;
 
 /**
- * A challenge issued for one showing of a form (docs/design.md SEC-15).
+ * A challenge issued for one showing of a form (SEC-15).
  */
 final readonly class Challenge
 {

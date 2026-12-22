@@ -16,7 +16,7 @@ use App\Support\Scheduling\JobParameter;
 use Psr\Log\LoggerInterface;
 
 /**
- * Finds the chat accounts of people who have none, by their match address (docs/design.md SLK-2, D149,
+ * Finds the chat accounts of people who have none, by their match address (SLK-2, D149,
  * R206): a bounded number of people each run, kept under the outside system's rate for its lookup, in
  * turn, with what one run does not reach carried to the next ({@see ChatAccountMatches}). It decides
  * nothing derived: a tie is a contact point, which an admin can also make by hand. Safe to run twice: an

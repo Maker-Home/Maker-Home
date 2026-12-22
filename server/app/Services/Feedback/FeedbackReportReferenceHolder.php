@@ -10,7 +10,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The feedback reports' references to people, for a merge (docs/design.md MEM-14, ADM-19): a report names
+ * The feedback reports' references to people, for a merge (MEM-14, ADM-19): a report names
  * the person who sent it and who closed it, and each moves to the person kept. Where both records sent a
  * report under the same id, the one of the person merged away keeps its sender, since the id is kept once
  * for each sender.

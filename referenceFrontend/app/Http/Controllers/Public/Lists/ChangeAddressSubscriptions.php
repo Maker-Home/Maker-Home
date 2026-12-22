@@ -22,7 +22,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * `PUT /lists/addresses/{addressId}`: the presses on the page a link to manage an address's lists opens
- * (docs/design.md MSG-5, SEC-32, `changeAddressSubscriptions`), with the link's token and never a
+ * (MSG-5, SEC-32, `changeAddressSubscriptions`), with the link's token and never a
  * signed-in person's. Save the choices sends the lists ticked, and every other list shown is left; Leave
  * every list, one press, leaves them all, a list everyone gets included. Back to the page, which says
  * what was done, or shows the API's refusal. Where this browser holds no token for the address, the page

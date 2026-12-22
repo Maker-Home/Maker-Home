@@ -14,7 +14,7 @@ use App\Support\Programs\ProgramForAudience;
 use App\Support\Refusal;
 
 /**
- * Mark an instructor of a program active or not active for it (docs/design.md CERT-11): Pause my teaching
+ * Mark an instructor of a program active or not active for it (CERT-11): Pause my teaching
  * and Resume my teaching on the Teaching page for oneself, and Pause teaching and Resume teaching on the
  * program's admin page for anyone. An
  * instructor marks themselves, while their second factor is live, and an admin who manages events marks

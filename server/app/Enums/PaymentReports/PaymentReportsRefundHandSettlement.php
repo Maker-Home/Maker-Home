@@ -6,7 +6,7 @@ namespace App\Enums\PaymentReports;
 
 /**
  * What an admin settling a stuck refund by hand states that the payment company's own records show of it
- * (docs/design.md PAY-10, PAY-16).
+ * (PAY-10, PAY-16).
  */
 enum PaymentReportsRefundHandSettlement: string
 {

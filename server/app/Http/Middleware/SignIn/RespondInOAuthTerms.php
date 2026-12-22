@@ -14,7 +14,7 @@ use Illuminate\Http\Response as LaravelResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The token address answers every refusal in OAuth's own terms (docs/design.md API-14, RFC 6749 section
+ * The token address answers every refusal in OAuth's own terms (API-14, RFC 6749 section
  * 5.2), as Passport does for its own: `error` and `error_description`, and never this API's envelope,
  * which a client of OAuth does not read. A refusal made by the project's own steps in front of Passport,
  * the rate limit of the class `signIn` above all, is written again in those terms with its status and its

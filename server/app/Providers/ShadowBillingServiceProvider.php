@@ -21,7 +21,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The shadow billing part (docs/design.md MIG-15, MIG-40): what this system would have charged for each
+ * The shadow billing part (MIG-15, MIG-40): what this system would have charged for each
  * membership the import source bills, written each day and never charged, and how it compares with what
  * the source charged. It binds nothing, and registers: the holder of references to people, so a merge
  * moves a person's shadow charges to the person kept (MEM-14); its two reports, shadow billing by day and

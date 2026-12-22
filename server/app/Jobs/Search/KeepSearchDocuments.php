@@ -11,7 +11,7 @@ use App\Support\Refusal;
 
 /**
  * Writes the documents of records a change touched as they should be now, and removes those that should
- * have none (docs/design.md ADM-13, D212): pushed in the change's own transaction by the search part's
+ * have none (ADM-13, D212): pushed in the change's own transaction by the search part's
  * listener to changed records, so the job exists if and only if the change did, and no call to the
  * engine is made inside a transaction. It carries the groups and the records' ids, never a value. Run
  * twice it leaves what one run would. An engine that cannot take them now fails the try, which the queue

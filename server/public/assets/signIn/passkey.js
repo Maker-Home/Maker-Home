@@ -1,5 +1,5 @@
 /*
- * The script of the sign-in pages for passkeys (docs/design.md SEC-2, SEC-18, D117): it talks to the
+ * The script of the sign-in pages for passkeys (SEC-2, SEC-18, D117): it talks to the
  * browser's passkeys through the WebAuthn API and nothing else. The pages' other script draws the check of
  * a step of signing in (challenge.js).
  *

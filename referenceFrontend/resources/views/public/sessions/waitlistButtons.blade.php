@@ -1,5 +1,5 @@
 {{--
-    The buttons of a session's waiting list for the person signed in (docs/design.md EVT-31), on the session's
+    The buttons of a session's waiting list for the person signed in (EVT-31), on the session's
     panel (public/sessions/memberSide.blade.php) and on their page of registrations
     (portal/registrations/waitlists.blade.php). Each is a form that works with script off. $join draws
     "Join the waiting list", nothing paid; otherwise, for the place $entryId: "Take the seat" where
@@ -11,7 +11,7 @@
     none by default; $who who is attending, drawn in "Take the seat" first where the server names others
     the person may register (public/sessions/attendees.blade.php, with $adultsSign), none by default;
     $levels the sold-out pricing levels whose own waiting lists $join offers, at a session that waits by
-    level (docs/design.md EVT-31, App\Support\Sessions\PricingLevelChoices::waitable): one "Join the waiting
+    level (EVT-31, App\Support\Sessions\PricingLevelChoices::waitable): one "Join the waiting
     list for VIP" for each, sending the level's id, in place of the one button; none by default;
     $placeLevelId the level of a place in a level's list, whose offered seat is taken at that level, sent
     for each person with no choice drawn (the place's words name it); null by default, where the session's

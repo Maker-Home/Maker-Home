@@ -13,7 +13,7 @@ use App\Support\Api\InputIdNames;
 /**
  * What the input of the memberships operations shares: what a public id, a currency code and a day are,
  * how many people a plan covers at most, what a plan's description is, and the areas a plan grants and
- * the program its first term starts after (docs/design.md MEM-3, MEM-24), which making a plan and changing
+ * the program its first term starts after (MEM-3, MEM-24), which making a plan and changing
  * one take alike.
  */
 final class PlanFields

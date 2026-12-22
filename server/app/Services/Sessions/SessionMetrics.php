@@ -16,7 +16,7 @@ use App\Support\Sessions\SeatsTaken;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * The sessions' metric (docs/design.md REP-1, REP-4, QUE-1, EVT-6, P6): of the seats offered by the
+ * The sessions' metric (REP-1, REP-4, QUE-1, EVT-6, P6): of the seats offered by the
  * published sessions that limit their seats and start this week, how many are taken, asked with
  * `events.session.view`.
  *

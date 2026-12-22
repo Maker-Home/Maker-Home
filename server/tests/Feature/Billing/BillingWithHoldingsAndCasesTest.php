@@ -45,7 +45,7 @@ use Tests\Support\FakeActorContext;
 
 /**
  * The billing schedule with the parts it bills for and the part that follows what it fails to collect,
- * all real (docs/design.md PAY-6, PAY-7, PAY-22, PAY-33, SVC-3, SVC-5): a year of dues and a monthly tote
+ * all real (PAY-6, PAY-7, PAY-22, PAY-33, SVC-3, SVC-5): a year of dues and a monthly tote
  * walked through the schedule is one charge each month, the holding paid through with it; a renewal of
  * dues and a tote that fails opens a real case for each thing, and each case's retry is ordered on its
  * day and not before; and a yearly member's tote charged alone that fails puts the holding in grace,

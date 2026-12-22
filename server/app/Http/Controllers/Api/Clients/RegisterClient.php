@@ -10,7 +10,7 @@ use App\Http\Resources\SignIn\RegisteredClient;
 use App\Services\SignIn\ClientService;
 
 /**
- * Register a client (docs/design.md API-14, API-17): a frontend or an app, with its name and the exact
+ * Register a client (API-14, API-17): a frontend or an app, with its name and the exact
  * addresses it may send people back to. The answer carries the client's secret, shown this once. An address that is not registered exactly
  * is refused at sign-in.
  */

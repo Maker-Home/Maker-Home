@@ -27,7 +27,7 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\TableText;
 
 /**
- * A signature request made for a person at onboarding (docs/design.md MEM-22, AGR-6, AGR-8, SEC-14,
+ * A signature request made for a person at onboarding (MEM-22, AGR-6, AGR-8, SEC-14,
  * SEC-32): the full set, as for a credential that signs an agreement. Membership, Employee and the System
  * admin make one, by a role; a member and an instructor cannot (a key's request is KeySignatureRequestTest's),
  * and a person not given is not found. A code is shown once; a link goes to the address on record or to one typed, and

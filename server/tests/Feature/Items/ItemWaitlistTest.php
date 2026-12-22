@@ -31,7 +31,7 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * The waitlist of an extra item (docs/design.md SVC-10): a unit that frees is offered to the first entry
+ * The waitlist of an extra item (SVC-10): a unit that frees is offered to the first entry
  * whose person is in good standing, for that entry alone, and is free to nobody else meanwhile; an offer
  * taken ends the entry as accepted once its charge has paid it, while a charge declined or dropped leaves
  * the entry and its offer standing; one that runs out is counted, told and passed on, and its entry keeps

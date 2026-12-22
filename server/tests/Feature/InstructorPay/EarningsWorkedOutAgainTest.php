@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * What each instructor earned, worked out again when a fact it was worked from changes after the
- * submission (docs/design.md INS-4, P7): a refund, a seat paid, a corrected class time, a check-in changed
+ * submission (INS-4, P7): a refund, a seat paid, a corrected class time, a check-in changed
  * or removed by an admin, each giving one `correction` line that names the `pay` line and says what
  * changed, and a second run none; the arrangement set the one time after the submission giving the `pay`
  * lines then; the session moved and a paid seat voided each pushing the job; the lines of

@@ -13,7 +13,7 @@ use App\Models\Recovery\RecoveryHold;
 use App\Services\Recovery\RecoveryReader;
 
 /**
- * A case of a failed payment as it stands now (docs/design.md PAY-22, PAY-26), every figure worked out
+ * A case of a failed payment as it stands now (PAY-22, PAY-26), every figure worked out
  * from the rows when it was read ({@see RecoveryReader}): its payer, where it stands, each of its lines
  * with its invoice and what it still owes, the charges that tried to pay them, the hold in force,
  * its closing, the day its next retry is due, what its first line says and the day that line was due.

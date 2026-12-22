@@ -15,7 +15,7 @@ use Tests\Support\Registrations\ConcurrentSignatureRequestSigning;
 
 /**
  * Two phones signing through one signature request made for a person at once, and two presses of Email
- * the link by one admin at once at the last place of their number in an hour (docs/design.md MEM-22,
+ * the link by one admin at once at the last place of their number in an hour (MEM-22,
  * AGR-6, SEC-14): each runs in a process of its own, released together from a gate, so they truly meet.
  * One signature is recorded and the other refused; one link is sent and the other refused, since the
  * maker's row is held for update while the count is taken.

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Taking a session's attendance on the admin's side (docs/design.md EVT-9, EVT-10): the roster, a person's
+ * Taking a session's attendance on the admin's side (EVT-9, EVT-10): the roster, a person's
  * sheet that More on their row opens, each mark with its Undo, the form that names the certifications a person earned, the page of a person's
  * code to sign that Show code opens, with New code, which comes back to it, and Close of its code (AGR-6), and Submit attendance, each other mark coming
  * back to the roster; the messages about a person's registration, with whom each went to, and

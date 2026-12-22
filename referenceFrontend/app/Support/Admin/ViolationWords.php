@@ -10,7 +10,7 @@ use App\ApiClient\ViolationThreshold;
 use App\Enums\Tone;
 
 /**
- * What the admin's screens of violations say (docs/design.md VIO-1 to VIO-10): a violation's status and its
+ * What the admin's screens of violations say (VIO-1 to VIO-10): a violation's status and its
  * tone, a threshold reached, how long a type counts, and where a violation happened. A value a newer server
  * sends that this frontend's client does not know reads as its key in words ({@see Words::of()}).
  */

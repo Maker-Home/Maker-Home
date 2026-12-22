@@ -33,7 +33,7 @@ use Illuminate\Database\QueryException;
 use Psr\Clock\ClockInterface;
 
 /**
- * The hardware (docs/design.md D38, HW-3, R519, R576, INT-14): the one place a piece is added, changed,
+ * The hardware (D38, HW-3, R519, R576, INT-14): the one place a piece is added, changed,
  * located and retired, told what to show, found and listed, and where what its keys say of it is
  * worked out.
  *
@@ -95,7 +95,7 @@ final readonly class HardwareService
 
     /**
      * Add a piece of hardware, not set up yet, located where it is to be, or nowhere. The area it
-     * belongs to follows from its location and is not kept apart (docs/design.md P6). The caller has its
+     * belongs to follows from its location and is not kept apart (P6). The caller has its
      * actor set.
      *
      * @param  string  $name  What it is called, 1 to 100 characters.
@@ -203,7 +203,7 @@ final readonly class HardwareService
     }
 
     /**
-     * Set the types of credential a piece reads, in place of those it read (docs/design.md ACC-24): one or
+     * Set the types of credential a piece reads, in place of those it read (ACC-24): one or
      * more, kept each once in the order of their cases, so the same types in another order change nothing
      * and write nothing. The caller has its actor set.
      *
@@ -232,7 +232,7 @@ final readonly class HardwareService
     }
 
     /**
-     * Set a piece's settings, in place of those it had (docs/design.md HW-17): every name its type states,
+     * Set a piece's settings, in place of those it had (HW-17): every name its type states,
      * a name left out at the value it starts from, a secret left out as it is, so the same values change
      * nothing and write nothing.
      * The caller has its actor set, and has checked the values against the type's list.
@@ -415,7 +415,7 @@ final readonly class HardwareService
     }
 
     /**
-     * The hardware an id names where it can be what a hardware setting names (docs/design.md HW-17): on
+     * The hardware an id names where it can be what a hardware setting names (HW-17): on
      * record, not retired, and of a type that states it holds a latch to open.
      *
      * @param  string  $publicId  The id as the setting was sent.

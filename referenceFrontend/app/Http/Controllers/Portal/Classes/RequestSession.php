@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/classes/{programId}/requests`: Submit, on a program's page ({@see ShowProgram}), which asks
- * for a class of the program with the days and the times ticked (`requestSession`, docs/design.md EVT-17).
+ * for a class of the program with the days and the times ticked (`requestSession`, EVT-17).
  * It comes back to the program's page, which says "Interest saved" once; a refusal is drawn on the form in
  * the server's words, with the boxes kept. The form carries the key its page drew, so a second press
  * asks once (API-4).

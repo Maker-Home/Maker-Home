@@ -13,7 +13,7 @@ use App\Support\Api\Caller;
 use App\Support\Integrations\InstalledPlugin;
 
 /**
- * What the part that owns a capability adds to the page of each plugin of it (docs/design.md INT-6,
+ * What the part that owns a capability adds to the page of each plugin of it (INT-6,
  * R575): lines about the plugin, and the capability's own section where it has more to show. The part
  * implements one and adds it to {@see PluginPageSources} under its capability, from its own
  * service provider, so the plugins part names no other part.

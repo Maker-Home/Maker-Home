@@ -11,7 +11,7 @@ use App\Support\Hours\WeeklyPeriod;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Weekly hours at a moment (docs/design.md ACC-16, ACC-2 step 4): a period holds on the organization's wall
+ * Weekly hours at a moment (ACC-16, ACC-2 step 4): a period holds on the organization's wall
  * clock from the minute it opens up to, but not including, the minute it closes, `24:00` being the next
  * midnight; a night written as two periods holds across midnight; every one of several hours must hold,
  * and none at all is every hour; the next opening is the earliest moment within 7 days at which they all

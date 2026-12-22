@@ -12,7 +12,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * List the integration keys (docs/design.md INT-14, OPS-4, PRM-8): every key, the newest first, with when
+ * List the integration keys (INT-14, OPS-4, PRM-8): every key, the newest first, with when
  * each last called, whether one expected to call has gone quiet, and where each stands. Filtered by
  * whether a key has outlived its maker, it gives a list of the report of who may do what.
  */

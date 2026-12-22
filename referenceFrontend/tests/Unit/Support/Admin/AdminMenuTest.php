@@ -12,7 +12,7 @@ use App\Support\Admin\AdminMenuSection;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The admin menu's three behaviours (docs/design.md ADM-22, docs/codingStandards.md Pages): the entries stand in
+ * The admin menu's three behaviours (ADM-22, docs/codingStandards.md Pages): the entries stand in
  * the menu's order, an entry the person may not open is drawn disabled, and the group that holds the page is open.
  */
 final class AdminMenuTest extends TestCase

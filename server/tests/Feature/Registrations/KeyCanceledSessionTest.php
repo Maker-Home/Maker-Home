@@ -18,7 +18,7 @@ use Tests\Support\IntegrationKeys\KeyActs;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * A class an integration key cancels (docs/design.md EVT-8, PAY-10, API-22): a key given the permission to
+ * A class an integration key cancels (EVT-8, PAY-10, API-22): a key given the permission to
  * manage events cancels a class, and each of its registrations is canceled and given back what was paid in
  * the key's name, one refund for each, however often the hook comes, even where the key was revoked before
  * the registrations part's listener ran, since revoking undoes nothing.

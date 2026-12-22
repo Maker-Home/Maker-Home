@@ -25,7 +25,7 @@ use App\Support\Sessions\SessionAccessInput;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of changing a program (docs/design.md EVT-1, EVT-5, AGE-4, PRM-13, R570): only the fields sent
+ * The input of changing a program (EVT-1, EVT-5, AGE-4, PRM-13, R570): only the fields sent
  * are changed, and a change that sends none is refused. The pricing levels, where sent, are given whole. The length or the seats sent as
  * null is taken away, which is never the same as zero. Who can come and the categories, where sent, replace the program's whole.
  */

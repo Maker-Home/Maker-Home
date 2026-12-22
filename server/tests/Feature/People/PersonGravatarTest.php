@@ -27,7 +27,7 @@ use Tests\Support\People\FakeGravatarLookup;
 use Tests\Support\TableText;
 
 /**
- * A person's Gravatar as their picture (docs/design.md MEM-13, SEC-65): looked up by a scheduled run, by the
+ * A person's Gravatar as their picture (MEM-13, SEC-65): looked up by a scheduled run, by the
  * hash of their address alone, for whoever may be asked, of any age; kept, or the answer that there is none,
  * and not asked again inside seven days; given by every read of the photo where the person gave none; ended
  * at once by the person's switch or the setting, and removed by the next run; removed by a merge; and

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\MailingLists;
 
 /**
- * How an address came to be subscribed to a mailing list (docs/design.md MSG-3, MSG-5, MSG-11): each is an
+ * How an address came to be subscribed to a mailing list (MSG-3, MSG-5, MSG-11): each is an
  * act of the address's own owner, or the import's record of one.
  */
 enum ListSubscriptionWay: string

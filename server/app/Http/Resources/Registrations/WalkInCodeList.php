@@ -7,7 +7,7 @@ namespace App\Http\Resources\Registrations;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * A page of a session's walk-in codes (docs/design.md EVT-40), newest first.
+ * A page of a session's walk-in codes (EVT-40), newest first.
  */
 final readonly class WalkInCodeList
 {

@@ -8,7 +8,7 @@ use Tests\ApiTestCase;
 use Tests\Support\Challenges\ChallengeOn;
 
 /**
- * The challenge on the second factor's step of a first-party frontend's sign-in (docs/design.md SEC-15,
+ * The challenge on the second factor's step of a first-party frontend's sign-in (SEC-15,
  * API-13): while a challenge plugin is on, an answer is refused `challengeNeeded` without a passing answer
  * to the challenge, neither checked nor counted, and the sign-in waits; with one it signs the browser in.
  */

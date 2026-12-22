@@ -11,7 +11,7 @@ use Tests\Support\ItemAnswers as S;
 
 /**
  * The admin's Store where units of an item are included with a plan, a role or a certification
- * (docs/design.md SVC-11), with the client faked: the item form's fieldset of what includes its units, with
+ * (SVC-11), with the client faked: the item form's fieldset of what includes its units, with
  * its rows sent whole, each in its own type's field, a type the person may not list drawn disabled with its
  * rows kept, and a plan the list lacks kept, hidden for an item with no numbered units; the
  * item's page that says what includes its units; a recurring item, on its page and on a person's, that

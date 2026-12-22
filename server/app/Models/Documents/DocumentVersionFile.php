@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One file a version of a document held when it was made (docs/design.md CNT-4): the document file it was, by its
+ * One file a version of a document held when it was made (CNT-4): the document file it was, by its
  * public id, the name it was put at, its type and its size, and the stored file that holds its bytes. The
  * document file may since be replaced or taken off; the stored file stays for as long as a version lists it,
  * which the database holds, so the version is read with its files whole. Like its version it is never changed,

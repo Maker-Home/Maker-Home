@@ -11,7 +11,7 @@ use App\Support\CheckoutGuard\CheckoutCondition;
 use App\Support\Contract\Derived;
 
 /**
- * How public checkout stands now (docs/design.md SEC-12, SEC-15), with the challenge a caller who is nobody
+ * How public checkout stands now (SEC-12, SEC-15), with the challenge a caller who is nobody
  * answers before a checkout while a challenge plugin is on.
  */
 final readonly class CheckoutState

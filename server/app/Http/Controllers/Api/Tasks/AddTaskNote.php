@@ -15,7 +15,7 @@ use App\Support\Tasks\TaskInPath;
 use App\Support\Tasks\TaskListInPath;
 
 /**
- * Add a note to a task (docs/design.md QUE-2): the task answers with every note it has, the new
+ * Add a note to a task (QUE-2): the task answers with every note it has, the new
  * one last.
  */
 final readonly class AddTaskNote

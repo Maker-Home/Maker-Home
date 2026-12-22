@@ -23,7 +23,7 @@ use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
 /**
- * The automatic switch (docs/design.md MIG-16, MIG-14, MIG-7): the work of the hourly job that switches to
+ * The automatic switch (MIG-16, MIG-14, MIG-7): the work of the hourly job that switches to
  * this system every membership the import source bills that is ready. It decides nothing of its own:
  * {@see BillerSwitchReadiness} decides, with no reason given, and {@see BillerSwitches} switches, under
  * its locks, as an admin's switch with no reason does ({@see BillerSwitches::setAutomatically()}).

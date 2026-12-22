@@ -30,7 +30,7 @@ use App\Support\Payments\ChargeOrder;
 use App\Support\Refusal;
 
 /**
- * Charge an invoice to its payer's saved payment method (docs/design.md PAY-16, PAY-19, D197): the charge
+ * Charge an invoice to its payer's saved payment method (PAY-16, PAY-19, D197): the charge
  * is ordered now, for what each line still owes, and carried out afterwards by a worker, so the answer holds
  * the charge, not yet settled, which the client reads until it is. The payer pays their own invoice with
  * no reauthentication. Anyone else charges it only where they hold the permission for every record, as an

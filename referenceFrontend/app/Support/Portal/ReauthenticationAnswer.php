@@ -12,7 +12,7 @@ use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
 
 /**
- * The reauthentication a security form of the portal carries beside its change (docs/design.md POR-16,
+ * The reauthentication a security form of the portal carries beside its change (POR-16,
  * SEC-59, D200): the reauthentication's id that `beginReauthentication` answered when the page was drawn, the ways it
  * offered, echoed back by the form, and what the person answered. Nothing of it is kept between the two
  * requests: the page asks the reauthentication when it is drawn, and the one post gives it and makes the change.

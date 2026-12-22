@@ -11,7 +11,7 @@ use App\Support\Programs\StudentSet;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * Which people a list keeps, and in what order (docs/design.md ADM-1, API-5): each filter optional,
+ * Which people a list keeps, and in what order (ADM-1, API-5): each filter optional,
  * every one given kept to together. Whether the caller may filter on each is the operation's to check
  * before one is made.
  */

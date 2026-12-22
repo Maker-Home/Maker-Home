@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Plugins;
 
 /**
- * The facts section of a plugin's page (docs/design.md R575): first what the part that owns its
+ * The facts section of a plugin's page (R575): first what the part that owns its
  * capability says of it, to a caller who holds that part's permission, then what the plugin says of
  * itself, to a caller who may view plugins.
  */

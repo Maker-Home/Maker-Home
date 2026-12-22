@@ -9,7 +9,7 @@ use App\ApiClient\MoneyInput;
 
 /**
  * The amount a page drew from the server's read or preview, as its form carries it back and as the call
- * that charges sends it, `expectedTotal` (docs/design.md EVT-40, PAY-16): the one way every page writes
+ * that charges sends it, `expectedTotal` (EVT-40, PAY-16): the one way every page writes
  * and reads that field. The page works nothing out: it carries the amount the server gave, and the server
  * charges that amount or refuses with `priceChanged`.
  */

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Catalogue;
 
 /**
- * The areas permissions are grouped by (docs/design.md PRM-1): the catalogue `x-catalogues.areas`, a map from each area
+ * The areas permissions are grouped by (PRM-1): the catalogue `x-catalogues.areas`, a map from each area
  * to its `title`, the words a screen shows over its card of permissions.
  */
 enum Area: string

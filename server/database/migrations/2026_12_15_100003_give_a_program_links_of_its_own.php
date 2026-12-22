@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The links a program lists of its own (docs/design.md EVT-11): each a title and a web address, a video every
+ * The links a program lists of its own (EVT-11): each a title and a web address, a video every
  * session of it uses or a page to read before coming, in their order, with no limit on their count. A program
  * holds each place once. Like every record table, it has no default but its key and public id, and its reference
  * acts on nothing (R51).

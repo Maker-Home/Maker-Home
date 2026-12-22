@@ -7,7 +7,7 @@ namespace App\Support\IncomingWebhooks;
 use App\Contracts\Capabilities\WebhookReceiver;
 
 /**
- * The fields of a JSON call that a receiver keeps (docs/design.md PAY-1, PAY-3, LOG-3), for a receiver's
+ * The fields of a JSON call that a receiver keeps (PAY-1, PAY-3, LOG-3), for a receiver's
  * {@see WebhookReceiver::redact()}: the call's JSON object with every field
  * the receiver does not name taken out, written again as JSON, so what is stored is what the receiver's
  * own processing reads and nothing more.

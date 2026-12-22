@@ -7,7 +7,7 @@ namespace App\Http\Resources\Memberships;
 use App\Enums\Memberships\PlanChangeRefundTo;
 
 /**
- * What a move down made now gives back, as the API gives it (docs/design.md PAY-39, PAY-41): the amount, tax
+ * What a move down made now gives back, as the API gives it (PAY-39, PAY-41): the amount, tax
  * included, where it goes, and how much of it is refunded to the payment method that paid the present term.
  */
 final readonly class PlanChangeRefund

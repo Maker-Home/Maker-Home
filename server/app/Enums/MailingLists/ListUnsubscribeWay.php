@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\MailingLists;
 
 /**
- * How an address was unsubscribed (docs/design.md MSG-5, MSG-11): each is kept for ever.
+ * How an address was unsubscribed (MSG-5, MSG-11): each is kept for ever.
  */
 enum ListUnsubscribeWay: string
 {

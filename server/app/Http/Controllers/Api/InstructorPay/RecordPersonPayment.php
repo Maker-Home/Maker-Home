@@ -17,7 +17,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Record a person payment made outside the system (docs/design.md INS-6, P7): the treasurer paid
+ * Record a person payment made outside the system (INS-6, P7): the treasurer paid
  * by cash, check or transfer, and records how, its reference, the day and a note against the approved lines
  * of the instructor it covers. Those lines are then paid, and the payment's amount is their total, above
  * nothing: a line below nothing, a correction after the instructor was paid, is netted against the others.

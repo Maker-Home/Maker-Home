@@ -16,7 +16,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * The signed-in person's payments that failed and are still due, for the banner at the top of every
- * portal page (docs/design.md PAY-23, POR-6): their cases of a failed payment that are open, as
+ * portal page (PAY-23, POR-6): their cases of a failed payment that are open, as
  * `listPersonRecoveryCases` answers them to this person with the open standings, the newest first, the
  * first page of {@see self::SHOWN}. Which cases are open, what each owes and what it is for are the
  * server's answers; nothing is worked out here.

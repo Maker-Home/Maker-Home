@@ -10,7 +10,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\QueryException;
 
 /**
- * The corrections of paid spans, read (docs/design.md MEM-6, R125, R140): the one place standing and the
+ * The corrections of paid spans, read (MEM-6, R125, R140): the one place standing and the
  * lists read the day a span now ends, its latest correction's. The code survives a pending migration
  * (codingStandards, Database changes): while the corrections' table is not there, as when the code is in
  * place and its migration not yet applied or stopped behind one that failed, no span is corrected and

@@ -22,7 +22,7 @@ use App\Support\Admin\Sessions\SessionAccessFields;
 use App\Support\Api\ShownRefusal;
 
 /**
- * The places the Access fields offer (docs/design.md EVT-34; resources/views/admin/shared/eventAccessFields.blade.php):
+ * The places the Access fields offer (EVT-34; resources/views/admin/shared/eventAccessFields.blade.php):
  * the areas from listAreas, drawn as their tree, and the tools from listTools, by name, each one page of
  * the largest the API gives, which gives none retired. Each is asked only of an admin who may make its call,
  * and the tools only of one who may also call listAreas, whose permission the server checks every place

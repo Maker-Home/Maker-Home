@@ -18,7 +18,7 @@ use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
 
 /**
- * A violation, as the API gives it (docs/design.md VIO-2 to VIO-8, SEC-10): its type, when it happened, the
+ * A violation, as the API gives it (VIO-2 to VIO-8, SEC-10): its type, when it happened, the
  * words for the person, where it stands now and until when it counts, and whether it was withdrawn. It belongs
  * to its person. What only admins read is given only to a caller who reads violations for this one (VIO-7):
  * who recorded it, what happened, what follows, where, the links, the files, the points, whether the person is

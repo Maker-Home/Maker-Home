@@ -11,7 +11,7 @@ use App\Models\SessionReviews\SessionReviewPicture;
 use App\Support\Programs\ProgramForAudience;
 
 /**
- * Resolves `sessionReviewPictureId` in a path (docs/design.md EVT-47, SEC-10): a picture by its public id under its
+ * Resolves `sessionReviewPictureId` in a path (EVT-47, SEC-10): a picture by its public id under its
  * own collection; a picture of the review that comes before it; or an approved picture of a review of a class of
  * the program that comes before it, so one record's path never reaches another's picture and a program's path never
  * reaches one not approved. It only joins its own record to the one before it, so the picture is judged as a first

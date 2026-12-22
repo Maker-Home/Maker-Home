@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * How the instructors of every session of a program are paid, where the class states none of its own
- * (docs/design.md INS-3). One for a program at most; written through {@see PayArrangements}.
+ * (INS-3). One for a program at most; written through {@see PayArrangements}.
  *
  * Its public id is for the audit trail alone: the API names it by its program.
  *

@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /sessions/{sessionId}/purchases/{purchaseId}/donation`: "No donation" on the held step of the
- * nonmember's side (docs/design.md PAY-18, `clearPurchaseDonation`), with the purchase's secret this
+ * nonmember's side (PAY-18, `clearPurchaseDonation`), with the purchase's secret this
  * browser keeps. The server prices every line again without the donation, and the side draws the total it
  * answered. It acts in place ({@see NonmemberSide::PART}); a refusal is drawn under the line in the
  * server's words. A purchase this browser does not hold sends nothing.

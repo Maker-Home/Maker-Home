@@ -20,7 +20,7 @@ use Illuminate\Http\Request;
 /**
  * `POST /admin/settings/{settingKey}/secret`: Make secret in More on a setting's page ({@see ShowSetting}), which
  * saves the value typed into its confirm as the setting's value and keeps it secret from then on (setSetting
- * with `secret`, docs/design.md OPS-16, SEC-4), asking for a reauthentication each time (SEC-59). It is offered
+ * with `secret`, OPS-16, SEC-4), asking for a reauthentication each time (SEC-59). It is offered
  * behind a confirm on text that is not secret and not kept by key, and goes with the setting's version tag the
  * confirm was drawn with ({@see RecordTags}). The value is sent as text, each line ended by a line feed alone
  * ({@see ChangeSetting::valueOf()}). What was typed is put back into no form, after a refusal or after the

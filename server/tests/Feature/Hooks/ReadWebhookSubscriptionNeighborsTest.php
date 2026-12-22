@@ -13,7 +13,7 @@ use Database\Fixtures\CallerFixture;
 use Illuminate\Support\Facades\DB;
 
 /**
- * readWebhookSubscriptionNeighbors (docs/design.md ADM-1, INT-8): a subscription's place in the list of
+ * readWebhookSubscriptionNeighbors (ADM-1, INT-8): a subscription's place in the list of
  * outgoing webhook subscriptions, the newest first, as listing them gives it. The subscriptions on either
  * side are those beside it on the list's own pages, with its place and the list's total, each named by its
  * URL and by nothing of its signing secret; every caller the list answers steps through it, a personal

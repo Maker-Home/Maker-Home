@@ -15,7 +15,7 @@ use App\Support\Checkouts\StartedCheckout;
 use Tests\Support\TableText;
 
 /**
- * A card the payment company saved at a checkout that is refused here (docs/design.md PAY-9, PAY-16): the
+ * A card the payment company saved at a checkout that is refused here (PAY-9, PAY-16): the
  * plugin is asked to remove that token, whether the checkout paid an invoice or only saved a card, the
  * payment is kept, and the token is kept for its removal only encrypted, never as written.
  */

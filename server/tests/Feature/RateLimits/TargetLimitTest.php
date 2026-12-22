@@ -23,7 +23,7 @@ use Illuminate\Http\Request;
 use Tests\Support\StaticSettings;
 
 /**
- * The limit by target (docs/design.md SEC-7): a caller who moves from address to address is still
+ * The limit by target (SEC-7): a caller who moves from address to address is still
  * refused once the target they aim at is over its number, the refusal is counted against the target,
  * and the address that was refused is not counted for it. An address a member typed has one count for
  * every class that mails it (SEC-14).

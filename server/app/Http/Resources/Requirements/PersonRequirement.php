@@ -12,7 +12,7 @@ use App\Support\Contract\Derived;
 use App\Support\Contract\References;
 
 /**
- * One requirement as it stands for one person (docs/design.md CERT-15, ACC-30, MEM-22): the certifications whose
+ * One requirement as it stands for one person (CERT-15, ACC-30, MEM-22): the certifications whose
  * joined lists it is of, the requirement, as its holder's answer names it, what it comes from, the certification or
  * an area, and whether the person meets it now, worked out from their records at each read. Nothing of the record
  * behind it is given, and whether it is met is not given to an onboarding tool's caller who may not act on its step

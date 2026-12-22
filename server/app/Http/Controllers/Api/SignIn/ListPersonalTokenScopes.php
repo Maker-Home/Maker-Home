@@ -15,7 +15,7 @@ use App\Support\Api\SectionPager;
 use App\Support\Refusal;
 
 /**
- * List what a person may choose for a personal token as they make it (docs/design.md API-18, API-24):
+ * List what a person may choose for a personal token as they make it (API-18, API-24):
  * everything they can do, then each entry of the choice, reading or changing an area and the admin work, each
  * with whether the person could use it now, so a form offers only what making the token would take.
  */

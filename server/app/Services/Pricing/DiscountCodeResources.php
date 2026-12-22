@@ -10,7 +10,7 @@ use App\Http\Resources\Pricing\DiscountCodeWithClaims;
 use App\Models\Pricing\DiscountCode as DiscountCodeRecord;
 
 /**
- * A discount code as its read answers it (docs/design.md PAY-17): what it takes off, its limits, how many
+ * A discount code as its read answers it (PAY-17): what it takes off, its limits, how many
  * times it is used, and its newest claims that stand, each with whether it counts as a use. The read and the
  * check of a change's `If-Match` (API-26) both build it here.
  */

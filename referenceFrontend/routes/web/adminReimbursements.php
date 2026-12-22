@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The treasurer's page Reimbursements (docs/design.md PAY-76 to PAY-78): its Waiting tab, its To pay tab, whose
+ * The treasurer's page Reimbursements (PAY-76 to PAY-78): its Waiting tab, its To pay tab, whose
  * Record payment opens the payment of instructor pay's page, and its All tab; and a request's Approve, Decline and
  * Void, each a form of its own opened in a modal, with its save, from this page or, for a request that names a
  * class, from the page Instructor pay. App\Providers\AdminReimbursementsServiceProvider adds the page to the menu.

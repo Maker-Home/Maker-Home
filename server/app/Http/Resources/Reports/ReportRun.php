@@ -12,7 +12,7 @@ use App\Support\Reports\KeptReportRun;
 use App\Support\Reports\RunRead;
 
 /**
- * One run of a report (docs/design.md REP-2, REP-8): what it was asked for, how far it has come, and,
+ * One run of a report (REP-2, REP-8): what it was asked for, how far it has come, and,
  * once done, its result as the caller may see it. A light report's run is done when it is answered; a
  * heavy one's is read again until it is. It is the caller's own: anyone else is answered as for a run
  * that does not exist. It is kept a short time.

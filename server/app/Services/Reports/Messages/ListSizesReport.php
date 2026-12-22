@@ -22,7 +22,7 @@ use App\Support\Reports\ReportRowValues;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * How the subscribed mailing lists grew over a period (docs/design.md REP-4, MSG-3, MSG-5): for each
+ * How the subscribed mailing lists grew over a period (REP-4, MSG-3, MSG-5): for each
  * subscribed list not retired by the period's end, and each month the period touches, the addresses on
  * it at the end of the month's last day in the period, the addresses that subscribed in that part of the
  * month, and the unsubscribes that took an address off it then, one from every list included. Whether an

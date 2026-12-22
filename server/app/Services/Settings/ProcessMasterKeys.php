@@ -13,7 +13,7 @@ use Illuminate\Database\QueryException;
 use Psr\Clock\ClockInterface;
 
 /**
- * Which master key each running worker and scheduler process encrypts under (docs/design.md SEC-64,
+ * Which master key each running worker and scheduler process encrypts under (SEC-64,
  * R214), the working table `process_master_keys`.
  *
  * `mh oneoff reencrypt-secrets` runs in the server's own container, so the version it checks is that

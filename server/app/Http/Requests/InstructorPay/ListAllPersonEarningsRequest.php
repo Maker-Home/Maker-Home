@@ -13,7 +13,7 @@ use App\Support\Contract\Filter;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of listing what instructors earned (docs/design.md INS-4, INS-5): one instructor's, one
+ * The input of listing what instructors earned (INS-4, INS-5): one instructor's, one
  * session's or one status's, where asked, and the page.
  */
 #[Describes('Only the lines of this person. An id that names nobody lists nothing.', field: 'personId')]

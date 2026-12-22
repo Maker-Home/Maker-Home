@@ -12,7 +12,7 @@ use App\Models\Sessions\Session;
 use App\Support\Refusal;
 
 /**
- * The Store items a program lists (docs/design.md EVT-45, SVC-13): the one place each list is written and
+ * The Store items a program lists (EVT-45, SVC-13): the one place each list is written and
  * read. A list is in the order it is shown, at most {@see MOST}, each item once, sent whole and replacing
  * the program's own; a program starts with none. Any item can be listed, one the Store shows or one it does
  * not. A session lists none of its own: its list is its program's, read from there at each answer (P6).

@@ -21,7 +21,7 @@ use Tests\Support\Hooks\FixedHostResolver;
 use Tests\TestCase;
 
 /**
- * Calls to a service of the system's own (docs/design.md SEC-65, OPS-6): only a host the environment names,
+ * Calls to a service of the system's own (SEC-65, OPS-6): only a host the environment names,
  * on its port, resolving to no global address, is called, pinned to the address checked; a name that
  * leads to the same place by another way is refused, a redirect is refused and never followed, and a
  * service named by mistake that resolves outside reaches nothing. Laravel's client is faked: nothing

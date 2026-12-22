@@ -10,7 +10,7 @@ use App\Support\Hours\WeeklyHours;
 use App\Support\Hours\WeeklyPeriod;
 
 /**
- * Weekly hours worked out at a moment (docs/design.md ACC-16, ACC-2 step 4), read by {@see AccessDecision}
+ * Weekly hours worked out at a moment (ACC-16, ACC-2 step 4), read by {@see AccessDecision}
  * alone. A period holds on the wall clock in the organization's time zone: on its weekday, from the minute
  * it opens up to, but not including, the minute it closes, `24:00` being the next midnight. The moment is
  * read as that clock shows it, so on the day the clock goes forward the hour it skips is never shown, and on

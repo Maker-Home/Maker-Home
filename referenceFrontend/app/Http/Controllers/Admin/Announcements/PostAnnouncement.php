@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /admin/announcements/new`: post an announcement, from its review (docs/design.md MSG-12,
+ * `POST /admin/announcements/new`: post an announcement, from its review (MSG-12,
  * postAnnouncement), and go to its page. It is the New page's own address, which GET opens as that page, so
  * the dialog that confirms it is the person is drawn over the New page, and its Cancel draws that page with
  * what was typed and the same key. Starts and Ends are read again as the review read them

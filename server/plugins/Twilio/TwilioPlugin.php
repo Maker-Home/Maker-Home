@@ -27,7 +27,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Texts through Twilio (docs/design.md MSG-1, MSG-6, MSG-9, D206): the first message transport that
+ * Texts through Twilio (MSG-1, MSG-6, MSG-9, D206): the first message transport that
  * carries texts, and the receiver of the calls Twilio posts back, a text's delivery state and an incoming
  * message. Every fact of Twilio's here is from Twilio's own pages; what only a real account can show is
  * listed in the comment of its sandbox test.

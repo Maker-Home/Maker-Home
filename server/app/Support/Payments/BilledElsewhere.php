@@ -9,7 +9,7 @@ use App\Models\Ledger\InvoiceLine;
 use App\Services\Payments\Charger;
 
 /**
- * Who bills a thing a line is for, by the line's type (docs/design.md MIG-14; decision 21 of the plan): a
+ * Who bills a thing a line is for, by the line's type (MIG-14; decision 21 of the plan): a
  * part that bills something another system may bill while both run registers here, from its own
  * service provider's `boot()`, how it answers whether the thing a line is for is billed elsewhere. The
  * {@see Charger} refuses an order with such a line, with no override, so a membership the import source

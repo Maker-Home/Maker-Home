@@ -13,7 +13,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Repeat a session as one act (docs/design.md EVT-15) by a recurrence in the calendar standard's terms, daily,
+ * Repeat a session as one act (EVT-15) by a recurrence in the calendar standard's terms, daily,
  * weekly on chosen weekdays, monthly by date or by weekday, or yearly, every so many of them, ending after a
  * count or on a day, at most 366 sessions, or never, when the sessions within a number of days of today are made
  * and a daily job makes each next one, on the organization's calendar at the same time of day. The rule is

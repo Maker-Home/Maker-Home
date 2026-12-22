@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /admin/hardware/{hardwareId}/keys/{integrationKeyId}`: revoke a set-up piece's key, so the piece
- * stops working at once (`revokeIntegrationKey`, docs/design.md HW-4, API-22), with the key's version tag
+ * stops working at once (`revokeIntegrationKey`, HW-4, API-22), with the key's version tag
  * the box was drawn with ({@see ShowRevokeHardwareKey}). It asks a recent reauthentication, so the person
  * may first confirm it is them. Done, the piece's page is redrawn in place with the piece revoked
  * and its Set up; a refusal goes back to the box, which the modal draws again with it.

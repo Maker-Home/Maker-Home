@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the plugins tag (docs/design.md INT-2, INT-4, INT-6, INT-11, INT-12, INT-15,
+ * The operations of the plugins tag (INT-2, INT-4, INT-6, INT-11, INT-12, INT-15,
  * ADM-4, ADM-1, R575): the installed plugins, each one's page and its place in their list, its settings, its state,
  * its test and its faults.
  * The list and a plugin's page ask the permission to open them, and each section of a page asks its own

@@ -33,7 +33,7 @@ use Tests\Support\Sessions\SetUpForSessions;
 
 /**
  * A directory sync that follows the holders of a certification keeps to the holdings that count, current
- * or due for renewal (docs/design.md SLK-4, CERT-6): an expired holder, who still reads the certification's
+ * or due for renewal (SLK-4, CERT-6): an expired holder, who still reads the certification's
  * documents (CNT-7), is not added to it. A program's channel that follows the holders of the certification the
  * program grants (SLK-12) adds a holder, and removes and tells one whose holding no longer counts.
  */

@@ -7,7 +7,7 @@ namespace App\Support\BillingSwitch;
 use App\Enums\BillingSwitch\SourceRenewal;
 
 /**
- * What the import source says of one membership now (docs/design.md MIG-14, MIG-29): the records of it
+ * What the import source says of one membership now (MIG-14, MIG-29): the records of it
  * that are live-linked here and lead to it, when the source last brought it, whether a run of the source
  * waits or runs, how its records say it renews and the last day they say it is paid through.
  */

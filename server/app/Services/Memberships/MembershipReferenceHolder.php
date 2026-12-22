@@ -15,7 +15,7 @@ use App\Support\Refusal;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The memberships part's references to people, for a merge (docs/design.md MEM-14): who holds a
+ * The memberships part's references to people, for a merge (MEM-14): who holds a
  * membership, who pays for it, who assigned it and who canceled it, who asked for a change of its plan, who invited a person to its plan and who took that place, the admin who extended or cleared its grace, and who gave and took back its free months. Each row moves to the
  * person kept through its own audit path, every column of a row in one write; an extension, kept as it
  * was written, is moved by the merge's own move, and only once its table is there. Both people's memberships

@@ -9,7 +9,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * An answer whose body belongs to a plugin: what the door of the webhook queue answers a proven call
- * with when its receiver gave a short text for its sender to read (docs/design.md INT-9). The answer
+ * with when its receiver gave a short text for its sender to read (INT-9). The answer
  * writer passes it on as it is, and the contract declares it as the plain text or the XML that
  * {@see WebhookResponse} bounds, beside the usual answer with none.
  */

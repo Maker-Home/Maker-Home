@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * An area a plan grants (docs/design.md MEM-3, ACC-16): the area, and with it every area inside it and every
+ * An area a plan grants (MEM-3, ACC-16): the area, and with it every area inside it and every
  * tool in them. A plan with none grants every area. An area granted and retired later stays granted. A change
  * is a change of a record, in the audit trail. Written only through {@see PlanAccessLimits}.
  *

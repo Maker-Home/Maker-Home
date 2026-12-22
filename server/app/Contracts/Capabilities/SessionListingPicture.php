@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Capabilities;
 
 /**
- * The picture of a session a listing carries (docs/design.md EVT-38): the URL anyone can read it at, on the
+ * The picture of a session a listing carries (EVT-38): the URL anyone can read it at, on the
  * frontend, its media type, and its width and height in pixels. Its bytes never change under its URL: a
  * picture set in place of another has another URL, so a place may keep it by its URL.
  */

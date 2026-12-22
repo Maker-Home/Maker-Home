@@ -195,7 +195,7 @@ func run(path, state, swap string, log *slog.Logger) error {
 	return nil
 }
 
-// listenForHooks takes the server's hook on a port until the context ends (docs/design.md HW-7), checked
+// listenForHooks takes the server's hook on a port until the context ends (HW-7), checked
 // with the secret of the key the reader holds now, and tells the loop of each that passes. Port 0 takes
 // none.
 func listenForHooks(ctx context.Context, o *core.Options, port int, h home, k *keys, log *slog.Logger) error {

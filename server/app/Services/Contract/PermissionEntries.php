@@ -9,7 +9,7 @@ use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Routing\Router;
 
 /**
- * The entries of `x-catalogues.permissions` (docs/design.md PRM-1, API-10), worked out from what the
+ * The entries of `x-catalogues.permissions` (PRM-1, API-10), worked out from what the
  * router's operations declare once and kept for the process, so a read of the catalogue does not work the
  * whole of it out again at every call. The routes do not change while a process runs.
  */

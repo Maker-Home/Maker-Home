@@ -25,7 +25,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Money a payer paid (docs/design.md PAY-5, PAY-12, PAY-16): how, through which plugin where it came
+ * Money a payer paid (PAY-5, PAY-12, PAY-16): how, through which plugin where it came
  * through one, the system's own reference for it, the amount, the day it was received, a note and the
  * admin who recorded it by hand. What it paid is its {@see PaymentAllocation} rows; what it paid
  * beyond what was owed is a {@see Credit} that names it. The reference is unique, so the same payment

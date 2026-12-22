@@ -16,7 +16,7 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * A report of the catalogue (docs/design.md REP-1 to REP-4, REP-8): what a part declares, in its own
+ * A report of the catalogue (REP-1 to REP-4, REP-8): what a part declares, in its own
  * service provider, through {@see ReportDefinitions::add()}, for each report or list it offers. The engine runs
  * it, keeps its result, takes out for each caller what that caller may not see, adds it up, exports it
  * and sends it on a schedule; a definition does none of that.

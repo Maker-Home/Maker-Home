@@ -16,7 +16,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
  * The writes of a person earning take the tag of its row, since a line has no read of one
- * (docs/design.md API-26, PAY-21), the clock stopped: the treasurer's approval and figure set are each
+ * (API-26, PAY-21), the clock stopped: the treasurer's approval and figure set are each
  * refused without the tag, and from a tag another's act on the line moved past, with nothing written and no
  * audit entry, and taken from the current one, an approval answering the line with its new tag. An
  * integration key is held to it as a person is.

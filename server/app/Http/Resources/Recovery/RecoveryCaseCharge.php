@@ -11,7 +11,7 @@ use App\Models\Payments\Charge;
 use App\Support\PublicId;
 
 /**
- * One charge of a case of a failed payment, as the API gives it (docs/design.md PAY-21, PAY-16): the charge
+ * One charge of a case of a failed payment, as the API gives it (PAY-21, PAY-16): the charge
  * that failed, a retry, or a payment made from the case's link, with where it stands and why it failed.
  */
 final readonly class RecoveryCaseCharge

@@ -10,7 +10,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\NotARecord;
 
 /**
- * The input of asking for a reauthentication (docs/design.md SEC-59, API-13): the operation and the record it
+ * The input of asking for a reauthentication (SEC-59, API-13): the operation and the record it
  * is for, as that operation's path parameters by name, where to send the browser back, and the client's
  * value to send back with it. Whether the operation asks for a reauthentication, and whether the address is the
  * client's, are the operation's to answer.

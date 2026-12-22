@@ -7,7 +7,7 @@ namespace App\Support\Kit;
 use Uri\WhatWg\Url;
 
 /**
- * A web address that a page draws as a link to another site (docs/design.md CNT-7), as `<x-external-link>`
+ * A web address that a page draws as a link to another site (CNT-7), as `<x-external-link>`
  * draws it: a document that is a link, and a class's own links. The address is read by the browsers' own
  * parser, PHP's `Uri\WhatWg\Url`, never by a pattern, so the host shown is the host the browser goes to (a
  * backslash is a slash to a browser). Only an address that parses, whose scheme is http or https, which

@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Validator;
 use Tests\TestCase;
 
 /**
- * A rule that writes its own schema is held to it (docs/design.md API-1, SEC-17): fed the same values, the
+ * A rule that writes its own schema is held to it (API-1, SEC-17): fed the same values, the
  * rule and the schema it declares accept and refuse alike, so the contract never says less than the rule
  * checks.
  */

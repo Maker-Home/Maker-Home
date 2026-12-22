@@ -22,7 +22,7 @@ use App\Http\Controllers\Public\Sessions\SessionPanel;
 use App\Support\Admin\MoneyAmount;
 
 /**
- * A line of the calendar from a session as listSessions answers it (docs/design.md EVT-2, EVT-6, EVT-28,
+ * A line of the calendar from a session as listSessions answers it (EVT-2, EVT-6, EVT-28,
  * EVT-29). Every fact is the server's: its type, how a person comes, how its seats stand and how many are
  * left, which price the caller pays (`priceFor`), what it asks, a move and a canceling. This chooses only
  * the words a screen puts on them, and works out nothing: no count, no price, no standing.

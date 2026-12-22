@@ -12,7 +12,7 @@ use App\Support\PeopleSets\PeopleSetChoice;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of changing a directory sync (docs/design.md SLK-4): the set of people it follows, the one thing
+ * The input of changing a directory sync (SLK-4): the set of people it follows, the one thing
  * of it that changes. The channel, its name and its privacy are the chat service's, so a field naming them is
  * refused as every field not declared is.
  */

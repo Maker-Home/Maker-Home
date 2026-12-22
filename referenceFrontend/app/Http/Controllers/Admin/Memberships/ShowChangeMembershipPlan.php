@@ -17,7 +17,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/memberships/{membershipId}/plan`: Change plan for a member (docs/design.md MEM-7,
+ * `GET /admin/memberships/{membershipId}/plan`: Change plan for a member (MEM-7,
  * `readMembership`, `listPlans`): the plans the admin may move the membership to, which for one who may assign
  * memberships are every plan, the plan it is on left out, each with its price, how many it covers and whether
  * the public can buy it. Each leads to its review ({@see ShowReviewMembershipPlanChange}). A membership whose

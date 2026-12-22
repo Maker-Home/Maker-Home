@@ -22,7 +22,7 @@ use Tests\Support\IntegrationKeys\TestCertificates;
 use Tests\Support\TableText;
 
 /**
- * A device is set up by making an integration key tied to it (docs/design.md HW-3, HW-4, API-22, PRM-12):
+ * A device is set up by making an integration key tied to it (HW-3, HW-4, API-22, PRM-12):
  * `makeIntegrationKey` with `hardwareId` makes a key tied to the piece, holding what was sent, with its pace,
  * end and networks as sent and nothing filled in, announced as a general key. It asks
  * `access.hardware.manage` for that piece, so a steward sets up hardware in their own area, and a piece

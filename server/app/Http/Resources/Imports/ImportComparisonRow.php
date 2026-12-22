@@ -7,7 +7,7 @@ namespace App\Http\Resources\Imports;
 use App\Support\Imports\ImportComparisonLine;
 
 /**
- * One line of a run's comparison, as the API gives it (docs/design.md MIG-3, MIG-6).
+ * One line of a run's comparison, as the API gives it (MIG-3, MIG-6).
  */
 final readonly class ImportComparisonRow
 {

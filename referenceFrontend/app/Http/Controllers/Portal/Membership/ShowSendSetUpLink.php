@@ -15,7 +15,7 @@ use Illuminate\Http\Response;
 /**
  * `GET /portal/memberships/{membershipId}/people/{personId}/set-up-link` and
  * `GET /admin/memberships/{membershipId}/people/{personId}/set-up-link`: the form that sends a child added to a
- * plan with no email the link to set up their own sign-in (docs/design.md MEM-2, sendMembershipPersonSetUpLink),
+ * plan with no email the link to set up their own sign-in (MEM-2, sendMembershipPersonSetUpLink),
  * which Send again on the child's row of the card of the plan's people opens in a modal, on the member's
  * Billing page and on the admin's membership page alike, and which is a page of its own with script off.
  * It asks the child's email, which is given once. It reads nothing; the API refuses a person not on the

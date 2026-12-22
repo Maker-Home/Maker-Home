@@ -15,7 +15,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Decline a reimbursement request (docs/design.md PAY-76), with a reason the person who asked is told. Nothing is
+ * Decline a reimbursement request (PAY-76), with a reason the person who asked is told. Nothing is
  * owed. An integration key given the permission declines one, and the request names the key (API-22).
  */
 final readonly class DeclineReimbursementRequest

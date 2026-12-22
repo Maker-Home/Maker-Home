@@ -11,7 +11,7 @@ use App\Support\Refusal;
 use App\Support\SettingDeclaration;
 
 /**
- * Change a structured setting in place (docs/design.md OPS-16): the named parts change and the rest is
+ * Change a structured setting in place (OPS-16): the named parts change and the rest is
  * left as it is, applied to the value as stored now, so a caller holding an older copy cannot overwrite
  * what was changed since.
  */

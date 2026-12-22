@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Registrations for events (docs/design.md EVT-3, EVT-6, EVT-7, AGE-6; proposals N1, N2, N4 and N7 of the
+ * Registrations for events (EVT-3, EVT-6, EVT-7, AGE-6; proposals N1, N2, N4 and N7 of the
  * plan): a person registered for an event, by themselves, by their guardian or by an admin.
  *
  * A registration (`event_registrations`) names its event, its person and who registered them, the price

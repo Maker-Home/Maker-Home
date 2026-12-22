@@ -9,7 +9,7 @@ use App\Support\Contract\Derived;
 use App\Support\PublicId;
 
 /**
- * A phone enrolled for a person's badge, as the API gives it (docs/design.md ACC-5, POR-5): its name, when
+ * A phone enrolled for a person's badge, as the API gives it (ACC-5, POR-5): its name, when
  * it was enrolled, when its badge was last accepted and, once revoked, when that was. Never its key.
  */
 final readonly class BadgeEnrollment

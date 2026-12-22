@@ -25,7 +25,7 @@ use Tests\Support\Activity\SampleActivityWhat;
 use Tests\Support\MemoryLogger;
 
 /**
- * Listing a person's activity (docs/design.md ADM-2, R525, P6, SEC-10, SEC-59), through the whole API
+ * Listing a person's activity (ADM-2, R525, P6, SEC-10, SEC-59), through the whole API
  * layer with sources of the test's own: the lines of every source merged newest first, and at one moment
  * in the order of the types; two pages that neither repeat nor skip a line; a type the caller may not see
  * gives no line and is not offered; a type that asks a reauthentication is held back without one and named, and

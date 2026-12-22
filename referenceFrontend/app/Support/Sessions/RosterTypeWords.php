@@ -8,7 +8,7 @@ use App\ApiClient\RosterType;
 use App\Support\Api\ShownRefusal;
 
 /**
- * How a page says a program's roster type (docs/design.md EVT-1): the page its classes' instructors use
+ * How a page says a program's roster type (EVT-1): the page its classes' instructors use
  * for each class's people, one of those listRosterTypes declares, said by its name. A key the server
  * keeps but no longer declares is said by its key, with the sentence that its classes use the standard
  * roster. The names are the server's; nothing here knows a type but the standard roster, which a new

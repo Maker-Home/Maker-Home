@@ -1,6 +1,6 @@
 {{--
     The rows of the field Program on the New session page (App\Http\Controllers\Admin\Picks\SearchPrograms,
-    docs/design.md EVT-1): the programs found ($found, each its id, name, type and the line of its next
+    EVT-1): the programs found ($found, each its id, name, type and the line of its next
     session), then New program… ({@see App\Support\Admin\Programs\ProgramPickWords}), always last, as the
     kit's combobox rows (<x-combobox.rows>), which the box of New session moves into its list as a person
     types. With script off it is a page of its own, the box Name with Search over the rows: each row is a

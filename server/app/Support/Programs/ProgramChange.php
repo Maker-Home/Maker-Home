@@ -12,7 +12,7 @@ use App\Support\Sessions\PricingLevelInput;
 use App\Support\Sessions\StatedTerms;
 
 /**
- * A change of a program (docs/design.md EVT-1, EVT-5, AGE-4, PRM-13): only what was sent changes. A default
+ * A change of a program (EVT-1, EVT-5, AGE-4, PRM-13): only what was sent changes. A default
  * sent as null is taken away, so each default carries whether it was sent beside its value, and a default
  * not sent is kept as it is.
  */

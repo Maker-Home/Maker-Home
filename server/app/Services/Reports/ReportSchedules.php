@@ -56,7 +56,7 @@ use Illuminate\Database\Eloquent\Model;
 use Psr\Log\LoggerInterface;
 
 /**
- * Reports sent on a schedule (docs/design.md REP-5, REP-7, SLK-10): made and removed by an admin who
+ * Reports sent on a schedule (REP-5, REP-7, SLK-10): made and removed by an admin who
  * manages schedules, each with a reauthentication, and sent for each day one is due by {@see sendDue()}.
  *
  * A schedule is made with the parameters, the group and the order of the saved view it names, copied

@@ -11,7 +11,7 @@ use App\Models\Feedback\FeedbackReport;
 use App\Services\Feedback\FeedbackReportReader;
 
 /**
- * Read where a feedback report stands in the list of feedback reports (docs/design.md ADM-1, ADM-19): the
+ * Read where a feedback report stands in the list of feedback reports (ADM-1, ADM-19): the
  * reports before and after it under the list's own filters and order, the newest first, its place and the
  * total, so that a report's page can step through the list it was opened from. The list shows every caller
  * who may read it every report, so the read asks the list's permission and nothing about the report's sender,

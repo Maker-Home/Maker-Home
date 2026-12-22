@@ -22,7 +22,7 @@ use Tests\Feature\Reports\ReportsTestCase;
 
 /**
  * Every filter and every order of a list that the contract says asks a permission is refused to a caller
- * without it (docs/design.md API-5, SEC-10, SEC-28): for each query field of a list, and of a neighbors
+ * without it (API-5, SEC-10, SEC-28): for each query field of a list, and of a neighbors
  * read, that carries `x-shownWith`, and for each value of `sort` its map names, a key that holds the
  * list's own permission and every other permission the list's filters ask, but not that one, is refused
  * `permissionMissing` naming it; a neighbors read whose path names a record the key may not be given

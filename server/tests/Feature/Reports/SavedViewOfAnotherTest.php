@@ -21,7 +21,7 @@ use Tests\Support\Reports\SampleReport;
 use Tests\Support\Reports\SortedSampleReport;
 
 /**
- * Who sees a saved view and who changes it (docs/design.md REP-3, R129, SEC-10, SEC-28), through the
+ * Who sees a saved view and who changes it (REP-3, R129, SEC-10, SEC-28), through the
  * whole API layer. Only its maker changes, shares, unshares, renames or removes it. A view its maker
  * shares is listed, to be read, to everyone who could open its report's list, by every permission the
  * list asks, who is refused the permission to change it; a view not shared, and a shared view to one who

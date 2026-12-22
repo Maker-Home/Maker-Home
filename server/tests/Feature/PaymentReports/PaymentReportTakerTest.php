@@ -50,7 +50,7 @@ use PHPUnit\Framework\Attributes\Group;
 
 /**
  * What payment plugins report, as the incoming call's worker hands it over inside the call's transaction
- * (docs/design.md INT-16, PAY-10, PAY-11, PAY-20; decisions 27 and 28 of the plan): a report of a charge not
+ * (INT-16, PAY-10, PAY-11, PAY-20; decisions 27 and 28 of the plan): a report of a charge not
  * settled hands it to its worker, which reads it at the company and settles it once, a report twice
  * included; a report that arrives before the worker's commit holds nothing and the charge settles once; a
  * report that matches no charge is kept once, never with a token, and matched by a later run; a dispute is

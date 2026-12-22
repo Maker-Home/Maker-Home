@@ -7,7 +7,7 @@ namespace App\Support\Reimbursements;
 use App\Support\Refusal;
 
 /**
- * A refusal part way through making or voiding a reimbursement request (docs/design.md PAY-74, PAY-77), thrown
+ * A refusal part way through making or voiding a reimbursement request (PAY-74, PAY-77), thrown
  * so the whole transaction is undone, a request and the receipts kept before it among it, and caught to answer
  * the refusal.
  */

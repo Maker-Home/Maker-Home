@@ -24,7 +24,7 @@ use App\Support\Api\TokenChoice;
 use App\Support\Refusal;
 
 /**
- * Change a membership's plan (docs/design.md MEM-7, PAY-38 to PAY-44, D306): a client calls it when the
+ * Change a membership's plan (MEM-7, PAY-38 to PAY-44, D306): a client calls it when the
  * payer, or an admin acting for them, confirms the change its review page showed, with the plan and the day it
  * takes effect as the preview gave them. A move up, to a dearer plan or from monthly to yearly, and a move to
  * a plan of the same price and term length, are made at once: one invoice of two lines is raised, the credit

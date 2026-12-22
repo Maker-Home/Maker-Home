@@ -10,7 +10,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\AccessCards\ConcurrentAccessCardWrite;
 
 /**
- * Writes about access cards sent together (docs/design.md ACC-6, ACC-18): each runs in a process of its
+ * Writes about access cards sent together (ACC-6, ACC-18): each runs in a process of its
  * own, released together from a gate, so they truly meet. One card assigned to two people at once is
  * assigned to one, and the other is told it is taken, whichever goes first. A replacement sent beside an
  * unassign of the card it replaces unassigns that card once, and the new card is assigned.

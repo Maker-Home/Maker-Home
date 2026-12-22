@@ -19,7 +19,7 @@ use Tests\Support\Api\ScriptedAuthorizer;
 use Tests\Support\Api\ScriptedCallerIdentifier;
 
 /**
- * A token of any scope may call a public operation (docs/design.md API-24; decision 39 of the plan): the
+ * A token of any scope may call a public operation (API-24; decision 39 of the plan): the
  * scope step consults no scope there, since a token can always do what the public can. The same token is
  * refused an operation whose scopes do not include its own.
  */

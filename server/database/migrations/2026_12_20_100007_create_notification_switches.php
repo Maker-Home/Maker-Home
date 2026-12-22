@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Each notification is on or off for the whole organization (docs/design.md NTF-1, MIG-42): one row for each
+ * Each notification is on or off for the whole organization (NTF-1, MIG-42): one row for each
  * notification an admin turned, and none for one that is off.
  */
 

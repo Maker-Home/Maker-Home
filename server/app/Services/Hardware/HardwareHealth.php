@@ -25,7 +25,7 @@ use Illuminate\Database\Query\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
- * What each piece of hardware last reported of its health (docs/design.md HW-15, R520): its faults, each a
+ * What each piece of hardware last reported of its health (HW-15, R520): its faults, each a
  * code, a part and one line of text, and when. A piece reports with its own key, and a report replaces the
  * last one whole, in a working table with no audit entry ({@see WorkingTable::HardwareHealth}).
  *

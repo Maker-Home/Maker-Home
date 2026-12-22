@@ -19,7 +19,7 @@ use Illuminate\Http\Client\Response;
 use Psr\Http\Message\ResponseInterface;
 
 /**
- * Calls out over Laravel's HTTP client, with the checks of SEC-65 at every call (docs/design.md SEC-65).
+ * Calls out over Laravel's HTTP client, with the checks of SEC-65 at every call (SEC-65).
  *
  * The address must be HTTPS and carry no user or password. Its host is resolved now (an address in the
  * URL is taken as it is), and every address it resolves to must be global: not private, loopback,

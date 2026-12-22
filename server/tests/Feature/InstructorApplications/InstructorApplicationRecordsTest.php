@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Schema;
 use Tests\Support\Audit\AuditedModelCensus;
 
 /**
- * The record of instructor applications (docs/design.md EVT-41, AUD-9, MEM-14, NTF-1, R51): it passes the
+ * The record of instructor applications (EVT-41, AUD-9, MEM-14, NTF-1, R51): it passes the
  * audit census and the database holds one open application for a person and a program; the three notices
  * are declared as the part says; a merge moves the people, the later of two open applications for one
  * program withdrawn first; a page of programs reads the caller's applications in a fixed number of

@@ -18,7 +18,7 @@ use Tests\Support\InPlace;
 use Tests\Support\ItemAnswers;
 
 /**
- * A person's page as an admin reads it (docs/design.md ADM-2, MEM-21, SLK-2, MIG-29, AUD-7, MSG-8, R582):
+ * A person's page as an admin reads it (ADM-2, MEM-21, SLK-2, MIG-29, AUD-7, MSG-8, R582):
  * the Overview, a card for each thing that reads, whose one button opens a form of its own, and the
  * Messages section with the messages and the channels. The page reads only what it draws when it opens, each
  * act is offered only to a caller the API says may use it, and each refusal is shown in the API's words.

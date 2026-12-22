@@ -11,7 +11,7 @@ use App\Support\Contract\Example;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of beginning the step after the first factor (docs/design.md SEC-2, API-13): which step, the
+ * The input of beginning the step after the first factor (SEC-2, API-13): which step, the
  * one a sign-in waits at once its password was right, or the one a set-up or reset link waits at once it
  * was pressed.
  */

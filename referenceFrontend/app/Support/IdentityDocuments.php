@@ -11,7 +11,7 @@ use App\Support\Admin\Words;
 
 /**
  * The words of the types of identity document an ID check looks at, in one place for every form and card
- * that names them (docs/design.md MEM-18, CERT-15), and the check that accepted a person's legal name
+ * that names them (MEM-18, CERT-15), and the check that accepted a person's legal name
  * (MEM-13). A government ID is a driving license, an ID card or a passport; a proof of address is recorded
  * beside one, and never carries the legal name.
  */

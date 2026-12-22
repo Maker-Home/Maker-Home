@@ -14,7 +14,7 @@ use App\Support\SignIn\LinkSubjects;
 use App\Support\Stubs\SinglePurposeLinkTypes;
 
 /**
- * The public quotePrice with a single-purpose link's token (docs/design.md SEC-32, API-24, PAY-70): a
+ * The public quotePrice with a single-purpose link's token (SEC-32, API-24, PAY-70): a
  * link never signs its person in to anything else, so its token is priced as no caller at all, and a code
  * made for that person is refused as it is to anyone, while their own sign-in is priced as them.
  */

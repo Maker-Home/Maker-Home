@@ -9,7 +9,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The billing day's rule (docs/design.md PAY-33, D78): the same day each month, the month's last day in a
+ * The billing day's rule (PAY-33, D78): the same day each month, the month's last day in a
  * month too short to have it, and the day itself again in the next month that has it. Every day here is
  * in one leap year or the common year after it, written as literals, so every case can be checked
  * against a calendar and none rests on which day the run falls on.

@@ -13,7 +13,7 @@ use App\Support\Api\ShownRefusal;
 use App\Support\Portal\PictureData;
 
 /**
- * A person's two pictures as the admin's screens draw them into the page (docs/design.md MEM-13, MEM-18):
+ * A person's two pictures as the admin's screens draw them into the page (MEM-13, MEM-18):
  * their photo (readPersonPhoto) and their private photo (readPersonPrivatePhoto), each read only where the
  * record says there is one, and drawn as a `data:` address ({@see PictureData}). The person's page and their
  * Edit read them alike; each decides whether the caller is shown them before asking. A page that reads

@@ -7,7 +7,7 @@ namespace App\Http\Resources\Hardware;
 use App\Support\Hardware\Showing;
 
 /**
- * What a piece of hardware said it shows in its last report of its health (docs/design.md HW-14, HW-15), as it
+ * What a piece of hardware said it shows in its last report of its health (HW-14, HW-15), as it
  * sent it: text the hardware chose, to be shown as text and never followed as a link.
  */
 final readonly class HardwareShowing

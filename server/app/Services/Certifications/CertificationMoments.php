@@ -19,7 +19,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
- * The moments of a certification's period that its holder is told of (docs/design.md CERT-8, D150, P6,
+ * The moments of a certification's period that its holder is told of (CERT-8, D150, P6,
  * MIG-23), each announced once for a period:
  *
  * - renewal opens: `certification.expiring`, from the first day it may be renewed;

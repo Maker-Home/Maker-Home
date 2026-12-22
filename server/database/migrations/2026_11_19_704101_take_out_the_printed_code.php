@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The printed code is withdrawn (docs/design.md D308, ACC-4): a member's code is their badge, and the
+ * The printed code is withdrawn (D308, ACC-4): a member's code is their badge, and the
  * credentials a reader recognizes are the badge, the access card and the class pass. What was stored for
  * the printed code goes, and nothing takes its place.
  *

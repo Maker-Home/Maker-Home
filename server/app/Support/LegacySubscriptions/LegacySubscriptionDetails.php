@@ -8,7 +8,7 @@ use App\Support\Memberships\Money;
 
 /**
  * What a legacy subscription's history says of it now, worked out when asked and never stored
- * (docs/design.md PAY-53, INT-16, P6): the amount and interval of the newest report that gives each, by
+ * (PAY-53, INT-16, P6): the amount and interval of the newest report that gives each, by
  * the payment company's own time, or those it was made with where no report gives one, and the day of its
  * newest payment received.
  */

@@ -9,7 +9,7 @@ use App\ApiClient\NotificationGroup;
 use App\ApiClient\NotificationPreference;
 
 /**
- * A person's notifications folded into the groups the server names (docs/design.md NTF-3, POR-9), and what one
+ * A person's notifications folded into the groups the server names (NTF-3, POR-9), and what one
  * press on a group writes.
  *
  * A group's switch stands for its notifications that may be turned off: on where all are, off where none is,

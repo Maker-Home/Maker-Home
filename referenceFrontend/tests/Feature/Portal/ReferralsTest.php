@@ -11,7 +11,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * A member's Referrals page (docs/design.md REF-1, REF-4, SEC-10), with the client faked: the entry of the
+ * A member's Referrals page (REF-1, REF-4, SEC-10), with the client faked: the entry of the
  * member's menu, offered while the organization offers referrals and left out while it does not, and drawn
  * disabled for a person without the permission for their own referrals, whose page draws "Get my link"
  * disabled and says why; "Get my link" in place, then the link with Copy, or the code alone where the server

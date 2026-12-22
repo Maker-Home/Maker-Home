@@ -23,7 +23,7 @@ use Database\Fixtures\AreaFixture;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The orientation of a member an import brings is recorded as completed (docs/design.md MIG-24, MEM-22): a
+ * The orientation of a member an import brings is recorded as completed (MIG-24, MEM-22): a
  * person placed who is a member in good standing or in grace is granted each certification entering
  * requires, as an import grants one, its period starting on the first day the source says they became a
  * member; a person with no membership is granted nothing, a second run nothing again, and a dry run writes

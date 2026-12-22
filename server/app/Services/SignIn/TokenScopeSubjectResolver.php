@@ -11,7 +11,7 @@ use App\Support\SignIn\SignInSessionTypes;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The subject of a caller's scoped token (docs/design.md API-24, SEC-32, SEC-33): the one record the
+ * The subject of a caller's scoped token (API-24, SEC-32, SEC-33): the one record the
  * token was issued for, as the rule of its session's type answers it ({@see SignInSessionTypes}). A link's
  * token was issued for its link's record; a type whose tokens are issued for no record (a browser's, a
  * personal token's) answers none, and so does a session that is not live. The permission function

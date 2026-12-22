@@ -20,7 +20,7 @@ use Illuminate\Database\QueryException;
 use Psr\Clock\ClockInterface;
 
 /**
- * The blocked addresses (docs/design.md SEC-7, SEC-29, SEC-63): the one place they are made, found,
+ * The blocked addresses (SEC-7, SEC-29, SEC-63): the one place they are made, found,
  * listed and lifted.
  *
  * A block holds from when it is made until its end, if it has one; lifting it ends it now. Only a block

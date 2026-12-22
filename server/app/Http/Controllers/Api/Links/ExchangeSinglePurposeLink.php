@@ -12,7 +12,7 @@ use App\Support\Api\AddressDetails;
 use App\Support\Refusal;
 
 /**
- * Exchange a single-purpose link's secret for a token of its type's scope (docs/design.md API-19, SEC-32,
+ * Exchange a single-purpose link's secret for a token of its type's scope (API-19, SEC-32,
  * R56): the token, when it ends, what the link does and the record it is for. The page a link opens calls
  * it at once and takes the secret out of its address; the token then does that one thing, for that one
  * record and what is under it, and nothing else of anyone's, until the record stops standing. Exchanging

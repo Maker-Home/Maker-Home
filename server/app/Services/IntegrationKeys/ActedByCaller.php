@@ -9,7 +9,7 @@ use App\Support\ActedBy;
 use App\Support\Api\Caller;
 
 /**
- * Who a call acts as, where a record keeps who did it (docs/design.md API-22): the person a token names,
+ * Who a call acts as, where a record keeps who did it (API-22): the person a token names,
  * alone or beside a key, as that person; a key that calls alone, as the key; and nobody for a call that
  * is neither, which an operation that records its actor refuses. The one place an operation's actor is
  * made from its caller. {@see of()} takes the person any token names, a link's and a hand-over's among them;

@@ -7,7 +7,7 @@ namespace App\Support\Tasks;
 use App\Models\People\Person;
 
 /**
- * One task of a task list with what people left on it (docs/design.md QUE-2): its detail, who it is assigned to
+ * One task of a task list with what people left on it (QUE-2): its detail, who it is assigned to
  * while the assignment counts, and its notes, oldest first.
  */
 final readonly class TaskState

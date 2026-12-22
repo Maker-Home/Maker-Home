@@ -31,7 +31,7 @@ use App\Support\Includes\Included;
 use App\Support\PublicId;
 
 /**
- * A program, as the API gives it (docs/design.md EVT-1, EVT-5, AGE-4, R570): what is taught. Its name, its
+ * A program, as the API gives it (EVT-1, EVT-5, AGE-4, R570): what is taught. Its name, its
  * description and its categories, who can come, whether the agreements of its place are asked, its pricing
  * levels, the length of a session and its seats hold for every session of it, read from here, so a change holds for
  * those on the calendar at once. A price of a level is null where the program gives none, and zero where it is

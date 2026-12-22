@@ -1,7 +1,7 @@
 <?php
 
 /*
- * An event's picture (docs/design.md EVT-38, SEC-17): `event_pictures`, the record an event's one picture
+ * An event's picture (EVT-38, SEC-17): `event_pictures`, the record an event's one picture
  * belongs to in the stored files, with the width and height its header gave when it was kept. An event has
  * at most one; the one event to a picture is checked at the end of the change, so a picture set in place of
  * another may stand beside it until the earlier one is removed in the same change. The picture's file is

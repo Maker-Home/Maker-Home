@@ -1,7 +1,7 @@
 <?php
 
 /*
- * An index on the entry each kept-apart value belongs to (docs/design.md AUD-7, AUD-9), so a page of the
+ * An index on the entry each kept-apart value belongs to (AUD-7, AUD-9), so a page of the
  * audit trail finds the values of its own entries through the index and not by reading every kept-apart
  * value: PostgreSQL makes no index for a foreign key, and the table was made with none. It is built in a
  * deferred step, without locking the table against new values, first dropping an invalid one that an

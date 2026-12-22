@@ -17,7 +17,7 @@ use App\Support\Programs\ProgramForAudience;
 use App\Support\Refusal;
 
 /**
- * List a program's instructors (docs/design.md CERT-11): the people who hold the certification the program
+ * List a program's instructors (CERT-11): the people who hold the certification the program
  * names for its teachers, current or due for renewal, by name, a page at a time, each with whether they
  * are active for the program, read for the page in one statement. One whose holding has
  * expired, lapsed or been revoked is on it no more. The Instructors card of the program's admin page reads

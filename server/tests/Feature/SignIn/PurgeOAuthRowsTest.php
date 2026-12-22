@@ -17,7 +17,7 @@ use Psr\Log\LoggerInterface;
 use Tests\Support\MemoryLogger;
 
 /**
- * The daily purge of the OAuth library's rows (docs/design.md D154, API-14, API-15): a one-time code, a
+ * The daily purge of the OAuth library's rows (D154, API-14, API-15): a one-time code, a
  * token and a renewal value go once their end passed more than the idle limit ago, and not before. A
  * renewal value used and so revoked stays as long as that, so presenting it again still ends its
  * session; a token stays while a renewal value names it.

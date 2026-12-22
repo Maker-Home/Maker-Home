@@ -16,7 +16,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /admin/profile-fields/{profileFieldKey}`: delete a profile field (docs/design.md MEM-13,
+ * `DELETE /admin/profile-fields/{profileFieldKey}`: delete a profile field (MEM-13,
  * retireProfileField), sent from the "are you sure" box in its page's More. Every person's value of it goes
  * with it, and the page it goes on to says how many (R480): where the page was opened from, or the list of
  * fields, which no longer shows it ({@see OpenedFrom::afterGone()}). The box carries the field's name as the

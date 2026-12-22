@@ -44,7 +44,7 @@ use Tests\Support\Imports\HeldRecords;
 use Tests\Support\Payments\GivenPaymentPluginUses;
 
 /**
- * setPaymentProviderReference through the whole API layer (docs/design.md PAY-10, PAY-50, D217, SEC-10):
+ * setPaymentProviderReference through the whole API layer (PAY-10, PAY-50, D217, SEC-10):
  * an admin gives the payment company's own id for the charge of a payment the import brought; the plugin
  * the setting names for its source, on with a no in every column of the payment settings, reads that
  * charge before anything is written, and the id is kept only where the charge matches; an admin's read

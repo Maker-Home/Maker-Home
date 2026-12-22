@@ -1,4 +1,4 @@
-// Reading a code with the phone's camera (docs/design.md POR-12, EVT-9): on the teaching card's scan page, which
+// Reading a code with the phone's camera (POR-12, EVT-9): on the teaching card's scan page, which
 // the card's Scan opens in the kit's modal, on a page that draws a scan panel of its own (onboarding, a check-in
 // tablet, a device's set-up) and on the kit's live scan panel. The page works without this file: a person
 // checks in by name, and the scan page takes a code typed. The panel is drawn hidden, and this shows it where

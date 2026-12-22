@@ -10,7 +10,7 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Support\PublicId;
 
 /**
- * One task of a task list as a path names it (docs/design.md QUE-2): the task list and the task's detail as it
+ * One task of a task list as a path names it (QUE-2): the task list and the task's detail as it
  * holds now. A task is reached through the roles its task list is given to, as its task list is, and a task
  * about a person only by a caller who may see all its task list tells of that person (R106), so a task the
  * caller is not given is not found before its input is read.

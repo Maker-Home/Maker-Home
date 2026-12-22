@@ -19,7 +19,7 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 
 /**
  * Makes the bar over an admin list ({@see ListBar}) from the list's declaration and its query as its
- * reader kept it (docs/design.md ADM-1, SEC-10). A filter, the search, an order or a built-in view on a field
+ * reader kept it (ADM-1, SEC-10). A filter, the search, an order or a built-in view on a field
  * the person is not shown, by the permissions the contract names for it, is drawn disabled where it would
  * stand, saying that they do not have permission for it, and sends nothing: its field is in no form and its
  * record choices are not read; the API still refuses it. For

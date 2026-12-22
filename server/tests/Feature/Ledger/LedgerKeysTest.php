@@ -13,7 +13,7 @@ use Tests\ApiTestCase;
 use Tests\Feature\IntegrationKeys\IntegrationKeysTestCase;
 
 /**
- * The ledger's lists of every payer's records called with an integration key (docs/design.md SEC-10,
+ * The ledger's lists of every payer's records called with an integration key (SEC-10,
  * SEC-28, API-5, REP-7, R129): a key that may list and may not see every payer's money, or every payer's
  * name, is refused naming the permission that would show it, and the refusal is counted against the key;
  * a key that sees both is given the items, and the pull is recorded as an export naming the key.

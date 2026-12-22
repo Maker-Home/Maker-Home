@@ -22,7 +22,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of listing the access record (docs/design.md ACC-13, SEC-8): only the checks of one person, of
+ * The input of listing the access record (ACC-13, SEC-8): only the checks of one person, of
  * one tool, of one area and every area inside it, or from one piece of hardware; only those made with one
  * action; only those allowed or
  * refused, or refused for one reason; only those that let in a member the agreements were not asked of;

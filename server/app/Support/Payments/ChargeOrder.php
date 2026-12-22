@@ -12,7 +12,7 @@ use App\Support\ActedBy;
 use App\Support\Integrations\PaymentFields;
 
 /**
- * A charge to order (docs/design.md PAY-16, PAY-33, PAY-34): whose money, the lines of the ledger it pays,
+ * A charge to order (PAY-16, PAY-33, PAY-34): whose money, the lines of the ledger it pays,
  * what ordered it, what the payer's statement may say, whether the payer is there, and the admin who
  * orders it for the payer. {@see Charger} charges each line what it owes when the order is made.
  */

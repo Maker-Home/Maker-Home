@@ -14,7 +14,7 @@ use App\Support\Refusal;
 use Illuminate\Validation\Rule;
 
 /**
- * What the broadcasts part's form requests share (docs/design.md MSG-4, D201): the shape of a broadcast's name, its
+ * What the broadcasts part's form requests share (MSG-4, D201): the shape of a broadcast's name, its
  * two versions, its channels, its lists and its destinations, each read from the request as typed values.
  * A version sent as null is cleared; one left out is left as it is.
  */

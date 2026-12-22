@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The mailing lists part's records (docs/design.md MSG-3, MSG-5, MSG-11, MIG-25, SEC-14).
+ * The mailing lists part's records (MSG-3, MSG-5, MSG-11, MIG-25, SEC-14).
  *
  * A list (`mailing_lists`) is its name, what it is for and its kind: a computed list names a set of people,
  * with the plan or role the set names, and is worked out when it is used; a subscribed list is joined and

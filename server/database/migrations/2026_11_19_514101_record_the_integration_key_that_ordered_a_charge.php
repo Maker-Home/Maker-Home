@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that ordered a charge for a payer (docs/design.md PAY-6, PAY-33, API-22): a key
+ * The integration key that ordered a charge for a payer (PAY-6, PAY-33, API-22): a key
  * given the permission to charge a saved method bills an account now, or charges for a change of plan, and
  * the charge records the key as who ordered it. The table gains `ordered_by_integration_key_id`, null for
  * a charge a person ordered, its payer's own, or the system's. A check holds that at most one of the two

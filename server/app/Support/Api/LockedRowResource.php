@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * The answer of a record that is one row, as its read gives it to the caller, built again under the row's lock
- * for the check of a write's `If-Match` (docs/design.md API-26): the row the path parameter names, locked
+ * for the check of a write's `If-Match` (API-26): the row the path parameter names, locked
  * `FOR UPDATE` as the writes of such a record lock it, then built by what the read itself calls, and nothing
  * to a caller without the permission the read declares on its route for that record ({@see ReadPermission}),
  * who so drew no version. A part registers one for each such parameter beside its resolver

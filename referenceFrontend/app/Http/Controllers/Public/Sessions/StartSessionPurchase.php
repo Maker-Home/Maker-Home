@@ -27,7 +27,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /sessions/{sessionId}/purchases`: a visitor presses the button on the nonmember's side of a session's
- * panel (docs/design.md EVT-4, EVT-6, D214, D287, `startSessionPurchase`), which holds their seats. It sends
+ * panel (EVT-4, EVT-6, D214, D287, `startSessionPurchase`), which holds their seats. It sends
  * exactly what the form asked, as typed: the name and the email address, once it was typed the same way
  * twice, which is checked here and never sent; the date of birth where it was
  * typed; how many people the buyer brings; and, where children were added, each child's name and date of
@@ -46,7 +46,7 @@ use Illuminate\Http\Request;
  *
  * Where this browser keeps a session walk-in code for the session ({@see WalkInCodes}), the call carries it,
  * a purchase opened with it marks it as one time no longer drops ({@see WalkInCodes::pressed()}),
- * and the buyer brings the children they add and no guest (docs/design.md EVT-40). The server's refusal of
+ * and the buyer brings the children they add and no guest (EVT-40). The server's refusal of
  * the code forgets it, and the page is then drawn as it is for anybody.
  *
  * The plugin chosen to pay through is checked against those offered now before the seats are held
@@ -208,7 +208,7 @@ final readonly class StartSessionPurchase
 
     /**
      * The pricing level of each person seated, in the order they are seated, as the form chose them
-     * (docs/design.md EVT-43): the buyer's where they attend, then each child's, from the child's own row;
+     * (EVT-43): the buyer's where they attend, then each child's, from the child's own row;
      * left out where nothing was chosen, as for a session with one level, so the server gives its one level
      * or says a choice is needed.
      *

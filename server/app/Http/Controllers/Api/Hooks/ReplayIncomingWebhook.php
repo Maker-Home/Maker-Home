@@ -12,7 +12,7 @@ use App\Support\IncomingWebhooks\IncomingWebhookRow;
 use App\Support\Refusal;
 
 /**
- * Process a stored incoming webhook again (docs/design.md OPS-13, INT-9): it waits on the webhook queue
+ * Process a stored incoming webhook again (OPS-13, INT-9): it waits on the webhook queue
  * again and the job for its record is pushed, so a failed call that now succeeds lets the calls it held
  * go on. A call whose plugin is switched off is not played again, since nothing would work it. The answer
  * is the call as it now is, without its body.

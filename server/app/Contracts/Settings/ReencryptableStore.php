@@ -9,7 +9,7 @@ use App\Support\Settings\ReencryptableStores;
 use App\Support\Settings\StoredSecret;
 
 /**
- * One place values are kept encrypted under the master key (docs/design.md SEC-64): the stored settings,
+ * One place values are kept encrypted under the master key (SEC-64): the stored settings,
  * the values the audit trail keeps apart, the kept idempotent answers, and every encrypted column a later
  * part adds. Each part registers its own in its service provider with
  * {@see ReencryptableStores}, and `mh oneoff reencrypt-secrets` walks them all, so

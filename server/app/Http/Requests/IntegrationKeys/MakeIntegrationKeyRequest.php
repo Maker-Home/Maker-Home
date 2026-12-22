@@ -17,7 +17,7 @@ use Illuminate\Validation\Validator;
 use Psr\Clock\ClockInterface;
 
 /**
- * The input of making an integration key (docs/design.md API-22, API-17, PRM-12, INT-14): its name, the
+ * The input of making an integration key (API-22, API-17, PRM-12, INT-14): its name, the
  * permissions it is given from the catalogue, when it stops working, if it should, how often it is
  * expected to call, if it is, the client it serves, for a first-party frontend's key, where it may be
  * used from, and the piece of hardware it is tied to, for a device's key (HW-3, HW-4), with the address to

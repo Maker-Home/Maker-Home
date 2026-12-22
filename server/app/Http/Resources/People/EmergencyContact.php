@@ -8,7 +8,7 @@ use App\Support\Contract\MayBeLeftOut;
 use App\Support\People\EmergencyContact as EmergencyContactValue;
 
 /**
- * Who to call for a person in an emergency, as the API gives it (docs/design.md MEM-13).
+ * Who to call for a person in an emergency, as the API gives it (MEM-13).
  */
 final readonly class EmergencyContact
 {

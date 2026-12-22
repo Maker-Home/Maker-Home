@@ -24,7 +24,7 @@ use Psr\Log\LoggerInterface;
 use Tests\Support\MemoryLogger;
 
 /**
- * The rules every change of roles meets, whoever makes it (docs/design.md PRM-3, PRM-6, PRM-7, D141):
+ * The rules every change of roles meets, whoever makes it (PRM-3, PRM-6, PRM-7, D141):
  * nobody changes their own roles, the last system admin is never left without the global admin
  * permission, a role still held is not retired, and a system admin is made from the server through the
  * part's own service.

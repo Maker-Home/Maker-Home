@@ -17,7 +17,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * The admin screen of directory syncs (docs/design.md SLK-4): the Directory sync page, a directory sync's
+ * The admin screen of directory syncs (SLK-4): the Directory sync page, a directory sync's
  * page and the form that adds a directory sync, in routes/web/adminDirectorySyncs.php, with the list
  * registered so a directory sync's page steps through it. The menu offers the Directory sync page in
  * the Communications group, to a person who may view directory syncs.

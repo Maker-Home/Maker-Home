@@ -25,7 +25,7 @@ use App\Support\PublicId;
 use App\Support\SignIn\CurrentAccessToken;
 
 /**
- * Read what the server holds about the token in use (docs/design.md API-15, SSO-14, SEC-21, R580): who it
+ * Read what the server holds about the token in use (API-15, SSO-14, SEC-21, R580): who it
  * stands for, with their name, their sign-in address and the permission keys they hold apart from any
  * one record, its client, its scopes and times, when each factor was last proven in its sign-in session,
  * whether the person's roles count now, whether they teach a session that is coming up or whose attendance is

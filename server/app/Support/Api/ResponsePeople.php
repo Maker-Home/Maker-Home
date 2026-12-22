@@ -11,7 +11,7 @@ use App\Http\Resources\Reference;
 use Illuminate\Http\Request;
 
 /**
- * The people an operation's answer held (docs/design.md SEC-10): the distinct people
+ * The people an operation's answer held (SEC-10): the distinct people
  * whose records ({@see PersonRecordResource}) the answer writer wrote, anywhere in the answer, a page's
  * items included. Only a record that is written counts: one left out, as a whole or of a list, is not
  * there to count. The writer keeps them on the request, each with the visibility classes of their fields

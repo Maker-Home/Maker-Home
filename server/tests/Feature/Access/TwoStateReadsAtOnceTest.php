@@ -24,7 +24,7 @@ use Tests\Support\Access\ConcurrentStateRead;
 
 /**
  * Two reads of one reader's own state at the same moment, each in a process of its own, released together
- * from a gate (docs/design.md EVT-39, ACC-13, HW-7): both answer the door unlocked until the same moment,
+ * from a gate (EVT-39, ACC-13, HW-7): both answer the door unlocked until the same moment,
  * and the access record holds one entry for it, since the second read waits on the key's lock and finds
  * the first's entry once it commits.
  *

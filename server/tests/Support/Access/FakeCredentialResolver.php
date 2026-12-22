@@ -11,7 +11,7 @@ use App\Support\Access\ResolvedCredential;
 use App\Support\PublicId;
 
 /**
- * A resolver of one type of credential for tests alone (docs/design.md ACC-4): it answers the person a
+ * A resolver of one type of credential for tests alone (ACC-4): it answers the person a
  * test said holds a text, and nobody for any other text, as its contract says. Like a real one it throws
  * for no text, writes nothing, and compares the text shown with every text it holds each time, so it does
  * the same work whether or not the text is one. It keeps the texts a test gave it, and counts how often it

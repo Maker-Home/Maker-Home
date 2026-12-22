@@ -27,7 +27,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /donate`: the public Donate page (docs/design.md PAY-18, POR-20). It lists the donation items that
+ * `GET /donate`: the public Donate page (PAY-18, POR-20). It lists the donation items that
  * are offered and that anyone may give, from one `listItems` with the filter `donation`, drawn as the
  * member's Store draws its card Donations: each item's name and description and a button for each price
  * with an amount set ("Give $5.00", "Give $5.00 monthly"); where the giver chooses the amount, the
@@ -38,7 +38,7 @@ use Illuminate\Http\Response;
  * typed with it ({@see GiveDonation}). With no such item the page says so in one line and offers nothing.
  *
  * Where the payment settings offer more than one payment plugin for what a gift's checkout pays, the form
- * draws the ways to pay once, at its top (docs/design.md PAY-4, {@see self::choice()}), from what the
+ * draws the ways to pay once, at its top (PAY-4, {@see self::choice()}), from what the
  * offered prices the page shows say their checkout asks: one set for the gifts paid once and one, of the
  * plugins that save the card, for those that save it, each only where such a price is shown. The form
  * sends back which set pays each price ({@see self::setOf()}), so the press checks that set's choice

@@ -9,7 +9,7 @@ use App\Models\People\Person;
 use App\Support\PublicId;
 
 /**
- * What a person's record says of their referrals (docs/design.md REF-1, REF-4): their code, how many of the
+ * What a person's record says of their referrals (REF-1, REF-4): their code, how many of the
  * referrals they made stand each way, and the referral they joined by, worked out at each read.
  */
 final readonly class PersonReferralDetails

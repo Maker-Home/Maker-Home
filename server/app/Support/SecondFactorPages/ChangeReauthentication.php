@@ -9,7 +9,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Session\Session;
 
 /**
- * A second factor given on the sign-in pages for one change on the security pages (docs/design.md SEC-59:
+ * A second factor given on the sign-in pages for one change on the security pages (SEC-59:
  * each time, the page says what is about to be done). A change is named by the address of the form that
  * makes it, which carries the factor's id for a removal, so a factor given to make new recovery codes
  * lets through no other change.

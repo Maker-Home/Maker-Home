@@ -14,7 +14,7 @@ use Tests\Support\Admin\ViolationAnswers as V;
 use Tests\Support\InPlace;
 
 /**
- * A violation's own page (docs/design.md VIO-2, VIO-7, VIO-8, D317), a record's page that is its form, with the
+ * A violation's own page (VIO-2, VIO-7, VIO-8, D317), a record's page that is its form, with the
  * client faked: the head with the type and the day, the status and Withdraw in More; the form's fields, Save
  * sending only what changed with the tag; the files with Add and Remove; the review, or Review for the board;
  * the aside with the person by name; stepping through the Violations list it was opened from; every control

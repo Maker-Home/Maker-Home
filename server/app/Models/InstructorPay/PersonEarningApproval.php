@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The treasurer's approval of one line of what an instructor earned (docs/design.md INS-5, P7): one for a
+ * The treasurer's approval of one line of what an instructor earned (INS-5, P7): one for a
  * line at most, and who gave it: a person, or an integration key (API-22). Kept as written; a merge moves who gave it. Written only through
  * {@see PersonEarnings}. Its public id is for the audit trail alone.
  *

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Scheduling;
 
 /**
- * How a run of a scheduled job stands, as `scheduler_runs.state` keeps it (docs/design.md OPS-12).
+ * How a run of a scheduled job stands, as `scheduler_runs.state` keeps it (OPS-12).
  */
 enum SchedulerRunStatus: string
 {

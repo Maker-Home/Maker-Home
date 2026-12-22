@@ -1,4 +1,4 @@
-// Rows a person adds and removes in place (docs/design.md SEC-18; the kit's list of like rows,
+// Rows a person adds and removes in place (SEC-18; the kit's list of like rows,
 // resources/views/components/repeater.blade.php). A list marked data-mh-repeater holds its rows, each
 // marked data-mh-repeater-row with a Remove button marked data-mh-repeater-remove, a <template> of one
 // empty row, and a button "+ Add <thing>" marked data-mh-repeater-add. The rows stand in the element marked

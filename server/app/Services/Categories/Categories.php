@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Model;
 use Psr\Clock\ClockInterface;
 
 /**
- * The categories of session (docs/design.md EVT-29, OPS-9): the one place a category is made, renamed,
+ * The categories of session (EVT-29, OPS-9): the one place a category is made, renamed,
  * retired, found and listed, and the parts of sessions' book of categories ({@see CategoryRepository}). Who
  * may do so is the permission function's; each change is audited.
  *

@@ -11,7 +11,7 @@ use Tests\Support\FixedHostDetails;
 
 /**
  * The host and account a write from the command line records are decided by where the process runs
- * (docs/design.md OPS-31).
+ * (OPS-31).
  */
 final class SystemOperatorDetailsTest extends TestCase
 {

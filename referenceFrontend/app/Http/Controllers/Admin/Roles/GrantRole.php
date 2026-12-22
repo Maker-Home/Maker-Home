@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/roles/people/{personId}`: give a person a role, until a time or until it is ended
- * (`grantRole`, docs/design.md PRM-4, PRM-5, PRM-6, PRM-7), limited to the one area, program or mailing list
+ * (`grantRole`, PRM-4, PRM-5, PRM-6, PRM-7), limited to the one area, program or mailing list
  * chosen ({@see LimitChoice}; D126, D285), which asks for a reauthentication each time. A choice that is not
  * one, and an end that is not a moment, are refused before the API is asked. A refusal
  * sends the browser back to the form's own page ({@see ShowGiveRole}), never to the person's page it was

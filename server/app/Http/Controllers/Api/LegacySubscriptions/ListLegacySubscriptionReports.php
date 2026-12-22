@@ -12,7 +12,7 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List what the payment company reported of a subscription it runs itself (docs/design.md PAY-53,
+ * List what the payment company reported of a subscription it runs itself (PAY-53,
  * PAY-56): the subscription's own page reads its history when an admin opens it. Each report is kept once,
  * in the system's own terms, and the newest by the company's own time comes first. A subscription the
  * company has named by no id yet has none.

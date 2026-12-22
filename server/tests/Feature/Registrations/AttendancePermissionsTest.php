@@ -32,7 +32,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Who takes a session's attendance, what an instructor is given of a person, and the grants submission
- * makes (docs/design.md EVT-9, EVT-10, EVT-11, CERT-3, CERT-7, PRM-15, SEC-2): the critical test set. Each
+ * makes (EVT-9, EVT-10, EVT-11, CERT-3, CERT-7, PRM-15, SEC-2): the critical test set. Each
  * operation answers an instructor of the class and refuses one of another session of the same program, a
  * caller with no live second factor and a personal token; after submission an instructor is refused and a
  * manager let through. The relationship `instructor` holds exactly where `teaching` counts the class. The

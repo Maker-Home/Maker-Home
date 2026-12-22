@@ -6,7 +6,7 @@ namespace App\Support\Admin\Lists;
 
 /**
  * The way to step from a record to its neighbors in the list it was opened from, as the stepping part
- * draws it (docs/design.md ADM-1, <x-stepping>): the way back to the list, the address as it stands; the
+ * draws it (ADM-1, <x-stepping>): the way back to the list, the address as it stands; the
  * record before and after, each with its link and its name, or none at either end; the place, as "12 of
  * 143", where the list answers one; whether the record is still in the list; and the words of where Back
  * leads, which the stepping says to a screen reader and as Back's hover text, the word drawn staying Back.

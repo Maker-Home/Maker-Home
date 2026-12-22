@@ -13,7 +13,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Suspending a person and lifting it (docs/design.md MEM-10). It takes effect at once, stops access
+ * Suspending a person and lifting it (MEM-10). It takes effect at once, stops access
  * everywhere, is separate from payment, and is derived at every moment from the rows: lifting it
  * restores whatever standing the facts give. A suspension announces `membership.suspended` and a
  * lifting `membership.reinstated`, each naming the person.

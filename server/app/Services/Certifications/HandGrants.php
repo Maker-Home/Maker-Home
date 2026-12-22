@@ -29,7 +29,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
  * The certifications part's answer to another part that keeps a list of people as the holders of one
- * certification (docs/design.md CERT-4, CERT-9, CERT-11): through {@see Certifications} it defines one, and
+ * certification (CERT-4, CERT-9, CERT-11): through {@see Certifications} it defines one, and
  * through {@see CertificationHoldings} it grants and revokes, asking the one permission function of the
  * caller what granting and revoking ask, so a caller who may not grant a certification on its own page
  * may not grant it here either. Who holds one is read from the holdings each time, a holding current or

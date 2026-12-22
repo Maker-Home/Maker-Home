@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Access;
 
 /**
- * What an allowed answer also tells the person at the reader (docs/design.md ACC-8, PAY-23, MEM-6, CERT-6):
+ * What an allowed answer also tells the person at the reader (ACC-8, PAY-23, MEM-6, CERT-6):
  * it becomes the answer's second line. A tool's read gives it too, as what the tool would tell the caller.
  */
 enum AccessNotice: string

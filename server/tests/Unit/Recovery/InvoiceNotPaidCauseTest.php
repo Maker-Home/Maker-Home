@@ -14,7 +14,7 @@ use App\Support\Notifications\SequenceStep;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The cause of a case of a renewal by invoice not paid by its due day (docs/design.md PAY-22): it names no
+ * The cause of a case of a renewal by invoice not paid by its due day (PAY-22): it names no
  * charge, since nothing was charged; it picks the unpaid invoice's own sequence, every step of which says
  * the payment is still due and none that it did not go through; and the member is told nothing is charged
  * and how they may pay.

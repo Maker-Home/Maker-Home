@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Which person was told to sign a new version of an agreement again by a day (docs/design.md AGR-3):
+ * Which person was told to sign a new version of an agreement again by a day (AGR-3):
  * `agreement_announcements`, a working table, so the hourly job that tells each person asked, once when
  * the version is published and again 7 days before the day, tells each once however often it runs.
  *

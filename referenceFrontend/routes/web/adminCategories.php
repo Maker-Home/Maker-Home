@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin screens for the categories of session (docs/design.md EVT-29): the categories listed, one made,
+ * The admin screens for the categories of session (EVT-29): the categories listed, one made,
  * renamed and retired. Each form is a page of its own that the list opens in a modal.
  */
 

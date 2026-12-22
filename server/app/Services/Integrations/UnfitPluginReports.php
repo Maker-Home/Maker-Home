@@ -19,7 +19,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * The report that a plugin an admin gave a state that takes work is handed to nothing because it does
- * not fit (docs/design.md INT-12, SEC-25, OPS-6, LOG-5, QUE-3): one fault while the fact holds, never a
+ * not fit (INT-12, SEC-25, OPS-6, LOG-5, QUE-3): one fault while the fact holds, never a
  * line for every lookup.
  *
  * The fact is the registry's: a plugin in a state it is handed in that does not fit, or whose folder is

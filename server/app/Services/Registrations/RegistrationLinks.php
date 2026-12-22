@@ -18,7 +18,7 @@ use App\Support\Registrations\SessionPassText;
 use App\Support\SignIn\LinkSubject;
 
 /**
- * The two single-purpose links of a registration (docs/design.md EVT-4, EVT-34, SEC-32): the link that
+ * The two single-purpose links of a registration (EVT-4, EVT-34, SEC-32): the link that
  * manages one a purchase made, which reads and cancels that one registration, and the link that proves
  * the address its confirmation went to, which reads nothing. Each is issued for the registration and goes
  * to whoever registered it, or, for one an admin made, to the person registered, whom its notice is sent
@@ -80,7 +80,7 @@ final readonly class RegistrationLinks
     }
 
     /**
-     * The address of the page that shows a registration's session pass (docs/design.md EVT-33): the page's
+     * The address of the page that shows a registration's session pass (EVT-33): the page's
      * path under the frontend's address, the session in its query, and the pass after `#`, which a browser
      * sends to no server; null where no first-party frontend is registered.
      *

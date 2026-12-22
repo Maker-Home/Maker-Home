@@ -14,7 +14,7 @@ use App\Support\DirectorySyncs\DirectorySyncWriting;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of making a channel a directory sync (docs/design.md SLK-4, D288): the chat plugin, the set of people
+ * The input of making a channel a directory sync (SLK-4, D288): the chat plugin, the set of people
  * the channel follows, and either a channel that exists there or the name of one to make, private or not.
  */
 #[NotARecord('channelId', 'The chat service\'s own id for a channel, and no record.')]

@@ -11,7 +11,7 @@ use Illuminate\Http\RedirectResponse;
 
 /**
  * An address of a joining's signing step, or of its Sign, that names an agreement by its old key, as a
- * page left open from before agreements were documents still holds it (docs/design.md CNT-7): a permanent
+ * page left open from before agreements were documents still holds it (CNT-7): a permanent
  * redirect (301) to the purchase's own page, which sends the person on to what is still to sign, by the
  * document's id. It calls nothing: the page it leads to reads the purchase as it does for any address.
  */

@@ -17,7 +17,7 @@ use Illuminate\Http\Response;
 
 /**
  * `PATCH /admin/list-views/{savedViewId}/sharing`: Share or Unshare, one press on a row of the person's own
- * in the Views menu of a list's bar (docs/design.md ADM-1, REP-3), by `changeSavedView` with whether it is
+ * in the Views menu of a list's bar (ADM-1, REP-3), by `changeSavedView` with whether it is
  * shared and nothing else. The browser goes back to the list at the address the form carries; a refusal
  * is shown on it.
  */

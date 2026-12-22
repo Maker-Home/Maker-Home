@@ -54,7 +54,7 @@ use App\Support\Referrals\PersonReferralDetails;
 use Psr\Clock\ClockInterface;
 
 /**
- * Reads together what an answer says about a person (docs/design.md MEM-1, MEM-13, SEC-10), for one
+ * Reads together what an answer says about a person (MEM-1, MEM-13, SEC-10), for one
  * caller. Which of its fields leave is the answer writer's, by each field's visibility class; what is
  * read here is only which other people the answer names: a guardian, a child or a household's person
  * is a reference, given as every reference to a person is ({@see PersonMentions}). Each

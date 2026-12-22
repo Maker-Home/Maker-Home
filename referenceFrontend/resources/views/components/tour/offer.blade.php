@@ -1,5 +1,5 @@
 {{--
-    A notice on a page whose guided tour is on another page (docs/design.md POR-21): the page's words
+    A notice on a page whose guided tour is on another page (POR-21): the page's words
     (the slot), Take the tour, a link to that page (`href`), and Not now. It names the tour it offers by
     its declaration (`tour`, App\Support\Tours\Tour) and loads public/assets/tour.js alone, never the
     library. It carries the version the person took, as the frontend keeps it with them, or `unknown`

@@ -8,7 +8,7 @@ use App\Http\Resources\Reference;
 use App\Models\People\Person;
 
 /**
- * How admins follow a case through (docs/design.md PAY-26, R172), worked out when it is read and never
+ * How admins follow a case through (PAY-26, R172), worked out when it is read and never
  * stored (P6): what comes next, when its link was last opened, when the newest message about it was
  * made, when a personal contact was last logged, and who holds it.
  */

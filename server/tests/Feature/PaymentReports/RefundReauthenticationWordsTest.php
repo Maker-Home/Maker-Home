@@ -15,7 +15,7 @@ use App\Models\SignIn\SignInSession;
 use App\Services\SignInPages\ReauthenticationWords;
 
 /**
- * The words the reauthentication's page gives an order to give money back (docs/design.md SEC-59, SEC-10,
+ * The words the reauthentication's page gives an order to give money back (SEC-59, SEC-10,
  * R129): the amount and the person, read from the order as stored, for an admin who may refund it and see
  * the payer's name and money, and the order's id alone for anyone else, as for an id that names nothing.
  */

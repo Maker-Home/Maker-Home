@@ -79,7 +79,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The recovery part (docs/design.md PAY-9, PAY-21 to PAY-25, PAY-28 to PAY-30, PAY-34, MSG-2): the
+ * The recovery part (PAY-9, PAY-21 to PAY-25, PAY-28 to PAY-30, PAY-34, MSG-2): the
  * cases of failed payments, their retries, holds and closings, and their sequences of messages with the
  * link of each case. The admins' work on cases is added to the part later.
  *

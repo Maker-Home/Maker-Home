@@ -13,7 +13,7 @@ use App\Support\SignIn\PersonClient;
 use Illuminate\Http\Request;
 
 /**
- * Read what an app keeps about a person (docs/design.md API-27): the one JSON object, the app's own, or
+ * Read what an app keeps about a person (API-27): the one JSON object, the app's own, or
  * an empty object where nothing is kept. Only the person reads it. A call through an app reads that app's
  * alone, and another app's is answered exactly as an app that does not exist; a personal token, which
  * comes through no app, reads the person's object of any app it names.

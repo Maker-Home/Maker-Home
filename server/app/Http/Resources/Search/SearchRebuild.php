@@ -8,7 +8,7 @@ use App\Enums\Catalogue\SearchGroup;
 use App\Support\Search\SearchRebuildOrder;
 
 /**
- * A rebuild of the search copy that was ordered, as the API gives it (docs/design.md ADM-13, R602). A
+ * A rebuild of the search copy that was ordered, as the API gives it (ADM-13, R602). A
  * worker carries it out afterwards; readSearchState says while it runs.
  */
 final readonly class SearchRebuild

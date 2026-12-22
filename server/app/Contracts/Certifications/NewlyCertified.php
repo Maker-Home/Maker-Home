@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Certifications;
 
 /**
- * What follows a person newly holding a certification (docs/design.md CERT-11, CERT-12), as the programs
+ * What follows a person newly holding a certification (CERT-11, CERT-12), as the programs
  * part answers it to the certifications part: where a program names the certification for its teachers,
  * the person is made one of its active instructors, in the same transaction that makes the holding and
  * through the audit path. It is asked for a grant that is not a renewal and for a holding an import makes,

@@ -14,7 +14,7 @@ use App\Support\Payments\AmountShown;
 use App\Support\Payments\ShownChallenge;
 
 /**
- * What the nonmember's side of a session's panel draws for a visitor (docs/design.md EVT-4, EVT-6, D214,
+ * What the nonmember's side of a session's panel draws for a visitor (EVT-4, EVT-6, D214,
  * D243), as {@see NonmemberSides} read it, for public/sessions/nonmemberSide.blade.php. It holds words and
  * decides nothing: the price is the server's, how long the seats are held is the purchase's `expiresAt`,
  * and which agreements each person is asked to sign is the purchase's own list.
@@ -31,7 +31,7 @@ use App\Support\Payments\ShownChallenge;
  *   or completes the purchase where nothing is owed, unless the purchase asks an agreement that is not
  *   signed, which the held step offers. At a session that waits by pricing level with a level sold out,
  *   the form that joins that level's waiting list stands under it ({@see WAITLIST_FORM}), so a visitor
- *   waits for that level while another still has seats (docs/design.md EVT-31).
+ *   waits for that level while another still has seats (EVT-31).
  * - {@see HELD}: the seats are held, as a buyer who comes back without having paid sees them: until when, the email address the confirmation goes to with "Change
  *   it", each agreement asked with the offer to sign it now on its own page or later (never a tick), the
  *   total, each priced line a rule changed with its discounts, and, while no payment is under way, the
@@ -46,7 +46,7 @@ use App\Support\Payments\ShownChallenge;
  *   money is as the server says it ({@see RefundWords}), and "Done".
  * - {@see UNKNOWN}: the seats held could not be read just now: the server's words, and a link that
  *   checks again.
- * - {@see WAITLIST}: the session's waiting list is open (docs/design.md EVT-31): "This class is full." where
+ * - {@see WAITLIST}: the session's waiting list is open (EVT-31): "This class is full." where
  *   its seats stand full, the email address typed twice, as registering asks it, which the place's
  *   messages go to, and "Join the waiting list"; nothing is paid to join. Once joined, the side says so
  *   once, since the server gives a visitor no place in line.

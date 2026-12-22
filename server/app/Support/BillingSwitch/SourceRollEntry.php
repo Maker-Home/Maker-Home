@@ -10,7 +10,7 @@ use App\Support\Tasks\SourceRollDetails;
 
 /**
  * Where one person a membership this system bills covers stands against the import source's roll now
- * (docs/design.md MIG-42): what the source should show of them, whether their record there shows
+ * (MIG-42): what the source should show of them, whether their record there shows
  * otherwise, and since when that has held as near as the records say.
  */
 final readonly class SourceRollEntry

@@ -17,7 +17,7 @@ use App\Support\Notifications\Recipient;
 use App\Support\Notifications\RecordNames;
 
 /**
- * Who the notice of a class suggested tells (docs/design.md EVT-17, NTF-5, PRM-5): the holders of the events
+ * Who the notice of a class suggested tells (EVT-17, NTF-5, PRM-5): the holders of the events
  * role, as every notice to a role tells them ({@see RoleHoldersOfEntry}), and, for a suggestion that names an
  * area, the stewards of that area as well ({@see SessionRequestStewards}), each once and never the person who
  * suggested it. Every notice names the area, as {@see Area}: " for" and the area's name, or nothing for a

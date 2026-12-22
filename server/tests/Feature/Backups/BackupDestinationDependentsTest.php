@@ -20,7 +20,7 @@ use Plugins\FolderBackup\FolderBackupDestination;
 use Tests\Support\FakeActorContext;
 
 /**
- * The destination backups go to still depends on being there (docs/design.md INT-15, OPS-34): it is not
+ * The destination backups go to still depends on being there (INT-15, OPS-34): it is not
  * switched off while the setting names it, or names none and it is the one destination that is on, one
  * an update changed included, since an update pauses nothing; and the setting names only a destination
  * that is on.

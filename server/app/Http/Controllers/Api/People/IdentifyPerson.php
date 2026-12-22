@@ -14,7 +14,7 @@ use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
 /**
- * Find a person by a scan of their badge (docs/design.md MEM-22, ACC-5, ACC-28, SEC-7, SEC-10), called by
+ * Find a person by a scan of their badge (MEM-22, ACC-5, ACC-28, SEC-7, SEC-10), called by
  * the onboarding tool when an admin scans the badge a new member shows on their phone. It takes a badge's
  * code alone and uses it once, so the same code shown again is refused as used already.
  *

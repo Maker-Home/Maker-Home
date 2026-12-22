@@ -24,7 +24,7 @@ use Illuminate\Http\Response;
 use Illuminate\Routing\Redirector;
 
 /**
- * The second factor in a reauthentication (docs/design.md SEC-59, SEC-2): a person who has a second factor
+ * The second factor in a reauthentication (SEC-59, SEC-2): a person who has a second factor
  * proves again with it, an admin and a member alike, and with nothing else.
  *
  * The page says in the server's own words what is about to be done, as the reauthentication's own page does. Only

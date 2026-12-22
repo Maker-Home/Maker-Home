@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The pages the code of a dearer option opens on the person's own phone (docs/design.md EVT-44, W-134): the
+ * The pages the code of a dearer option opens on the person's own phone (EVT-44, W-134): the
  * landing at /option-payment/{purchaseId}, whose query carries the purchase's secret once, as the code an admin
  * or an instructor shows draws it, which keeps the secret and goes on to the purchase's page; that page, which
  * says what the change costs and pays it at the checkout; and the press that starts the checkout. None asks

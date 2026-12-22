@@ -19,7 +19,7 @@ use Illuminate\Http\Response;
 use Illuminate\Routing\Router;
 
 /**
- * `GET /admin/feedback/reports/{feedbackReportId}`: one feedback report (docs/design.md ADM-19, ADM-1,
+ * `GET /admin/feedback/reports/{feedbackReportId}`: one feedback report (ADM-19, ADM-1,
  * `readFeedbackReport`), a record's page with no field of its own under the record head: what the person
  * typed, who sent it and when it arrived, the page it was sent from, a link only where that is a page of this
  * frontend's admin area or portal, the browser, the errors and the requests the page had, the pages a

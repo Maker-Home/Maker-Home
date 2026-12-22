@@ -9,7 +9,7 @@ use App\Support\Api\ShownRefusal;
 
 /**
  * Why an include a page asked for beside a record was not given, though the caller may be given it
- * (docs/design.md API-25, R579): it waits until the caller confirms it is them, or the server could not
+ * (API-25, R579): it waits until the caller confirms it is them, or the server could not
  * read it just then and it may be asked for again. The card draws the sentence in its place.
  */
 enum IncludeStatus: string

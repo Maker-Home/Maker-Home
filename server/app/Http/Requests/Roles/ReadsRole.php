@@ -11,7 +11,7 @@ use App\Support\Permissions\PermissionSetRules;
 use Illuminate\Validation\Validator;
 
 /**
- * What a role's form request reads (docs/design.md PRM-1, PRM-3, PRM-7): the name, the permissions it holds,
+ * What a role's form request reads (PRM-1, PRM-3, PRM-7): the name, the permissions it holds,
  * the whole list, each a key of the catalogue that a role may hold, and the certifications it needs. A
  * permission sent twice is held once. The rules are those of every set of permissions
  * ({@see PermissionSetRules}).

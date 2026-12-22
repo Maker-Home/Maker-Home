@@ -9,7 +9,7 @@ use App\ApiClient\Refusal;
 use App\Support\SignIn\TokenChoiceWords;
 
 /**
- * The server's list of what a person may choose for a personal token (docs/design.md API-18,
+ * The server's list of what a person may choose for a personal token (API-18,
  * `listPersonalTokenScopes`), read for the form that makes one and for the words of what each token can do.
  */
 final readonly class TokenChoices

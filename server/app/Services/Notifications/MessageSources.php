@@ -10,7 +10,7 @@ use App\Support\Notifications\NotificationCatalogue;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Where a message came from (docs/design.md MSG-8, P6, API-5): the one class that decides it. A message of a
+ * Where a message came from (MSG-8, P6, API-5): the one class that decides it. A message of a
  * broadcast is a broadcast's; any other is of the source its notification's entry in the catalogue declares,
  * the system's where the entry declares none or the catalogue no longer holds it. The source is never stored,
  * so the filter of a list by source is one SQL rule over the message's own columns, written here.

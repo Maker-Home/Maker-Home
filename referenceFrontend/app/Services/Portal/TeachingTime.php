@@ -21,7 +21,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * The signed-in person's own time at a class they teach, on the class's card (docs/design.md POR-12,
+ * The signed-in person's own time at a class they teach, on the class's card (POR-12,
  * INS-2): the line the card draws above the scan panel, read from the class's time entries as the read of the
  * class includes them (`timeEntries`, the first page of `listSessionTimeEntries`), which the server gives only for a class that is timed, and Start class and End
  * class, each calling its one operation for this person and this class and going back to the card. End

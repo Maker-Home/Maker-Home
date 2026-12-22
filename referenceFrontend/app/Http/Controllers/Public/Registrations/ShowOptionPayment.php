@@ -22,7 +22,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /option-payment/{purchaseId}`: the page that pays for a dearer option on the person's own phone
- * (docs/design.md EVT-44, PAY-24, `readPurchase`): what the change is for and what it costs, and Pay, which
+ * (EVT-44, PAY-24, `readPurchase`): what the change is for and what it costs, and Pay, which
  * goes on to the checkout page and comes back here. Once it is paid, it says the option is changed; where it
  * ran out or was let go, it says to ask again. Where this browser keeps no secret for the purchase, it says
  * to scan the code again. No sign-in is asked: a person registered with none pays here as a visitor pays for

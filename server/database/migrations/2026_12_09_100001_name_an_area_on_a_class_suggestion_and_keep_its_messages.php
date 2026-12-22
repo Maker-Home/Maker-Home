@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A class suggestion's area and its thread (docs/design.md EVT-17, EVT-46). A suggestion may name the area it
+ * A class suggestion's area and its thread (EVT-17, EVT-46). A suggestion may name the area it
  * belongs to, `class_requests.area_id`, null for none, so that the area's stewards are told of it and reach it;
  * an ask for a course names none. A suggestion that names an area has one thread of messages between the person
  * who suggested and the area's stewards, `class_request_messages`, one row for each message written: a record,

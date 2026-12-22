@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A role and a certification hold their permissions one by one (docs/design.md PRM-1, PRM-3, PRM-5, PRM-7):
+ * A role and a certification hold their permissions one by one (PRM-1, PRM-3, PRM-5, PRM-7):
  * the level of each of the eight areas and the permissions that stood apart from the levels are gone, and
  * each holds a list of permissions, one row each, `role_permissions` and `certification_permissions`, a
  * record each, audited, with a public id, holding each permission at most once. The keys of the permissions

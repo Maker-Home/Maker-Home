@@ -15,7 +15,7 @@ use App\Support\Admin\FormInput;
 use Illuminate\Http\Request;
 
 /**
- * The certification form's Requirements (docs/design.md CERT-15), a list of rows (<x-repeater>,
+ * The certification form's Requirements (CERT-15), a list of rows (<x-repeater>,
  * admin.certifications.requirementRow): each row a type and the one field that type takes, the agreement by
  * its document for an agreement signed and which credential meets it for a card or badge. The form sends
  * the rows as `requirements[<place>][type]`, `[documentId]` and `[accepts]`, and the hidden field

@@ -16,7 +16,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Fetch a file as a version of a document held it (docs/design.md CNT-4, CNT-3, SEC-62): the bytes it held then, as
+ * Fetch a file as a version of a document held it (CNT-4, CNT-3, SEC-62): the bytes it held then, as
  * an attachment that must not be stored and is never shown as a page, where the body of a version a client draws
  * names it, whatever the document holds now.
  *

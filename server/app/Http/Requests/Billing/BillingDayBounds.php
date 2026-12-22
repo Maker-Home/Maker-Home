@@ -10,7 +10,7 @@ use App\Support\Billing\Term;
 use Illuminate\Validation\Validator;
 
 /**
- * The two days that bound a list of the billing part (docs/design.md PAY-33): the first and the last, both
+ * The two days that bound a list of the billing part (PAY-33): the first and the last, both
  * included, the last on or after the first and at most {@see self::MOST_DAYS} days on from it, so one call
  * costs what one season's renewals do; or in their place a preset of days, held to the same most days.
  */

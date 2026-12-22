@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Purchases;
 
 /**
- * What a purchase buys from (docs/design.md PAY-2).
+ * What a purchase buys from (PAY-2).
  */
 enum PurchaseSubjectType: string
 {

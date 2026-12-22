@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The access cards (docs/design.md ACC-6, ACC-18, D195, AUD-9): `access_cards`, a record, one row for each
+ * The access cards (ACC-6, ACC-18, D195, AUD-9): `access_cards`, a record, one row for each
  * time a card is assigned to a person.
  *
  * A row holds the person, the name the card is listed by, the card's number twice and, once it is

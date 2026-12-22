@@ -8,7 +8,7 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Asks the database whether the offers to teach are kept yet (docs/design.md EVT-18), and keeps the answer
+ * Asks the database whether the offers to teach are kept yet (EVT-18), and keeps the answer
  * once it is yes: a migration is never taken back, so the table stays. Until the migration that adds it has
  * run, no offer exists, so a program's demand counts none open, and a server whose code is newer than its
  * database still answers its programs.

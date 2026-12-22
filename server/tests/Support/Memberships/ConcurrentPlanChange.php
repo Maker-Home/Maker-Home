@@ -24,7 +24,7 @@ use Tests\Support\StaticSettings;
 
 /**
  * A process of its own that changes a membership's plan, or cancels the membership, at the same moment as
- * another, as two presses at once do, for the tests of things sent together (docs/design.md MEM-7, MEM-9):
+ * another, as two presses at once do, for the tests of things sent together (MEM-7, MEM-9):
  * several run together against the run's database, each booting the application afresh, so their writes
  * truly meet. Started as `php -r` with the run's environment; once booted it says `ready` on a line of its
  * own and waits at the gate, a session lock the test holds, then acts: a change is made as an admin makes a

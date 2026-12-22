@@ -20,7 +20,7 @@ use PHPUnit\Framework\Attributes\Group;
 
 /**
  * What the do-not-send list stops and how an address leaves it, and the limits on what one address is
- * sent (docs/design.md MSG-6, NTF-7, NTF-9, SEC-14, R79, R80): an address listed for a complaint still
+ * sent (MSG-6, NTF-7, NTF-9, SEC-14, R79, R80): an address listed for a complaint still
  * gets the notices that go everywhere and one listed for failing gets none; a link a person asks for on
  * the sign-in pages goes to a listed address, and using it takes the address off the list; an address
  * nobody confirmed is sent a set number of messages a day whatever the notice; and a message alike to one the same address had today is not sent again.

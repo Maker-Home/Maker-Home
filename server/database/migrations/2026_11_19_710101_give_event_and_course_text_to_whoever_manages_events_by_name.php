@@ -2,7 +2,7 @@
 
 /*
  * Setting and removing an event's picture is a permission of its own, events.eventText.edit for a general
- * event and events.courseText.edit for a class, whose picture is its course's (docs/design.md EVT-11,
+ * event and events.courseText.edit for a class, whose picture is its course's (EVT-11,
  * EVT-38), where events.event.manage gave both before. So nobody loses a picture, every integration key given
  * events.event.manage, and every role that carries it by name, is given both beside it. A role that holds the
  * old one by its level in events holds the new ones by that level as well, and is not written. A

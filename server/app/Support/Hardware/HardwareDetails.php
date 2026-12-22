@@ -9,7 +9,7 @@ use App\Models\IntegrationKeys\IntegrationKey;
 use App\Support\IntegrationKeys\KeyHealthDetails;
 
 /**
- * What a piece of hardware's keys say of it at one moment (docs/design.md D38, INT-14), each worked out
+ * What a piece of hardware's keys say of it at one moment (D38, INT-14), each worked out
  * when asked and none stored: where it stands, the key that works, and when it was last seen through its
  * newest key, with the software it said it runs.
  */

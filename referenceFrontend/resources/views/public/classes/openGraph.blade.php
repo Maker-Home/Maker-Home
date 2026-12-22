@@ -1,6 +1,6 @@
 {{--
     A program's Open Graph tags, in the head of its page for a visitor (App\Http\Controllers\Public\Classes\ShowProgram,
-    docs/design.md POR-24), so a chat place or a social network that shows a link draws the program: its name,
+    POR-24), so a chat place or a social network that shows a link draws the program: its name,
     the type `website` and the page's canonical address ($canonical), and, for a program open to everyone
     that has a picture, the picture's absolute public address (App\Support\Kit\PictureUrl), with its width and
     height. $program is readProgram's answer.

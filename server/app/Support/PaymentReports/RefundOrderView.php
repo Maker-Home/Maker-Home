@@ -11,7 +11,7 @@ use App\Models\People\Person;
 use App\Support\PublicId;
 
 /**
- * An order to give money back as it is read (docs/design.md PAY-10): the order, its payer, its payment,
+ * An order to give money back as it is read (PAY-10): the order, its payer, its payment,
  * what it gives back of each line, where it stands now and whether it is stuck, the refund it made on the
  * ledger, and its admins.
  */

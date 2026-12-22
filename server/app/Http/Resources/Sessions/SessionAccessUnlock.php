@@ -8,7 +8,7 @@ use App\Http\Resources\Reference;
 use App\Support\Contract\References;
 
 /**
- * One door that a session keeps unlocked by itself, with how long (docs/design.md EVT-39): what was set, and
+ * One door that a session keeps unlocked by itself, with how long (EVT-39): what was set, and
  * not whether it is unlocked now, which is the access decision's.
  */
 final readonly class SessionAccessUnlock

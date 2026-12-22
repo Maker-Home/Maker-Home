@@ -37,7 +37,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
  * A certification that carries permissions is granted only by a person who holds them by a role, and
- * never to themselves (docs/design.md PRM-7, CERT-4, CERT-9): by hand, a holder through a certification is
+ * never to themselves (PRM-7, CERT-4, CERT-9): by hand, a holder through a certification is
  * refused, the same one or another, and so is a role held within a smaller limit than the certification's:
  * an area inside its area, a sibling area, another program. A role held everywhere, at its area or an area
  * above, or at its program, and a system admin pass. A key passes where it holds every one of them itself,

@@ -10,7 +10,7 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\Sessions\FakeProgramRepository;
 
 /**
- * The rule that finds the program an imported session's title names (docs/design.md MIG-6): only the whole
+ * The rule that finds the program an imported session's title names (MIG-6): only the whole
  * title matches a program, compared normalized, among the programs in use alone; where it matches none, its
  * parts between separators are held to the same names, and the programs they hold are told apart from a match.
  * Two names are the same words where their words as compared are the same in any order (MIG-2).

@@ -7,7 +7,7 @@ namespace App\Enums\Integrations;
 use App\Contracts\Capabilities\AccessRuleVerdict;
 
 /**
- * What a plugin's access rule answered (docs/design.md INT-10): a case of {@see AccessRuleVerdict}.
+ * What a plugin's access rule answered (INT-10): a case of {@see AccessRuleVerdict}.
  */
 enum AccessRuleDecision: string
 {

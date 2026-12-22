@@ -12,7 +12,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of correcting when an instructor started and stopped a session (docs/design.md INS-2): both
+ * The input of correcting when an instructor started and stopped a session (INS-2): both
  * times as they should stand, either null for not recorded, and why.
  */
 #[Describes('When they started, as it should stand; null for not recorded, where the scheduled start stands.', field: 'startedAt')]

@@ -7,7 +7,7 @@ namespace App\Http\Resources\SessionReviews;
 use App\Enums\SessionReviews\SessionReviewQuestionType;
 
 /**
- * What the answered reviews say to one question (docs/design.md EVT-47): how many answered it, and the mean
+ * What the answered reviews say to one question (EVT-47): how many answered it, and the mean
  * of a question on a scale or the share of Yes. A question of words has no figure; its words are the
  * comments.
  */

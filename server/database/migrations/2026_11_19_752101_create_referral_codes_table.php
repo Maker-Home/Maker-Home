@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The referral codes of members (docs/design.md REF-1): one for each person at most, made when the member
+ * The referral codes of members (REF-1): one for each person at most, made when the member
  * asks for it and never before. A code is random and tells nothing of its member (SEC-10). A record,
  * audited, with a public id; no column has a default and no foreign key acts by itself (R51).
  */

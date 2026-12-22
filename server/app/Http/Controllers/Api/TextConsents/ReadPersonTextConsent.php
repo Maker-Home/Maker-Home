@@ -9,7 +9,7 @@ use App\Models\People\Person;
 use App\Services\Notifications\TextConsentRepository;
 
 /**
- * Read a person's consent to texts (docs/design.md MSG-9, POR-9): the wording they are shown before they
+ * Read a person's consent to texts (MSG-9, POR-9): the wording they are shown before they
  * agree, with the version agreeing names, whether they hold a consent and at which number, and whether
  * they may be texted now. A person reads their own; who else may is the permission function's.
  */

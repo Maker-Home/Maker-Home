@@ -9,7 +9,7 @@ use App\Support\Referrals\PersonReferralDetails;
 
 /**
  * How many of the referrals a person made stand each way now, as the API gives it on their record
- * (docs/design.md REF-4): worked out at each read.
+ * (REF-4): worked out at each read.
  */
 final readonly class ReferralCounts
 {

@@ -1,5 +1,5 @@
 /*
- * The sign-in pages' own stylesheet, over the Tabler kit's (docs/design.md API-13, D168, D190, section 5.4).
+ * The sign-in pages' own stylesheet, over the Tabler kit's (API-13, D168, D190, docs/design.md section 5.4).
  *
  * The pages show the kit's light theme, as the reference frontend shows a page for nobody signed in, so a
  * person passing between the two sees one system. The layout chooses the theme on the root element and

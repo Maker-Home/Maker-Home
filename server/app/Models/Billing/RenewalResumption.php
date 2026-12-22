@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * An admin's resumption of a membership's renewal that a term given back held (docs/design.md PAY-6,
+ * An admin's resumption of a membership's renewal that a term given back held (PAY-6,
  * PAY-10): from then on a term refunded or voided before it holds the renewal no more. Rows are only
  * added, and the newest row of a membership is the one a hold counts from. Kept as it was written.
  * Written and read only through {@see RenewalResumptions}.

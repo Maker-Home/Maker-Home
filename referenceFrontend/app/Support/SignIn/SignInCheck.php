@@ -7,7 +7,7 @@ namespace App\Support\SignIn;
 use App\Support\Payments\ShownChallenge;
 
 /**
- * The check a sign-in page's form draws (docs/design.md SEC-15): whether the check is asked of the visitor,
+ * The check a sign-in page's form draws (SEC-15): whether the check is asked of the visitor,
  * as the organization's answer says, and the challenge to draw where the server gave one this page can
  * draw. A check that is asked and cannot be drawn leaves the form's button switched off, and the page
  * says so.

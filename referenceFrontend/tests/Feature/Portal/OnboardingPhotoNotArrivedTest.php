@@ -8,7 +8,7 @@ use App\Support\Kit\FileUploads;
 use Illuminate\Http\UploadedFile;
 
 /**
- * A photo chosen at onboarding that did not arrive whole (docs/design.md MEM-22, MEM-13): the form says
+ * A photo chosen at onboarding that did not arrive whole (MEM-22, MEM-13): the form says
  * so beside the field, with what the person can do and the largest file the frontend reads, and never
  * that nothing was chosen; nothing is sent to the API. The form carries the same sentence for the
  * in-place script, which draws it where the web server refused the whole request (public/assets/parts.js).

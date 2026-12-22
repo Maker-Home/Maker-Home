@@ -12,7 +12,7 @@ use App\Support\Imports\ImportRunRecord;
 use Illuminate\Http\Request;
 
 /**
- * Read one import run and its comparison (docs/design.md MIG-3): its counts on both sides, and how many
+ * Read one import run and its comparison (MIG-3): its counts on both sides, and how many
  * records it could not place.
  */
 final readonly class ReadImportRun

@@ -18,7 +18,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\SignInPages\SignInPagesTestCase;
 
 /**
- * The server's reauthentication page for confirming another person's payout of credit (docs/design.md SEC-59,
+ * The server's reauthentication page for confirming another person's payout of credit (SEC-59,
  * SEC-10, R129, PRM-11): a signed-in member who holds no money permission asks for a reauthentication naming the
  * order, and the page names it by its id alone, with nothing of its payer, its amount or its method, as
  * it names an id that names no order.

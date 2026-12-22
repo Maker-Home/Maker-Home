@@ -10,7 +10,7 @@ use App\Support\Notifications\TextSettings;
 use Psr\Log\LoggerInterface;
 
 /**
- * What a reply to a text means (docs/design.md MSG-9): the core's taker of the replies a text transport
+ * What a reply to a text means (MSG-9): the core's taker of the replies a text transport
  * hears of. A STOP withdraws every consent standing at the number it came from, read to E.164 as every
  * consent's number is, in one transaction, so the next message to that person goes by no text; a STOP
  * that ends no consent is logged as a warning, since a number that should have matched one may be

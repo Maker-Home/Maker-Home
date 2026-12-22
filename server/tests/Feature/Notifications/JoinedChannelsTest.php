@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
- * Where the one decider of channels meets the parts that send through it (docs/design.md NTF-3, NTF-6,
+ * Where the one decider of channels meets the parts that send through it (NTF-3, NTF-6,
  * NTF-9, PAY-23, MSG-3): a person who chose email alone gets every step of every sequence recovery declares
  * by email alone, whatever other channels the step names and they can be reached on, but a step that tells
  * them of a payment that failed, which goes on every channel they have; and a message to an address

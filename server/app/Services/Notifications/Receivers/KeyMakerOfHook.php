@@ -12,7 +12,7 @@ use App\Support\Hooks\HookAnnouncement;
 use App\Support\Notifications\NotificationEntry;
 
 /**
- * Who a notice about an integration key tells (docs/design.md MSG-2, NTF-1, PRM-12, R71): the key's
+ * Who a notice about an integration key tells (MSG-2, NTF-1, PRM-12, R71): the key's
  * maker, who made it or last replaced it, and never the person who caused the hook, so a key revoked by
  * another admin is told to its maker. The hook's `madeByPersonId` names the maker; a hook that does not
  * carry it is answered from the key's own record, which names its maker as it stands. The maker is told

@@ -1,13 +1,13 @@
 <?php
 
 /*
- * The pages of a browser that is hardware (docs/design.md HW-13, HW-4, HW-10): the set-up page, where an
+ * The pages of a browser that is hardware (HW-13, HW-4, HW-10): the set-up page, where an
  * admin pastes or scans the device's key on the browser, open to anyone since the key is the credential,
  * and the hardware's own page, which draws the screen of the hardware's type. Neither asks for a sign-in, and
  * every call they make for the hardware carries its key and never a person's token
  * (App\Support\Hardware\HardwareApi).
  *
- * A check-in tablet's own pages (docs/design.md HW-11, HW-12, AGR-5, AGR-6): "Sign an agreement" where
+ * A check-in tablet's own pages (HW-11, HW-12, AGR-5, AGR-6): "Sign an agreement" where
  * it is not pointed at a class, with its scan; the screen of the class it is pointed at with its search by
  * name, the scan, the check-in of a name pressed and Sign {title}; that class's "Sign an agreement", with
  * its scan; and the frontend's signing page as the tablet draws it, with its Sign and Cancel, and the mark

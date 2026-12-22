@@ -23,7 +23,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\People\ChargedPeople;
 
 /**
- * The lock on a legal name (docs/design.md MEM-13, MEM-18, AUD-1, MIG-25). A person's legal name is
+ * The lock on a legal name (MEM-13, MEM-18, AUD-1, MIG-25). A person's legal name is
  * locked while a check of a government ID made by somebody else is on record, derived each time: a
  * check of a proof of address alone does not lock it, nor a check a person made of themselves, and a
  * merge that moves a check moves the lock. The person and a guardian change it by changePerson until

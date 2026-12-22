@@ -12,7 +12,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/documents/{documentId}/versions/{versionNumber}/files/{fileId}`: a file as one version of a document
- * held it (docs/design.md CNT-4, SEC-19, SEC-62, readDocumentVersionFile), one call, whatever the document holds
+ * held it (CNT-4, SEC-19, SEC-62, readDocumentVersionFile), one call, whatever the document holds
  * now. Its bytes are given as the API gave them, as an attachment that is not kept along the way and is never
  * shown as a page: a picture keeps its type, so the version's text can draw it, and any other file is given as
  * bytes alone, which a browser only saves. It is given as the document's own files are

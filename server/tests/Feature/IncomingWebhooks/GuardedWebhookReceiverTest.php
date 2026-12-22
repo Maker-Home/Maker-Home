@@ -28,7 +28,7 @@ use Tests\Support\Integrations\FakePaymentGateway;
 use Tests\Support\Integrations\FakePaymentPlugin;
 
 /**
- * The guard around a receiver (docs/design.md INT-11, SEC-26, PAY-1, R313, R317): of a payment plugin, a
+ * The guard around a receiver (INT-11, SEC-26, PAY-1, R313, R317): of a payment plugin, a
  * proof whose reason is not plain words, or whose sender's id reads as a card's number, is nonsense, since
  * both are written to the call's row; and of a call nobody has proven, what its plugin keeps that reads
  * as a card's number, or a keep that throws, is the caller's refused credential and no fault of the

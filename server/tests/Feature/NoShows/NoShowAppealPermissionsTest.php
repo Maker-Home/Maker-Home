@@ -18,7 +18,7 @@ use Tests\ApiTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
- * Who may appeal a no-show, read an appeal and decline one (docs/design.md EVT-22, PRM-2, PRM-3, SEC-10,
+ * Who may appeal a no-show, read an appeal and decline one (EVT-22, PRM-2, PRM-3, SEC-10,
  * SEC-32): the full set, since an appeal decides who may register again. The person and their guardian
  * appeal, a personal token of theirs too, and nobody else who holds no role: another member, the sessions
  * role and a key appeal nothing. Reading is the view level of sessions, deciding stands apart, for the board and the

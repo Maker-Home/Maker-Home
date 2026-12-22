@@ -8,7 +8,7 @@ use App\Contracts\RateLimits\MadeLimit;
 use App\Enums\RefusalType;
 
 /**
- * The rate limit classes (docs/design.md SEC-7, API-10): the catalogue `x-catalogues.rateLimitClasses`.
+ * The rate limit classes (SEC-7, API-10): the catalogue `x-catalogues.rateLimitClasses`.
  *
  * An operation declares one on its route, and its limiter is the named Laravel limiter of the case's
  * value. The numbers are settings, never code. Each counts calls a minute, but one that says it counts

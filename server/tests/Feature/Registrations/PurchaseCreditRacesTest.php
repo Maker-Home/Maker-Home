@@ -18,7 +18,7 @@ use Tests\Support\Registrations\ConcurrentPurchaseCheckout;
 use Tests\Support\TestClock;
 
 /**
- * A purchase's checkout and the same payer's billing run spending credit at once (docs/design.md PAY-32,
+ * A purchase's checkout and the same payer's billing run spending credit at once (PAY-32,
  * PAY-16): the checkout of a member's seat, for what is due once their credit comes off, runs in a process of
  * its own beside one that spends the member's credit on an invoice raised for them, as a billing run does,
  * released together from a gate, so they truly meet. Both take the member's ledger lock, so the credit is

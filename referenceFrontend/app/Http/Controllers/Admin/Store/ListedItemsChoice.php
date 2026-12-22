@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 
 /**
  * The Store items a program or a session lists, as the group Store items of its Edit draws them
- * (docs/design.md EVT-45, SVC-13; changeProgram, changeSession): a line of pills (<x-pills-field>), each item
+ * (EVT-45, SVC-13; changeProgram, changeSession): a line of pills (<x-pills-field>), each item
  * the record lists a pill, in its order, named from the Store's items (listItems, whole to a person who
  * manages items, those the Store does not show among them, so marked), and the line adds one through a
  * search of them by name (App\Http\Controllers\Admin\Picks\SearchStoreItems). The pills go whole, in

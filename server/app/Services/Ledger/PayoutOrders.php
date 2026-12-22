@@ -10,7 +10,7 @@ use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Support\Ledger\PayoutOrderView;
 
 /**
- * Where an order to pay credit out stands (docs/design.md PAY-41): confirmed once a confirmation names it;
+ * Where an order to pay credit out stands (PAY-41): confirmed once a confirmation names it;
  * otherwise lapsed once the ledger's writer says it has ({@see Ledger::payoutOrderHasLapsed()}, the one
  * decider, which the confirming write asks too), and waiting until then. Nothing is stored.
  */

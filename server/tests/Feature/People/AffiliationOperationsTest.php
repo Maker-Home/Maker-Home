@@ -9,7 +9,7 @@ use App\Models\People\Affiliation;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The operations of a person's affiliations for a lower price (docs/design.md MEM-23, SEC-10, PRM-10, AUD-1): an
+ * The operations of a person's affiliations for a lower price (MEM-23, SEC-10, PRM-10, AUD-1): an
  * admin who records affiliations records one by its type and the day it expires, as the one who recorded it now,
  * and the trail says so; nobody records their
  * own, whatever they hold; a retired type and a day before today are refused. An admin ends one with a

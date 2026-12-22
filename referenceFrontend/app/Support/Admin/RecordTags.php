@@ -9,7 +9,7 @@ use App\Services\Admin\AdminFeedback;
 use Illuminate\Http\Request;
 
 /**
- * The version a form was drawn from (docs/design.md API-26, D314): the `etag` of the record the form changes, as
+ * The version a form was drawn from (API-26, D314): the `etag` of the record the form changes, as
  * the view that drew the form read it. The form carries it in the field {@see FIELD}, written by the kit
  * (`<x-modal-page>` and `<x-confirm-action>` take it as `etag`, any other form draws `<x-record-tag>`),
  * and the controller sends it back in `If-Match` as it was sent, read by {@see sent()} alone. The frontend

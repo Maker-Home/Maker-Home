@@ -11,7 +11,7 @@ use App\Support\Refusal;
 use RRule\RRule;
 
 /**
- * The calendar standard's rule of a recurrence (docs/design.md EVT-15; RFC 5545 section 3.3.10), the one
+ * The calendar standard's rule of a recurrence (EVT-15; RFC 5545 section 3.3.10), the one
  * class that names the library which reads it and gives its dates.
  *
  * A recurrence is kept as the standard's own text: a `DTSTART` line with the organization's zone and the

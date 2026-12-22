@@ -16,7 +16,7 @@ use App\Support\Refusal;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of changing a plan, its price included (docs/design.md MEM-3, ACC-16, D175): only the fields
+ * The input of changing a plan, its price included (MEM-3, ACC-16, D175): only the fields
  * sent are changed, and a change that sends none is refused. A price sent is a whole price, amount and
  * currency; the areas the plan grants and its hours, each sent whole; the program its first term starts
  * after, or none (MEM-24).

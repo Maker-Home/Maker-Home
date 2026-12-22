@@ -1,7 +1,7 @@
 <?php
 
 /*
- * What of its buyer's credit a purchase holds (docs/design.md PAY-32, PAY-41): written once, at its first
+ * What of its buyer's credit a purchase holds (PAY-32, PAY-41): written once, at its first
  * checkout or its completion, so the checkout is for the rest and nothing else spends that credit while the
  * purchase is open. Nothing on every purchase there is already, which held none.
  */

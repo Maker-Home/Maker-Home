@@ -2,7 +2,7 @@
 
 /*
  * courses.keeps_materials_fee, events.keeps_materials_fee and `pricing_level_change_charges`, a record
- * (docs/design.md EVT-7, EVT-44).
+ * (EVT-7, EVT-44).
  *
  * A course, for every class of it, and a general event say whether a person's cancel after the time for
  * changing the pricing level keeps the materials fee. It is false for every one, and true only where that

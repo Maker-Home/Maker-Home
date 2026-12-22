@@ -21,7 +21,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/people/{personId}/violations/review`: Review on the Tally of a person's Violations tab
- * (docs/design.md VIO-5, reviewViolation): the form of a review of their newest counting violation, the one the
+ * (VIO-5, reviewViolation): the form of a review of their newest counting violation, the one the
  * board's task reads, found as the first that counts on the person's list, the newest that happened first. It
  * is opened in a modal and leads back to the person's page ({@see ViolationModals}). Where nothing of theirs
  * counts, the form says so and has no field.

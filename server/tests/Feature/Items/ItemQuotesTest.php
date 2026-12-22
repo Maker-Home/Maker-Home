@@ -18,7 +18,7 @@ use App\Support\Memberships\Money;
 use App\Support\Pricing\QuoteAsk;
 
 /**
- * A term of an extra item as a thing anyone may ask the price of (docs/design.md SVC-1, SVC-3, PAY-17,
+ * A term of an extra item as a thing anyone may ask the price of (SVC-1, SVC-3, PAY-17,
  * PAY-67): priced at the term's price for one term from the day asked, its line in the item's own tax
  * class where it has one, and nothing answered for what a member cannot take by themselves.
  */

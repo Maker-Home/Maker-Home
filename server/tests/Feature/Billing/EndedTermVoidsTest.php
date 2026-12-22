@@ -35,7 +35,7 @@ use Tests\Feature\Checkouts\CheckoutsTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
- * A term that ended unpaid (docs/design.md PAY-29, MEM-9, D269). An unpaid term of a canceled membership
+ * A term that ended unpaid (PAY-29, MEM-9, D269). An unpaid term of a canceled membership
  * has ended, and has ended for good only once the membership's own standing is ended; a term that starts
  * after the membership's last day has ended; a checkout of an ended term is refused as it starts. The
  * hourly job voids what is left of each term ended for good, once, by a void of its own: the invoice stays

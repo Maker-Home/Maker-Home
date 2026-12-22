@@ -30,7 +30,7 @@ use App\Support\Tasks\SourceRollDetails;
 
 /**
  * The one decider of what the import source should show of each person a membership this system bills
- * covers, while the source's roll is still read (docs/design.md MIG-42, MIG-26, P6), and whether their
+ * covers, while the source's roll is still read (MIG-42, MIG-26, P6), and whether their
  * record there shows otherwise. The doors there open person by person, so each person is judged alone:
  * the holder of a membership of one person, and everyone with a place now in the household a family
  * membership covers.

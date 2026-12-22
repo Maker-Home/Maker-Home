@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One permission held by one role, for every record (docs/design.md PRM-1, PRM-3). Made and removed only
+ * One permission held by one role, for every record (PRM-1, PRM-3). Made and removed only
  * through {@see RoleService}, as the role is changed; a role holds each at most once.
  *
  * The key is read as the text it was stored as and mapped to the catalogue when asked

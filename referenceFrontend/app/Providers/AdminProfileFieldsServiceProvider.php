@@ -16,7 +16,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * The admin screens for the organization's own profile fields (docs/design.md MEM-13): each listed, made,
+ * The admin screens for the organization's own profile fields (MEM-13): each listed, made,
  * changed and deleted, in routes/web/adminProfileFields.php. The menu offers them, in the group Set up,
  * to every admin, since their read, listProfileFields, answers anyone, and the pages draw New, Save and
  * Delete disabled for a person who may not call theirs. The list of fields registers its declaration, so a

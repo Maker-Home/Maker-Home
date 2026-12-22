@@ -19,7 +19,7 @@ use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 
 /**
- * Where announcements stand at the pinned destinations they ticked (docs/design.md MSG-12, P6), worked out at
+ * Where announcements stand at the pinned destinations they ticked (MSG-12, P6), worked out at
  * each read and never kept: from each one's status, the holding its tick was taken into, and what the destination
  * should hold now ({@see PinText}), the one rule the job that keeps the destinations writes by. A page
  * is answered in a fixed number of statements however many it holds.

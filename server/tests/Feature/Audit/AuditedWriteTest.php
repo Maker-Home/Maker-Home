@@ -30,7 +30,7 @@ use Tests\TestCase;
 
 /**
  * A record is written only through the audit path, and each write leaves its entry as its fields'
- * classes allow (docs/design.md AUD-1, AUD-9).
+ * classes allow (AUD-1, AUD-9).
  */
 final class AuditedWriteTest extends TestCase
 {

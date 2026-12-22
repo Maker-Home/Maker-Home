@@ -41,7 +41,7 @@ use Tests\Support\Notifications\ScriptedReason;
 use Tests\Support\Notifications\ScriptedSequenceReceivers;
 
 /**
- * Sequences of notifications (docs/design.md NTF-4, PAY-23, decisions 31 and 34): a step is sent on its
+ * Sequences of notifications (NTF-4, PAY-23, decisions 31 and 34): a step is sent on its
  * day, on its own channels, widening as the sequence goes; each step is sent once; a step whose reason no
  * longer holds is not sent and no later step is; a start rolled back starts nothing; a step a transport
  * could not take waits for the next run and tells nobody twice; the steps are a setting an admin changes,

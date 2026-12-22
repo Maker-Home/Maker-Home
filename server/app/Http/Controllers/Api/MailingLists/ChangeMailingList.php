@@ -12,7 +12,7 @@ use App\Services\MailingLists\MailingListResources;
 use App\Support\Refusal;
 
 /**
- * Change a mailing list (docs/design.md MSG-3, MIG-25): its name, what it is for, whether the public may ask
+ * Change a mailing list (MSG-3, MIG-25): its name, what it is for, whether the public may ask
  * to join it, or retire it. A list the import source is in charge of is read-only here until this takes it
  * into this system's charge, which is done once and for good: a list is never handed back, and from then on
  * the import leaves it alone.

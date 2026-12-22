@@ -16,7 +16,7 @@ use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
- * `GET /admin/hardware/updates`: Update all, at the head of the Hardware page (docs/design.md HW-15):
+ * `GET /admin/hardware/updates`: Update all, at the head of the Hardware page (HW-15):
  * "Update all readers", the same form as a piece's Update, offering only a release that some piece states
  * it runs, the highest version chosen, then Cancel and Update. It says which pieces are ordered and which
  * are left out ({@see UpdateAllHardware}). It is drawn from one read of the list, and carries, for each

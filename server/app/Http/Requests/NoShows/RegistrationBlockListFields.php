@@ -8,7 +8,7 @@ use App\Enums\NoShows\RegistrationBlockStatus;
 use App\Support\Api\InputIdNames;
 
 /**
- * The fields that say which blocks from registering the list of them keeps (docs/design.md ADM-1, EVT-21):
+ * The fields that say which blocks from registering the list of them keeps (ADM-1, EVT-21):
  * only those in some statuses, only one person's, each optional, as the list and a block's place in it both
  * read them.
  */

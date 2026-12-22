@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/keys/new`: the page that makes an integration key, which is its form (docs/design.md API-22,
+ * `GET /admin/keys/new`: the page that makes an integration key, which is its form (API-22,
  * PRM-12, D317), under the record head with Back alone, to API keys or to the page it was opened from, and
  * Create where Save stands, drawn disabled with the kit's words for a person who may not make keys: its
  * name, the permissions it is given in the permissions component, a tick box form with no Advanced, since

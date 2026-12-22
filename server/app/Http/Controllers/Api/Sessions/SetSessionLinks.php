@@ -13,7 +13,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Set the links a session lists of its own (docs/design.md EVT-11, EVT-15): an instructor's slides, a video, each
+ * Set the links a session lists of its own (EVT-11, EVT-15): an instructor's slides, a video, each
  * a title and a web address, sent whole, so one call adds, edits, removes and orders them. Whoever
  * manages events sets them, and so does an instructor of the session, for that session alone, while their powers over
  * it last; a key given the permission does too. They are the session's: they stay when its instructors change, and

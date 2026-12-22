@@ -11,7 +11,7 @@ use App\Support\InstructorPay\PayTerms;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of setting how the instructors of every session of a program are paid (docs/design.md INS-3):
+ * The input of setting how the instructors of every session of a program are paid (INS-3):
  * the type and what it needs, sent whole, in place of what the program had.
  */
 #[Describes(PayArrangementFields::TYPE_WORDS, field: 'type', checkedBeyondRules: true)]

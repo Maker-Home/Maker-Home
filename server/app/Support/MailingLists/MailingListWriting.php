@@ -8,7 +8,7 @@ use App\Enums\MailingLists\MailingListType;
 use App\Support\PeopleSets\PeopleSetChoice;
 
 /**
- * A new mailing list as it is asked for (docs/design.md MSG-3): its name, what it is for, its type, the set
+ * A new mailing list as it is asked for (MSG-3): its name, what it is for, its type, the set
  * of people a computed list is, and whether the public may ask to join a subscribed one.
  */
 final readonly class MailingListWriting

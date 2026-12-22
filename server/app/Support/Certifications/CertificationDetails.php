@@ -10,7 +10,7 @@ use App\Models\Programs\Program;
 use App\Support\Requirements\RequirementToSet;
 
 /**
- * Everything an admin gives a certification when they define it (docs/design.md CERT-1, CERT-6, CERT-7, CERT-15),
+ * Everything an admin gives a certification when they define it (CERT-1, CERT-6, CERT-7, CERT-15),
  * as typed values, the area, the programs and the agreements it requires found already.
  */
 final readonly class CertificationDetails

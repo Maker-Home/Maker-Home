@@ -8,7 +8,7 @@ use App\Contracts\RandomSource;
 use App\Support\Secrets\Keyring;
 
 /**
- * Keys given by hand for one restore test (docs/design.md OPS-30, OPS-35): the sealed copies of the
+ * Keys given by hand for one restore test (OPS-30, OPS-35): the sealed copies of the
  * backups' key and of the master key, typed at a terminal or read from a file, so the test proves the
  * copies kept off the premises and not only what the server holds. Either may be left out, and the
  * environment's is used for it. Nothing here is kept beyond the test.

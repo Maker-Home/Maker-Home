@@ -25,7 +25,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /portal/payments/invoices/{invoiceId}`: one of the member's own invoices, laid out as a traditional
- * invoice, which prints as one (docs/design.md PAY-13, POR-6, `readInvoice`). The server gives an invoice to
+ * invoice, which prints as one (PAY-13, POR-6, `readInvoice`). The server gives an invoice to
  * its payer and the adults of the payer's household, and refuses anyone else, whose page says so. While it
  * is owed on, the head offers its payer, and no one else, the forms that pay it, the same as the Billing page's To pay card
  * (portal.payments.payForms): Pay with your saved card where a card is saved, naming what the card is charged

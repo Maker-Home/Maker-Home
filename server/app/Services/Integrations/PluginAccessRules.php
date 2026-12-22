@@ -17,7 +17,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The rules plugins add to the access decision, asked (docs/design.md ACC-2 step 8, INT-10, INT-11): each
+ * The rules plugins add to the access decision, asked (ACC-2 step 8, INT-10, INT-11): each
  * rule the registry hands out ({@see PluginRegistry::accessRules()}), asked once, in its order, through its
  * guard, and answered with its plugin's name. A rule whose plugin cannot be made or does not fit answers
  * that it failed, as the registry hands it out, and is never left out.

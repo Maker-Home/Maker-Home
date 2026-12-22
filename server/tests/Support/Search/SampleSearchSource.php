@@ -18,7 +18,7 @@ use App\Support\Search\SearchResult;
 use App\Support\Search\SearchWeight;
 
 /**
- * A source of search for a test that needs one added and asks little of it (docs/design.md ADM-13): it
+ * A source of search for a test that needs one added and asks little of it (ADM-13): it
  * answers the group it is given, keeps a collection of one searched name, watches no type of record,
  * should have no document, asks for every caller, and draws no line.
  */

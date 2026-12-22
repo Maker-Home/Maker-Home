@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Checkouts;
 
 /**
- * Where a checkout stands (docs/design.md PAY-2, PAY-24, section 8.2), derived from what it ordered and
+ * Where a checkout stands (PAY-2, PAY-24, docs/design.md section 8.2), derived from what it ordered and
  * never stored: open until the payer's entry completes it, or expired once the time the payment company
  * gave it has passed with no entry; then pending until the charge it ordered, or the saving of its method,
  * is settled at the payment company, and then succeeded, failed or dropped. A checkout that failed may be

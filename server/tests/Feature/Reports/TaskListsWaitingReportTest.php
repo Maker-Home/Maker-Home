@@ -10,7 +10,7 @@ use App\Support\Settings\SettingChecks;
 use Carbon\CarbonImmutable;
 
 /**
- * The task lists waiting too long (docs/design.md REP-4, REP-5, P6), run through the engine as a client runs
+ * The task lists waiting too long (REP-4, REP-5, P6), run through the engine as a client runs
  * it, as the task lists stand when it is run: an item whose fact has held longer than the setting's days is
  * counted, and a newer one is not; the setting is at least a day. The items are those of the guardian
  * missing task list, of young members of the test's own, made far enough ahead of every other test's that

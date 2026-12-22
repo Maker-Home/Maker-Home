@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Feature\System\SystemTestCase;
 
 /**
- * The operation clearSetting (docs/design.md OPS-16, R133): a stored value is removed through the audit
+ * The operation clearSetting (OPS-16, R133): a stored value is removed through the audit
  * path and the setting reads its declared default again, a secret only where its declaration makes it
  * one; a setting with nothing stored is answered the same and nothing is written. A default the
  * setting's check refuses now, as one of a pair checked against each other, is not put back, and the

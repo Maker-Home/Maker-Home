@@ -19,7 +19,7 @@ use Tests\Support\IntegrationKeys\KeyActsTestCase;
 use Tests\Support\People\RecordingSignInAddressConfirmations;
 
 /**
- * The writes of sign-in take their record's tag (docs/design.md API-26, API-14, MEM-20), the clock stopped: a
+ * The writes of sign-in take their record's tag (API-26, API-14, MEM-20), the clock stopped: a
  * client's change and removal take the client's. Each is refused without it and from a tag another's change moved past, with nothing written and
  * no audit entry, and taken from the current one; a change answers the client with its new tag. A weak tag and
  * `*` are refused as invalidArgument. A personal token and an integration key are held to it as a person is, and a key

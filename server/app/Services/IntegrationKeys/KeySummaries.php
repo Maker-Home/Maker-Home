@@ -25,7 +25,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The daily summary of the integration keys made and replaced (docs/design.md SEC-28, R72, section 6.3):
+ * The daily summary of the integration keys made and replaced (SEC-28, R72, docs/design.md section 6.3):
  * each system admin is told once a day, by name, which keys were made and which were given a new secret
  * on the organization's day before, so a key nobody meant to make or replace is seen by someone other
  * than the person who did it. A day with none sends nothing.

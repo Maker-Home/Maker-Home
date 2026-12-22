@@ -6,7 +6,7 @@ namespace App\Http\Resources\Messages;
 
 /**
  * What turning a group of notifications on or off for the whole organization changed, as the API gives it
- * (docs/design.md NTF-1, MIG-42): a group is a shortcut over the notifications in it that have a switch.
+ * (NTF-1, MIG-42): a group is a shortcut over the notifications in it that have a switch.
  */
 final readonly class NotificationGroupChange
 {

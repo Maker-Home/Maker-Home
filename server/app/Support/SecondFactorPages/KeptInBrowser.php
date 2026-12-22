@@ -10,7 +10,7 @@ use Illuminate\Contracts\Session\Session;
 
 /**
  * Two things the second factor's pages keep in the browser's server-side session for one answer
- * (docs/design.md SEC-2): what the server keeps of a passkey ceremony a page began, until the browser's
+ * (SEC-2): what the server keeps of a passkey ceremony a page began, until the browser's
  * answer comes back to it, and a person's new recovery codes, from the moment they are made to the one
  * page that shows them. A ceremony is taken out as it is read, so it is read once. New recovery codes are
  * kept for the sign-in session they were made in and for a few minutes, and are shown to that sign-in

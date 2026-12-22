@@ -25,7 +25,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * Repeating a session by a recurrence, the calendar standard's rule, as one act (docs/design.md EVT-15): one
+ * Repeating a session by a recurrence, the calendar standard's rule, as one act (EVT-15): one
  * session for each date the rule gives after the session's start, through its end, at most 366, each an
  * session of its own in the state of the one repeated, each naming the first session of its run, its start, its
  * end and each area's part moved by whole days on the organization's calendar and kept at its time of day there, across a

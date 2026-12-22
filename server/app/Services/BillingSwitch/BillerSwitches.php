@@ -20,7 +20,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Switching a membership's biller, between the import source and this system (docs/design.md MIG-14,
+ * Switching a membership's biller, between the import source and this system (MIG-14,
  * MIG-16, MIG-7, PAY-33): the one step that hands a membership from one biller to the other, so that it
  * is never billed by both or by neither. It calls nothing outside: no payment company holds a schedule of
  * a renewal (question 43), and the renewal at the source is stopped, or started again, by hand there.
@@ -145,7 +145,7 @@ final readonly class BillerSwitches
     }
 
     /**
-     * Take the locks a switch takes, in its order, before anything is read (docs/design.md API-26): the payer's
+     * Take the locks a switch takes, in its order, before anything is read (API-26): the payer's
      * billing lock, the payer's row, then the membership's. What the check of the switch's `If-Match` takes
      * first, so the tag is compared under the locks the switch then takes again. Where a billing run of the
      * payer holds the billing lock past the wait, no row is locked, since the run may be waiting for one: the

@@ -22,7 +22,7 @@ use App\Support\Sessions\SessionTimesInput;
 use Carbon\CarbonImmutable;
 
 /**
- * A seat a purchase took (docs/design.md EVT-8, EVT-6): it was taken when the purchase was opened, so a
+ * A seat a purchase took (EVT-8, EVT-6): it was taken when the purchase was opened, so a
  * purchase opened before a move and paid after it is refunded in full until the session, as moved, starts,
  * and one opened after the move has the session's own terms. What the registration answers is what its
  * cancel gives back.

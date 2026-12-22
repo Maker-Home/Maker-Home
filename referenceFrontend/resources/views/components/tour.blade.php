@@ -1,5 +1,5 @@
 {{--
-    A page's guided tour (docs/design.md POR-21), from its declaration (`tour`, App\Support\Tours\Tour):
+    A page's guided tour (POR-21), from its declaration (`tour`, App\Support\Tours\Tour):
     its steps as a hidden list, then the library's stylesheet and script and the frontend's own
     public/assets/tour.js, each from the frontend's own origin. The list carries the tour's name and
     version; each item carries its step's target, where it has one, and its title and text as plain

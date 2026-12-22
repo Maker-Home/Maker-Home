@@ -14,7 +14,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Make a document one that need not be signed (docs/design.md CNT-7, AGR-1): its terms are cleared, and it stays
+ * Make a document one that need not be signed (CNT-7, AGR-1): its terms are cleared, and it stays
  * on file with every version and every signature, each naming the version that was signed. A document that need not be signed is answered as it stands.
  */
 final readonly class ClearDocumentSigning

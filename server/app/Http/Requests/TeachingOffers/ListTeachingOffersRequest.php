@@ -14,7 +14,7 @@ use App\Support\Contract\Filter;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of listing offers to teach (docs/design.md EVT-18): only those for one program, for one session,
+ * The input of listing offers to teach (EVT-18): only those for one program, for one session,
  * or of one status, a page at a time.
  */
 #[Describes('Only the offers for this program or a session of it, by its id.', field: 'programId')]

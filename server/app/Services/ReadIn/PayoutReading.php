@@ -20,7 +20,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Reads the payouts of every payment plugin in use that reports them (docs/design.md PAY-14, PAY-51,
+ * Reads the payouts of every payment plugin in use that reports them (PAY-14, PAY-51,
  * SEC-45, P8). For each, it reads from its mark up to now a period at a time, each period a page at a
  * time, writes each payout once ({@see Payouts}), and moves the mark when a period is read whole
  * ({@see ReadInMarks}). A plugin that has never been read whole is read from when it was installed. A

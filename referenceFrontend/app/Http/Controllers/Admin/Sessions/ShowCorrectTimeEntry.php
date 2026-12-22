@@ -15,7 +15,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /admin/sessions/{sessionId}/attendance/time-entries/{personId}`: the form that
- * corrects when an instructor started and stopped a class (docs/design.md INS-2, `correctTimeEntry`).
+ * corrects when an instructor started and stopped a class (INS-2, `correctTimeEntry`).
  * The instructor and the scheduled day and times are facts, with the last
  * correction's reason, who made it and when, where there was one; Started and Ended are each a date and
  * a time in the organization's time zone, filled with what is recorded and empty for not recorded; and the

@@ -8,7 +8,7 @@ use App\Enums\Purchases\PurchaseMadeType;
 use App\Support\Purchases\PurchaseMadeItem;
 
 /**
- * One thing completing a purchase made, as the API gives it (docs/design.md PAY-2).
+ * One thing completing a purchase made, as the API gives it (PAY-2).
  */
 final readonly class PurchaseMade
 {

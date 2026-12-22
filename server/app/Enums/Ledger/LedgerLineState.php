@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Ledger;
 
 /**
- * Where a line of an invoice stands (docs/design.md PAY-5, P6): worked out from the ledger's rows when it
+ * Where a line of an invoice stands (PAY-5, P6): worked out from the ledger's rows when it
  * is asked, and never stored.
  */
 enum LedgerLineState: string

@@ -18,7 +18,7 @@ use App\Support\SettingDeclarations;
 use Tests\TestCase;
 
 /**
- * The values registering for a session adds to the catalogues (docs/design.md PRM-1, PRM-2, API-10, section
+ * The values registering for a session adds to the catalogues (PRM-1, PRM-2, API-10, docs/design.md section
  * 6.3, EVT-3, EVT-7), each whole: where it sits, who is given it, the status it answers with and what it
  * means; with the charge origin, the type of invoice, the tag and the settings.
  */

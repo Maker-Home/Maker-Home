@@ -12,7 +12,7 @@ use App\Support\PublicId;
 use App\Support\Tasks\TaskDetails;
 
 /**
- * The Feedback task list (docs/design.md ADM-19, QUE-2, QUE-3): each report while it is new, about the person who
+ * The Feedback task list (ADM-19, QUE-2, QUE-3): each report while it is new, about the person who
  * sent it, since it arrived, oldest first. It leaves by itself when it is closed or deleted; nothing is
  * stored to say it is in the task list. A page is read in two statements however many reports it holds: the
  * reports and their senders.

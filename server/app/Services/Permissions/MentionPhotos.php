@@ -25,7 +25,7 @@ use App\Support\PublicId;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The picture beside each person an answer mentions (docs/design.md MEM-13, SEC-10, API-5): the address of
+ * The picture beside each person an answer mentions (MEM-13, SEC-10, API-5): the address of
  * `readPersonPhoto` for that person, `photoUrl` of the contract's `personReference`, given to exactly the
  * callers that read gives the picture to ({@see self::picturesGiven()}). It is null where the person has no picture, and left out for any other caller, who
  * is still given the name. The answer writer reads it for the whole answer before writing it

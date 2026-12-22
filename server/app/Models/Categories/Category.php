@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A category of session (docs/design.md EVT-29): a name the organization enters, which the calendar is
+ * A category of session (EVT-29): a name the organization enters, which the calendar is
  * filtered by, and the moment it was retired. It knows nothing of the sessions that name it, which keep
  * that tie themselves. A category is retired and never deleted: a retired one is on no list and offered
  * to no new session, and the sessions that name it go on showing its name. Written only through

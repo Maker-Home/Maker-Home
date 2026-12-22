@@ -8,7 +8,7 @@ use App\Models\Documents\DocumentVersion;
 use App\Support\Documents\DocumentVersionFileInPath;
 
 /**
- * Resolves `documentFileId` in a path under a version of a document (docs/design.md SEC-10, CNT-4): the file the
+ * Resolves `documentFileId` in a path under a version of a document (SEC-10, CNT-4): the file the
  * version the path named before it held under that id, the id it had on the document. The file is given as
  * {@see DocumentVersionFileInPath}, holding none where the id names no file of the version, so the operation judges
  * the version before it answers that there is no such file. {@see DocumentFilePathResolver} hands it a path that

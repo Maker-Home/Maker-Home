@@ -15,7 +15,7 @@ use Tests\Support\InPlace;
 
 /**
  * The portal's one page of how a person signs in (App\Http\Controllers\Portal\SignInSecurity\ShowSignInSecurity;
- * docs/design.md POR-16, SEC-2, D199): the address and whether they have a password, as the server answers
+ * POR-16, SEC-2, D199): the address and whether they have a password, as the server answers
  * them, with the ways to the pages that change each; every second factor in one list, apps first, each
  * with Remove, and the buttons that add each type; the recovery codes left; the warning that a set-up is
  * due; Continue while a sign-in waits; and a refusal of an add or a remove drawn in the card of second

@@ -15,7 +15,7 @@ use App\Support\Audit\RecordGone;
 
 /**
  * An appeal of a no-show as its read gives it to the caller, built again under the appeal's lock, for the check
- * of a decline's `If-Match` (docs/design.md API-26, EVT-22): the locks a decline takes, in its order, its
+ * of a decline's `If-Match` (API-26, EVT-22): the locks a decline takes, in its order, its
  * registration's row first, then its person held, then the appeal's row ({@see NoShowAppeals::lock()}), so the
  * check takes them in the order an excuse of the same no-show takes them, and what {@see ReadNoShowAppeal}
  * answers. A caller without the read's permission drew no version, and is asked no tag.

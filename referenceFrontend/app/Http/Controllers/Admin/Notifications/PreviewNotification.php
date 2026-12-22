@@ -24,7 +24,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/notifications/{notificationKey}/previews`: Preview in More on a notification's page
- * ({@see ShowNotification}), which previews one version (docs/design.md NTF-1, D201) by `previewNotification`:
+ * ({@see ShowNotification}), which previews one version (NTF-1, D201) by `previewNotification`:
  * its button sends the page's form to this address, so the version's wording goes as it stands in the form,
  * saved or not, and the page is drawn again with the wording typed and what would be sent in a section after
  * the form. Nothing is sent and nothing is stored, so it is a press that only shows (data-mh-shows-only) and

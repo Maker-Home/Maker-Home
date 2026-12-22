@@ -17,7 +17,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Read a signature request (docs/design.md AGR-6): where it stands, the agreement it asks, whom it is for
+ * Read a signature request (AGR-6): where it stands, the agreement it asks, whom it is for
  * and who signs, and the session. The page a person opens by scanning the code reads it first.
  *
  * Anyone may read it with the code's secret, in the query: its id alone is answered as a request that does

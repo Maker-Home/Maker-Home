@@ -24,7 +24,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /confirm/link?secret=…`: where a reauthentication's emailed link lands on the frontend
- * (docs/design.md SEC-59, SEC-20, R91, `openReauthenticationLink`). The link's secret arrives in the query
+ * (SEC-59, SEC-20, R91, `openReauthenticationLink`). The link's secret arrives in the query
  * once, is passed on to the API in the body of the call, and the browser is sent on at once, whatever
  * became of it, to this address with no query, which holds no secret and draws what became of it
  * ({@see ShowOpenedReauthenticationLink}). So no page is ever drawn at the address with the secret and no

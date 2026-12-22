@@ -8,7 +8,7 @@ use App\Support\Api\MergedBound;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Where one source's items of a merged list's page begin (docs/design.md API-5): toward the older items,
+ * Where one source's items of a merged list's page begin (API-5): toward the older items,
  * from the newest everything passes, before a moment none at it, at or before a moment every one at it,
  * and after an item those at its moment whose key comes after it; each mirror lets through the newer
  * items in the same way, and sorts them oldest first.

@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Audit\AuditedModelCensus;
 
 /**
- * The session listings part's record passes the audit census (docs/design.md AUD-9, R51, P6): every column
+ * The session listings part's record passes the audit census (AUD-9, R51, P6): every column
  * has its audit class and every reference is declared, no column has a default, no reference acts by
  * itself, and a listing keeps no status and nothing due, which are worked out.
  */

@@ -10,7 +10,7 @@ use App\Support\Access\CredentialUse;
 use App\Support\Access\ResolvedCredential;
 
 /**
- * Whose a scanned text is, as an access card's number (docs/design.md ACC-6, SEC-10, LOG-3): the person a
+ * Whose a scanned text is, as an access card's number (ACC-6, SEC-10, LOG-3): the person a
  * card assigned at that moment names now, or nobody. It answers that and decides nothing else, leaving to
  * the check whether that person still stands and to the one decider whether they may come in. Every text
  * costs one read by the digest, whatever its shape, so a text of another shape, a card never assigned and

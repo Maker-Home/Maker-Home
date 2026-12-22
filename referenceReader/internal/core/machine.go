@@ -164,7 +164,7 @@ type Options struct {
 	// service manager kills the reader and starts it again, which puts the latch off.
 	Alive func()
 
-	// Hooks carries a word each time the server's hook passes its check (docs/design.md HW-7), and is
+	// Hooks carries a word each time the server's hook passes its check (HW-7), and is
 	// nil where the reader takes no hooks. It holds one at most, so hooks that come while one waits are
 	// one, and the loop makes one state read for them.
 	Hooks <-chan struct{}

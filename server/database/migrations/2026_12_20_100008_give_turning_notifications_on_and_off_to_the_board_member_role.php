@@ -3,7 +3,7 @@
 /*
  * The Board member starting role of a system already installed is given turning a notification on and
  * off, messages.notification.enable and messages.notification.disable, as a fresh install gives it
- * (docs/design.md NTF-1, PRM-3). The role is found by the key it was made with (roles.starting_key),
+ * (NTF-1, PRM-3). The role is found by the key it was made with (roles.starting_key),
  * whatever an admin has since called it. A permission it carries already is left as it is. The rows are
  * written as the system's doing, so the trail says so. A fresh install has no role yet when this runs,
  * and changes nothing.

@@ -21,7 +21,7 @@ use Tests\Support\CreditAnswers;
 use Tests\Support\InPlace;
 
 /**
- * The member's Billing page (docs/design.md POR-6, PAY-36, PAY-16, D222), with the client faked: what it
+ * The member's Billing page (POR-6, PAY-36, PAY-16, D222), with the client faked: what it
  * reads when it opens, paying an invoice with the saved card and waiting for the charge, paying with a new
  * card through the checkout, the legal name each invoice listed keeps, when and how each invoice was paid, and saving, replacing and removing the saved card with the reauthentication each asks.
  */

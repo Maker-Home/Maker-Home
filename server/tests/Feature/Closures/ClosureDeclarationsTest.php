@@ -29,7 +29,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
- * Declaring a closure (docs/design.md EVT-27, EVT-8, D107): each session marked to cancel is canceled with the
+ * Declaring a closure (EVT-27, EVT-8, D107): each session marked to cancel is canceled with the
  * closure's reason as an admin's cancel does it, its registrations canceled and refunded; each session whose
  * instructor is asked and each session left out is kept as it is; the closure is kept with who declared it,
  * audited, and announced with its id and period. A paid class it cancels gives the money back once. A

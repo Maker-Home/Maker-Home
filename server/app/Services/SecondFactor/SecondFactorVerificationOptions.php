@@ -14,7 +14,7 @@ use Webauthn\PublicKeyCredentialDescriptor;
 use Webauthn\PublicKeyCredentialRequestOptions;
 
 /**
- * The challenge a person's passkey or security key answers as a second factor (docs/design.md SEC-2,
+ * The challenge a person's passkey or security key answers as a second factor (SEC-2,
  * D117, D170, R274): the library's own, but preferring, never requiring, user verification, so an answer
  * without it is accepted, as {@see SecondFactorRegistrationOptions} has it.
  *

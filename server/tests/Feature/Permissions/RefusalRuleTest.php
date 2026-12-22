@@ -18,7 +18,7 @@ use Tests\Support\Roles\GrantsPermissions;
 
 /**
  * Not permitted is 403 whether or not the record exists, and not found is answered only to a caller who is
- * permitted (docs/design.md SEC-10, PRM-1). Every operation of the contract whose path names a record (a
+ * permitted (SEC-10, PRM-1). Every operation of the contract whose path names a record (a
  * parameter a path record resolver reads) is asked, on the records the world chooses, by a caller whose one
  * role holds nothing, and then with each such id in turn replaced by a well-formed id of no record:
  *

@@ -15,7 +15,7 @@ use Symfony\Component\Clock\MockClock;
 use Tests\TestCase;
 
 /**
- * `mh lint dependencies` (docs/design.md SEC-27): a known vulnerability in the server's, the frontend's
+ * `mh lint dependencies` (SEC-27): a known vulnerability in the server's, the frontend's
  * or the browser tests' locked packages fails the check unless it is accepted in the one place, for that
  * package; an audit that cannot be read fails; a machine with no npm says what it did not check. `mh lint`
  * reads each kept report the front names as given in place of asking, and one that found an advisory still

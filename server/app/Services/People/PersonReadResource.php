@@ -15,7 +15,7 @@ use App\Support\Audit\RecordGone;
 
 /**
  * A person as their read gives them to the caller, built again under the locks every writer of the people part
- * takes ({@see UnmergedPeople}), for the check of a write's `If-Match` (docs/design.md API-26, MEM-14): what
+ * takes ({@see UnmergedPeople}), for the check of a write's `If-Match` (API-26, MEM-14): what
  * {@see ReadPerson} answers without includes, and nothing to a caller the read's permission does not reach for
  * that person ({@see ReadPermission}), who so drew no version.
  *

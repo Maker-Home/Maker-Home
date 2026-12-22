@@ -1,5 +1,5 @@
 {{--
-    The forms that pay one of the member's invoices (docs/design.md POR-6, PAY-16, PAY-32), the same on the
+    The forms that pay one of the member's invoices (POR-6, PAY-16, PAY-32), the same on the
     Billing page's To pay card (portal.payments.show) and on the invoice's own page (portal.payments.invoice):
     Pay with your saved card, where a card is saved, which names what the card is charged once their credit
     comes off and the credit under it, as the invoice's own read says (`read`), and carries that amount back,

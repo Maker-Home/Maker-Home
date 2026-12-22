@@ -11,7 +11,7 @@ use App\Support\PublicId;
 
 /**
  * A record an import run could not place, or a difference it listed beside one placed, as the API gives
- * it (docs/design.md MIG-3).
+ * it (MIG-3).
  */
 final readonly class UnplacedRecord
 {

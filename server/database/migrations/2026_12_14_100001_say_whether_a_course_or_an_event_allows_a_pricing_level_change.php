@@ -2,7 +2,7 @@
 
 /*
  * A course and a general event say whether a person may change the pricing level of their registration
- * (docs/design.md EVT-44): `courses.pricing_level_change_allowed` and `events.pricing_level_change_allowed`,
+ * (EVT-44): `courses.pricing_level_change_allowed` and `events.pricing_level_change_allowed`,
  * true for every row there is, and set by the code for each new one. With the hours null and this true, the
  * record follows the organization's setting `eventPricingLevelChangeHoursBefore`; with it false, the record
  * allows no change and states no hours.

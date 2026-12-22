@@ -13,7 +13,7 @@ use App\Support\Audit\RecordGone;
 use App\Support\Refusal;
 
 /**
- * What other parts ask of agreements (docs/design.md AGR-2, AGR-3, AGR-4, AGR-5, AGR-8, MEM-4): what a person
+ * What other parts ask of agreements (AGR-2, AGR-3, AGR-4, AGR-5, AGR-8, MEM-4): what a person
  * still has to sign, whether they are current in an agreement, and recording a signature inside the
  * caller's own transaction, so that joining, the portal and a hand-over record it with the change it
  * belongs to.

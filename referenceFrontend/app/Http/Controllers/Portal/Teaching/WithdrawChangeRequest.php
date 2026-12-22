@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /portal/teaching/{sessionId}/change-requests/{sessionChangeRequestId}`: Withdraw, in the notice of a
- * request still waiting on the class's card (`withdrawSessionChangeRequest`, docs/design.md EVT-11), behind
+ * request still waiting on the class's card (`withdrawSessionChangeRequest`, EVT-11), behind
  * the kit's "are you sure". The card comes back and says "Request withdrawn" once; a refusal is shown at
  * its top, in the server's words. It goes with the request's version tag as the card drew it ({@see
  * RecordTags}), empty where the card could not read the class's requests.

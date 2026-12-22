@@ -14,7 +14,7 @@ use App\Support\Tasks\TaskListInPath;
 
 /**
  * A task list as its read gives it to the caller, built again under its record's lock, for the check of a change
- * of its settings' `If-Match` (docs/design.md API-26, QUE-3): its record locked as the change locks it, and
+ * of its settings' `If-Match` (API-26, QUE-3): its record locked as the change locks it, and
  * what {@see ReadTaskList} answers of the task list as it then stands. A caller without the read's permission drew no
  * version, and is asked no tag.
  */

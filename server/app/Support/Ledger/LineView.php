@@ -10,7 +10,7 @@ use App\Models\Ledger\InvoiceLinePriceChange;
 use App\Models\Ledger\InvoiceLineTax;
 
 /**
- * A line of an invoice as read (docs/design.md PAY-5, PAY-42, PAY-68): the line, its price changes and
+ * A line of an invoice as read (PAY-5, PAY-42, PAY-68): the line, its price changes and
  * taxes in their order, its adjustments, and what it comes to now.
  */
 final readonly class LineView

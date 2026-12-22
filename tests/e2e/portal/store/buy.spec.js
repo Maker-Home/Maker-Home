@@ -1,4 +1,4 @@
-// Buying an item in the member's Store (docs/design.md POR-20, SVC-2, W-20), on a phone: the item fixture
+// Buying an item in the member's Store (POR-20, SVC-2, W-20), on a phone: the item fixture
 // makes an item offered by the month with one unit; the member opens the Store from the menu, sees its tile
 // with its free unit, opens the item's page and from it the page that buys it by the month, which shows what it charges
 // now before any press. The member has no saved card, so the page offers to save one first; the press goes

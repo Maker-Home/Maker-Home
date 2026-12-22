@@ -9,7 +9,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of a person choosing one mailing list, or leaving it (docs/design.md MSG-5).
+ * The input of a person choosing one mailing list, or leaving it (MSG-5).
  */
 #[Describes('True for the person\'s address to be sent the list, false to leave it.', field: 'subscribed')]
 #[Example(['subscribed' => true])]

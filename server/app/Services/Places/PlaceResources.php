@@ -39,7 +39,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Psr\Clock\ClockInterface;
 
 /**
- * The answers for tools and areas (docs/design.md ACC-29, ACC-12, R585, D285): the one place a tool's or
+ * The answers for tools and areas (ACC-29, ACC-12, R585, D285): the one place a tool's or
  * an area's answer is put together, each fact read once for all the records of an answer, so a page of
  * them costs the same few statements as one, and an area four levels deep the same as one at the top.
  * What an area takes from above, its address and a mark, is read from the areas above it, read in one

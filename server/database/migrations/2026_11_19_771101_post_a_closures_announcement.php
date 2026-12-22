@@ -2,7 +2,7 @@
 
 /*
  * A closure is announced by an announcement posted with it, and a lifted one by a reopening announcement
- * (docs/design.md EVT-27, MSG-12), so a closure keeps the announcements it posted in place of their texts.
+ * (EVT-27, MSG-12), so a closure keeps the announcements it posted in place of their texts.
  *
  * Closures on a development database are deleted, their texts with them: they were declared with no
  * announcement, so none can name one, and the new column it must name could not be added beside them. They

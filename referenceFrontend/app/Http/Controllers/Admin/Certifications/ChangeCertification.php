@@ -31,7 +31,7 @@ use Illuminate\Http\Response;
 
 /**
  * `PATCH /admin/certifications/{certificationId}`: the Save of a certification's page, which is its form
- * (docs/design.md CERT-1, CERT-2, CERT-6, CERT-7, CERT-15, PRM-3, PRM-7, D317), and the Save of the review
+ * (CERT-1, CERT-2, CERT-6, CERT-7, CERT-15, PRM-3, PRM-7, D317), and the Save of the review
  * that page's Save leads to where what it carries changed. Each call goes only where its group was typed
  * otherwise than the page drew it, and nothing is called where nothing was ({@see CertificationScreen}
  * decides which group a save reads).

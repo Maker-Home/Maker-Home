@@ -20,7 +20,7 @@ use Illuminate\Database\Query\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
- * The stored log (docs/design.md LOG-4, LOG-6): the one writer, reader and purger of `log_entries`, a
+ * The stored log (LOG-4, LOG-6): the one writer, reader and purger of `log_entries`, a
  * working table.
  *
  * Each line has an id of its own, a random one made when it is stored (R107): the id an answer gives it,

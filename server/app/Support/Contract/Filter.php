@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Contract;
 
 /**
- * Which field of a list's record a filter of the list reads (docs/design.md API-5, SEC-10), said on the
+ * Which field of a list's record a filter of the list reads (API-5, SEC-10), said on the
  * form request where its rules are: `#[Filter('status')]` for a filter named for the field it filters,
  * `#[Filter('planId', reads: 'plan')]` where the record's field has another name, and
  * `#[Filter('raisedFrom', reads: 'raisedAt')]` for each bound of a range. The field is a property of the

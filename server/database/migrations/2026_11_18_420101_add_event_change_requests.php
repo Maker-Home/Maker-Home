@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Requests to move or cancel a class (docs/design.md EVT-11, QUE-3): each ask of an instructor's to move a
+ * Requests to move or cancel a class (EVT-11, QUE-3): each ask of an instructor's to move a
  * class they teach or to cancel it, `event_change_requests`, a record. A request names its event, who asked,
  * its type, move or cancel, and for a move what is asked: the meetings as they would stand, each with the
  * meeting it moves where it moves one, another area, or both. It keeps the reason, its state, pending,

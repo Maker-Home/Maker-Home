@@ -13,7 +13,7 @@ use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Support\PublicId;
 
 /**
- * The answers of closures (docs/design.md EVT-27): each with where it stands now, who declared and lifted
+ * The answers of closures (EVT-27): each with where it stands now, who declared and lifted
  * it, and the ids of its announcements, for a page in a fixed number of statements.
  */
 final readonly class ClosureResources

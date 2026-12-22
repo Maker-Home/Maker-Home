@@ -33,7 +33,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The base of the tests of units included with a role or a certification (docs/design.md SVC-11): the
+ * The base of the tests of units included with a role or a certification (SVC-11): the
  * included units' base with roles made and given, areas a role is held for, certifications and holdings
  * of them from a day, an item with numbered units and some rows, and what the schedule bills.
  */

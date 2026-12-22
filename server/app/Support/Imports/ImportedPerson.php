@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\ImportedRecord;
 use App\Support\AccessCards\AccessCardNumber;
 
 /**
- * A person as a source gives them (docs/design.md MIG-2), read from a record by {@see ImportFields}.
+ * A person as a source gives them (MIG-2), read from a record by {@see ImportFields}.
  *
  * The access cards a record names are read at once as {@see AccessCardNumber}s, which hide their number
  * from a dump and cannot be serialized, and are never kept as text. A value that is not a card number's

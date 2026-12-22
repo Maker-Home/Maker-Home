@@ -14,7 +14,7 @@ use App\Support\IncomingWebhooks\IncomingWebhookRow;
 use App\Support\Refusal;
 
 /**
- * Read where an incoming webhook stands in the log of incoming webhooks (docs/design.md ADM-1, OPS-13,
+ * Read where an incoming webhook stands in the log of incoming webhooks (ADM-1, OPS-13,
  * INT-9): the calls before and after it under the log's own filters and order, the newest first, its place
  * and the total, so that a call's page can step through the log it was opened from. The log shows every
  * caller who may read it every call to a plugin on record, so the read asks the log's permission and its

@@ -8,7 +8,7 @@ use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
 
 /**
- * The input of reading a person's private calendar feed (docs/design.md EVT-14, API-23): the secret of
+ * The input of reading a person's private calendar feed (EVT-14, API-23): the secret of
  * its address, in the query.
  */
 #[Describes('The secret of the feed\'s address, which is its credential: the person\'s id alone is none.', field: 'secret')]

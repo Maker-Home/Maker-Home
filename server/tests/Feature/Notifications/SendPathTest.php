@@ -29,7 +29,7 @@ use Tests\Support\Notifications\ChosenPreferences;
 use Tests\Support\Notifications\SentByAnotherRunLock;
 
 /**
- * The send path (docs/design.md NTF-3, NTF-6, NTF-9, SLK-11, P8, INT-7): a transport that cannot take a
+ * The send path (NTF-3, NTF-6, NTF-9, SLK-11, P8, INT-7): a transport that cannot take a
  * message now leaves it waiting and the job tries it again under the same idempotency key, falling back
  * only once the queue's tries would be spent, and on a job's last try a message made on that try is given
  * up too; a bounced notice goes on the next channel once; one

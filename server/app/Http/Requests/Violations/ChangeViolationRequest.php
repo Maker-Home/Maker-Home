@@ -9,7 +9,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of changing a violation (docs/design.md VIO-8): what happened, the words for the person, what
+ * The input of changing a violation (VIO-8): what happened, the words for the person, what
  * follows, where and the links, each left out to keep it. A wrong type or day is withdrawn and recorded again.
  */
 #[Describes('What happened, in the admins\' words.', field: 'happened')]

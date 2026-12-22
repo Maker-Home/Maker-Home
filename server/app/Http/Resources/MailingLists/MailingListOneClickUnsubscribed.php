@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\MailingLists;
 
 /**
- * The answer to a mail application's one-click unsubscribe (docs/design.md MSG-5): the address the link
+ * The answer to a mail application's one-click unsubscribe (MSG-5): the address the link
  * was sent to is sent no list from now on.
  */
 final readonly class MailingListOneClickUnsubscribed

@@ -14,7 +14,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Apply to teach a program (docs/design.md EVT-41): a member, or a person on the list of instructors of a
+ * Apply to teach a program (EVT-41): a member, or a person on the list of instructors of a
  * program in use, chooses a program on the Teaching page from "Interested in teaching a program", any program
  * not retired, and says in a few words what they know of it. The application waits on the list of
  * instructor applications until an admin who manages events evaluates the person and answers it, and

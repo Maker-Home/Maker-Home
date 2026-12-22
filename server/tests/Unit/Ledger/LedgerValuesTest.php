@@ -22,7 +22,7 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\Ledger\RecordingPaidLineHandler;
 
 /**
- * The ledger's arithmetic and values (docs/design.md PAY-5, PAY-69, SEC-59, decision 9 of the plan): what
+ * The ledger's arithmetic and values (PAY-5, PAY-69, SEC-59, decision 9 of the plan): what
  * a line owes and where it stands, a tax's share of a refund rounded half up, an amount in words, the
  * short reference, one handler for a type of paid line, and a payment that names each line once.
  */

@@ -16,7 +16,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * An admin's closing of a case, with a reason (docs/design.md PAY-22): the one writer of a closing, the one
+ * An admin's closing of a case, with a reason (PAY-22): the one writer of a closing, the one
  * fact of where a case stands that is stored. A case closed has ended: no step is sent, nothing retries it
  * and its link no longer works. What it still owes stays owed on the ledger. The closing announces
  * `recoveryCase.closed` in the same transaction. Whether the caller may close a case is the admins' work

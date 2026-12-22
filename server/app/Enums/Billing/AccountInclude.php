@@ -7,7 +7,7 @@ namespace App\Enums\Billing;
 use App\Contracts\Includes\RecordIncludeName;
 
 /**
- * The includes of the read of a payer's account (docs/design.md API-25, R577, PAY-32): what a caller may ask
+ * The includes of the read of a payer's account (API-25, R577, PAY-32): what a caller may ask
  * for by name in `include`, answered beside the account under `included`. Each is the first page of a list of
  * the payer's that has an operation of its own, which goes on from the page's `nextCursor`.
  */

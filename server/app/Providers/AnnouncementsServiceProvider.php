@@ -31,7 +31,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The announcements part (docs/design.md MSG-12): a title and a body shown on the homes from its start to its
+ * The announcements part (MSG-12): a title and a body shown on the homes from its start to its
  * end, sent once beyond them at its start by one broadcast where that is ticked.
  *
  * It resolves the path parameter `announcementId`, and answers an announcement as its read gives it for the

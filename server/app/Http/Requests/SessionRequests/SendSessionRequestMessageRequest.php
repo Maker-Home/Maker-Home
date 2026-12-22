@@ -10,7 +10,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of writing a message about a program suggestion (docs/design.md EVT-17, EVT-46): its words, as plain
+ * The input of writing a message about a program suggestion (EVT-17, EVT-46): its words, as plain
  * text.
  */
 #[Describes('What to say, as plain text, from 1 to 4,000 characters. It is sent as written: nothing in it is read as markup.', field: 'text')]

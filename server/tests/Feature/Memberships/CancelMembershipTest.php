@@ -28,7 +28,7 @@ use Tests\Feature\Billing\MembershipTermDays;
 use Tests\Support\FakeActorContext;
 
 /**
- * cancelMembership and reactivateMembership (docs/design.md MEM-9, PAY-28, SEC-59, D269): the payer cancels at
+ * cancelMembership and reactivateMembership (MEM-9, PAY-28, SEC-59, D269): the payer cancels at
  * once and is asked no reauthentication, an admin acting for them a recent one; the membership runs to the
  * later of its last paid day and today, which the read gives as `endsOn`, and then ends. No money moves and
  * nothing more is charged, so the schedule raises no renewal and a renewal's charge not yet sent is dropped. The

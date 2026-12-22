@@ -11,7 +11,7 @@ use App\Support\Contract\MinimumFields;
 use App\Support\Contract\NamedInput;
 
 /**
- * The input of changing a draft broadcast (docs/design.md MSG-4): only the fields sent are changed. A version
+ * The input of changing a draft broadcast (MSG-4): only the fields sent are changed. A version
  * sent as null is cleared, and the channels, the lists and the destinations are each replaced whole.
  */
 #[MinimumFields(1)]

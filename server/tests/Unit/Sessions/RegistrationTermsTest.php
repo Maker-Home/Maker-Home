@@ -8,7 +8,7 @@ use App\Support\Sessions\RegistrationTerms;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A registration's terms (docs/design.md EVT-7, EVT-8): a cancel at the very instant of the deadline gives
+ * A registration's terms (EVT-7, EVT-8): a cancel at the very instant of the deadline gives
  * back everything and one a microsecond after it gives it less the cancellation fee; a person cancels until the instant the
  * session starts; the terms of a canceled session give back everything at any moment; and whether a
  * cancel gives back everything until the start, which a move's notice tells.

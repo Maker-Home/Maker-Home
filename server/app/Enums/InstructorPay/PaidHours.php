@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\InstructorPay;
 
 /**
- * Which hours a pay arrangement by the hour counts (docs/design.md INS-2, INS-3).
+ * Which hours a pay arrangement by the hour counts (INS-2, INS-3).
  */
 enum PaidHours: string
 {

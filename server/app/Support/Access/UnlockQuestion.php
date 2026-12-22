@@ -10,7 +10,7 @@ use App\Services\Access\AccessDecision;
 use App\Support\Areas\AreaChain;
 
 /**
- * The one decider's second question (docs/design.md EVT-39, HW-16, ACC-1, ACC-12, HW-9): is the place a
+ * The one decider's second question (EVT-39, HW-16, ACC-1, ACC-12, HW-9): is the place a
  * piece of hardware is located at kept unlocked by itself at this moment, and until when. It names no
  * person. The place is in service or not as the chain's mark says, as {@see AccessQuestion::atPlace()} reads
  * it, and an admin's unlock of the piece asking holds or not.

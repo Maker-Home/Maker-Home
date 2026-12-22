@@ -16,7 +16,7 @@ use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
 /**
- * Frontend components as a reference (docs/design.md ADM-20): the overview and every group's page are drawn
+ * Frontend components as a reference (ADM-20): the overview and every group's page are drawn
  * in the reference's own layout, with the menu's four sections and the page shown marked; the overview's
  * two indexes link to every group of the kit (App\Enums\KitGroup) and of the theme (App\Enums\ThemeGroup)
  * and to each entry there; each group's page holds an entry for each of its components with its heading,

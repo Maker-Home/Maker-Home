@@ -21,7 +21,7 @@ use Webauthn\Exception\WebauthnException;
 use Webauthn\PublicKeyCredentialRequestOptions;
 
 /**
- * The checks of a second factor on the sign-in pages (docs/design.md SEC-2, SEC-7, SEC-21, SEC-63, D170,
+ * The checks of a second factor on the sign-in pages (SEC-2, SEC-7, SEC-21, SEC-63, D170,
  * R97, R98): the one implementation of {@see SecondFactorChecks}.
  *
  * Each answer is counted before it is checked ({@see WrongAnswers}), and the count is cleared when it is

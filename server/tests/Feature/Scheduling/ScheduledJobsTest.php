@@ -48,7 +48,7 @@ use Tests\Support\StaticSettings;
 use Tests\TestCase;
 
 /**
- * Jobs a person schedules (docs/design.md OPS-12, D134, AUD-4, OPS-11): each row is added to Laravel's
+ * Jobs a person schedules (OPS-12, D134, AUD-4, OPS-11): each row is added to Laravel's
  * schedule on its schedule; its run is the system's doing at that person's request; a one-off row runs in
  * the background and is then removed; nothing that does not declare itself schedulable ever runs,
  * whatever a row says; and a migration's deferred steps are scheduled as a one-off row that the next

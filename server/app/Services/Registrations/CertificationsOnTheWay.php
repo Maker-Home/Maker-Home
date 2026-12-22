@@ -24,7 +24,7 @@ use App\Support\Registrations\SessionSeat;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * A certification on its way (docs/design.md CERT-5, EVT-7, EVT-12): a certification a class's program
+ * A certification on its way (CERT-5, EVT-7, EVT-12): a certification a class's program
  * requires counts as held by a person who does not hold it where the person holds a registration, not
  * canceled and whether or not it is paid, in an earlier session that can still give it to them: a class of
  * the program that grants it, not canceled, which ends no later than the later session

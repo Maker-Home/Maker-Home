@@ -14,7 +14,7 @@ use App\Support\Settings\StoredSecret;
 use Illuminate\Database\Query\Builder;
 
 /**
- * The key access cards' numbers are digested under (docs/design.md ACC-6, SEC-64), and the store it is
+ * The key access cards' numbers are digested under (ACC-6, SEC-64), and the store it is
  * kept in, which is re-encryptable: a key of its own, random to anyone who reads the table, kept encrypted
  * under the master key in one row of a working table, so a replacement of the master key encrypts it again
  * and leaves it as it was. Every card keeps its digest across the replacement, so each is matched and no

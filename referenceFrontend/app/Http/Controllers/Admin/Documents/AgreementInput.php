@@ -12,7 +12,7 @@ use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
 
 /**
- * The question every agreement form asks (docs/design.md AGR-3, W-18): whether signatures expire with
+ * The question every agreement form asks (AGR-3, W-18): whether signatures expire with
  * time, with "no" chosen to start with, and where they do, the whole days a signature counts. Its answer
  * is the API's `signatureLifetimeDays`. A form that says yes with no number, or with one that is not a
  * whole number, cannot be sent at all, so it is answered here as the API answers a malformed field, on

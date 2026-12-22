@@ -15,7 +15,7 @@ use App\Support\Memberships\Money as MoneyValue;
 use App\Support\Memberships\PlanChangePreview;
 
 /**
- * What a change of a membership's plan would do, as the API gives it (docs/design.md PAY-39, PAY-41, PAY-42,
+ * What a change of a membership's plan would do, as the API gives it (PAY-39, PAY-41, PAY-42,
  * D306): the plan it moves from and to, which way it goes, the credit and the charge of the change made today
  * and their total, and the next renewal. A move up or the same takes effect today and its total is charged now.
  * A move down is given both ways, for an admin to choose: the day it takes effect at the end of the paid term,

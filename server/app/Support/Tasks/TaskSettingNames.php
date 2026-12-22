@@ -8,7 +8,7 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The task lists part's settings (docs/design.md LOG-5, R40): how long a logged error, or a plugin's
+ * The task lists part's settings (LOG-5, R40): how long a logged error, or a plugin's
  * fault, stays in the system faults task list, since neither has a fact that changes afterwards and each
  * leaves by age, until a person resolves it; and how many posts one run of the posting of each new task
  * hands one place (QUE-4).

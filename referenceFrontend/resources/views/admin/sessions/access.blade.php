@@ -1,5 +1,5 @@
 {{--
-    A session's card Access, on the tab From the program of its page and of New session (docs/design.md EVT-34,
+    A session's card Access, on the tab From the program of its page and of New session (EVT-34,
     EVT-39): what a registration lets its holder into, behind the switch Use the program's access
     (App\Http\Controllers\Admin\Sessions\SessionInput::ACCESS_FOLLOWS), after its hidden `0`. It is on where
     $accessFollows says the session's arrangement equals the program's ($programAccess), as on New session from

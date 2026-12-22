@@ -12,7 +12,7 @@ use App\Support\Permissions\StartingRoles;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The starting roles (docs/design.md PRM-3, D175, R59): only the treasurer's role and the system admin able to
+ * The starting roles (PRM-3, D175, R59): only the treasurer's role and the system admin able to
  * create a plan and to raise an invoice by hand, the system admin given every permission (D295), and no role
  * holding a mine key. Each role's cells and ticks are held by the permission grid's test.
  */

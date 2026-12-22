@@ -17,7 +17,7 @@ use App\Support\Portal\VersionBody;
 use Psr\Log\LoggerInterface;
 
 /**
- * The announcements a home's card shows (docs/design.md MSG-12): the {@see self::SHOWN} newest current ones
+ * The announcements a home's card shows (MSG-12): the {@see self::SHOWN} newest current ones
  * the caller is given, the newest start first, read in one call, `listAnnouncements` with the status current. The
  * server alone decides which the caller is given: a visitor's call carries no token and is given those
  * shown on the website, and a person signed in is given every current one. Each is its title, the day it

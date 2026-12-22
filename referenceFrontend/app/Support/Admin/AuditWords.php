@@ -7,7 +7,7 @@ namespace App\Support\Admin;
 use App\ApiClient\AuditEntryType;
 
 /**
- * The words of the audit trail (docs/design.md AUD-7): each type of entry in an admin's words, which the
+ * The words of the audit trail (AUD-7): each type of entry in an admin's words, which the
  * list's bar offers as its choices and each entry's badge reads. A type a newer server sends that this
  * frontend does not know is read as its key in words ({@see Words::of()}).
  */

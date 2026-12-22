@@ -36,7 +36,7 @@ use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
 
 /**
- * What shadow billing compares, for tests and for sample data (docs/design.md MIG-15): memberships the
+ * What shadow billing compares, for tests and for sample data (MIG-15): memberships the
  * import source bills, with the spans the source says were paid, and the renewal invoices the source
  * raised, each written as an import run writes it, through the memberships part and the ledger, never by
  * writing rows. Each write that only an import may make is made as the import; the rest as whoever the

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the instructor applications tag (docs/design.md EVT-41): a member applying to teach a
+ * The operations of the instructor applications tag (EVT-41): a member applying to teach a
  * program that needs more instructors, a person's own applications and every one for an admin who runs
  * events, an admin accepting or declining one, and the person withdrawing their own. Loaded under /api/v1
  * in the api group.

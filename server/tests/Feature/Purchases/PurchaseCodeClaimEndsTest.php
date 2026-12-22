@@ -20,7 +20,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The use of a discount code a purchase's checkout claims when it is begun (docs/design.md PAY-17, PAY-2),
+ * The use of a discount code a purchase's checkout claims when it is begun (PAY-17, PAY-2),
  * the clock stopped: it is held only as long as that checkout can still be paid, and is free again for
  * another buyer, once, at each way the checkout or its purchase ends unpaid: the checkout running out at
  * the payment company, its charge declined, the code replaced or taken off, the purchase canceled, and the

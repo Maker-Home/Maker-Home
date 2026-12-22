@@ -9,7 +9,7 @@ use App\Models\Areas\Area;
 use App\Support\People\AgeBand;
 
 /**
- * The line in force for one age band at a tool or an area (docs/design.md AGE-4, PRM-13): the place's
+ * The line in force for one age band at a tool or an area (AGE-4, PRM-13): the place's
  * own, and the strictest of its own and of each area above it, with the area it comes from. A band with no
  * line of its own reads alone.
  */

@@ -12,7 +12,7 @@ use Psr\Log\LoggerInterface;
 use Tests\Support\MemoryLogger;
 
 /**
- * What a first-party frontend passes on for a reauthentication is kept nowhere (docs/design.md LOG-3, SEC-19,
+ * What a first-party frontend passes on for a reauthentication is kept nowhere (LOG-3, SEC-19,
  * SEC-20): a password, the password in use, a recovery code and a link's secret, sent right, wrong and to
  * a collaborator that fails, are in no log line, no exception as reported, no audit entry, no security
  * session, no kept answer, no job and no browser's session, and not in the answer drawn with debug on.

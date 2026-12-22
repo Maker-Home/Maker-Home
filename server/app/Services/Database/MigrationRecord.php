@@ -10,7 +10,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * Laravel's record of the migrations applied, which also keeps the moment each one applied, in UTC
- * (docs/design.md ADM-17, OPS-11). Every path that applies a migration goes through Laravel's migrator,
+ * (ADM-17, OPS-11). Every path that applies a migration goes through Laravel's migrator,
  * and the migrator records a migration through this, so the upgrade, an install and the tests' set-up all
  * write the moment in the statement that records the migration as applied. A migration run again is
  * recorded afresh, with the moment of that run.

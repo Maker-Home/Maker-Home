@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A link from a source's membership record can end a fourth way (docs/design.md MIG-2, MIG-3, R208,
+ * A link from a source's membership record can end a fourth way (MIG-2, MIG-3, R208,
  * R117): the run that ends a membership because its person moved to another plan at the source ends the
  * links of the records that led to it, in the same transaction, so later runs neither count the old
  * record as no longer given nor list it, and nothing is left that no admin could settle. Until this is

@@ -20,7 +20,7 @@ use Tests\Support\InPlace;
 use Tests\Support\MemoryLogger;
 
 /**
- * The webhooks' pages (docs/design.md INT-8, INT-9, OPS-13, ADM-1, D317): a subscription's page is its form,
+ * The webhooks' pages (INT-8, INT-9, OPS-13, ADM-1, D317): a subscription's page is its form,
  * stepping through the list of outgoing webhooks (readWebhookSubscriptionNeighbors), whose Save sends what the
  * old form sent, with the page's tag, only what changed and nothing for a form sent as drawn; a new URL answers
  * with its signing secret, shown once on a whole page kept nowhere, also after the dialog that confirms it is

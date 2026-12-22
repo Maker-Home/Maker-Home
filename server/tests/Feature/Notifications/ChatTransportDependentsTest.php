@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
- * A chat transport people's accounts are tied to (docs/design.md INT-15, SLK-2): it is switched off while
+ * A chat transport people's accounts are tied to (INT-15, SLK-2): it is switched off while
  * they are tied, the ties stay, and they work again once it is on; one that was on and is now off takes
  * no new tie.
  */

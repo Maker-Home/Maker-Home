@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Referrals;
 
 /**
- * How a referral was settled (docs/design.md REF-3, REF-4): written once, when the daily job decides it,
+ * How a referral was settled (REF-3, REF-4): written once, when the daily job decides it,
  * and never changed.
  */
 enum ReferralSettlement: string

@@ -6,7 +6,7 @@ namespace App\Http\Requests\Sessions;
 
 /**
  * The on/off for whether a program's sessions ask the agreements required for classes and events and those the
- * place it is held in requires (docs/design.md EVT-1, AGR-4, AGR-5). A class always asks them, and is never sent
+ * place it is held in requires (EVT-1, AGR-4, AGR-5). A class always asks them, and is never sent
  * it. Its words, said once here, are the words of every operation that takes it.
  */
 final class AgreementsAskedFields

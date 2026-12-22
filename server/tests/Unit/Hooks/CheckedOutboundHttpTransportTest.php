@@ -16,7 +16,7 @@ use Tests\Support\StaticSettings;
 use Tests\TestCase;
 
 /**
- * Calls out through the real cURL handler (docs/design.md SEC-65), against a listener of the test's own
+ * Calls out through the real cURL handler (SEC-65), against a listener of the test's own
  * on the loopback address: the host is named as an exception allowed to resolve to a private address, its
  * name resolves (for the checked call) to the loopback address and to nothing in the name system, so a
  * call that reaches the listener went to the address the check pinned. The listener's certificate is for

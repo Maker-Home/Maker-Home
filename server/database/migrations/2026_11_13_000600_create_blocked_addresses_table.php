@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The blocked addresses (docs/design.md SEC-7, SEC-29): an address or a range that a person with the
+ * The blocked addresses (SEC-7, SEC-29): an address or a range that a person with the
  * permission blocked, with the reason and an optional end. A record, audited, with a public id. The
  * range is kept in its canonical text, the network and its length, and matched in code. The person who
  * made the block is kept by their public id, as the audit trail names an actor. Lifting a block ends it

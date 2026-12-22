@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Announcements;
 
 /**
- * Where an announcement stands (docs/design.md MSG-12): worked out from its start, its end, whether it was
+ * Where an announcement stands (MSG-12): worked out from its start, its end, whether it was
  * retired and the time now, and never kept.
  */
 enum AnnouncementStatus: string

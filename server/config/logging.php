@@ -1,14 +1,14 @@
 <?php
 
 /*
- * Where the log goes is one setting, decided by the environment (docs/design.md LOG-7):
+ * Where the log goes is one setting, decided by the environment (LOG-7):
  * MH_LOG_WRITE is stdout, file (the path in MH_LOG_FILE) or syslog, the default when nothing is set.
  * MH_LOG_LEVEL is the lowest level written, debug when nothing is set. Any other value stops the process
  * at start, rather than logging somewhere nobody looks.
  *
  * stdout is the container's output: the log goes to the process's standard error, in every type of
  * process, a request, a command, the scheduler, a worker and a job the scheduler starts in the background
- * (docs/design.md LOG-7, R209). Standard output is a command's answer and nothing else, and may be data,
+ * (LOG-7, R209). Standard output is a command's answer and nothing else, and may be data,
  * such as the dump mh backup decrypt writes, which a log line would corrupt. A container collects both
  * streams, so every log reaches the container's log; a command handed to a container by docker compose
  * exec logs to the terminal it was run from. Where a host's journal collects the stream, the priority it

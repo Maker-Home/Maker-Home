@@ -8,7 +8,7 @@ use App\Support\Search\SearchCopyResult;
 use Illuminate\Console\Command;
 
 /**
- * What the search part's commands share (docs/design.md ADM-13): one line for each group's run.
+ * What the search part's commands share (ADM-13): one line for each group's run.
  */
 abstract class SearchCommand extends Command
 {

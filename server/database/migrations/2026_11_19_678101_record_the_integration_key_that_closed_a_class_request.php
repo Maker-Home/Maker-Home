@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that closed a class request (docs/design.md EVT-17, API-22): a key given the
+ * The integration key that closed a class request (EVT-17, API-22): a key given the
  * permission closes any request as an admin does, and the request records the key. `class_requests` gains
  * `ended_by_integration_key_id`, beside `ended_by_person_id`, which may already be null: the system ends a
  * request when a class of its course is published, and a merge ends the later of two, and each sets neither

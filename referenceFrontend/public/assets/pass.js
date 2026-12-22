@@ -1,4 +1,4 @@
-// The session pass's page (resources/views/public/registrations/pass.blade.php, docs/design.md EVT-33), and
+// The session pass's page (resources/views/public/registrations/pass.blade.php, EVT-33), and
 // no other page, loads this file, after the committed encoder (App\Support\Portal\PortalShell::ENCODER).
 //
 // The pass is the part of the page's address after `#`, which a browser sends to no server. This file

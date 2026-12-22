@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Whether one notification is on for the whole organization (docs/design.md NTF-1, MIG-42): at most one for
+ * Whether one notification is on for the whole organization (NTF-1, MIG-42): at most one for
  * each notification. With none, the notification is off. A notification that is always enabled has none.
  * Made and changed only through {@see RecordedNotificationSwitches}.
  *

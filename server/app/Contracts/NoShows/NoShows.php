@@ -8,7 +8,7 @@ use App\Models\People\Person;
 use App\Support\NoShows\NoShow;
 
 /**
- * The no-shows of people on the ladder (docs/design.md EVT-21), worked out and never stored (P6). Nobody
+ * The no-shows of people on the ladder (EVT-21), worked out and never stored (P6). Nobody
  * has a no-show here while the migration of the no-shows' records is pending.
  */
 interface NoShows

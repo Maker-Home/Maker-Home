@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * An admin's closing of a case of a failed payment, with the reason (docs/design.md PAY-22): the one fact
+ * An admin's closing of a case of a failed payment, with the reason (PAY-22): the one fact
  * of where a case stands that is stored, since nothing else records it. A case is closed once. Kept as it
  * was written. Written only through {@see RecoveryClosures}.
  *

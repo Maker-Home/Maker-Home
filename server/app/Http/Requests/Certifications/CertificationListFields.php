@@ -9,7 +9,7 @@ use App\Services\Certifications\CertificationListFilters;
 use App\Support\Contract\QueryBoolean;
 
 /**
- * The fields that say which certifications the list of them keeps (docs/design.md CERT-1, MEM-22, ADM-1):
+ * The fields that say which certifications the list of them keeps (CERT-1, MEM-22, ADM-1):
  * words to search for in the name, only those that are, or are not, required to enter, and only those that
  * carry any permission, or none, each optional, as the list and a certification's place in it both read them
  * ({@see listFilters()}).

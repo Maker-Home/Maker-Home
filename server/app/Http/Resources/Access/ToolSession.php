@@ -12,7 +12,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * One tool session, as the API gives it (docs/design.md ACC-9, ACC-13): a session an allowed check opened
+ * One tool session, as the API gives it (ACC-9, ACC-13): a session an allowed check opened
  * at a tool, with the tool, the person, the hardware that opened it, how it runs, when it started and the
  * limit it ends by; and, worked out at each read from its own start and ends, whether it is open, when and
  * why it ended, whether its end was heard, and how long it ran. It never holds what was scanned. Each

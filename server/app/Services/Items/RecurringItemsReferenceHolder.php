@@ -11,7 +11,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The holdings' references to people, for a merge (docs/design.md MEM-14): a holding names its holder, its
+ * The holdings' references to people, for a merge (MEM-14): a holding names its holder, its
  * payer and the admin who assigned it, and the confirming that a unit was found empty names the admin who
  * confirmed it. Each moves to the person kept. Nothing of a holding stands in a merge's way, and nothing is
  * removed.

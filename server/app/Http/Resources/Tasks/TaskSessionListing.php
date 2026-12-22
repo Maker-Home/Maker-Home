@@ -11,7 +11,7 @@ use App\Support\Tasks\SessionListingDetails;
 
 /**
  * What a listing to post by hand is, as the API gives it on a task of the list of listings to post
- * (docs/design.md EVT-38): its session, its place and what is due there.
+ * (EVT-38): its session, its place and what is due there.
  */
 final readonly class TaskSessionListing
 {

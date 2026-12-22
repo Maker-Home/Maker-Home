@@ -16,7 +16,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Block an address or a range, in one step (docs/design.md SEC-7, SEC-29, SEC-63): every request from it
+ * Block an address or a range, in one step (SEC-7, SEC-29, SEC-63): every request from it
  * is refused from then on, until its end if it has one. A block names the person who made it.
  *
  * An integration key given the permission blocks an address too, and the block records the key as who

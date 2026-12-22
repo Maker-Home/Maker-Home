@@ -16,7 +16,7 @@ use App\Support\Api\MergedBound;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The agreement lines of a person's activity (docs/design.md ADM-2, R525, AGR-3, AGR-8): each signature
+ * The agreement lines of a person's activity (ADM-2, R525, AGR-3, AGR-8): each signature
  * for them, a voided one included and marked, at the moment it was signed, read in one statement with
  * its agreement and version. Lines at one moment come by the signature's id, the greater first, compared
  * byte by byte. A line names the agreement, the version, who signed and where, and never the name as

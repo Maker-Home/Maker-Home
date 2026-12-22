@@ -15,7 +15,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * readRecurringItemNeighbors (docs/design.md ADM-1, SVC-7, R129, SEC-10, SEC-28): a holding's place in the list
+ * readRecurringItemNeighbors (ADM-1, SVC-7, R129, SEC-10, SEC-28): a holding's place in the list
  * of holdings, the oldest first, as listing them gives it, the people who hold one item among them. The holdings
  * on either side are those beside it on the list's own pages, each named by its holder's name, with its place
  * and the list's total; a holding the filters do not keep holds its place. It is given only to a caller who sees

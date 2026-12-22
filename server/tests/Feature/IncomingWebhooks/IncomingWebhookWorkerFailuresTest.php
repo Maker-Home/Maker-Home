@@ -28,7 +28,7 @@ use Tests\Support\Integrations\ScriptedPlugin;
 use Tests\Support\MemoryLogger;
 
 /**
- * The webhook queue's job when things go wrong (docs/design.md OPS-13, PAY-54, PAY-55, SEC-26, INT-2,
+ * The webhook queue's job when things go wrong (OPS-13, PAY-54, PAY-55, SEC-26, INT-2,
  * INT-11): a call whose sender cannot be asked is asked again once each delay has passed and never
  * sooner, waits with its body for as long as it takes, and raises one error for its plugin; an admin
  * may give it up, and a replay starts its delays again; a plugin placed after the worker started is

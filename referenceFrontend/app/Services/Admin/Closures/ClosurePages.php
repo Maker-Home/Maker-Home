@@ -27,7 +27,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * The three pages that declare a closure (docs/design.md EVT-27), each an ordinary form that sends what
+ * The three pages that declare a closure (EVT-27), each an ordinary form that sends what
  * the pages before it took as hidden fields: the period, with the reason; the sessions of the period, each
  * with its choice, and under them the closure's announcement, filled from the period and the reason where
  * nothing was typed yet; and the check before it is done, which carries the idempotency key. Each is

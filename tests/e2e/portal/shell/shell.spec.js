@@ -1,4 +1,4 @@
-// The portal's installable, offline shell, on a phone (docs/design.md POR-1, POR-2, POR-3): the member's
+// The portal's installable, offline shell, on a phone (POR-1, POR-2, POR-3): the member's
 // menu opens as a sheet by its button and holds the bar's entries, the account menu under the person's
 // name holds their profile, their sign-in and security and signing out, and a member with no role sees no
 // switch to the admin pages; the manifest and the worker are valid and the portal installs; with the

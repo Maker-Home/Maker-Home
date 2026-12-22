@@ -13,7 +13,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * Deleting an area with what uses it (docs/design.md ACC-29), with the client faked: Delete on an area's
+ * Deleting an area with what uses it (ACC-29), with the client faked: Delete on an area's
  * page opens its dialog, which names what moves as the API's preview gives it, each part with how many more
  * the person can't see, names the sessions and programs whose door kept unlocked is turned off, says how many
  * people are told of the move, says that past sessions keep the area, and asks "Move what is inside to", offering

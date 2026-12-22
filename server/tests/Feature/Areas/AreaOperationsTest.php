@@ -13,7 +13,7 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Tools and areas through their operations (docs/design.md ACC-29, ACC-12, D284, D285): each made, read,
+ * Tools and areas through their operations (ACC-29, ACC-12, D284, D285): each made, read,
  * listed, changed and retired by a system admin as the operations declare, an area made inside another and
  * listed by it, a retired one read and taking no change, left out of the list unless the retired ones alone
  * are asked, each thing in an area keeping it from being retired, and an undeclared or blank field refused.

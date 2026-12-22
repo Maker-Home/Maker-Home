@@ -14,7 +14,7 @@ use App\Support\Admin\Lists\NeighborsRead;
 
 /**
  * The orders to pay one person's credit out, as the list on the Billing tab of their page declares itself
- * (docs/design.md ADM-1, ADM-2, PAY-41, listPersonCreditPayoutOrders, readCreditPayoutOrderNeighbors): no
+ * (ADM-1, ADM-2, PAY-41, listPersonCreditPayoutOrders, readCreditPayoutOrderNeighbors): no
  * search, no filters of its own, no orders, the newest first, confirmed or not. Its route is the person's
  * page (App\Http\Controllers\Admin\People\ShowPerson), whose Credit paid out card draws the list a page at a time; the route takes the person's id, the filter of
  * the person, set elsewhere, which the list's reader takes from the path. An order's page opened from a row

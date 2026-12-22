@@ -30,7 +30,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `PATCH /admin/roles/{roleId}`: the Save of a role's page, which is its form (docs/design.md PRM-3, PRM-7, W-88,
+ * `PATCH /admin/roles/{roleId}`: the Save of a role's page, which is its form (PRM-3, PRM-7, W-88,
  * D317), and the Save of the review that page's Save leads to. A change of a role reaches everyone who holds it,
  * so nothing is saved from the page itself.
  *

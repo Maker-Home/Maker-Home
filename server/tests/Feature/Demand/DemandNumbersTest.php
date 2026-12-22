@@ -19,7 +19,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
 
 /**
- * The numbers of a program's demand (docs/design.md EVT-20, EVT-18, REP-10, CERT-8, P6), each worked out
+ * The numbers of a program's demand (EVT-20, EVT-18, REP-10, CERT-8, P6), each worked out
  * when asked: the people who want it, each once, those who asked and, while no session of it is coming and
  * the setting that counts them is on, the holders due for renewal or expired in a certification it
  * refreshes; the days and the times asked for; the places on the waiting lists of its coming sessiones;

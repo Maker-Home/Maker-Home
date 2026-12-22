@@ -37,7 +37,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * `GET /admin/sessions/{sessionId}/attendance`: a session's roster on
- * the admin's side, where an admin takes its attendance (docs/design.md EVT-9, EVT-10, POR-12). The session
+ * the admin's side, where an admin takes its attendance (EVT-9, EVT-10, POR-12). The session
  * as its read answers an admin who reads every session (`readSession`), so a draft or a private session has the page
  * too: its title, with the way back to its page, and under it, for a class whose instructors use another
  * roster type than the standard roster, the line that says which ({@see self::rosterLine()}); then
@@ -65,7 +65,7 @@ use Psr\Clock\ClockInterface;
  * then changed only by an admin who may manage sessions (`changeSession`, the permission the server asks of every
  * mark then, an instructor's included). Each row draws its Check in and More for everyone the page is drawn
  * for, and where the admin may not take the attendance, or may not change it once submitted, the button is
- * drawn disabled with the kit's sentence and the sheet More opens draws its acts so (docs/design.md D312).
+ * drawn disabled with the kit's sentence and the sheet More opens draws its acts so (D312).
  * Under it, where the admin may read them and the class is timed, the Class time card ({@see SessionTimeCard});
  * Submit is drawn only where attendance can be submitted now, once the session has started, and is
  * drawn disabled where the server says the admin may not submit it (`maySubmitAttendance`); for a timed class it reads

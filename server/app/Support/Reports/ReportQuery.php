@@ -7,7 +7,7 @@ namespace App\Support\Reports;
 use App\Contracts\Reports\SortedReport;
 
 /**
- * What a report is asked for (docs/design.md REP-2): the days, both counted, in the organization's time
+ * What a report is asked for (REP-2): the days, both counted, in the organization's time
  * zone, the moment the state is read at, and the values of its own parameters. A report for one day has
  * the same first and last day. The moment is the last day's end, or now where the last day is today, so
  * a report for a past day reads what was true then. A list's report is given the order it is run in,

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Admin\Lists;
 
 /**
- * A preset of a list's range of days (docs/design.md ADM-1), one value of the pattern the contract's
+ * A preset of a list's range of days (ADM-1), one value of the pattern the contract's
  * `datePreset` states: `today` or `yesterday`; `last<N>Days`, `last<N>Weeks`, `last<N>Months` or
  * `last<N>Years`, N from 1 to 999; a period to date, `weekToDate` to `yearToDate`; the whole period,
  * `thisWeek` to `thisYear`; or the whole one before it, `lastWeek` to `lastYear`. It parses a value and

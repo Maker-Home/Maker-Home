@@ -22,7 +22,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/store/recurring/{recurringItemId}`: one recurring item, a page under the record head with no
- * field of its own (docs/design.md SVC-4, SVC-8, ADM-1, D317, readRecurringItem): who holds it and who pays,
+ * field of its own (SVC-4, SVC-8, ADM-1, D317, readRecurringItem): who holds it and who pays,
  * the item and how often it is charged, its unit, where it stands, the day it began, its last paid day, what
  * comes next, whether its first term was given without charge and why. Opened from its item's list of
  * recurring items, its head steps through that list as it was filtered ({@see ItemRecurringList}, with

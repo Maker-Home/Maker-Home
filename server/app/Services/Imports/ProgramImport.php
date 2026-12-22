@@ -42,7 +42,7 @@ use Illuminate\Contracts\Validation\Factory as ValidationFactory;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The program a source's event is a session of, made from the session where none exists (docs/design.md MIG-2,
+ * The program a source's event is a session of, made from the session where none exists (MIG-2,
  * MIG-6, EVT-1, CERT-3, CERT-11). It is asked only of an event not linked yet, with the type the source's
  * marks give it ({@see EventProgramMarks}): an event where its title is listed, it carries a listed tag or it
  * carries no tag, a class otherwise.

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The pages of an emailed link (docs/design.md API-13, SEC-14, SEC-16, SEC-20, SEC-32, MEM-21, D199): where
+ * The pages of an emailed link (API-13, SEC-14, SEC-16, SEC-20, SEC-32, MEM-21, D199): where
  * every link of the server's sign-in pages lands, whatever its type, which with no secret is the page of a
  * sign-in link, with its press; the password a set-up or reset link sets; the press of a link that confirms a
  * new sign-in address, undoes a change of it or confirms an address for messages; and the request for a reset

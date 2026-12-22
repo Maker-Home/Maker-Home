@@ -19,7 +19,7 @@ use Tests\Support\PricingLevelAnswers;
 
 /**
  * The bar over the list of people, drawn from what the list declares, and stepping from a person's page
- * through the list it was opened from (docs/design.md ADM-1, API-5, SEC-10, R559): the filters shown from
+ * through the list it was opened from (ADM-1, API-5, SEC-10, R559): the filters shown from
  * the start and under Add filter, each a part of the bar's one form sent by its one Apply, Remove filter,
  * Clear all, Sort, the built-in views, each control on a field the caller is not shown drawn disabled and
  * sending nothing, an address the reader mends answered with a redirect, a row's link

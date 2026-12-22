@@ -10,7 +10,7 @@ use App\Services\Badges\BadgeEnrollments;
 use App\Support\Badges\BadgeCode;
 
 /**
- * A person's badge for tests that reach a person at a reader or a check-in (docs/design.md ACC-5): a phone
+ * A person's badge for tests that reach a person at a reader or a check-in (ACC-5): a phone
  * of {@see PhoneKey} enrolled for them through the badges part at their first code, and each code it signs
  * of the full production shape. The phone's use is claimed once as it is enrolled, so the notice of a new
  * phone is told already and no answer carries it. Each code is made a moment after the one before, so none

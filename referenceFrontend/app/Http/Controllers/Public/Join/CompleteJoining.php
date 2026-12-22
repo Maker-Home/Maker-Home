@@ -20,7 +20,7 @@ use Illuminate\Http\Response;
 
 /**
  * `POST /join/purchases/{purchaseId}/completion`: the press that finishes joining on a plan with nothing
- * to pay (docs/design.md MEM-4, `completePurchase`), sent once under the form's idempotency key. The
+ * to pay (MEM-4, `completePurchase`), sent once under the form's idempotency key. The
  * browser goes back to the purchase's own page, which then says they are a member; a refusal is drawn
  * there in the server's words. A purchase this session did not start is the page that says so.
  * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a

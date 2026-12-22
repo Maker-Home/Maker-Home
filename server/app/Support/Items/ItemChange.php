@@ -7,7 +7,7 @@ namespace App\Support\Items;
 use App\Enums\Items\ItemTakenBy;
 
 /**
- * A change to an item (docs/design.md SVC-1, SVC-3, D307): each fact given is set and each left null is
+ * A change to an item (SVC-1, SVC-3, D307): each fact given is set and each left null is
  * kept; a description is set or cleared only where it is given. Whether it hands out numbered units and
  * whether it is a donation are never changed, and its tax class is set by the tax table alone (PAY-67,
  * PAY-72).

@@ -13,7 +13,7 @@ use App\Support\Refusal;
 use App\Support\SignInPages\SignInInProgress;
 
 /**
- * The step after the first factor (docs/design.md SEC-2, SEC-59, API-13, D117): a person who has a
+ * The step after the first factor (SEC-2, SEC-59, API-13, D117): a person who has a
  * second factor gives it before their sign-in counts as signed in, and gives it for a reauthentication.
  *
  * The sign-in pages ask it once a password or an emailed link has proven the person. It answers either

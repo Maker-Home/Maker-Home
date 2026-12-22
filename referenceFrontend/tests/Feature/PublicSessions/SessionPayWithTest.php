@@ -19,7 +19,7 @@ use Tests\Support\PricingLevelAnswers;
 
 /**
  * The ways to pay of the forms that open a purchase of seats and start its checkout in one press
- * (docs/design.md PAY-4, EVT-4, EVT-31, R524), with the client faked: the member's "Another card", shown
+ * (PAY-4, EVT-4, EVT-31, R524), with the client faked: the member's "Another card", shown
  * while it is chosen; the visitor's first step; "Take the seat" on the session's panel and on the page of
  * registrations. Each draws the plugins offered for the use the session names, both in order with the
  * first chosen, sends the one chosen to the checkout, sends nothing for a choice no longer offered and

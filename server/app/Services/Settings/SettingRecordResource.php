@@ -14,7 +14,7 @@ use App\Support\SettingDeclaration;
 
 /**
  * A setting as its read gives it, built again under the locks its writers take ({@see SettingsStore}), for the
- * check of a write's `If-Match` (docs/design.md API-26, OPS-9): what {@see ReadSetting} answers, and nothing to a
+ * check of a write's `If-Match` (API-26, OPS-9): what {@see ReadSetting} answers, and nothing to a
  * caller without the permission the read declares ({@see ReadPermission}), who so drew no version.
  */
 final readonly class SettingRecordResource implements PathRecordResource

@@ -11,7 +11,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of listing the cases of failed payments a person pays for (docs/design.md PAY-22, POR-6): the
+ * The input of listing the cases of failed payments a person pays for (PAY-22, POR-6): the
  * statuses the list is kept to, as the list across people takes them, and the page.
  */
 #[Describes(ListRecoveryCasesRequest::STATUS_DESCRIPTION, field: 'status')]

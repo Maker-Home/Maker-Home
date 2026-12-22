@@ -27,7 +27,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The Hardware page (docs/design.md D38, R586, R519, R576, INT-14, ACC-24, HW-4), with the client faked: each
+ * The Hardware page (D38, R586, R519, R576, INT-14, ACC-24, HW-4), with the client faked: each
  * piece with its type, the types of credential it reads, its location, its status in plain words and when it was last seen, its key
  * with the networks it may be used from, its version and its screen; Set up offered
  * only for a piece that holds no working key, sending its type's preset and its id to makeIntegrationKey

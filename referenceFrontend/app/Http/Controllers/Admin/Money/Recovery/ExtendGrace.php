@@ -22,7 +22,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PUT /admin/recovery-cases/{recoveryCaseId}/grace-extension`: extend the grace of the membership a case
- * of a failed payment is for (docs/design.md PAY-26, extendGrace) to a day, with a reason. A day that is
+ * of a failed payment is for (PAY-26, extendGrace) to a day, with a reason. A day that is
  * not one, or a reason left empty, sends nothing, and the form says so. The case is read for its
  * membership, so the form never names one. On to the case's page as it was opened; a refusal goes back to
  * the form in the API's words, beside the field it names, with what was typed put back, and a person known

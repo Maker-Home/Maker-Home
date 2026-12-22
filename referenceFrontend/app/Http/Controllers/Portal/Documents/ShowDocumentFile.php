@@ -13,7 +13,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /portal/documents/{documentId}/files/{fileId}`: one file of a document the person may read
- * (docs/design.md POR-15, SEC-19, `readDocumentFile`), one call. Its bytes are given as the API gave them, as
+ * (POR-15, SEC-19, `readDocumentFile`), one call. Its bytes are given as the API gave them, as
  * an attachment that no shared cache keeps (`private`, kept by the person's browser, which asks again
  * before using it) and is never shown as a page: a picture keeps its type, so
  * the document's text can draw it, and any other file is given as bytes alone, which a browser only saves.

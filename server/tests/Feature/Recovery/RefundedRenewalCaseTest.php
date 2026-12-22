@@ -33,7 +33,7 @@ use Carbon\CarbonImmutable;
 use Tests\Support\FakeActorContext;
 
 /**
- * A renewal whose charge succeeded and whose term's handler threw (docs/design.md PAY-24, PAY-22): the
+ * A renewal whose charge succeeded and whose term's handler threw (PAY-24, PAY-22): the
  * payment is kept as a credit awaiting a decision and refunded at once, and the term still owes. Once the
  * money has gone back, the term is followed up as a renewal by invoice not paid: the day after, one case
  * opens under `invoiceNotPaid`, once, and nothing is charged a second time. While the refund is under way,

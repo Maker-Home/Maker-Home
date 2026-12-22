@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Items;
 
 /**
- * Where a holding of an extra item stands on a day (docs/design.md SVC-4, SVC-8), derived from its paid
+ * Where a holding of an extra item stands on a day (SVC-4, SVC-8), derived from its paid
  * spans, its item's grace and what was asked of it, as standing is, and never stored (P6).
  */
 enum RecurringItemState: string

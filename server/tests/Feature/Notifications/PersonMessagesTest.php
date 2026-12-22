@@ -8,7 +8,7 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 
 /**
- * Listing a person's messages (docs/design.md MSG-8, NTF-8, SEC-10, PRM-15): every message to them with
+ * Listing a person's messages (MSG-8, NTF-8, SEC-10, PRM-15): every message to them with
  * its notification, channel, state and when it was sent, the newest first, and never a body; their own
  * with a personal token too, another person's only through what the permission function gives, and
  * otherwise answered exactly as a person who does not exist.

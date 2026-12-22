@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The guided tours (docs/design.md POR-21, API-27): the presses the page's script sends, behind the
+ * The guided tours (POR-21, API-27): the presses the page's script sends, behind the
  * sign-in door, to keep with the signed-in person that they took a tour (App\Http\Controllers\Tours\
  * KeepTourTaken) and that they did the practice class (App\Http\Controllers\Portal\Teaching\Practice\
  * KeepPracticeDone), each in this frontend's app data for the person.

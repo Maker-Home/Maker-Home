@@ -19,7 +19,7 @@ use App\Support\Notifications\TextSettings;
 use App\Support\PublicId;
 
 /**
- * The message transports a notification can be handed to (docs/design.md MSG-1, INT-4, INT-11): asked of
+ * The message transports a notification can be handed to (MSG-1, INT-4, INT-11): asked of
  * the plugin registry, by what each declares it carries, never by its name. Email goes by the first
  * transport, in name order, that carries email, unless a setting chooses one; a direct message or a post goes by the transport the
  * account or the destination is at. A transport is handed only inside its guard, and only while it is on.

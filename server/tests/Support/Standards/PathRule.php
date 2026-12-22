@@ -7,7 +7,7 @@ namespace Tests\Support\Standards;
 use App\Enums\Catalogue\Verb;
 
 /**
- * The path rule (docs/codingStandards.md, API; docs/design.md API-1): what a path's words may be, judged over a set
+ * The path rule (docs/codingStandards.md, API; API-1): what a path's words may be, judged over a set
  * of routes. A word is judged by the address it stands at, its path with each id written `*`, never by the word
  * alone, since one word is a part at one address and a collection at another.
  *

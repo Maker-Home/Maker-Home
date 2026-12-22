@@ -7,7 +7,7 @@ namespace App\Support\People;
 use App\Enums\People\StatedAge;
 
 /**
- * What a new person's record starts with (docs/design.md MEM-1, MEM-13). Only the legal name is required;
+ * What a new person's record starts with (MEM-1, MEM-13). Only the legal name is required;
  * the display name starts as a copy of it where none is given. The email here is the address messages go to; a sign-in address is given apart (MEM-20, MEM-21).
  */
 final readonly class NewPerson

@@ -15,7 +15,7 @@ use Tests\Support\InPlace;
 use Tests\Support\ProgramAnswers;
 
 /**
- * The first page of onboarding for an instructor, who does not list every person (docs/design.md MEM-22,
+ * The first page of onboarding for an instructor, who does not list every person (MEM-22,
  * EVT-1, POR-12): drawn by the programs they teach whose roster type is Onboarding and whose roster scope
  * shows members who have not completed them, each with its Waiting and its search; a scan, which opens
  * the person by the one such program or links each; and Orientation in the home's Utilities card (POR-22),

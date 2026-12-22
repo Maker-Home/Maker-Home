@@ -15,7 +15,7 @@ use App\Enums\Notifications\Timing;
 use App\Enums\Notifications\WordingVersion;
 
 /**
- * One notification in the catalogue (docs/design.md NTF-1, NTF-3, NTF-9, MSG-2), as the part it belongs
+ * One notification in the catalogue (NTF-1, NTF-3, NTF-9, MSG-2), as the part it belongs
  * to declares it from its own service provider.
  *
  * Its key; the hook that causes it, with the class that says who a hook of that name tells and with what

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Registrations;
 
 /**
- * Where a place on a session's waitlist stands (docs/design.md EVT-31), worked out when asked and never
+ * Where a place on a session's waitlist stands (EVT-31), worked out when asked and never
  * stored, by the first that fits.
  */
 enum WaitlistEntryState: string

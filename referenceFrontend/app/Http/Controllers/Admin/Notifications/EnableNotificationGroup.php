@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/notification-groups/{group}/enable`: Enable all on a group on the catalogue, which turns every
- * notification of the group that has a switch on for the whole organization (docs/design.md NTF-1, MIG-42),
+ * notification of the group that has a switch on for the whole organization (NTF-1, MIG-42),
  * by `enableNotificationGroup`, which asks for a reauthentication each time. It redraws the groups and the list
  * in place ({@see ShowNotifications::GROUPS_AND_LIST}), on the page of the catalogue the press was made on; a
  * refusal is the page's notice, in the server's words, or the dialog that confirms it is you.

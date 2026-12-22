@@ -9,7 +9,7 @@ use App\Contracts\Stubs\StubBinding;
 use App\Models\Items\ItemUnit;
 
 /**
- * Which units are held, until the holdings part binds its own (docs/design.md SVC-12): nothing can hold a
+ * Which units are held, until the holdings part binds its own (SVC-12): nothing can hold a
  * unit yet, so none is, and every unit not retired is free.
  */
 final readonly class NoUnitsHeld implements StubBinding, UnitOccupancy

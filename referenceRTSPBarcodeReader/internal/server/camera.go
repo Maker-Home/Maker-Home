@@ -21,7 +21,7 @@ type Hardware struct {
 	Settings  Settings
 }
 
-// Settings are a camera barcode reader's settings as the server holds them (docs/design.md HW-17, HW-18), read by
+// Settings are a camera barcode reader's settings as the server holds them (HW-17, HW-18), read by
 // their names in the hardware's settings. A text that is null or not text is empty. A number that is
 // null or not a whole number is NoNumber.
 type Settings struct {
@@ -147,7 +147,7 @@ type Answer struct {
 	Reason  string
 }
 
-// Check makes the access check for a code the camera read (docs/design.md ACC-8): POST
+// Check makes the access check for a code the camera read (ACC-8): POST
 // /api/v1/access/check with the code as it was read and the action start. Only a 200 whose allowed is
 // true is a yes.
 func (c *Client) Check(ctx context.Context, credential string) (Answer, error) {
@@ -168,7 +168,7 @@ func (c *Client) Check(ctx context.Context, credential string) (Answer, error) {
 	return Answer{Allowed: answer.Allowed, Reason: Clean(answer.Reason)}, nil
 }
 
-// Unlock opens a door by the unlock any admin uses (docs/design.md HW-16): POST
+// Unlock opens a door by the unlock any admin uses (HW-16): POST
 // /api/v1/hardware/{id}/unlock with the seconds. It replaces any unlock of that hardware that holds.
 func (c *Client) Unlock(ctx context.Context, hardwareID string, seconds int) error {
 	body, err := json.Marshal(struct {

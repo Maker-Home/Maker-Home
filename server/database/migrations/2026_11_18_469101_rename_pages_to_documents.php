@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A page becomes a document, by name alone (docs/design.md CNT-7, OPS-11). Pages and agreements are to be
+ * A page becomes a document, by name alone (CNT-7, OPS-11). Pages and agreements are to be
  * one record, and this is its first step: every table, column, index, constraint and sequence of the
  * pages that says page says document, and every name a row holds of the part's catalogue entries is
  * rewritten to the new name: the three permission keys, where a role holds one apart and where an

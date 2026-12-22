@@ -25,7 +25,7 @@ use Tests\Support\IntegrationKeys\KeyActorChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * The writes of billing take their membership's tag (docs/design.md API-26, MIG-27, PAY-13), the clock
+ * The writes of billing take their membership's tag (API-26, MIG-27, PAY-13), the clock
  * stopped: having it renew by invoice, clearing that, and resuming a renewal held. Each is refused without it
  * and from a tag another's change moved past, with nothing written and no audit entry, and taken from the
  * current one, answering the membership with its new tag. A weak tag and `*` are refused as invalidArgument, and a

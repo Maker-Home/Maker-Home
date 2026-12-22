@@ -9,7 +9,7 @@ use App\Models\Memberships\Membership as MembershipRecord;
 use App\Services\Memberships\MembershipService;
 
 /**
- * Read one membership (docs/design.md MEM-6, PRM-15): its plan, its dates, and its standing derived
+ * Read one membership (MEM-6, PRM-15): its plan, its dates, and its standing derived
  * now. A member reads their own; who else may read it is the permission function's. The standing is
  * never stored: it is worked out as it is read from the membership's paid spans, its plan's
  * grace period and the holder's suspensions.

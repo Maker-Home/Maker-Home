@@ -12,7 +12,7 @@ use App\Services\Purchases\PurchasePrices;
 use App\Support\Refusal;
 
 /**
- * Take the discount code off a purchase (docs/design.md PAY-17, R622): the purchase's own page calls it when
+ * Take the discount code off a purchase (PAY-17, R622): the purchase's own page calls it when
  * the buyer presses Remove under an applied code. Every line is priced again without it. One with no code is
  * answered as it stands. A use the purchase claimed at an earlier charge that failed is released when its
  * next charge is ordered, or freed when it expires.

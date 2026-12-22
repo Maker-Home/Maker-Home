@@ -23,7 +23,7 @@ use Illuminate\Http\Response;
 
 /**
  * `POST /confirm/link-request`: the press of "Email me a link" in the dialog that asks a person to confirm
- * it is them, for a person whose only reauthentication is an emailed link (docs/design.md SEC-59, `sendReauthenticationLink`).
+ * it is them, for a person whose only reauthentication is an emailed link (SEC-59, `sendReauthenticationLink`).
  * The API sends the link to the person's sign-in address; it lands on this frontend at `/confirm/link`,
  * to be opened in this browser. The page that answers says so, and offers to send another.
  *

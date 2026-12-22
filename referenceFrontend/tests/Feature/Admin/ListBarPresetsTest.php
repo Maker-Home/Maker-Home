@@ -8,7 +8,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\Admin\MoneyAnswers as M;
 
 /**
- * A range of days with presets on the list's bar (docs/design.md ADM-1), with the client faked: its panel
+ * A range of days with presets on the list's bar (ADM-1), with the client faked: its panel
  * of modes, Today, Yesterday, Last with a number and a unit, the three groups of periods, Quarter and
  * Custom range, each read back from the address with the days a mode covers today beside it; a count's
  * pill and days; the reader making the one preset, or a quarter's days, from what a form with script off

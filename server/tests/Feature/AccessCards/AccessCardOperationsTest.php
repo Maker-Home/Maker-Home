@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\AccessCards\ScriptedChildrenPendingSignIn;
 
 /**
- * The operations of the access cards (docs/design.md ACC-6, ACC-18, D195, D273, NTF-9, AUD-3, SEC-10,
+ * The operations of the access cards (ACC-6, ACC-18, D195, D273, NTF-9, AUD-3, SEC-10,
  * SEC-59, PRM-3, PRM-14): an admin who holds assigning assigns a card to a person behind a recent
  * reauthentication, and the person is told; a repeat for the same person answers the card as it stands;
  * a card assigned to another person is refused in words that do not say to whom; a card named as replaced

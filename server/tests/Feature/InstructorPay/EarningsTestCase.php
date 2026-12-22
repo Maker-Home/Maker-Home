@@ -23,7 +23,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\FakeActorContext;
 
 /**
- * The base of the tests of what instructors earned (docs/design.md INS-4, INS-5): a treasurer, setting a
+ * The base of the tests of what instructors earned (INS-4, INS-5): a treasurer, setting a
  * class's arrangement, checking people in as an admin who runs events, submitting attendance once the class
  * has started, paying and refunding a seat, working the queued jobs of the part, and reading,
  * approving and correcting lines through the API.

@@ -9,7 +9,7 @@ use App\Support\IncomingWebhooks\IncomingWebhookRow;
 use App\Support\PublicId;
 
 /**
- * Resolves `incomingWebhookId` in a path (docs/design.md SEC-10): a stored incoming call, by its id.
+ * Resolves `incomingWebhookId` in a path (SEC-10): a stored incoming call, by its id.
  */
 final readonly class IncomingWebhookPathResolver implements PathRecordResolver
 {

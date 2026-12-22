@@ -15,7 +15,7 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key closes a session request (docs/design.md EVT-17, API-22, AUD-1): a key given the
+ * An integration key closes a session request (EVT-17, API-22, AUD-1): a key given the
  * permission closes any request as an admin does, with a reason its person is told, and the request names the
  * key and no person as who ended it, with the key as its audit entry's actor. A repeat answers the request as
  * it stands.

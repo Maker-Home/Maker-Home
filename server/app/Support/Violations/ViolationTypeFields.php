@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Violations;
 
 /**
- * The fields of a violation type as an admin sends them (docs/design.md VIO-1): each null where it is left as
+ * The fields of a violation type as an admin sends them (VIO-1): each null where it is left as
  * it is, for a change, or to its own start, for a new type. A text that may be empty is an empty string where
  * it is cleared.
  */

@@ -21,7 +21,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/limits/blocked`: block an address or a range, until a time or until it is lifted
- * (`blockAddress`, docs/design.md SEC-7, SEC-29). The API refuses a range that holds the caller's own
+ * (`blockAddress`, SEC-7, SEC-29). The API refuses a range that holds the caller's own
  * address unless the form says to block it anyway, which a box on the form sends.
  *
  * The form is a page of its own, which the blocked addresses' page opens in a modal

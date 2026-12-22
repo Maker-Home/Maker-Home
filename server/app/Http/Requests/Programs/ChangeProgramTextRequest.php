@@ -12,7 +12,7 @@ use App\Support\Documents\PlainDocumentText;
 use App\Support\Programs\ProgramChange;
 
 /**
- * The input of changing the text of a program (docs/design.md EVT-1, EVT-11, POR-12): its description,
+ * The input of changing the text of a program (EVT-1, EVT-11, POR-12): its description,
  * checked as a change of the program checks it, and nothing else of the program.
  */
 #[Describes('What every session of the program shares, whole, in place of what it said. '.DocumentText::DESCRIPTION_MARKDOWN.' What to bring and wear and the materials are written here. Empty, or spaces alone, takes the description away.', field: 'description')]

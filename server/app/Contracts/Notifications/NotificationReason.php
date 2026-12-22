@@ -8,7 +8,7 @@ use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 
 /**
- * The check that a notification's reason still holds at the moment it is sent (docs/design.md NTF-4,
+ * The check that a notification's reason still holds at the moment it is sent (NTF-4,
  * codingStandards Answers, failures and guards): a reminder about a renewal asks whether it is still
  * unpaid, so nobody is chased for something already done. Named by a {@see NotificationEntry}, made by
  * the container, and asked once for each channel just before it sends. It reads, and writes nothing.

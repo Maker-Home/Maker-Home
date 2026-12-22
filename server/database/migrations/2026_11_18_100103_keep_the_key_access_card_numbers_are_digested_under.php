@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Access cards' numbers are digested under a secret of their own (docs/design.md ACC-6, SEC-64), kept
+ * Access cards' numbers are digested under a secret of their own (ACC-6, SEC-64), kept
  * encrypted in a working table of one row, `access_card_digest_keys`, so a replacement of the master key
  * leaves every card's digest as it was: each card is still matched, and no number can be assigned to a
  * second person meanwhile. Its first value is the key the digests were made under before, derived from

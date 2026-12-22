@@ -19,7 +19,7 @@ use Illuminate\Http\Response;
 
 /**
  * `POST /join/purchases/{purchaseId}/address`: "Change it", beside the email address a visitor's joining
- * shows back (docs/design.md MEM-4, `cancelPurchase`). The server lets the purchase go, this browser
+ * shows back (MEM-4, `cancelPurchase`). The server lets the purchase go, this browser
  * forgets it, and the plan's form is drawn again with the address put back, to be corrected. A refusal, a
  * payment under way among them, is drawn on the purchase's page in the server's words. A purchase this
  * session did not start is the page that says so.

@@ -14,7 +14,7 @@ use Illuminate\Contracts\Session\Session;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * An address for messages, confirmed by the link sent to it (docs/design.md SEC-14, NTF-7, R80, R242):
+ * An address for messages, confirmed by the link sent to it (SEC-14, NTF-7, R80, R242):
  * the press uses the link up and confirms the address in one transaction, in any browser, signed in or
  * not, since the link shows only that its owner receives there. An address changed since the link was
  * sent is not confirmed, and the link stays as it was. An address another person signs in with is

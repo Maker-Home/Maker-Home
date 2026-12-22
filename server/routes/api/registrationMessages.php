@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the event registration messages tag (docs/design.md EVT-46): the messages about a
+ * The operations of the event registration messages tag (EVT-46): the messages about a
  * registration between its person's side and its class's instructors, listed and sent. Loaded under /api/v1 in
  * the api group.
  */

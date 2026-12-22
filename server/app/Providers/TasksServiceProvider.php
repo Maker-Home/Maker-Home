@@ -59,7 +59,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The task lists part (docs/design.md QUE-1 to QUE-4, LOG-5, SLK-6, D155): work that needs a person, each
+ * The task lists part (QUE-1 to QUE-4, LOG-5, SLK-6, D155): work that needs a person, each
  * item there because of a fact and gone when the fact changes, never stored.
  *
  * Each task list is declared by the part that owns its fact, from that part's own service provider, through

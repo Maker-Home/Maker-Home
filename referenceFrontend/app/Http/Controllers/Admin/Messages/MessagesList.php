@@ -17,7 +17,7 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\MessageWords;
 
 /**
- * The list of every message sent to a person, as it declares itself (docs/design.md ADM-1, MSG-8, listMessages):
+ * The list of every message sent to a person, as it declares itself (ADM-1, MSG-8, listMessages):
  * a search of the recipient's name; Source, Channel and Status shown from the start, each also offering the
  * several values a built-in view sets at once; When, a span of days sent as moments or a preset; and Person, a
  * pill. Its built-in views are Not delivered, From admins and Class messages. It has no orders, no report and

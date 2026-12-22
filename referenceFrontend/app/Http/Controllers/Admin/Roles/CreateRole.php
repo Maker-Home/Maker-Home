@@ -18,7 +18,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/roles`: make a role (`createRole`, docs/design.md PRM-3, PRM-7), with the certifications it
+ * `POST /admin/roles`: make a role (`createRole`, PRM-3, PRM-7), with the certifications it
  * needs where the form drew them ({@see RoleNeeds}), which asks for a reauthentication each time. A refusal sends the browser back to the form's own page, never to the page it was
  * opened over, so a form sent from a modal is drawn again in the modal (public/assets/modal.js).
  */

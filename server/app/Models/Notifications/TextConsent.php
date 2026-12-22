@@ -24,7 +24,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A person's consent to be sent texts (docs/design.md MSG-9): the number it was given at, as its digits,
+ * A person's consent to be sent texts (MSG-9): the number it was given at, as its digits,
  * the wording shown with its version, where and when, and when and how it was withdrawn. It is evidence:
  * a consent given again is a new row, and a withdrawal sets the end and changes nothing else. A person
  * has at most one that is not withdrawn. Made and withdrawn only through {@see TextConsentRepository}.

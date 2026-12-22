@@ -83,7 +83,7 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Integrations\FakePaymentGateway;
 
 /**
- * A plan whose first term starts after a program (docs/design.md MEM-24, PAY-5, PAY-7, PAY-33, MEM-2, MEM-7,
+ * A plan whose first term starts after a program (MEM-24, PAY-5, PAY-7, PAY-33, MEM-2, MEM-7,
  * MEM-9, MEM-11, QUE-3): its first term is paid with no last day, so the member stands pending, a member for
  * classes and events alone, is paid through no day, has no billing day and is billed nothing. The term starts
  * once, on the day the holder completes the program or on the day the limit runs out, whichever comes first, with

@@ -10,7 +10,7 @@ use App\Models\People\Person;
 use App\Support\Ledger\LedgerReferences;
 
 /**
- * readPaymentNeighbors (docs/design.md ADM-1, PAY-5, R129, SEC-10, SEC-28): a payment's place in the list of
+ * readPaymentNeighbors (ADM-1, PAY-5, R129, SEC-10, SEC-28): a payment's place in the list of
  * payments under the list's own filter, the newest first. The payments on either side are those beside it on
  * the list's own pages, each named by its short reference as the list's row names it; every type of caller the
  * list answers steps through it; a payment kept out by the filter holds its place, and a payer not on file

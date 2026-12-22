@@ -10,7 +10,7 @@ use App\Models\Certifications\Certification;
 use App\Services\Access\AccessDecision;
 
 /**
- * One thing a person lacks of what a place asks for (docs/design.md CERT-2, ACC-2 step 7, ACC-3, P11), as
+ * One thing a person lacks of what a place asks for (CERT-2, ACC-2 step 7, ACC-3, P11), as
  * {@see AccessDecision} found it: a certification the tool lists, or that an area on the way marks as
  * required, not held (`certificationMissing`) or expired and still renewable (`certificationExpired`);
  * or, at an area on the way that marks none as required, none held of the certifications attached to it

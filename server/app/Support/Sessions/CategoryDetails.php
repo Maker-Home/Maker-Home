@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Sessions;
 
 /**
- * What the events part knows of one of the organization's categories of session (docs/design.md EVT-29):
+ * What the events part knows of one of the organization's categories of session (EVT-29):
  * its name and whether it is retired. A retired category stays on the sessions that name it and is
  * offered to no new session.
  */

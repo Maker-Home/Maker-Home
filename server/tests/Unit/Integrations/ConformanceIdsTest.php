@@ -11,7 +11,7 @@ use Tests\Support\Integrations\DevelopmentPlugins\SamplePayments\SamplePayments;
 
 /**
  * The ids the payment suite and the sample payments plugin make from random bytes or a digest never
- * read as a card's number, however the bytes fall (docs/design.md PAY-1; codingStandards Tests: no test
+ * read as a card's number, however the bytes fall (PAY-1; codingStandards Tests: no test
  * depends on chance): each is checked with bytes and a reference whose hex, as they were written before,
  * holds a number that passes for a card's.
  */

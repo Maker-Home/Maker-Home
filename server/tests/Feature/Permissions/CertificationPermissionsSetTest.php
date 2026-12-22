@@ -38,7 +38,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\FakeActorContext;
 
 /**
- * Setting what a certification carries (docs/design.md PRM-3, PRM-5, PRM-7, CERT-1, SEC-59, AUD-1): only a
+ * Setting what a certification carries (PRM-3, PRM-5, PRM-7, CERT-1, SEC-59, AUD-1): only a
  * holder of the global admin permission, a person or an integration key, sets it, whole, behind a recent
  * reauthentication, and the holders hold it at their next call. A certification never carries the global
  * admin permission, reaches its program only as a program's instructor certification and its area only

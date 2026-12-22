@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/plans/new`: a new plan's page (docs/design.md MEM-3, ACC-16, D317), which the list's New plan
+ * `GET /admin/plans/new`: a new plan's page (MEM-3, ACC-16, D317), which the list's New plan
  * leads to, drawn by the plan's own page with no plan (admin.memberships.plan): the head with Back alone to the
  * list and Create where Save stands, and the same three sections, Details, Areas and Hours, all made by one
  * Create ({@see CreatePlan}). Which group is open is {@see PlanScreen::fieldsOpen()}'s: every field and Create

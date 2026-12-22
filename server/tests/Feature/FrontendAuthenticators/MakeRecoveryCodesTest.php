@@ -7,7 +7,7 @@ namespace Tests\Feature\FrontendAuthenticators;
 use App\Models\SecondFactor\RecoveryCode;
 
 /**
- * makeRecoveryCodes (docs/design.md SEC-2, SEC-59): a person with a second factor makes a new set of
+ * makeRecoveryCodes (SEC-2, SEC-59): a person with a second factor makes a new set of
  * recovery codes with a reauthentication, answered once, and the set they had stops working; a person with no
  * second factor is refused and nothing is made.
  */

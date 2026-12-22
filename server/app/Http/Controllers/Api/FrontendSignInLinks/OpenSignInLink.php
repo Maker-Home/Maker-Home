@@ -13,7 +13,7 @@ use App\Support\SignInPages\LinkDetails;
 use App\Support\SignInPages\LinkOpened;
 
 /**
- * Open a link of the sign-in pages that landed on a first-party frontend (docs/design.md API-13, SEC-14,
+ * Open a link of the sign-in pages that landed on a first-party frontend (API-13, SEC-14,
  * SEC-20, SEC-32, MEM-4, MEM-21, OPS-31, R96, R191): a sign-in, reset or set-up link, the link that
  * confirms a new sign-in address or undoes a change of it, or the link that confirms an address for
  * messages. The frontend passes on the secret the link's address carried, and draws the page of the

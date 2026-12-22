@@ -1,7 +1,7 @@
 <?php
 
 /*
- * What an import source says of each record of a membership it gives (docs/design.md MIG-2, MIG-23, and
+ * What an import source says of each record of a membership it gives (MIG-2, MIG-23, and
  * the rulings on who is a member, a membership's history and automatic renewal): one row for each record,
  * placed here or not, keyed by the source and the source's own id for the record, holding the source's ids
  * of its person and its plan, its last paid day, whether it is in force, the first day the person ever

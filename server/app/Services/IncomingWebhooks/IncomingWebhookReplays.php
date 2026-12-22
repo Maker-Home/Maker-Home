@@ -19,7 +19,7 @@ use Illuminate\Contracts\Bus\Dispatcher;
 use Psr\Log\LoggerInterface;
 
 /**
- * Replaying a stored call, and giving up a failed one (docs/design.md OPS-13, INT-9, R213). A replayed
+ * Replaying a stored call, and giving up a failed one (OPS-13, INT-9, R213). A replayed
  * call waits again, and the same job as at its arrival is pushed for its record, so a failed call that
  * now succeeds lets the calls it held go on. Processing a call twice has no further effect, so a
  * processed call may be replayed too. A call that was refused is proven again first, by asking its

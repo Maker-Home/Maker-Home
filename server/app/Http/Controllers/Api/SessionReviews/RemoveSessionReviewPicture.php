@@ -11,7 +11,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Remove a picture of a session review (docs/design.md EVT-47): its file, then its record, approved or not, so it
+ * Remove a picture of a session review (EVT-47): its file, then its record, approved or not, so it
  * leaves the program's page at once. The review's own person removes theirs at any time from their registration's
  * page, the link its notice carries while the review is open and unsent, and an admin who removes pictures any
  * picture from the review's page.

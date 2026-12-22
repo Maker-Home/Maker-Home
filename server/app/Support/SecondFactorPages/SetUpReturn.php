@@ -10,7 +10,7 @@ use Illuminate\Contracts\Session\Session;
 
 /**
  * Where a person who holds a role and has no second factor goes once they set up their first one
- * (docs/design.md SEC-2, R227, API-14): the sign-in pages' address they were on their way to when a sign-in
+ * (SEC-2, R227, API-14): the sign-in pages' address they were on their way to when a sign-in
  * led them to set one up, such as the authorization address with a client's state. It is kept in the
  * browser's session for the sign-in session that sign-in started and for as long as a set-up waits, and
  * the time starts again when a set-up begins and when one is confirmed, as {@see AgainReturn} keeps its

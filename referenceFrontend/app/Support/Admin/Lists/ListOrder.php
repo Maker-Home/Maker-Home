@@ -7,7 +7,7 @@ namespace App\Support\Admin\Lists;
 use App\ApiClient\PermissionKey;
 
 /**
- * One order of an admin list, as the list declares it (docs/design.md ADM-1): a value of the operation's
+ * One order of an admin list, as the list declares it (ADM-1): a value of the operation's
  * `sort`, what the Sort menu says for it, and what shows the field it orders by, as the contract names it
  * (`x-shownWith`), any one of which is enough: an operation's id that asks the permission, or the permission.
  */

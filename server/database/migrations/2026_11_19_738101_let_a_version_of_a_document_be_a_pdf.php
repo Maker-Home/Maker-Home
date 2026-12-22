@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A version of an agreement may be given as a PDF (docs/design.md AGR-1): its format is `pdf`, its body is empty,
+ * A version of an agreement may be given as a PDF (AGR-1): its format is `pdf`, its body is empty,
  * and its whole is its one stored file. The check of the known formats takes `pdf`, and a version given as a PDF
  * holds no body.
  */

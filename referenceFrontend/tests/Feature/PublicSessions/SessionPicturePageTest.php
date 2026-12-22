@@ -9,7 +9,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 
 /**
- * A session's picture on the pages people see (docs/design.md EVT-1, EVT-38), drawn from the URL the API
+ * A session's picture on the pages people see (EVT-1, EVT-38), drawn from the URL the API
  * gives (<x-picture>): under the title on the session's own page, with the Open Graph tags that let a place
  * that shows a link draw it, and small beside each line of the calendar's list. A visitor's pages and the
  * tags draw from the public address, the one the server hands to each place, and the tags are written for

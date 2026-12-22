@@ -10,7 +10,7 @@ use App\Services\IdentityChecks\IdentityChecks;
 use App\Support\Refusal;
 
 /**
- * Whether a person's legal name is locked (docs/design.md MEM-13, MEM-18): derived each time and never
+ * Whether a person's legal name is locked (MEM-13, MEM-18): derived each time and never
  * stored. It is locked while a check that counts is on record, exactly the answer
  * {@see IdentityChecks::latestOf()} gives: a check of a government ID made by somebody else. A check of a
  * proof of address alone never locks it, and a merge that moves a check moves the lock with it. Once

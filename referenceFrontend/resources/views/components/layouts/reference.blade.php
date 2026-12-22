@@ -1,5 +1,5 @@
 {{--
-    The layout of Frontend components, the reference of the kit (docs/design.md ADM-20), one steady frame
+    The layout of Frontend components, the reference of the kit (ADM-20), one steady frame
     for the overview, each group of the kit and each group of the theme, drawn by the kit's shell
     (x-layouts.page) with its menu down the side as the admin layout's is: the header with the brand,
     which is the organization's name and leads to the app's home, the title Frontend components, which

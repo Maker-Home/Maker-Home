@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PUT /admin/limits/checkout/pause`: pause public checkout, in one step, with the reason the admin
- * typed (`pausePublicCheckout`, docs/design.md SEC-12, SEC-29). It asks no reauthentication. While a
+ * typed (`pausePublicCheckout`, SEC-12, SEC-29). It asks no reauthentication. While a
  * pause holds the API answers it as it is, so a second press changes nothing.
  *
  * The form is a page of its own, which the public checkout page opens in a modal

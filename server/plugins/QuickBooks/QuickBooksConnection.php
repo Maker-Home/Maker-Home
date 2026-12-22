@@ -11,7 +11,7 @@ use App\Support\Refusal;
 use Psr\Clock\ClockInterface;
 
 /**
- * The plugin's connection to one QuickBooks company by OAuth (docs/design.md QBO-1, INT-17; section 21,
+ * The plugin's connection to one QuickBooks company by OAuth (QBO-1, INT-17; section 21,
  * Intuit's OAuth documentation): the address an admin grants access at, the exchange of the code that comes
  * back, the renewal of the access token, and the revocation.
  *

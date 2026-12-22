@@ -12,7 +12,7 @@ use App\Services\Access\AccessDecision;
 use App\Support\Access\PlaceCertifications;
 
 /**
- * What the access decision reads of certifications (docs/design.md CERT-2, CERT-6, ACC-2 step 7, P5, P6):
+ * What the access decision reads of certifications (CERT-2, CERT-6, ACC-2 step 7, P5, P6):
  * what a place asks for, and where a person's holdings of some certifications stand at a moment. It
  * answers facts as they stand, each in a fixed number of statements, and decides nothing: whether they
  * let anyone in is {@see AccessDecision}'s alone. It writes nothing.

@@ -13,7 +13,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * A document's page, which is its form (docs/design.md CNT-1, CNT-7, AGR-1, AGR-3, D317), with the client
+ * A document's page, which is its form (CNT-1, CNT-7, AGR-1, AGR-3, D317), with the client
  * faked: who may change what on it, signing above all, for the five people who save it (a person who
  * manages documents and not agreements, one who manages agreements and not documents, one who may set
  * signing and not clear it, one who may change nothing, and a deleted document's page); each field's

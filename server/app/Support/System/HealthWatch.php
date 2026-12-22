@@ -7,7 +7,7 @@ namespace App\Support\System;
 use Carbon\CarbonImmutable;
 
 /**
- * What the health address watches, at one moment (docs/design.md OPS-4): when the scheduler last started
+ * What the health address watches, at one moment (OPS-4): when the scheduler last started
  * a run and whether it has stopped, and how many jobs no worker has taken, since when the one due longest
  * has waited and whether the queue is stuck, all read from one set of jobs.
  */

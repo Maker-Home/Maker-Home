@@ -9,7 +9,7 @@ use App\Support\Audit\RecordGone;
 use App\Support\Refusal;
 
 /**
- * Guardians on record (docs/design.md AGE-8): an adult tied to each child they answer for. A guardian
+ * Guardians on record (AGE-8): an adult tied to each child they answer for. A guardian
  * is an adult by a recorded date of birth, never assumed. A child is under 18 as {@see Minors} decides it:
  * by the date of birth, else the age saved on them, else the band a plan added them as. Neither side of a
  * tie is answered once {@see Minors} no longer says the child is under 18 (AGE-7). What a guardian may reach is PRM-15's, through {@see PersonRelationships}. A change about a

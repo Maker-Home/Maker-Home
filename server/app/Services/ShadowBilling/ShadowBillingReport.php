@@ -18,7 +18,7 @@ use App\Support\Reports\ReportRowValues;
 use App\Support\ShadowBilling\ComparedCharge;
 
 /**
- * Shadow billing by day, declared as a report (docs/design.md MIG-15, REP-3): for each day of a period,
+ * Shadow billing by day, declared as a report (MIG-15, REP-3): for each day of a period,
  * how many terms fell due here for what the import source bills and what they would have come to, and
  * how many renewal invoices the source raised and what they came to, as the comparison pairs them
  * ({@see ShadowComparison}). It needs the permission to read shadow billing, and its rows name nobody.

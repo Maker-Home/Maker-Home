@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Reports;
 
 /**
- * What a run of a report was asked for, as its form request read it (docs/design.md REP-2, REP-3,
+ * What a run of a report was asked for, as its form request read it (REP-2, REP-3,
  * REP-9): the day or the period, whether to set the period before beside it, a column to group by, and
  * the report's own parameters. What is left out takes its default when the run is begun.
  */

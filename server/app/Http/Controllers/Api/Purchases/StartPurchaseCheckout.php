@@ -15,7 +15,7 @@ use App\Services\Purchases\Purchases;
 use App\Support\Refusal;
 
 /**
- * Start a checkout of a purchase through a payment plugin (docs/design.md PAY-2, PAY-24, SEC-12): the page
+ * Start a checkout of a purchase through a payment plugin (PAY-2, PAY-24, SEC-12): the page
  * that pays a purchase calls it once every required agreement is signed, and from there on pays it as it
  * pays invoices, with completeCheckout, readCheckout and retryCheckout. The checkout is for the purchase's
  * whole total, and nothing is charged until it is completed. A payer who wants another plugin starts

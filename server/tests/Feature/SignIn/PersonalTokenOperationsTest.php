@@ -14,7 +14,7 @@ use App\Models\SignIn\SignInSession;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The operations listPersonalTokens, makePersonalToken and revokePersonalToken (docs/design.md API-18,
+ * The operations listPersonalTokens, makePersonalToken and revokePersonalToken (API-18,
  * D128, R52, PRM-14): a member makes a token for their own scripts, sees it once, lists and revokes it.
  * It carries the scope everything, as its person's own sign-in does, and it ends when the setting says. Making one asks a standing reauthentication (SEC-59).
  * Another person's are refused under their path, and not found under the caller's.

@@ -17,7 +17,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
- * An accounting exporter as the core is handed it (docs/design.md INT-11, PAY-15): every call goes through
+ * An accounting exporter as the core is handed it (INT-11, PAY-15): every call goes through
  * the guard, and an optional call the plugin does not declare is never made. A post that answered after its
  * time is still passed on, since it says the books hold the object, which asking again would only find.
  */

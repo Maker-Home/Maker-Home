@@ -12,7 +12,7 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List a person's memberships (docs/design.md MEM-1, MEM-6, PRM-15): every membership they hold or have
+ * List a person's memberships (MEM-1, MEM-6, PRM-15): every membership they hold or have
  * held, and every one that covers their household, the newest first. A member reads their own; who else
  * may read them is the permission function's.
  */

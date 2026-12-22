@@ -12,7 +12,7 @@ use App\Services\Hardware\HardwareList;
 use App\Support\Api\Caller;
 
 /**
- * Read where a piece of hardware stands in the list of hardware (docs/design.md ADM-1, HW-5, PRM-5): the
+ * Read where a piece of hardware stands in the list of hardware (ADM-1, HW-5, PRM-5): the
  * pieces before and after it under the list's own filters, by name, its place and the total, so that a
  * piece's page can step through the list it was opened from. Each neighbor is named by its name, as the
  * list's row names it. The list is worked out afresh and nothing is kept.

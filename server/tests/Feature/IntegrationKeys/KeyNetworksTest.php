@@ -22,7 +22,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Hardware\BuildingNetwork;
 
 /**
- * Where an integration key may be used from (docs/design.md API-22, SEC-60, SEC-54): a key with ranges of
+ * Where an integration key may be used from (API-22, SEC-60, SEC-54): a key with ranges of
  * its own is taken inside them and refused outside, for IPv4 and IPv6, a single address and a range, an
  * IPv4 address written as IPv6 matched as itself, each
  * refusal counted against the key and the address; a key with none set is not held; a key that names the

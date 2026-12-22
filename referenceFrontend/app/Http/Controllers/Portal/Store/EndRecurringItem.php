@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PUT /portal/store/recurring/{recurringItemId}/ending`: End one of the member's recurring items, or
- * Stop a donation (docs/design.md POR-20, SVC-8, PAY-18, `endRecurringItem`). An item is charged no more
+ * Stop a donation (POR-20, SVC-8, PAY-18, `endRecurringItem`). An item is charged no more
  * and runs to the end of what is paid, with nothing given back, and its unit stays theirs until an admin
  * finds it empty; a donation stops at once. One asked to end already is answered as it is, so the same
  * press made twice is one. Back to the page the card Recurring was drawn on ({@see RecurringPage}), with

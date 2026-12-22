@@ -13,7 +13,7 @@ use App\Support\Contract\Example;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of asking for a link through a first-party frontend (docs/design.md SEC-16, SEC-20): the
+ * The input of asking for a link through a first-party frontend (SEC-16, SEC-20): the
  * address typed and what the link is to do. Any email address is taken, on file or not, as the server's
  * page takes it, and the answer never says which.
  */

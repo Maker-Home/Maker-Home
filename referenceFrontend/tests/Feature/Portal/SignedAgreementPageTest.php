@@ -8,7 +8,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\VersionPdfs;
 
 /**
- * The page that reads an agreement the person signed, opened from their profile (docs/design.md POR-9,
+ * The page that reads an agreement the person signed, opened from their profile (POR-9,
  * AGR-2, D297), with the client faked: the text of the version they signed, an earlier one included, with
  * the version, when and the name they signed with, and no form; a guardian's signature and a voided one
  * said as such; a signature that is not the person's own, or a version the server does not have, is not

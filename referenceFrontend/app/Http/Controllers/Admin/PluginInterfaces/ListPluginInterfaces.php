@@ -14,7 +14,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/plugin-interfaces`: the index of the server's plugin interfaces (docs/design.md INT-19), for
+ * `GET /admin/plugin-interfaces`: the index of the server's plugin interfaces (INT-19), for
  * someone writing a plugin, drawn from `listPluginInterfaces` alone: how a plugin is written, then what
  * every plugin implements, the capabilities, those a plugin implements beside its capability and what the
  * core hands a plugin, each a table whose rows lead to the interface's own page (ShowPluginInterface).

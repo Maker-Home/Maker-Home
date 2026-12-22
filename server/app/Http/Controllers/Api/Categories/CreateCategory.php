@@ -9,7 +9,7 @@ use App\Http\Resources\Categories\Category;
 use App\Services\Categories\Categories;
 
 /**
- * Make a category of program (docs/design.md EVT-29, OPS-9): a name the organization enters. The
+ * Make a category of program (EVT-29, OPS-9): a name the organization enters. The
  * idempotency key is required, so a category sent twice is made once.
  */
 final readonly class CreateCategory

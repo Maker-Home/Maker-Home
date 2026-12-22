@@ -16,7 +16,7 @@ use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A case's retries spend the payer's credit first (docs/design.md PAY-32, PAY-21, PAY-34), as every charge
+ * A case's retries spend the payer's credit first (PAY-32, PAY-21, PAY-34), as every charge
  * does: credit that came in after the case opened pays its lines as far as it goes and the card is charged
  * the rest, on the schedule and by an admin's hand alike; where the credit pays them all, nothing is charged
  * and the case is recovered at once; a retry made twice spends it once; and paying the case's invoice with

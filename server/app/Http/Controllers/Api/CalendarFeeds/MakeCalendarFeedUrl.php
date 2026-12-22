@@ -10,7 +10,7 @@ use App\Services\CalendarFeeds\CalendarFeeds;
 use App\Support\CalendarFeeds\CalendarFeedUrls;
 
 /**
- * Make the secret address of one's own calendar feed (docs/design.md EVT-14, API-23, LOG-3), behind a
+ * Make the secret address of one's own calendar feed (EVT-14, API-23, LOG-3), behind a
  * recent reauthentication. The person's calendar page calls it when the person asks for their address.
  *
  * The answer carries the address this once and never again: the server keeps a fingerprint of its secret

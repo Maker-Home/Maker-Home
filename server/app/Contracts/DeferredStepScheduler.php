@@ -7,7 +7,7 @@ namespace App\Contracts;
 use App\Services\Database\ForegroundStepScheduler;
 
 /**
- * Puts a database migration's deferred steps on their way (docs/design.md OPS-11, OPS-12).
+ * Puts a database migration's deferred steps on their way (OPS-11, OPS-12).
  *
  * A binding either runs the steps or makes a one-off scheduled job that the next tick of the scheduler
  * picks up; the database part's own runs them at once, in the process that asked, with the disk guard in

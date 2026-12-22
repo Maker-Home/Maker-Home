@@ -7,7 +7,7 @@ namespace App\Http\Resources\Hooks;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One page of the outgoing webhook subscriptions (docs/design.md INT-8, API-5).
+ * One page of the outgoing webhook subscriptions (INT-8, API-5).
  */
 final readonly class WebhookSubscriptionList
 {

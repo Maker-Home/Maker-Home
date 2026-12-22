@@ -8,7 +8,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The frontend's sign-in code and pages hold nothing of the development machine's sample admins
- * (docs/design.md OPS-37, D199): their addresses, short names, names and passwords reach the server as
+ * (OPS-37, D199): their addresses, short names, names and passwords reach the server as
  * any typed value does, and only the server knows them.
  */
 final class SignInFormHoldsNoSampleAdminTest extends TestCase

@@ -10,7 +10,7 @@ use Tests\Support\Integrations\Conformance\WebhookReceiverConformance;
 use Tests\Support\Integrations\FakeWebhookReceiver;
 
 /**
- * The fake webhook receiver passes its contract's conformance suite (docs/design.md INT-5, SEC-26).
+ * The fake webhook receiver passes its contract's conformance suite (INT-5, SEC-26).
  */
 final class FakeWebhookReceiverTest extends WebhookReceiverConformance
 {

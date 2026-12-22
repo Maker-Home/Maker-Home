@@ -9,7 +9,7 @@ use App\Support\Sessions\SessionSettings;
 use App\Support\SettingDeclaration;
 
 /**
- * The registrations part's settings (docs/design.md EVT-12, EVT-6, SEC-13): how long a seat is held while
+ * The registrations part's settings (EVT-12, EVT-6, SEC-13): how long a seat is held while
  * its purchase is paid, how many free seats at one session one caller's address is given in a day, and, for
  * buyers not signed in, how many seats one address holds at one session at a time and how many of its holds
  * there may lapse in a day with no checkout begun. How many days after a session ends its

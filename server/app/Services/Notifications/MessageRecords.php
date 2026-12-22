@@ -20,7 +20,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Psr\Clock\ClockInterface;
 
 /**
- * The record of every message (docs/design.md MSG-8, NTF-8, R42): the one place a {@see Message} is made
+ * The record of every message (MSG-8, NTF-8, R42): the one place a {@see Message} is made
  * or changed. Each write is one transaction, joined to the caller's when one is open, and needs somebody
  * known to be acting. What is written is the plain parameters and, once a transport was handed it, what the
  * message said as {@see KeptContent} makes it, which holds no secret.

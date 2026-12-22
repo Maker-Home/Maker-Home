@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Integrations;
 
 /**
- * What a plugin found when asked to verify an incoming webhook (docs/design.md SEC-26, PAY-54).
+ * What a plugin found when asked to verify an incoming webhook (SEC-26, PAY-54).
  */
 enum WebhookVerificationStatus: string
 {

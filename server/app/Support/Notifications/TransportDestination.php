@@ -7,7 +7,7 @@ namespace App\Support\Notifications;
 use App\Support\PublicId;
 
 /**
- * A destination a notification is posted to (docs/design.md SLK-5, MSG-1): the message transport that
+ * A destination a notification is posted to (SLK-5, MSG-1): the message transport that
  * reaches it, and the transport's own name for it. Nothing personal is ever posted to one (SLK-9).
  */
 final readonly class TransportDestination

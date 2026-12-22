@@ -28,7 +28,7 @@ use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
- * `GET /portal/registrations`: the person's page of their registrations (docs/design.md POR-8, EVT-7).
+ * `GET /portal/registrations`: the person's page of their registrations (POR-8, EVT-7).
  * First what is coming up, the soonest first, each with when and where, how it stands in plain words,
  * and "Cancel my registration" behind a box that says first what canceling now gives back; a
  * registration whose payment is going through says so and offers no cancel. Then the past and canceled

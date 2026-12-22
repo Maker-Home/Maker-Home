@@ -13,7 +13,7 @@ use App\Support\Reports\ReportNumber;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * What the storage reports say (docs/design.md SVC-7, REP-1): the written definition of each word the
+ * What the storage reports say (SVC-7, REP-1): the written definition of each word the
  * three reports of holdings share, their columns, and a holding's row, and the definitions of the waiting
  * count, of income by item and of the included units, so that each word is defined once and shown the
  * same way in each.

@@ -12,7 +12,7 @@ use App\Support\Contract\Example;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of holding a case of a failed payment (docs/design.md PAY-26): why, in the admin's words, and,
+ * The input of holding a case of a failed payment (PAY-26): why, in the admin's words, and,
  * for a promise to pay, the day promised.
  */
 #[Describes('Why the case is held, as the admin writes it: a hardship, or a promise to pay. The payer is not shown it.', field: 'reason')]

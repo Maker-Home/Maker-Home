@@ -14,7 +14,7 @@ use Carbon\CarbonImmutable;
 use Psr\Clock\ClockInterface;
 
 /**
- * The smallest plugin there is, to prove the registry (docs/design.md INT-2): a message transport that
+ * The smallest plugin there is, to prove the registry (INT-2): a message transport that
  * carries email nowhere, numbering each message in its own store. Its test passes once its key is set.
  */
 final readonly class TinyEchoTransport implements MessageTransportInterface

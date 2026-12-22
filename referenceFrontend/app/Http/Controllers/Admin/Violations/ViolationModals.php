@@ -14,7 +14,7 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
 
 /**
- * Where Withdraw and Review of a violation come back to (docs/design.md VIO-5, VIO-8): each is a form's own page
+ * Where Withdraw and Review of a violation come back to (VIO-5, VIO-8): each is a form's own page
  * opened in a modal from two pages, the violation's own page and the Violations tab of the person's page. The
  * tab's opener names it in the address's field {@see ON} as `person`, which the form carries; the form then
  * leads back to the person's page, redrawing the tab's parts, and otherwise to the violation's page, redrawing

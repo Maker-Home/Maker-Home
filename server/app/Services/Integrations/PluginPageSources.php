@@ -9,7 +9,7 @@ use App\Enums\Integrations\Capability;
 use Illuminate\Container\Attributes\Singleton;
 
 /**
- * What each capability's part adds to the pages of its plugins (docs/design.md INT-6, R575). The part
+ * What each capability's part adds to the pages of its plugins (INT-6, R575). The part
  * that owns a capability adds its source once, under that capability, from its own service provider's
  * `boot()`, and the plugins part changes no line when a part lands.
  *

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the report runs tag (docs/design.md REP-2, REP-3, REP-8, REP-9): a report run for any day or
+ * The operations of the report runs tag (REP-2, REP-3, REP-8, REP-9): a report run for any day or
  * period, a run read, and a run's personal data exported. Loaded under /api/v1 in the api group.
  */
 

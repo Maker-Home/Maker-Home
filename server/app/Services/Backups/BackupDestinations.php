@@ -16,7 +16,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
- * Which destination the backups go to (docs/design.md OPS-34): the backup destination plugin the
+ * Which destination the backups go to (OPS-34): the backup destination plugin the
  * setting names, handed out by the plugin registry, guarded. With the setting empty it is the one
  * destination that is not off, when there is exactly one; with none, or several and none named, no
  * backup is made, and the refusal says which to set.

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A class's rules are its course's, and are kept there alone (docs/design.md EVT-1, R570, R392, D234). A
+ * A class's rules are its course's, and are kept there alone (EVT-1, R570, R392, D234). A
  * course now states its categories, who it is for and whether the waiver is asked, beside its age lines,
  * and every class of it reads them from the course. A class keeps only what is its own. Whether an event is
  * private becomes a fact of its own, apart from who it is for, which has two values. An event may carry a

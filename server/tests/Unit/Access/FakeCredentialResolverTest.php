@@ -10,7 +10,7 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\Access\FakeCredentialResolver;
 
 /**
- * The tests' resolver answers as its contract says (docs/design.md ACC-4): the person a test said holds
+ * The tests' resolver answers as its contract says (ACC-4): the person a test said holds
  * a text, of the type it was made for, nobody for any other text, and a refusal for no text.
  */
 final class FakeCredentialResolverTest extends TestCase

@@ -10,7 +10,7 @@ use Tests\TestCase;
 
 /**
  * What an app keeps is answered by its own two operations, and given beside the read of who is calling by its
- * include alone (docs/design.md API-27): no other operation's answer and no other schema but that read's map of
+ * include alone (API-27): no other operation's answer and no other schema but that read's map of
  * includes carries the schema `appData`, so no other read of a person, list or include can grow to give it. The committed file is read, which other tests hold to what the code
  * generates.
  *

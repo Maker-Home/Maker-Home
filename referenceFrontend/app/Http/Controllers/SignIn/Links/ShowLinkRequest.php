@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /sign-in/link-request`: ask for a sign-in link (docs/design.md SEC-16, SEC-20), the sign-in page's
+ * `GET /sign-in/link-request`: ask for a sign-in link (SEC-16, SEC-20), the sign-in page's
  * other way, a page of its own. One field, the address, and Send me a sign-in link; the answer is the same
  * whether or not the address is on file. `returnTo`, a path on the frontend, is kept as the page to go to once
  * signed in, as the sign-in page keeps it. A request that was refused comes back here, its refusal in the

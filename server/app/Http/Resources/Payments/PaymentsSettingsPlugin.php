@@ -7,7 +7,7 @@ namespace App\Http\Resources\Payments;
 use App\Support\PublicId;
 
 /**
- * A row of the payment settings' matrix (docs/design.md PAY-4, ADM-18): a payment plugin that is on, with
+ * A row of the payment settings' matrix (PAY-4, ADM-18): a payment plugin that is on, with
  * whether it fits and its yes or no in each of the three columns.
  */
 final readonly class PaymentsSettingsPlugin

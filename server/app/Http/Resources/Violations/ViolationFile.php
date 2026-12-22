@@ -9,7 +9,7 @@ use App\Models\Files\StoredFile;
 use App\Support\PublicId;
 
 /**
- * A file kept as evidence of a violation, as the API gives it (docs/design.md VIO-2): a picture or a PDF, kept
+ * A file kept as evidence of a violation, as the API gives it (VIO-2): a picture or a PDF, kept
  * encrypted, read at its own address by a caller who reads the violation.
  */
 final readonly class ViolationFile

@@ -25,7 +25,7 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\StaticSettings;
 
 /**
- * The operation readOrganization (docs/design.md OPS-9, SEC-31, SEC-62): public, and all of it settings,
+ * The operation readOrganization (OPS-9, SEC-31, SEC-62): public, and all of it settings,
  * whose defaults name nobody; the security contact as its file's Contact line gives it; the headline of
  * the public home and the line under it, empty while unset; the reasons to join, null while unset; the postal address by its lines, none while unset; which of the name, time zone and currency
  * nobody has set; whether the Feedback button is drawn, on from the start; the organization's own terms for registering and canceling, as their settings say; the public calendar feed's address, built from the server's own and never the request's host;

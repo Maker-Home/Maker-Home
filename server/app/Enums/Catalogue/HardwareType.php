@@ -20,7 +20,7 @@ use App\Support\HardwareReleases\ReleaseDetails;
 use App\Support\IntegrationKeys\AllowedNetworks;
 
 /**
- * The types of hardware (docs/design.md D38, HW-2, HW-3, ACC-24, SEC-60): the catalogue `x-catalogues.hardwareTypes`.
+ * The types of hardware (D38, HW-2, HW-3, ACC-24, SEC-60): the catalogue `x-catalogues.hardwareTypes`.
  *
  * Each case is a type's value in the API, and names the class that states the type's facts
  * ({@see definition()}), one class for each type in `app/Support/Hardware/Types/`; the methods here answer

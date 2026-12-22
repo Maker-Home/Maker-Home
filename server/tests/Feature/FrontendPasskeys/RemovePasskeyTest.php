@@ -9,7 +9,7 @@ use App\Enums\Catalogue\Reauthentication;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
 /**
- * Removing a passkey through a first-party frontend (docs/design.md SEC-2, SEC-59, R274): one of any
+ * Removing a passkey through a first-party frontend (SEC-2, SEC-59, R274): one of any
  * address, one that works only elsewhere included, with a reauthentication each time; the last factor takes
  * the recovery codes with it; and another person's passkey is refused under their path and not found under the caller's.
  */

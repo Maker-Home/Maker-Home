@@ -34,7 +34,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The referrals part (docs/design.md REF-1 to REF-4): members' referral codes, and a join that carries one
+ * The referrals part (REF-1 to REF-4): members' referral codes, and a join that carries one
  * recorded as a referral of the member who holds it.
  *
  * It binds what joining records a referral through ({@see JoinReferrals}) and what a person's record reads

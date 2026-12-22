@@ -2,7 +2,7 @@
 
 /*
  * The buyer of a purchase whose payment could not be applied is told by the ledger's one message of a
- * payment not applied (docs/design.md PAY-24), so the purchases' own notice of a purchase not given,
+ * payment not applied (PAY-24), so the purchases' own notice of a purchase not given,
  * purchase.unfulfilled, goes.
  *
  * As the system's doing, each wording, preference and shared place kept under that notice's key is deleted

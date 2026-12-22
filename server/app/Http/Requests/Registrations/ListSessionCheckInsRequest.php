@@ -8,7 +8,7 @@ use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
 
 /**
- * The input of listing a session's check-ins (docs/design.md EVT-9): the page.
+ * The input of listing a session's check-ins (EVT-9): the page.
  */
 final class ListSessionCheckInsRequest extends ApiRequest
 {

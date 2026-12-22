@@ -11,7 +11,7 @@ use App\Support\Contract\Example;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of closing a feedback report (docs/design.md ADM-19): as done or as declined.
+ * The input of closing a feedback report (ADM-19): as done or as declined.
  */
 #[Describes('How it is closed.', field: 'status')]
 #[Example(['status' => 'done'])]

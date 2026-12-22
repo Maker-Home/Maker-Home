@@ -7,7 +7,7 @@ namespace App\Support\Backups;
 use App\Support\Secrets\MasterKey;
 
 /**
- * What the server refuses to start with about the backups' keys (docs/design.md OPS-30, SEC-4, SEC-64),
+ * What the server refuses to start with about the backups' keys (OPS-30, SEC-4, SEC-64),
  * so a backup is never made under a key that protects nothing.
  *
  * In every environment: `MH_BACKUP_KEY_PREVIOUS` must be keys in their form, none of the version of

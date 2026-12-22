@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Automatic channels (docs/design.md SLK-4, D96, D288): a chat channel that follows a set of people.
+ * Automatic channels (SLK-4, D96, D288): a chat channel that follows a set of people.
  *
  * automatic_channels: a record. One channel at one chat transport, by the transport's own id for it, with
  * its name and whether it is private as the transport last gave them, and the set of people it follows

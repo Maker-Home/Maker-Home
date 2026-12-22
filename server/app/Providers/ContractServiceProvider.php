@@ -27,7 +27,7 @@ use Illuminate\Routing\Router;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The contract part (docs/design.md API-1, API-2, D153, D171): the generator of `api/openapi.json` and of
+ * The contract part (API-1, API-2, D153, D171): the generator of `api/openapi.json` and of
  * the reference frontend's client, the check against the released contract, and the check of an answer
  * against what its operation declares.
  *

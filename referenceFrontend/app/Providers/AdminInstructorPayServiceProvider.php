@@ -17,7 +17,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * How the instructors of a program or a class are paid, on the admins' pages of them (docs/design.md INS-3),
+ * How the instructors of a program or a class are paid, on the admins' pages of them (INS-3),
  * in routes/web/adminInstructorPay.php: the Instructor pay card, which the program's and the class's pages
  * draw, and its form; and the treasurer's page of instructor pay (INS-4, INS-5), with its Waiting tab and
  * Change amount. It adds one entry to the menu: Instructor pay, in the Programs group, to

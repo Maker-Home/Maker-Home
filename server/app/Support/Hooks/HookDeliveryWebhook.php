@@ -9,7 +9,7 @@ use App\Support\Contract\OutgoingWebhook;
 
 /**
  * The delivery of a hook to an outgoing webhook's address, as the contract describes it to a receiver
- * (docs/design.md INT-7, INT-8, SEC-65): its two headers, from {@see WebhookSignature}, and its body,
+ * (INT-7, INT-8, SEC-65): its two headers, from {@see WebhookSignature}, and its body,
  * {@see HookDelivery}. The hooks part declares it; the contract's `webhooks.hookDelivery` is written
  * from it.
  */

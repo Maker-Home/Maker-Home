@@ -9,7 +9,7 @@ use App\Enums\BillingSwitch\SourceRollWanted;
 use App\Support\PublicId;
 
 /**
- * What a task of the list Out of step with the source is about (docs/design.md MIG-42, QUE-2, QUE-3):
+ * What a task of the list Out of step with the source is about (MIG-42, QUE-2, QUE-3):
  * what the import source should show of one person a membership this system bills covers, which
  * membership, the last day the source says it is paid through, the last day it is paid for here, and
  * whose records at the source the person is judged by.

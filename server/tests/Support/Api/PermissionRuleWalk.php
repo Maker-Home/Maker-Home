@@ -23,7 +23,7 @@ use Tests\Support\Standards\PathRule;
 use Tests\Support\Standards\StandardsChecker;
 
 /**
- * The standards test's checks of how operations declare their permissions (docs/design.md API-10, PRM-15;
+ * The standards test's checks of how operations declare their permissions (API-10, PRM-15;
  * docs/codingStandards.md, API), each failing a route by name with its reason:
  *
  * - a path that breaks the path rule ({@see PathRule});

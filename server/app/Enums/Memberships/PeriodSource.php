@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Memberships;
 
 /**
- * What recorded a paid span of a membership (docs/design.md MEM-6, MEM-11, MEM-24, MIG-14, R494).
+ * What recorded a paid span of a membership (MEM-6, MEM-11, MEM-24, MIG-14, R494).
  */
 enum PeriodSource: string
 {

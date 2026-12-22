@@ -9,7 +9,7 @@ use App\Support\Contract\Derived;
 use App\Support\PublicId;
 
 /**
- * A certification a role needs (docs/design.md PRM-7): a holding of the role counts only while the
+ * A certification a role needs (PRM-7): a holding of the role counts only while the
  * holder's holding of it counts.
  */
 final readonly class NeededCertification

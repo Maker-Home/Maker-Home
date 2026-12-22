@@ -35,7 +35,7 @@ use App\Support\Admin\PlaceShown;
 use App\Support\Api\OperationPermission;
 
 /**
- * The tools and areas through the API, by type (docs/design.md ACC-29, ACC-12, D284, D285): the one place
+ * The tools and areas through the API, by type (ACC-29, ACC-12, D284, D285): the one place
  * the pages of tools and of areas call their operations, each answer turned into what the pages draw
  * ({@see PlaceShown}), the lists of tools and areas the pages draw and the forms offer as choices, and who
  * looks after each area, read from the holders of the permission to manage areas.

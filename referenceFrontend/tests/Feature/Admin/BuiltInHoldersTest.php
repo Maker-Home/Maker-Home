@@ -13,7 +13,7 @@ use Tests\Support\Admin\PersonPageAnswers;
 use Tests\Support\InPlace;
 
 /**
- * A control of an operation built in for a relationship to the record (docs/design.md PRM-15) is drawn
+ * A control of an operation built in for a relationship to the record (PRM-15) is drawn
  * enabled for whoever the page's read shows stands in it, as the server would answer them, and disabled
  * for anyone else without the permission: on a person's page, Save of their details for the person
  * themselves and for their guardian; the Billing section, and the links to the household's people, for an

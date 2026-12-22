@@ -29,7 +29,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Who holds which roles and which certifications now, and what they give (docs/design.md PRM-1, PRM-4,
+ * Who holds which roles and which certifications now, and what they give (PRM-1, PRM-4,
  * PRM-5, PRM-6, PRM-8), read from the rows when asked. A holding of a role counts from when it was given
  * until its end, and a retired role gives nothing. A holding of a certification counts while the
  * certifications part says so ({@see CertificationGrantSources}): current or due for renewal, of a

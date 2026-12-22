@@ -12,7 +12,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The documents' pages under the record head (docs/design.md ADM-1, CNT-1, CNT-4, CNT-7, AGR-1, D317): a
+ * The documents' pages under the record head (ADM-1, CNT-1, CNT-4, CNT-7, AGR-1, D317): a
  * document's page opened from the list steps through it, asking readDocumentNeighbors with the list's filter
  * once the document is given, and keeps the list's address on every link and form that comes back to it; one
  * opened directly offers Back alone, to Documents. A version's page steps through the document's versions by

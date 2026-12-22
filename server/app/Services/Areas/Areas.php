@@ -29,7 +29,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
- * The areas (docs/design.md ACC-29, ACC-12, R598, D284, D285): the one place an area is made, changed,
+ * The areas (ACC-29, ACC-12, R598, D284, D285): the one place an area is made, changed,
  * moved inside another, retired, marked out of service and returned to it, found and listed. Who may do
  * so is the permission function's; each change is audited.
  *

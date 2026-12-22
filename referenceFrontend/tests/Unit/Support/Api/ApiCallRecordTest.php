@@ -17,7 +17,7 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\ScriptedApi;
 
 /**
- * What the development bar keeps of one call (docs/design.md D236, R571): kept in the session for the
+ * What the development bar keeps of one call (D236, R571): kept in the session for the
  * next page as plain values and read back as made before the redirect, with anything of another shape
  * left out; the server's account of its time read from the answer's `Server-Timing` header and kept
  * with the rest; when the call went out, from its request's start, kept with the rest and read as not

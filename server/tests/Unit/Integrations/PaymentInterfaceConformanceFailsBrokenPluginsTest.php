@@ -14,7 +14,7 @@ use Tests\Support\Integrations\Conformance\Broken\UnnamingPaymentSuite;
 /**
  * The payment interface's conformance suite fails a plugin that proves a report by asking back and
  * names no sender's id for it, which nothing would then stop from being worked again when it is posted
- * again (docs/design.md PAY-54, R205), and passes the same plugin naming each. It fails a plugin that
+ * again (PAY-54, R205), and passes the same plugin naming each. It fails a plugin that
  * saves a method anew when a checkout is completed again after its method was removed, one that refunds
  * a charge it did not take, found by one of its two ids alone, and one that keeps a saved card's holder
  * from a call (INT-5, INT-9, PAY-1), each by the words of the rule it breaks, and passes the faithful one.

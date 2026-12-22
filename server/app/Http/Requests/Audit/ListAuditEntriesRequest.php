@@ -12,7 +12,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of searching the audit trail (docs/design.md AUD-7): a span of time or a preset of days, who
+ * The input of searching the audit trail (AUD-7): a span of time or a preset of days, who
  * acted, where the work that acted started, the integration key or personal token it was done with, the record, the type of entry, the
  * operation, the request, the transaction, the person the entries are about and the system setting they
  * are about, each optional, and the page, as {@see AuditTrailFields} reads them.

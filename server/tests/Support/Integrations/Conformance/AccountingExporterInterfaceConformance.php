@@ -16,7 +16,7 @@ use App\Support\Refusal;
 use PHPUnit\Framework\TestCase;
 
 /**
- * What every accounting plugin does (docs/design.md PAY-15, QBO-10, INT-5): it says what its own test
+ * What every accounting plugin does (PAY-15, QBO-10, INT-5): it says what its own test
  * found, answers whose sales it posts, posts a record and answers the object, finds that object again by the
  * record's reference at a second try rather than making another, and takes back a void's object, counting
  * one already gone as done. A plugin's test extends it and says how to make the plugin.

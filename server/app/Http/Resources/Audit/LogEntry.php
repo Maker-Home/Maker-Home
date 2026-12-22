@@ -11,7 +11,7 @@ use App\Support\RequestIds;
 use Carbon\CarbonImmutable;
 
 /**
- * One line of the stored log, as the API gives it (docs/design.md LOG-1, LOG-4). It never holds a
+ * One line of the stored log, as the API gives it (LOG-1, LOG-4). It never holds a
  * secret (LOG-3).
  */
 final readonly class LogEntry

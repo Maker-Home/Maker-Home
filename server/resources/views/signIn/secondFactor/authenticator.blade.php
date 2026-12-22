@@ -1,5 +1,5 @@
 {{--
-    Setting up an authenticator app (docs/design.md SEC-2): the new secret, as a QR code the server drew
+    Setting up an authenticator app (SEC-2): the new secret, as a QR code the server drew
     as an inline image and as text to type in, the first time the page is drawn and never again, and the
     first code the app makes from it. Nothing counts until that code is confirmed. The form carries the
     set-up it was drawn for, so one replaced by a newer set-up in another tab is known.

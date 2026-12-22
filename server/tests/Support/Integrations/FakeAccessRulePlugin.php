@@ -12,7 +12,7 @@ use App\Contracts\Capabilities\PluginInterface;
 use App\Contracts\Capabilities\SelfTestResult;
 
 /**
- * A working access rule plugin in memory (docs/design.md INT-5, INT-10): it names no capability and brings
+ * A working access rule plugin in memory (INT-5, INT-10): it names no capability and brings
  * only its rule, whose manifest folder is `Plugins/FakeAccessRule`. It answers each request as the test
  * scripted in {@see PluginScript::respondToAccess()}, no opinion where nothing was scripted, after whatever
  * the script says the call does first ({@see PluginScript::before()}): throw, or take too long. Made, it

@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Agreements\TestAgreements;
 
 /**
- * The signatures a source holds for its people are recorded here (docs/design.md MIG-2, AGR-2, MIG-22):
+ * The signatures a source holds for its people are recorded here (MIG-2, AGR-2, MIG-22):
  * each agreement a person's record names, by its id here as the source's settings map it, is signed for
  * them at the place `imported`, on the day the source gives, else the first day it says they became a
  * member, else the run's day, of the version in force that day, the newest made by then, else the first.

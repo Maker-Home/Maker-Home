@@ -20,7 +20,7 @@ use App\Models\People\Person;
 use App\Services\Files\StoredFiles;
 
 /**
- * The answers of feedback reports (docs/design.md ADM-19): each with its sender, its status and its files,
+ * The answers of feedback reports (ADM-19): each with its sender, its status and its files,
  * for a page in three statements however many reports it holds: their senders, their screenshots and their
  * recordings. A report is given whole to whoever may read it: the permission to view feedback reports gives
  * the sender's name and id, whatever else the caller may see of that person.

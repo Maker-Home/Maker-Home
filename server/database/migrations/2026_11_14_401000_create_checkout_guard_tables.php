@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The checkout guard (docs/design.md SEC-12, SEC-15, SEC-29): the pauses of public checkout, and the
+ * The checkout guard (SEC-12, SEC-15, SEC-29): the pauses of public checkout, and the
  * counts the guard judges by.
  *
  * A pause is a record, audited, with a public id: what made it (an admin's step, or the declines past

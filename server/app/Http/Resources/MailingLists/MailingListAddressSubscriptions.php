@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\MailingLists;
 
 /**
- * What an address is sent, as the page a link to manage its subscriptions shows it (docs/design.md MSG-5,
+ * What an address is sent, as the page a link to manage its subscriptions shows it (MSG-5,
  * R56): the address, whether it left every list, and each list that concerns it. It holds no field of any
  * person: the address is the link's subject.
  */

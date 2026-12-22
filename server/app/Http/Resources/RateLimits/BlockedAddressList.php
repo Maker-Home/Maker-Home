@@ -7,7 +7,7 @@ namespace App\Http\Resources\RateLimits;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One page of the blocks that hold (docs/design.md SEC-7, API-5).
+ * One page of the blocks that hold (SEC-7, API-5).
  */
 final readonly class BlockedAddressList
 {

@@ -7,7 +7,7 @@ namespace App\Support\Notifications;
 use App\Models\People\Person;
 
 /**
- * Who one notification goes to (docs/design.md NTF-1, MSG-2): a person, at the addresses they have; a
+ * Who one notification goes to (NTF-1, MSG-2): a person, at the addresses they have; a
  * person at one email address of theirs that is no longer where messages go, as the notice of a changed
  * sign-in address is sent to the old address; a person by text at one number of theirs that nobody has
  * confirmed yet, as the code that confirms it is sent; an email address that is no person's, as the email

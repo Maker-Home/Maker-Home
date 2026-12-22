@@ -10,7 +10,7 @@ use App\Enums\Certifications\CertificationState;
 use App\Models\Certifications\CertificationHolding;
 
 /**
- * Who reaches a holding of a certification (docs/design.md PRM-5, D142, SEC-10, CERT-10): an area's
+ * Who reaches a holding of a certification (PRM-5, D142, SEC-10, CERT-10): an area's
  * steward grants, revokes and lists the holdings of the certifications managed from their area and every
  * area inside it, and is answered for any other as for one that does not exist; an instructor for one
  * program does the same for what the program grants or refreshes; a person reads their own, with a personal

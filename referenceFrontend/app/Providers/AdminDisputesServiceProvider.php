@@ -16,7 +16,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * The admin's disputes (docs/design.md PAY-11, W-16, QUE-3), in
+ * The admin's disputes (PAY-11, W-16, QUE-3), in
  * routes/web/adminDisputes.php: the list and one dispute with its notes. The list of disputes leads to
  * a dispute's page. The menu offers the disputes, in the Money group,
  * to a person who may list them, and the list registers its declaration (ADM-1). Each page is given

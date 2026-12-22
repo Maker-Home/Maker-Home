@@ -11,7 +11,7 @@ use App\Support\Memberships\Money;
 use App\Support\Sessions\PricingLevelInput;
 
 /**
- * The pricing levels a program is given whole (docs/design.md EVT-43, EVT-5), as
+ * The pricing levels a program is given whole (EVT-43, EVT-5), as
  * `createProgram`, `changeProgram`, `createSession` and `changeSession` take them: one to eight, in the order they
  * stand, each with its id where it keeps a level the record has, its name, a line of description, its three
  * prices and the most registrations of it at one session. A price left out or null is none, which is never

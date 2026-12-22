@@ -18,7 +18,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * The one writer of an admin's extension of the grace of one membership, and of its clearing
- * (docs/design.md PAY-26, MEM-6): each is a new row, never a change of one, so the newest answers from the
+ * (PAY-26, MEM-6): each is a new row, never a change of one, so the newest answers from the
  * day it was made and the days before read as they did. Extending moves only the day standing lapses: it
  * collects nothing, raises nothing and creates nothing owed. The same day and reason again is answered
  * as it stands and adds nothing. Grace is extended only while the membership stands in grace; a

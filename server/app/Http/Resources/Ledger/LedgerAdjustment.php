@@ -10,7 +10,7 @@ use App\Models\Ledger\InvoiceAdjustment;
 use App\Support\PublicId;
 
 /**
- * A void, or an amount waived, of part of what a line charges, as the API gives it (docs/design.md PAY-5, P7): a row
+ * A void, or an amount waived, of part of what a line charges, as the API gives it (PAY-5, P7): a row
  * of its own that names the line, which is never changed.
  */
 final readonly class LedgerAdjustment

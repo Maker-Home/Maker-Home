@@ -19,7 +19,7 @@ use App\Support\Reports\ReportRowValues;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The entries by day of the week and hour of the day, over a period (docs/design.md REP-4, ACC-13,
+ * The entries by day of the week and hour of the day, over a period (REP-4, ACC-13,
  * REP-9): for each day and hour with an entry, in the organization's time zone, how many entries there
  * were and how many people made them. An entry is what the card use report counts as one, an allowed
  * check at a tool or an area; a refused check, and a check made where the hardware was at no tool or

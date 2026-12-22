@@ -10,7 +10,7 @@ use App\Support\Database\MigrationStepStatus;
 use Carbon\CarbonImmutable;
 
 /**
- * One deferred step of a migration, or its cleanup, as the API gives it (docs/design.md ADM-17, OPS-11).
+ * One deferred step of a migration, or its cleanup, as the API gives it (ADM-17, OPS-11).
  * Its error is answered as the record of steps holds it, which keeps no value a statement bound.
  */
 final readonly class MigrationStep

@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The grants of free months of a membership as the API gives them (docs/design.md PAY-73): a page of them,
+ * The grants of free months of a membership as the API gives them (PAY-73): a page of them,
  * the newest first, and one grant as a row of that page gives it, which the answer of a taking back and the
  * check of its `If-Match` give. A page is read in the same statements however many grants it holds: the
  * grants, the months used, the people who gave and took them back with the membership's person, and the keys

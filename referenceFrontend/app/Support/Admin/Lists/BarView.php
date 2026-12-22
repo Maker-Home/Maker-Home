@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Admin\Lists;
 
 /**
- * One saved view in the Views menu of a list's bar (docs/design.md ADM-1, REP-3): its name, the list's
+ * One saved view in the Views menu of a list's bar (ADM-1, REP-3): its name, the list's
  * address with its filters, its order and its id (`view`), and whether it is the open view. A view of the
  * person's own carries Share or Unshare and Delete, each with its address; another person's shared view
  * says who shared it where the API names them, and carries no control. Its controls send back the

@@ -8,7 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Support\Api\ResponseWriter;
 
 /**
- * A field that only a caller who holds a permission is given (docs/design.md R581, R585,
+ * A field that only a caller who holds a permission is given (R581, R585,
  * docs/codingStandards.md, Declaring an operation): `#[ShownWith(Permission::MembersMembershipPersonCreate, Permission::MembersMembershipPersonMineCreate)]
  * public ?array $people`. Where it names several, a caller who holds any one of them is given it. Where
  * the resource names a record ({@see ShownForRecord}), the permission is asked of that record; where it
@@ -21,7 +21,7 @@ use App\Support\Api\ResponseWriter;
  * field's visibility class, and both must let the caller see it.
  *
  * Where the resource names no record, asking whether the caller holds the permission for every record
- * stamps the role that gives it as used (docs/design.md PRM-8), as any question of the permission function
+ * stamps the role that gives it as used (PRM-8), as any question of the permission function
  * does. A field declared `countsAsUse: false` is decided by the question that stamps nothing: it is one of
  * the facts an answer carries on a record the caller would have been given anyway, whose use is stamped,
  * where there is one, by the part that gives what only the permission lets in.

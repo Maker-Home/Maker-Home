@@ -16,7 +16,7 @@ use Plugins\Slack\SlackApi;
 use Plugins\Slack\SlackChannels;
 
 /**
- * The Slack plugin keeps an announcement in a channel's description (docs/design.md MSG-12): it reads the
+ * The Slack plugin keeps an announcement in a channel's description (MSG-12): it reads the
  * description by `conversations.info` and writes it by `conversations.setPurpose` then reads it back, as
  * plain text both ways, only for a place of a channel's id; each of Slack's errors is answered as
  * listed; and each channel a post may go to holds 250 characters, which the kept listing keeps too.

@@ -18,7 +18,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Read where a mailing list stands in the list of mailing lists (docs/design.md ADM-1, MSG-3): the lists
+ * Read where a mailing list stands in the list of mailing lists (ADM-1, MSG-3): the lists
  * before and after it under the list's own filter, the first made first, its place and the total, so that a
  * mailing list's page can step through the list. Each neighbor is named by its name, as the list's row names
  * it. The list is worked out afresh and nothing is kept.

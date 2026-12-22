@@ -28,7 +28,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PATCH /admin/settings/{settingKey}`: the Save of a setting's page, which is its form ({@see ShowSetting};
- * docs/design.md OPS-16, SEC-4, SEC-59). The form has two groups, and Save sends each only where something
+ * OPS-16, SEC-4, SEC-59). The form has two groups, and Save sends each only where something
  * was typed for it, in this one order, each call with the version tag the call before it answered
  * ({@see SeveralCallSave}), each asking for a reauthentication each time:
  *
@@ -43,7 +43,7 @@ use Illuminate\Http\Request;
  *    button of this form sends `secret`. A secret's field is always drawn empty, so a secret's field left
  *    empty keeps the value stored: nothing is sent, and the form says to type the new value. Clearing a
  *    secret text is its own tick, which sends the empty text; the field is never read as a clearing
- *    (docs/design.md SEC-4).
+ *    (SEC-4).
  *    A setting whose value is a list of objects of named text fields ({@see SettingRows}) is sent from its
  *    rows instead, in the order of their positions, a row left empty left out; a press of the rows' Add or
  *    Remove with script off saves nothing and draws the form again with one row more or one row less. A

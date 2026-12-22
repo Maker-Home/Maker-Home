@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of profile fields, photos and the website directory (docs/design.md MEM-13, DIR-1 to DIR-4): the fields the
+ * The operations of profile fields, photos and the website directory (MEM-13, DIR-1 to DIR-4): the fields the
  * organization defines, which anyone may read and step through and an admin who manages them makes, changes and retires;
  * a person's values of them, the photo they give and the private one the organization takes in person; a person's own choices for the website directory; and the
  * website directory itself, searched and read by members in good standing or grace. Loaded under /api/v1 in the

@@ -15,7 +15,7 @@ use App\Support\Scheduling\JobArguments;
 use App\Support\Scheduling\JobParameter;
 
 /**
- * Every minute, offers the seats free at each session to its waitlist (docs/design.md EVT-31): for each
+ * Every minute, offers the seats free at each session to its waitlist (EVT-31): for each
  * session that has places not ended and still takes registrations, in a transaction of its own under the
  * session's lock, it clears the offers that ran out and passes them on, clears the shared offers that no
  * longer fit, offers from the top, and sends each reminder due ({@see Waitlists::run()}). It calls no

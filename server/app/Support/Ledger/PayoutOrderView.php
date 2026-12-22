@@ -12,7 +12,7 @@ use App\Models\People\Person;
 use App\Support\PublicId;
 
 /**
- * An order to pay credit out as read (docs/design.md PAY-41): the order, its payer, who ordered it, its
+ * An order to pay credit out as read (PAY-41): the order, its payer, who ordered it, its
  * confirmation and who made it, and where it stands now.
  */
 final readonly class PayoutOrderView

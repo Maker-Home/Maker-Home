@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * The memberships' metrics (docs/design.md REP-1, MEM-6, P6): the people in good standing now and those
+ * The memberships' metrics (REP-1, MEM-6, P6): the people in good standing now and those
  * in their grace period, an admin's extension of it included, counted in one pass as the list of people kept to each standing keeps them,
  * within the statements the source states and up to its ceiling.
  *

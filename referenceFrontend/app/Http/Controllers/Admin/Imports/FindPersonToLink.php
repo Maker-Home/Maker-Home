@@ -24,7 +24,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/plugins/{pluginId}/runs/{importRunId}/links`, and the same by POST, which its box, the kit's combobox, asks as a person types: find the person here that a record a run could not place is
- * (docs/design.md MIG-25), by the words of their name or email address (`listPeople`), ten at a time.
+ * (MIG-25), by the words of their name or email address (`listPeople`), ten at a time.
  * The record is the one the run's page names by its reference in the query, beside the run's source, read
  * with `readImportRun` and named by `readPlugin` where the person may read plugins. Each person found
  * leads to the confirm that names them before anything is sent ({@see ConfirmImportLink}). A search the

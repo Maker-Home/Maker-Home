@@ -7,7 +7,7 @@ namespace App\Support\Api;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The `ETag` header of an answer (docs/design.md API-26, RFC 9110 section 8.8.3): the top-level `etag` of a
+ * The `ETag` header of an answer (API-26, RFC 9110 section 8.8.3): the top-level `etag` of a
  * JSON object body, set wherever an answer is written ({@see ResponseWriter}) and on a kept answer given
  * again for a repeat ({@see StoredResponse}), so the header is read from the body alone and a repeat carries
  * it too. A page of a list, a refusal and a body that is no JSON object carry none.

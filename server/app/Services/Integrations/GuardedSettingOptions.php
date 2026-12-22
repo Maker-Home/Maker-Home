@@ -10,7 +10,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
- * A plugin's lists of choices as the core is handed them (docs/design.md INT-11, INT-17): every call goes
+ * A plugin's lists of choices as the core is handed them (INT-11, INT-17): every call goes
  * through the guard, and an answer of more than {@see SettingOptions::MOST} is nonsense.
  */
 final readonly class GuardedSettingOptions implements SettingOptions

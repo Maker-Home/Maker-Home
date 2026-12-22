@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Admin\Permissions;
 
 /**
- * One row of an area's card (docs/design.md PRM-1): an API group, or the second row of a group that holds
+ * One row of an area's card (PRM-1): an API group, or the second row of a group that holds
  * two things an admin gives apart, named by the catalogue of rows. Its four cells, View, Create, Edit and
  * Delete, then its extra ticks in the catalogue's order, and under the last row of a group that has
  * built-in permissions, that group's block of them.

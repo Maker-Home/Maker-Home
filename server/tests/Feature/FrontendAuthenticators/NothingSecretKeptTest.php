@@ -9,7 +9,7 @@ use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
 use Tests\Support\FrontendAuthenticators\FailingCodeChecker;
 
 /**
- * What the tag's secrets leave behind (docs/design.md LOG-3, SEC-2, SEC-19): an app's new secret, the
+ * What the tag's secrets leave behind (LOG-3, SEC-2, SEC-19): an app's new secret, the
  * codes typed to confirm it, right and wrong, and the recovery codes answered are in no log line, no
  * exception as reported, no audit entry, no security event, no hook, no job, no kept answer and, once the
  * set-up is confirmed, not in the browser's session either; and none is in the answer to a failure, with

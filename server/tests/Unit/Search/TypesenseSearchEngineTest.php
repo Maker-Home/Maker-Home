@@ -31,7 +31,7 @@ use Tests\Support\Search\SearchEngineConformance;
 use Tests\Support\StaticSettings;
 
 /**
- * The code that speaks to Typesense, without a live engine (docs/design.md ADM-13, D212, D261): each call
+ * The code that speaks to Typesense, without a live engine (ADM-13, D212, D261): each call
  * it makes is held to the engine's documented form, and each recorded answer, written by hand from that
  * documentation, is read as the interface says. The host, the port and the key it is configured with, the
  * conditions it writes and how a value is escaped, the search's own time limit, a line of an import the

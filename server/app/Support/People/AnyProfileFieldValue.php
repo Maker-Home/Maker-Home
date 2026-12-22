@@ -10,7 +10,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Translation\PotentiallyTranslatedString;
 
 /**
- * A value of a field the organization defines in a request (docs/design.md MEM-13): a string, a number, true
+ * A value of a field the organization defines in a request (MEM-13): a string, a number, true
  * or false, a list of strings, or null, as the field's type takes it. Which of them is the field's: the form
  * request takes the value as sent, and {@see ProfileFields::set()} holds it to the field's type with
  * {@see ProfileFieldValueCheck}, which refuses it there in that type's words.

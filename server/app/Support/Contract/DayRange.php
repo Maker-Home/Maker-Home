@@ -7,7 +7,7 @@ namespace App\Support\Contract;
 use App\Enums\Lists\DatePreset;
 
 /**
- * A list's range of days and the preset that may name it in place of its bounds (docs/design.md ADM-1,
+ * A list's range of days and the preset that may name it in place of its bounds (ADM-1,
  * API-5), said on the form request where the rules are: `#[DayRange(from: 'raisedFrom', to:
  * 'raisedBefore', preset: 'raisedPreset', moments: true)]` for a range of moments, the first bound in and
  * the second out, and `#[DayRange(from: 'from', to: 'until', preset: 'datePreset', moments: false)]` for a

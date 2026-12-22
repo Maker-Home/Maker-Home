@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/memberships/{membershipId}/keep`: take a membership's cancellation back for its payer, until
- * its last day has passed (docs/design.md MEM-9, `reactivateMembership`), so it renews as before. The API asks
+ * its last day has passed (MEM-9, `reactivateMembership`), so it renews as before. The API asks
  * an admin for a recent reauthentication, so the first answer may draw the dialog that confirms it is you,
  * and its one answer sends the kept form again. One not canceled is answered as it stands.
  * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a

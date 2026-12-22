@@ -28,7 +28,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\FakeActorContext;
 
 /**
- * The three reports of the access record and the tools (docs/design.md REP-4, REP-9, ACC-3, ACC-12,
+ * The three reports of the access record and the tools (REP-4, REP-9, ACC-3, ACC-12,
  * ACC-13), each worked out at the run: the entries by day of the week and hour, with the people who made
  * them, kept to an area where asked; the refused checks by the reader's words for their reason, the most
  * first, a scan that ended a session not among them; and each tool's hours out of service in a period, its area's marks and those above it counted,

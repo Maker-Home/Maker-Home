@@ -18,7 +18,7 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\SessionReviewWords;
 
 /**
- * The list of session reviews as it declares itself (docs/design.md ADM-1, EVT-47, listSessionReviews): the
+ * The list of session reviews as it declares itself (ADM-1, EVT-47, listSessionReviews): the
  * filters Program, Status, May be quoted and Answered, each shown from the start, and the built-in views
  * Answered and May be quoted. It has no search, no orders and no stepping, since the API has none of them
  * for reviews: a row opens its review in the modal. It asks the API for a page of the list with the query

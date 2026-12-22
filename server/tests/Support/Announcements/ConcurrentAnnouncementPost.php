@@ -20,7 +20,7 @@ use Tests\Support\StaticSettings;
 
 /**
  * A process of its own that calls the announcements at the same moment as others, for the tests of two calls
- * at once (docs/design.md MSG-12, API-4): it boots the application afresh against the run's database, under
+ * at once (MSG-12, API-4): it boots the application afresh against the run's database, under
  * the settings' defaults with the values the test gives in their place, reading the plugin folder the test
  * gives, where its own transport is, with the clock stopped at the moment the test gives where it gives one,
  * says `ready` on a line of its own and waits at the gate, a session lock the test holds. Then it sends the

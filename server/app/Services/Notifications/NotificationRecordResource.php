@@ -15,7 +15,7 @@ use App\Support\Notifications\NotificationEntry;
 
 /**
  * A notification as its read gives it, built again under the lock every change of it takes
- * ({@see NotificationWordings::lockToChange()}), for the check of a write's `If-Match` (docs/design.md API-26,
+ * ({@see NotificationWordings::lockToChange()}), for the check of a write's `If-Match` (API-26,
  * MSG-2): what {@see ReadNotification} answers, and nothing to a caller without the permission the read
  * declares ({@see ReadPermission}), who so drew no version.
  */

@@ -17,7 +17,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Agreements\TestAgreements;
 
 /**
- * A certification's list of requirements (docs/design.md CERT-15): what a person must have before it is granted
+ * A certification's list of requirements (CERT-15): what a person must have before it is granted
  * to them, taken whole by both writes and answered by every answer of the certification, in order, each type with
  * its own fields. Left out of a change it is unchanged, and empty clears it; each row is audited as a change of
  * the certification. A deleted certification takes no change. Each rule of the list is refused once with its code

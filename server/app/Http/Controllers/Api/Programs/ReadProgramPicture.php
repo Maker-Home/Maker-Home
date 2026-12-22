@@ -18,7 +18,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Read a program's picture, as the file (docs/design.md EVT-1, EVT-38, SEC-17, POR-8): for anyone, a visitor
+ * Read a program's picture, as the file (EVT-1, EVT-38, SEC-17, POR-8): for anyone, a visitor
  * too, while the program is not retired, a program for members among them, since the list of programs shows a
  * visitor such a program by its name and its picture; a retired program's for whoever reads every program alone,
  * and to anyone else not found, as an id that names none. A picture since replaced or removed is not found, as one that

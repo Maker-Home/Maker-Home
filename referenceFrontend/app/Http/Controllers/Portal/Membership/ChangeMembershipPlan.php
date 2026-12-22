@@ -23,7 +23,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/memberships/{membershipId}/plan-changes`: Confirm a change of plan as its review showed it
- * (docs/design.md MEM-7, PAY-40, D306, `changeMembershipPlan`). The payer is asked no reauthentication. A change
+ * (MEM-7, PAY-40, D306, `changeMembershipPlan`). The payer is asked no reauthentication. A change
  * charged today goes on to the page that waits for the payment and says what came of it
  * ({@see ShowPlanChangeCharge}); one that charged nothing goes back to Billing, which says so. The
  * form's key is sent once, so a second press makes it once. Confirm sends what the review showed the change

@@ -19,7 +19,7 @@ use Illuminate\Http\Response;
 use Illuminate\Routing\Redirector;
 
 /**
- * The second factor before a set-up or reset link sets a password (docs/design.md SEC-2, SEC-20, SEC-61):
+ * The second factor before a set-up or reset link sets a password (SEC-2, SEC-20, SEC-61):
  * a person who has a second factor gives it before the mailbox alone can replace their password and sign
  * them out everywhere.
  *

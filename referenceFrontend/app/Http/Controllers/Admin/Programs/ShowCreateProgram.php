@@ -23,7 +23,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
 /**
- * `GET /admin/programs/new`: a new program's page (docs/design.md EVT-1, EVT-5, R570, D317), the program's page
+ * `GET /admin/programs/new`: a new program's page (EVT-1, EVT-5, R570, D317), the program's page
  * empty (admin/programs/show.blade.php with no program), which the list's New program leads to: the same
  * head and sections, with Back alone to the list, Create where Save stands, and no More and no Discard;
  * its form is sent as a page, and Create leads to the new program's page. Without the permission to make a

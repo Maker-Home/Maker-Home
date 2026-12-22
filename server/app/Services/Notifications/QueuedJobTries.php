@@ -7,7 +7,7 @@ namespace App\Services\Notifications;
 use Illuminate\Queue\Events\JobProcessing;
 
 /**
- * Whether the queued job a worker is working now has a try left after this one (docs/design.md NTF-6,
+ * Whether the queued job a worker is working now has a try left after this one (NTF-6,
  * SLK-11): what tells a message that cannot be handed over now whether to wait for the job's next try or
  * to be given up and fall back, since a message first recorded on a job's last try would otherwise wait
  * for a try that never comes.

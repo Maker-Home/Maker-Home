@@ -16,7 +16,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * The admin screens' task lists (docs/design.md QUE-2, QUE-3): a task list's tasks and their forms, and the
+ * The admin screens' task lists (QUE-2, QUE-3): a task list's tasks and their forms, and the
  * task lists' settings, in routes/web/adminTaskLists.php. A task list's tasks are opened from the admin home, which
  * lists the task lists the person works; the menu offers the task lists' settings to a person who may manage
  * them, and a task list's tasks register their list's declaration (ADM-1). Each page is given what its

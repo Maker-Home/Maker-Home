@@ -23,7 +23,7 @@ use App\Support\Api\InputRecords;
 use App\Support\Refusal;
 
 /**
- * Record an agreement signed on paper against a person (docs/design.md AGR-2, AGR-7, AGR-8), called by an
+ * Record an agreement signed on paper against a person (AGR-2, AGR-7, AGR-8), called by an
  * admin's page of the person when a paper form is entered, or by a key that brings forms already on file
  * across. Each signature on it is one more signature, with the place `paper`, the day on the paper as its
  * moment, and the name as written there, and it is announced as any other. Any version of the agreement

@@ -10,7 +10,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of asking what a change of a membership's plan would do (docs/design.md MEM-7, PAY-39): the plan
+ * The input of asking what a change of a membership's plan would do (MEM-7, PAY-39): the plan
  * it would move to. Whether the caller may choose that plan is the operation's to answer, with
  * `unknownReference`.
  */

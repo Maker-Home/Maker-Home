@@ -13,7 +13,7 @@ use App\Support\Contract\PersonCheckedByOperation;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of setting who teaches a session (docs/design.md EVT-11, EVT-15): every person who teaches it from
+ * The input of setting who teaches a session (EVT-11, EVT-15): every person who teaches it from
  * now, each by their id, and which sessions of its run.
  */
 #[PersonCheckedByOperation('personIds', 'A person who teaches the event already stays on its list whoever sets it; each other person must be one the caller may address, which the operation asks itself.')]

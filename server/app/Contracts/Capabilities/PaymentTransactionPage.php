@@ -7,7 +7,7 @@ namespace App\Contracts\Capabilities;
 use App\Support\Integrations\PaymentFields;
 
 /**
- * One page of the charges and refunds a payment company made over a period (docs/design.md PAY-14).
+ * One page of the charges and refunds a payment company made over a period (PAY-14).
  */
 final readonly class PaymentTransactionPage
 {

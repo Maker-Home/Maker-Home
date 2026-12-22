@@ -9,7 +9,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of ending an affiliation for a lower price early (docs/design.md MEM-23): why.
+ * The input of ending an affiliation for a lower price early (MEM-23): why.
  */
 #[Describes('Why the affiliation is ended early, for the admins who read the person\'s affiliations; never shown to the person.', field: 'reason')]
 #[Example(['reason' => 'No longer enrolled'])]

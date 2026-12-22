@@ -21,7 +21,7 @@ use App\Support\Tasks\TaskListPosting;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of changing a task list (docs/design.md QUE-3, QUE-4): the roles it is given to, whole, and
+ * The input of changing a task list (QUE-3, QUE-4): the roles it is given to, whole, and
  * where it posts, whole. Only what is sent is changed, and something must be.
  */
 #[MinimumFields(1)]

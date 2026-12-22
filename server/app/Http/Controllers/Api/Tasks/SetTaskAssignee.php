@@ -17,7 +17,7 @@ use App\Support\Tasks\TaskInPath;
 use App\Support\Tasks\TaskListInPath;
 
 /**
- * Assign a task (docs/design.md QUE-2), so that two people do not work the same one: a page of the
+ * Assign a task (QUE-2), so that two people do not work the same one: a page of the
  * task list sends it when a person presses Assign to me, or picks another person who works the task list. It sets
  * the task's assignee whole, whoever it was assigned to before; sent twice it is the same as once. The task
  * answers as it now stands, with its new tag.

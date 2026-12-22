@@ -30,7 +30,7 @@ use Tests\Support\Agreements\TestAgreements;
 use Tests\Support\FakeActorContext;
 
 /**
- * The joining funnel (docs/design.md REP-4, MEM-5, MEM-22), run through the engine as a client runs it:
+ * The joining funnel (REP-4, MEM-5, MEM-22), run through the engine as a client runs it:
  * of the people first granted a tour's certification of the test's own in the period, those who signed
  * every agreement the areas at the top list, paid by a membership of their own or of their household, were
  * granted the orientation's certification and made an entry, each step a share of the tour; the

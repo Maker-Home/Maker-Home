@@ -14,7 +14,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Set or clear some of a person's values of the fields the organization defines (docs/design.md MEM-13,
+ * Set or clear some of a person's values of the fields the organization defines (MEM-13,
  * PRM-15): the person sets their own, a guardian a child's, and an admin anyone's, each only the values of
  * the sessions they see of the person, so nobody writes a value they cannot read back. All the values sent
  * are set, or none. A value whose text changes keeps whether it shows in the website directory; a value set anew

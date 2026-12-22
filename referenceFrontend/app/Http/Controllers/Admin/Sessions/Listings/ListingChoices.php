@@ -21,7 +21,7 @@ use App\Services\Api\RefusalsForPeople;
 use Illuminate\Http\Request;
 
 /**
- * The session's form's "Post to" (createSession and changeSession's `listingChoices`, docs/design.md EVT-38): a
+ * The session's form's "Post to" (createSession and changeSession's `listingChoices`, EVT-38): a
  * tick for each place listSessionPublishers gives, by its name.
  *
  * A new session's ticks start as each place's default for the type of session says, or, started from another

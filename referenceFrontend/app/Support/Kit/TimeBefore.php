@@ -7,7 +7,7 @@ namespace App\Support\Kit;
 use Illuminate\Http\Request;
 
 /**
- * The kit's field of a time with a unit, `<x-time-before>` (docs/design.md EVT-7, ADM-21): an amount and a
+ * The kit's field of a time with a unit, `<x-time-before>` (EVT-7, ADM-21): an amount and a
  * unit, typed as `<field>[amount]` and `<field>[unit]`. A time before a start is hours or days, sent as whole
  * hours: hours that are a whole number of days, one or more, are drawn in days, and any other in hours, so 48
  * reads "2 days" and 5 reads "5 hours". A time the server keeps in seconds is minutes, hours or days, sent as

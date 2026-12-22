@@ -10,7 +10,7 @@ use App\Support\Notifications\MessageWriter;
 use Illuminate\Container\Attributes\Singleton;
 
 /**
- * Who wrote each message of a page, read from the records that caused them (docs/design.md MSG-8, P3, P6). A
+ * Who wrote each message of a page, read from the records that caused them (MSG-8, P3, P6). A
  * part that keeps such a record adds its reader once, from its own service provider's `boot()`: for the
  * notifications whose messages it causes, by their keys, or for the messages of a broadcast. The notifications
  * part names no other part, and nothing about a writer is kept on a message.

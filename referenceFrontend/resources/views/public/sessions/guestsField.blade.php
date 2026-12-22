@@ -1,6 +1,6 @@
 {{--
     How many people a person brings, on either side of a session's panel, drawn only where the session takes
-    guests ($limit, its guestLimit, above 0; docs/design.md R569): "People you are bringing", a choice from
+    guests ($limit, its guestLimit, above 0; R569): "People you are bringing", a choice from
     0 to the limit, and one line that each takes a seat and is not named. The same words on both sides, so
     a nonmember is never called a guest. $id is the field's id; what was chosen comes back after a refusal.
 --}}

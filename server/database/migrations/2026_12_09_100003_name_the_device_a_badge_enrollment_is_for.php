@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The device a badge's enrollment is for (docs/design.md ACC-26): a client's stable id of the device it
+ * The device a badge's enrollment is for (ACC-26): a client's stable id of the device it
  * enrolls for, of its own choosing, 1 to 100 letters, digits, `_` and `-`, or nothing where the client
  * named none. Where the person already has a live enrollment under the same device id, enrolling revokes
  * it, so the person's enrollments are read by the person and the device id together.

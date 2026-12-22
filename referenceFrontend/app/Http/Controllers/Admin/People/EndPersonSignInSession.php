@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /admin/sessions/people/{personId}/sign-in-sessions/{signInSessionId}`: end one of another
- * person's sign-in sessions, and every token issued under it (`endSignInSession`, docs/design.md SEC-21),
+ * person's sign-in sessions, and every token issued under it (`endSignInSession`, SEC-21),
  * behind an "are you sure" on its row of the person's Sign-ins and tokens card, which the browser goes
  * back to. It never signs this browser out: the card is not drawn on the admin's own record. A refusal is
  * drawn at the top of the card in the API's words.

@@ -13,7 +13,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Change an extra item (docs/design.md SVC-1, SVC-3): its name, its terms and their prices, who may
+ * Change an extra item (SVC-1, SVC-3): its name, its terms and their prices, who may
  * take it, its grace, or whether it is offered; its tax class is the tax table's (setItemTaxClass). The terms sent are set whole: a
  * length left out is taken off and kept. A price changed is a new price, offered to new takes and
  * assignments from now; a holding already made keeps the price it was taken at, its next terms

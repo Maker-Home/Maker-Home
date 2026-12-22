@@ -13,7 +13,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * A place on a session's waitlist, as the API gives it (docs/design.md EVT-31): the session, the seats it asks
+ * A place on a session's waitlist, as the API gives it (EVT-31): the session, the seats it asks
  * and where it stands; to a caller who may read places on waitlists, its person, its place in line, its
  * offer and its moments; and to one who may list who is registered, the address of a place made without
  * signing in and how many offers it let run out; and for a place that took its seat by a purchase, where

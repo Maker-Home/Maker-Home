@@ -9,7 +9,7 @@ use App\Support\Kit\NoPermission;
 use Carbon\CarbonImmutable;
 
 /**
- * A person's values of the organization's fields by each field's type (docs/design.md MEM-13), on the
+ * A person's values of the organization's fields by each field's type (MEM-13), on the
  * admin's side: the Details section of the person's page, which is their form, draws the one input of each
  * of the six types from the value on record, a choice the field no longer offers drawn chosen and said so,
  * and its Save sends in each type's form only what changed, a cleared one as none; and a refused value comes

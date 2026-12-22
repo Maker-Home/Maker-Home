@@ -11,7 +11,7 @@ use App\Support\Api\Caller;
 use Illuminate\Http\Request;
 
 /**
- * Read what retiring an area would move (docs/design.md ACC-29): the dialog that deletes an area reads it
+ * Read what retiring an area would move (ACC-29): the dialog that deletes an area reads it
  * to list what moves and to ask for the area that takes it only where one is needed. It says whether one
  * is needed, and for each type of record that would move how many, naming those the caller may read. A
  * retired area moves nothing. Nothing is written.

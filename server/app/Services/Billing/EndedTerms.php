@@ -18,7 +18,7 @@ use App\Services\Memberships\MembershipDays;
 use App\Support\Memberships\MembershipDetails;
 
 /**
- * The one decider of whether what a line's term is for has ended (docs/design.md PAY-6, PAY-29, MEM-9,
+ * The one decider of whether what a line's term is for has ended (PAY-6, PAY-29, MEM-9,
  * D269), so that a term is paid only while it has not. A line of a membership's term has ended when its
  * membership's own standing is lapsed or ended and the term began before today; when the membership was
  * canceled and the line is not paid in full, since a canceled membership is charged nothing more; or when

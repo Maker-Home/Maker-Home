@@ -22,7 +22,7 @@ use Illuminate\Routing\Route;
 
 /**
  * A tool or an area as its read gives it to the caller, built again under its row's lock, for the check of a
- * write's `If-Match` (docs/design.md API-26, ACC-29): what {@see ReadTool} and
+ * write's `If-Match` (API-26, ACC-29): what {@see ReadTool} and
  * {@see ReadArea} answer, and nothing to a caller without the permission either read declares on its route
  * ({@see ReadPermission}), whom the read would refuse, and who so drew no version: a key that may manage tools
  * and not see them sets their age lines with no tag. A change of an area and its retiring may move areas,

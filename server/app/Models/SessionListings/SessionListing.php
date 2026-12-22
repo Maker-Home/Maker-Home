@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One listing of a session at one place it is posted to (docs/design.md EVT-13, EVT-38): the place is a
+ * One listing of a session at one place it is posted to (EVT-13, EVT-38): the place is a
  * plugin, a session publisher or a message transport that posts to a destination. A run of repeats has one
  * listing, its first session's. It keeps what the place was last told: the place's own id for the listing and
  * its URL there, a digest of what was posted, when, and who marked it posted by hand (a person or an

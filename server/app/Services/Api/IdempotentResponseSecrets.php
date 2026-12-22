@@ -14,7 +14,7 @@ use App\Support\Settings\StoredSecret;
 use Illuminate\Database\Query\Builder;
 
 /**
- * The kept first answers to idempotency keys, as a re-encryptable store (docs/design.md SEC-64, API-4):
+ * The kept first answers to idempotency keys, as a re-encryptable store (SEC-64, API-4):
  * an answer's body can carry a secret shown once, so it is kept encrypted, and it is encrypted again
  * under the current keys so that a retired master key can leave the environment. Each is named by its
  * row's key; the table is working state, written through the working store, so no audit entry is made.

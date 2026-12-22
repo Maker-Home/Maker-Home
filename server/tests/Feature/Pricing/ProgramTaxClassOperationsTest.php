@@ -26,7 +26,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Registrations\WalkInsTestCase;
 
 /**
- * Setting a program's lines apart in a tax class for every session of it (docs/design.md PAY-66, PAY-67,
+ * Setting a program's lines apart in a tax class for every session of it (PAY-66, PAY-67,
  * PAY-72, EVT-1): setProgramTaxClass, the tax table's own operation for them, under the treasurer's
  * permission with a standing reauthentication and on advice where the class is taxed, which the row and its
  * audit entry keep, taking the tag of the program from a caller who reads it. A session's lines are its

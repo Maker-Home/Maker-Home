@@ -9,12 +9,12 @@
 # /etc/makerhome/certificates (server.crt and server.key, frontend.crt and frontend.key; one certificate
 # naming both hosts may be both pairs). The server's block is the default server on 443, so a device in the
 # building that calls the server by the host's address, which sends no name, or a name this file does not
-# know, reaches the server, which is public anyway (docs/design.md SEC-57); the frontend answers its own
+# know, reaches the server, which is public anyway (SEC-57); the frontend answers its own
 # name alone. Port 80 is not published: it serves the API to the frontend inside the stack, as
 # http://mh-web, and a name this file does not know is answered 404 there.
 #
 # Port 8080, published as the host's port 80, takes plain HTTP from legacy hardware, which cannot speak
-# HTTPS, for three calls of the API and nothing else (docs/design.md SEC-68). It is not secure, it is known
+# HTTPS, for three calls of the API and nothing else (SEC-68). It is not secure, it is known
 # not to be, and it is kept only until the legacy hardware is removed. Its listener names itself
 # legacyHardware, and the server holds every request with no TLS on a listener not named direct to the
 # rule for legacy hardware, so a listener whose name is lost takes the three calls and never the whole API.

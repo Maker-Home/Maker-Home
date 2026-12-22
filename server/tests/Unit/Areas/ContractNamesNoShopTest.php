@@ -9,7 +9,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
- * The contract names no shop (docs/design.md D284): what was a shop is an area, so no path, operation,
+ * The contract names no shop (D284): what was a shop is an area, so no path, operation,
  * tag, schema, property, parameter, permission or type of limit says shop, and the area's own shape names
  * the area it is inside and what it takes from above. The committed file is read, which other tests hold
  * to what the code generates.

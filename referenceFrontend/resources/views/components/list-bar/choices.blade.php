@@ -1,5 +1,5 @@
 {{--
-    The fields of one filter of the list's bar (<x-list-bar>, docs/design.md ADM-1), which belong to the
+    The fields of one filter of the list's bar (<x-list-bar>, ADM-1), which belong to the
     bar's one form and are sent by its Apply: for a choice, yes or no, a record, or the order, a radio for
     each choice, "Any" first, the one the address holds checked; for text, its field; for a range of days,
     its panel (App\Support\Admin\Lists\BarRange): its two day fields, and where the operation also takes a

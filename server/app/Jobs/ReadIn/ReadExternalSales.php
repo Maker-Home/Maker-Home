@@ -17,7 +17,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Reads the sales taken at the payment companies outside this system, such as at their own registers, of
- * the payment plugins that report them (docs/design.md PAY-61 to PAY-63, SEC-45): each sale written once,
+ * the payment plugins that report them (PAY-61 to PAY-63, SEC-45): each sale written once,
  * and what was given back of it since as its own refund, from each plugin's mark up to now
  * ({@see ExternalSaleReading}). It decides nothing derived, writes nothing to the ledger and changes nobody's
  * standing. Safe to run twice: a sale read again is the one already written. A plugin's refusal, fault or

@@ -11,7 +11,7 @@ use App\Support\Contract\Filter;
 use App\Support\Contract\InputDefault;
 
 /**
- * The input of a tool's place in the list of tools (docs/design.md ADM-1, ACC-29): the list's own filters,
+ * The input of a tool's place in the list of tools (ADM-1, ACC-29): the list's own filters,
  * each optional, as {@see ToolListFields} reads them for the list, and no page.
  */
 #[Describes('Only the tools in this area and in every area inside it, by its id.', field: 'areaId')]

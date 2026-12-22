@@ -12,7 +12,7 @@ use App\Support\Refusal;
 use PHPUnit\Framework\TestCase;
 
 /**
- * PostgreSQL's tools (docs/design.md OPS-3, LOG-3, SEC-4), driven with small scripts standing for them:
+ * PostgreSQL's tools (OPS-3, LOG-3, SEC-4), driven with small scripts standing for them:
  * a tool is found in the first folder that has it as a program and refused plainly when none has; its
  * output is handed on and its input fed as they come; the password reaches it in its environment and
  * never on its command line; a failure says the tool's first error line and none of the lines after it,

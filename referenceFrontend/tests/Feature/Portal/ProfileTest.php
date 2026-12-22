@@ -16,7 +16,7 @@ use Tests\Support\InPlace;
 /**
  * The portal's profile (App\Http\Controllers\Portal\Profile): one's own profile and a guardian's page of
  * each child, each a page that is its form under the record head, with Back alone, Save and Discard and the
- * links to its sections (docs/design.md POR-9, D186, W-87, D317); Save sending what the details' form always
+ * links to its sections (POR-9, D186, W-87, D317); Save sending what the details' form always
  * sent, with the record's tag, and nothing where nothing changed; the fields whose setting the code decides
  * (the legal name, the date of birth, the private photo, a field the person may not set) never read from
  * what is sent where the page did not offer them, and a post that forges one as drawn the API's to refuse; the address for messages saved apart by its own forms; and

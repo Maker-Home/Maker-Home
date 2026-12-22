@@ -10,7 +10,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * Who teaches each session, as a holder of references to people (docs/design.md MEM-14, EVT-11): a merge
+ * Who teaches each session, as a holder of references to people (MEM-14, EVT-11): a merge
  * moves each session the person merged teaches to the person kept, so what being its instructor gives carries
  * over, and removes the row where the person kept teaches it already.
  */

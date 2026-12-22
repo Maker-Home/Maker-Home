@@ -17,7 +17,7 @@ use App\Support\People\PersonFilter;
 use Illuminate\Validation\Rule;
 
 /**
- * The fields that say which people a list of them keeps and in what order (docs/design.md ADM-1, API-5):
+ * The fields that say which people a list of them keeps and in what order (ADM-1, API-5):
  * words to search for, the filters and the order, each optional, as a list of people and a person's
  * place in it both read them. Each filter and the order is on a field of a person, whose visibility class
  * {@see asked()} names, so the operation can refuse one the caller may not see; a filter on what no

@@ -16,7 +16,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 /**
  * `GET /admin/sessions/{sessionId}/attendance/registrations/{registrationId}/completion`:
  * Mark completed on a session's roster on the admin's side where its program grants more than one
- * certification (docs/design.md EVT-10, CERT-3): which of them the person earned, every one ticked to
+ * certification (EVT-10, CERT-3): which of them the person earned, every one ticked to
  * start with ({@see RosterCompletion}). It is sent to {@see AttendanceMarks::complete()}. The session is
  * read as the roster reads it (`readSession`).
  */

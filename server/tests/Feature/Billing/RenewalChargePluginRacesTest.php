@@ -12,7 +12,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Integrations\ConcurrentPluginHold;
 
 /**
- * A renewal's charge and Disable of the saved method's plugin, sent at one moment (docs/design.md INT-15,
+ * A renewal's charge and Disable of the saved method's plugin, sent at one moment (INT-15,
  * PAY-16): the billing run reads the plugin's row under a shared lock once it holds the payment-methods
  * lock, before any row, and Disable locks it for update before its checks. A run that comes first holds
  * Disable, which then counts the charge and is refused. Two writes that hold the plugin at once do not wait

@@ -9,7 +9,7 @@ use App\Support\Notifications\TransportDestination as DestinationValue;
 use App\Support\PublicId;
 
 /**
- * A destination a notification is posted to, as the API gives it (docs/design.md SLK-5).
+ * A destination a notification is posted to, as the API gives it (SLK-5).
  */
 #[Example(['pluginId' => 'Tb4WpY8s', 'destination' => 'placeholderChannel'])]
 final readonly class TransportDestination

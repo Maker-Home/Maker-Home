@@ -23,7 +23,7 @@ use Tests\ApiTestCase;
 
 /**
  * The operations listTasks, setTaskAssignee, clearTaskAssignee, resolveTask and
- * addTaskNote (docs/design.md QUE-2, P6): an item is in a task list because of a fact and leaves when the
+ * addTaskNote (QUE-2, P6): an item is in a task list because of a fact and leaves when the
  * fact changes, with nothing written by the task lists part; an item is assigned to a person who works the
  * task list so that nobody else works it, and the assignment falls away when the item leaves or the assignee
  * can no longer work the task list; notes stay with the record the item is about; only the task lists whose items

@@ -17,7 +17,7 @@ use App\Support\Programs\ProgramForAudience;
 use App\Support\Refusal;
 
 /**
- * Add a person to a program's instructors (docs/design.md CERT-11, CERT-4): an admin who manages the program
+ * Add a person to a program's instructors (CERT-11, CERT-4): an admin who manages the program
  * presses Add an instructor on its page. It grants the person the certification the program names for its
  * teachers, by hand, and makes that certification first where the program names none yet, named
  * "Instructor: " and the program's name. The caller must be allowed to grant that certification, and to

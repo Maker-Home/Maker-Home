@@ -23,7 +23,7 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\TableText;
 
 /**
- * The link that appeals a no-show (docs/design.md EVT-22, SEC-32, API-19): the full set for a link's
+ * The link that appeals a no-show (EVT-22, SEC-32, API-19): the full set for a link's
  * token. The person's notice carries it; its token reads that one registration and its no-show without
  * the step, and appeals it once, which spends it. A wrong or guessed secret is refused as one; a link
  * spent, run out by the last day to appeal or by its lifetime, another registration's, or one whose

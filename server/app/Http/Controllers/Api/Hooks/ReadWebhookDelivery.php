@@ -8,7 +8,7 @@ use App\Http\Resources\Hooks\WebhookDelivery;
 use App\Support\Hooks\WebhookDeliveryRecord;
 
 /**
- * Read one outgoing webhook delivery (docs/design.md INT-8), with what was sent, behind a recent
+ * Read one outgoing webhook delivery (INT-8), with what was sent, behind a recent
  * reauthentication, as the rest of the delivery log is read.
  *
  * A delivery is read whatever it stands at, one on a subscription since removed included. Deliveries are

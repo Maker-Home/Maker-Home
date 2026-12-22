@@ -8,7 +8,7 @@ use Tests\ApiTestCase;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
 /**
- * A wrong answer to a reauthentication is told in the words of the way it came (docs/design.md SEC-59, R274):
+ * A wrong answer to a reauthentication is told in the words of the way it came (SEC-59, R274):
  * the person chose the way, so naming it tells nobody anything. Each is `invalidArgument` naming `answer`, and
  * the words a person reads under that field say which way was wrong: a code, a recovery code or a passkey.
  */

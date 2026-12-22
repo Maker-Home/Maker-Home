@@ -1,5 +1,5 @@
 {{--
-    The scan panel of a roster (docs/design.md POR-12, EVT-9), for the teaching card's scan page
+    The scan panel of a roster (POR-12, EVT-9), for the teaching card's scan page
     (portal.teaching.scan), which the card's Scan opens in the kit's modal, and the kit's live sample:
     <x-feature::sessions.scan-panel> with the camera's picture in its view, the one form a code read is sent
     by, and the line public/assets/portal/scan.js shows in the panel's answer line where the camera cannot be
@@ -13,7 +13,7 @@
     $scan is the panel: `action`, where the form sends a code, and `answer` and `tone`, the answer to the
     last scan where there was one, and `offer`, where there is one, the address of the walk-in's page, drawn
     under an answer that the person is not registered as Add a walk-in, a link the modal opens in the same
-    dialog (docs/design.md EVT-40); and `early`, whether the scan came too early (docs/design.md EVT-9), drawn
+    dialog (EVT-40); and `early`, whether the scan came too early (EVT-9), drawn
     as Check in, which sends the panel's second form, the confirmation of the class with no code, which comes
     back with the panel asking for the code again.
 

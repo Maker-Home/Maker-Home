@@ -16,7 +16,7 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The list of broadcasts as it declares itself (docs/design.md ADM-1, MSG-4, listBroadcasts): its one
+ * The list of broadcasts as it declares itself (ADM-1, MSG-4, listBroadcasts): its one
  * filter, the status, shown from the start. It has no search, no orders, no built-in views and no report,
  * since the operation takes none of them. It asks the API for a page of the list with the query as the
  * list's reader kept it, and a broadcast's page steps through it under the same status

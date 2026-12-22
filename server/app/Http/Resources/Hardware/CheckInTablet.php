@@ -10,7 +10,7 @@ use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
 
 /**
- * A check-in tablet, as a session's page lists it for pointing (docs/design.md HW-11): its name, whether it
+ * A check-in tablet, as a session's page lists it for pointing (HW-11): its name, whether it
  * reaches this session now and whether it is idle, and, to a caller who may see hardware, where it is
  * located and where it stands. It says nothing of another session a tablet reaches, only that it is not
  * idle.

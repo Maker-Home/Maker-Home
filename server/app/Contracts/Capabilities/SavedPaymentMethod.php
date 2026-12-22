@@ -9,7 +9,7 @@ use App\Support\Integrations\PaymentCardDigits;
 use App\Support\Integrations\PaymentFields;
 
 /**
- * A saved payment method as a payment plugin gives it (docs/design.md PAY-1, PAY-3): the payment company's
+ * A saved payment method as a payment plugin gives it (PAY-1, PAY-3): the payment company's
  * token, which charges it later, and the hints a person recognises it by. It is never a card number, a
  * security code or a bank account number: the token is the payment company's, and the one number kept is the
  * last four digits. The core keeps the token encrypted, and no dump, log or JSON of the value shows it:

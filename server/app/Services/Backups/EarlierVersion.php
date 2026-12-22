@@ -8,7 +8,7 @@ use App\Services\Database\MigrationCatalogue;
 use Illuminate\Database\Connection;
 
 /**
- * Whether a database was made by an earlier version of the code (docs/design.md OPS-35): the migrations
+ * Whether a database was made by an earlier version of the code (OPS-35): the migrations
  * this code has that the database's own record of migrations lacks. The restore test and the putting
  * back of stored files read a database by the names this code has, so on a database that lacks one of its
  * migrations they would fail inside a query, in a way a real failure could not be told from; each asks

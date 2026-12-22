@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that gave a role (docs/design.md PRM-4, API-22): a key given the global admin
+ * The integration key that gave a role (PRM-4, API-22): a key given the global admin
  * permission gives roles, and the holding records the key. The table gains `given_by_integration_key_id`
  * beside `given_by_person_id`, which stays nullable since the command line gives a role for nobody, so at
  * most one of the two is set. Every row on file keeps its person and names no key. No foreign key acts

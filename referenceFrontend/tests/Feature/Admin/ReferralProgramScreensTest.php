@@ -11,7 +11,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The referral program on the Referrals page (docs/design.md REF-1, REF-2, OPS-9), with the client faked: the
+ * The referral program on the Referrals page (REF-1, REF-2, OPS-9), with the client faked: the
  * card Referral program with whether referrals are on and the reward, its Edit, drawn disabled for a person who
  * may not set settings; the form with its four fields as the settings stand; and its Save, which sends only the
  * settings changed, each with its tag, and redraws the card.

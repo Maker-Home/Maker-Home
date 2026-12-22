@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Ledger;
 
 /**
- * What a line of the type `payment` in a person's activity says happened (docs/design.md ADM-2, PAY-5,
+ * What a line of the type `payment` in a person's activity says happened (ADM-2, PAY-5,
  * PAY-10).
  */
 enum PaymentActivity: string

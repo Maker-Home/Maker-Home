@@ -19,7 +19,7 @@ use App\Support\Files\FileRefused;
 use App\Support\Refusal;
 
 /**
- * Keep a person's private photo, in place of the one they had (docs/design.md MEM-13, MEM-18,
+ * Keep a person's private photo, in place of the one they had (MEM-13, MEM-18,
  * SEC-17, EVT-1): the picture taken by the organization in person, by a permission of its own,
  * held by a role, or given for one person by the permission function to an instructor whose student the
  * person is through a program that lists the photo (members.programField.edit within it). Nobody sets their own, whatever they hold, and an integration key never sets its

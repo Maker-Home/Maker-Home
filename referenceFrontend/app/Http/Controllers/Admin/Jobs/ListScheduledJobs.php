@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/jobs`: the schedule (listScheduledJobs, docs/design.md OPS-12): the built-in jobs and the
+ * `GET /admin/jobs`: the schedule (listScheduledJobs, OPS-12): the built-in jobs and the
  * jobs a person scheduled, each with its last run and last success, a page at a time by the API's
  * cursor. A job a person scheduled can be removed, after a confirm that names it, in place
  * (public/assets/parts.js): Remove redraws the schedule ({@see LIST}). What it left is said as the

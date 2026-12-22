@@ -1,5 +1,5 @@
 {{--
-    The card The program, beside the tab Session of a session's page and of New session (docs/design.md EVT-1,
+    The card The program, beside the tab Session of a session's page and of New session (EVT-1,
     EVT-28): what every session of the program reads, read only, under its lead line "Every session of it
     reads these. Change them on the program.": the program's name, a link to its page, then Type and
     categories on one line, its description shortened to its first 160 characters as plain text, its picture

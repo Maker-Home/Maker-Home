@@ -9,7 +9,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of an incoming webhook's place in the log of incoming webhooks (docs/design.md ADM-1, OPS-13):
+ * The input of an incoming webhook's place in the log of incoming webhooks (ADM-1, OPS-13):
  * the log's own filters, each optional, as {@see IncomingWebhookListFields} reads them for the log, and no
  * page.
  */

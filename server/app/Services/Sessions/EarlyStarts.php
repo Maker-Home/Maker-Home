@@ -11,7 +11,7 @@ use App\Support\Refusal;
 use App\Support\Sessions\SessionSettings;
 
 /**
- * The one rule of how early a session is begun (docs/design.md EVT-9, INS-2): a check-in at it and an
+ * The one rule of how early a session is begun (EVT-9, INS-2): a check-in at it and an
  * instructor's Start session are taken without a word from the organization's number of minutes before it
  * starts. Earlier than that, the call is refused `tooEarly`, with the session's day and time and the
  * moment from which it is taken (`opensAt`), and taken

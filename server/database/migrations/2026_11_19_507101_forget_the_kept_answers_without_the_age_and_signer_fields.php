@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The answers of these operations gained a field each of them always gives (docs/design.md AGR-8,
+ * The answers of these operations gained a field each of them always gives (AGR-8,
  * MEM-22, EVT-9): a person's `under18`, with `signers` and `counts` in what a new person's record
  * includes; a signature's `counts`; a signature request's `signers`; and a check-in's
  * `waiverStillToSign`. The answers kept for a repeat of them hold the shape of before, without the

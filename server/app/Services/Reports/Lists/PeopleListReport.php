@@ -30,7 +30,7 @@ use App\Support\Reports\ReportRowValues;
 use App\Support\Reports\ReportSort;
 
 /**
- * The list of people, declared as a report (docs/design.md REP-3, ADM-1), so it can be saved as a view,
+ * The list of people, declared as a report (REP-3, ADM-1), so it can be saved as a view,
  * exported and sent on a schedule: everyone on file on a day, with where each stood at that day's end.
  * It needs the permission that lists people, and holds personal data. Standings are derived a batch
  * of people at a time (MEM-6), so a run costs a few reads for each batch and not for each person.

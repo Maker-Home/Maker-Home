@@ -8,7 +8,7 @@ use App\Enums\Recovery\RecoveryCaseStatus;
 use App\Enums\Recovery\RecoveryCause;
 
 /**
- * The words the reports of failed payments write in their cells (docs/design.md PAY-31, REP-1): a cause
+ * The words the reports of failed payments write in their cells (PAY-31, REP-1): a cause
  * and a status for a person, a rate as a percentage and a median of days, each written the same way in
  * every one of them.
  */

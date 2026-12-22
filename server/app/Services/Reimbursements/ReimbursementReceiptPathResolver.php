@@ -9,7 +9,7 @@ use App\Models\Reimbursements\ReimbursementReceipt;
 use App\Models\Reimbursements\ReimbursementRequest;
 
 /**
- * Resolves `receiptId` in a path (docs/design.md SEC-10): a receipt of the reimbursement request that comes
+ * Resolves `receiptId` in a path (SEC-10): a receipt of the reimbursement request that comes
  * before it in the path, by its public id, so one request's path never reaches another's receipt. Whether the
  * caller may reach it is the permission function's, asked of the request.
  */

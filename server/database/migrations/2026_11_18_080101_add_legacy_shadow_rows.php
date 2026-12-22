@@ -2,7 +2,7 @@
 
 /*
  * What a report of a subscription a payment company runs itself would have done, while the import source
- * still bills the membership it pays for (docs/design.md MIG-37): `legacy_shadow_rows`, a working table
+ * still bills the membership it pays for (MIG-37): `legacy_shadow_rows`, a working table
  * (D154), so that what the listener would have recorded can be set beside the source through a full
  * monthly cycle before the switch. A row writes nothing to the ledger and acts on nothing.
  *

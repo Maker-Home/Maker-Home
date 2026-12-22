@@ -8,7 +8,7 @@ use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
 
 /**
- * Making a person a system admin from the server itself (docs/design.md OPS-31, SEC-61): the first one,
+ * Making a person a system admin from the server itself (OPS-31, SEC-61): the first one,
  * a new one, or one to restore access, for the command line and for tests. No operation reaches it.
  */
 interface SystemAdmins

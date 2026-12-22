@@ -9,7 +9,7 @@ use Tests\Feature\Portal\PortalTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The address that serves a file as a version of a document held it (docs/design.md CNT-4, CNT-7, SEC-19, SEC-62;
+ * The address that serves a file as a version of a document held it (CNT-4, CNT-7, SEC-19, SEC-62;
  * App\Http\Controllers\Public\Documents\ShowVersionFile), with the client's answers scripted: to a visitor and to a
  * person signed in, one call, and the file as an attachment that is not sniffed, not kept by a shared cache and runs
  * nothing, a picture keeping its type and anything else given as bytes alone; a refusal drawn in the API's words

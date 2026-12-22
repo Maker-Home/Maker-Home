@@ -11,7 +11,7 @@ use Carbon\CarbonImmutable;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Where a tool session stands at a moment (docs/design.md ACC-9, P6), worked out from its own start and
+ * Where a tool session stands at a moment (ACC-9, P6), worked out from its own start and
  * ends: open before its limit with no end heard, its length running; ended at the end heard, reported;
  * ended at its limit once it has passed with no end heard, as its time up and not reported, its length to
  * the limit.

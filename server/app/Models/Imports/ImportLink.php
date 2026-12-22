@@ -28,7 +28,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Which local record a source's record became (docs/design.md MIG-3): the source, the type, the source's
+ * Which local record a source's record became (MIG-3): the source, the type, the source's
  * own id for the record, and the local record in the column of its type. It is how a later run finds the
  * record again instead of matching anew, so a run only brings changes. Made only through
  * {@see ImportLinks}; a merge moves a link to the person kept. A link that has ended, with when and why

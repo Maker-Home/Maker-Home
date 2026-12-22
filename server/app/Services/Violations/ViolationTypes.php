@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Model;
 use Psr\Clock\ClockInterface;
 
 /**
- * The catalogue of violation types (docs/design.md VIO-1): made, changed and retired by an admin, and read by
+ * The catalogue of violation types (VIO-1): made, changed and retired by an admin, and read by
  * the forms that record a violation, which offer only the types not retired. A name is unique among the types
  * not retired, in any case, taken under a lock of its own so that two requests do not take it at once. A
  * change to a type changes nothing recorded: each violation keeps its own copy of what it needs.

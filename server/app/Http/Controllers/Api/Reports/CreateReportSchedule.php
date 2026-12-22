@@ -16,7 +16,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Schedule a report, or a saved view of it, to be sent daily, weekly or monthly (docs/design.md REP-5,
+ * Schedule a report, or a saved view of it, to be sent daily, weekly or monthly (REP-5,
  * REP-7, SLK-10), to the holders of a role, worked out each time it is sent, or to a destination, with
  * a recent reauthentication. A report that holds personal data sent to a role is an export path, so its maker
  * needs the permission to export personal data. It is made with the parameters and the group of the

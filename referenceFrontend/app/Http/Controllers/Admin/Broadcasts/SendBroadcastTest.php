@@ -20,7 +20,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/broadcasts/{broadcastId}/tests`: Send a test email or Send a test text on a broadcast's page
- * (docs/design.md MSG-4, MSG-8, sendBroadcastTest): one version of the saved broadcast, sent at once to the person
+ * (MSG-4, MSG-8, sendBroadcastTest): one version of the saved broadcast, sent at once to the person
  * alone and recorded as a test, with the idempotency key the page drew. The page names nobody else, so the
  * call names no person. It sends the saved text, not what is typed and not saved, as More says over it. A
  * test that could not be sent is the API's refusal, said under the page's head, and is

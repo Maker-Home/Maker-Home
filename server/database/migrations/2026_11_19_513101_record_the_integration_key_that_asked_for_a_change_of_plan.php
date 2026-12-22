@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that asked for a change of plan (docs/design.md PAY-40, PAY-41, API-22): a key given
+ * The integration key that asked for a change of plan (PAY-40, PAY-41, API-22): a key given
  * the permission changes any membership's plan, and the change records the key as who asked for it.
  * `requested_by_person_id` may now be null, and the table gains `requested_by_integration_key_id`. A
  * change is always asked for by someone, so a check holds that exactly one of the two is set. Every row on

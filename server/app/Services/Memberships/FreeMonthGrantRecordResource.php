@@ -15,7 +15,7 @@ use App\Support\Api\ResolvedPath;
 
 /**
  * A grant of free months as a row of its membership's list gives it to the caller, built again under the
- * locks a taking back takes, for the check of its `If-Match` (docs/design.md API-26, PAY-73): the billing
+ * locks a taking back takes, for the check of its `If-Match` (API-26, PAY-73): the billing
  * schedule's lock of the payer and then the grant's row `FOR UPDATE` ({@see FreeMonthService::holdToTakeBack()}),
  * and the row {@see ListFreeMonthGrants} gives, since a grant has no read of one. A caller the list would refuse
  * for the grant's membership drew no version, and is asked no tag.

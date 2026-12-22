@@ -21,7 +21,7 @@ use Tests\Support\Hooks\StepsThroughHookLists;
 use Tests\Support\Integrations\ScriptedPlugin;
 
 /**
- * readIncomingWebhookNeighbors (docs/design.md ADM-1, OPS-13, INT-9): a call's place in the log of incoming
+ * readIncomingWebhookNeighbors (ADM-1, OPS-13, INT-9): a call's place in the log of incoming
  * webhooks, the newest first, as reading the log gives it under the same filters, on the real permission
  * function. The calls on either side are those beside it on the log's own pages, with its place and the log's
  * total, each named by when it arrived and by nothing of its body or its headers; one the filters leave out

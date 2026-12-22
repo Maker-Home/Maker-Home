@@ -14,7 +14,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
- * A backup destination as the core is handed it (docs/design.md INT-11): every call goes through the
+ * A backup destination as the core is handed it (INT-11): every call goes through the
  * guard, and an optional call the plugin does not declare is never made. Storing a backup and giving
  * one back move a whole backup, so they are held to the backups' own limit, `backupTransferSeconds`, and
  * not to the limit of an ordinary call (OPS-34, R83).

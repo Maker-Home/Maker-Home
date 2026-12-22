@@ -13,7 +13,7 @@ use App\Support\Notifications\PhoneConfirmationState;
 use App\Support\PublicId;
 
 /**
- * Where confirming a person's phone number stands, as the API gives it (docs/design.md SEC-14, MSG-9):
+ * Where confirming a person's phone number stands, as the API gives it (SEC-14, MSG-9):
  * their number for messages in full form, as texts go to it; whether it is confirmed as theirs and texts
  * reach it; and when the code just asked for stops working. Never the code.
  */

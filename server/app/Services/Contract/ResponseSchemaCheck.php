@@ -13,7 +13,7 @@ use App\Support\Contract\SchemaRegistry;
 use Illuminate\Routing\Route;
 
 /**
- * Checks an answer against what its operation declares in the contract (docs/design.md API-1,
+ * Checks an answer against what its operation declares in the contract (API-1,
  * codingStandards.md Tests): a success has a status the operation answers, and its body is that
  * answer's schema; a refusal is the one envelope, with a code the answer for its status names. Every
  * refusal an operation can give, the API layer's among them, is written under the operation

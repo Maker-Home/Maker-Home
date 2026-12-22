@@ -10,7 +10,7 @@ use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The card Roles on a person's page (docs/design.md PRM-3, PRM-8, CERT-2), with the client
+ * The card Roles on a person's page (PRM-3, PRM-8, CERT-2), with the client
  * faked: one line for each role the person holds, as their record carries it, and for each certification
  * they hold that counts now and carries permissions, as the record's include of their holdings answers
  * it, each with its powers in words and when it was last used; a certification that carries nothing, or

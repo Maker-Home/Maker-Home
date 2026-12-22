@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The portal's pages for how a person signs in (docs/design.md POR-16, SEC-59, API-13, D199, D200): How
+ * The portal's pages for how a person signs in (POR-16, SEC-59, API-13, D199, D200): How
  * you sign in, the one page of their sign-in address, password, second factors and recovery codes, whose
  * presses on second factors are in routes/web/portalSecondFactors.php and routes/web/portalPasskeys.php;
  * the form that changes the password and the one that asks to change the sign-in address. Each form asks its reauthentication on its own page and gives it in

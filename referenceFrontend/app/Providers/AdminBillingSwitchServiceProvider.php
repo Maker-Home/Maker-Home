@@ -20,7 +20,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * The admin's screens for the switch of billing from the source to this system (docs/design.md MIG-14 to
+ * The admin's screens for the switch of billing from the source to this system (MIG-14 to
  * MIG-17, MIG-28), in routes/web/adminBillingSwitch.php. The menu offers Billing switch, then Shadow
  * billing, among the money screens to a person who may view the switch, and the three lists register their
  * declarations ({@see BillerSwitchList}, {@see ShadowChargeList}, {@see StorageAtTheStoreList}), so their

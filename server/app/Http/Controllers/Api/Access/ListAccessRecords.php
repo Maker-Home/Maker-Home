@@ -23,7 +23,7 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List the access record (docs/design.md ACC-13, SEC-8, R608): every access check made with start,
+ * List the access record (ACC-13, SEC-8, R608): every access check made with start,
  * allowed or refused, newest first, each with the moment, the answer, the reason, whether it let in a member the
  * agreements were not asked of (MIG-24), the type of credential, and the person, tool, area and hardware it names. It never holds what was scanned. An admin reads it to
  * answer why someone was refused, and an area's steward to see what happened at their own area: a caller

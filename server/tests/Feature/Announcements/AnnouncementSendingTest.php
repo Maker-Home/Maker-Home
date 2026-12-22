@@ -15,7 +15,7 @@ use Tests\ApiTestCase;
 use Tests\Support\Integrations\TestPluginFolders;
 
 /**
- * Posting an announcement (docs/design.md MSG-12, MSG-4, MSG-8, MSG-9): nothing but the homes and the website
+ * Posting an announcement (MSG-12, MSG-4, MSG-8, MSG-9): nothing but the homes and the website
  * makes no broadcast; a tick other than the website makes one broadcast, ordered now, to the computed list of
  * the members in good standing, by the broadcasts part's own send, which reaches by text only those who
  * agreed; a destination that fails does not stop the others and is not sent again; and a post refused leaves

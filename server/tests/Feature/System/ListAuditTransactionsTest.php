@@ -13,7 +13,7 @@ use Tests\Support\Audit\Things;
 use Tests\Support\FakeActorContext;
 
 /**
- * The operation listAuditTransactions (docs/design.md AUD-1, AUD-7): the trail by transaction, newest
+ * The operation listAuditTransactions (AUD-1, AUD-7): the trail by transaction, newest
  * first, each transaction whole with its entries in order, paged by transaction, under the entries' own
  * permission, and one transaction found by its id.
  */

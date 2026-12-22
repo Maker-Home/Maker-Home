@@ -7,7 +7,7 @@ namespace App\Http\Resources\Roles;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One page of the people who hold a permission (docs/design.md PRM-8, API-5).
+ * One page of the people who hold a permission (PRM-8, API-5).
  */
 final readonly class PermissionHolderList
 {

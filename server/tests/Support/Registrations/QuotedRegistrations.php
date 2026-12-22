@@ -19,7 +19,7 @@ use App\Support\Pricing\QuoteAsk;
 
 /**
  * The amount a member's page shows before it registers them, worked out as the price quote works it out
- * (docs/design.md EVT-3, PAY-17, PAY-32): a seat, and the materials fee where the session has one, for each
+ * (EVT-3, PAY-17, PAY-32): a seat, and the materials fee where the session has one, for each
  * person the call registers, each priced for that person by the quote's own entries, with the donation and the discount code it sends, priced together, the payer's
  * credit taken off. A registration with anything to pay sends it as `expectedTotal`, or is refused, so the
  * tests that register through the operation send it as a client does. It is asked of the quote's own

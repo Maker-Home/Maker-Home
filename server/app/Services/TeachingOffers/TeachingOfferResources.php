@@ -16,7 +16,7 @@ use App\Services\Sessions\SessionRules;
 use App\Support\Sessions\SessionRuleSet;
 
 /**
- * The answers of offers to teach (docs/design.md EVT-18): each with its instructor, its program, its class
+ * The answers of offers to teach (EVT-18): each with its instructor, its program, its class
  * and its status, for a page in a fixed number of statements.
  */
 final readonly class TeachingOfferResources

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Registrations;
 
 /**
- * What a line of the type `registration` in a person's activity says happened (docs/design.md ADM-2,
+ * What a line of the type `registration` in a person's activity says happened (ADM-2,
  * EVT-7, EVT-9, EVT-10, EVT-21).
  */
 enum RegistrationActivity: string

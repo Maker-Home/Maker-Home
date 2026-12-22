@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/security/sign-in-address`: ask to change the address the person signs in with
- * (docs/design.md POR-16, SEC-59, SEC-20, D200, `requestOwnSignInAddressChange`). The one post gives the
+ * (POR-16, SEC-59, SEC-20, D200, `requestOwnSignInAddressChange`). The one post gives the
  * reauthentication the page began and then asks the change, as {@see ChangePassword} does. The server sends a
  * link to the new address and answers the same for any address, so the sentence that follows says only
  * that a link was sent and what opening it does, and never whether the address is someone's.

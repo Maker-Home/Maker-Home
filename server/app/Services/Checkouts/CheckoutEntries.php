@@ -14,7 +14,7 @@ use App\Support\Secrets\KeyPurpose;
 use App\Support\Secrets\Keyring;
 
 /**
- * What a payer's entry gave at a checkout, while it waits for the worker (docs/design.md PAY-1, PAY-2,
+ * What a payer's entry gave at a checkout, while it waits for the worker (PAY-1, PAY-2,
  * SEC-64): kept on the checkout under the keyring, read back only to be handed to the checkout's plugin
  * as a completion, and cleared once what it was given for is settled. It is in no job's payload, no log
  * line, no audit entry (the column is a secret's) and no kept answer: the operation that completes a

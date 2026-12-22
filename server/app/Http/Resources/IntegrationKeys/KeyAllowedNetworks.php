@@ -7,7 +7,7 @@ namespace App\Http\Resources\IntegrationKeys;
 use App\Support\IntegrationKeys\AllowedNetworks;
 
 /**
- * Where an integration key may be used from (docs/design.md API-22, SEC-60): the building's network by
+ * Where an integration key may be used from (API-22, SEC-60): the building's network by
  * reference, and ranges of the key's own.
  */
 final readonly class KeyAllowedNetworks

@@ -7,7 +7,7 @@ namespace App\Http\Requests\Tasks;
 use App\Http\Requests\ApiRequest;
 
 /**
- * The input of adding a note to a task (docs/design.md QUE-2): its text.
+ * The input of adding a note to a task (QUE-2): its text.
  */
 final class AddTaskNoteRequest extends ApiRequest
 {

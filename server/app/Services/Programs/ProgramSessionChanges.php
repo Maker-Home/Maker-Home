@@ -12,7 +12,7 @@ use Carbon\CarbonImmutable;
 use Psr\Clock\ClockInterface;
 
 /**
- * Announces a change of what a program's classes show of it (docs/design.md EVT-1, EVT-13, EVT-38): its
+ * Announces a change of what a program's classes show of it (EVT-1, EVT-13, EVT-38): its
  * name, its description or its picture, which every session of it shows as its own. Each session of the program
  * that is published, not canceled and not yet ended is announced `session.changed` once, naming
  * the fields as an event's change names them (`title`, `description`, `picture`), so each place it is

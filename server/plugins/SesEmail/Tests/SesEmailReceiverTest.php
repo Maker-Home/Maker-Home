@@ -25,7 +25,7 @@ use Psr\Http\Message\RequestInterface;
 use Tests\Support\Integrations\Conformance\WebhookReceiverConformance;
 
 /**
- * The SES plugin's receiver (docs/design.md MSG-6, SEC-26) passes the `webhookReceiver` conformance
+ * The SES plugin's receiver (MSG-6, SEC-26) passes the `webhookReceiver` conformance
  * suite, and proves a notice as Amazon documents its notice service: signed under the certificate at
  * the address in the settings, which alone is fetched, from the topic in the settings, signed recently.
  * A bounce or a complaint reaches the core's taker of reports, one report for each address; a

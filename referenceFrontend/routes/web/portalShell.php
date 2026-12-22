@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The portal's installable, offline shell (docs/design.md POR-2, POR-3): the web manifest, the service
+ * The portal's installable, offline shell (POR-2, POR-3): the web manifest, the service
  * worker and the page for a browser the kit cannot serve. None passes the sign-in door: a browser
  * fetches the manifest with no cookie, and none reads anything of a person. Each is a route of the
  * frontend, so it carries the policy headers, and the files behind them are under public/assets/portal/.

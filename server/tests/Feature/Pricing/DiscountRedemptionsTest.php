@@ -23,7 +23,7 @@ use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The uses of a discount code (docs/design.md PAY-17; the plan's decision 11): a use is claimed in the
+ * The uses of a discount code (PAY-17; the plan's decision 11): a use is claimed in the
  * transaction that orders a charge and stands or falls with it; one order claims once; of two orders that
  * claim the last use the second is refused when it is ordered; a released use is free again; an order
  * that asks a price is not counted against itself; and a claim whose order is no longer live stops counting

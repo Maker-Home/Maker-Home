@@ -49,7 +49,7 @@ use Tests\Support\StaticSettings;
 
 /**
  * A process of its own that does one piece of the work of a move down made now at the same moment as
- * others, for the tests of work sent together (docs/design.md PAY-41, PAY-10, PAY-16): several run together
+ * others, for the tests of work sent together (PAY-41, PAY-10, PAY-16): several run together
  * against the run's database, each booting the application afresh, reading the test's own plugin folders
  * and set to the test's moment, so their writes truly meet. Started as `php -r`; once booted and once it has
  * read the records it names, it says `ready` on a line of its own and waits at the gate, a session lock the

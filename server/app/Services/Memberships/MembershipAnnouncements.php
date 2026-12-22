@@ -19,7 +19,7 @@ use Illuminate\Database\Query\Builder;
 use Psr\Log\LoggerInterface;
 
 /**
- * Announces the changes of standing that the dates make true (docs/design.md MEM-6, section 6.3, R66,
+ * Announces the changes of standing that the dates make true (MEM-6, docs/design.md section 6.3, R66,
  * R67): a membership started, entered grace, lapsed, or reached its end. It
  * decides nothing: each change is the difference between the standing one day and the day before, as
  * {@see MembershipDetails} derives both, and the standing itself is never stored. A start is the

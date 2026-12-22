@@ -8,7 +8,7 @@ use App\Enums\Violations\ViolationThreshold;
 use App\Support\Violations\ViolationTally as Tally;
 
 /**
- * A person's tally of violations now (docs/design.md VIO-3): how many of their violations count, their points,
+ * A person's tally of violations now (VIO-3): how many of their violations count, their points,
  * and the threshold they reach. Worked out at each read, never stored.
  */
 final readonly class ViolationTally

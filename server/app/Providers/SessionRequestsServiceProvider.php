@@ -44,7 +44,7 @@ use App\Support\Settings\SettingChecks;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * Session requests (docs/design.md EVT-17): a person's ask for a program to be scheduled, or suggestion of a
+ * Session requests (EVT-17): a person's ask for a program to be scheduled, or suggestion of a
  * class that does not exist yet, and telling the people who asked first when a session of the program is
  * published.
  *

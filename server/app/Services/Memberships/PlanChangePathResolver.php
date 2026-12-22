@@ -9,7 +9,7 @@ use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPlanChange;
 
 /**
- * Resolves `planChangeId` in a path (docs/design.md SEC-10): a change of plan, by its public id, of the
+ * Resolves `planChangeId` in a path (SEC-10): a change of plan, by its public id, of the
  * membership the path named before it; a change of another membership names nothing. Whether the caller may
  * reach it, through the person its membership belongs to (PRM-15), is the permission function's, asked next.
  */

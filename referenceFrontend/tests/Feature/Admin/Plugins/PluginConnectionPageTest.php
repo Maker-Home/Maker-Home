@@ -13,7 +13,7 @@ use Tests\Support\InPlace;
 use Tests\Support\PluginAnswers;
 
 /**
- * The page of an accounting plugin that connects by OAuth (docs/design.md INT-17, QBO-1, QBO-2, QBO-8, W-148,
+ * The page of an accounting plugin that connects by OAuth (INT-17, QBO-1, QBO-2, QBO-8, W-148,
  * W-149): its Connection, with Connect through the step that links to the company and the page the company
  * sends the admin back to, and Disconnect; a setting picked from the plugin's list and a map of picks with
  * its switch, sent only where changed; the search of the plugin's list; and each clearing balance beside the

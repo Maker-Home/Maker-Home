@@ -8,7 +8,7 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The two thresholds of points (docs/design.md VIO-1, VIO-4, OPS-9): the points at which the board is asked to
+ * The two thresholds of points (VIO-1, VIO-4, OPS-9): the points at which the board is asked to
  * suspend a person, and those at which it is asked to end their membership. The second is never below the first.
  */
 final readonly class ViolationSettings

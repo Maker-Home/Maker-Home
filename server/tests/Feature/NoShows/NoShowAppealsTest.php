@@ -28,7 +28,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Audit\AuditedModelCensus;
 
 /**
- * Appeals of no-shows, one test for each behavior (docs/design.md EVT-22): the person appeals once, while the
+ * Appeals of no-shows, one test for each behavior (EVT-22): the person appeals once, while the
  * no-show counts and appeals of it are open, and each refusal says why in its own words; the appeal is
  * announced without its words, waits in the task list, and lifts nothing; its status follows the excuse, the
  * block's early end, a decline and a check-in made afterwards; the granted and declined notices go to the

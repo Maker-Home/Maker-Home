@@ -12,7 +12,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Purchases\ConcurrentLockHolder;
 
 /**
- * A placing that meets another session (docs/design.md PAY-2; decision 11 of the plan): a placing that the
+ * A placing that meets another session (PAY-2; decision 11 of the plan): a placing that the
  * database ends as a deadlock's victim is not final, and is placed on its next try, with one payment.
  *
  * A race, so out of the default run: `mh test phpunit integration --group races`.

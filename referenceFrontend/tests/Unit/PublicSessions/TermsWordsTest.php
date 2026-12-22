@@ -9,7 +9,7 @@ use App\Http\Controllers\Public\Sessions\TermsWords;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A session's terms in a person's words (docs/design.md EVT-7): the closing line, from the hours before
+ * A session's terms in a person's words (EVT-7): the closing line, from the hours before
  * the start and the cancellation fee after them, and what canceling now gives back, from the moment the full refund
  * ends, which the server states.
  */

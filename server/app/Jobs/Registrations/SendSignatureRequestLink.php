@@ -8,7 +8,7 @@ use App\Jobs\JobQueue\QueuedJob;
 use App\Services\Registrations\SignatureRequestNotices;
 
 /**
- * Sends the link of one signature request by email (docs/design.md AGR-6, SEC-32): pushed in the
+ * Sends the link of one signature request by email (AGR-6, SEC-32): pushed in the
  * transaction that made the request, so a press rolled back leaves no job, and run in the worker, outside
  * any transaction, as the notifier needs. It carries the request's id alone, never an address or a secret.
  * Its link is made there, in the worker, and nowhere else, and nothing is sent for a request that no

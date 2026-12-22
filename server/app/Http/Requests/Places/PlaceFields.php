@@ -8,7 +8,7 @@ use App\Support\Api\InputIdNames;
 use App\Support\People\PostalAddress;
 
 /**
- * The rules the form requests of tools and areas share (docs/design.md ACC-29, ACC-12, D285): how a
+ * The rules the form requests of tools and areas share (ACC-29, ACC-12, D285): how a
  * name, an id, an area's address and the reason of an out-of-service mark are sent.
  */
 final class PlaceFields

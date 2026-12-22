@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Who canceled a membership (docs/design.md MEM-9): the person who pressed cancel, the payer or an admin acting
+ * Who canceled a membership (MEM-9): the person who pressed cancel, the payer or an admin acting
  * for them, written beside the moment it was canceled and cleared with it when the cancellation is taken back.
  * Null for a membership nobody canceled.
  */

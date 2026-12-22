@@ -9,7 +9,7 @@ use App\Support\Metrics\MetricDefinition;
 use Closure;
 
 /**
- * The catalogue of metrics (docs/design.md REP-1, P12): each part adds its sources from its own
+ * The catalogue of metrics (REP-1, P12): each part adds its sources from its own
  * service provider, as a closure that makes the source when the catalogue is first read, so that adding one
  * builds nothing at boot. It holds only what was added.
  *

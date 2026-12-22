@@ -26,7 +26,7 @@ use Illuminate\Routing\Redirector;
 use Psr\Clock\ClockInterface;
 
 /**
- * Setting up an authenticator app (docs/design.md SEC-2, D170): the page shows the new secret, as text
+ * Setting up an authenticator app (SEC-2, D170): the page shows the new secret, as text
  * and as a QR code the server draws, and takes the first code the app makes from it.
  *
  * The secret is shown only in the browser that began the set-up, while it waits there, and only the

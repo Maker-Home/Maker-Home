@@ -7,7 +7,7 @@ namespace App\Support\Tours;
 use App\Services\Tours\ToursTaken;
 
 /**
- * A page's guided tour (docs/design.md POR-21): its name, its version and its steps, in order. A page
+ * A page's guided tour (POR-21): its name, its version and its steps, in order. A page
  * declares it and draws it with <x-tour>; that the tour was taken is kept by its name and version, with
  * the person ({@see ToursTaken}) and in the browser, so a raised version offers
  * the tour again (public/assets/tour.js). A tour is listed in {@see DeclaredTours}. Nothing of it names a

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Plugins\Slack;
 
 /**
- * A message's `text` as Slack sends it, made plain (docs/design.md MSG-1, EVT-46): Slack writes a mention, a
+ * A message's `text` as Slack sends it, made plain (MSG-1, EVT-46): Slack writes a mention, a
  * channel, a special mention and a link inside angle brackets, and escapes `&`, `<` and `>` as `&amp;`, `&lt;`
  * and `&gt;`, as its page on formatting text documents (https://docs.slack.dev/messaging/formatting-message-text).
  * The core takes plain text, so a mention of an account is `@` and its label or id, a channel `#` and its name or

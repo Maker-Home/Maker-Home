@@ -6,7 +6,7 @@ namespace App\Enums\LegacySubscriptions;
 
 /**
  * What a report of a subscription the payment company runs itself would have done, while the import source
- * still bills its membership and nothing is done here (docs/design.md MIG-37).
+ * still bills its membership and nothing is done here (MIG-37).
  */
 enum LegacyShadowRowType: string
 {

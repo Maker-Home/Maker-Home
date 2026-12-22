@@ -11,7 +11,7 @@ use App\Support\PublicId;
 use App\Support\SignIn\PersonClient;
 
 /**
- * Resolves `clientId` in a path (docs/design.md SEC-10, API-14): a registered client that has not been
+ * Resolves `clientId` in a path (SEC-10, API-14): a registered client that has not been
  * removed. The client personal tokens are issued through, like one removed or one that never was, is
  * not found. After a person in the path it is that client as the person has it, a record of theirs
  * (API-27), so a person reaches what an app keeps about them and nobody else's.

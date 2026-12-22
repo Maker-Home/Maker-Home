@@ -18,7 +18,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
- * List the chat transports a person's account can be tied at (docs/design.md SLK-2, W-60): for a holder
+ * List the chat transports a person's account can be tied at (SLK-2, W-60): for a holder
  * of the permission to tie one, who need not be able to see plugins. Each installed message transport
  * that carries chat and has a record, in name order, with whether it takes a new tie now, which is the
  * tie's own answer. Held whole and paged by the shared pager.

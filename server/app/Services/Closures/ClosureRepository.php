@@ -41,7 +41,7 @@ use Illuminate\Database\Eloquent\Model;
 use Psr\Log\LoggerInterface;
 
 /**
- * Closures (docs/design.md EVT-27, EVT-8, MSG-12, D107): the one place a closure is declared and lifted, and
+ * Closures (EVT-27, EVT-8, MSG-12, D107): the one place a closure is declared and lifted, and
  * read.
  *
  * Declaring checks the closure's announcement first, before any session is locked, since the transports are

@@ -2,7 +2,7 @@
 
 /*
  * An instructor marks a person who came as Did not complete, with a note for whoever teaches them next
- * (docs/design.md EVT-10). Two nullable columns on `event_registrations`: `not_completed_at`, when it was
+ * (EVT-10). Two nullable columns on `event_registrations`: `not_completed_at`, when it was
  * marked, and `completion_note`, the note. A registration is marked completed or Did not complete, never
  * both, and the note is set exactly where the mark is.
  */

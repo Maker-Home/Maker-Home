@@ -14,7 +14,7 @@ use Tests\Support\Api\GuardedWrites;
 use Tests\Support\Imports\HeldImportSource;
 
 /**
- * The writes of a plugin take its tag (docs/design.md API-26, INT-4, INT-15), the clock stopped: changing its
+ * The writes of a plugin take its tag (API-26, INT-4, INT-15), the clock stopped: changing its
  * settings and switching it on or off are each refused without the tag, and from a tag another admin's change of
  * a setting moved past, with nothing written and no audit entry, and taken from the current one, answering the
  * plugin's page with its new tag. A caller who may change its settings and not open its page drew no tag and is

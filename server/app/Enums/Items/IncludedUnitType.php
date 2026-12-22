@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Items;
 
 /**
- * What a row of an item's included units is included with (docs/design.md SVC-11, MEM-3). The property
+ * What a row of an item's included units is included with (SVC-11, MEM-3). The property
  * the type names carries that record: a row of the type `plan` carries its `plan`, one of the type `role`
  * its `role`, and one of the type `certification` its `certification`.
  */

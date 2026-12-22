@@ -18,7 +18,7 @@ use Illuminate\Session\SessionManager;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Laravel's session for the sign-in pages (docs/design.md SEC-32, LOG-3), but for one thing: the address
+ * Laravel's session for the sign-in pages (SEC-32, LOG-3), but for one thing: the address
  * of a page opened is kept in the session, as Laravel keeps every GET's to send a browser back, except
  * the address that opens a link, which carries its secret. That page sends the browser on at once, so
  * nothing would ever replace it, and a secret would sit in the session's row.

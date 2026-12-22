@@ -12,7 +12,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/documents/{documentId}/files/{fileId}`: one file of any document, as it stands
- * (docs/design.md CNT-3, SEC-19, readDocumentFile), one call. Its bytes are given as the API gave them, as
+ * (CNT-3, SEC-19, readDocumentFile), one call. Its bytes are given as the API gave them, as
  * an attachment that is not kept along the way and is never shown as a page: a picture keeps its type, so
  * the document's text can draw it, and any other file is given as bytes alone, which a browser only saves.
  * It is given to a person whose role reads every document, and to one the document says may change it

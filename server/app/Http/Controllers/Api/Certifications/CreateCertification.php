@@ -18,7 +18,7 @@ use App\Support\Certifications\CertificationDetails;
 use App\Support\Refusal;
 
 /**
- * Define a certification (docs/design.md CERT-1, CERT-6, CERT-7, CERT-15): its name, the area it belongs
+ * Define a certification (CERT-1, CERT-6, CERT-7, CERT-15): its name, the area it belongs
  * to if wanted, its figures, its programs and what a person must have before
  * it is granted to them, and the documents it carries (CNT-7), judged as a change judges them. Any agreement in use may be required by whoever defines it. An admin presses Add
  * certification on the Certifications page. An area's steward defines certifications in their own area,

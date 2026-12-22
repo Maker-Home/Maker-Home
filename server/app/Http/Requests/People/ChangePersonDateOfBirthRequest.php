@@ -8,7 +8,7 @@ use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
 
 /**
- * The input of correcting a person's date of birth (docs/design.md AGE-1, PRM-10): the day, or null to
+ * The input of correcting a person's date of birth (AGE-1, PRM-10): the day, or null to
  * remove it. It is always sent, so a removal is said and never assumed, and it is never after today.
  */
 #[Describes('The day the person was born: a day no later than today.', field: 'dateOfBirth', checkedBeyondRules: true)]

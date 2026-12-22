@@ -34,7 +34,7 @@ use Illuminate\Routing\Redirector;
 use Psr\Clock\ClockInterface;
 
 /**
- * A person's second factors, on the security pages (docs/design.md SEC-2, SEC-21, SEC-59, NTF-9, API-13,
+ * A person's second factors, on the security pages (SEC-2, SEC-21, SEC-59, NTF-9, API-13,
  * OPS-31): where a signed-in person sets up an authenticator app or a passkey or security key, removes
  * one, and makes new recovery codes. A browser that is not signed in is sent to sign in first.
  *

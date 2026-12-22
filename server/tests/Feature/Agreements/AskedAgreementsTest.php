@@ -33,7 +33,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Feature\Registrations\RegistrationsTestCase;
 
 /**
- * Whom an agreement is asked of (docs/design.md AGR-4, CNT-7, P6): whoever may read it as its audience, read as
+ * Whom an agreement is asked of (AGR-4, CNT-7, P6): whoever may read it as its audience, read as
  * a document's audience is read, the holders of a certification while it can still be renewed included, and a
  * person not on record only what is for everyone. One person at a moment and a batch answer alike, a batch in a
  * fixed number of statements however many people, and a narrowed or widened audience is read at the next ask,

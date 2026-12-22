@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The records of a person's own fields, their photo and their directory listing (docs/design.md MEM-13,
+ * The records of a person's own fields, their photo and their directory listing (MEM-13,
  * DIR-1, DIR-4).
  *
  * A field the organization defines (`profile_fields`) is named by a key an admin chooses, with its name,

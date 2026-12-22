@@ -8,7 +8,7 @@ use App\Jobs\JobQueue\QueuedJob;
 use App\Services\Payments\ChargeWorker;
 
 /**
- * Carry out one charge (docs/design.md PAY-16): pushed in the transaction that ordered it, onto the queue
+ * Carry out one charge (PAY-16): pushed in the transaction that ordered it, onto the queue
  * of calls to a payment company, pushed again a little later by the worker when the company could not
  * take it now, and pushed again by the job that settles charges for one sent long ago or pending. It
  * carries the charge's id and how many times in a row it was put back, and nothing else: no token and no

@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * What a column that refers to another row refers to, declared on the record model beside its audit
- * classes (docs/design.md SEC-10, AUD-9).
+ * classes (SEC-10, AUD-9).
  *
  * A row key never leaves the server, and the trail is read by admins through the API, so an entry never
  * holds one. A reference to another record is kept as that record's public id, before and after, looked

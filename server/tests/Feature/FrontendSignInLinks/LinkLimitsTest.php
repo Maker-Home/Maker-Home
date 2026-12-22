@@ -10,7 +10,7 @@ use App\Support\SignInPages\SignInPagesNotices;
 use App\Support\SignInPages\SignInPagesSettings;
 
 /**
- * The numbers of links to one address, through a frontend (docs/design.md SEC-14, SEC-63, NTF-7, R240):
+ * The numbers of links to one address, through a frontend (SEC-14, SEC-63, NTF-7, R240):
  * the minute's number for the address; the hour's, which the server's pages and the operation spend
  * together, with the one link an interval that is never refused; and a browser that signed in with the
  * address before, which is held to none of the address's numbers. Over a number the answer is

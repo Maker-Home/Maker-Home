@@ -9,7 +9,7 @@ use App\ApiClient\PlanTerm;
 use App\Support\Admin\MembershipWords;
 
 /**
- * The sentence that says how many free months a membership has left (docs/design.md PAY-73), for the
+ * The sentence that says how many free months a membership has left (PAY-73), for the
  * member's Billing page and the Billing section of the admin's person page, read from what the API answers:
  * the count, the plan's term and the day the membership is next charged its price. Nothing is worked out:
  * the day is the server's.

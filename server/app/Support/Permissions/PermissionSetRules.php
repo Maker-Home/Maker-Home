@@ -7,7 +7,7 @@ namespace App\Support\Permissions;
 use App\Enums\Catalogue\Permission;
 
 /**
- * The one writer's rules of a set of permissions, a role's or a certification's (docs/design.md PRM-1, PRM-3,
+ * The one writer's rules of a set of permissions, a role's or a certification's (PRM-1, PRM-3,
  * PRM-7, PRM-12): each permission sent is one a role may hold, so a mine key or a permission built in alone is
  * refused there, since only its relationships or good standing give it; and whether a change raises what the
  * source gives, by one more permission. A role's form requests, the roles' service and the setting of what a

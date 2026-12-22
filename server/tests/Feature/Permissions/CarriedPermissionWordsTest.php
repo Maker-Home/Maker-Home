@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * The permissions a holding carries, in short words (docs/design.md PRM-1, PRM-3, PRM-8, SEC-10):
+ * The permissions a holding carries, in short words (PRM-1, PRM-3, PRM-8, SEC-10):
  * the same permissions as its keys, in the catalogue's order, each with its summary, the permission's short
  * words for a member, given to a caller who may see the holder's roles, the holder among them, and to
  * nobody else, a guardian and an adult of the holder's household included. The clock is stopped at the start of each test.

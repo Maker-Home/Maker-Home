@@ -12,7 +12,7 @@ use App\Services\MailingLists\ListSubscriptions;
 use Carbon\CarbonImmutable;
 
 /**
- * Who is on a list is decided by one rule (docs/design.md MSG-3, MSG-5): the addresses a subscribed list
+ * Who is on a list is decided by one rule (MSG-3, MSG-5): the addresses a subscribed list
  * is sent to, those of some addresses it is sent to, and those of some addresses no unsubscribe keeps
  * from a list agree for every address, through a subscription and an unsubscribe at the very same
  * moment, a subscription again after it, and an address given in another case of letters.

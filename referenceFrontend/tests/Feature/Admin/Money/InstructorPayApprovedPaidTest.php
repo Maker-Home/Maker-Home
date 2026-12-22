@@ -12,7 +12,7 @@ use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The Approved and Paid tabs of the treasurer's page of instructor pay (docs/design.md INS-6), with the
+ * The Approved and Paid tabs of the treasurer's page of instructor pay (INS-6), with the
  * client faked: the cards of what each instructor is owed, with the server's total; a card whose total is
  * not above nothing offering no Record payment; Record payment's form sending the lines ticked and
  * leaving out one unticked, after which the card leaves the tab; each refusal drawn in the form; the

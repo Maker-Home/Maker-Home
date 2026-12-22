@@ -48,7 +48,7 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A registration refunded whole lets nobody in (docs/design.md EVT-35, EVT-36, ACC-2, P5, P6): a seat
+ * A registration refunded whole lets nobody in (EVT-35, EVT-36, ACC-2, P5, P6): a seat
  * bought and paid at the test's plugin, refunded through an order on its payment, lets its pass and its
  * person's badge in while the refund is on its way, and neither once it succeeded; a part refund stops
  * nothing, and so does a refund that failed; a dispute lost counts as a refund; a seat voided whole into

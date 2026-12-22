@@ -7,7 +7,7 @@ namespace App\Http\Resources\MailingLists;
 use App\Support\PublicId;
 
 /**
- * The answer to asking for an address to join a mailing list (docs/design.md MSG-3, SEC-14, SEC-16): the
+ * The answer to asking for an address to join a mailing list (MSG-3, SEC-14, SEC-16): the
  * same whatever is on file. An email that asks the address's owner to confirm is sent where it can be, and
  * nothing says whether it was, so nobody learns from it whose address it is or what it is on.
  */

@@ -12,7 +12,7 @@ use App\Support\ActedBy;
 use App\Support\Memberships\Money;
 
 /**
- * A payment to record (docs/design.md PAY-5, PAY-12, PAY-16): who paid, how much, how, the system's own
+ * A payment to record (PAY-5, PAY-12, PAY-16): who paid, how much, how, the system's own
  * reference for it, the day it was received, the lines it pays, in the order they are paid, and whether
  * its payer is sent a receipt. What it pays beyond what those lines owe is kept as a credit to the payer:
  * one to spend, or, for a charge a plugin took (PAY-24), one awaiting a decision.

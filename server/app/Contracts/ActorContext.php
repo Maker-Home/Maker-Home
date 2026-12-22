@@ -8,7 +8,7 @@ use App\Support\Audit\Actor;
 use Closure;
 
 /**
- * Who is acting, for the audit path (docs/design.md AUD-1, AUD-4, AUD-5, OPS-31).
+ * Who is acting, for the audit path (AUD-1, AUD-4, AUD-5, OPS-31).
  *
  * Each origin sets it where the work begins: the API layer for a request, the worker for a job, an
  * import for its run, and a command for the person it acts for. Nothing else does. The audit path reads

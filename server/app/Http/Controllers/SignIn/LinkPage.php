@@ -14,7 +14,7 @@ use Illuminate\Http\Response;
 use Illuminate\Routing\Redirector;
 
 /**
- * Where a link the sign-in pages sent arrives (docs/design.md SEC-20, SEC-32, R191): opening it never
+ * Where a link the sign-in pages sent arrives (SEC-20, SEC-32, R191): opening it never
  * acts. The link's secret is in the query string, never in the path.
  *
  * A link that still works is kept in the browser's session by its public id, and the browser is sent on

@@ -26,7 +26,7 @@ use Illuminate\Database\Eloquent\Model;
 use Psr\Clock\ClockInterface;
 
 /**
- * The uses of discount codes (docs/design.md PAY-17; the plan's decision 11): whether a code may be used
+ * The uses of discount codes (PAY-17; the plan's decision 11): whether a code may be used
  * by a payer on a day, its use claimed by an order, and a claim released where that order is dropped or
  * fails, or by an admin. It is the one judge of a code's limits and of what counts as a use, for the
  * price rule, the claim and the count a code is answered with alike.

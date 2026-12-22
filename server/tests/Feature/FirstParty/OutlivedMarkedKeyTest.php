@@ -19,7 +19,7 @@ use Tests\Support\FirstParty\FirstPartySampleOperations;
 
 /**
  * A first-party frontend's key that has outlived its maker still passes the first-party step
- * (docs/design.md API-22, API-17, R276): its maker suspended, or their role ended, it has outlived them
+ * (API-22, API-17, R276): its maker suspended, or their role ended, it has outlived them
  * and goes on signing people in, so that nobody is locked out of signing in when an admin leaves. Each
  * case calls an operation that is first-party only through the key, which the step lets through only for
  * a key that holds the mark.

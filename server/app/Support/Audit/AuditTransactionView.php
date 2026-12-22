@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Audit;
 
 /**
- * One transaction of the trail as a reader is shown it (docs/design.md AUD-1, AUD-7): the entries one
+ * One transaction of the trail as a reader is shown it (AUD-1, AUD-7): the entries one
  * commit wrote, in the trail's order, to a page of them, so one act that changed several records is read as one.
  */
 final readonly class AuditTransactionView

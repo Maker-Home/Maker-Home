@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\IncomingWebhooks;
 
 /**
- * The names of the two locks of one record's calls (docs/design.md OPS-13): one held while a call is
+ * The names of the two locks of one record's calls (OPS-13): one held while a call is
  * stored, so the calls about a record are numbered in the order they commit, and one held while its
  * calls are worked, so one job at a time works them. They are two, so a call is stored and answered at
  * once while a job works the calls before it. A third, of a plugin, is held while a try that could not

@@ -67,7 +67,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The sign-in pages (docs/design.md API-13, SEC-16, SEC-20, SEC-32, SEC-59, MEM-21, OPS-31): the
+ * The sign-in pages (API-13, SEC-16, SEC-20, SEC-32, SEC-59, MEM-21, OPS-31): the
  * server's own pages under `/signIn`, on Laravel's session guard, hasher, validator, limiter and
  * forgery check. Their routes are `routes/signIn/pages.php`.
  *

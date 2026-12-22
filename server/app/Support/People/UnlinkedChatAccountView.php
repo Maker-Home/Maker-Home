@@ -7,7 +7,7 @@ namespace App\Support\People;
 use App\Support\PublicId;
 
 /**
- * An account an admin untied from a person by hand at a chat transport (docs/design.md SLK-2), as the
+ * An account an admin untied from a person by hand at a chat transport (SLK-2), as the
  * people part reads it for the person's record: no match ties it to them again, and only a tie by hand
  * clears that.
  */

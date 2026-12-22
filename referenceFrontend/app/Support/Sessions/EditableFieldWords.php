@@ -9,7 +9,7 @@ use App\ApiClient\InstructorEditableField;
 use App\ApiClient\ProfileField;
 
 /**
- * The fields a program can let its instructors edit for their students (docs/design.md EVT-1, MEM-13),
+ * The fields a program can let its instructors edit for their students (EVT-1, MEM-13),
  * as its form offers them and its page names them: the private photo, the date of birth, the emergency
  * contact, and each of the organization's own fields in use, by its name. A form carries each one as a
  * token, the built-in field's value or `profileField:` and the organization's field's key, which the

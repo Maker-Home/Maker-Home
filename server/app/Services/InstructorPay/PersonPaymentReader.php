@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Reads the person payments (docs/design.md INS-6): one by its id and a page of them, the newest
+ * Reads the person payments (INS-6): one by its id and a page of them, the newest
  * day paid first, voided ones among them. While the migration that adds the tables is pending, there are
  * none.
  */
@@ -78,7 +78,7 @@ final readonly class PersonPaymentReader
 
     /**
      * The payments paid on the days of a period that stood at a moment, the oldest day paid first
-     * (docs/design.md INS-6, REP-2): recorded by then, and with no void recorded by then.
+     * (INS-6, REP-2): recorded by then, and with no void recorded by then.
      *
      * @param  string  $from  The first day paid, `Y-m-d`.
      * @param  string  $to  The last day paid, `Y-m-d`.

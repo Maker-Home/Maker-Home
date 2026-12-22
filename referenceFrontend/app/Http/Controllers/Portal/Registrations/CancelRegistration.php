@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/registrations/{registrationId}/cancellation`: cancel one of the person's
- * registrations from their page of registrations (docs/design.md EVT-7, POR-8), and go back to it
+ * registrations from their page of registrations (EVT-7, POR-8), and go back to it
  * ({@see Cancellations}). Each registration's box is a form of its own ({@see self::form()}), so its refusal,
  * and the idempotency key kept after an unsure one, are its own.
  */

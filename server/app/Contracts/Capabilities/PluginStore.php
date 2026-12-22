@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Capabilities;
 
 /**
- * A plugin's own store for its state (docs/design.md INT-6, codingStandards Dependencies, plugins
+ * A plugin's own store for its state (INT-6, codingStandards Dependencies, plugins
  * and hooks): values it keeps between calls, such as where an import got to, by keys of its own. The
  * core gives each plugin one, and no plugin reaches another's. A value is any JSON value. A write is
  * a change to a record, so it is made inside the caller's transaction, or in a short one of its own where

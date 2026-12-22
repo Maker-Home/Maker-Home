@@ -29,7 +29,7 @@ use Database\Fixtures\SessionFixture;
 use Illuminate\Support\Facades\DB;
 
 /**
- * What an admin's decision on a request to move or cancel a class does (docs/design.md EVT-8, EVT-11,
+ * What an admin's decision on a request to move or cancel a class does (EVT-8, EVT-11,
  * EVT-25): the critical test set for the money and the change. An approved move changes the times and
  * the area exactly as asked and tells who is registered as a move does; a move to a time its area is held
  * is answered as a double booking and changes nothing until it is allowed; an approved cancel carries the

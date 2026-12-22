@@ -10,7 +10,7 @@ use App\Support\Settings\SettingChecks;
 use App\Support\System\SystemSettings;
 
 /**
- * The settings the people part reads (docs/design.md AGE-2, OPS-9).
+ * The settings the people part reads (AGE-2, OPS-9).
  *
  * `ageBands` is declared here: the age each band starts at, youngest first, starting at 0, with the
  * default bands under 16, 16 to 17, and 18 and over (D42). Its check and its reader are one function,

@@ -16,7 +16,7 @@ use Tests\Support\Api\ListedRows;
 use Tests\TestCase;
 
 /**
- * A list of sections pages forward and back (docs/design.md API-5): two lists in memory with a query
+ * A list of sections pages forward and back (API-5): two lists in memory with a query
  * between them, the query a list of values written in the statement.
  */
 final class SectionPagerTest extends TestCase

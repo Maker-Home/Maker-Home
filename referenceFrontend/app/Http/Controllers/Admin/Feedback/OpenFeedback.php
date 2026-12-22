@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Feedback;
 use Illuminate\Http\RedirectResponse;
 
 /**
- * `GET /admin/feedback`: the menu's way in to the feedback reports (docs/design.md ADM-19), which opens the
+ * `GET /admin/feedback`: the menu's way in to the feedback reports (ADM-19), which opens the
  * list on its view New ({@see FeedbackList::newView()}), so a person sees first what waits for them. Clear all
  * on the list shows every report.
  */

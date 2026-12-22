@@ -12,7 +12,7 @@ use App\Models\Sessions\Session;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
- * The answers for check-in tablets on a session's page (docs/design.md HW-11): the one place a tablet's answer
+ * The answers for check-in tablets on a session's page (HW-11): the one place a tablet's answer
  * for pointing is put together, each fact read once for all the tablets, where each stands as the Hardware
  * page reads it ({@see HardwareService::getDetails()}) and what each reaches now ({@see PointedSessions}). Of a
  * tablet that reaches another class, it says only that it is not idle.

@@ -8,7 +8,7 @@ use App\Enums\Integrations\MessageTransportAbility;
 use App\Support\Refusal;
 
 /**
- * The calls of {@see MessageTransportAbility::ManagesChatChannelDescriptions} (docs/design.md MSG-12): a
+ * The calls of {@see MessageTransportAbility::ManagesChatChannelDescriptions} (MSG-12): a
  * message transport that keeps an announcement in a chat channel's description gets the text the
  * description holds and sets a text there.
  *

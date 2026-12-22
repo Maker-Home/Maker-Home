@@ -19,7 +19,7 @@ use Illuminate\Database\Query\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
- * Connecting a plugin to its outside system by OAuth (docs/design.md INT-17): one mechanism for every
+ * Connecting a plugin to its outside system by OAuth (INT-17): one mechanism for every
  * plugin that declares {@see PluginOwnAbility::ConnectsWithOAuth}, naming none.
  *
  * Connect makes a state of one use, keeps its hash for ten minutes tied to the plugin, the caller and the

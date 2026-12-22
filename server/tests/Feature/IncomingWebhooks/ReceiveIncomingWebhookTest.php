@@ -32,7 +32,7 @@ use Tests\Support\StaticSettings;
 use Tests\Support\TableText;
 
 /**
- * The operation receiveIncomingWebhook (docs/design.md INT-9, SEC-26, OPS-13, D164, LOG-3): a call is
+ * The operation receiveIncomingWebhook (INT-9, SEC-26, OPS-13, D164, LOG-3): a call is
  * proven by its plugin, stored as it arrived, answered at once, and a job that names its record is
  * pushed, and a second arrival of a call its sender names is answered as taken and is neither stored nor
  * worked again; an unproven call is refused, stored as refused and counted as a refused credential is, a

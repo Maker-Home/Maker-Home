@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support;
 
 /**
- * The version of the code the frontend runs, as the commit its checkout is on (docs/design.md ADM-19), which
+ * The version of the code the frontend runs, as the commit its checkout is on (ADM-19), which
  * the Feedback widget sends with a report as the page's release. It is read from the checkout's own git
  * files, and not by running git, which no image that runs carries: `HEAD`, the branch it names, and the
  * packed refs. A checkout that is a linked work tree is followed to the repository that holds its refs.

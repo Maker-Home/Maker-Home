@@ -18,7 +18,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Accept an offer to teach (docs/design.md EVT-18, W-51 step 4): an admin who manages events accepts an
+ * Accept an offer to teach (EVT-18, W-51 step 4): an admin who manages events accepts an
  * offer from the admins' list. For a session, the instructor is put on it; for a program, a draft session of the
  * program is made at the start chosen, with the instructor on it, which the admin then publishes. The
  * instructor is told. The answer names the session. It is decided by a caller who also holds what making

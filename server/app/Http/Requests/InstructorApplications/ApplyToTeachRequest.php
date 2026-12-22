@@ -12,7 +12,7 @@ use App\Support\Contract\Example;
 use App\Support\Documents\PlainDocumentText;
 
 /**
- * The input of applying to teach a program (docs/design.md EVT-41): the program by its id, and what the
+ * The input of applying to teach a program (EVT-41): the program by its id, and what the
  * person knows of it, as plain text.
  */
 #[Describes('The program applied for: in use, needing more instructors, and one the person is not an instructor of.', field: 'programId')]

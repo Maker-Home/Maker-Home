@@ -11,7 +11,7 @@ use App\Support\Secrets\Keyring;
 use App\Support\Settings\StoredSecret;
 
 /**
- * The saved methods' tokens as a re-encryptable store (docs/design.md SEC-64, PAY-3): each token is kept
+ * The saved methods' tokens as a re-encryptable store (SEC-64, PAY-3): each token is kept
  * under the keyring on its method's record and named by the method's id, and a token refused here and
  * waiting to be removed at its company on its removal, named by the removal's id. A replaced master key encrypts
  * each again under the row's lock; the token itself does not change.

@@ -15,7 +15,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Whom a test of a message goes to (docs/design.md MSG-4, API-22): the person named, to their own
+ * Whom a test of a message goes to (MSG-4, API-22): the person named, to their own
  * addresses as a caller's own test would go to theirs, where the caller may see them and holds the
  * permission that sends the message to other people; and where nobody is named, or the caller names
  * themselves, the caller's own person, as before. A key that calls alone has no address of its own, so it

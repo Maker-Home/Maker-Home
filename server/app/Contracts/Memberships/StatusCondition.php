@@ -8,7 +8,7 @@ use App\Support\Memberships\CoverStart;
 use App\Support\Memberships\StatusConditions;
 
 /**
- * A condition that can hold a person at pending (docs/design.md MEM-6, the plan's decision 44): a part
+ * A condition that can hold a person at pending (MEM-6, the plan's decision 44): a part
  * registers one in {@see StatusConditions}, and standing asks every one of them. A membership that
  * would stand good or in grace for a person is pending for them while a condition holds them, and
  * nothing else of standing changes: a suspension, an end and a lapse stand as they are, and a

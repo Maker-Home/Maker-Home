@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that confirmed a payout of credit (docs/design.md PAY-41, API-22): a key given the
+ * The integration key that confirmed a payout of credit (PAY-41, API-22): a key given the
  * permission to pay out credit confirms a payout, and the payout records the key as who confirmed it.
  * `confirmed_by_person_id` may now be null, and the ledger table gains `confirmed_by_integration_key_id`,
  * written once when the payout is added and never changed: the table's guard against change is left as

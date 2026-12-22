@@ -8,7 +8,7 @@ use App\Http\Resources\Registrations\RegistrationSessionReview;
 use App\Models\SessionReviews\SessionReview;
 
 /**
- * The session review each of some registrations was asked for (docs/design.md EVT-47), as a registration's
+ * The session review each of some registrations was asked for (EVT-47), as a registration's
  * answer carries it, read for them all in one statement.
  */
 final readonly class RegistrationSessionReviews

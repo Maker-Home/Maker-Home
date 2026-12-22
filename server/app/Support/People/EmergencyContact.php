@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\People;
 
 /**
- * Who to call for a person in an emergency (docs/design.md MEM-13): a name, a phone number and, if the
+ * Who to call for a person in an emergency (MEM-13): a name, a phone number and, if the
  * person gave it, what the contact is to them, in their own words. A value object.
  */
 final readonly class EmergencyContact

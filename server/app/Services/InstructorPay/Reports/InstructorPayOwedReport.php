@@ -20,7 +20,7 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * Instructor pay owed at the end of a day (docs/design.md INS-8, INS-5, INS-6, PAY-79, REP-2): for each
+ * Instructor pay owed at the end of a day (INS-8, INS-5, INS-6, PAY-79, REP-2): for each
  * instructor and class, what its approved lines on no payment came to then, pay and reimbursements each a row
  * of its own with its type, as the part's reader states
  * each line's status at that moment ({@see PersonEarningReader::ofStatusAt()}). A row whose lines come

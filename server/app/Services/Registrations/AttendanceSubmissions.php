@@ -27,7 +27,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * Submitting a session's attendance (docs/design.md EVT-10, CERT-3, POR-12): one act, from its start, that
+ * Submitting a session's attendance (EVT-10, CERT-3, POR-12): one act, from its start, that
  * stores its moment on the event and, in the same transaction, gives effect to each
  * completion marked on a registration confirmed and checked in ({@see Completions::takeEffect()}).
  * Each later registration that rested on the class and needs a certification its person was not marked as

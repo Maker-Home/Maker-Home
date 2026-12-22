@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Psr\Log\LoggerInterface;
 
 /**
- * The system's cancels of later registrations whose prerequisite class was not passed (docs/design.md CERT-5):
+ * The system's cancels of later registrations whose prerequisite class was not passed (CERT-5):
  * each confirmed registration taken with a certification on its way, in a class not canceled that meets
  * again, that the one decider ({@see PrerequisiteWindows}) says is due to be canceled, is canceled as the
  * system's own act ({@see Registrations::cancelForPrerequisiteNotPassed()}), and its person told. A cancel

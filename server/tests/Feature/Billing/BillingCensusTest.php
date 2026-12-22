@@ -12,7 +12,7 @@ use Tests\Support\Audit\AuditedModelCensus;
 use Tests\TestCase;
 
 /**
- * The billing part's record passes the audit census (docs/design.md AUD-9, R51): every column and every
+ * The billing part's record passes the audit census (AUD-9, R51): every column and every
  * reference declared, no column the database fills, no foreign key that acts; and a row names exactly
  * one account.
  */

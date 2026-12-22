@@ -1,5 +1,5 @@
 {{--
-    The kit's field of a time with a unit (App\Support\Kit\TimeBefore, docs/design.md EVT-7, ADM-21): an
+    The kit's field of a time with a unit (App\Support\Kit\TimeBefore, EVT-7, ADM-21): an
     amount and, beside it as its suffix, a unit. It is sent as `<field>[amount]` and `<field>[unit]`. A time
     before a start is hours or days, and the form's input reads it into whole hours: `hours` is what the record
     holds, drawn in days where it is a whole number of days of one or more, else in hours, and empty where it

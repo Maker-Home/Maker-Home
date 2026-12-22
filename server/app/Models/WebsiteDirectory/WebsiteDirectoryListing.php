@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A person's choices for the website directory (docs/design.md DIR-1): whether they are listed, and
+ * A person's choices for the website directory (DIR-1): whether they are listed, and
  * whether their photo and their certifications are shown. Which of their own
  * fields are shown is kept on each value. A person with no row has chosen nothing, and is not listed.
  * Whether the listing shows now is derived when asked, from these choices and the person's standing

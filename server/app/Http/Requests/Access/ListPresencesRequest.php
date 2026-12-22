@@ -11,7 +11,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of reading who is in the building (docs/design.md HW-10, SEC-67): only the people in one area
+ * The input of reading who is in the building (HW-10, SEC-67): only the people in one area
  * at the top, if wanted, and the page.
  */
 #[Describes('Only the people in this area at the top, by its id. An area inside another is refused.', field: 'areaId')]

@@ -8,7 +8,7 @@ use App\Support\Integrations\PaymentFields;
 
 /**
  * A saved method that already exists in a payment company's account, as it lists one to be imported
- * (docs/design.md MIG-12): the method, and who it belongs to there, so the core can tie it to a person.
+ * (MIG-12): the method, and who it belongs to there, so the core can tie it to a person.
  */
 final readonly class ListedPaymentMethod
 {

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Challenges;
 
 /**
- * The answer to a challenge as a caller sends it (docs/design.md SEC-15): the challenge's id as the server
+ * The answer to a challenge as a caller sends it (SEC-15): the challenge's id as the server
  * gave it, a full stop, then the response the challenge's page gave. The id the server gives is
  * the plugin's own id for the challenge in URL-safe base64 with no padding, which holds no full stop, so
  * the answer splits at its first and any id a plugin makes comes back as it was.

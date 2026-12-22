@@ -8,7 +8,7 @@ use Illuminate\Contracts\Session\Session;
 
 /**
  * The link a browser has opened, kept in its session on the sign-in pages by the link's public id
- * (docs/design.md SEC-32): opening a link keeps it here and sends the browser on to a page whose address
+ * (SEC-32): opening a link keeps it here and sends the browser on to a page whose address
  * carries no secret, and that page acts on it only when it is pressed. The secret itself is never kept.
  *
  * An opening through a first-party frontend is kept with an id of its own, which the frontend's page

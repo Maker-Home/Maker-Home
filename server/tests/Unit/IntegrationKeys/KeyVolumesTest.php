@@ -9,7 +9,7 @@ use App\Support\IntegrationKeys\IntegrationKeySettings;
 use PHPUnit\Framework\TestCase;
 
 /**
- * How a key's day is judged against its norm (docs/design.md SEC-28): far above when its calls pass the
+ * How a key's day is judged against its norm (SEC-28): far above when its calls pass the
  * factor times its calls a day over the days of its history that had a call, and times one call a day
  * when the norm is less; never with fewer days of history than the least.
  */

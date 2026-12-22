@@ -23,7 +23,7 @@ use App\Support\Requirements\JoinedRequirement;
 use App\Support\Requirements\RequirementToSet;
 
 /**
- * What a person must have before a certification is granted to them (docs/design.md CERT-15): the one place a
+ * What a person must have before a certification is granted to them (CERT-15): the one place a
  * certification's list of requirements is written, and judged for a person by {@see RequirementsMet}. The list is
  * sent whole and replaces the certification's own; a certification starts with none, and a deleted one keeps its
  * list. Each row goes through the audit path, as a change of the certification it belongs to. An agreement a

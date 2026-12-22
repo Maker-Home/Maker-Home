@@ -13,7 +13,7 @@ use App\Support\Ledger\PaidShare;
 use App\Support\PublicId;
 
 /**
- * What one payment paid of an invoice, as the API gives it (docs/design.md PAY-5): the payment, its
+ * What one payment paid of an invoice, as the API gives it (PAY-5): the payment, its
  * reference, how and when it was made, and how much of this invoice it paid.
  */
 final readonly class LedgerInvoicePayment

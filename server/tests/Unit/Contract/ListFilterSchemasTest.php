@@ -22,7 +22,7 @@ use Tests\Unit\Contract\Samples\SketchOwner;
 
 /**
  * The contract says, on each filter and each order of a list and of its neighbors read, the permission
- * that shows the field it reads (docs/design.md API-5, SEC-10), written from what the list's request
+ * that shows the field it reads (API-5, SEC-10), written from what the list's request
  * declares, and the generator stops where a declaration is wrong.
  */
 final class ListFilterSchemasTest extends TestCase

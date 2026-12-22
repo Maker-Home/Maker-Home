@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Tasks;
 
 /**
- * Which of the facts that lead to where a task is worked a caller may see (docs/design.md QUE-2,
+ * Which of the facts that lead to where a task is worked a caller may see (QUE-2,
  * SEC-28, W-62), each as the permission function answers it for the screen that fact leads to: what a
  * security event was counted against, with the permission that reads what is limited; a fault's
  * plugin, with the one that reads plugins; and whether a line is the backup watch's, with the one

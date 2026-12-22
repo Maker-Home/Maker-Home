@@ -16,7 +16,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Switch a membership's biller, or hand it back (docs/design.md MIG-14, MIG-16, MIG-7, PAY-33): the one
+ * Switch a membership's biller, or hand it back (MIG-14, MIG-16, MIG-7, PAY-33): the one
  * step that moves who bills a membership between the import source and this system, so it is never billed
  * by both or by neither. To this system, it is switched only when nothing refuses it now: refreshed from
  * the source in the last 15 minutes, no run of the source under way, the renewal there stopped, and a

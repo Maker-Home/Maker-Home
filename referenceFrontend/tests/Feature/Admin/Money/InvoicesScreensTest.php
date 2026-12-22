@@ -16,7 +16,7 @@ use Tests\Support\InPlace;
 use Tests\Support\PageCells;
 
 /**
- * The admin's invoices (docs/design.md PAY-5, PAY-12, PAY-19, ADM-1, D268, W-15), with the client faked:
+ * The admin's invoices (PAY-5, PAY-12, PAY-19, ADM-1, D268, W-15), with the client faked:
  * the list drawn from what it declares, under the list's bar, with Status, Type, Overdue and Created shown
  * from the start, each day sent as the moment it begins, the payer set elsewhere and said in a line, the
  * built-in views, a mended address, Export in the header, and each row carrying the list's address; one

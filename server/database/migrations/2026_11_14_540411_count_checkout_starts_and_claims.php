@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The checkout guard counts the starts of checkouts and keeps its claims (docs/design.md SEC-12).
+ * The checkout guard counts the starts of checkouts and keeps its claims (SEC-12).
  *
  * A start is counted when the guard lets a checkout begin, before anything is sent to the payment
  * company, so the checkouts in flight from one source are bounded before any outcome is known: the

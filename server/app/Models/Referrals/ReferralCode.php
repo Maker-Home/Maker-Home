@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A member's referral code (docs/design.md REF-1, SEC-10): one for each person at most, made when they ask
+ * A member's referral code (REF-1, SEC-10): one for each person at most, made when they ask
  * for it and never before, random and telling nothing of them. The code is held as a secret by the trail,
  * which says it changed and never holds it. Written only through {@see ReferralCodes}, and moved by a merge.
  *

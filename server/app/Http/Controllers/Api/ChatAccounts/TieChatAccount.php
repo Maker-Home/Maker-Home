@@ -19,7 +19,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
- * Tie a person to their account at a chat transport by hand (docs/design.md SLK-2, D149), where the
+ * Tie a person to their account at a chat transport by hand (SLK-2, D149), where the
  * transport found none by matching their email address. It takes the place of any account tied at that
  * transport before, and clears a mark that the account was untied from them by hand. An account another
  * person holds is refused, without saying who (R78), and so is a transport that is off after it was on

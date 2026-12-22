@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Memberships;
 
 /**
- * Where a change of a membership's plan stands (docs/design.md MEM-7, PAY-40, PAY-41).
+ * Where a change of a membership's plan stands (MEM-7, PAY-40, PAY-41).
  */
 enum PlanChangeState: string
 {

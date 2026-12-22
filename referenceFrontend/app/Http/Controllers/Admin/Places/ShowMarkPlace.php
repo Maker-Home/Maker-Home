@@ -15,7 +15,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/tools/{toolId}/out-of-service` and the same for an area: the form that takes it out of
- * service (docs/design.md ACC-12, R598), which asks the reason, one line that a reader there shows to
+ * service (ACC-12, R598), which asks the reason, one line that a reader there shows to
  * whoever scans. For one out of service already, it changes the reason.
  */
 final readonly class ShowMarkPlace

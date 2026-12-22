@@ -13,7 +13,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Add a numbered unit to an extra item (docs/design.md SVC-1): its number, its own within the item
+ * Add a numbered unit to an extra item (SVC-1): its number, its own within the item
  * among the units not retired, and where it is. It is free from then on.
  */
 final readonly class AddItemUnit

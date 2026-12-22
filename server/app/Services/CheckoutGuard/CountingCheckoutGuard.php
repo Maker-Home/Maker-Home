@@ -26,7 +26,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The checkout guard (docs/design.md SEC-12, SEC-15, SEC-29, SEC-63, W-69): the one answer to whether a
+ * The checkout guard (SEC-12, SEC-15, SEC-29, SEC-63, W-69): the one answer to whether a
  * checkout may start, judged by the starts and the outcomes counted before it.
  *
  * Two types of count, and each acts on its own people ({@see CheckoutAttemptCounts}). One source's own

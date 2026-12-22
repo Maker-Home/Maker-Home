@@ -13,7 +13,7 @@ use PHPUnit\Framework\TestCase;
 use Plugins\AffiniPay\GatewayApi;
 
 /**
- * The listing of the cards already saved in the account (docs/design.md MIG-12), written for adopting
+ * The listing of the cards already saved in the account (MIG-12), written for adopting
  * them and not yet offered by the plugin: it reads every card a page at a time, with its hints and who
  * it belongs to as far as the card says, and holds no card number.
  */

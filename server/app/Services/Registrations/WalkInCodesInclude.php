@@ -17,7 +17,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 
 /**
- * A session's walk-in codes as an include of its read (docs/design.md API-25, R577, EVT-40, POR-12): the first
+ * A session's walk-in codes as an include of its read (API-25, R577, EVT-40, POR-12): the first
  * page of its codes, newest first, ten to a page, each with where it stands, who made it and the registrations
  * made with it once used, which listWalkInCodes goes on from. Both build their page here, so a page and its
  * cursor are the same wherever they are read. Never a code's secret.

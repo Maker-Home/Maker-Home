@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\SessionRequests;
 
 /**
- * A time of day that suits a person for a session (docs/design.md EVT-17), in the order of the day.
+ * A time of day that suits a person for a session (EVT-17), in the order of the day.
  */
 enum TimeOfDay: string
 {

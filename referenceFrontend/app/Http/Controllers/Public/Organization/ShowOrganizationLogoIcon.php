@@ -14,7 +14,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /organization/logos/{organizationLogoId}/icon/{size}.png`: the installed portal's icon made from the
- * organization's logo, at one of the sizes the browsers ask for (docs/design.md POR-2; App\Enums\PortalIconSize).
+ * organization's logo, at one of the sizes the browsers ask for (POR-2; App\Enums\PortalIconSize).
  * Its route stands beside the logo's, outside the web group's steps, so it starts and reads no session and
  * sets no cookie, and the logo is read as {@see ShowOrganizationLogo} reads it, with the frontend's key and
  * no person's token. Each size is made when it is first asked for ({@see PortalIcon}) and kept in the

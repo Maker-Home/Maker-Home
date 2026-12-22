@@ -11,7 +11,7 @@ use App\Support\Access\AccessWords;
 use App\Support\Api\Caller;
 
 /**
- * Finding a person registered for a class by a name typed at its check-in (docs/design.md EVT-9, HW-11):
+ * Finding a person registered for a class by a name typed at its check-in (EVT-9, HW-11):
  * the confirmed registrations of the class whose person's display name has a word that starts with what was
  * typed, ignoring case and accents, at most {@see MOST} of them, by name. A word is what lies between
  * spaces and hyphens, and what was typed may run across words, as "ann sm" finds "Ann Smith". The answer

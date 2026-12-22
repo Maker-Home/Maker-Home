@@ -9,7 +9,7 @@ use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 
 /**
- * The check that a come-back message should still go (docs/design.md PAY-29, NTF-4): the membership the
+ * The check that a come-back message should still go (PAY-29, NTF-4): the membership the
  * case was for has ended, and the case is neither paid nor closed by an admin, so a member who came back,
  * or paid, is not asked again.
  */

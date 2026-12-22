@@ -9,7 +9,7 @@ use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
 
 /**
- * A key's allowed networks on the admin's pages (docs/design.md API-22, SEC-60): in words, as the
+ * A key's allowed networks on the admin's pages (API-22, SEC-60): in words, as the
  * Hardware page and a key's page say them, and as the fields of a key's form send them. The form has a
  * box, Building network ({@see BUILDING_FIELD}), and a box of text with one IP address or range on each
  * line ({@see RANGES_FIELD}). Both left blank mean the key is used from any network.

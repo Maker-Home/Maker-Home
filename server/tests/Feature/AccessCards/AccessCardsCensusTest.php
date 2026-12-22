@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Audit\AuditedModelCensus;
 
 /**
- * The access cards part's table obeys the audit path (docs/design.md AUD-1, AUD-9, R51, D154): the card
+ * The access cards part's table obeys the audit path (AUD-1, AUD-9, R51, D154): the card
  * model declares every column's audit class and its reference, and its table has no default and no
  * foreign key that acts. The database by itself refuses a second card of one number not unassigned, so
  * the rule holds for a write that goes round the service's lock.

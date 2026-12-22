@@ -1,5 +1,5 @@
 {{--
-    The form by which a visitor joins a session's waiting list (docs/design.md EVT-6, EVT-31), on the
+    The form by which a visitor joins a session's waiting list (EVT-6, EVT-31), on the
     nonmember's side (public/sessions/nonmemberSide.blade.php): the email address typed twice, "Email" and
     "Confirm email", which the place's messages go to; at a session that waits by pricing level, the
     sold-out level whose list is joined (App\Support\Sessions\PricingLevelChoices::waitable); and "Join the

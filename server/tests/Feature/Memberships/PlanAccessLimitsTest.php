@@ -20,7 +20,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * The areas a plan grants, a plan's hours and an area's hours (docs/design.md MEM-3, ACC-16, API-26), the clock
+ * The areas a plan grants, a plan's hours and an area's hours (MEM-3, ACC-16, API-26), the clock
  * stopped. A plan's areas and hours are fields of the plan, which making it and changing it take: nothing set is
  * every area and every hour; each is set whole and read back, `[]` clears it, and each left out is unchanged; each
  * refusal names its field and changes nothing, the plan's other fields sent beside it included; the areas or the

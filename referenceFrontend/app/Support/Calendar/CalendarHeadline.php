@@ -8,7 +8,7 @@ use App\ApiClient\Organization;
 
 /**
  * The headline block over the calendar (<x-hero>) on the visitor's home and `/sessions`: the organization's
- * own headline and the line under it, as readOrganization answers them (docs/design.md OPS-9). Where the
+ * own headline and the line under it, as readOrganization answers them (OPS-9). Where the
  * headline is empty the organization's name stands in its place, and where the line is empty a sentence
  * of the system's own, true of any install. No sentence about the organization is written here.
  */

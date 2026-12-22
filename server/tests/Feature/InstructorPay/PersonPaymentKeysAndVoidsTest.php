@@ -21,7 +21,7 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Who records and voids a person payment, and what holds it (docs/design.md INS-6, API-22, P7,
+ * Who records and voids a person payment, and what holds it (INS-6, API-22, P7,
  * MEM-14, QUE-3): a key given the permission records and voids one, named as the key, which is shown only to
  * a reader who may see integration keys, and a key without it is refused. A payment is voided once, with a
  * reason, kept, and its lines are owed again and paid anew; the database holds a line of earnings to one

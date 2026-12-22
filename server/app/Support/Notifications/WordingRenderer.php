@@ -7,7 +7,7 @@ namespace App\Support\Notifications;
 use App\Enums\Notifications\WordingVersion;
 
 /**
- * Fills one version of a notification's wording in (docs/design.md NTF-1, D201, SEC-19).
+ * Fills one version of a notification's wording in (NTF-1, D201, SEC-19).
  *
  * The subject and the text are plain text, every character as it was written, in both versions: the
  * core knows no product's markup, and a chat transport escapes what its own product reads as markup or

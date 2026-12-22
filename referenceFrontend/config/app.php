@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The frontend's own wiring, from the environment (docs/design.md SEC-4, OPS-21). Nothing about the
+ * The frontend's own wiring, from the environment (SEC-4, OPS-21). Nothing about the
  * organization is here, and nothing of the server's: no database and no master key.
  *
  * MH_ENVIRONMENT takes Laravel's names: local, testing or production; anything unset or unknown is

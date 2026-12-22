@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Integrations;
 
 /**
- * How a service of the system's own answered a call (docs/design.md SEC-65): the status and the body of a
+ * How a service of the system's own answered a call (SEC-65): the status and the body of a
  * whole answer, or why there was none.
  */
 final readonly class OwnServiceResponse

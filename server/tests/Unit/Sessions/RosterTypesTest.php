@@ -9,7 +9,7 @@ use App\Support\Sessions\RosterTypes;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The registry of roster types (docs/design.md EVT-1): a key is declared once, the types keep the order
+ * The registry of roster types (EVT-1): a key is declared once, the types keep the order
  * declared, and a key no part declares falls back to the standard roster.
  */
 final class RosterTypesTest extends TestCase

@@ -10,7 +10,7 @@ use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
 
 /**
- * What the form of a violation type sent (docs/design.md VIO-1): its name, its description, its points, how
+ * What the form of a violation type sent (VIO-1): its name, its description, its points, how
  * many days a violation of it counts, whether the person is told, and what usually follows, each trimmed, an
  * empty description or consequence read as none. A number that is not a whole number is refused beside its
  * field with nothing sent; every other limit is the API's to say.

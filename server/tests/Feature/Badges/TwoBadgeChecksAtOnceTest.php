@@ -11,7 +11,7 @@ use Tests\Support\Access\ConcurrentAccessCheck;
 
 /**
  * One badge's code checked twice at the same moment, each in a process of its own, released together from
- * a gate (docs/design.md ACC-5, ACC-13, R228): one is allowed and the other is refused as used, since
+ * a gate (ACC-5, ACC-13, R228): one is allowed and the other is refused as used, since
  * the second claim of the code waits on the first and finds it taken once that commits. Both are
  * recorded, with the person and the type.
  *

@@ -8,7 +8,7 @@ use App\ApiClient\PermissionKey;
 use App\Support\Kit\NoPermission;
 
 /**
- * The Details section of the admin's page of a person, which is its form, as it draws a person's two names (docs/design.md MEM-13, D312): the legal
+ * The Details section of the admin's page of a person, which is its form, as it draws a person's two names (MEM-13, D312): the legal
  * name, which only a caller who may correct a person changes, is drawn disabled with the kit's sentence
  * for anyone else and never left out; drawn for a caller who holds the permission, it is sent by
  * setPersonLegalName. The display name is drawn the same way against the permission to change a person.

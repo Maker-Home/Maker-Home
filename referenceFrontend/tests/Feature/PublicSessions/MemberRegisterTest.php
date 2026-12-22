@@ -26,7 +26,7 @@ use Tests\Support\PricingLevelAnswers;
 use Tests\Support\RefundStates;
 
 /**
- * The member's side of a session's panel (docs/design.md EVT-3, EVT-7, EVT-12, AGE-6), drawn from what
+ * The member's side of a session's panel (EVT-3, EVT-7, EVT-12, AGE-6), drawn from what
  * the server answers as the third sketch has it: each state for a member signed in (free and priced to
  * register, an agreement still to sign offered then or later and never as a tick, signed or not asked and
  * not mentioned, another card beside the saved one or alone where none is saved, each thing the server says is missing, a block from registering

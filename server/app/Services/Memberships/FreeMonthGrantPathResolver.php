@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Models\Memberships\FreeMonthGrant;
 
 /**
- * Resolves `freeMonthGrantId` in a path (docs/design.md SEC-10, PAY-73): a grant of free months, by its
+ * Resolves `freeMonthGrantId` in a path (SEC-10, PAY-73): a grant of free months, by its
  * public id. Whether the caller may reach it is the permission function's, asked next.
  */
 final readonly class FreeMonthGrantPathResolver implements PathRecordResolver

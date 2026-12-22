@@ -2,7 +2,7 @@
 
 /*
  * A notification's wording is kept by version, the long or the short, in place of one for each channel
- * (docs/design.md NTF-1, D201, R277): email carries the long version, a subject and a body, and a chat
+ * (NTF-1, D201, R277): email carries the long version, a subject and a body, and a chat
  * message, to one person or to a shared place, the short version, a body alone.
  *
  * notification_wordings.version replaces notification_wordings.channel. A wording an admin edited

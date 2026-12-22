@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin's presses on another person's sign-ins (docs/design.md SEC-21, API-18, SEC-61), each from that
+ * The admin's presses on another person's sign-ins (SEC-21, API-18, SEC-61), each from that
  * person's page alone: resetting their second factor (D238), setting a temporary password (SEC-69), ending one or all of their sessions and
  * revoking one of their tokens, none of which has a page or menu entry of its own. A person's own sessions
  * and tokens are the portal's Security page, which the account menu's Sign-in and security leads to.

@@ -13,7 +13,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Change a piece of hardware (docs/design.md D38): its name. Its key is left as it is. A piece that is
+ * Change a piece of hardware (D38): its name. Its key is left as it is. A piece that is
  * retired is not changed: it is answered as not found.
  */
 final readonly class ChangeHardware

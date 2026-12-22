@@ -11,7 +11,7 @@ use Tests\Support\Pricing\ConcurrentTaxTableChange;
 use Tests\Support\Pricing\ReleasesProcessesTogether;
 
 /**
- * Two requests on one part of the tax table sent together (docs/design.md PAY-66; the TaxTable header):
+ * Two requests on one part of the tax table sent together (PAY-66; the TaxTable header):
  * each runs in a process of its own, released together from a gate, so they truly meet. Of two requests
  * that first make one class, or that first put one type of line in two classes, the named lock lets one
  * write first and the other after it, and neither is answered with an error.

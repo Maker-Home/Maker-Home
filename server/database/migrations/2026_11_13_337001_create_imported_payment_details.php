@@ -1,7 +1,7 @@
 <?php
 
 /*
- * What an import source gives of a payment beyond what the ledger keeps (docs/design.md MIG-2, PAY-1):
+ * What an import source gives of a payment beyond what the ledger keeps (MIG-2, PAY-1):
  * the payment company's own id for it and the last four digits of the card, each where the source has
  * them, for the payment the import brought. A record, audited, with a public id; no column has a default
  * and no foreign key acts by itself (R51). Of a card nothing but the last four digits is ever kept.

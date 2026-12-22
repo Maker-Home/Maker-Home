@@ -8,7 +8,7 @@ use App\Enums\Integrations\PaymentDisputeState;
 use App\Http\Resources\Memberships\Money;
 
 /**
- * One report of where a dispute stands, as the API gives it (docs/design.md PAY-11): opened, won or lost,
+ * One report of where a dispute stands, as the API gives it (PAY-11): opened, won or lost,
  * when, by the payment company, and the amount it named.
  */
 final readonly class PaymentReportsDisputeEvent

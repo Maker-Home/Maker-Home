@@ -17,7 +17,7 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * The holdings of extra items by state (docs/design.md SVC-7, REP-1 to REP-3): every holding on file on
+ * The holdings of extra items by state (SVC-7, REP-1 to REP-3): every holding on file on
  * a day, with its holder, its item, its unit and where it stood at that day's end. A run grouped by the
  * state, or by the item, counts them. It needs the permission that lists the holdings, and holds
  * personal data. A row tells that its holder holds an item, which is of the class `account`, so a row is

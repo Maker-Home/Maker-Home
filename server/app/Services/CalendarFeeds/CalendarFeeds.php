@@ -14,7 +14,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The private calendar feeds' secrets (docs/design.md EVT-14, API-23, LOG-3): the one place a person's feed
+ * The private calendar feeds' secrets (EVT-14, API-23, LOG-3): the one place a person's feed
  * address is made, replaced and checked.
  *
  * Making an address deletes the person's feed before, if there is one, and makes a new one with a new

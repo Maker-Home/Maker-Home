@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Database;
 
 /**
- * How long a request served by the web server may wait on the database (docs/design.md SEC-48, LOG-1,
+ * How long a request served by the web server may wait on the database (SEC-48, LOG-1,
  * LOG-3): a statement and a wait for a lock each end well inside the web server's limit of sixty seconds,
  * at which PHP itself would end the request.
  *

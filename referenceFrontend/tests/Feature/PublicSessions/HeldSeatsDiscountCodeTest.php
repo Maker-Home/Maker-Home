@@ -19,7 +19,7 @@ use Tests\Support\CreditAnswers;
 use Tests\Support\InPlace;
 
 /**
- * A discount code on a session's held seats (docs/design.md PAY-17, R622), for a visitor, with the client
+ * A discount code on a session's held seats (PAY-17, R622), for a visitor, with the client
  * faked: Apply sends the code typed with the secret this browser keeps, and the side draws the discount
  * and the total as the server answered them, its Pay button's amount with them; Remove takes it off; each
  * refusal is drawn beside the press in the server's words, the code typed kept in the field; an expired

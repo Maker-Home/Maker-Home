@@ -29,7 +29,7 @@ use Tests\Support\Notifications\RecordingTransport;
 use Tests\Support\Notifications\TransportOutbox;
 
 /**
- * The sequence that tells a holder to clear a unit, and the messages about one holding (docs/design.md SVC-15,
+ * The sequence that tells a holder to clear a unit, and the messages about one holding (SVC-15,
  * NTF-4, MSG-8): it starts once for one last paid day when a holding with a unit is found expired or ended,
  * anchored to the unit's clear-by day; its steps go at once, a week before that day and on it; a renewal or a
  * confirmation that the unit is empty stops it; a holding renewed and later to be cleared again is told again;

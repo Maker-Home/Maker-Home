@@ -13,7 +13,7 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List the areas (docs/design.md ACC-29, ACC-12, D285): every area the caller may see, retired ones
+ * List the areas (ACC-29, ACC-12, D285): every area the caller may see, retired ones
  * included, by name, each with the area it is inside, its address and whether it is in service, each
  * read up the tree. The Areas page reads it and draws the tree, and so do the forms that locate hardware,
  * say which area a tool belongs to and choose the area another goes inside. An area's steward is given

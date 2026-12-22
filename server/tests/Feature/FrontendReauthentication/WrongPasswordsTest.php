@@ -7,7 +7,7 @@ namespace Tests\Feature\FrontendReauthentication;
 use App\Support\SignInPages\SignInPagesSettings;
 
 /**
- * Wrong passwords given for a reauthentication through a first-party frontend (docs/design.md SEC-20, R97):
+ * Wrong passwords given for a reauthentication through a first-party frontend (SEC-20, R97):
  * each is counted before it is checked and stays counted when the call is refused, since the operation
  * keeps its own transactions; past the number a short wait runs, with its seconds, and while it runs even
  * the right password is not checked. The password in use is counted the same way.

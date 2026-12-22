@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The pricing part's records (docs/design.md PAY-17, PAY-65 to PAY-72, D95): the tax table and the
+ * The pricing part's records (PAY-17, PAY-65 to PAY-72, D95): the tax table and the
  * discount codes.
  *
  * The tax table is three tables. A tax class (`tax_classes`) is named by a key a treasurer chooses, is

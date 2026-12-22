@@ -14,7 +14,7 @@ use App\Support\Api\Caller;
 use App\Support\Violations\ViolationPlace;
 
 /**
- * Which violations a caller reaches by a permission that may be limited to an area (docs/design.md VIO-9,
+ * Which violations a caller reaches by a permission that may be limited to an area (VIO-9,
  * PRM-5): every one for a caller who holds it for every record, and otherwise those whose place is under the
  * areas their limited holdings name, every area inside each included. A violation that names no place is
  * reached only by a holder for every record.

@@ -1,6 +1,6 @@
 {{--
     A session's section Who can attend, as the session's page draws it, a new session's page among them
-    (docs/design.md EVT-1). A class's who can come is its program's: from $programFacts, the class as the API
+    (EVT-1). A class's who can come is its program's: from $programFacts, the class as the API
     answered it or the program scheduled as readProgram answered it, drawn read only with a link to the program
     ($programFactsId) where it is changed. A session, $programFacts null, asks who can come
     (<x-feature::sessions.who-can-come>, as $group holds it, a new session's as it starts) and, as one tick, Override

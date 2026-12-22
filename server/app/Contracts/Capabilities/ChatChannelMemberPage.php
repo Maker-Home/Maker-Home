@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Capabilities;
 
 /**
- * One page of the accounts that are members of a chat channel (docs/design.md SLK-4).
+ * One page of the accounts that are members of a chat channel (SLK-4).
  */
 final readonly class ChatChannelMemberPage
 {

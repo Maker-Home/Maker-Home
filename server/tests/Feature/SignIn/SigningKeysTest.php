@@ -20,7 +20,7 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\TableText;
 
 /**
- * The key pair that signs people's tokens (docs/design.md API-15, SEC-29, SEC-64): replaced in one step,
+ * The key pair that signs people's tokens (API-15, SEC-29, SEC-64): replaced in one step,
  * after which every token and personal token issued before stops at once while sign-in sessions go on
  * and a client renews; the private half is never in a log line, an audit entry or an answer; with no
  * sealed pair nothing is signed or checked, and the library's own commands, its key file's among them,

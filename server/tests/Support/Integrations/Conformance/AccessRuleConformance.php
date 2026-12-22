@@ -25,7 +25,7 @@ use Tests\Support\FakeActorContext;
 use Tests\TestCase;
 
 /**
- * The conformance suite of the access rule contract (docs/design.md INT-5, INT-10): a test of any plugin
+ * The conformance suite of the access rule contract (INT-5, INT-10): a test of any plugin
  * that brings an access rule extends it, in the Feature suite, since its rule is asked as the core asks
  * it, through the registry and {@see RuleCalls::access()}, against the database. Each test switches the
  * plugin on, with the settings its subclass gives, as an admin would. The rule answers a verdict of the

@@ -35,7 +35,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Chat through one Slack workspace (docs/design.md MSG-1, SLK-1, SLK-2, SLK-7, SLK-11): the second
+ * Chat through one Slack workspace (MSG-1, SLK-1, SLK-2, SLK-7, SLK-11): the second
  * message transport, and the receiver of the events Slack posts to the app.
  *
  * It carries chat to one person, as a direct message from the app to their account (the account's id is

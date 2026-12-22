@@ -7,7 +7,7 @@ namespace App\Support\Portal;
 use App\Enums\DocumentPieceType;
 
 /**
- * One piece of a line of a document's text, as a page draws it (docs/design.md POR-15, SEC-19): its type,
+ * One piece of a line of a document's text, as a page draws it (POR-15, SEC-19): its type,
  * its text, which a template writes escaped, and for a link the address, for a file or a picture the
  * file's id, which names it among the document's own files.
  */

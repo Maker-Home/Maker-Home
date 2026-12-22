@@ -10,7 +10,7 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\MemoryLogger;
 
 /**
- * The log a plugin is given (docs/design.md SEC-25, SLK-9, R217): every line reaches the core's log as
+ * The log a plugin is given (SEC-25, SLK-9, R217): every line reaches the core's log as
  * the plugin wrote it, and the log handed to one plugin names it on each line, in the field the
  * alert reads, whatever the plugin put in its own context.
  */

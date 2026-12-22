@@ -1,6 +1,6 @@
 {{--
     The one page for a link or a reauthentication that does not work, whether it was never given, has been used, or
-    has run out (docs/design.md SEC-20, SEC-32).
+    has run out (SEC-20, SEC-32).
 --}}
 @extends('signIn.layout')
 

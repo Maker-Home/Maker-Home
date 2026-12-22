@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One value a plugin's setting was given (docs/design.md INT-6, SEC-4): as JSON text, or, for a
+ * One value a plugin's setting was given (INT-6, SEC-4): as JSON text, or, for a
  * secret, the same JSON encrypted through the keyring. Exactly one of the two columns holds it, and a row
  * that holds an encrypted value keeps holding one on every later write. Written only through
  * {@see PluginSettingValues}.

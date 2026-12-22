@@ -9,7 +9,7 @@ use App\Support\Agreements\AgreementsSettings;
 use App\Support\SettingDeclaration;
 
 /**
- * The settings of the access decision (docs/design.md AGE-5, MIG-24, ACC-2 steps 5 and 6): how long before
+ * The settings of the access decision (AGE-5, MIG-24, ACC-2 steps 5 and 6): how long before
  * a check a guardian's allowed scan at the same area still counts as their being present; and the day from
  * which a member whose record came from the import is asked, at doors and tools, for the agreements a place
  * requires, empty to start, so everyone is asked. Before that day such a member in good standing is not

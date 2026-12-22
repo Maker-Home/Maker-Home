@@ -11,7 +11,7 @@ use App\Support\Pricing\TaxClassInPath;
 use App\Support\Refusal;
 
 /**
- * Set a tax class by its key, making it where there is none (docs/design.md PAY-66, PAY-72): its name,
+ * Set a tax class by its key, making it where there is none (PAY-66, PAY-72): its name,
  * whether it is taxed, and on whose advice. Switching a class to taxed takes the advice it was switched
  * on and a rate already added to it, which may start on a later day, so a taxed class never charges
  * nothing by mistake; the audit trail records who did it. A new rate is added to a class by itself, and a rate

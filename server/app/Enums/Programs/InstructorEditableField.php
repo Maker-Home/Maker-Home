@@ -7,7 +7,7 @@ namespace App\Enums\Programs;
 use App\Enums\Catalogue\Permission;
 
 /**
- * A field of a person that a program may let its instructors set for its students (docs/design.md EVT-1,
+ * A field of a person that a program may let its instructors set for its students (EVT-1,
  * MEM-13): one of a person's own built-in fields, or one of the fields the organization defines. A
  * program starts listing none.
  */

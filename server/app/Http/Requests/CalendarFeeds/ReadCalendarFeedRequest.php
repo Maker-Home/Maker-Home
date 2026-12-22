@@ -9,7 +9,7 @@ use App\Http\Requests\Sessions\SessionFields;
 use App\Support\Contract\Describes;
 
 /**
- * The input of reading the public calendar feed (docs/design.md EVT-14): the one filter, by category.
+ * The input of reading the public calendar feed (EVT-14): the one filter, by category.
  */
 #[Describes('Only sessions that name this category; left out for every session. A category that does not exist gives a feed with no session.', field: 'categoryId')]
 final class ReadCalendarFeedRequest extends ApiRequest

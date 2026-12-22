@@ -21,7 +21,7 @@ use Plugins\PayPal\PayPalSettings;
 use Plugins\PayPal\PayPalValues;
 
 /**
- * PayPal's button and card fields on the checkout page (docs/design.md PAY-1, PAY-2, SEC-18, D277, D294):
+ * PayPal's button and card fields on the checkout page (PAY-1, PAY-2, SEC-18, D277, D294):
  * a checkout begins one order for each payment source the page draws, PayPal's and a card's, or two setup
  * tokens for one that only saves, both kept under the checkout's reference before anything is captured,
  * and shows them under the REST app's client id, with no secret, the nonce's attribute named. Whichever

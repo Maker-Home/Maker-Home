@@ -1,7 +1,7 @@
 <?php
 
 /*
- * What an app keeps about a person (docs/design.md API-27): one JSON object for one app and one person,
+ * What an app keeps about a person (API-27): one JSON object for one app and one person,
  * which the server stores and gives back and reads no meaning into. A row names the person and the app,
  * the registered client, by its public id; a person has at most one row for an app, and a row with
  * nothing kept is not there.

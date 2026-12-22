@@ -11,7 +11,7 @@ use App\Support\Contract\Format;
 use App\Support\PublicId;
 
 /**
- * One certification that gives a person a permission, beside the roles that give it (docs/design.md PRM-3,
+ * One certification that gives a person a permission, beside the roles that give it (PRM-3,
  * PRM-5, PRM-8, CERT-6): which, where it gives it, until when the person's holding counts and when it was
  * last used. The records it is given on, where it is not given everywhere, are the answer's limits, as for
  * a role held with a limit.

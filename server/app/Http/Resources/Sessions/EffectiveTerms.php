@@ -8,7 +8,7 @@ use App\Support\Contract\MayBeLeftOut;
 use App\Support\Sessions\TermsInForce;
 
 /**
- * The terms for registering and canceling in force on a session or a program (docs/design.md EVT-3, EVT-7,
+ * The terms for registering and canceling in force on a session or a program (EVT-3, EVT-7,
  * EVT-8, EVT-44, P6): what the record states, or the organization's setting where it states none, worked out at
  * each answer, so a client draws what applies without reading a setting. A session's also give the two
  * moments they fall on by its start, which a move moves with it: what holds for a registration after a move

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A class keeps a record of what it ran at (docs/design.md EVT-1, P6, P7). A class follows its course until
+ * A class keeps a record of what it ran at (EVT-1, P6, P7). A class follows its course until
  * it is over or canceled. Then its course's name, description, categories, who can attend with the age
  * lines, whether the waiver is asked, its prices, its materials fee, the duration of a meeting and its seats
  * are written once onto the class, with the moment, and never change, so that a report on a past class

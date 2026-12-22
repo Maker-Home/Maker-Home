@@ -23,7 +23,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/people/{personId}/paper-signatures`: record an agreement the person signed on paper, then
- * attach its scan (docs/design.md AGR-2, AGR-7, AGR-8, recordPaperSignature, setSignatureScan). The form
+ * attach its scan (AGR-2, AGR-7, AGR-8, recordPaperSignature, setSignatureScan). The form
  * names the agreement, the version on the paper, the day it was signed, and the name written on it; for a
  * person under 18 (the form says so with the field `minor`) the paper's two parts, the member's own name
  * and a parent or guardian's, the guardian on record chosen or one not on record, either part left out

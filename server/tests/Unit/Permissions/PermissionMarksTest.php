@@ -9,7 +9,7 @@ use App\Enums\Catalogue\Permission;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Each permission's mark is the design's catalogue's (docs/design.md PRM-1, PRM-5, API-10): the types of record
+ * Each permission's mark is the design's catalogue's (PRM-1, PRM-5, API-10): the types of record
  * a holding of it may be limited to. The catalogue's column is kept beside the tests in `permissionMarks.tsv`,
  * one row a key; the catalogue and the code name the same keys.
  */

@@ -7,7 +7,7 @@ namespace App\Contracts;
 use App\Support\Api\VerifiedIntegrationKey;
 
 /**
- * Checks an integration key sent in `MH-Integration-Key` (docs/design.md API-22, SEC-60).
+ * Checks an integration key sent in `MH-Integration-Key` (API-22, SEC-60).
  *
  * A key is kept only as a fingerprint, so this compares and never reads a key back. It answers for the
  * key alone: what the key may do is the permission function's question.
@@ -29,7 +29,7 @@ interface IntegrationKeyVerifier
     public function verify(#[\SensitiveParameter] string $presentedKey, string $calledFrom, ?string $userAgent): ?VerifiedIntegrationKey;
 
     /**
-     * The key a frontend carries for a browser (docs/design.md HW-13), when it is a live key. It is
+     * The key a frontend carries for a browser (HW-13), when it is a live key. It is
      * checked as {@see verify()} checks a key, and its call is stamped, but what its own program last said
      * of itself is left as it was: the call is the frontend's, and so is its `User-Agent`.
      *

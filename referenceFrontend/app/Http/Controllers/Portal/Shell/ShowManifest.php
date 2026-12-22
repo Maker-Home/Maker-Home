@@ -16,7 +16,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * `GET /portal/manifest.webmanifest`: the portal's web manifest, so a phone installs it to the home
- * screen and opens it full screen with its own icon (docs/design.md POR-2). The name is what the
+ * screen and opens it full screen with its own icon (POR-2). The name is what the
  * organization calls itself (`readOrganization`), and where the API does not answer it the system's own
  * name; the short name, written under the icon, is made from it ({@see PortalShell::shortName()}). Where
  * the organization has a logo, the icons are made from it (routes/web/organizationLogos.php): a 192 and a

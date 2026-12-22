@@ -17,7 +17,7 @@ use Illuminate\Http\Response;
 
 /**
  * `POST /portal/registrations/calendar-feed-url`: make the secret address of the person's own calendar
- * feed (docs/design.md EVT-14, API-23, `makeCalendarFeedUrl`), which stops the one before. It asks for
+ * feed (EVT-14, API-23, `makeCalendarFeedUrl`), which stops the one before. It asks for
  * a recent reauthentication: the browser is sent back to the registrations page with the dialog, and the
  * form is sent again once it is given (App\Services\Admin\Reauthentications, D200). The address is a
  * credential: it is drawn in the card "Your calendar" on the page that answers this request and on no

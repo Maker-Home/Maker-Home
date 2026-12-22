@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/payments/{paymentId}/credit-release`: keep the credit of a payment that could not be
- * applied as credit its payer can spend (docs/design.md PAY-24, W-123 step 3, releasePaymentCredit), with
+ * applied as credit its payer can spend (PAY-24, W-123 step 3, releasePaymentCredit), with
  * the treasurer's reason, from the "are you sure" box on the payment's page, which names the amount and
  * the person. The next invoice the payer owes spends it, and the payment leaves the list. The API asks
  * a recent reauthentication, so the dialog may be drawn over the payment's page. Back on that page,

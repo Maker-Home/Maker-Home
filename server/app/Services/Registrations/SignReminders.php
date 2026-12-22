@@ -17,7 +17,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Who is reminded, before a class, of what they still have to sign (docs/design.md AGR-5, NTF-4), worked
+ * Who is reminded, before a class, of what they still have to sign (AGR-5, NTF-4), worked
  * out at each run as things stand then, and nothing stored of it: each registration not canceled and
  * confirmed, of an event not canceled, which has not started and starts within the seconds
  * the setting `sessionSignReminderSeconds` gives, made before that window opened, since a registration made

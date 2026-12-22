@@ -9,7 +9,7 @@ use App\ApiClient\Refusal;
 
 /**
  * What each permission lets a person do, in the catalogue's own words, by the permission's key, so a
- * page names a permission by its meaning and never by its key (docs/design.md PRM-2). Where the
+ * page names a permission by its meaning and never by its key (PRM-2). Where the
  * catalogue could not be read, there are no meanings, and a page shows the key in their place.
  */
 final class PermissionMeanings

@@ -19,7 +19,7 @@ use Illuminate\Contracts\Session\Session;
 /**
  * The organization as every page shows it: its name, its logo, and its time zone, in which every moment is shown
  * and every moment a person types is read (docs/codingStandards.md, Database and data: times are stored
- * in UTC and shown in the organization's time zone; docs/design.md OPS-9). Both are settings the API
+ * in UTC and shown in the organization's time zone; OPS-9). Both are settings the API
  * gives in readOrganization, read at most once a request. It is the one helper for moments on every
  * screen, and `<x-moment>` draws a moment through it.
  *

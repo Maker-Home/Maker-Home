@@ -19,7 +19,7 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The delivery log of the outgoing webhooks as it declares itself (docs/design.md ADM-1, ADM-5, INT-8,
+ * The delivery log of the outgoing webhooks as it declares itself (ADM-1, ADM-5, INT-8,
  * listWebhookDeliveries): where a delivery stands and what happened, shown from the start, each in the
  * words its rows read ({@see IntegrationWords}); and the outgoing webhook it went to, which a webhook's
  * page sets, so it has no pill and the page says it in a line of its own. It has no search, no orders and

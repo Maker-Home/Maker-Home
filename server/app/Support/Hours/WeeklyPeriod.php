@@ -7,7 +7,7 @@ namespace App\Support\Hours;
 use App\Enums\SessionRequests\Weekday;
 
 /**
- * One period of a week's hours (docs/design.md ACC-16): a day, and the minute of that day it opens and the
+ * One period of a week's hours (ACC-16): a day, and the minute of that day it opens and the
  * minute it closes, in wall-clock time in the organization's time zone. It opens at `00:00` to `23:59` and
  * closes after it opens, at `00:01` to `24:00`, where `24:00` is the end of the day. A period past midnight
  * is two, one on each day. Read and written as `HH:MM` in 24-hour time, and kept as minutes of the day.

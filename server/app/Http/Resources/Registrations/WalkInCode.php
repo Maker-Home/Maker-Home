@@ -13,7 +13,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * A walk-in code, as the API gives it (docs/design.md EVT-40): the session it lets a person into, when
+ * A walk-in code, as the API gives it (EVT-40): the session it lets a person into, when
  * it was made and when it runs out, and where it stands now. Its secret is given once, by the press that
  * makes it, and never again. Who made it, and the registrations made with it, are given to who lists a
  * session's codes. What the code is to the caller is given by the read, to a caller who is signed in; the

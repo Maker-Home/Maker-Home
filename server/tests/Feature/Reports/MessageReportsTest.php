@@ -32,7 +32,7 @@ use Tests\Feature\Broadcasts\BroadcastsTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
- * The three reports of messages (docs/design.md REP-4, MSG-3, MSG-4, MSG-8): the broadcasts sent lately with
+ * The three reports of messages (REP-4, MSG-3, MSG-4, MSG-8): the broadcasts sent lately with
  * each channel's counts as the broadcast's own results give them; the notifications whose messages bounced
  * or failed in a period, a test and a broadcast's message left out; and each subscribed list's size at the
  * end of each month, with who subscribed and unsubscribed in it, a list retired before the period's end

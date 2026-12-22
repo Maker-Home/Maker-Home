@@ -28,7 +28,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * A person's Gravatar, kept as a picture of theirs where they gave no photo (docs/design.md MEM-13,
+ * A person's Gravatar, kept as a picture of theirs where they gave no photo (MEM-13,
  * SEC-65). Part of the system, not a plugin: the server looks it up, keeps it and serves it as a photo,
  * and no browser calls the service.
  *

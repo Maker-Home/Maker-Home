@@ -20,7 +20,7 @@ use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The working store of `idempotency_keys` (docs/design.md API-4, D154): the first answer to each
+ * The working store of `idempotency_keys` (API-4, D154): the first answer to each
  * caller's `Idempotency-Key` on each operation, kept so a repeat is answered with it.
  *
  * A row is working state, not a record: it is written here, through the working store, and nowhere else. An answer's body can carry

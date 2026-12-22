@@ -16,7 +16,7 @@ use Tests\Support\Database\ClassDatabaseOfItsOwn;
 use Tests\Support\FakeActorContext;
 
 /**
- * The sample session pass (docs/design.md EVT-33, D303), as `mh db load-samples` makes it: a sample nonmember
+ * The sample session pass (EVT-33, D303), as `mh db load-samples` makes it: a sample nonmember
  * registered for a sample class, with a pass of the text the samples name, and the lines that say the pass
  * and its page each time; loading it twice makes it once; and production issues no pass of a given text.
  */

@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Models\NoShows\RegistrationBlock;
 
 /**
- * Resolves `registrationBlockId` in a path to its block from registering (docs/design.md SEC-10): one the
+ * Resolves `registrationBlockId` in a path to its block from registering (SEC-10): one the
  * caller may not reach, its person's name among it, is then answered as one that names nothing.
  */
 final readonly class RegistrationBlockPathResolver implements PathRecordResolver

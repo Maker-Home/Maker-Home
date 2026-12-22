@@ -1,6 +1,6 @@
 {{--
     The group Registration and cancellation of a program's form, a class's and a session's
-    (App\Support\Admin\Sessions\TermsForm, docs/design.md EVT-1, EVT-7, EVT-43), one table of the deadlines
+    (App\Support\Admin\Sessions\TermsForm, EVT-1, EVT-7, EVT-43), one table of the deadlines
     before the start (<x-field-table>), in this order: Registration closes, Switch pricing level and Cancel
     for a full refund, each a time before the start (<x-time-before>), and Cancellation fee after deadline,
     a percent, the API's `cancellationFeePercent` (TermsForm::FEE). That row stands only while Cancel for a

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The no-show policy raises no fee, and a block from registering is not a debt (docs/design.md EVT-21,
+ * The no-show policy raises no fee, and a block from registering is not a debt (EVT-21,
  * PAY-5). So the type of invoice line `noShowFee` goes, and so does an invoice's mark that it blocks new
  * registrations until paid, which nothing read.
  *

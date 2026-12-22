@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Message the class is written into each registration's thread (docs/design.md EVT-11, EVT-46): a message of a
+ * Message the class is written into each registration's thread (EVT-11, EVT-46): a message of a
  * thread may have arrived as the instructor's message to everyone registered, `classMessage`, beside `portal`
  * and `reply`. No row changes.
  */

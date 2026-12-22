@@ -8,7 +8,7 @@ use App\Support\Contract\MayBeLeftOut;
 use App\Support\SessionListings\PreparedListing;
 
 /**
- * What a listing that waits to be posted by hand says, as the API gives it (docs/design.md EVT-38): what a
+ * What a listing that waits to be posted by hand says, as the API gives it (EVT-38): what a
  * person copies to the place, and the picture they download to post with it.
  */
 final readonly class PreparedSessionListing

@@ -9,7 +9,7 @@ use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 
 /**
- * A reason check a test answers (docs/design.md NTF-4): it holds until the test says it does not, and
+ * A reason check a test answers (NTF-4): it holds until the test says it does not, and
  * counts how often it was asked.
  */
 final class ScriptedReason implements NotificationReason

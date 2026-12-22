@@ -22,7 +22,7 @@ use App\Support\Permissions\RoleGrantView;
 use App\Support\PublicId;
 
 /**
- * One person's holding of a role, as the API gives it (docs/design.md PRM-4, PRM-6, PRM-8). Every field
+ * One person's holding of a role, as the API gives it (PRM-4, PRM-6, PRM-8). Every field
  * is of the visibility class `roles`: the holder sees their own, and a holder of `system.role.view`
  * sees everyone's. Who gave it is a person beside the holding's subject, given as every mention of a
  * person is (SEC-10): to a person signed in and an integration key, and null for a caller not signed in. Where an integration key gave it, the

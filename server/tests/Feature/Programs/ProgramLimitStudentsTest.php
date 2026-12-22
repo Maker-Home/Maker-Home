@@ -24,7 +24,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The program limit reaching people (docs/design.md PRM-5, EVT-1, MEM-18, MEM-22, CERT-11), through a guide
+ * The program limit reaching people (PRM-5, EVT-1, MEM-18, MEM-22, CERT-11), through a guide
  * built on the samples' shape: a member who holds no role, on the list of instructors of a program whose
  * roster scope is `notCompleted` and that grants an orientation requiring an ID check, whose instructor
  * certification carries, within the program, certifications at edit and recording and reading ID checks.

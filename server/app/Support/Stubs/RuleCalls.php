@@ -31,7 +31,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The one way a price rule, a tax rule or a plugin's access rule is asked (docs/design.md INT-10, D103).
+ * The one way a price rule, a tax rule or a plugin's access rule is asked (INT-10, D103).
  *
  * A price rule or a tax rule that throws has
  * denied the price, with the reason {@see PriceDenialReason::RuleFailed}, and is never skipped, so a

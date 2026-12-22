@@ -14,7 +14,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/taxes`: the Tax rates page (docs/design.md PAY-65 to PAY-72, readTaxTable): that nothing is
+ * `GET /admin/taxes`: the Tax rates page (PAY-65 to PAY-72, readTaxTable): that nothing is
  * taxed until a class is taxed and one of its rates is in force; each class, taxed or not, on whose advice,
  * with every rate of its taxes, the day each starts and whether it is in force today; the class each type
  * of invoice line is in; and the class each service's lines are set apart in, read from the services

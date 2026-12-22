@@ -17,7 +17,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 
 /**
- * Pointing hardware at a session, and releasing it (docs/design.md HW-11): the one place a check-in tablet,
+ * Pointing hardware at a session, and releasing it (HW-11): the one place a check-in tablet,
  * or a piece of any type that is pointed at a session ({@see HardwareType::isPointedAtSession()}), is pointed
  * and released, and where the pieces that may be pointed at one session are listed. Pointing is a person's or
  * a key's act, kept on the piece with who did it and when; what the piece reaches now is read from it and

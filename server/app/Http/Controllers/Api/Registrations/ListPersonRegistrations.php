@@ -12,7 +12,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * List a person's registrations for sessions (docs/design.md POR-8, ADM-2): every one, canceled ones included,
+ * List a person's registrations for sessions (POR-8, ADM-2): every one, canceled ones included,
  * by when each was made, the newest first or, asked, the oldest first, with where each stands and when its
  * session starts; or those with one attendance (EVT-21): the person's no-shows, as the no-show policy's
  * ladder names them, or those checked in, kept before the page is cut. A person reads their

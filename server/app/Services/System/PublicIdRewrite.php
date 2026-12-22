@@ -40,7 +40,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  *    so are a column the keyring encrypted (`encrypted_…`), a token, a hash and a fingerprint, since no id
  *    stands in them as text. Only an id in the map is replaced, and every id in the map is one a row
  *    carried, so no other text of the length is touched: a request's id is kept as it was.
- * 4. The audit trail's chain is made again from its first changed entry (docs/design.md AUD-6): every
+ * 4. The audit trail's chain is made again from its first changed entry (AUD-6): every
  *    fingerprint is taken again over the entry as it now reads, with the one before. The chain is walked
  *    first and the run is refused where it is broken, so the run never hides a break. A record of a backup
  *    that names the trail's last place is given that place's new fingerprint, so the next backup's check

@@ -19,7 +19,7 @@ use Tests\Support\FakeActorContext;
 
 /**
  * A recurring item at a price taken off offer goes on at the amount it was bought at, a donation or not
- * (docs/design.md SVC-1, PAY-18): an amount is never changed in place, so a new price is a price of its
+ * (SVC-1, PAY-18): an amount is never changed in place, so a new price is a price of its
  * own, which a new buyer pays.
  */
 final class ItemPriceTakenOffTest extends RecurringItemsTestCase

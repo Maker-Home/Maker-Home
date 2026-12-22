@@ -14,7 +14,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * End a person's role now (docs/design.md PRM-7, SEC-21): it takes effect on the person's next request.
+ * End a person's role now (PRM-7, SEC-21): it takes effect on the person's next request.
  * Nobody ends their own, and the last system admin's holding is not ended. A person the caller
  * may not read is refused, by the API layer, before anything is done (R129).
  */

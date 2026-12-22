@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * What the forms of a list's saved views share (docs/design.md ADM-1, REP-3): Save view, Save as new
+ * What the forms of a list's saved views share (ADM-1, REP-3): Save view, Save as new
  * view, Share or Unshare, and Delete in the Views menu of a list's bar. Each carries the list's address
  * as it stands, its path and query without the page, in one field ({@see ListUrl::FIELD}), read here
  * by the registered lists, so only a list of this site with a report is ever a form's list; its filters and order are read

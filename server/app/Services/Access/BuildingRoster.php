@@ -15,7 +15,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 
 /**
- * Who is in the building (docs/design.md HW-10, SEC-67, R592, ACC-29, P5, P6): the one function of who is
+ * Who is in the building (HW-10, SEC-67, R592, ACC-29, P5, P6): the one function of who is
  * present ({@see AccessPresence}), read at each area at the top that is not retired, over the setting
  * {@see AccessSettings::BUILDING_PRESENCE_SECONDS}. A person who scanned in at more than one area at the
  * top is on the roster once, under the area of their latest allowed check. Nobody is left off it: a

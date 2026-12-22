@@ -36,7 +36,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
- * A household's one membership as the import follows the source's groups (docs/design.md D194, R87,
+ * A household's one membership as the import follows the source's groups (D194, R87,
  * R207, R208, MIG-3, MIG-25, MEM-17): what membership and what standing each person has after a move, a
  * new coordinator and a group that cannot be placed; that a household this system bills is left; that a
  * record that says nothing of a group changes nothing; that a place starts on the household's first day;

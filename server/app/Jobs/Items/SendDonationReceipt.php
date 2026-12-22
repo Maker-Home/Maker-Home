@@ -8,7 +8,7 @@ use App\Jobs\JobQueue\QueuedJob;
 use App\Services\Items\DonationReceipts;
 
 /**
- * Sends the receipt of one line of a donation paid in full (docs/design.md PAY-18, MSG-2): pushed in the
+ * Sends the receipt of one line of a donation paid in full (PAY-18, MSG-2): pushed in the
  * transaction that paid it, so a payment rolled back leaves no job, and run in the worker, outside any
  * transaction, as the notifier needs. A receipt whose
  * transport cannot take it now throws, and the job is tried again; the notifier sends nothing twice for one

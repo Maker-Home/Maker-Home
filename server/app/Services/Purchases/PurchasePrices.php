@@ -24,7 +24,7 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * A discount code and a donation on a purchase (docs/design.md PAY-17, PAY-18, R622): the buyer sets them
+ * A discount code and a donation on a purchase (PAY-17, PAY-18, R622): the buyer sets them
  * and clears them before paying, and the code's use is claimed when the purchase is paid.
  *
  * Each setter prices every line of the purchase again, by the one price quote that prices an invoice and

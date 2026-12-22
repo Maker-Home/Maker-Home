@@ -15,7 +15,7 @@ use Tests\Support\Admin\PermissionsFormAssertions;
 use Tests\Support\InPlace;
 
 /**
- * The admin screens for roles (docs/design.md PRM-3, PRM-7, PRM-8): what each page shows of what the API
+ * The admin screens for roles (PRM-3, PRM-7, PRM-8): what each page shows of what the API
  * answers, what each form sends, each refusal in the API's words, and the pages not offered to a person
  * the API says may not view the roles.
  */

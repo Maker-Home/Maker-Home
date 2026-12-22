@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 
 /**
  * `GET /admin/plugins/{pluginId}/connection`: the page the company sends the admin back to once they have
- * granted access, or refused it (docs/design.md INT-17, QBO-1, W-148). It is the address registered at the
+ * granted access, or refused it (INT-17, QBO-1, W-148). It is the address registered at the
  * company as the app's redirect address ({@see ConnectPlugin::returnUrl()}), so the company opens it by
  * GET, and it is the one page of the admin screens that writes when it is opened: it hands what came back,
  * the state, the code and every other field the company adds (a company id among them), to

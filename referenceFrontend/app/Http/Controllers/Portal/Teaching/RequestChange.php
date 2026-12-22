@@ -24,7 +24,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/teaching/{sessionId}/change-requests`: Send request, from Ask to move ({@see ShowAskToMove})
- * or Ask to cancel ({@see ShowAskToCancel}) (`requestSessionChange`, docs/design.md EVT-11). The form says
+ * or Ask to cancel ({@see ShowAskToCancel}) (`requestSessionChange`, EVT-11). The form says
  * which in its field `type`. A move sends the class's start and end as typed, the date and times read in
  * the organization's time zone, and its areas and the part each is held for (EVT-25), where the form drew them; where nothing
  * differs from what stands the server refuses it in its own words. Where the form shows the end and asks

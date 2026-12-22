@@ -18,7 +18,7 @@ use App\Support\Tasks\ViolationReviewDetails;
 use App\Support\Violations\ViolationTally;
 
 /**
- * The board's task list Violations to review (docs/design.md VIO-5, QUE-2, QUE-3): a person whose points from
+ * The board's task list Violations to review (VIO-5, QUE-2, QUE-3): a person whose points from
  * counting violations are at or over a threshold, as a task about their newest counting violation, since it
  * was recorded. It leaves by itself when the fact changes: their points fall below both thresholds, by expiry
  * or withdrawal; their newest counting violation carries a review; they are suspended after it, for the

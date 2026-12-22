@@ -16,7 +16,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * The admin screens for closures (docs/design.md EVT-27), in routes/web/adminClosures.php: the menu entry
+ * The admin screens for closures (EVT-27), in routes/web/adminClosures.php: the menu entry
  * Closures, in the group Programs, offered to a person the API says may read
  * closures (`events.closure.view`), and the list of closures' declaration ({@see ClosureList}), so a
  * closure's page steps through it. The list and a closure's page are given what their last form left

@@ -33,7 +33,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Payments\GivenPaymentPluginUses;
 
 /**
- * The saved methods (docs/design.md PAY-3, PAY-9, PAY-46 to PAY-48, INT-13, INT-15, MEM-14): one at a
+ * The saved methods (PAY-3, PAY-9, PAY-46 to PAY-48, INT-13, INT-15, MEM-14): one at a
  * time for a person, saved where none is, replaced in one step with the old one's removal at its own
  * payment company ordered and carried out by the worker; a plugin with every column of the payment
  * settings at No still charges what it keeps, and one that is off saves nothing; a plugin that keeps one

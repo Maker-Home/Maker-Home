@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/notifications/{notificationKey}/disable`: turns a notification off for the whole organization
- * (docs/design.md NTF-1, MIG-42), by `disableNotification`, with the notification's version tag as the page read
+ * (NTF-1, MIG-42), by `disableNotification`, with the notification's version tag as the page read
  * it, which asks for a reauthentication each time. It redraws the head and the form in place
  * ({@see ShowNotification::DETAILS}), since the notification's tag moves with it, keeping where the page was
  * opened from; a refusal is the page's notice, in the server's words, or the dialog that confirms it is you.

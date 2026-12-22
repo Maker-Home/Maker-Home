@@ -23,7 +23,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
 /**
- * `GET /admin/people/new`: a new person's page, with no sign-in (docs/design.md MEM-1, MEM-20, D317): the
+ * `GET /admin/people/new`: a new person's page, with no sign-in (MEM-1, MEM-20, D317): the
  * person's page empty (admin/people/create.blade.php, whose one section is the person's Details section with
  * no person), which the list's New person leads to, with Back alone to the list, Create where Save stands,
  * and no More and no Discard. Its form is sent as a page, and Create leads to the new person's page. Without

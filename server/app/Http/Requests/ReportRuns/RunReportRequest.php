@@ -12,7 +12,7 @@ use App\Support\Contract\NotARecord;
 use App\Support\Reports\ReportRunInput;
 
 /**
- * The input of running a report (docs/design.md REP-2, REP-3, REP-9): the day of a report of one day, or
+ * The input of running a report (REP-2, REP-3, REP-9): the day of a report of one day, or
  * the first and last day of a report of a period, whether to set the period just before beside it, a
  * column to group the rows by, the report's own parameters, and the order of a list's report. Each is
  * checked against the report.

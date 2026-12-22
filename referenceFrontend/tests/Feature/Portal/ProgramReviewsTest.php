@@ -9,7 +9,7 @@ use Tests\Support\ProgramAnswers;
 use Tests\Support\SessionReviewAnswers as R;
 
 /**
- * The card Reviews on a program's page in the portal (docs/design.md EVT-47), with the client faked: an
+ * The card Reviews on a program's page in the portal (EVT-47), with the client faked: an
  * instructor of the program reads its figures, each scale question's mean out of 5 and each Yes or No
  * question's share of Yes with how many answered, then each class newest first with how many were asked
  * and answered, a class under the minimum saying so without its answers and one at it listing its figures

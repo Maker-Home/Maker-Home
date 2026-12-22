@@ -35,7 +35,7 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Files\LocalStorageInTest;
 
 /**
- * The report of renewals expected in the coming weeks (docs/design.md REP-4, REP-1, REP-7, PAY-33), with
+ * The report of renewals expected in the coming weeks (REP-4, REP-1, REP-7, PAY-33), with
  * the clock stopped: its rows are the list of renewals expected for the same days, payer for payer; it
  * looks from 1 to 13 weeks ahead, 4 where none is asked, and refuses any other; a held renewal is listed
  * with its reasons and left out of the total; an item in another currency than the organization's is listed

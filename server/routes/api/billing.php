@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the billing tag (docs/design.md PAY-6, PAY-32, PAY-33, MIG-27, D197): one payer's
+ * The operations of the billing tag (PAY-6, PAY-32, PAY-33, MIG-27, D197): one payer's
  * account, the renewals expected and what each billing run did, and an account billed now for what is due
  * today. Loaded
  * under /api/v1 in the api group.

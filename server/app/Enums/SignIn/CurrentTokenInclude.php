@@ -7,7 +7,7 @@ namespace App\Enums\SignIn;
 use App\Contracts\Includes\RecordIncludeName;
 
 /**
- * The includes of the read of who is calling (docs/design.md API-25, API-27, R577): what a caller may ask for by
+ * The includes of the read of who is calling (API-25, API-27, R577): what a caller may ask for by
  * name in `include`, answered beside the token under `included`.
  */
 enum CurrentTokenInclude: string implements RecordIncludeName

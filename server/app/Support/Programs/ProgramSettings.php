@@ -8,7 +8,7 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The programs part's settings (docs/design.md EVT-41, CERT-11): how many active instructors a program not
+ * The programs part's settings (EVT-41, CERT-11): how many active instructors a program not
  * retired may have and still need more, which starts at one, so a program with one active instructor or
  * none needs more.
  */

@@ -7,7 +7,7 @@ namespace App\Support\Api;
 use App\Services\Api\ApiCallStarts;
 
 /**
- * One call a page made to the API, as the development bar shows it (docs/design.md D236, R571): the
+ * One call a page made to the API, as the development bar shows it (D236, R571): the
  * operation, the method and path, the status, a refusal's code, the time it took and the server's id for
  * it. It holds nothing secret and no body: the path's own ids, the query's names without their values,
  * and no header's value but the server's request id. Where the call can be opened (D275, R665), it holds

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The answer of making a mailing list (docs/design.md MSG-3) names the record its set is chosen with,
+ * The answer of making a mailing list (MSG-3) names the record its set is chosen with,
  * `peopleSet.record`, in place of the record's id alone, so the answers kept for a repeat of it, which
  * hold the shape of before, are forgotten.
  */

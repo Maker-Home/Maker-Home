@@ -17,7 +17,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Writes the import source's member roll to match what this system says it should show, while the roll
- * is still read (docs/design.md MIG-42): each item of the list Out of step with the source, as
+ * is still read (MIG-42): each item of the list Out of step with the source, as
  * {@see SourceRollWrites} says. It decides nothing: the roll does. Only production writes; everywhere else
  * the source's guard refuses the first write before the source is asked, and the job stops. Safe to run
  * twice at once and to stop part way. The billing switch part's service provider schedules it hourly, and

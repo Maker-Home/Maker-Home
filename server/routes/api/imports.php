@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the imports tag (docs/design.md MIG-2, MIG-3, MIG-6, MIG-29, ADM-1): the runs of an import,
+ * The operations of the imports tag (MIG-2, MIG-3, MIG-6, MIG-29, ADM-1): the runs of an import,
  * a run's place in their list, their comparison and what they could not place, and settling a record the source no longer gives. Loaded under /api/v1 in the api
  * group.
  */

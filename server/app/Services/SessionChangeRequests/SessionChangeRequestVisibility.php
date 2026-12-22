@@ -11,7 +11,7 @@ use App\Models\SessionChangeRequests\SessionChangeRequest;
 use App\Support\Api\Caller;
 
 /**
- * Which requests to move or cancel a class a caller is given (docs/design.md EVT-11): every one to a caller
+ * Which requests to move or cancel a class a caller is given (EVT-11): every one to a caller
  * who reads every request, and to anyone else, an instructor of the class among them, only those they asked.
  * The list of a class's requests, one request's read and a request's place in its list all ask it here, so
  * none of them can show a caller a request another would not.

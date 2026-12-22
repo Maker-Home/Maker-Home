@@ -15,7 +15,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\SessionReviewAnswers as R;
 
 /**
- * The pages the link in the notice that asks for a session review opens (docs/design.md EVT-47, SEC-32), with
+ * The pages the link in the notice that asks for a session review opens (EVT-47, SEC-32), with
  * the client faked: the landing exchanges the secret and goes on to an address with none; the page says the
  * review is confidential and asks each question by its type, none chosen, and the fixed question; Send
  * review sends only what was answered with the link's token and the review's tag, and the page then says it

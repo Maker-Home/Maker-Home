@@ -25,7 +25,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/list-views/people`, and the same by POST: "Find a person…", the kit's search of the roll for a list's filter of a
- * person (docs/design.md ADM-1), from that filter's pill on the list's bar, which opens it in a modal. It
+ * person (ADM-1), from that filter's pill on the list's bar, which opens it in a modal. It
  * takes the list's address as the bar has it (`from`), read by the registered lists, and the field of the
  * filter (`field`), which must be a filter of a person of that list whose field the person is shown;
  * anything else is answered as a list not found. Its box is Name or email, the kit's combobox, which asks

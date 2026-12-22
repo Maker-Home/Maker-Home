@@ -2,7 +2,7 @@
 
 /*
  * What an event is to its caller, `yours`, carries the registration they hold as its read gives it, in place of
- * the fields that told part of it (docs/design.md EVT-3, API-26), so the answers kept for a repeat of the writes
+ * the fields that told part of it (EVT-3, API-26), so the answers kept for a repeat of the writes
  * that answer an event in that shape, which hold the shape of before, are forgotten.
  */
 

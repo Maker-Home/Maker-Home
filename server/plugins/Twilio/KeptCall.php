@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Plugins\Twilio;
 
 /**
- * What is kept of a call Twilio posted (docs/design.md INT-9, LOG-3, MSG-9), as a form that processing
+ * What is kept of a call Twilio posted (INT-9, LOG-3, MSG-9), as a form that processing
  * reads as it reads the whole call, and nothing more. Of a delivery state: `MessageSid`, `MessageStatus`,
  * `ErrorCode` and `To`. Of a message that says stop or asks for help: `MessageSid`, which of the two, as
  * `OptOutType`, and `From`, never its body, the sender's city, state, postcode or country, or any media

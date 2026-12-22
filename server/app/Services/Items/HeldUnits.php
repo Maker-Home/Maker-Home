@@ -8,7 +8,7 @@ use App\Contracts\Items\UnitOccupancy;
 use App\Models\Items\ItemUnit;
 
 /**
- * Which units of extra items are held (docs/design.md SVC-2, SVC-8, SVC-12), as the holdings answer
+ * Which units of extra items are held (SVC-2, SVC-8, SVC-12), as the holdings answer
  * it: a unit is held from the moment a holding takes it, its charge not yet settled included, until an
  * admin confirms it empty, whatever the state of the holding's payment; a take undone frees it at once.
  * Derived from the holdings when asked, never stored on the unit.

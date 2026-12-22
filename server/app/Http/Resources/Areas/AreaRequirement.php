@@ -11,7 +11,7 @@ use App\Support\Contract\References;
 
 /**
  * One thing a person must have to be in an area or to use anything inside it, as an area's read or a tool's
- * names it (docs/design.md ACC-30): its type, the agreement for an agreement, and the area that lists it.
+ * names it (ACC-30): its type, the agreement for an agreement, and the area that lists it.
  */
 final readonly class AreaRequirement
 {

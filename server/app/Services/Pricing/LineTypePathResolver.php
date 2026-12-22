@@ -9,7 +9,7 @@ use App\Enums\Ledger\InvoiceLineType;
 use App\Support\Pricing\LineTypeInPath;
 
 /**
- * Resolves `lineType` in a path (docs/design.md PAY-66): a type of invoice line of the catalogue. Any
+ * Resolves `lineType` in a path (PAY-66): a type of invoice line of the catalogue. Any
  * other value is not found.
  */
 final readonly class LineTypePathResolver implements PathRecordResolver

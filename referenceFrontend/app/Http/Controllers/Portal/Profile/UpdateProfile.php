@@ -27,7 +27,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PATCH /portal/profile`: the Save of one's own profile, which is its form (docs/design.md POR-9, MEM-13):
+ * `PATCH /portal/profile`: the Save of one's own profile, which is its form (POR-9, MEM-13):
  * the details, the values of the fields the organization defines for itself and the photo. It is sent to the
  * profile's own address, which the page draws again. The contact details, the emergency contact and Use my
  * Gravatar go first, as one change (`changePerson`), each part as the form holds it, a part left empty as

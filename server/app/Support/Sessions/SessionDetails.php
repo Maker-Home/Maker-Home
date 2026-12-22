@@ -11,7 +11,7 @@ use App\Services\Sessions\SessionRules;
 use App\Support\Memberships\Money;
 
 /**
- * A session's own facts as stored (docs/design.md EVT-1, EVT-5, EVT-12, EVT-28): its program, whether it is
+ * A session's own facts as stored (EVT-1, EVT-5, EVT-12, EVT-28): its program, whether it is
  * private, its note and its terms. What it is, who can come, how a person comes, its seats and its pricing
  * levels are its program's, read through {@see SessionRules}; the rules of prices
  * and seats that hold for either are here.

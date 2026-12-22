@@ -8,7 +8,7 @@ use App\Enums\FrontendSignIn\AuthenticationWay;
 use App\Support\PublicId;
 
 /**
- * A reauthentication begun for a first-party frontend's dialog (docs/design.md SEC-59, SEC-2, API-13): what is
+ * A reauthentication begun for a first-party frontend's dialog (SEC-59, SEC-2, API-13): what is
  * about to be done in the server's own words, the ways the person may answer, and until when.
  *
  * A person who has a second factor is offered only the ways that are one: a passkey only where one of

@@ -10,7 +10,7 @@ use App\Models\People\Person;
 use App\Services\Notifications\TextConsentRepository;
 
 /**
- * Withdraw a person's consent to texts (docs/design.md MSG-9): no text is sent to them from then on, the
+ * Withdraw a person's consent to texts (MSG-9): no text is sent to them from then on, the
  * next message of a sequence included. The person withdraws their own; an admin who may withdraw it for
  * them can too. The consent is kept, ended, as evidence; with none standing nothing changes, so the call
  * may be repeated.

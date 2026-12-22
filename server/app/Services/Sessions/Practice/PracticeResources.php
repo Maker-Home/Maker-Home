@@ -81,7 +81,7 @@ use App\Support\Sessions\PracticeIds;
 use App\Support\System\SystemSettings;
 
 /**
- * The practice session's records as the API answers them (docs/design.md EVT-48), built from what was pressed
+ * The practice session's records as the API answers them (EVT-48), built from what was pressed
  * ({@see PracticeState}) in the resource classes the real operations answer with, so a client draws them with
  * the code it draws any class with. Every field is the one an instructor of a real class is given; the answer
  * writer then gives the caller what the practice session's instructor may see ({@see PracticeWriter}). Each person

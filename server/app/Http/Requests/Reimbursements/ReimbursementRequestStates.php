@@ -7,7 +7,7 @@ namespace App\Http\Requests\Reimbursements;
 use App\Enums\Reimbursements\ReimbursementRequestState;
 
 /**
- * The filter of a list of reimbursement requests by where each stands (docs/design.md PAY-76, PAY-78): one or
+ * The filter of a list of reimbursement requests by where each stands (PAY-76, PAY-78): one or
  * more states, with a comma between.
  */
 trait ReimbursementRequestStates

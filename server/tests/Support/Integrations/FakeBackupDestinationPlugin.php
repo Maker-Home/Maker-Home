@@ -17,7 +17,7 @@ use Carbon\CarbonImmutable;
 use Psr\Clock\ClockInterface;
 
 /**
- * A working backup destination in memory (docs/design.md INT-5, OPS-34): it keeps each backup's bytes,
+ * A working backup destination in memory (INT-5, OPS-34): it keeps each backup's bytes,
  * gives them back, lists them the newest first and removes them.
  */
 final class FakeBackupDestinationPlugin implements BackupDestinationInterface, PluginStatus

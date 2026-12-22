@@ -10,7 +10,7 @@ use App\Support\System\SystemSettings;
 use Psr\Clock\ClockInterface;
 
 /**
- * The decent hours texts keep to (docs/design.md NTF-7): from the first hour the settings give up to the
+ * The decent hours texts keep to (NTF-7): from the first hour the settings give up to the
  * second, in the organization's time zone. Outside them no text is sent: a notice goes on its other
  * channels, and a step of a sequence that may go by text waits for the hours to come.
  */

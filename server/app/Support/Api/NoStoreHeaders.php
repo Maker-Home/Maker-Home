@@ -8,7 +8,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 
 /**
- * A response's headers with `Cache-Control` written exactly as set (docs/design.md SEC-62).
+ * A response's headers with `Cache-Control` written exactly as set (SEC-62).
  *
  * Symfony's own header bag adds `private` to any `Cache-Control` that names neither `public` nor
  * `private`, so `no-store` would leave as `no-store, private`; the contract's header is exactly

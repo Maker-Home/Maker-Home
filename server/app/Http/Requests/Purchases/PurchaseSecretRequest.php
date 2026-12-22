@@ -7,7 +7,7 @@ namespace App\Http\Requests\Purchases;
 use App\Http\Requests\ApiRequest;
 
 /**
- * The input of an operation on a purchase that takes its secret alone (docs/design.md PAY-2): the
+ * The input of an operation on a purchase that takes its secret alone (PAY-2): the
  * purchase's secret, which is its credential, in the query of the read and in the body of a write. Each
  * operation's own request extends it and says what the field is for.
  */

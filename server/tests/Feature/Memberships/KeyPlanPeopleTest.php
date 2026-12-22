@@ -16,7 +16,7 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key manages the people on a plan (docs/design.md MEM-2, D271, API-22, AUD-1): a key given
+ * An integration key manages the people on a plan (MEM-2, D271, API-22, AUD-1): a key given
  * the permission invites an adult, once for one press, and the invitation names the key and no person, as
  * does the place it is taken up into once it is accepted; a child it adds is placed in the key's name. Each
  * is the key's in the audit trail. An address of the key's maker is refused as the caller's own. It cancels

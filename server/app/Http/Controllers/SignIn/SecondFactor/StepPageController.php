@@ -26,7 +26,7 @@ use Illuminate\Http\Response;
 use Illuminate\Routing\Redirector;
 
 /**
- * The base of the step after the first factor (docs/design.md SEC-2, SEC-59, D117): one page that asks a
+ * The base of the step after the first factor (SEC-2, SEC-59, D117): one page that asks a
  * person for their second factor, in the ways they can give it, and three forms that answer it.
  *
  * The page offers only the ways the person has set up: a passkey or security key, a code from an

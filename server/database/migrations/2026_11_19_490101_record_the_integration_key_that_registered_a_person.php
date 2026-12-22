@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that registered a person for an event (docs/design.md EVT-3, API-22): a key given
+ * The integration key that registered a person for an event (EVT-3, API-22): a key given
  * the permission to manage registrations registers people, and the registration records the key as who
  * registered it. `event_registrations.registered_by_person_id` may now be null, and the table gains
  * `registered_by_integration_key_id`, the key, null for a registration a person made. A check holds that

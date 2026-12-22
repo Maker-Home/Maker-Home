@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PUT /admin/instructor-pay/earnings/{personEarningId}/approval`: Approve, from a row of the Waiting
- * tab (`approvePersonEarning`, docs/design.md INS-5). The API asks a recent reauthentication, so the
+ * tab (`approvePersonEarning`, INS-5). The API asks a recent reauthentication, so the
  * dialog may be drawn over the tab first. The tab is then drawn again as it was pressed on, without the
  * row, and says whose pay was approved; a refusal is drawn beside the row in the server's words. The
  * operation takes no idempotency key: an approval of a line approved already changes nothing.

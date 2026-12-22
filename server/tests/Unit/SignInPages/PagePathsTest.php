@@ -9,7 +9,7 @@ use Illuminate\Routing\Route;
 use Tests\TestCase;
 
 /**
- * No path of a sign-in page carries a secret (docs/design.md SEC-32, R191, LOG-3): a path parameter of a
+ * No path of a sign-in page carries a secret (SEC-32, R191, LOG-3): a path parameter of a
  * page is a record's id and nothing else, and a link's secret travels in the query string, so whatever
  * records a path records no secret.
  */

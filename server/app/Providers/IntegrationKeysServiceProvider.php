@@ -58,7 +58,7 @@ use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The integration keys part (docs/design.md API-17, API-22, PRM-12, INT-14): keys made for programs and
+ * The integration keys part (API-17, API-22, PRM-12, INT-14): keys made for programs and
  * frontends, checked when presented, stamped when they call, and announced when they go quiet and when
  * they are heard from again.
  *

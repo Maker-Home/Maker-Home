@@ -36,7 +36,7 @@ use Illuminate\Database\Eloquent\Model;
 use Psr\Clock\ClockInterface;
 
 /**
- * The broadcasts (docs/design.md MSG-4, MSG-7): the one place a broadcast, its lists and its destinations are
+ * The broadcasts (MSG-4, MSG-7): the one place a broadcast, its lists and its destinations are
  * made, changed, removed, found and listed, and where its one send is ordered, moved, canceled, started and
  * finished. Each write is audited, in one transaction, with the broadcast's row locked, so a change, an order,
  * a cancel and the start of a send are one after another.

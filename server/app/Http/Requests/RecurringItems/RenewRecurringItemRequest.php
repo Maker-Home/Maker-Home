@@ -12,7 +12,7 @@ use App\Support\Contract\NamedInput;
 use App\Support\Memberships\Money;
 
 /**
- * The input of renewing a holding (docs/design.md SVC-4, SVC-11, PAY-16, PAY-33): the total its read gave
+ * The input of renewing a holding (SVC-4, SVC-11, PAY-16, PAY-33): the total its read gave
  * the caller, which the renewal charges or is refused.
  */
 #[Describes(RenewRecurringItemRequest::EXPECTED_TOTAL_WORDS, field: ExpectedTotalField::FIELD)]

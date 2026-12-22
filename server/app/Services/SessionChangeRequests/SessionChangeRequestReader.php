@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Requests to move or cancel a class as they stand (docs/design.md EVT-11): one by its id, the one each of
+ * Requests to move or cancel a class as they stand (EVT-11): one by its id, the one each of
  * some classes has waiting, the pages of a list, newest first, and one request's place in its class's list. It writes nothing.
  */
 final readonly class SessionChangeRequestReader
@@ -83,7 +83,7 @@ final readonly class SessionChangeRequestReader
     }
 
     /**
-     * Where a request stands in the list of its class's requests (docs/design.md ADM-1): the requests before
+     * Where a request stands in the list of its class's requests (ADM-1): the requests before
      * and after it, its place and the total, as {@see listQuery()} lists them for a page of that list, so
      * nothing is filtered after the rows are read and the place shows no request the list would not.
      *

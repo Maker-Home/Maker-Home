@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Capabilities;
 
 /**
- * Whose sales the books are given by the plugin (docs/design.md QBO-8): for each payment plugin whose sales
+ * Whose sales the books are given by the plugin (QBO-8): for each payment plugin whose sales
  * and refunds it posts, the moment its switch was turned on, from which its payments, refunds and payouts are
  * posted. Money taken by cash, check or transfer is posted whatever it says.
  */

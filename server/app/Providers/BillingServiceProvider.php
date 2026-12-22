@@ -58,7 +58,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The billing part (docs/design.md PAY-6 to PAY-8, PAY-13, PAY-20, PAY-22, PAY-29, PAY-32, PAY-33, PAY-38,
+ * The billing part (PAY-6 to PAY-8, PAY-13, PAY-20, PAY-22, PAY-29, PAY-32, PAY-33, PAY-38,
  * PAY-43, MIG-27): each account's billing day, read and written by {@see BillingDays} alone, and the
  * billing schedule, the one decider of what is due and when ({@see BillingSchedule}). The arithmetic
  * every billing package reads, a billing day's rule, a term and proration, is pure and under

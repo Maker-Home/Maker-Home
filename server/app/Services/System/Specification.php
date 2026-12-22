@@ -7,7 +7,7 @@ namespace App\Services\System;
 use App\Services\Contract\ContractFiles;
 
 /**
- * The published specification (docs/design.md API-9): the committed API contract, `api/openapi.json`, as
+ * The published specification (API-9): the committed API contract, `api/openapi.json`, as
  * the server serves it to anyone who asks, and as the page a person reads it on. It is the file the
  * contract generator writes and the staleness test holds to the code, so what is served is what the
  * code declares.

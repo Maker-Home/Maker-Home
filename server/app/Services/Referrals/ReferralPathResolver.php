@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Models\Referrals\Referral;
 
 /**
- * Resolves `referralId` in a path (docs/design.md SEC-10, REF-4): a referral, by its public id. Whether the
+ * Resolves `referralId` in a path (SEC-10, REF-4): a referral, by its public id. Whether the
  * caller may reach it is the permission function's, asked next.
  */
 final readonly class ReferralPathResolver implements PathRecordResolver

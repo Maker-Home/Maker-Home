@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Schema;
 use Tests\Support\Audit\AuditedModelCensus;
 
 /**
- * The tools and areas part's records against the audit path's census (docs/design.md AUD-1, R51): each
+ * The tools and areas part's records against the audit path's census (AUD-1, R51): each
  * model declares every column and reference of its table, and no column has a default but the key and
  * the public id, and no reference acts, the age lines' among them. The shops are gone.
  */

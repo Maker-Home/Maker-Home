@@ -16,7 +16,7 @@ use App\Support\Memberships\Money;
 use App\Support\Purchases\PurchaseReplacement;
 
 /**
- * The input of starting to buy an item with a card entered (docs/design.md POR-20, PAY-18): the price
+ * The input of starting to buy an item with a card entered (POR-20, PAY-18): the price
  * bought, the amount the giver chooses where the price has none, and, from a caller nobody signed in, the
  * name and email they type and the earlier purchase of the item this one replaces. A caller signed in
  * types neither, and buys as themselves. Whether the price is the item's and offered, and whether an amount

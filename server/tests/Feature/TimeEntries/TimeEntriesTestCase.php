@@ -24,7 +24,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Registrations\AttendanceTestCase;
 
 /**
- * The base of the tests of time entries (docs/design.md INS-2, POR-12): a class for members with its
+ * The base of the tests of time entries (INS-2, POR-12): a class for members with its
  * instructor, timed unless asked otherwise, and Start session, the submission of its attendance, the
  * correction and the list through the API.
  */

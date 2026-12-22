@@ -12,7 +12,7 @@ use App\Support\Items\ItemTakePrice;
 use App\Support\Memberships\Money as MoneyAmount;
 
 /**
- * What taking an item now would charge, as the API gives it (docs/design.md SVC-2, SVC-3, PAY-18,
+ * What taking an item now would charge, as the API gives it (SVC-2, SVC-3, PAY-18,
  * PAY-33, PAY-70): the days of its first part of a term, up to the day before the next billing day or a
  * donation's whole first term, or none for a price paid once, its price before tax, its tax and its total, whether a charge would be ordered, how many units are free,
  * and what it would be included with (SVC-11): an included take's days end with its included term, and it

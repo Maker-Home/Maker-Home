@@ -16,7 +16,7 @@ use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * The member's page of their registrations and the card "Yours" on their home (docs/design.md POR-8,
+ * The member's page of their registrations and the card "Yours" on their home (POR-8,
  * EVT-7): what is coming up first, from the sessions the server lists as theirs, each with when and where,
  * how it stands and a cancel box that says first what is given back; a registration being paid with no
  * cancel; one the server says may be canceled no more saying it is too late, with no cancel; then the past and canceled ones as the server lists them; one menu entry; canceling from the

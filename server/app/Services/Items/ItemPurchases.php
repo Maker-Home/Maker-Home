@@ -31,7 +31,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Buying an item with a card entered (docs/design.md POR-20, PAY-18, PAY-24, SEC-13): a purchase of one price
+ * Buying an item with a card entered (POR-20, PAY-18, PAY-24, SEC-13): a purchase of one price
  * of an item that anyone may take, paid at the checkout page where the card is entered, as a seat is. It
  * stays payable for a setting's seconds. Nothing of a person is made until it is paid
  * ({@see ItemPurchaseType}): a visitor gives a name and an email, kept as a purchase keeps what was typed,

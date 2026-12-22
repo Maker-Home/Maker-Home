@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * An admin's extension of the grace of one membership, with a reason, or the clearing of one
- * (docs/design.md PAY-26, MEM-6): until which day grace runs, why, in the admin's words, and who did it, a
+ * (PAY-26, MEM-6): until which day grace runs, why, in the admin's words, and who did it, a
  * person or an integration key. A clearing has neither a day nor a reason. Rows are only added and kept as
  * they were written; the newest of a membership made by a day answers for that day, so whether a
  * membership stands in grace is worked out from them at each read and never stored. Written only through

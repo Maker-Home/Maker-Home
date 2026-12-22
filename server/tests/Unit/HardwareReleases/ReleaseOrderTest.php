@@ -11,7 +11,7 @@ use Carbon\CarbonImmutable;
 use Tests\TestCase;
 
 /**
- * The one rule of whether an order to run a release stands (docs/design.md HW-15, INT-14): for 24 hours
+ * The one rule of whether an order to run a release stands (HW-15, INT-14): for 24 hours
  * from when it was made, until the piece states the release's version by the hardware's ordering, for a
  * release of the piece's own type that its order names, and never for a retired piece. One that ended by its
  * time with the piece on another version was not taken. Models are made in memory and never saved.

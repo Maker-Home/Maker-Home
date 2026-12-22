@@ -9,7 +9,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of a delivery's place in the delivery log of outgoing webhooks (docs/design.md ADM-1, INT-8): the
+ * The input of a delivery's place in the delivery log of outgoing webhooks (ADM-1, INT-8): the
  * log's own filters, each optional, as {@see WebhookDeliveryListFields} reads them for the log, and no page.
  */
 #[Describes('Only deliveries on this subscription.', field: 'webhookSubscriptionId')]

@@ -13,7 +13,7 @@ use App\Support\People\UpdateDetailsRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of changing a person's names, contact details and emergency contact (docs/design.md MEM-13),
+ * The input of changing a person's names, contact details and emergency contact (MEM-13),
  * the age saved where no date of birth is known (AGR-8, MEM-22), and the person's switch of their Gravatar: only the fields sent are changed, a
  * detail sent as null is removed, and at least one field is sent. A name is never removed.
  */

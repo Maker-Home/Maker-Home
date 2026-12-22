@@ -17,7 +17,7 @@ use App\Support\People\PossibleDuplicate;
 use App\Support\Refusal;
 
 /**
- * List the people a person looks like (docs/design.md MEM-14): people already on record who share their
+ * List the people a person looks like (MEM-14): people already on record who share their
  * name and date of birth, an email address, a phone number or a postal address, for an admin to review
  * and merge. It decides nothing. A person the caller may not read is in no page and no count, and a
  * caller who may not read the person the path names is refused, as for an id that names nobody (R129). It is read only by a caller who lists every person: an instructor, who reaches their

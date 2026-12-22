@@ -18,7 +18,7 @@ use App\Support\Admin\Roles\PowerWords;
 
 /**
  * What a person can do as an admin, one line for each source of their powers, as the card "What they can
- * do" on their page draws it (docs/design.md PRM-3, PRM-8, CERT-2): each role they hold now, as their
+ * do" on their page draws it (PRM-3, PRM-8, CERT-2): each role they hold now, as their
  * record carries it, and each certification they hold that counts now and carries permissions, as the
  * record's include of their holdings answers it (`certificationHoldings`, whose `carries` the API gives a
  * caller who may see the person's roles). Each line names the source, says its powers in words, for each

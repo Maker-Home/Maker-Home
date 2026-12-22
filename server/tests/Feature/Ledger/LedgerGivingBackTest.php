@@ -34,7 +34,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * What a void gives back and what a refund then may take (docs/design.md PAY-5, PAY-10, PAY-13, PAY-69,
+ * What a void gives back and what a refund then may take (PAY-5, PAY-10, PAY-13, PAY-69,
  * R332), in whole minor units worked by hand: a void of part or of the whole line after a payment, after a
  * refund and over two payments, each credit's amount and source, the line's paid figure, the refund then
  * refused, and how often the handler ran; what the invoice and the payment then answer of what was paid; a

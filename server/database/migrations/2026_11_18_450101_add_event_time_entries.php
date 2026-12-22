@@ -1,7 +1,7 @@
 <?php
 
 /*
- * When each instructor really started and stopped each meeting of a class (docs/design.md INS-1, INS-2,
+ * When each instructor really started and stopped each meeting of a class (INS-1, INS-2,
  * POR-12): `event_time_entries`, a record, one row for a meeting and a person, made at the first press of
  * Start class, at the submitting of attendance or at the first correction, and never before. A time that
  * is null is not recorded, and the scheduled time of the meeting then stands. A correction keeps its

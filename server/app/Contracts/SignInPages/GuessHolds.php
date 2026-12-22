@@ -7,7 +7,7 @@ namespace App\Contracts\SignInPages;
 use App\Services\SignInPages\HeldGuessEvents;
 
 /**
- * Where a password guess held unchecked is written (docs/design.md SEC-28, SEC-63): a security event of
+ * Where a password guess held unchecked is written (SEC-28, SEC-63): a security event of
  * the sign-in class, so the watch sees a flood of guesses at one address. {@see HeldGuessEvents} writes
  * it to the security events.
  */

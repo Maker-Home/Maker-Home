@@ -18,7 +18,7 @@ use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * The admin's page of an appeal of a no-show (docs/design.md EVT-22), with the client faked: the person,
+ * The admin's page of an appeal of a no-show (EVT-22), with the client faked: the person,
  * the class and its day, the reason and the status, in each status, with the Block page's two tables;
  * Excuse, End block (only while the block holds) and Decline offered while it waits, each acting in place
  * and saying what became of the appeal; each drawn disabled with the page's words for a person who may

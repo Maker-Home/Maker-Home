@@ -10,7 +10,7 @@ use App\Support\SignInPages\SignInPagesSettings;
 use Illuminate\Support\Str;
 
 /**
- * No telling who is on file from the frontend's change of sign-in address (docs/design.md SEC-16): an
+ * No telling who is on file from the frontend's change of sign-in address (SEC-16): an
  * address another person signs in with, an address nobody has, and an ask past the day's number of a
  * person's own asks, which sends nothing, are all answered alike.
  */

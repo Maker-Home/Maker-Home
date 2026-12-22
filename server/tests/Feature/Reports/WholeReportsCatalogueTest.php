@@ -13,7 +13,7 @@ use App\Support\Permissions\GrantLimit;
 use Database\Fixtures\ProgramFixture;
 
 /**
- * The catalogue of reports lists exactly those its caller may run (docs/design.md REP-7, listReports):
+ * The catalogue of reports lists exactly those its caller may run (REP-7, listReports):
  * a report of every record is left out for a caller who holds its permission for some records alone, as
  * the run refuses it, so a list's Export can be drawn disabled from the catalogue. A steward of one area
  * is not listed the tools, the access record, the certification holdings or the certifications, an

@@ -7,7 +7,7 @@ namespace App\Support\Memberships;
 use App\Support\Refusal;
 
 /**
- * A change of a membership's plan was refused part way (docs/design.md MEM-7, PAY-40): thrown inside the
+ * A change of a membership's plan was refused part way (MEM-7, PAY-40): thrown inside the
  * change's own transaction so the change, its invoice and its charge's order are undone together, and
  * caught by the memberships part, which answers the refusal. It never leaves that part.
  */

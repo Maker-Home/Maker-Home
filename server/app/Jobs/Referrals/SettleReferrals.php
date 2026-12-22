@@ -16,7 +16,7 @@ use App\Support\Scheduling\JobParameter;
 use Psr\Log\LoggerInterface;
 
 /**
- * Settles each referral that has qualified and gives its reward once (docs/design.md REF-3, REF-4). It
+ * Settles each referral that has qualified and gives its reward once (REF-3, REF-4). It
  * decides nothing a referral's standing waits for: where a referral stands is worked out at each read whether
  * or not this has run, and it writes only the settlement and the reward. Safe to run twice, or twice at once,
  * and a run after days without one settles what those days brought within the window. The referrals part's

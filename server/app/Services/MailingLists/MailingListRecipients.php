@@ -18,7 +18,7 @@ use App\Support\PeopleSets\PeopleSets;
 use Psr\Clock\ClockInterface;
 
 /**
- * Who a message to mailing lists goes to now (docs/design.md MSG-3, MSG-4, MSG-5, MSG-6; decision 48 of the
+ * Who a message to mailing lists goes to now (MSG-3, MSG-4, MSG-5, MSG-6; decision 48 of the
  * plan): the service a broadcast asks for its recipients, and what a list's size and members are.
  *
  * Worked out when asked, never kept (P6). A subscribed list gives the addresses subscribed to it now; a

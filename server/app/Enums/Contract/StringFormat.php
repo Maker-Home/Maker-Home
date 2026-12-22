@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Contract;
 
 /**
- * What a text field of an answer holds, where its type alone does not say (docs/design.md API-6): the
+ * What a text field of an answer holds, where its type alone does not say (API-6): the
  * contract's `format` of a string. A moment needs none, since a `DateTimeInterface` field is written as
  * a UTC date and time; a day, an email address and an address on the web are text and say so.
  */

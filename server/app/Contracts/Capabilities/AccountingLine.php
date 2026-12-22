@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Capabilities;
 
 /**
- * One line of a record posted to the books (docs/design.md PAY-15): the account of the plain file it falls
+ * One line of a record posted to the books (PAY-15): the account of the plain file it falls
  * under, or for a payment to a person their pay or a reimbursement, and its amount in minor units of the
  * record's currency. A line's amount is what it adds to that account: below nothing for an amount taken from it.
  */

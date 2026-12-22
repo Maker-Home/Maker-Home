@@ -17,7 +17,7 @@ use App\Support\Notifications\Recipient;
 use App\Support\Notifications\Wording;
 
 /**
- * The notice of a message about a class suggestion (docs/design.md EVT-17, EVT-46, NTF-3): a message from a steward
+ * The notice of a message about a class suggestion (EVT-17, EVT-46, NTF-3): a message from a steward
  * or an admin tells the person who suggested it, `sessionRequest.messageFromSteward`, carrying the message itself,
  * since the person reads the thread nowhere else. Nobody is told of their own message.
  *

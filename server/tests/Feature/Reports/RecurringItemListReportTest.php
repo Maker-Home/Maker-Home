@@ -21,7 +21,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The list of recurring items as a report (docs/design.md REP-3, ADM-1, SVC-7): it gives the holdings the
+ * The list of recurring items as a report (REP-3, ADM-1, SVC-7): it gives the holdings the
  * list gives under the same filters, by the same names, in the list's order, each standing as the list
  * works it out; a run for a past day holds the holdings on file by its end; a filter the list refuses
  * finds none; a caller who may list them but not see a holder's account is given no row of that holder;

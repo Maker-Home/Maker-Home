@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\LegacySubscriptions;
 
 /**
- * How a legacy subscription came to name its membership (docs/design.md PAY-53, PAY-55, MIG-36).
+ * How a legacy subscription came to name its membership (PAY-53, PAY-55, MIG-36).
  */
 enum LegacySubscriptionLinkedBy: string
 {

@@ -29,7 +29,7 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Imports\HeldImportSource;
 
 /**
- * A source that gives outlines of its invoices and payments (docs/design.md MIG-2, MIG-3, MIG-6, P7): a
+ * A source that gives outlines of its invoices and payments (MIG-2, MIG-3, MIG-6, P7): a
  * run reads every outline and only the payers placed here who have a document new here or changed at the
  * source in full, each payer whole and those in force first, for a share of its time; the first bring of a
  * source too large for one run is carried over several, each placing whole payers, bringing no document

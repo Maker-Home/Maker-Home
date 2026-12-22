@@ -11,7 +11,7 @@ use App\Support\Portal\PortalMenuEntry;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The family account (docs/design.md MEM-2, PRM-15), at `/portal/household`
+ * The family account (MEM-2, PRM-15), at `/portal/household`
  * (routes/web/portalHousehold.php), as an entry of the member's menu along the bar, just before Billing, at
  * Billing's position, where its name sorts first. It is offered
  * only to a person who is on a family account, as the token in use says, which every page of the member's

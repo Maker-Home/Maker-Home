@@ -14,7 +14,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * readPlanNeighbors (docs/design.md ADM-1, MEM-3, MEM-4, R581): a plan's place in the list of plans, the oldest
+ * readPlanNeighbors (ADM-1, MEM-3, MEM-4, R581): a plan's place in the list of plans, the oldest
  * first, as listing the plans gives it to the caller. The plans on either side are those beside it on the
  * list's own pages, with its place and the list's total, each named by its name. A caller who holds
  * `members.plan.view` steps through every plan, a personal token and an integration key as a person holding it

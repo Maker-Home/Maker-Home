@@ -13,7 +13,7 @@ use App\Support\Contract\NamedInput;
 use App\Support\Memberships\Money;
 
 /**
- * The input of starting a checkout of a purchase (docs/design.md PAY-2, PAY-16, PAY-24, SEC-12): the
+ * The input of starting a checkout of a purchase (PAY-2, PAY-16, PAY-24, SEC-12): the
  * purchase's secret, the plugin, the total the caller was shown, whether to save the method entered, a
  * redirect's two addresses and its state, and the answer to the checkout guard's challenge, the last four as
  * starting a checkout of invoices takes them.

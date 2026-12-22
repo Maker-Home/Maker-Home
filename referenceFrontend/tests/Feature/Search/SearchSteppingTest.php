@@ -10,7 +10,7 @@ use Tests\Feature\Admin\AdminTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * Stepping through a search's results from a record's page (docs/design.md ADM-1, D212, readSearchNeighbors),
+ * Stepping through a search's results from a record's page (ADM-1, D212, readSearchNeighbors),
  * with the client faked: a line of the people and of the sessions carries the address of its group's page
  * of lines and its place among them, on the page of every group's first lines and on a group's page, where
  * the place counts the pages before; a line of another group carries neither. A person's page opened from

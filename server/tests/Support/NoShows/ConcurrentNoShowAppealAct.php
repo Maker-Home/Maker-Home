@@ -22,7 +22,7 @@ use Tests\Support\StaticSettings;
 
 /**
  * A process of its own that acts on one appealed no-show at the same moment as others, for the tests of
- * appeals sent together (docs/design.md EVT-22): several run together against the run's database, each
+ * appeals sent together (EVT-22): several run together against the run's database, each
  * booting the application afresh, so their acts truly meet. Started as `php -r` with the run's
  * environment, it says `ready` on a line of its own and waits at the gate, a session lock the test holds;
  * then appeals the registration, declines its appeal, or excuses it as the admin named, and prints what

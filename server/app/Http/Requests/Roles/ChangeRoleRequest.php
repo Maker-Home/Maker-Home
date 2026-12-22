@@ -9,7 +9,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\MinimumFields;
 
 /**
- * The input of changing what a role may do (docs/design.md PRM-1, PRM-3): any of its name and its
+ * The input of changing what a role may do (PRM-1, PRM-3): any of its name and its
  * permissions, which are sent whole. Only what is sent is changed, and something must be.
  */
 #[MinimumFields(1)]

@@ -23,7 +23,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/referrals/program`: Save of the form of the referral program (docs/design.md REF-1, REF-2,
+ * `POST /admin/referrals/program`: Save of the form of the referral program (REF-1, REF-2,
  * OPS-9, setSetting), each a setting of its own sent only where it was chosen or typed otherwise than the form
  * was drawn with, with that setting's version tag, each asking a reauthentication as every setting does. Free
  * months that are not a whole number, or credit that is not an amount of the organization's currency, are

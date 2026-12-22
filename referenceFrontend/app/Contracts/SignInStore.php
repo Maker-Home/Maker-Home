@@ -8,7 +8,7 @@ use App\Support\SignIn\TokenGrant;
 
 /**
  * Where the frontend keeps a browser's sign-in: the page to go to once it is finished, and the
- * signed-in person's token and renewal value (docs/design.md API-16, SEC-19). It is the session store,
+ * signed-in person's token and renewal value (API-16, SEC-19). It is the session store,
  * on the frontend's own server and encrypted; the browser holds only the cookie that names the entry.
  */
 interface SignInStore

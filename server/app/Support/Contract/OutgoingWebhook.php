@@ -6,7 +6,7 @@ namespace App\Support\Contract;
 
 /**
  * A call the server makes to an outside address, as the contract's root block `webhooks` describes it
- * (docs/design.md API-1, INT-8): declared by the part that sends it, in its service provider, through
+ * (API-1, INT-8): declared by the part that sends it, in its service provider, through
  * {@see OutgoingWebhooks}. Its body is a resource class, written as the schema of an answer is, so the
  * body the part sends and the body the contract describes are one declaration.
  */

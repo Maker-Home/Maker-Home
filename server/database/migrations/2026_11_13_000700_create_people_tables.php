@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The people records (docs/design.md MEM-1, MEM-2, MEM-10, MEM-13, MEM-20, MEM-21, AGE-1, AGE-8):
+ * The people records (MEM-1, MEM-2, MEM-10, MEM-13, MEM-20, MEM-21, AGE-1, AGE-8):
  * people, the ways to reach each one, households and who is in them, guardians, suspensions, the
  * record that a photo ID was seen before a sign-in address was changed for someone, and each change of
  * a sign-in address with the address it replaced. Every table is a

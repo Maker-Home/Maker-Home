@@ -14,7 +14,7 @@ use App\Support\Stubs\SinglePurposeLinkTypes;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Where mailing lists meet single-purpose links (docs/design.md MSG-3, MSG-5, SEC-32): a link that confirms
+ * Where mailing lists meet single-purpose links (MSG-3, MSG-5, SEC-32): a link that confirms
  * a sign-up works once, so its request stops standing in the very transaction that confirms it; and a
  * token with no person, which stands for an address, reaches that address's record and nothing else even
  * with a key beside it.

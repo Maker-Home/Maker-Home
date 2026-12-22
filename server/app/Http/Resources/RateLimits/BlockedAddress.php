@@ -10,7 +10,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * A blocked address or range, as the API gives it (docs/design.md SEC-7).
+ * A blocked address or range, as the API gives it (SEC-7).
  */
 final readonly class BlockedAddress
 {

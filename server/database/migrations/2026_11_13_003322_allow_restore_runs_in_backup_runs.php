@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A row of backup_runs may record a restore into a named empty database (docs/design.md OPS-35, R84),
+ * A row of backup_runs may record a restore into a named empty database (OPS-35, R84),
  * made by mh backup restore, beside a backup and a restore test: the check on its kind takes the third
  * value. The table is a working table, so nothing else changes.
  */

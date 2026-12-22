@@ -10,7 +10,7 @@ use App\Support\ActedBy;
 use App\Support\Api\Caller;
 
 /**
- * One merge as every part's {@see PersonReferenceHolder} is told of it (docs/design.md MEM-14): the
+ * One merge as every part's {@see PersonReferenceHolder} is told of it (MEM-14): the
  * person merged, the person kept, whose sign-in survives, and who asked for it, so a part can refuse a
  * merge that the caller may not make (PRM-7).
  *

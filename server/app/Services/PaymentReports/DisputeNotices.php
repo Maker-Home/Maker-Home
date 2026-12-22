@@ -14,7 +14,7 @@ use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\Wording;
 
 /**
- * The notice to the person whose payment is disputed (docs/design.md PAY-11, NTF-3, NTF-9, MSG-2): sent once,
+ * The notice to the person whose payment is disputed (PAY-11, NTF-3, NTF-9, MSG-2): sent once,
  * when the dispute is first recorded and announced as `payment.disputed`, it says which payment, by its amount
  * and its day, was disputed with their bank or card company, and how to reach the organization about it. It
  * says nothing of what follows. It is about the person's own money, so it may not be switched off, and it

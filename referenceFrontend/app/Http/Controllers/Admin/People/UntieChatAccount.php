@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/people/{personId}/chat-accounts/{pluginId}/removal`: untie a person from their account at
- * a chat transport (docs/design.md SLK-2), by `untieChatAccount`, behind a dialog on the Messages section of the person's page,
+ * a chat transport (SLK-2), by `untieChatAccount`, behind a dialog on the Messages section of the person's page,
  * which the browser goes back to.
  * Messages no longer reach them there until an account is tied again or found by their email address.
  */

@@ -12,7 +12,7 @@ use Tests\ApiTestCase;
 use Tests\Feature\IntegrationKeys\IntegrationKeysTestCase;
 
 /**
- * A person read whole is given only with the view of people or a relationship (docs/design.md R129, SEC-10,
+ * A person read whole is given only with the view of people or a relationship (R129, SEC-10,
  * REP-7), for a key given an answer's own permission and not the view of people: a record that
  * mentions a person is read by its own permission and names them by a reference; a whole person it would
  * hand back is refused, exactly as an id that names nothing is, and a write behind it is rolled back.

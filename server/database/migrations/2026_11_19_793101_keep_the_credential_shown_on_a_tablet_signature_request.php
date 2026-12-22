@@ -2,7 +2,7 @@
 
 /*
  * The type of credential a person showed at a check-in tablet, pointed at a class or not, to be asked to sign
- * what its place requires (docs/design.md HW-12, AGR-6): a badge or a class pass, never the credential
+ * what its place requires (HW-12, AGR-6): a badge or a class pass, never the credential
  * itself. Null for every other signature request. A request that keeps one was made by the tablet's key,
  * for a person, with no check-in.
  */

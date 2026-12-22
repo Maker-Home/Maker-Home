@@ -16,7 +16,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /portal/notifications/texts`: withdraw the consent to texts (docs/design.md MSG-9,
+ * `DELETE /portal/notifications/texts`: withdraw the consent to texts (MSG-9,
  * `withdrawTextConsent`), from the "are you sure" on the Notifications page. No text is sent from then on.
  * Withdrawing a consent that does not stand changes nothing. Either way the browser goes back to the
  * page, which says so, or shows the API's refusal in the consent's card. It goes with the version tag of

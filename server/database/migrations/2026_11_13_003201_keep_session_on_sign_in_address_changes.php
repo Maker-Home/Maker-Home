@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A change of a sign-in address keeps what only the server needs of it (docs/design.md SEC-21, MEM-21,
+ * A change of a sign-in address keeps what only the server needs of it (SEC-21, MEM-21,
  * R89): the sign-in session the person made it in, which is kept when every other of theirs ends, and
  * whether the change ends the person's other browsers' sessions at all, which a change made by a merge
  * does not (the merge ends the sessions of the sign-in it discards itself). So the hook

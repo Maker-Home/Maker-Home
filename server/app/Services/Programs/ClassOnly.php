@@ -11,7 +11,7 @@ use App\Models\Sessions\Session;
 use App\Support\Refusal;
 
 /**
- * What a class alone has (docs/design.md EVT-1): instructors from its list, a pay arrangement, time entries
+ * What a class alone has (EVT-1): instructors from its list, a pay arrangement, time entries
  * and earnings, the certifications it grants and requires, completion and reviews. A program of type event
  * has none of those, and an operation on one of them for a session, or a session of one, is refused with
  * `notAClass`.

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A person's ID checks on the admin screens (docs/design.md MEM-13, MEM-18): from the ID check card of the
+ * A person's ID checks on the admin screens (MEM-13, MEM-18): from the ID check card of the
  * person's page, the form that records a check, with the legal name as the ID shows it, and the check
  * sent. Every route passes the sign-in door.
  */

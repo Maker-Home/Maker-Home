@@ -18,7 +18,7 @@ use Illuminate\Http\Response;
 
 /**
  * `POST /portal/security/second-factors/recovery-codes`: make a new set of one's own recovery codes, in
- * place of the set one had (docs/design.md SEC-2, `makeRecoveryCodes`), which asks a reauthentication each
+ * place of the set one had (SEC-2, `makeRecoveryCodes`), which asks a reauthentication each
  * time: the reauthentication is asked and the press sent again once it is given ({@see FormOutcome::refused()}). It
  * is also how a person whose codes never reached them, the answer that carried them lost on its way, gets
  * a set they can keep. The codes are on the page that answers this press and on no other: they are never

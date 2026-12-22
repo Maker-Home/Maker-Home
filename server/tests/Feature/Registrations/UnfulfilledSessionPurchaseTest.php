@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * A visitor's seat whose declined charge the company later took, settled by hand after the purchase ran out
- * (docs/design.md PAY-24, EVT-6): no seat is given, and an admin listing the session's unfulfilled purchases
+ * (PAY-24, EVT-6): no seat is given, and an admin listing the session's unfulfilled purchases
  * reads where its money is.
  */
 final class UnfulfilledSessionPurchaseTest extends SessionPurchasesTestCase

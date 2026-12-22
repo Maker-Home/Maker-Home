@@ -18,7 +18,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The contracts' value objects refuse an answer that breaks their rules, as nonsense the guard records
- * (docs/design.md INT-11), and the enums of the part say what they mean.
+ * (INT-11), and the enums of the part say what they mean.
  */
 final class ContractValuesTest extends TestCase
 {

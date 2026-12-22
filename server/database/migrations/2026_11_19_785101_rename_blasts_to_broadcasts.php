@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A blast becomes a broadcast, by name alone (docs/design.md MSG-4, OPS-11): one message a person writes and
+ * A blast becomes a broadcast, by name alone (MSG-4, OPS-11): one message a person writes and
  * sends to mailing lists is called by the usual word. Every table, column, index, constraint and sequence
  * whose name says blast says broadcast: today the tables `blasts`, `blast_lists`, `blast_shared_places` and
  * `blast_recipients`, the column `blast_id` of the last three and of `messages`, `list_unsubscribes` and

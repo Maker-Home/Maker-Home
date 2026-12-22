@@ -22,7 +22,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Reads the sales taken at the payment companies outside this system, such as at their own registers, of
- * every payment plugin in use that reports them (docs/design.md PAY-61 to PAY-63, SEC-45, P8). For each, it
+ * every payment plugin in use that reports them (PAY-61 to PAY-63, SEC-45, P8). For each, it
  * reads from its mark up to now a period at a time, each period a page at a time, writes each sale once and
  * what was given back of it since ({@see ExternalSales}), and moves the mark when a period is read whole
  * ({@see ReadInMarks}). A plugin that has never been read whole is read from when it was installed. A

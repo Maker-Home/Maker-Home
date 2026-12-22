@@ -11,7 +11,7 @@ use App\Models\People\Person;
 use App\Support\PublicId;
 
 /**
- * A payment as read (docs/design.md PAY-5, PAY-10, PAY-13): the payment, its payer, each line it paid with
+ * A payment as read (PAY-5, PAY-10, PAY-13): the payment, its payer, each line it paid with
  * how much, less what a void of the line gave back of it, each refund of it with what went back, what it
  * paid beyond what was owed and what voids gave back of it, both kept as credit, what refunds took back of
  * that credit, and what of it awaits a decision. What is left of it to refund is worked out from these,

@@ -21,7 +21,7 @@ use App\Support\Reports\ReportRowValues;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * How much each tool was used over a period (docs/design.md REP-4, ACC-9, REP-9): for each tool with a
+ * How much each tool was used over a period (REP-4, ACC-9, REP-9): for each tool with a
  * session that started in the period, the tool and its area as they are now, its sessions, the people who
  * used it, each once, and the time it was used. A session's length is the one its state gives at the moment
  * the run is for ({@see ToolSessionState}), so the report and every session's answer never differ: a

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the frontendReauthentication tag (docs/design.md SEC-59, API-13, D200): a reauthentication begun,
+ * The operations of the frontendReauthentication tag (SEC-59, API-13, D200): a reauthentication begun,
  * given, sent as a link, its link opened and pressed, in one dialog on a first-party frontend, by the
  * browser signed in to the session the person's token names. Loaded under /api/v1 in the api group and,
  * by its name, behind the first-party step. Those that check a secret keep their own transactions, so a

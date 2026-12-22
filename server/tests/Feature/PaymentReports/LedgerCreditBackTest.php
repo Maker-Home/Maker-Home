@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * The ledger gives back as credit what one source paid of a line (docs/design.md EVT-7, PAY-10, PAY-5):
+ * The ledger gives back as credit what one source paid of a line (EVT-7, PAY-10, PAY-5):
  * a void of exactly the amount and a credit of it to who paid, naming the line and the source; what is
  * owed stays where it was. It gives no more than the source has left on the line: what was given back of
  * it before, by a credit or a refund, and what a refund of that payment on its way holds are taken off,

@@ -12,7 +12,7 @@ use App\Support\Admin\Lists\ListRegistry;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The admin screens of the messages sent (docs/design.md MSG-8, ADM-1): the Messages page and a message's window,
+ * The admin screens of the messages sent (MSG-8, ADM-1): the Messages page and a message's window,
  * in routes/web/adminMessages.php. The menu offers the Messages page in the Communications group,
  * drawn disabled for a person who may not list every message, and the list registers its
  * declaration.

@@ -7,7 +7,7 @@ namespace Tests\Support\Api;
 use App\Http\Middleware\NoKeyYet;
 
 /**
- * The census of the places that do not yet serve a key that calls alone (docs/design.md PRM-14, API-22): each
+ * The census of the places that do not yet serve a key that calls alone (PRM-14, API-22): each
  * place in the server's code that answers or throws because no person calls, with its operation, its file and
  * whose it is. `C2` and `D` are operations that will record a key as the one who did it; until each does, it
  * declares {@see NoKeyYet}, so a key alone is answered `noCredential` and never reaches

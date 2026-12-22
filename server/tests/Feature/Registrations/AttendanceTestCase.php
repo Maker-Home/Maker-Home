@@ -20,7 +20,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The base of the tests of taking a session's attendance (docs/design.md EVT-9, EVT-10, CERT-3): a free class
+ * The base of the tests of taking a session's attendance (EVT-9, EVT-10, CERT-3): a free class
  * for members of a program that grants certifications, its instructor, and people registered and confirmed.
  */
 abstract class AttendanceTestCase extends RegistrationsTestCase

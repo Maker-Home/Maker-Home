@@ -31,7 +31,7 @@ use Illuminate\Http\Request;
 /**
  * The reads of a session's fields, as its page, which is its form, draws them ({@see ShowSession}), asked
  * together once the session is read, each only where the caller may make it and the session says there is
- * something to read: its program (readProgram), whose facts the page draws read only (docs/design.md EVT-1),
+ * something to read: its program (readProgram), whose facts the page draws read only (EVT-1),
  * and in the round after it the tax table its lines name their classes from, where it sets one apart;
  * the areas a registration may open and the tools it may let its holder use, where the session has access
  * and the admin may see them; the areas the session may be held in, where it is not over and the person may

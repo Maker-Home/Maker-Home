@@ -16,7 +16,7 @@ use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
 
 /**
- * A referral, as the API gives it (docs/design.md REF-1, REF-3, REF-4, SEC-10): one shape for its read and
+ * A referral, as the API gives it (REF-1, REF-3, REF-4, SEC-10): one shape for its read and
  * a row of each list. A person who joined with a member's code, the day they joined, and where the referral
  * stands now, worked out at each read. Who joined is named as every person named on a record is, to every
  * person signed in (SEC-10). Why a referral earned nothing, the day it qualifies, when it was settled and the

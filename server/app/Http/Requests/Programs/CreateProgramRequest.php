@@ -33,7 +33,7 @@ use App\Support\Sessions\SessionAccessInput;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of making a program (docs/design.md EVT-1, EVT-5, AGE-4, R570): its name, and any of its
+ * The input of making a program (EVT-1, EVT-5, AGE-4, R570): its name, and any of its
  * description, its categories, who can come, whether its sessions ask for reviews, the documents it carries, whether the agreements of its place are asked, its pricing levels, its length
  * and seats, which every session of it reads, and its roster type. Who can come left out is everyone, with every band alone.
  * A price of a level, the length or the seats left out or sent as null is none, which is never zero: zero is free. Numbers are taken

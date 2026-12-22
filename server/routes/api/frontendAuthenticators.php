@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the frontendAuthenticators tag (docs/design.md API-13, SEC-2, SEC-59): a person's own
+ * The operations of the frontendAuthenticators tag (API-13, SEC-2, SEC-59): a person's own
  * authenticator apps and recovery codes, read and changed on a first-party frontend's security page.
  * Loaded under /api/v1 in the api group and, by this file's name, behind the first-party step: each takes
  * the frontend's marked key beside the person's token, for a browser signed in to the token's sign-in

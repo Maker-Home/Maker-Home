@@ -22,7 +22,7 @@ use App\Support\Notifications\Wording;
 use App\Support\System\SystemSettings;
 
 /**
- * The notice of free months given to a membership (docs/design.md PAY-73, MSG-2): to its payer, once, saying
+ * The notice of free months given to a membership (PAY-73, MSG-2): to its payer, once, saying
  * how many, why, and that each covers a renewal. It is sent by a job pushed in the transaction of an admin's
  * giving, so a giving rolled back tells nobody, and checks when it is sent that the grant still stands: one
  * taken back since tells nothing. It may not be switched off, since it is about the person's own money

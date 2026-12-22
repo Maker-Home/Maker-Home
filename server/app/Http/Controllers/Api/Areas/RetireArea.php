@@ -19,7 +19,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Retire an area (docs/design.md ACC-29, EVT-25): it is kept, since the access record and past sessions name
+ * Retire an area (ACC-29, EVT-25): it is kept, since the access record and past sessions name
  * it, and read and listed, and takes no change. An admin presses Delete on the area's page or the Areas
  * page. Where anything uses it, the call names the area that takes it, and in the same act the areas, tools
  * and hardware inside it move there, its coming sessions are held there, the access of coming sessions and of

@@ -38,7 +38,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\RateLimits\GuessesCountedOnce;
 
 /**
- * A member's registration with a discount code and a donation (docs/design.md PAY-17, PAY-18, EVT-3,
+ * A member's registration with a discount code and a donation (PAY-17, PAY-18, EVT-3,
  * EVT-40, SEC-7): the code is priced by the one price quote over every seat and materials fee of the call,
  * and the charge and the invoice agree to the minor unit; a code that takes the whole price confirms at once
  * and claims its use; a wrong code is one answer, written as a refused credential against the address and

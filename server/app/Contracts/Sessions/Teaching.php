@@ -8,7 +8,7 @@ use App\Models\People\Person;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * Whether a person teaches (docs/design.md POR-12, EVT-11, PRM-15), as the events part answers it: for the
+ * Whether a person teaches (POR-12, EVT-11, PRM-15), as the events part answers it: for the
  * read of who is calling, so the member's menu offers Teaching without a call of its own, and for the
  * permission function's relationship `instructor`. Worked out when asked, and stored nowhere.
  */

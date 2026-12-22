@@ -10,7 +10,7 @@ use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 
 /**
- * The check that a message to clear a unit should still go (docs/design.md SVC-15, NTF-4): the holding it
+ * The check that a message to clear a unit should still go (SVC-15, NTF-4): the holding it
  * names still stands expired or ended, its take not undone and its unit not found empty, so a renewal and a
  * confirmation that the unit is empty each silence every later message at once.
  */

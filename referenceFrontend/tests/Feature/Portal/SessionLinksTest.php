@@ -17,7 +17,7 @@ use Tests\Support\CalendarAnswers as C;
 use Tests\Support\InPlace;
 
 /**
- * A class's own links on an instructor's card of the class (docs/design.md EVT-11, POR-12), with the client
+ * A class's own links on an instructor's card of the class (EVT-11, POR-12), with the client
  * faked: the links drawn after the program's documents under the card's head, and nothing of them where the
  * server gives none; Links in the card's foot, drawn disabled where the class answers that the person may
  * not set them, and absent on a canceled class; the form, which shows the program's documents read only and

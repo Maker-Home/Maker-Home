@@ -23,7 +23,7 @@ use App\Support\Api\TokenChoice;
 use App\Support\Refusal;
 
 /**
- * Who reads what the onboarding tool grants for a person, and what of it they are shown (docs/design.md MEM-22,
+ * Who reads what the onboarding tool grants for a person, and what of it they are shown (MEM-22,
  * MEM-18, CERT-15): the read of a person's requirements that names no certification.
  *
  * It is the tool's, so it is given only to a caller who may act on the person in one of the tool's steps

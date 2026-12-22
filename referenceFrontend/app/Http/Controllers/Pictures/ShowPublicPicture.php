@@ -13,7 +13,7 @@ use Illuminate\Http\Response;
 /**
  * `GET /programs|items/{id}/pictures/{pictureId}`: a program's or an item's picture as anyone may see it, and
  * an approved picture of a review of a program's sessions, at the API's own path under the frontend's address
- * (docs/design.md SEC-62, EVT-38, EVT-1, SVC-1, `readProgramPicture`, `readItemPicture`,
+ * (SEC-62, EVT-38, EVT-1, SVC-1, `readProgramPicture`, `readItemPicture`,
  * `readProgramReviewPicture`). It is the address the server hands to each place
  * a session is posted, and the one a visitor's pages and the Open Graph tags draw, so it is fetched by outside
  * places and by people who are not signed in. It serves nobody in particular: its route stands outside the web

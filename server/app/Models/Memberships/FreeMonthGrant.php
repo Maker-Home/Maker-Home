@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * One act of giving a membership free months (docs/design.md PAY-73): how many, why, in words written for
+ * One act of giving a membership free months (PAY-73): how many, why, in words written for
  * the member, whose invoice shows them, and who gave them, a person or an integration key, or neither where
  * the system gave them for a record elsewhere, which it names once. A free month is not money: this is no
  * row of the ledger. A grant with no month used can be taken back, which keeps the row and marks when and by
@@ -109,7 +109,7 @@ final class FreeMonthGrant extends Model implements AuditedRecord, RecordOfPerso
 
     /**
      * The person its membership belongs to now, whose relationship to the caller the permission function
-     * reads (docs/design.md PRM-15): as the membership answers it.
+     * reads (PRM-15): as the membership answers it.
      *
      * @throws \LogicException When its membership is not on file, which a grant never leaves.
      */

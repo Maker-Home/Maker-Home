@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One category a program names (docs/design.md EVT-1, EVT-29): every session of the program is listed under
+ * One category a program names (EVT-1, EVT-29): every session of the program is listed under
  * it. A program names up to eight. Written only through {@see Programs}.
  *
  * @property int $id

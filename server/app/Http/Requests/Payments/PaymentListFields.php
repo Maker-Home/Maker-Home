@@ -7,7 +7,7 @@ namespace App\Http\Requests\Payments;
 use App\Http\Requests\Ledger\LedgerFields;
 
 /**
- * The field that says which payments the list of them keeps (docs/design.md ADM-1, PAY-5): the payer,
+ * The field that says which payments the list of them keeps (ADM-1, PAY-5): the payer,
  * optional, as the list and a payment's place in it both read it.
  */
 trait PaymentListFields

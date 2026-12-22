@@ -20,7 +20,7 @@ use Tests\Support\Integrations\MemoryPluginStore;
 use Tests\Support\MemoryLogger;
 
 /**
- * The account's events as the import's records of events (docs/design.md MIG-6), the account scripted by
+ * The account's events as the import's records of events (MIG-6), the account scripted by
  * {@see RecordedAccount}: every event as an outline from the account's list, held to its count; an event
  * in full by its id, with its description as Markdown of a document's subset, its seat limit,
  * its prices from its tickets, its host as an instructor and its registrations with their guests; nothing

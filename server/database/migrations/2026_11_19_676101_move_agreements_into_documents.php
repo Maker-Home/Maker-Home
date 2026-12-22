@@ -1,7 +1,7 @@
 <?php
 
 /*
- * An agreement becomes a document that must be signed (docs/design.md CNT-7, AGR-1, OPS-11). Pages and
+ * An agreement becomes a document that must be signed (CNT-7, AGR-1, OPS-11). Pages and
  * agreements are one record now: each agreement, with every version and every signature of it, moves into
  * the documents, and the agreements' own tables are dropped by the cleanup once a second comparison has
  * passed. No rule changes, and no signature, void, scan or audit entry is rewritten: each signature keeps

@@ -8,7 +8,7 @@ use App\Support\Contract\MayBeLeftOut;
 use App\Support\PublicId;
 
 /**
- * The session a piece of hardware reaches now (docs/design.md HW-11, HW-7): a check-in tablet pointed at a
+ * The session a piece of hardware reaches now (HW-11, HW-7): a check-in tablet pointed at a
  * session whose window has not closed, named by the session's id and its title. Worked out at each read, so a
  * tablet learns at its next call that it is idle once the session's window ends.
  *

@@ -15,7 +15,7 @@ use App\Support\Hardware\HardwareSetting;
 use App\Support\HardwareReleases\ReleaseDetails;
 
 /**
- * A reader in place at a door that cannot speak HTTPS (docs/design.md ACC-21, SEC-68, HW-17): legacy
+ * A reader in place at a door that cannot speak HTTPS (ACC-21, SEC-68, HW-17): legacy
  * hardware. It reads an access card and asks the access check over plain HTTP, while the setting allows it,
  * and is answered yes or no and nothing else. It is not secure, and it is kept only until it is replaced. It
  * draws no layout, so its key holds its type's own permissions alone, and its key is sent to it, since it has

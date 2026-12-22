@@ -7,7 +7,7 @@ namespace App\Support\SignIn;
 use App\Contracts\RandomSource;
 
 /**
- * A sign-in being finished (docs/design.md API-14, RFC 7636): the random secret that ties the one-time
+ * A sign-in being finished (API-14, RFC 7636): the random secret that ties the one-time
  * code to the exchange that spends it. The frontend asks the server for the code with the secret's
  * fingerprint, the challenge, and exchanges the code at the token address with the secret itself, in
  * the same request, so the secret is never kept and never leaves the frontend's server but for the

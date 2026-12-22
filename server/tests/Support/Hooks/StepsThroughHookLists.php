@@ -19,7 +19,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * What the tests of the reads of a place in the hooks' three lists share (docs/design.md ADM-1): callers on the
+ * What the tests of the reads of a place in the hooks' three lists share (ADM-1): callers on the
  * real permission function, each given a role of exactly the permissions a test names, a personal token of
  * such a person and a key such a person made; a walk of a list held to the read of each record's place in it;
  * and the refusals for a missing permission counted so far. The test that uses it calls operations through

@@ -7,7 +7,7 @@ namespace App\Contracts\Capabilities;
 use App\Enums\Integrations\WebhookVerificationStatus;
 
 /**
- * What a receiver found when it verified a webhook (docs/design.md SEC-26, PAY-54), and the record the
+ * What a receiver found when it verified a webhook (SEC-26, PAY-54), and the record the
  * webhook is about: the key its webhooks are ordered and held by. The key is the plugin's own, such as the
  * id of a subscription at the outside system; a webhook that is about no one record names itself. A
  * verified webhook may carry the short response the door answers it with ({@see WebhookResponse}); every

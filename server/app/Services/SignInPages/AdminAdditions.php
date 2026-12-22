@@ -24,7 +24,7 @@ use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Adding a system admin from the server's command line (docs/design.md OPS-31, D144, SEC-61, API-13):
+ * Adding a system admin from the server's command line (OPS-31, D144, SEC-61, API-13):
  * the first one, a new one, or one to restore access.
  *
  * It makes the person, with the address as their sign-in address, or names one on file; gives them a

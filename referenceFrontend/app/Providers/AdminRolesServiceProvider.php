@@ -18,7 +18,7 @@ use Illuminate\View\View as BladeView;
 
 /**
  * The admin screens for roles: their menu entry, offered to a person the API says may view the roles
- * (docs/design.md PRM-3, PRM-8). The routes are routes/web/adminRoles.php, which the application loads
+ * (PRM-3, PRM-8). The routes are routes/web/adminRoles.php, which the application loads
  * with every route file. The list of roles, which a role's page steps through, and the list of who has which
  * role register their declarations (ADM-1).
  */

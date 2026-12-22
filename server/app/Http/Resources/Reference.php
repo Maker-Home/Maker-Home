@@ -17,7 +17,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * A record mentioned inside another record's answer (docs/design.md API-4): its id and its name, one shape for
+ * A record mentioned inside another record's answer (API-4): its id and its name, one shape for
  * every type of record. The field that holds it says which type it mentions ({@see References}).
  *
  * A mention of a person is given as a person's name is given (SEC-10): to a caller who sees the person's name,

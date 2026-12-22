@@ -10,7 +10,7 @@ use App\Enums\Sessions\SessionRegistration;
 use App\Enums\Sessions\SessionState;
 
 /**
- * What the list of events is asked for (docs/design.md EVT-2, EVT-28, EVT-29, ADM-1): a span of days where
+ * What the list of events is asked for (EVT-2, EVT-28, EVT-29, ADM-1): a span of days where
  * the organization is, open on a side left out, words to search for in the name, and the filters, each optional (EVT-11 for who teaches,
  * EVT-18 for a class that needs a teacher, EVT-26 for the states).
  */

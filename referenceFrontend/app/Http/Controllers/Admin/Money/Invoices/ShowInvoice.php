@@ -21,7 +21,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/invoices/{invoiceId}`: one invoice (docs/design.md PAY-5, PAY-13, PAY-19, ADM-1, W-15, readInvoice),
+ * `GET /admin/invoices/{invoiceId}`: one invoice (PAY-5, PAY-13, PAY-19, ADM-1, W-15, readInvoice),
  * laid out as a traditional invoice (<x-feature::billing.invoice-document>), which prints as one: who issued it, who it is billed
  * to, the balance due, each line with how its price was reached and what voids and amounts waived took off it,
  * the totals with each tax, the payments that paid it, each leading to its page; and beside it who pays it,

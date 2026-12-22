@@ -12,7 +12,7 @@ use App\Services\InstructorPay\PersonEarnings;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A figure the treasurer sets for an instructor and a class, and how it stands (docs/design.md INS-5): a
+ * A figure the treasurer sets for an instructor and a class, and how it stands (INS-5): a
  * figure equal to the total still kept as set, as an approved line of nothing; a set approving every line
  * of the instructor's for the class that waits, so the approved lines total the figure; a line of nothing only for a fact that moves the figure the
  * system works out, under each type of arrangement, and none for one that does not; a fact that came

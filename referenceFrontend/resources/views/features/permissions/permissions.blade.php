@@ -1,5 +1,5 @@
 {{--
-    The permissions, as every screen that shows or sets them draws them (docs/design.md PRM-1, PRM-3),
+    The permissions, as every screen that shows or sets them draws them (PRM-1, PRM-3),
     from the catalogues the server generates (App\Support\Admin\Permissions\PermissionGrid). From the top: a
     toolbar that stays at the top, with "Search permissions", the switch "Given only", "Expand all" and, where
     the screen shows it, "Advanced"; All permissions; then a card for each area, its band holding the name,

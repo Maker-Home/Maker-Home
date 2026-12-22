@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /admin/documents/{documentId}/versions/{versionNumber}`: delete a version nobody has signed and that is
- * not current, from the box on the document's page that asks first (docs/design.md AGR-1, deleteDocumentVersion),
+ * not current, from the box on the document's page that asks first (AGR-1, deleteDocumentVersion),
  * and go back to the page, where the versions are drawn again without it and nothing is said. A refusal is shown
  * in the versions card in the API's words.
  */

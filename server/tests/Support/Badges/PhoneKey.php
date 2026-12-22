@@ -7,7 +7,7 @@ namespace Tests\Support\Badges;
 use App\Support\Badges\BadgeCode;
 
 /**
- * A phone's badge key for tests (docs/design.md ACC-5): an Ed25519 key pair made with sodium, as a
+ * A phone's badge key for tests (ACC-5): an Ed25519 key pair made with sodium, as a
  * phone's browser makes one, and the codes it signs, of the full production shape.
  */
 final readonly class PhoneKey

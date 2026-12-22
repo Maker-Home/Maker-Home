@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\HardwareReleases;
 
 /**
- * What a type of hardware that takes releases says of them (docs/design.md HW-15): the first line of its
+ * What a type of hardware that takes releases says of them (HW-15): the first line of its
  * statements, which names what a statement is about so that one for another type is never read as its
  * own, and the label of the PEM block its public key is installed as. Each is the hardware's own, written
  * as the hardware writes it.

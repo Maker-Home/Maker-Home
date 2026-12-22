@@ -8,7 +8,7 @@ use App\Enums\Integrations\PluginOwnAbility;
 use App\Support\Stubs\RuleCalls;
 
 /**
- * A plugin's access rule (docs/design.md INT-10, INT-12): a check it adds to the access decision without
+ * A plugin's access rule (INT-10, INT-12): a check it adds to the access decision without
  * owning it. Any plugin may bring one, whatever its capability, by declaring
  * {@see PluginOwnAbility::AddsAccessRule} and giving this contract's version as `accessRuleVersion` in its
  * manifest; its main class implements this beside {@see PluginInterface}.

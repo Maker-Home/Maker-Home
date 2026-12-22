@@ -16,7 +16,7 @@ use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * A guardian's page of their child's registrations (docs/design.md POR-8, EVT-22), with the client faked:
+ * A guardian's page of their child's registrations (POR-8, EVT-22), with the client faked:
  * drawn from the list the server answers for the child's id, what is coming up and the past and canceled
  * ones, with no cancel and no new pass; Appeal under the child's no-show, whose modal comes back to the
  * page and redraws its registrations; Acknowledge on the warning of a missed class, in place; a person who

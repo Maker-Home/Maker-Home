@@ -18,7 +18,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Hardware\BuildingNetwork;
 
 /**
- * A key a frontend carries for a browser (docs/design.md HW-13, HW-2, HW-7, SEC-60, SEC-67, API-17): a
+ * A key a frontend carries for a browser (HW-13, HW-2, HW-7, SEC-60, SEC-67, API-17): a
  * frontend sends a wall display's key, its screen showing who's here, in `MH-Caller-Key` beside its own.
  * With an address it states inside the building's network the call is the screen's, stamped as seen, with
  * the software its own program stated left as it was (INT-14, HW-15); with

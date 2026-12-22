@@ -8,7 +8,7 @@ use App\Contracts\Ledger\PaidLineHandler;
 use App\Support\Ledger\PaidLine;
 
 /**
- * What follows a line of a holding of an extra item paid in full (docs/design.md SVC-3, SVC-4, PAY-24;
+ * What follows a line of a holding of an extra item paid in full (SVC-3, SVC-4, PAY-24;
  * decision 11 of the plan): the days it paid for are recorded as the holding's paid span, inside the
  * payment's transaction, so the holding is active the moment the payment is recorded, and its beginning
  * or renewal is announced. Registered for the types of line `itemTerm` and `donation`; a line of a donation

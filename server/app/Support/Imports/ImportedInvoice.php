@@ -14,7 +14,7 @@ use App\Support\Ledger\PricedLine;
 use App\Support\Memberships\Money;
 
 /**
- * An invoice as a source gives it (docs/design.md MIG-2, PAY-5, PAY-68), read from a record by
+ * An invoice as a source gives it (MIG-2, PAY-5, PAY-68), read from a record by
  * {@see ImportFields}: who pays it, its type, its days, and its lines as the ledger takes them, each with
  * the taxes on it as the source worked them out. Nothing is priced again: the source's own figures are
  * what is brought. An invoice the source voided needs no line, since it is never brought: it is read for

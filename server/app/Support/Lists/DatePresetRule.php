@@ -10,7 +10,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Translation\PotentiallyTranslatedString;
 
 /**
- * The rule of a list's preset of days (docs/design.md ADM-1): a value {@see DatePreset::tryParse()} takes,
+ * The rule of a list's preset of days (ADM-1): a value {@see DatePreset::tryParse()} takes,
  * written in the contract as the one shared schema `datePreset`.
  */
 final readonly class DatePresetRule implements DeclaresSchema, ValidationRule

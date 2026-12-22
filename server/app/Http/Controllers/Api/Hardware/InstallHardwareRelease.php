@@ -15,7 +15,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Order a piece of hardware to run a release (docs/design.md HW-15, SEC-59): a release of its own type, a
+ * Order a piece of hardware to run a release (HW-15, SEC-59): a release of its own type, a
  * later one or an earlier one, which is going back, in place of any order it had. An admin who manages the
  * piece presses Update on its row of the Hardware page, with a recent reauthentication; Update all sends one
  * for each piece it orders.

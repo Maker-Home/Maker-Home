@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts;
 
 /**
- * The system's random source (docs/design.md SEC-10, API-15).
+ * The system's random source (SEC-10, API-15).
  *
  * Every id that leaves the server, every token and every nonce comes from here, so a test can make them
  * repeatable. The production source is cryptographically secure.

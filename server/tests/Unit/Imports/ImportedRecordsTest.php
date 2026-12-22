@@ -17,7 +17,7 @@ use App\Support\Imports\ImportTally;
 use PHPUnit\Framework\TestCase;
 
 /**
- * How the import reads a source's records by its own field names (docs/design.md MIG-2, MIG-3): what makes
+ * How the import reads a source's records by its own field names (MIG-2, MIG-3): what makes
  * a record a person or a membership, and why one is not; and what a run keeps of what it did.
  */
 final class ImportedRecordsTest extends TestCase

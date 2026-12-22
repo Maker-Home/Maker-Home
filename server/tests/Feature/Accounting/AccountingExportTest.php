@@ -49,7 +49,7 @@ use Tests\Support\Integrations\FakeAccountingExporterPlugin;
 use Tests\Support\Integrations\FakeBooks;
 
 /**
- * The accounting export (docs/design.md PAY-15, QBO-5, QBO-8, QBO-10, W-150): each record recorded from the
+ * The accounting export (PAY-15, QBO-5, QBO-8, QBO-10, W-150): each record recorded from the
  * first day is posted once to the plugin the money setting names, by the plain file's accounts; a refusal
  * that may pass is tried again later, one a person must mend waits for Retry, and an object deleted in the
  * books is posted again only by Post again once it is gone; a payment company's sales are posted only where

@@ -28,7 +28,7 @@ use Illuminate\Console\Command;
 use Illuminate\Database\ConnectionInterface;
 
 /**
- * Registers a client from the server itself (docs/design.md API-14, OPS-31, D185): how the first client
+ * Registers a client from the server itself (API-14, OPS-31, D185): how the first client
  * comes to exist, since a person's token is issued only through a registered client and so no operation
  * can register the first; and how a development client is made.
  *

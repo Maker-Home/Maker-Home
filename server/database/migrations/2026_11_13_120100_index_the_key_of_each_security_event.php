@@ -1,7 +1,7 @@
 <?php
 
 /*
- * An index on the first part of each security event's subject (docs/design.md SEC-28), which for the
+ * An index on the first part of each security event's subject (SEC-28), which for the
  * events about an integration key is the key's public id: a key's page, the list of keys and the report
  * read each key's newest events by that part, and the queue reads a key's counts by it, through the index
  * and not by reading every row. It is built in a deferred step, without locking the table against new

@@ -27,7 +27,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Psr\Clock\ClockInterface;
 
 /**
- * The postings to the books and the books' ids of people (docs/design.md PAY-15, QBO-3, QBO-4, QBO-10):
+ * The postings to the books and the books' ids of people (PAY-15, QBO-3, QBO-4, QBO-10):
  * the one store of the working tables `accounting_postings` and `accounting_payees`. A posting is made the
  * first time its record is tried, and keeps where it stands, its tries, its last fault and what the books
  * made of it. Nothing else writes either table.

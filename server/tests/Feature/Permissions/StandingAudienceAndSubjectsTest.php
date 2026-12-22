@@ -37,7 +37,7 @@ use Tests\Unit\Api\Catalogue\Scopes;
 
 /**
  * What the permission function answers through standing, a set of people and a scoped token's subject
- * (docs/design.md DIR-2, CNT-1, CNT-2, PRM-11, API-24, SEC-32, SEC-33): a permission held in good standing
+ * (DIR-2, CNT-1, CNT-2, PRM-11, API-24, SEC-32, SEC-33): a permission held in good standing
  * is held by a person in good standing or grace and by nobody else, a record for a set of people is
  * reached by the people in it and refused to others with the set named, and a link's token reaches the
  * record it was issued for and what is under it, and nothing else.

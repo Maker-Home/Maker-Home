@@ -24,7 +24,7 @@ use Tests\Support\Stubs\FakeSinglePurposeLinkRepository;
 use Tests\TestCase;
 
 /**
- * A single-purpose link's token as the API layer holds it (docs/design.md API-19, R56): a caller that may
+ * A single-purpose link's token as the API layer holds it (API-19, R56): a caller that may
  * name no person, but only for a link; one that names no person is a token all the same; every session
  * exchanged from one link is counted as one source, the link's own; and the audit trail names it by its
  * session and names no person.

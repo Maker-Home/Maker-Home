@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Notifications;
 
 /**
- * How a person's account at a chat transport was tied to them (docs/design.md SLK-2, D149, D193).
+ * How a person's account at a chat transport was tied to them (SLK-2, D149, D193).
  */
 enum LinkedBy: string
 {

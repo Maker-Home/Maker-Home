@@ -51,7 +51,7 @@ use App\Support\Sessions\PracticeIds;
 use Illuminate\Http\Response;
 
 /**
- * The one place the practice session is answered (docs/design.md EVT-48): each operation the teacher card makes
+ * The one place the practice session is answered (EVT-48): each operation the teacher card makes
  * on a class, by its id, with the same inputs as on a real class, the input checked by the operation's own form
  * request first. A read answers what was pressed ({@see PracticeState}) in the real resource classes
  * ({@see PracticeResources}); a write changes what was pressed, under the lock on the person, and answers as the

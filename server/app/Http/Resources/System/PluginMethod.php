@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\System;
 
 /**
- * A method of a plugin interface (docs/design.md INT-19): its signature, its doc comment, the typed objects it
+ * A method of a plugin interface (INT-19): its signature, its doc comment, the typed objects it
  * takes and answers, the refusals it may answer and the ability it needs.
  */
 final readonly class PluginMethod

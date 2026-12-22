@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Models\Notifications\Message;
 
 /**
- * Resolves `messageId` in a path (docs/design.md SEC-10, MSG-8): a message to a person, by its public id. A
+ * Resolves `messageId` in a path (SEC-10, MSG-8): a message to a person, by its public id. A
  * post to a destination belongs to nobody, so its id is none. Whether the caller may reach the message, as its
  * person or with the permission to read every person's messages, is the permission function's, asked next.
  */

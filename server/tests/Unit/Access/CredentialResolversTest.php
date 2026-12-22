@@ -14,7 +14,7 @@ use Tests\Support\Access\FakeCredentialResolver;
 use Tests\TestCase;
 
 /**
- * The registry of types of credential (docs/design.md ACC-4, ACC-24, SEC-10, LOG-3): it answers nobody while it
+ * The registry of types of credential (ACC-4, ACC-24, SEC-10, LOG-3): it answers nobody while it
  * is empty, asks every resolver every time and answers the first that found a person among the types the
  * caller reads, a credential of another type being nobody's though its resolver is still asked, makes a resolver
  * once and only when a credential is first resolved, refuses a type added twice and a text that is

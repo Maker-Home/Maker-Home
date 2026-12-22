@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the credit payouts tag (docs/design.md PAY-41, P7): a payout of a person's credit ordered,
+ * The operations of the credit payouts tag (PAY-41, P7): a payout of a person's credit ordered,
  * then confirmed, and read back with where it stands. Loaded under /api/v1 in the api group.
  */
 

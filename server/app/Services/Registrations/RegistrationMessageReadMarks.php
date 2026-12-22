@@ -12,7 +12,7 @@ use App\Services\Sessions\SessionDays;
 use App\Support\PublicId;
 
 /**
- * How far each person has read each registration's thread (docs/design.md EVT-46): the working table
+ * How far each person has read each registration's thread (EVT-46): the working table
  * `registration_message_read_marks`, and the one way it is written. A row names the registration and the person
  * by their row keys and holds the moment up to which they read the thread; a mark set again moves that moment to
  * now. Which messages are unread to a person is worked out from it at each read

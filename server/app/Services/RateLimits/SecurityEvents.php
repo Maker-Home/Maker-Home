@@ -22,7 +22,7 @@ use Illuminate\Database\QueryException;
 use Psr\Clock\ClockInterface;
 
 /**
- * The security events (docs/design.md SEC-28): refusals counted as they happen, in the working table
+ * The security events (SEC-28): refusals counted as they happen, in the working table
  * `security_events`, and the one reader of what is being limited now (SEC-7).
  *
  * One row counts one subject's refusals of one type in one window, so a flood of refusals is one row

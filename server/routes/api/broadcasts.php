@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the broadcasts tag (docs/design.md MSG-4, MSG-5, MSG-7, D102, D206): an admin's message to
+ * The operations of the broadcasts tag (MSG-4, MSG-5, MSG-7, D102, D206): an admin's message to
  * mailing lists, by email, by text and to destinations; its preview and its test; its one send, set now or
  * for a set time, moved or canceled; and what came of it. Sending asks the permission to send for every
  * list of the broadcast, which the step for records asks of the broadcast the path names, so a holding limited to

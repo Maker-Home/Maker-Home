@@ -14,7 +14,7 @@ use App\Support\Ledger\LedgerSettings;
 use App\Support\Refusal;
 
 /**
- * Reading one order to pay credit out and listing a person's (docs/design.md PAY-41, SEC-10, R129): each
+ * Reading one order to pay credit out and listing a person's (PAY-41, SEC-10, R129): each
  * asks the permission to pay credit out, says whether the order was confirmed, is waiting, or has lapsed
  * once it is older than the setting's days unconfirmed, worked out when it is read; a payer the caller may
  * not be given is answered as an id that names nothing; and nothing is stored along the way.

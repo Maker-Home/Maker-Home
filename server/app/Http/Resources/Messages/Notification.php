@@ -20,7 +20,7 @@ use App\Support\Notifications\Wording;
 use App\Support\PublicId;
 
 /**
- * One notification of the catalogue, as the API gives it (docs/design.md NTF-1, D201): what its part
+ * One notification of the catalogue, as the API gives it (NTF-1, D201): what its part
  * declares, with its long and its short version as an admin left them. Each version is left out where
  * none of its channels carries it: a notification by email alone has no short version, and one by chat
  * alone no long one. Whether it is on for the whole organization is read with it.

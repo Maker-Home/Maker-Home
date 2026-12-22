@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A signature request made for a person (docs/design.md AGR-6, MEM-22): a request is no longer only a
+ * A signature request made for a person (AGR-6, MEM-22): a request is no longer only a
  * check-in's. `signature_requests.event_check_in_id` may be null, for a request made for a person at
  * onboarding, and every request gains `person_id`, the person it asks to sign, and `agreement_id`, the
  * agreement it asks them to sign. Both are required, with no foreign key that acts (R51), and are indexed

@@ -15,7 +15,7 @@ use Plugins\Slack\SlackChannels;
 use Tests\Support\Integrations\MovingClock;
 
 /**
- * The Slack plugin lists the channels a post may go to (docs/design.md MSG-12, SLK-1): those the app sees,
+ * The Slack plugin lists the channels a post may go to (MSG-12, SLK-1): those the app sees,
  * public and private, by `conversations.list` page after page, at most ten pages, saying where Slack holds
  * more. Slack out of reach, or too slow to list them within the seconds one call may take, is a time-out,
  * and Slack refusing is unavailable. What Slack answered is kept for a minute; a refusal is not kept.

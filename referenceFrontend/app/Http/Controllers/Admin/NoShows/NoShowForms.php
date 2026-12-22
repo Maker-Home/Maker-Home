@@ -16,7 +16,7 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
 
 /**
- * What the forms of the no-shows share (docs/design.md EVT-21): the names each form is refused by, the
+ * What the forms of the no-shows share (EVT-21): the names each form is refused by, the
  * refusal of a reason left empty, and where a form goes back to. A form sent from a block's page carries
  * the block's id ({@see FROM_BLOCK}) and goes back there; one sent from a person's page carries the
  * person's id ({@see FROM_PERSON}) and goes back to the Registrations section of the person's page, where their no-shows are; one sent from an appeal's page carries the

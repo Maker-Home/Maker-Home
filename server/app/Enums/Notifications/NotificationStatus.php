@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Notifications;
 
 /**
- * How a notification stands for the whole organization (docs/design.md NTF-1, MIG-42), as the catalogue's list
+ * How a notification stands for the whole organization (NTF-1, MIG-42), as the catalogue's list
  * is filtered by it.
  */
 enum NotificationStatus: string

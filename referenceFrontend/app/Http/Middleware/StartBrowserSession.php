@@ -18,7 +18,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Laravel's session step, with the lock on one browser's session as config/session.php sets it, and
- * two things kept out of the session's entry (docs/design.md LOG-3, SEC-18, D199).
+ * two things kept out of the session's entry (LOG-3, SEC-18, D199).
  *
  * The address of a link's landing page is never kept as the previous address, since its query carries
  * the link's secret once ({@see SecretFields::inUrl()}); the previous address stays what it was.

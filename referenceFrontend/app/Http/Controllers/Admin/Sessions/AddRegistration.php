@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/sessions/{sessionId}/registrations/{personId}`: an admin registers a person for a session, with
- * a reason, at no charge or with an invoice left for them to pay (docs/design.md ADM-1,
+ * a reason, at no charge or with an invoice left for them to pay (ADM-1,
  * `registerPersonForSession`). The server runs every check a person's own registering runs, and charges
  * nobody's saved method. The form carries the idempotency key its page drew, so a second press registers
  * once. Registered, the admin goes back to the session's page with the sentence; refused, back to the form

@@ -12,7 +12,7 @@ use App\Support\Contract\NamedInput;
 use App\Support\Memberships\Money;
 
 /**
- * The input of paying an older invoice with the payer's saved method (docs/design.md PAY-16, PAY-32): the
+ * The input of paying an older invoice with the payer's saved method (PAY-16, PAY-32): the
  * amount the caller was shown, what the method would be charged once the payer's credit comes off, which every
  * call sends and which the call charges or is refused: the credit is worked out at each read and is not in the
  * invoice's tag, so the amount is what holds a payer to what they were shown.

@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A suspension of a person (docs/design.md MEM-10): who, why, from when, until when and by whom. It
+ * A suspension of a person (MEM-10): who, why, from when, until when and by whom. It
  * holds from `starts_at` until `ends_at`, or until it is lifted, which sets `ends_at` to that moment and
  * names who lifted it. Whether a person is suspended is derived from these rows at the moment asked,
  * and the row stays as history. It is separate from payment. Made and lifted only through

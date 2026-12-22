@@ -1,5 +1,5 @@
 {{--
-    A setting's default (docs/design.md R133), which it reads with no value saved and goes back to when it
+    A setting's default (R133), which it reads with no value saved and goes back to when it
     is put back to its default. The API gives none for a hidden setting, and the page says so rather than
     show a value that reads as an empty default.
 --}}

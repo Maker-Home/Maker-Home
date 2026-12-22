@@ -9,7 +9,7 @@ use App\Support\Ledger\DueItem;
 use App\Support\Memberships\Money;
 
 /**
- * What one seat at a session is billed, before tax and any discount (docs/design.md EVT-3, EVT-5, EVT-40,
+ * What one seat at a session is billed, before tax and any discount (EVT-3, EVT-5, EVT-40,
  * PAY-67, EVT-43): the seat of a pricing level at the price the person pays, and the level's materials fee
  * beside it where it has one, each with the tax class the level sets it apart in, and each line's words
  * naming the level where the session offers several. Every line of a seat or a

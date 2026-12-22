@@ -1,5 +1,5 @@
 {{--
-    The two parts of a paper form of a person under 18 (docs/design.md AGR-8), drawn inside the forms that
+    The two parts of a paper form of a person under 18 (AGR-8), drawn inside the forms that
     record paper (admin.people.paperSignature, portal.onboarding.paperSignature): "The member's signature",
     the name the person wrote, and "A parent or guardian's signature", a guardian on record chosen among
     $guardians or one not on record, with the name they wrote. Either part may be left empty, where the

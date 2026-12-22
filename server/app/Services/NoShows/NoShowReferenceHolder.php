@@ -15,7 +15,7 @@ use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 
 /**
- * The no-shows' references to people, for a merge (docs/design.md MEM-14, EVT-21): a block names its
+ * The no-shows' references to people, for a merge (MEM-14, EVT-21): a block names its
  * person, who decided it and who ended it, a registration who acknowledged it as a no-show and who
  * excused it, and an appeal who declined it; each moves to the person kept. One block of a person waits at a time, so where both people
  * have one waiting, the one of the person merged is withdrawn, and the kept person's ladder decides what

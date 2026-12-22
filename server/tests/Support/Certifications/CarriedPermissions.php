@@ -18,7 +18,7 @@ use App\Support\Permissions\RoleDefinition;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The ground of the tests of who grants a certification that carries permissions (docs/design.md PRM-7,
+ * The ground of the tests of who grants a certification that carries permissions (PRM-7,
  * CERT-4, CERT-11): a certification given what it carries directly, and a role of the test's own held
  * with a limit, each made by nobody on record.
  */

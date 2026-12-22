@@ -8,7 +8,7 @@ use App\Services\Admin\AdminFeedback;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The admin's presses on another person's sign-ins (docs/design.md SEC-21, API-18, SEC-61, D188): resetting
+ * The admin's presses on another person's sign-ins (SEC-21, API-18, SEC-61, D188): resetting
  * another person's second factor from that person's page, which has no page of its own (D238), and the API's
  * refusals in its words. A person's own sessions and tokens are the portal's Security page alone.
  */

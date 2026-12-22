@@ -16,7 +16,7 @@ use App\Support\Api\MergedBound;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The person's violations as lines of their activity (docs/design.md VIO-7, ADM-2): each violation recorded,
+ * The person's violations as lines of their activity (VIO-7, ADM-2): each violation recorded,
  * at the moment it was recorded, and each withdrawn, at the moment it was withdrawn, with its type's name. Shown
  * with the permission that reads violations, and to no relationship.
  */

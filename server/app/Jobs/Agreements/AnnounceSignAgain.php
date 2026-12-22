@@ -12,7 +12,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Every hour, tells each person asked to sign a new version of an agreement by a day, once when the
- * version is published and again 7 days before the day (docs/design.md AGR-3). It decides nothing
+ * version is published and again 7 days before the day (AGR-3). It decides nothing
  * derived: who is current is worked out from the signatures whenever it is asked, and from the day a
  * signature of an earlier version no longer counts whether or not this has run. Safe to run twice. The
  * agreements part's service provider schedules it hourly, so a version whose day is tomorrow is told

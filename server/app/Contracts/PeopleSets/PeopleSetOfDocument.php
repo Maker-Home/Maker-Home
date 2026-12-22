@@ -8,7 +8,7 @@ use App\Models\Documents\Document;
 use App\Models\People\Person;
 
 /**
- * A set of people read with the document it is the audience of (docs/design.md CNT-1, CNT-7): the people
+ * A set of people read with the document it is the audience of (CNT-1, CNT-7): the people
  * registered for a session of a program the document goes with follow the document's programs, so who is in it is
  * worked out from the document and what is recorded at the moment asked, and nothing keeps the answer. Its plain
  * reading ({@see PeopleSet}), with no document, holds nobody.

@@ -9,7 +9,7 @@ use App\Models\Hooks\WebhookSubscription;
 use App\Support\Settings\StoredSecret;
 
 /**
- * The outgoing webhooks' signing secrets as a re-encryptable store (docs/design.md SEC-64, INT-8): each
+ * The outgoing webhooks' signing secrets as a re-encryptable store (SEC-64, INT-8): each
  * is named by its subscription's public id, live subscriptions only, since removing one erases its secret
  * (R65), and encrypted again through
  * {@see WebhookSubscriptions} under its row's lock, so a receiver goes on verifying with the same secret.

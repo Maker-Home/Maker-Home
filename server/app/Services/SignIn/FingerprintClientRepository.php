@@ -12,7 +12,7 @@ use Laravel\Passport\ClientRepository as ClientModelRepository;
 
 /**
  * Passport's check of a client at the token address, with the client's secret compared to its
- * fingerprint and never to a slow hash (docs/design.md API-17, SEC-20): the secret is long and random and
+ * fingerprint and never to a slow hash (API-17, SEC-20): the secret is long and random and
  * made here, so a slow check would add nothing and could be used to tire the server. A client that is not
  * registered or is removed, a call that sends no secret, and a client whose kept value is not the
  * fingerprint of what was sent, one kept under the slow hash among them, are refused, and the library

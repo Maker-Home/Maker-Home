@@ -14,7 +14,7 @@ use App\Support\Api\ShownRefusal;
 use App\Support\Kit\NoPermission;
 
 /**
- * What the group Instructor pay of a program's page and of a class's page draws (docs/design.md INS-3,
+ * What the group Instructor pay of a program's page and of a class's page draws (INS-3,
  * admin/instructorPay/fields.blade.php). It is drawn only where the answer the form read carries the
  * arrangement, which the API gives only to a person who may read the pay of instructors, and on a session
  * only for a class that is not canceled. Once a class's attendance is submitted its pay no longer changes,

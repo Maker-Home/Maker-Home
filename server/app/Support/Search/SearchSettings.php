@@ -9,7 +9,7 @@ use App\Services\Search\SearchCircuitBreaker;
 use App\Support\SettingDeclaration;
 
 /**
- * The settings of search (docs/design.md ADM-13, SEC-48): how long one search may take at the engine, and
+ * The settings of search (ADM-13, SEC-48): how long one search may take at the engine, and
  * when search pauses before asking an engine that does not answer.
  */
 final readonly class SearchSettings

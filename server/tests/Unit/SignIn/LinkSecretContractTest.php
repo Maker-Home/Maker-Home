@@ -12,7 +12,7 @@ use App\Support\Api\OperationDeclarations;
 use Tests\TestCase;
 
 /**
- * A single-purpose link's secret is a secret input (docs/design.md LOG-3, R269, SEC-32): the contract
+ * A single-purpose link's secret is a secret input (LOG-3, R269, SEC-32): the contract
  * marks it `x-secret`, so a client keeps it out of its traces, on the public operation that any client
  * calls, which the declarations' check lets take one because it is listed among the public operations that
  * take a link's secret; and so is the secret of a mail application's one-click unsubscribe, the other such

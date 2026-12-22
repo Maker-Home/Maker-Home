@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Sessions;
 
 /**
- * A span of time something holds (docs/design.md EVT-25, section 22.2): from its start up to, but not
+ * A span of time something holds (EVT-25, docs/design.md section 22.2): from its start up to, but not
  * including, its end, both moments, and what holds it, by a number the caller chose. It knows nothing of
  * areas, so anything held for a time can be checked with {@see Spans}.
  */

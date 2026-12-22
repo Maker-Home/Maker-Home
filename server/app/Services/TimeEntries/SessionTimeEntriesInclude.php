@@ -20,7 +20,7 @@ use App\Support\Refusal;
 
 /**
  * When each instructor of a session was to start and end it, and when they did, as an include of its read
- * (docs/design.md API-25, R577, INS-1, INS-2, POR-12): the first page of its entries, by name, ten to a page,
+ * (API-25, R577, INS-1, INS-2, POR-12): the first page of its entries, by name, ten to a page,
  * which listSessionTimeEntries goes on from. Both build their page here, so a page and its cursor are the same
  * wherever they are read. An instructor who reaches the session only through teaching it is given their own
  * entry alone (INS-7), and a session that is not timed gives none.

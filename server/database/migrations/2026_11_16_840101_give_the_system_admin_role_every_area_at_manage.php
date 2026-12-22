@@ -2,7 +2,7 @@
 
 /*
  * The starting System admin role of a system already installed is stored with every area at manage, as a
- * fresh install now makes it (docs/design.md D295, PRM-3). A role that carries the global admin
+ * fresh install now makes it (D295, PRM-3). A role that carries the global admin
  * permission gives every permission whatever its stored levels, so this changes nothing anyone may do:
  * it makes the role as stored agree with what it gives, so no list or page shows it at a lower level.
  * The role is found by the key it was made with (roles.starting_key), whatever an admin has since called

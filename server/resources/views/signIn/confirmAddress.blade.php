@@ -1,5 +1,5 @@
 {{--
-    The page the link sent to a new sign-in address opens (docs/design.md MEM-21, SEC-32): the press
+    The page the link sent to a new sign-in address opens (MEM-21, SEC-32): the press
     confirms the address from there. It says that messages go there too only where the change moves them.
 --}}
 @extends('signIn.layout')

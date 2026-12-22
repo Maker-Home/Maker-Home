@@ -6,7 +6,7 @@ namespace Tests\Support\SecondFactor;
 
 /**
  * Whether a secret or a code was written into stored text: rows of tables, log lines and pages, as the
- * second factor's tests read them back to prove a code is kept nowhere (docs/design.md SEC-2, LOG-3).
+ * second factor's tests read them back to prove a code is kept nowhere (SEC-2, LOG-3).
  *
  * A long secret, such as an app's secret or a recovery code, is found anywhere it stands. A value of
  * digits alone, such as a six-digit code from an app, is short enough to stand by chance inside other

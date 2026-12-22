@@ -25,7 +25,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * What the reviews of each class say (docs/design.md EVT-47, REP-4, REP-9): a row for each class whose
+ * What the reviews of each class say (EVT-47, REP-4, REP-9): a row for each class whose
  * reviews were asked in the period, as its attendance was handed in, by the moment the run is for. It gives
  * the class, its day, its program and its instructors as every class page shows them, how many were checked
  * in, asked and answered by then, and for each question of the organization's questions as they stand now

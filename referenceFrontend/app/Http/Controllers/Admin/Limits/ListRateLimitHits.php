@@ -15,7 +15,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/limits`: each source or target that is over a rate limit now, what counts it and how long
- * until it may call again (docs/design.md SEC-7, SEC-28), filtered by the limit's class, a page at a time.
+ * until it may call again (SEC-7, SEC-28), filtered by the limit's class, a page at a time.
  */
 final readonly class ListRateLimitHits
 {

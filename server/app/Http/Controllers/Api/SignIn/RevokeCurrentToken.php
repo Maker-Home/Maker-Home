@@ -9,7 +9,7 @@ use App\Support\SignIn\CurrentAccessToken;
 use Illuminate\Http\Request;
 
 /**
- * Revoke the token in use (docs/design.md API-15): it and its renewal value end now, and the sign-in
+ * Revoke the token in use (API-15): it and its renewal value end now, and the sign-in
  * session it belongs to goes on.
  */
 final readonly class RevokeCurrentToken

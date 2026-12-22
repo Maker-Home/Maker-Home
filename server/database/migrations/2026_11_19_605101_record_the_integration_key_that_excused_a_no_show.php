@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that excused a no-show (docs/design.md EVT-21, API-22): a key given the permission to
+ * The integration key that excused a no-show (EVT-21, API-22): a key given the permission to
  * decide blocks excuses a registration that is a no-show, and the registration records the key as who
  * excused it. The table gains `no_show_excused_by_integration_key_id`, the key, null for an excuse a person
  * made, or none, its foreign key named here since the name Laravel gives it is too long. A check holds that

@@ -11,7 +11,7 @@ use App\Services\Pricing\DiscountCodes;
 use App\Support\Refusal;
 
 /**
- * List the discount codes (docs/design.md PAY-17): every code, ended ones included, the newest first,
+ * List the discount codes (PAY-17): every code, ended ones included, the newest first,
  * each with how many times it is used.
  */
 final readonly class ListDiscountCodes

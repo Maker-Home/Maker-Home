@@ -14,7 +14,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 
 /**
  * What every signed-in layout shares: the organization's name, read from the API once a page and never
- * written into a view (docs/design.md OPS-9), and the way to the portal's own sign-in security pages
+ * written into a view (OPS-9), and the way to the portal's own sign-in security pages
  * (SEC-2, POR-16), where the server's security page is no longer reached from. And the admin layout's own
  * shell: the menu in its groups, the switch to the member's pages, the account menu, and the width word.
  */
@@ -164,7 +164,7 @@ final class LayoutTest extends AdminScreenTestCase
             '# Ops Settings', 'Affiliations', 'Discount codes', 'Documents', 'Hardware', 'Plans', 'Profile fields', 'Roles', 'Settings', 'Store', 'Task lists', 'Tax rates', 'Units', 'Violation types',
             '# Sys Settings', 'Backups', 'Feedback', 'Jobs', 'Limits and blocks', 'Plugins', 'Search', 'System log', 'System status',
             '# Developer', 'API documentation', 'API keys', 'Apps', 'Frontend components', 'Personal access tokens', 'Plugin interfaces', 'Webhooks',
-        ], $drawn, 'The home alone first; the groups by heading, Developer last; in a group the marked first, then by label (docs/design.md ADM-22).');
+        ], $drawn, 'The home alone first; the groups by heading, Developer last; in a group the marked first, then by label (ADM-22).');
         $this->assertCount(2, $menu->querySelectorAll('.mh-menu__entry--marked'), 'Programs marks Programs and Sessions, and no other entry is marked.');
         $this->assertNull($menu->querySelector('[style]'), 'The mark is a class of the kit, never a style attribute.');
     }

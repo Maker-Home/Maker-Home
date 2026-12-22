@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Models\Items\ItemUnit;
 
 /**
- * Resolves `itemUnitId` in a path (docs/design.md SEC-10): a unit of an extra item, by its public
+ * Resolves `itemUnitId` in a path (SEC-10): a unit of an extra item, by its public
  * id, retired or not. Whether the caller may reach it is the permission function's, asked next.
  */
 final readonly class ItemUnitPathResolver implements PathRecordResolver

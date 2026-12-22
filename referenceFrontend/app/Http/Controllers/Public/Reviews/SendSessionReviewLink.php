@@ -21,7 +21,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * `POST /session-reviews/{sessionReviewId}`: Send review on the page a session review's link opens
- * (docs/design.md EVT-47, SEC-32, `submitSessionReview`), with the link's token, the questions answered, the
+ * (EVT-47, SEC-32, `submitSessionReview`), with the link's token, the questions answered, the
  * fixed question where it was answered, and the review's version tag, so a second press is refused as answered
  * already. The answer spends the link, so once it is sent the token is forgotten and this browser's session
  * keeps that it was sent, for the page. A refusal goes back to the page in the server's words, beside the

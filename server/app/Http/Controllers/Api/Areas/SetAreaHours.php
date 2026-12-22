@@ -13,7 +13,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Set an area's weekly hours (docs/design.md ACC-16, PRM-13), sent whole: the periods it is open in, which
+ * Set an area's weekly hours (ACC-16, PRM-13), sent whole: the periods it is open in, which
  * hold for everything inside it, every area and tool there. None is every hour. A retired area takes no
  * hours.
  */

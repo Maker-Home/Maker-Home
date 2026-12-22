@@ -49,7 +49,7 @@ use Laravel\Passkeys\Passkeys;
 use PragmaRX\Google2FA\Google2FA;
 
 /**
- * The second factor part (docs/design.md SEC-2, SEC-21, SEC-61, NTF-9, D117, D118, D170): authenticator
+ * The second factor part (SEC-2, SEC-21, SEC-61, NTF-9, D117, D118, D170): authenticator
  * apps, passkeys and security keys, recovery codes, the checks the sign-in pages call, a reset of a lost
  * factor, and whether a role's powers are live.
  *

@@ -16,7 +16,7 @@ use App\Support\Sessions\CalendarViewer;
 use App\Support\Sessions\SessionsForMembers;
 
 /**
- * Whether a caller of the calendar is in the audience of the sessions for members (docs/design.md EVT-2,
+ * Whether a caller of the calendar is in the audience of the sessions for members (EVT-2,
  * PRM-11; decisions 12 to 14 of the plan): one ask of the permission function for the call, through the
  * relationship `audience` by the key `events.session.mine.view`, as a page's audience is asked. Nothing here
  * works out who is a member or reads a token's scope: a token whose scope reaches nobody else, and a
@@ -49,7 +49,7 @@ final readonly class ProgramAudiences
     }
 
     /**
-     * Whether the caller reads every session, as the admins who run sessions do (docs/design.md ADM-1, EVT-26,
+     * Whether the caller reads every session, as the admins who run sessions do (ADM-1, EVT-26,
      * API-18, API-25): the one place it is asked, for the read and the list of sessions alike. They hold the
      * permission to read every session for every record, live now, by a role or a key's grant, and their
      * credential reaches what it gives: a personal token of everything does, and a narrowed one given the

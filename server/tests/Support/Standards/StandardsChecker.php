@@ -86,6 +86,12 @@ use PhpParser\PrettyPrinter\Standard;
  *   it. It reads the comments alone of every PHP file, Blade template and Go file, and not a string, a
  *   test's name or a sentence a person reads. The folders whose comments are not yet read, the migrations,
  *   lock files, the copied libraries, a license, the Arduino sketch and the documents are not read.
+ * - `citationForm`: a citation is the bare id (docs/codingStandards.md, Comments, documentation and voice):
+ *   no line of a text file holds the specification's path, `docs/design.md`, with or without backticks around
+ *   it, followed by an id, a requirement's (`ACC-8`), a decision's (`D266`), a proposal's (`R592`) or a
+ *   principle's (`P6`) ({@see CITATION_BY_PATH}). The path followed by `section`, by words or by nothing is a
+ *   reference to the document itself and passes. The rule's own test ({@see CITATION_FORM_SAMPLES}) is not read,
+ *   since its samples hold the form.
  * - `waiverWord`: no line holds the word {@see WaiverWordAllowlist::WORD}, in any case, where
  *   {@see WaiverWordAllowlist} does not allow it: nothing is named for one agreement. The contract, the server's
  *   code, routes, configuration, fixtures and tests, the frontend's code, routes, views and tests, and the browser
@@ -99,13 +105,13 @@ use PhpParser\PrettyPrinter\Standard;
  *   `getRawReadPdo()`, `setPdo()` or `setReadPdo()`, no `new PDO`, `PDO::connect()` or `Pdo\Pgsql`, and no
  *   `pg_*()` function, since a statement sent that way never meets the write guard. The tests are exempt.
  * - `rosterTypeKey`: nothing under the server's `app/`, `plugins/` or `database/fixtures/` compares a roster
- *   type's key with a literal (docs/design.md D38, D41): no `===`, `!==`, `==` or `!=` between an expression
+ *   type's key with a literal (D38, D41): no `===`, `!==`, `==` or `!=` between an expression
  *   that names a roster type and a quoted string or a constant of the roster types, no `match` or `switch`
  *   on one, no `in_array()` or `array_search()` of one, and no query's `where` on its column. No rule of
  *   the server branches on a key, so no type is special. `new RosterType(...)`, which declares a type with
  *   its key, is written in a service provider alone. The tests are exempt.
  * - `scopeTest`: nothing under the server's `app/`, `plugins/` or `database/fixtures/` but the scope step
- *   and `TokenChoice` asks `CheckScope::admits()` (docs/design.md API-18, API-24): a service that offers or
+ *   and `TokenChoice` asks `CheckScope::admits()` (API-18, API-24): a service that offers or
  *   gives what an operation would ask asks `TokenChoice::admits()`, which reads a narrowed personal token's
  *   choice too, so no scope test leaves the choice out. The tests are exempt.
  * - `keptConnection`: no class under the server's `app/` keeps a database connection in a property, a
@@ -114,15 +120,15 @@ use PhpParser\PrettyPrinter\Standard;
  *   connection at each call, since one instance can outlive the connection it was given when the process
  *   moves to another database. A connection given as a method's argument is not kept and is allowed.
  * - `cursorPaginate`: no PHP file but the two pagers, `CursorPager` and `SectionPager` ({@see PAGERS}), calls
- *   `cursorPaginate()` (docs/design.md API-5): every filter a list offers and every cut of a list to its caller
+ *   `cursorPaginate()` (API-5): every filter a list offers and every cut of a list to its caller
  *   is in the query the pager is given, so nothing reads a page of rows and keeps some of them.
  * - `cursor`: no PHP file under the server's `app/` or `plugins/` but those of the shared pagers in
  *   `app/Support/Api` ({@see SHARED_PAGERS}) names `Illuminate\Pagination\Cursor` or, where it names
- *   `CursorPager`, calls a method named `seal()` or `open()` on anything but itself (docs/design.md API-5):
+ *   `CursorPager`, calls a method named `seal()` or `open()` on anything but itself (API-5):
  *   every list pages by a shared pager, which alone builds, opens and reads a cursor. The tests are exempt.
  * - `listCursors`: where a file under the server's `app/` or `plugins/` but the shared pagers builds an
  *   object from a page's `nextCursor`, the argument after it is the same page's `previousCursor`, and a
- *   `previousCursor` is passed only there (docs/design.md API-5): a list answer's two cursors are read from
+ *   `previousCursor` is passed only there (API-5): a list answer's two cursors are read from
  *   one page, so no list answers another's cursor back, or none. The tests, a plugin's own included, are exempt.
  * - `verbName`: every case of the catalogue of verbs, `App\Enums\Catalogue\Verb`, keeps the rule of a verb's
  *   name ({@see VerbNames}): lowerCamelCase, none of the prepositions as a word of its own but in the three it
@@ -212,11 +218,17 @@ final class StandardsChecker
     /** Folders and files whose text is read for the words. */
     private const array TEXT_PLACES = ['server', 'referenceFrontend', 'dev', 'production', 'referenceReader', 'tests', 'api', 'compose.yml', 'compose.override.yml', 'mh', '.gitignore'];
 
+    /** A citation of the specification by its path before an id, which the rule `citationForm` finds. */
+    private const string CITATION_BY_PATH = '/`?docs\/design\.md`? (?:[A-Z]{2,5}-[0-9]+|[DRP][0-9]+)\b/';
+
+    /** The one file whose lines hold the form on purpose: the samples of the rule `citationForm`'s own test. */
+    private const string CITATION_FORM_SAMPLES = 'server/tests/Unit/CitationFormRuleTest.php';
+
     /** Paths, from the repository's root, that are never read: installed packages and what runs leave. */
     private const array SKIPPED = ['server/vendor', 'referenceFrontend/vendor', 'server/storage', 'server/bootstrap/cache', 'server/tests/coverage', 'server/tests/testLog', 'referenceFrontend/storage', 'referenceFrontend/bootstrap/cache', 'dev/certificates', 'tests/e2e/node_modules', 'tests/e2e/runs', 'tests/e2e/report', 'tests/e2e/serverLog', 'tests/e2e/frontendLog', 'referenceFrontend/tests/coverage', 'referenceFrontend/tests/testLog'];
 
     /** The file names a text file may end with; anything else is not read for words. */
-    private const array TEXT_SUFFIXES = ['.php', '.json', '.neon', '.xml', '.yml', '.yaml', '.sh', '.conf', '.ini', '.md', '.js', '.css', '.html', '.txt', 'Dockerfile', '.gitignore', '.template', 'mh', 'artisan'];
+    private const array TEXT_SUFFIXES = ['.php', '.json', '.neon', '.xml', '.yml', '.yaml', '.sh', '.conf', '.ini', '.md', '.js', '.css', '.html', '.txt', '.go', 'Dockerfile', '.gitignore', '.template', 'mh', 'artisan'];
 
     /**
      * @param  string  $root  The repository's root.
@@ -586,6 +598,9 @@ final class StandardsChecker
             }
             if (isset($comments[$lineNumber]) && CommentHistoryAllowlist::holdsHistory($comments[$lineNumber])) {
                 $findings[] = new Finding($relative, 'line '.$lineNumber, 'commentHistory', 'a comment that says what was, which only the code as it stands is for');
+            }
+            if ($relative !== self::CITATION_FORM_SAMPLES && preg_match(self::CITATION_BY_PATH, $line) === 1) {
+                $findings[] = new Finding($relative, 'line '.$lineNumber, 'citationForm', 'a citation of the specification by its path before an id, where the citation is the bare id');
             }
             if ($readsReauthenticationWord && ReauthenticationWordAllowlist::holdsTheOldWord($line)) {
                 $findings[] = new Finding($relative, 'line '.$lineNumber, 'reauthenticationWord', 'the old word for a reauthentication, which is no word of this project: reauthentication');

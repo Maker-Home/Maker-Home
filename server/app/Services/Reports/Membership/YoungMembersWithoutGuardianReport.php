@@ -21,7 +21,7 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * The young members with no guardian on record, as things stand (docs/design.md AGE-9, AGE-8, QUE-3): a
+ * The young members with no guardian on record, as things stand (AGE-9, AGE-8, QUE-3): a
  * row for each item of the guardian missing task list, read from the task list's own rule
  * ({@see GuardianMissing::list()}) and from nothing else, so the report and the task list never differ. It
  * gives the person's name, how their age is known, and the day since which the item stands, as the task list

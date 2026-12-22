@@ -1,7 +1,7 @@
 <?php
 
 /*
- * An invitation to a place on a plan keeps one name, the legal name the payer gave (docs/design.md MEM-2,
+ * An invitation to a place on a plan keeps one name, the legal name the payer gave (MEM-2,
  * MEM-13, OPS-11). The column `membership_invitations.first_name` is renamed `legal_name` in place and
  * holds the first and the last name joined by one space, with the spaces at the ends of each and of the
  * whole removed, so a last name left empty leaves no space behind. The column `last_name` is then dropped.

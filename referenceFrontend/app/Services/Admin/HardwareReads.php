@@ -14,7 +14,7 @@ use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 
 /**
- * The lists the Hardware page and its forms read (docs/design.md ADM-16, HW-15): the pieces, from
+ * The lists the Hardware page and its forms read (ADM-16, HW-15): the pieces, from
  * `listHardware`, and the releases, from `listHardwareReleases`, each a page at a time up to
  * {@see MOST_PAGES} pages, saying where more were left unread. A page that reads both, or one with
  * other things, asks for each first page first ({@see askHardware()}, {@see askReleases()}) and gives it

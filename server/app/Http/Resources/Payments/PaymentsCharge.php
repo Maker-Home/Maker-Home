@@ -19,7 +19,7 @@ use App\Support\Payments\ChargeView;
 use App\Support\PublicId;
 
 /**
- * A charge of a person's money, as the API gives it (docs/design.md PAY-16, PAY-21): whose, where it
+ * A charge of a person's money, as the API gives it (PAY-16, PAY-21): whose, where it
  * stands and whether it is stuck, how much, what it pays, and, once it is settled, the payment it made
  * or why it failed. A client
  * that ordered one reads it until it is settled. Every field is the payer's money (D187), the payer is

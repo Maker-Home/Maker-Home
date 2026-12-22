@@ -10,7 +10,7 @@ use App\Models\People\Suspension as SuspensionRecord;
 use App\Support\Contract\References;
 
 /**
- * The suspension of a person that holds now, as the API gives it (docs/design.md MEM-10).
+ * The suspension of a person that holds now, as the API gives it (MEM-10).
  */
 final readonly class Suspension
 {

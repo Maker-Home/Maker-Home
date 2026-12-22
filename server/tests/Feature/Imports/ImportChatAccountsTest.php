@@ -31,7 +31,7 @@ use Tests\Support\FakeActorContext;
 
 /**
  * The id of a person's chat account that a source keeps is tied to the person by the import, through the
- * notifications part, as a tie made by an import (docs/design.md SLK-2, MIG-2, D193), at the chat
+ * notifications part, as a tie made by an import (SLK-2, MIG-2, D193), at the chat
  * transport the setting names for the source, or, where it names none, at the one chat transport in use
  * that carries chat; with two in use and none named, nothing is tied and the comparison says so. A chat
  * account belongs to one person: an id another person

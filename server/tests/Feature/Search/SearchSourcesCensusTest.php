@@ -25,7 +25,7 @@ use Tests\Feature\Memberships\MembershipsTestCase;
 use Tests\Support\Sessions\SetUpForSessions;
 
 /**
- * The census of what the parts' search sources copy (docs/design.md ADM-13, D212, P6): each part offers its
+ * The census of what the parts' search sources copy (ADM-13, D212, P6): each part offers its
  * source from its own service provider, and no source's document carries a field of a person outside the
  * name and the contact details, nor an online link or a reason, whatever records it is handed.
  */

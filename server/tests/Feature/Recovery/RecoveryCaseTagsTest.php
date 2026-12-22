@@ -15,7 +15,7 @@ use Tests\Support\IntegrationKeys\KeyActorChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * The writes of a payment problem take its tag (docs/design.md API-26, PAY-9), the clock stopped: holding it,
+ * The writes of a payment problem take its tag (API-26, PAY-9), the clock stopped: holding it,
  * releasing the hold and closing it are each refused without the tag, and from a tag another admin's hold moved
  * past, with no hold, release or closing written and no audit entry, and taken from the current one, answering
  * the case with its new tag. A weak tag and `*` are refused as invalidArgument, and a personal token and an integration

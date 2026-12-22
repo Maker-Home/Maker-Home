@@ -14,7 +14,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * The admin screens for the categories of session (docs/design.md EVT-29): each listed, made, renamed and
+ * The admin screens for the categories of session (EVT-29): each listed, made, renamed and
  * retired, in routes/web/adminCategories.php. The menu offers the categories, in the group Events,
  * to every admin, since its read, listCategories, answers anyone: as every entry, it is enabled
  * exactly where the page's read answers, and the page draws New, Rename and Delete disabled for a person

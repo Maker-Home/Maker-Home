@@ -7,7 +7,7 @@ namespace App\Http\Resources\Programs;
 use App\Enums\Catalogue\RefusalCode;
 
 /**
- * What keeps the caller from asking for a program to be scheduled now (docs/design.md EVT-17): the code and
+ * What keeps the caller from asking for a program to be scheduled now (EVT-17): the code and
  * the words asking would refuse with at this moment, the same words, shaped as what keeps a person from
  * registering for a session is.
  */

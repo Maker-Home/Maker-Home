@@ -19,7 +19,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Bill an account now for what is due today (docs/design.md PAY-6, PAY-33, D197): what the schedule would
+ * Bill an account now for what is due today (PAY-6, PAY-33, D197): what the schedule would
  * bill today is invoiced and its charge to the payer's saved method ordered now, carried out afterwards by
  * a worker, so the answer is the invoice and the charge, not yet settled, or no charge where none was
  * ordered. It is the schedule's own run for that payer and day, so a run of the job and a press of this

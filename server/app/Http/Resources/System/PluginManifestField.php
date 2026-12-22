@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\System;
 
 /**
- * A field of a plugin's `manifest.json` (docs/design.md INT-2, INT-19), as the server reads it.
+ * A field of a plugin's `manifest.json` (INT-2, INT-19), as the server reads it.
  */
 final readonly class PluginManifestField
 {

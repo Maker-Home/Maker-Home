@@ -39,7 +39,7 @@ use Tests\Support\MemoryLogger;
 
 /**
  * A write the database stopped because another was changing the same records at the same moment is run again
- * whole by the transaction step (docs/design.md API-28), through the whole kernel on an operation that exists
+ * whole by the transaction step (API-28), through the whole kernel on an operation that exists
  * only in the tests and renames a thing of the audit tests: a deadlock or a serialization failure, thrown out of
  * the operation or inside a nested transaction, runs the try again up to three tries, and each try run again
  * starts as the first did, each model the path holds as it was resolved, and is one warning in the log. A try that

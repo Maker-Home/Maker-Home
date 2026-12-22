@@ -1,6 +1,6 @@
 // The smoke of Frontend components, on a desktop: the overview, each group's page of the kit and each page
 // of the theme's elements, all in the reference's own shell, which together show every component the
-// screens use, and the overview in the kit's own shell for the admin area (docs/design.md D168).
+// screens use, and the overview in the kit's own shell for the admin area (D168).
 // Then what the kit's parts do on a wide screen: the reference's menu marks the page shown, the switch
 // marks the admin side, and the account menu opens and Escape closes it (assets/menu.js). The pages are
 // opened by a browser nobody is signed in through.

@@ -16,7 +16,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
- * Read where a plugin stands in the list of installed plugins (docs/design.md ADM-1, INT-2, R575, SEC-6): the
+ * Read where a plugin stands in the list of installed plugins (ADM-1, INT-2, R575, SEC-6): the
  * plugins before and after it under the list's own filters and name order, its place and the total, so that a
  * plugin's page can step through the list. The list is the one the caller is given, so a plugin the caller may
  * be shown nothing of is never a neighbor; a plugin that is on whose files are missing is in the list but has no

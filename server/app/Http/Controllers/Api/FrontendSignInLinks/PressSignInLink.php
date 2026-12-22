@@ -11,7 +11,7 @@ use App\Support\Refusal;
 use App\Support\SignInPages\SignInOutcome;
 
 /**
- * Press the sign-in link the browser opened on a first-party frontend (docs/design.md SEC-20, SEC-32,
+ * Press the sign-in link the browser opened on a first-party frontend (SEC-20, SEC-32,
  * R96): it signs in the browser that presses it, never the one that asked for it. The link is used up and
  * the sign-in goes on from the factor it proved, in one transaction, so a link signs in once. The answer
  * is `signedIn`, with a new handle, or `secondFactorNeeded` for a person who has a second factor, with

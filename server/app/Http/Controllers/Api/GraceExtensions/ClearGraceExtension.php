@@ -18,7 +18,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Clear an admin's extension of the grace of one membership (docs/design.md PAY-26, MEM-6): its plan's
+ * Clear an admin's extension of the grace of one membership (PAY-26, MEM-6): its plan's
  * own grace stands again from today, so a membership past it lapses today. The days before read as they
  * did. A membership whose grace was not extended is refused. Nobody clears the extension of a membership
  * that covers them, and a key is refused its maker's.

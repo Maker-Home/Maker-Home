@@ -7,7 +7,7 @@ namespace App\Http\Requests\SignInPages\SecondFactor;
 use App\Http\Requests\SignInPages\PageRequest;
 
 /**
- * The form of a code given as a second factor (docs/design.md SEC-2): a code from an authenticator app,
+ * The form of a code given as a second factor (SEC-2): a code from an authenticator app,
  * or a recovery code.
  */
 final class CodeRequest extends PageRequest

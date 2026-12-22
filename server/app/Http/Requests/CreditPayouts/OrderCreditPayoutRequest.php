@@ -13,7 +13,7 @@ use App\Support\Memberships\Money;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of ordering a person's credit paid out to them outside the system (docs/design.md PAY-41):
+ * The input of ordering a person's credit paid out to them outside the system (PAY-41):
  * the amount, how it is paid and a note.
  */
 #[Describes('How much of the person\'s credit to pay out: at most what they have in credit, or it is refused with notEnoughCredit.', field: 'amount')]

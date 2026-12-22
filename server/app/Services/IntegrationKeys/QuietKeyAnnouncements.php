@@ -12,7 +12,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 
 /**
- * Announces what the stamps make true of the keys expected to call (docs/design.md INT-14): a key gone
+ * Announces what the stamps make true of the keys expected to call (INT-14): a key gone
  * quiet, `integration.quiet`, and a quiet key heard from again, `integration.heard`, each once. It
  * decides nothing: quiet is {@see KeyHealth}'s answer, and heard is a call stamped after the quiet was
  * announced.

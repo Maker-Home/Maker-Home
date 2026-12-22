@@ -7,7 +7,7 @@ namespace Tests\Feature\SignInPages;
 use App\Support\SignInPages\SignInPagesNotices;
 
 /**
- * Secrets the sign-in pages keep out of where they do not belong (docs/design.md SEC-20, SEC-32, LOG-1,
+ * Secrets the sign-in pages keep out of where they do not belong (SEC-20, SEC-32, LOG-1,
  * LOG-3): the web server's log names the path and never the query string; a link's secret is never in the
  * browser's session, even when nothing is opened after it; and a password typed into a form that is
  * refused is never kept in the browser's session to show again.

@@ -17,7 +17,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Change another person's sign-in address (docs/design.md MEM-20, MEM-21, SEC-16, D119): an admin who
+ * Change another person's sign-in address (MEM-20, MEM-21, SEC-16, D119): an admin who
  * has checked a photo ID against the person in front of them records that it was seen, of what type and
  * by whom, and enters the new address. A message asks the new address to confirm, and nothing changes
  * until it is confirmed from there; then the change is recorded with the address it replaced, a notice

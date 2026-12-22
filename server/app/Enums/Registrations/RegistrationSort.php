@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Registrations;
 
 /**
- * The orders a list of a person's registrations can be asked for in (docs/design.md API-5, ADM-2): by
+ * The orders a list of a person's registrations can be asked for in (API-5, ADM-2): by
  * when each was made, a leading minus from last to first. Registrations made at one moment come by their
  * row, in the same direction, so the order is total.
  */

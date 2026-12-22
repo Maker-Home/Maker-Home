@@ -11,7 +11,7 @@ use App\Models\People\Person;
 use Tests\ApiTestCase;
 
 /**
- * addGuardian, removeGuardian and readHousehold (docs/design.md AGE-8, MEM-2, PRM-15, D142, D187): a
+ * addGuardian, removeGuardian and readHousehold (AGE-8, MEM-2, PRM-15, D142, D187): a
  * guardian is an adult tied to a child under 18, by a members worker; a household is read by every person
  * on its account, a person under 18 among them, and by a holder of the permission for
  * every account, and is refused to anyone else as one that does not exist is.

@@ -19,7 +19,7 @@ use PHPUnit\Framework\TestCase;
 use Plugins\PayPal\SignedNoticeReadBack;
 
 /**
- * A signed PayPal notification is a prompt (docs/design.md INT-16, INT-9, R649): PayPal's signature covers
+ * A signed PayPal notification is a prompt (INT-16, INT-9, R649): PayPal's signature covers
  * only a checksum of the body, so a body rewritten to the same checksum verifies. Each test here signs such
  * a body as PayPal's key would, and so stands for one. Before a refund, a dispute or a removed account is
  * reported, the plugin reads it from PayPal and reports what PayPal answers; what PayPal does not show is

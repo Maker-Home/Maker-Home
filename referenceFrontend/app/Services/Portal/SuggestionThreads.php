@@ -11,7 +11,7 @@ use App\ApiClient\SessionRequestMessage;
 use App\ApiClient\SessionRequestStatus;
 
 /**
- * A class suggestion and its thread of messages (docs/design.md EVT-17, EVT-46), as the Suggestions tab reads
+ * A class suggestion and its thread of messages (EVT-17, EVT-46), as the Suggestions tab reads
  * them (`listSessionRequests`, `listSessionRequestMessages`): the API reads no session request by itself, so
  * the suggestion is found in the list, page by page, and the thread is its newest messages, one page of them.
  */

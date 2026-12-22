@@ -10,7 +10,7 @@ use App\Services\Permissions\RoleGrantReader;
 use App\Services\Permissions\RoleNeeds;
 
 /**
- * Read one role in use (docs/design.md PRM-3).
+ * Read one role in use (PRM-3).
  *
  * A retired role is not found, like one that never was. Who holds it is listed by listRoleGrants, kept
  * to the role.

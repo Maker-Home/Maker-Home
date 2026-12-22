@@ -8,7 +8,7 @@ use App\Enums\Catalogue\HardwareType;
 use App\Enums\Hardware\HardwareState;
 
 /**
- * Which hardware the list of hardware keeps (docs/design.md HW-5, ADM-1), as the list and a piece's place in
+ * Which hardware the list of hardware keeps (HW-5, ADM-1), as the list and a piece's place in
  * it both take it ({@see HardwareList}): each filter optional, each narrowing the caller's reach and never
  * widening it.
  */

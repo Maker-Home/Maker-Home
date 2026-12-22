@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\System;
 
 /**
- * How the scheduler is doing, as the API gives it (docs/design.md OPS-4, OPS-12).
+ * How the scheduler is doing, as the API gives it (OPS-4, OPS-12).
  */
 final readonly class SchedulerStatus
 {

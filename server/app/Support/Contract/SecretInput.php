@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Contract;
 
 /**
- * An input field of an operation that is a secret (docs/design.md API-1, LOG-3): a password, a code, a
+ * An input field of an operation that is a secret (API-1, LOG-3): a password, a code, a
  * recovery code, a passkey's answer or a link's secret. `#[SecretInput('password')]` on the form request,
  * once for each such field. The contract marks the field as a secret and the generated client marks its
  * parameter sensitive; it is never logged, kept, put in an address or repeated back, and only an operation

@@ -14,7 +14,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
 
 /**
- * The claims that a step of a sequence was sent (docs/design.md NTF-4, D154): the working table
+ * The claims that a step of a sequence was sent (NTF-4, D154): the working table
  * `notification_step_sends`, one row for each step of one sequence about one record, and the one writer
  * and reader of it.
  *

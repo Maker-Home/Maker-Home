@@ -10,7 +10,7 @@ use App\Support\Portal\OnItsWayWords;
 use Illuminate\Contracts\Session\Session;
 
 /**
- * The linked registrations a cancel takes with it (docs/design.md CERT-5, EVT-7), for the box that
+ * The linked registrations a cancel takes with it (CERT-5, EVT-7), for the box that
  * confirms the cancel: those the read of the registration names, or, where the server refused a cancel
  * as `cancelsLinked`, those its refusal names, kept for the page drawn after it so the box comes back
  * open with the warning. The box then sends {@see FIELD}, and the cancel says to cancel them too.

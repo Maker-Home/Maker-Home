@@ -16,7 +16,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * The admin screens for affiliations for a lower price (docs/design.md MEM-23): the affiliation types listed, made,
+ * The admin screens for affiliations for a lower price (MEM-23): the affiliation types listed, made,
  * renamed and retired, and a person's affiliation recorded and ended from the person's page, in
  * routes/web/adminAffiliations.php. The menu offers the types in the group Ops Settings,
  * enabled where listAffiliationTypes answers. Each page is given what its last form left ({@see FormFaults}).

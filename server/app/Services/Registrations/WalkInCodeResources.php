@@ -35,7 +35,7 @@ use App\Support\Registrations\SeatCharge;
 use App\Support\Sessions\RegistrationOther;
 
 /**
- * The answers of walk-in codes (docs/design.md EVT-40): each with its session's id and where it stands,
+ * The answers of walk-in codes (EVT-40): each with its session's id and where it stands,
  * and, for a list of a session's codes, who made it and the registrations made with it, for a page in a
  * fixed number of statements; and, to a caller who reads one, the session it lets them into and what their
  * own seat costs them while it is theirs to use, and to a signed-in caller what it is to them.

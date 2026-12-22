@@ -18,7 +18,7 @@ use Psr\Clock\ClockInterface;
 use Tests\Support\Integrations\TestPluginFolders;
 
 /**
- * A plugin's manifest (docs/design.md INT-2, INT-4, INT-6, INT-9): read whole when it is well formed,
+ * A plugin's manifest (INT-2, INT-4, INT-6, INT-9): read whole when it is well formed,
  * refused with what is wrong when it is not, a secret with no least authority and a hook nothing would
  * hand it among them.
  */

@@ -11,7 +11,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * A piece of hardware's settings (docs/design.md HW-17): set whole by `PUT /hardware/{hardwareId}/settings`
+ * A piece of hardware's settings (HW-17): set whole by `PUT /hardware/{hardwareId}/settings`
  * against the list its type states, a name left out at the value it starts from, answered by the
  * hardware's read and by the read of who is calling with every name present, and announced to the piece
  * by `hardware.changed`. A type that states none is answered as not found.

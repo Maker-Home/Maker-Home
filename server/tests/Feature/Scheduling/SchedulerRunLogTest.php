@@ -11,7 +11,7 @@ use Tests\Support\MemoryLogger;
 use Tests\TestCase;
 
 /**
- * Every scheduled run leaves log lines (docs/design.md LOG-1, OPS-12): its start at debug, and its end
+ * Every scheduled run leaves log lines (LOG-1, OPS-12): its start at debug, and its end
  * at info with its state, naming the job, a person's scheduled job and a built-in one alike.
  */
 final class SchedulerRunLogTest extends TestCase

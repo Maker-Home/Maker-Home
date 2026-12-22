@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * An address's owner choosing to be sent a mailing list, from the moment it was made (docs/design.md MSG-3,
+ * An address's owner choosing to be sent a mailing list, from the moment it was made (MSG-3,
  * MSG-5): a sign-up confirmed from its email, a choice on the page a link to the address opens or on the
  * portal, or the import's record of one. Kept as written: whether the address is on the list is worked out
  * from the last of its subscriptions and its unsubscribes. Made only through {@see ListSubscriptions}.

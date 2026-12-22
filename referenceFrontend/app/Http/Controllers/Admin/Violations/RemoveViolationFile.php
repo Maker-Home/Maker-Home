@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /admin/violations/{violationId}/files/{violationFileId}`: Remove of a file on the violation's card
- * Files (docs/design.md VIO-8, removeViolationFile), behind its "are you sure": the file is deleted for good.
+ * Files (VIO-8, removeViolationFile), behind its "are you sure": the file is deleted for good.
  * Back to the violation's page, the card redrawn in place, a refusal drawn in it. A person who may not change
  * violations is refused before anything is sent.
  */

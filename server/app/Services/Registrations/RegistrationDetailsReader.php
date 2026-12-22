@@ -19,7 +19,7 @@ use App\Support\Sessions\RegistrationOther;
 use Psr\Clock\ClockInterface;
 
 /**
- * What sessions are to one person, as the calendar asks it (docs/design.md EVT-3, EVT-12, POR-8): the
+ * What sessions are to one person, as the calendar asks it (EVT-3, EVT-12, POR-8): the
  * registration they hold for each that was not canceled, or else whether the checks of registering would
  * pass for them alone now, and the first that would refuse; and, either way, what the session asks that they
  * have still to sign, which holds nothing back (R574, CNT-7), read once for every session asked of. A

@@ -7,7 +7,7 @@ namespace App\Http\Resources\IntegrationKeys;
 use App\Enums\Hardware\KeySendFailure;
 
 /**
- * Whether the piece of hardware a key was sent to took it (docs/design.md HW-4): taken, or why not, with the
+ * Whether the piece of hardware a key was sent to took it (HW-4): taken, or why not, with the
  * words a person reads, which say what to do. The key is kept either way.
  */
 final readonly class KeySend

@@ -12,7 +12,7 @@ use App\Support\Database\BulkEndResult;
 use Carbon\CarbonImmutable;
 
 /**
- * Sign-in sessions (docs/design.md SEC-21, API-15, SSO-13, D177): the one place a session is made,
+ * Sign-in sessions (SEC-21, API-15, SSO-13, D177): the one place a session is made,
  * proven, used, ended and judged live. The sign-in pages call it once they have proven the person; the
  * caller identifier and Passport's guards call it to find a live session; the command that signs
  * everyone out calls it once.

@@ -21,7 +21,7 @@ use App\Support\Notifications\Wording;
 use App\Support\System\SystemSettings;
 
 /**
- * The two notices to a person about a violation (docs/design.md VIO-6, NTF-3): that one was recorded on them,
+ * The two notices to a person about a violation (VIO-6, NTF-3): that one was recorded on them,
  * and that one was withdrawn, each sent only where the violation's type told the person, to the person and to
  * each guardian while the person is under 18 (AGE-8). A notice names the type, the day it happened, the words for
  * the person where there are any, and the day it stops counting. It names nobody who recorded or reported it,

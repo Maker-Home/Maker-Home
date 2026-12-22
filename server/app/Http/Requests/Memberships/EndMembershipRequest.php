@@ -8,7 +8,7 @@ use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
 
 /**
- * The input of ending a membership early (docs/design.md MEM-9, MEM-11): the admin's reason, and the
+ * The input of ending a membership early (MEM-9, MEM-11): the admin's reason, and the
  * new last day where it is not yesterday. Whether that day is one the membership can end on is the
  * operation's to answer; the input is well formed either way.
  */

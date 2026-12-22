@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The pages part's records (docs/design.md CNT-1 to CNT-6).
+ * The pages part's records (CNT-1 to CNT-6).
  *
  * A page (`pages`) is its id and, once retired, the moment it was; everything an admin writes on it is in
  * its numbered versions. Each version (`page_versions`) holds the page's title, its body of plain text

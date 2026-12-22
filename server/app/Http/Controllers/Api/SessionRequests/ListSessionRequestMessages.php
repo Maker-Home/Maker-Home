@@ -13,7 +13,7 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List the messages about a program suggestion (docs/design.md EVT-17, EVT-46), the newest first: its thread, which
+ * List the messages about a program suggestion (EVT-17, EVT-46), the newest first: its thread, which
  * the stewards of its area write to the person who suggested it, each with who wrote it, what they were to the
  * suggestion then and its words. A steward of its area and an admin who views every session request read it. A
  * suggestion that names no area, and an ask for a program, have no thread and list none; one that ended keeps its

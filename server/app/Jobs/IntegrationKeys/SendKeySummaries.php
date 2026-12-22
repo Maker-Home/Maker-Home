@@ -14,7 +14,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Sends the system admins the summary of the integration keys made and replaced on the organization's
- * day before (docs/design.md SEC-28, R72), once a day from a decent hour ({@see KeySummaries}). The
+ * day before (SEC-28, R72), once a day from a decent hour ({@see KeySummaries}). The
  * integration keys part's service provider schedules it every hour, so a run that could not reach an admin
  * is followed by another the same day; it carries no data and decides nothing. It is not a queued job: the
  * scheduler runs it in the tick, as the system.

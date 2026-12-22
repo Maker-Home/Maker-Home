@@ -14,7 +14,7 @@ use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
 
 /**
- * The Demand tab of the Demand page as its list declares itself (docs/design.md ADM-1, EVT-20, listPrograms):
+ * The Demand tab of the Demand page as its list declares itself (ADM-1, EVT-20, listPrograms):
  * whether a program needs a teacher and whether it has unmet demand, each yes or no, then Show, the
  * classes with demand, which the list opens on, or every class; each shown from the start, with the
  * permission the contract names for its field. A needs-attention list's links set one of them. It has no

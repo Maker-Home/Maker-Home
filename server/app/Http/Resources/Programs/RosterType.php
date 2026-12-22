@@ -7,7 +7,7 @@ namespace App\Http\Resources\Programs;
 use App\Support\Sessions\RosterType as DeclaredRosterType;
 
 /**
- * A roster type, as the API gives it (docs/design.md EVT-1): which page a session's instructors use for its
+ * A roster type, as the API gives it (EVT-1): which page a session's instructors use for its
  * people, which a program chooses. A frontend matches its key to a screen, and offers its name.
  */
 final readonly class RosterType

@@ -66,7 +66,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The programs part (docs/design.md EVT-1, EVT-5, AGE-4, PRM-13): the reusable definitions of classes, with
+ * The programs part (EVT-1, EVT-5, AGE-4, PRM-13): the reusable definitions of classes, with
  * their defaults and their lines for the age bands.
  *
  * It answers the programs to the other parts through {@see ProgramRepository}, and who may teach each through

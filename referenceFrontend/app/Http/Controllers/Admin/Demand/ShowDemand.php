@@ -22,7 +22,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/demand`: the Demand tab of the Demand page (docs/design.md EVT-20, REP-10, ADM-1,
+ * `GET /admin/demand`: the Demand tab of the Demand page (EVT-20, REP-10, ADM-1,
  * listPrograms), each class with its demand in numbers and its status, paged by the API's cursor; it opens
  * on the classes with demand, with Show all for every class, and draws Needs more instructors only while
  * Needs a teacher is set; the

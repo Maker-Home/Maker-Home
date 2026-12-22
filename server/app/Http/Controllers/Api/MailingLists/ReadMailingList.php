@@ -9,7 +9,7 @@ use App\Models\MailingLists\MailingList;
 use App\Services\MailingLists\MailingListResources;
 
 /**
- * Read one mailing list (docs/design.md MSG-3, MIG-25): what it is, its size now and who is in charge of it.
+ * Read one mailing list (MSG-3, MIG-25): what it is, its size now and who is in charge of it.
  */
 final readonly class ReadMailingList
 {

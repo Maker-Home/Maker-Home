@@ -11,7 +11,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 
 /**
- * The token a call was made with, as the caller identifier found it (docs/design.md API-15, SSO-14):
+ * The token a call was made with, as the caller identifier found it (API-15, SSO-14):
  * Passport's record of it and the live sign-in session it names. Kept on the request beside the
  * {@see Caller}, for the operations about the token in use. Its id is Passport's and
  * never leaves the server.

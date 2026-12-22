@@ -10,7 +10,7 @@ use App\Models\Closures\Closure;
 use App\Services\Closures\ClosureRepository;
 
 /**
- * Read where a closure stands in the list of closures (docs/design.md ADM-1, EVT-27): the closures before and
+ * Read where a closure stands in the list of closures (ADM-1, EVT-27): the closures before and
  * after it in the list's own order, the newest first, its place and the total, so that a closure's page can
  * step through the list. The list takes no filter and shows every caller who may read it every closure,
  * lifted and ended ones included, so the read takes no field and is read as the list is, under its

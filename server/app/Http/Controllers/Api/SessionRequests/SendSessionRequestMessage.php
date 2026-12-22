@@ -19,7 +19,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Write a message about a program suggestion (docs/design.md EVT-17, EVT-46): a steward of its area, or an admin
+ * Write a message about a program suggestion (EVT-17, EVT-46): a steward of its area, or an admin
  * who manages every session request, writes to the person who suggested it, who is told on the channels they
  * chose and is never given the writer's address. What the caller is to the suggestion decides what the message
  * is written as. A suggestion that names no area has no thread, and one that ended takes no new message. A

@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\Cookie;
 use Tests\TestCase;
 
 /**
- * The browser's handle through the frontend's whole layer (docs/design.md API-16, SEC-18, D199): read
+ * The browser's handle through the frontend's whole layer (API-16, SEC-18, D199): read
  * from its cookie, sent on a first-party call, replaced by the one an answer gives, and written back to
  * `__Host-mhBrowser` with the attributes SEC-18 asks, and no cookie of its own on any other answer.
  */

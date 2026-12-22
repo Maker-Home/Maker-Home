@@ -10,7 +10,7 @@ use App\Services\SignInPages\LinkLandings;
 use Illuminate\Http\Request;
 
 /**
- * The first-party frontend a link caused by a call lands on (docs/design.md API-13, SEC-20): every link a
+ * The first-party frontend a link caused by a call lands on (API-13, SEC-20): every link a
  * call causes, for the caller or, as an admin's, for another person, lands on the frontend that made the
  * call. The one place a part reads it; where the link then lands is {@see LinkLandings}, which checks the
  * origin again when the link is sent.

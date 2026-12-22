@@ -22,7 +22,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Where each integration key calls from (docs/design.md SEC-28, API-22): the one place a key's addresses
+ * Where each integration key calls from (SEC-28, API-22): the one place a key's addresses
  * and its calls are counted, in the working table `key_addresses`, and where a key calling from an
  * address it has not called from before raises a security event of its own type.
  *
@@ -174,7 +174,7 @@ final readonly class KeyAddresses
     }
 
     /**
-     * Whether a key is established at an address, as against one new to it (docs/design.md SEC-63): it is
+     * Whether a key is established at an address, as against one new to it (SEC-63): it is
      * the first address the key ever called from, or one the key called from on an earlier UTC day within
      * the days an address is remembered. A frontend's own server is where its key is established; an
      * address the key reached first today, after calling from elsewhere, is not, and is where a stolen key

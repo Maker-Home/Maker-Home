@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Sessions\Listings;
 use App\ApiClient\SessionPublisherDefaults;
 
 /**
- * One place on the session's form's "Post to" (docs/design.md EVT-38): its id and name, its defaults by type
+ * One place on the session's form's "Post to" (EVT-38): its id and name, its defaults by type
  * of session as listSessionPublishers answered them, and whether its tick is drawn ticked for each type of
  * session the form draws ticks for.
  */

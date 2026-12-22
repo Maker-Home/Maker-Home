@@ -19,7 +19,7 @@ use Tests\Support\Badges\PhoneKey;
 use Tests\Support\TableText;
 
 /**
- * The access check of a badge's code, end to end (docs/design.md ACC-5, ACC-2, ACC-3, ACC-13, ACC-26,
+ * The access check of a badge's code, end to end (ACC-5, ACC-2, ACC-3, ACC-13, ACC-26,
  * ACC-28, SEC-10, LOG-3, P5): the request and the answer are the ones of every credential. The signature
  * is verified first, so a code no enrollment signed, signed by another key, or naming another person is a
  * code not known, recorded with nobody; then a revoked enrollment; then the moment's window, from 15

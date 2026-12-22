@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Backups;
 
 /**
- * The backups' keys a process holds (docs/design.md OPS-30, SEC-64): the current one, which every new
+ * The backups' keys a process holds (OPS-30, SEC-64): the current one, which every new
  * backup is made with, and the retired ones from `MH_BACKUP_KEY_PREVIOUS`, which are only read with. A
  * backup names the version of the key it was made with, and is read with the key of that version.
  */

@@ -14,7 +14,7 @@ use App\Support\Api\ResolvedPath;
 
 /**
  * A person's consent to texts as its read gives it, built again under the lock every write of it takes
- * ({@see TextConsentRepository::lock()}), for the check of a write's `If-Match` (docs/design.md API-26, MSG-9). It is
+ * ({@see TextConsentRepository::lock()}), for the check of a write's `If-Match` (API-26, MSG-9). It is
  * named by nothing of its own, so it is registered under its type, `textConsent`, and found by the person the
  * path names: what {@see ReadPersonTextConsent} answers, and nothing to a caller the read's permission does not
  * reach for that person ({@see ReadPermission}), who so drew no version.

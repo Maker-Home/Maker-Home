@@ -24,7 +24,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\QueryException;
 
 /**
- * The plugins' records (docs/design.md INT-15, SEC-25): the one place they are made, read and changed.
+ * The plugins' records (INT-15, SEC-25): the one place they are made, read and changed.
  * A record is made the first time an admin changes its plugin, inside that operation's transaction,
  * under the id the plugin was listed under. While the table's migration is pending no plugin has a
  * record, so the folders are still listed.
@@ -130,7 +130,7 @@ final readonly class PluginRecords
 
     /**
      * Whether a plugin is on, read under a shared lock of its record's row that the caller's transaction
-     * holds until it ends (docs/design.md INT-15): the one call a write makes before it records something
+     * holds until it ends (INT-15): the one call a write makes before it records something
      * that depends on the plugin, such as a refund, a charge, a stored file or a saved method under way. A
      * change of the plugin's state locks the same row for update before its checks
      * ({@see lockForStateChange()}), so the two never cross: a write that comes second waits for the change

@@ -7,7 +7,7 @@ namespace App\Support\Purchases;
 use App\Models\Documents\DocumentVersion;
 
 /**
- * An agreement a purchase asks (docs/design.md AGR-2, EVT-12): the version current now, for which attendee,
+ * An agreement a purchase asks (AGR-2, EVT-12): the version current now, for which attendee,
  * whether it must be signed before the purchase is paid or completed, and whether a parent or guardian
  * signs it, so the purchase takes no signature for it.
  */

@@ -21,7 +21,7 @@ use Tests\Support\MemoryLogger;
 use Tests\TestCase;
 
 /**
- * The key of the hardware that a browser is (docs/design.md HW-13, SEC-18, SEC-19, LOG-3), through the
+ * The key of the hardware that a browser is (HW-13, SEC-18, SEC-19, LOG-3), through the
  * frontend's own transport whole, over a faked HTTP client, so each test reads the headers every call
  * really sent. A key pasted on the set-up page is checked with the key's own read, carried in
  * `MH-Caller-Key`, and kept in the session, encrypted, under a new session id, and the browser holds only

@@ -9,7 +9,7 @@ use App\Services\SignInPages\Reauthenticating;
 use App\Support\Refusal;
 
 /**
- * What a step of giving a reauthentication answers (docs/design.md SEC-59, R270), from {@see Reauthenticating}:
+ * What a step of giving a reauthentication answers (SEC-59, R270), from {@see Reauthenticating}:
  * the reauthentication, still waiting or now given, or the refusal that says why it was not given; and beside it
  * the address the server's page sends the browser to next. The page goes to the address, back to its own
  * form with the refusal's words where the outcome says so; an operation answers the reauthentication or the refusal

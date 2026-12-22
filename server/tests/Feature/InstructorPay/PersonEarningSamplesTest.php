@@ -11,7 +11,7 @@ use Database\Fixtures\Samples\SampleContext;
 use Database\Fixtures\Samples\SampleSize;
 
 /**
- * The sample set's chapter of what instructors earned (docs/design.md INS-5): beside a line of another
+ * The sample set's chapter of what instructors earned (INS-5): beside a line of another
  * class that waits, it approves the first line of the set's own submitted class and nothing else, and a
  * second load approves nothing.
  */

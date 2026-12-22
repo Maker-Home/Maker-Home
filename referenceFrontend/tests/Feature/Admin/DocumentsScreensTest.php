@@ -19,7 +19,7 @@ use Tests\Support\InPlace;
 use Tests\Support\MemoryLogger;
 
 /**
- * The admin's screens for documents (docs/design.md CNT-1 to CNT-4, CNT-7, SEC-19), with the client faked:
+ * The admin's screens for documents (CNT-1 to CNT-4, CNT-7, SEC-19), with the client faked:
  * the Documents screen with each document's audience, whether it is in the menu, its version and status,
  * and the menu entry; the old addresses under /admin/pages, each a permanent redirect; the page that
  * creates a document, with its idempotency key, its audience, its tick for the menu and Preview; a

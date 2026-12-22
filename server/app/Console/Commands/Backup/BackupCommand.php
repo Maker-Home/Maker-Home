@@ -12,7 +12,7 @@ use Illuminate\Console\Command;
 use Psr\Log\LoggerInterface;
 
 /**
- * What the `mh backup` commands share (docs/design.md OPS-14, OPS-31): a backup or a restore test names
+ * What the `mh backup` commands share (OPS-14, OPS-31): a backup or a restore test names
  * no person, as the scheduler's do, and its log line names the host and the operating-system account that
  * ran it ({@see RestoringCommand} for the restores, which name one); and a run's row is printed the same
  * way.

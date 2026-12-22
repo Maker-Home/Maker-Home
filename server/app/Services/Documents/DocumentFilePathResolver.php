@@ -14,7 +14,7 @@ use App\Support\Documents\DocumentVersionFileInPath;
 use App\Support\Documents\MissingDocumentFile;
 
 /**
- * Resolves `documentFileId` in a path (docs/design.md SEC-10, CNT-3): a file of the document the path named before
+ * Resolves `documentFileId` in a path (SEC-10, CNT-3): a file of the document the path named before
  * it, by its public id. Files obey the document, so a file of a document shown to a set of people is given as
  * {@see DocumentFileForAudience}, reached as its document is, and a file of any other document as its plain record. On
  * a document shown to a set, an id that names no file of it, another document's file included, is given the same

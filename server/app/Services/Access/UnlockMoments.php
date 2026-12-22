@@ -14,7 +14,7 @@ use Illuminate\Contracts\Bus\Dispatcher;
 use Psr\Clock\ClockInterface;
 
 /**
- * The changes the clock brings to what a door or a tool is kept unlocked until (docs/design.md HW-7, EVT-39,
+ * The changes the clock brings to what a door or a tool is kept unlocked until (HW-7, EVT-39,
  * HW-16, P6): each is announced at its own second as `hardware.changed` to the hardware at its place. The
  * moments are the one decider's ({@see AccessDecision::changesBetween()}); here they are only queued, each as a
  * job made available at that moment ({@see AnnounceHardwareChanged}), and nothing about what is unlocked is

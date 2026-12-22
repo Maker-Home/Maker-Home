@@ -9,7 +9,7 @@ use App\Models\MailingLists\MailingList;
 use App\Support\PublicId;
 
 /**
- * A sign-up to a mailing list, confirmed by its address's owner (docs/design.md MSG-3, MSG-5): the list,
+ * A sign-up to a mailing list, confirmed by its address's owner (MSG-3, MSG-5): the list,
  * and when the address was subscribed to it.
  */
 final readonly class MailingListSubscriptionConfirmed

@@ -42,7 +42,7 @@ use Tests\Support\Activity\ReadsUnderMirrors;
 use Tests\Support\Memberships\ShownPlanChange;
 
 /**
- * The membership lines of a person's activity (docs/design.md ADM-2, MEM-2, MEM-6, MEM-7, MEM-10, MEM-14,
+ * The membership lines of a person's activity (ADM-2, MEM-2, MEM-6, MEM-7, MEM-10, MEM-14,
  * P6), the clock stopped: a membership started, its plan changed, canceled, ended and lapsed, and the person
  * suspended and reinstated, each at its moment with its record and facts; a lapse worked out from the facts
  * standing reads, by a span's correction, never while a later span covers the day and never before its

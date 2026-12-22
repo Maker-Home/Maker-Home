@@ -14,7 +14,7 @@ use App\Support\Permissions\CertificationGrantSource;
 
 /**
  * The certifications that give a permission, as the answers that name a source write them beside the roles
- * (docs/design.md PRM-8, CERT-6, SEC-10): each with where it gives it, until when its holding counts and
+ * (PRM-8, CERT-6, SEC-10): each with where it gives it, until when its holding counts and
  * when it was last used, for every row of a page at once, in a fixed number of statements however many. The
  * answers that carry them are seen by whoever sees the person's roles; the certification's name is told
  * only to a caller who may see the person's holding of it, as the certifications part shows a holding, and

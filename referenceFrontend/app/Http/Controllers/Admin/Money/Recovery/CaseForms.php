@@ -12,7 +12,7 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
 
 /**
- * Where a form of a recovery case goes back to (docs/design.md PAY-26, PAY-35, ADM-1): the case's page as it
+ * Where a form of a recovery case goes back to (PAY-26, PAY-35, ADM-1): the case's page as it
  * was opened, its way back and its stepping kept ({@see casePage()}), or the payments board where the form was opened from a row of the board and says so in its field `return`:
  * the board as the person had it, where the press came from it ({@see MoneyForms::backToList()}), so the
  * press is answered in place there (public/assets/parts.js), and else its Open view. A press sent in

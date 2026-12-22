@@ -20,7 +20,7 @@ use Tests\Support\CreditAnswers;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * A session walk-in registering and paying on their own phone (docs/design.md EVT-40), with the client's
+ * A session walk-in registering and paying on their own phone (EVT-40), with the client's
  * answers scripted: the landing for each status of the code, and one malformed making no call; the session's
  * page with a code kept, drawn from the code's own read with both sides for a session that is full, closed,
  * started, over or for members, the price of its seat and the refund terms beside each button, under the

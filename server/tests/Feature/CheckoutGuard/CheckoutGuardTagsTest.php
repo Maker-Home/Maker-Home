@@ -15,7 +15,7 @@ use Tests\Support\IntegrationKeys\KeyActorChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An admin's pause and resume of public checkout take the tag of how checkout stands (docs/design.md API-26,
+ * An admin's pause and resume of public checkout take the tag of how checkout stands (API-26,
  * SEC-12, SEC-29), a record named by nothing of its own, read at `/api/v1/checkoutState`. Each is refused
  * without it and from a tag another admin's pause or resume moved past, with nothing written and no audit
  * entry, and taken from the current one, answering how checkout stands with its new tag. A weak tag and `*`

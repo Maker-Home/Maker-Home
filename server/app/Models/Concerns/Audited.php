@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Makes an Eloquent model a record: every insert, update and delete of it goes through the one audit
- * path, {@see AuditPath} (docs/design.md AUD-1, AUD-9).
+ * path, {@see AuditPath} (AUD-1, AUD-9).
  *
  * It takes over the three places Eloquent writes a model's row, which every save, update, touch, delete
  * and destroy reaches, with or without model events. A save outside a transaction, or with nobody known

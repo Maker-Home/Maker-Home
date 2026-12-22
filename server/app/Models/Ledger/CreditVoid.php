@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The void of a credit a reimbursement request gave (docs/design.md PAY-5, PAY-77): it takes the credit back
+ * The void of a credit a reimbursement request gave (PAY-5, PAY-77): it takes the credit back
  * whole, why, and who voided it, a person or an integration key. Voided, the credit is the payer's to spend no
  * more, and is not paid out. One for a credit at most, written only while none of the credit is spent or paid out.
  * Written only through {@see Ledger}.

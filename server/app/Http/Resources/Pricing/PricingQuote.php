@@ -9,7 +9,7 @@ use App\Support\Ledger\PricedLine;
 use App\Support\Memberships\Money as MoneyValue;
 
 /**
- * A price quote, as the API gives it (docs/design.md PAY-68, PAY-70): the priced lines, and the price
+ * A price quote, as the API gives it (PAY-68, PAY-70): the priced lines, and the price
  * before tax, the tax and the total of them all. It holds nothing: the same ask on another day, or with
  * another code, can be answered another price.
  */

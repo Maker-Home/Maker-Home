@@ -15,7 +15,7 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The first step of every request (docs/design.md LOG-1, LOG-2): it gives the request its id, puts the
+ * The first step of every request (LOG-1, LOG-2): it gives the request its id, puts the
  * id into Laravel's Context, so every log line and every job the request leads to carries it, and
  * writes it on the answer as `MH-Request-Id`. Being the outermost step, it is also the last to see the
  * answer, and writes the request's log line: the operation, the method, the status and how long it

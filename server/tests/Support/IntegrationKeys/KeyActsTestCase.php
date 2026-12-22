@@ -40,7 +40,7 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\StaticSettings;
 
 /**
- * The ground of the tests of an operation an integration key does and records (docs/design.md API-22,
+ * The ground of the tests of an operation an integration key does and records (API-22,
  * PRM-12, AUD-1): callers identified as the server identifies them, a person signed in with a role of the
  * test's own, a person's personal token, the frontend's key beside a person's token, and keys that call
  * alone, each made by a maker of its own. The clock is stopped at the start of each test.

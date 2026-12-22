@@ -20,7 +20,7 @@ use App\Support\Sessions\AgeLines;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The age lines of tools and areas (docs/design.md AGE-4, PRM-13): the one place a tool's lines and an
+ * The age lines of tools and areas (AGE-4, PRM-13): the one place a tool's lines and an
  * area's are set, and the one reading of the lines in force at each. Who may set them is the permission
  * function's, so a steward sets them for their own area, the areas inside it and their tools; each change
  * of a line is a change of a record, in the audit trail.

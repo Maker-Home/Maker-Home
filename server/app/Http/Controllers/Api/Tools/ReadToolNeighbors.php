@@ -12,7 +12,7 @@ use App\Services\Tools\ToolList;
 use App\Support\Api\Caller;
 
 /**
- * Read where a tool stands in the list of tools (docs/design.md ADM-1, ACC-29, PRM-5): the tools before and
+ * Read where a tool stands in the list of tools (ADM-1, ACC-29, PRM-5): the tools before and
  * after it under the list's own filters, by name, its place and the total, so that a tool's page can step
  * through the list it was opened from. Each neighbor is named by its name, as the list's row names it. The
  * list is worked out afresh and nothing is kept.

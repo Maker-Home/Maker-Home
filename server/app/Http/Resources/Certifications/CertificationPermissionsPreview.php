@@ -8,7 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Support\Certifications\CertificationPermissionsPreview as Preview;
 
 /**
- * What setting a certification's permissions would do, as the API gives it (docs/design.md PRM-3,
+ * What setting a certification's permissions would do, as the API gives it (PRM-3,
  * PRM-7): what the page shows before saving, how many hold it now and what each of them would gain and
  * lose, worked out within where its permissions reach now and would reach.
  */

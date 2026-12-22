@@ -21,7 +21,7 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * The list of integration keys, declared as a report (docs/design.md REP-3, ADM-1, INT-14, PRM-8), so it
+ * The list of integration keys, declared as a report (REP-3, ADM-1, INT-14, PRM-8), so it
  * can be saved as a view, exported and sent on a schedule: every key made by the end of a day, revoked
  * ones included, the newest first, under the filters of the list `listIntegrationKeys` by the same names.
  * It reads its rows through the list's own query ({@see IntegrationKeyService::listQuery()}), each value

@@ -22,7 +22,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
 
 /**
- * A person's one photo (docs/design.md MEM-13, SEC-17, decision 51 of the plan): kept, replaced, removed
+ * A person's one photo (MEM-13, SEC-17, decision 51 of the plan): kept, replaced, removed
  * and given through the stored files, under the purpose {@see PURPOSE}, whose files belong to the
  * person's {@see PersonPhoto} record and are kept encrypted. The picture's type is decided from its
  * bytes, and its width and height are read from its own header: a picture whose header gives none, or

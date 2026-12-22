@@ -24,7 +24,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/sessions/{sessionId}/registrations/{registrationId}/cancellation`: an admin who manages
- * registrations cancels one, with a reason where they give one (docs/design.md ADM-1, EVT-7,
+ * registrations cancels one, with a reason where they give one (ADM-1, EVT-7,
  * `cancelRegistration`). The server lets the seat go and gives back the share the session's terms give
  * now; the page then says what was given back. A second press is answered as the first. A refusal comes
  * back to the session's page in the server's words, beside the list. It goes with the version tag of the

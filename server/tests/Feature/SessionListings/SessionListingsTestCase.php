@@ -100,7 +100,7 @@ abstract class SessionListingsTestCase extends SessionsTestCase
     }
 
     /**
-     * Mark a session's listing at a place posted, as a client that read the session first (docs/design.md API-26).
+     * Mark a session's listing at a place posted, as a client that read the session first (API-26).
      *
      * @param  Session  $session  The session.
      * @param  InstalledPlugin  $publisher  The place.

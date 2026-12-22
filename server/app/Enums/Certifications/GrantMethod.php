@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Certifications;
 
 /**
- * How a grant of a certification was made (docs/design.md CERT-3, CERT-4, CERT-12, CERT-13).
+ * How a grant of a certification was made (CERT-3, CERT-4, CERT-12, CERT-13).
  */
 enum GrantMethod: string
 {

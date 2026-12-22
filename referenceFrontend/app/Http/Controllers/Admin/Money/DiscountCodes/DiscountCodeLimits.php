@@ -9,7 +9,7 @@ use App\Support\Admin\FormInput;
 use Illuminate\Http\Request;
 
 /**
- * A discount code's limits as its create and edit forms send them (docs/design.md PAY-17): the uses in
+ * A discount code's limits as its create and edit forms send them (PAY-17): the uses in
  * all and for each person, a whole number from 1 or empty for no limit, and its first and last day, the
  * last empty for no end. Each field that cannot be sent is named, as the operation names it, with what is
  * wrong.

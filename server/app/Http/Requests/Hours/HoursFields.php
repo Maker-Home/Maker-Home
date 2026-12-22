@@ -11,7 +11,7 @@ use App\Support\Refusal;
 use Illuminate\Validation\Rule;
 
 /**
- * The field `hours` of an input (docs/design.md ACC-16): a week's periods, sent whole, in the one shape an
+ * The field `hours` of an input (ACC-16): a week's periods, sent whole, in the one shape an
  * area's hours and a plan's take, with the words the contract gives each of its fields.
  */
 final readonly class HoursFields

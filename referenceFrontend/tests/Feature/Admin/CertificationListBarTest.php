@@ -9,7 +9,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The Certifications page's list bar (docs/design.md ADM-1, CERT-1), with the client faked: the search,
+ * The Certifications page's list bar (ADM-1, CERT-1), with the client faked: the search,
  * Required to enter and Carries permissions from the start and Requires an ID check under Add filter, with
  * no Sort (its Views and Export are ListReportsOnScreensTest's); the search and each filter sent to
  * listCertifications by its name from the address; and Apply redrawing the bar and the results in place.

@@ -7,7 +7,7 @@ namespace App\Http\Resources\Items;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One page of an extra item's units, the oldest first, retired ones included (docs/design.md SVC-1,
+ * One page of an extra item's units, the oldest first, retired ones included (SVC-1,
  * SVC-12, API-5).
  */
 final readonly class ItemUnitList

@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Feature\Memberships\MembershipsTestCase;
 
 /**
- * The starting roles read one person's referrals (docs/design.md PRM-3, REF-4): each of the six starting
+ * The starting roles read one person's referrals (PRM-3, REF-4): each of the six starting
  * roles but the system admin, which lists every referral, also lists those another person made,
  * `listPersonReferrals`; a role an admin made that gives the permission to list every referral alone is
  * still refused one person's.

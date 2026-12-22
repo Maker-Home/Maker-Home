@@ -24,7 +24,7 @@ use Illuminate\Http\Response;
 
 /**
  * What the pages of an emailed link keep between them, and where each sends the browser once the API
- * has answered (docs/design.md API-13, SEC-20, SEC-32, D199).
+ * has answered (API-13, SEC-20, SEC-32, D199).
  *
  * What the server said of the link opened in this browser is kept in the session under one key
  * ({@see OpenedLink}), from its landing until a press signs the browser in or does what the link is
@@ -178,7 +178,7 @@ final readonly class LinkPages
 
     /**
      * The one page for an emailed link that does not work, whether it was used, ran out, was never sent or
-     * is not for this browser (docs/design.md SEC-20, SEC-32), drawn at the address it is asked at. Where the
+     * is not for this browser (SEC-20, SEC-32), drawn at the address it is asked at. Where the
      * server refused the link for another reason, such as a wait or being out of reach, it shows that
      * refusal in the server's words in place of the sentence. A link refused because this site's key may not
      * sign people in is the sign-in form's own page for it, the one page every sign-in page answers it with.
@@ -255,7 +255,7 @@ final readonly class LinkPages
     /**
      * Where a request for a link goes once the server took it: back to the form's page, which says what
      * every request is told, kept for that one request. It is the same whether or not the address is on
-     * file (docs/design.md SEC-16).
+     * file (SEC-16).
      *
      * @param  string  $page  The form's page, one of {@see LinkPaths}.
      */

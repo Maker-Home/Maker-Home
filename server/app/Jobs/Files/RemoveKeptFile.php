@@ -13,7 +13,7 @@ use Illuminate\Contracts\Bus\Dispatcher;
 
 /**
  * Removes a file from the storage plugin that keeps it, once the change that removed its record has
- * committed (docs/design.md SEC-17, section 5.5): pushed in that change's transaction, so a change that
+ * committed (SEC-17, docs/design.md section 5.5): pushed in that change's transaction, so a change that
  * rolls back pushes nothing and the file stays with its record. A file already gone is removed; a
  * plugin that cannot remove it now fails the try, which the queue tries again and, after its last
  * try, keeps as a failed job a person can see and try again.
@@ -21,7 +21,7 @@ use Illuminate\Contracts\Bus\Dispatcher;
  * While backup work runs ({@see BackupWork}) nothing is removed: the job pushes a fresh copy of itself
  * for later, which costs no try, and ends. A backup reads its files after its snapshot of the database
  * has closed, so a record that snapshot holds keeps its bytes until the backup has read them, and a file
- * a backup could not read is always a fault (docs/design.md OPS-3). A record removed and committed
+ * a backup could not read is always a fault (OPS-3). A record removed and committed
  * before a backup takes its snapshot is not in it, so a removal already under way when the work begins
  * takes nothing a backup needs; a restore puts back no file whose record a removal took meanwhile.
  */

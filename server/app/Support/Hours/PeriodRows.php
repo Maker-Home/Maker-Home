@@ -8,7 +8,7 @@ use App\Models\Areas\AreaHoursPeriod;
 use App\Models\Memberships\PlanHoursPeriod;
 
 /**
- * The rows of a plan's or an area's weekly hours, replaced whole (docs/design.md ACC-16): a row whose period is
+ * The rows of a plan's or an area's weekly hours, replaced whole (ACC-16): a row whose period is
  * sent again is kept as it is, every other row is deleted, and each period not there yet is added, so a set
  * that changes nothing writes nothing.
  */

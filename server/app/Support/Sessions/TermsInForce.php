@@ -7,7 +7,7 @@ namespace App\Support\Sessions;
 use App\Services\Sessions\SessionTermsReader;
 
 /**
- * Terms for registering and canceling in force (docs/design.md EVT-7, EVT-44, P6): what a record states,
+ * Terms for registering and canceling in force (EVT-7, EVT-44, P6): what a record states,
  * or the organization's setting where it states none, worked out by the one reader of the terms
  * ({@see SessionTermsReader}) and never stored.
  */

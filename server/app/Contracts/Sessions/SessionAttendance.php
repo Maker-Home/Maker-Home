@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Sessions;
 
 /**
- * Which sessions hold attendance (docs/design.md EVT-9), as the registrations part answers it to the sessions
+ * Which sessions hold attendance (EVT-9), as the registrations part answers it to the sessions
  * part, so a change of a session's times never moves one that has a check-in or a no-show mark.
  */
 interface SessionAttendance

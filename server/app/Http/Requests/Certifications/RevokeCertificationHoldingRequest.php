@@ -9,7 +9,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of revoking a person's certification (docs/design.md CERT-9): the reason.
+ * The input of revoking a person's certification (CERT-9): the reason.
  */
 #[Describes('Why it is revoked, in the words of whoever revokes it.', field: 'reason')]
 #[Example(['reason' => 'Ran the table saw without the guard after a warning.'])]

@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * An adult on record who answers for a child (docs/design.md AGE-8). One guardian can answer for
+ * An adult on record who answers for a child (AGE-8). One guardian can answer for
  * several, and a child can have more than one. The row stays after the child turns 18;
  * what it gives is derived from the date of birth, so its reach ends on that birthday by itself
  * (AGE-7, PRM-15). Made and removed only through {@see GuardianshipService}.

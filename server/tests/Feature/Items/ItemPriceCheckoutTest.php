@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * What a price of an item says of the checkout of a purchase at it (docs/design.md PAY-4, PAY-18): the
+ * What a price of an item says of the checkout of a purchase at it (PAY-4, PAY-18): the
  * Store's list and an item's read give, on each price offered and for the caller, the use the checkout
  * asks and whether the purchase saves the card entered, and a purchase then started at that price answers
  * the same. A price paid once saves nothing; a recurring price saves the card entered, unless the person

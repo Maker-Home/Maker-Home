@@ -1,7 +1,7 @@
 <?php
 
 /*
- * An item of the Store bought with a card entered (docs/design.md POR-20, PAY-18, D307): the type of purchase
+ * An item of the Store bought with a card entered (POR-20, PAY-18, D307): the type of purchase
  * `donation` becomes `item`, whose subject is the item, so every purchase names its subject again, the three
  * columns of it together. What completing one may make is a recurring item, for a recurring price, in place
  * of a donation. No purchase of the type `donation` was ever made, since nothing opened one, so no row moves.

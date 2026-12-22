@@ -25,7 +25,7 @@ use Tests\Support\MemoryLogger;
 use Tests\TestCase;
 
 /**
- * The trail read by transaction (docs/design.md AUD-1, AUD-7): an entry written before the trail kept
+ * The trail read by transaction (AUD-1, AUD-7): an entry written before the trail kept
  * the transaction's id is a transaction of its own, found by its own id, and a person's history read by
  * transaction keeps the ceiling of the records one read follows (SEC-48).
  */

@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * A task list reader that can read one page of its tasks in the database (docs/design.md QUE-2; the API's
+ * A task list reader that can read one page of its tasks in the database (QUE-2; the API's
  * rule that every list has a limit on what one call costs): what one page costs then does not grow with
  * the task list. A reader whose fact is decided in PHP, person by person, cannot, and reads whole.
  *

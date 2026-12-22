@@ -15,7 +15,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
- * Tells of each approved block from registering that ran out, once (docs/design.md EVT-21): for each whose
+ * Tells of each approved block from registering that ran out, once (EVT-21): for each whose
  * end has passed and whose end is not announced, the moment is written on the block, the person is told
  * they can register again and `registrationBlock.ended` is announced, in one transaction with the block's
  * row locked, so a run tried again and two runs at once tell of each block once. A block an admin ended

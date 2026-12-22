@@ -1,7 +1,7 @@
 <?php
 
 /*
- * What a reader reads is a fact on its own record (docs/design.md ACC-24): `hardware.credential_types`, the
+ * What a reader reads is a fact on its own record (ACC-24): `hardware.credential_types`, the
  * values of the types of credential a piece reads, a list of one or more, never null. Every piece on file
  * reads the codes a camera or a 2D scanner reads, every type but the access card, as every reader did
  * before, so no card is read at any reader until an admin says it reads cards. Run again, it changes

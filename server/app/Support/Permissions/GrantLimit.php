@@ -9,7 +9,7 @@ use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
 
 /**
- * The limit a holding of a role carries (docs/design.md PRM-5): a type of record and one record of that
+ * The limit a holding of a role carries (PRM-5): a type of record and one record of that
  * type, by its public id. A limited holding gives each permission of its role that may be limited to that
  * type ({@see Permission::mayBeLimitedTo()}) only on that record and what is under it, which the record
  * answers ({@see LimitedRecord}), and nothing else of its role: it never counts as the role held.

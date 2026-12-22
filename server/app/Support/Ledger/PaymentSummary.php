@@ -8,7 +8,7 @@ use App\Models\Ledger\Payment;
 use App\Models\People\Person;
 
 /**
- * What a short line about a payment shows (docs/design.md ADM-13, PAY-5): the payment, who paid it, and
+ * What a short line about a payment shows (ADM-13, PAY-5): the payment, who paid it, and
  * how much of it was given back, added up from its refunds as it is read, never stored.
  */
 final readonly class PaymentSummary

@@ -7,7 +7,7 @@ namespace App\Support\Stubs;
 use App\Enums\SignIn\SinglePurposeLinkType;
 
 /**
- * Who answers whether the record of each type of single-purpose link still stands (docs/design.md SEC-32):
+ * Who answers whether the record of each type of single-purpose link still stands (SEC-32):
  * the part that owns the type's subject registers its answer here once, from its own service provider's
  * `boot()`. A link works only while its record stands, so whether a link still works is derived and never
  * stored, and a type nobody owns yet works for no record. The answer is asked when a link is exchanged

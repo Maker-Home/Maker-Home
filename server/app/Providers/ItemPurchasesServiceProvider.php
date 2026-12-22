@@ -22,7 +22,7 @@ use App\Support\Settings\SettingChecks;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * Buying an item with a card entered, and donations (docs/design.md POR-20, PAY-18): an item as a type of
+ * Buying an item with a card entered, and donations (POR-20, PAY-18): an item as a type of
  * purchase, a donation toward an item added to another purchase, a donation item's price asked of the price
  * quote, and the receipt of a donation.
  *

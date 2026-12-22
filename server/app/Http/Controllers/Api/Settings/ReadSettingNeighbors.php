@@ -12,7 +12,7 @@ use App\Support\RecordKey;
 use App\Support\SettingDeclaration;
 
 /**
- * Read where a setting stands in the list of settings (docs/design.md ADM-1, OPS-16): the settings before and
+ * Read where a setting stands in the list of settings (ADM-1, OPS-16): the settings before and
  * after it in the list's own order, by name, its place and the total, so that a setting's page can step through
  * the list. The list shows every caller who may read it every declared setting, or those of the keys its filter
  * names, so the read takes that filter and is read as the list is, under its permission. A name no part declares is not found, as

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\SessionListings;
 
 /**
- * Where a listing of a session stands at its place (docs/design.md EVT-13, EVT-38, P6), worked out each
+ * Where a listing of a session stands at its place (EVT-13, EVT-38, P6), worked out each
  * time and never kept.
  */
 enum SessionListingStatus: string

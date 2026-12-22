@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/hardware/unlock`: the Unlock form (docs/design.md HW-16), a form's own page that the admin
+ * `GET /admin/hardware/unlock`: the Unlock form (HW-16), a form's own page that the admin
  * home's shortcut and a piece's More open in a modal. Opened from a piece's page it names that piece
  * (`hardwareId`) and offers it alone; from the home it offers every piece the person may see, each by the
  * name of the door or tool it is located at, with the piece's name beside it where a place holds more than

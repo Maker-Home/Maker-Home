@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A correction of one paid span (docs/design.md MEM-6, MIG-3, MIG-25): the span it corrects, the day that
+ * A correction of one paid span (MEM-6, MIG-3, MIG-25): the span it corrects, the day that
  * span now ends, earlier than it was recorded, and what recorded the correction. A span is never changed
  * once recorded; standing reads it by its latest correction, the one with the highest row key. Recorded
  * only through {@see MembershipService}.

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Capabilities;
 
 /**
- * A receipt picture posted with a reimbursement (docs/design.md QBO-3, SEC-17): decrypted in memory for the
+ * A receipt picture posted with a reimbursement (QBO-3, SEC-17): decrypted in memory for the
  * plugin's upload alone, and never written to disk.
  */
 final readonly class AccountingReceipt

@@ -30,7 +30,7 @@ use Tests\Support\Hardware\PlainHttpSetting;
 use Tests\Support\Hooks\FakeBuildingHttp;
 
 /**
- * A piece of hardware's own subscription, by which the server tells it of a change (docs/design.md HW-7,
+ * A piece of hardware's own subscription, by which the server tells it of a change (HW-7,
  * INT-8, SEC-65): made when its key is made, its secret worked out from the key's text, given the secret of a
  * replaced key and removed with its secret when its key is revoked, none of it announced as
  * `webhookSubscription.changed`; read, changed and removed by its id as one that does not exist, and left out

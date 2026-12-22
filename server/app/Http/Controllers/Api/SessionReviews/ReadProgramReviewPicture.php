@@ -18,7 +18,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Read an approved picture of a review of a session of a program, as the file (docs/design.md EVT-47, POR-8, SEC-10,
+ * Read an approved picture of a review of a session of a program, as the file (EVT-47, POR-8, SEC-10,
  * SEC-17): the gallery of the program's page, for anyone, a visitor too, while the program is not retired; a
  * retired program's for whoever reads every program alone. A picture not approved, one of another program's
  * sessions, and one removed are answered not found, as an id that names none. Its bytes never change under its id.

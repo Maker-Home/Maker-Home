@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/categories`: the categories of session (docs/design.md EVT-29, listCategories), by
+ * `GET /admin/categories`: the categories of session (EVT-29, listCategories), by
  * name and paged by the API's cursor, as a table that stacks on a phone. A retired category is on no page,
  * as the API answers. The list is public, so anyone signed in reads it here; New, Rename and Retire are
  * each drawn disabled for a person who may not make its call.

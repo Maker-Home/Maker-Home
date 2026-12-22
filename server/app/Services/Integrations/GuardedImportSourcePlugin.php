@@ -23,7 +23,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
- * An import source as the core is handed it (docs/design.md INT-11): every call goes through the guard,
+ * An import source as the core is handed it (INT-11): every call goes through the guard,
  * and a type it does not declare, a read of changes from one that does not read them, or an outline from
  * one that gives none or of a type that has none, is refused before the plugin is asked.
  *

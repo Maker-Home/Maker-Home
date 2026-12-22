@@ -39,7 +39,7 @@ use Illuminate\Contracts\Container\Container;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * A chapter of the sample set: referrals (docs/design.md REF-1 to REF-4), so a development site has codes and
+ * A chapter of the sample set: referrals (REF-1 to REF-4), so a development site has codes and
  * referrals in each standing to show. Three members get their referral codes: two on the regular plan by the
  * month and one of a household. Seven people join with those codes at the real now, each paying some months
  * ahead on the regular plan by the month: one with a month paid is pending; three with three months paid

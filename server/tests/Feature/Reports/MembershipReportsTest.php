@@ -24,7 +24,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The reports of membership (docs/design.md REP-4, REP-1, REP-2, MEM-6, MEM-17), run through the engine as
+ * The reports of membership (REP-4, REP-1, REP-2, MEM-6, MEM-17), run through the engine as
  * a client runs them, the heavy ones worked by their job: the joins and departures of each month, a month
  * of them the board summary's figures for it, since both count in one place; how long members stay, each
  * member in good standing by the length of their unbroken run, every band given; and the memberships that

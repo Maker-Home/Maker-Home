@@ -19,7 +19,7 @@ use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
 /**
- * Shadow billing's daily work (docs/design.md MIG-15, P5): it asks the billing schedule, the one decider
+ * Shadow billing's daily work (MIG-15, P5): it asks the billing schedule, the one decider
  * of what falls due, what is due today for what the import source bills, prices each membership's term as
  * the schedule would on the day it fell due, and writes a shadow charge for it. It raises no invoice,
  * orders no charge, calls no plugin and tells nobody. What the schedule holds back, a membership under a

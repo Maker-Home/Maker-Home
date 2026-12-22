@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /sign-out`: sign this browser out at the server and forget its session here, then go to the
- * public home page (docs/design.md SEC-21). The server is asked every time, whether or not anyone is
+ * public home page (SEC-21). The server is asked every time, whether or not anyone is
  * signed in here. It is a form, so the forgery check stands in front of it. Where the server could not
  * be told, the browser goes instead to the sign-in page, which says so, kept for that one request
  * ({@see SignInFormPage::SIGN_OUT_NOT_FINISHED}); the browser's handle is forgotten then, so it is not
@@ -31,7 +31,7 @@ use Illuminate\Http\Request;
  * A form that names this phone's badge enrollment has it revoked first ({@see BadgeSignOut}).
  *
  * Every answer tells the browser to clear what it kept of this site (`Clear-Site-Data: "cache"`,
- * docs/design.md SEC-62), so the pages one person read are not left for the next person at a shared
+ * SEC-62), so the pages one person read are not left for the next person at a shared
  * computer. It clears the cache alone: the sign-out deals with its own cookies and with what the portal
  * keeps on the device.
  */

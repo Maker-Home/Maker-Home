@@ -10,7 +10,7 @@ use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
 
 /**
- * Who did an act that a record keeps (docs/design.md API-22, AUD-1): a person, an integration key that
+ * Who did an act that a record keeps (API-22, AUD-1): a person, an integration key that
  * called alone, or nobody, the system's own act. A service that records who did something takes this in
  * place of a person, and writes the pair of columns that keep it through
  * {@see KeyColumns::columns()}: `<verb>_by_person_id` for a person and

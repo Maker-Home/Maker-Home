@@ -9,7 +9,7 @@ use App\Support\PublicId;
 use App\Support\SessionListings\SessionListingDestination;
 
 /**
- * A destination a session can be posted to, as the API gives it (docs/design.md EVT-13, EVT-38): its plugin's id
+ * A destination a session can be posted to, as the API gives it (EVT-13, EVT-38): its plugin's id
  * and name, and whether it posts each type of program by default.
  */
 final readonly class SessionPublisher

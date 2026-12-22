@@ -29,7 +29,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * A program: what the calendar offers, of one of two types, a class or an event, and what every session of it
- * shares (docs/design.md EVT-1, EVT-5, R570). Its type is set when it is made and never changes; the
+ * shares (EVT-1, EVT-5, R570). Its type is set when it is made and never changes; the
  * instructors, the certifications and the reviews of a program are a class's alone. What it
  * is: its name and its description in Markdown (CNT-7), with its categories as {@see ProgramCategory} rows.
  * Its rules, which every session of it follows from the moment they change: who it is for and, as

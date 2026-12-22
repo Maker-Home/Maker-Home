@@ -11,7 +11,7 @@ use App\Services\SignInPages\LinkMessages;
 
 /**
  * Sends a new link that confirms the address a person's messages go to, asked for again on their record
- * (docs/design.md SEC-14, R80): pushed in the asking call's transaction, and sent from the worker, where
+ * (SEC-14, R80): pushed in the asking call's transaction, and sent from the worker, where
  * no transaction holds the message back. The address is read from the record when the job runs, so one
  * confirmed or changed meanwhile is sent nothing, and the link is made here, so its secret is never in
  * the queue. It lands on the first-party frontend whose call asked it, whose origin the job carries, else

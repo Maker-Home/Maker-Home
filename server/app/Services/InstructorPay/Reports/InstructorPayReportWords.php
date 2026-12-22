@@ -9,7 +9,7 @@ use App\Support\Memberships\Money;
 use App\Support\Reports\ReportNumber;
 
 /**
- * What the reports on instructor pay say alike (docs/design.md INS-8, REP-1): the written definition of
+ * What the reports on instructor pay say alike (INS-8, REP-1): the written definition of
  * each word they share, the word for a class's arrangement, how hours are written and how amounts are
  * added up, so that each is defined once and shown the same way in each.
  */

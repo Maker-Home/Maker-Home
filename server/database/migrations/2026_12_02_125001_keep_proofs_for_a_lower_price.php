@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Proofs for a lower price and the discount for their holders (docs/design.md MEM-23, PAY-17).
+ * Proofs for a lower price and the discount for their holders (MEM-23, PAY-17).
  *
  * `proof_types`, a record: the types of proof the organization names, such as a student ID, each with a
  * name unique in any case, retired and never deleted. No row is made by default (OPS-9).

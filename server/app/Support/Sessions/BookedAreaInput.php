@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Sessions;
 
 /**
- * An area a session books as a caller sent it (docs/design.md EVT-25): the area's public id, and the part of
+ * An area a session books as a caller sent it (EVT-25): the area's public id, and the part of
  * the session it is held for, both moments or neither, neither meaning the whole session.
  */
 final readonly class BookedAreaInput

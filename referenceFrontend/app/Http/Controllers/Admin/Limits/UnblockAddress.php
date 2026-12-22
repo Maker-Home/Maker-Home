@@ -12,7 +12,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /admin/limits/blocked/{blockedAddressId}`: lift a block (`unblockAddress`, docs/design.md SEC-7).
+ * `DELETE /admin/limits/blocked/{blockedAddressId}`: lift a block (`unblockAddress`, SEC-7).
  */
 final readonly class UnblockAddress
 {

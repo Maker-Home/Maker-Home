@@ -19,7 +19,7 @@ use Tests\Support\Registrations\ConcurrentRegistration;
 use Tests\Support\TestClock;
 
 /**
- * Two members who want a discount code's last use, registering at once for two sessions (docs/design.md PAY-17, EVT-3):
+ * Two members who want a discount code's last use, registering at once for two sessions (PAY-17, EVT-3):
  * each registers in a process of its own, released together from a gate, so they truly meet. The code's
  * use is claimed in the transaction that orders the charge, under the code's lock, so one is registered
  * and the other refused `codeRefused`, with nothing registered or charged for them.

@@ -23,7 +23,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /portal/teaching/{sessionId}/registrations/{registrationId}`: one person's
- * sheet on a class's roster (docs/design.md POR-12, EVT-9), which More on their row opens: No-show and its
+ * sheet on a class's roster (POR-12, EVT-9), which More on their row opens: No-show and its
  * Undo, Late, Left early, how many guests came and Undo check-in, each a form to the route the row's marks
  * always had, which comes back to the roster ({@see RosterSheet}). The class is read as the
  * roster reads it (`readSession`); once it is submitted no guest may change. Whether the person may take

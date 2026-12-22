@@ -74,7 +74,7 @@ final readonly class IntegrationWords
         'removes' => 'Deletes old backups',
     ];
 
-    /** What an accounting plugin can do, by the value the API sends (docs/design.md PAY-15, QBO-8, QBO-9). */
+    /** What an accounting plugin can do, by the value the API sends (PAY-15, QBO-8, QBO-9). */
     private const array ACCOUNTING_ABILITIES = [
         'reconcilesFeed' => 'Matches what a payment company wrote in the books to the ledger',
         'reportsBalances' => 'Reads each clearing account\'s balance in the books',

@@ -8,7 +8,7 @@ use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
 
 /**
- * The input of listing a session's time entries (docs/design.md INS-2): the page.
+ * The input of listing a session's time entries (INS-2): the page.
  */
 final class ListSessionTimeEntriesRequest extends ApiRequest
 {

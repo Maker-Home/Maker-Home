@@ -16,7 +16,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Approve a line of what an instructor earned (docs/design.md INS-5): the treasurer's review, after which
+ * Approve a line of what an instructor earned (INS-5): the treasurer's review, after which
  * it leaves the list of instructor pay. An approval of a line approved already changes nothing and answers
  * the line as it stands. The treasurer approves their own lines as anyone's. An integration key given the
  * permission approves as the treasurer does, a line that pays its maker among them, and the approval names

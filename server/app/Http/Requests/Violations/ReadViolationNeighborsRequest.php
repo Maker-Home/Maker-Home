@@ -11,7 +11,7 @@ use App\Support\Contract\Filter;
 use App\Support\Contract\ShownWith;
 
 /**
- * The input of reading where a violation stands in the list of violations (docs/design.md VIO-10, ADM-1): the filters, each optional, as
+ * The input of reading where a violation stands in the list of violations (VIO-10, ADM-1): the filters, each optional, as
  * {@see ViolationListFields} reads them.
  */
 #[Describes('Only the violations of this person.', field: 'personId')]

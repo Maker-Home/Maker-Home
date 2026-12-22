@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Admin\Lists;
 
 /**
- * An admin list's query as its reader kept it from an address (docs/design.md ADM-1): each field the list
+ * An admin list's query as its reader kept it from an address (ADM-1): each field the list
  * declares that the address set to a value the operation allows, as the address holds it, in the order the
  * list's address writes them. Everything about the list's state is here and nowhere else, so the address
  * made from it opens the same list for whoever follows it. Made only by {@see ListReader}.

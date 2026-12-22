@@ -8,7 +8,7 @@ use App\Contracts\Notifications\Notifier;
 use App\Support\Notifications\NotificationTarget;
 
 /**
- * A notifier that sends nothing and keeps what it was handed (docs/design.md NTF-1): the notice's key,
+ * A notifier that sends nothing and keeps what it was handed (NTF-1): the notice's key,
  * its recipient and its values, plain and secret, and the origin, so a test can open the link a message
  * would have carried.
  */

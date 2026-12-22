@@ -7,7 +7,7 @@ namespace App\Http\Requests\People;
 use App\Http\Requests\OneLine;
 
 /**
- * The rule the affiliation types' form requests share (docs/design.md MEM-23): how a type's name is sent.
+ * The rule the affiliation types' form requests share (MEM-23): how a type's name is sent.
  */
 final class AffiliationTypeName
 {

@@ -15,7 +15,7 @@ use Illuminate\Console\Attributes\Signature;
 
 /**
  * `mh backup restore-files`: put back the stored files made with a backup, once the server runs on the
- * database that backup was restored into (docs/design.md OPS-3, OPS-35, SEC-17). Each file the database
+ * database that backup was restored into (OPS-3, OPS-35, SEC-17). Each file the database
  * records and its storage plugin does not hold whole is put back there, from the backup; no record
  * changes, and it can be run again. It is refused on a database that neither made the backup nor was
  * restored from it. It fails while any record's file is still not held whole, and prints every one, by

@@ -28,7 +28,7 @@ use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Contracts\Routing\UrlGenerator;
 
 /**
- * What the instructor's card Classes you teach on the Teaching page reads (docs/design.md POR-12, EVT-18,
+ * What the instructor's card Classes you teach on the Teaching page reads (POR-12, EVT-18,
  * CERT-11): the programs whose list of instructors the person is on (`listPrograms` with their own id as
  * `instructorId`), each active or not, and, where there is any, their open offers to teach
  * (`listPersonTeachingOffers`), each under the row of its program with Withdraw. The card is not drawn

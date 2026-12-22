@@ -11,7 +11,7 @@ use App\Support\Tasks\SourceRollDetails;
 
 /**
  * What the import source should show of one person a membership this system bills covers, as the API
- * gives it on a task of the list out of step with the source (docs/design.md MIG-42): the membership,
+ * gives it on a task of the list out of step with the source (MIG-42): the membership,
  * whether the person should be in force, not in force or added there, the last day the source says the
  * person's record is paid through, the last day the membership is paid for here, whose records at the
  * source the person is judged by, and what the hourly write of the roll last did for the person.

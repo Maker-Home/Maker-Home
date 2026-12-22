@@ -17,7 +17,7 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The list of tools as it declares itself (docs/design.md ADM-1, ACC-29, listTools, readToolNeighbors): the
+ * The list of tools as it declares itself (ADM-1, ACC-29, listTools, readToolNeighbors): the
  * area a tool is in, which keeps the tools in it and in every area inside it, whether it is in service and
  * whether it is retired, each shown from the start, with the built-in view Deleted. It has no search and no orders, since the operation takes no
  * search or order. A tool's page opened from it steps through it as it was filtered, by name, its neighbors

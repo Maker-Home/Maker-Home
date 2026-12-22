@@ -16,7 +16,7 @@ use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 
 /**
- * The sample affiliations for a lower price (docs/design.md MEM-23, PAY-17), made at the end of a load: the
+ * The sample affiliations for a lower price (MEM-23, PAY-17), made at the end of a load: the
  * types "Student" and "Educator", three people with the student affiliation, one of whose affiliations expires inside
  * the notice's days and one of which was ended early, each recorded by the sample admin, and the discount
  * "Student price", a fifth off, limited to the student affiliation, that applies by itself. Each type

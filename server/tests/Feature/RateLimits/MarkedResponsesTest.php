@@ -22,7 +22,7 @@ use Tests\Support\RateLimits\FailureSamples\KeyBesideRefusedToken;
 use Tests\Support\StaticSettings;
 
 /**
- * Ordinary answers counted as failures, with the clock stopped (docs/design.md SEC-7, API-10): an
+ * Ordinary answers counted as failures, with the clock stopped (SEC-7, API-10): an
  * operation that declares its rate limit counts marked answers has each answer its code marks counted
  * as a failure of its source, and past the class's number every call from that source is answered
  * `overLimit` with the seconds to the minute's end, before its operation runs. An unmarked answer of it

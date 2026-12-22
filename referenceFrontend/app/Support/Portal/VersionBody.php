@@ -8,7 +8,7 @@ use App\ApiClient\DocumentBodyFormat;
 use App\Support\Admin\AgreementWords;
 
 /**
- * The body of one version of a document, ready to be drawn as that version is drawn (docs/design.md AGR-1,
+ * The body of one version of a document, ready to be drawn as that version is drawn (AGR-1,
  * CNT-7; the contract's `bodyFormat`), which <x-feature::documents.version-body> draws on every page that shows a version's
  * text, an agreement's above all, so a version always reads as it did when it was published and signed.
  * A version of the format `markdown` is read into a tree of nodes as CommonMark ({@see DocumentMarkdown}); one
@@ -65,7 +65,7 @@ final readonly class VersionBody
 
     /**
      * A program's or a session's description, written in Markdown as a document's text is and drawn
-     * as one is (docs/design.md EVT-1, CNT-7). It has no files, so a file or a picture in it is drawn as typed.
+     * as one is (EVT-1, CNT-7). It has no files, so a file or a picture in it is drawn as typed.
      *
      * @param  ?string  $description  The description, exactly as the API gave it; null for none.
      */

@@ -11,7 +11,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Certifications\ConcurrentExpiryRun;
 
 /**
- * Two runs of the announcement of certifications' expiry at the same moment (docs/design.md CERT-8): each
+ * Two runs of the announcement of certifications' expiry at the same moment (CERT-8): each
  * runs in a process of its own, released together from a gate, so their claims truly meet. A holding
  * whose renewal opens today is announced once, by one of them, and neither fails.
  *

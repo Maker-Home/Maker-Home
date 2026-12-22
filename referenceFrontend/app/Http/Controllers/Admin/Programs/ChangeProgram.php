@@ -25,7 +25,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PATCH /admin/programs/{programId}`: save the program's page, which is its form (docs/design.md EVT-1, EVT-5, INS-3),
+ * `PATCH /admin/programs/{programId}`: save the program's page, which is its form (EVT-1, EVT-5, INS-3),
  * sending only what was typed otherwise than the form was drawn with; a form sent with nothing changed calls
  * nothing. Its calls go in one order, each with the version tag the call before it answered
  * ({@see SeveralCallSave}):

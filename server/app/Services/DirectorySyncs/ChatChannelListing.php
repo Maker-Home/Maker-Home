@@ -20,7 +20,7 @@ use App\Support\PublicId;
 use App\Support\Refusal;
 
 /**
- * The channels the chat transports in use can keep the members of (docs/design.md SLK-4, D288), for a
+ * The channels the chat transports in use can keep the members of (SLK-4, D288), for a
  * form that picks one: each transport's in the chat service's own order, the transports by name, each
  * channel with whether it is synced here already.
  *

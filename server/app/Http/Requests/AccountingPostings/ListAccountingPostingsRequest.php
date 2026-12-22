@@ -14,7 +14,7 @@ use App\Support\Contract\Filter;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of listing the postings to the books (docs/design.md PAY-15, QBO-6, W-150): each filter
+ * The input of listing the postings to the books (PAY-15, QBO-6, W-150): each filter
  * optional, and the page.
  */
 #[Describes('Only postings in this state.', field: 'state')]

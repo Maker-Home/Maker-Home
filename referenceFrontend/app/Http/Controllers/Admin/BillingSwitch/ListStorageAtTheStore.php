@@ -20,7 +20,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/billing-switch/storage`: the Storage billed at the store tab of the Billing switch page
- * (docs/design.md MIG-28, listRecurringItems with `billedBy=importSource`): each holding the store still
+ * (MIG-28, listRecurringItems with `billedBy=importSource`): each holding the store still
  * bills, with its holder, its item, its unit and the day it was counted as paid through, a page of the
  * API's list at a time, drawn from what the list declares ({@see StorageAtTheStoreList}): its address is
  * read by the list's reader, who bills each holding fixed to the store whatever the address says, and the

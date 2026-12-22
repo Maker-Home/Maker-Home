@@ -38,7 +38,7 @@ use Tests\Support\Imports\RecordedSources;
 use Tests\Support\Integrations\MemoryPluginStore;
 
 /**
- * A development site and a test run never write the source's roll (docs/design.md OPS-6, MIG-42): with
+ * A development site and a test run never write the source's roll (OPS-6, MIG-42): with
  * the plugin's real class behind the registry and the guard, both of its keys set, writing turned on,
  * and an item out of step, neither the hourly job nor a direct call sends anything unless
  * `MH_ENVIRONMENT` is exactly `production`: unset, empty, `local`, `testing`, an unknown name or a

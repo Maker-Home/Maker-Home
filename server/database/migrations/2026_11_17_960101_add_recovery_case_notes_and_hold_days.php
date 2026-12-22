@@ -1,7 +1,7 @@
 <?php
 
 /*
- * What a person does to follow a case of a failed payment through (docs/design.md PAY-26, PAY-35): the
+ * What a person does to follow a case of a failed payment through (PAY-26, PAY-35): the
  * notes admins write on a case, each of which may record a personal contact with the payer, and the day a
  * payer promised to pay by, kept on a hold. A note is a record, audited, with a public id, kept as it was
  * written; no column has a default and no foreign key acts by itself (R51). Whether a case was contacted,

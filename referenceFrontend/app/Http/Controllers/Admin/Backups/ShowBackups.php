@@ -16,7 +16,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/backups`: the system's status (readHealth, docs/design.md OPS-4) and the state of the
+ * `GET /admin/backups`: the system's status (readHealth, OPS-4) and the state of the
  * backups (readBackupStatus, OPS-36): the last good backup, when it was made, its size and where it
  * went, the last tested restore and whether it held, and whether the backup is stale, which the API
  * decides from its setting.

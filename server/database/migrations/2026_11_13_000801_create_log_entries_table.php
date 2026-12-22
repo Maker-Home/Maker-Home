@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The stored log (docs/design.md LOG-4, LOG-6): the log lines an admin searches by time, request id,
+ * The stored log (LOG-4, LOG-6): the log lines an admin searches by time, request id,
  * person and level, written as well as the configured destination and never in its place. A working
  * table, written only by App\Services\System\StoredLog, on a connection of its own so that a request
  * that is rolled back still leaves its lines. Rows older than a setting gives are purged daily. The level

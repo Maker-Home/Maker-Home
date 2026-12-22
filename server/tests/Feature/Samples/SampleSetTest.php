@@ -116,12 +116,12 @@ use Tests\ApiTestCase;
  * private events. The standings are the ones the set says, worked out by the server. No two sessions meet in
  * one area, every address is under example.org, and every number is in the range kept for fiction.
  *
- * The task lists an admin opens hold the work the set leaves (docs/design.md QUE-1 to QUE-4): a locker given
+ * The task lists an admin opens hold the work the set leaves (QUE-1 to QUE-4): a locker given
  * two months ago and never paid for again in Expired services, a bounced address in Unreachable, a payment
  * kept awaiting a decision in Payments with no member, the sample instructor's offer in Offers to teach, a
  * sample member's application in Instructor applications, two keys that never called in Gone quiet, and two
  * runs of wrong passwords in Security events; a load over an older load whose rooms are not there makes
- * them and goes on. Every certification the set names is there (docs/design.md CERT-1, CERT-6, OPS-37): the
+ * them and goes on. Every certification the set names is there (CERT-1, CERT-6, OPS-37): the
  * site and the building mark the orientation as required, so it is required to enter, and the site lists
  * the liability waiver and the ID check, which the building asks from it; the machines list their own, the
  * jointer class requires the wood shop safety that the woodshop safety class grants, the bench people answer

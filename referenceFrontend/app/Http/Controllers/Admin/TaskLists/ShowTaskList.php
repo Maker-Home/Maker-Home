@@ -22,7 +22,7 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /admin/task-lists/{taskListKey}`: a task list's tasks (docs/design.md QUE-2, listTasks) as one table, each
+ * `GET /admin/task-lists/{taskListKey}`: a task list's tasks (QUE-2, listTasks) as one table, each
  * with what it is about and the way to where it is fixed ({@see RecordLinks}), its details, since when, or on
  * a task list that counts repeats its count, first seen and last seen, its assignee and its notes, with Resolve on
  * such a task list, and Assign to me, Assign to…, Unassign and Add note on every one. Whether the task list counts

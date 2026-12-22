@@ -1,5 +1,5 @@
 {{--
-    The page an emailed sign-in link opens (docs/design.md SEC-20, SEC-32): it says whose sign-in it is,
+    The page an emailed sign-in link opens (SEC-20, SEC-32): it says whose sign-in it is,
     and that pressing replaces the sign-in of anybody else this browser is signed in as. Opening it does
     nothing; the press signs this browser in.
 --}}

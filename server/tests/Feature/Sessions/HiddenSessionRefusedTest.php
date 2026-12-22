@@ -13,7 +13,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * A draft or a private session at its public reads and writes (docs/design.md SEC-10, EVT-2, EVT-26, PAY-67): a
+ * A draft or a private session at its public reads and writes (SEC-10, EVT-2, EVT-26, PAY-67): a
  * caller who does not read every session is refused naming `events.session.view`, by the session's read, buying seats
  * and joining its waitlist alike; the photo of a person who teaches it is not found to them, for a person and
  * for nobody alike, so it tells nothing of a person. A caller who reads every session reads it, and is answered that it is not found where they buy or join

@@ -19,7 +19,7 @@ use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Refusal;
 
 /**
- * Who may make a walk-in code (docs/design.md EVT-40, EVT-11, PRM-12, PRM-15, SEC-2, SEC-7): the
+ * Who may make a walk-in code (EVT-40, EVT-11, PRM-12, PRM-15, SEC-2, SEC-7): the
  * critical test set, as for letting a person into a class. An instructor of the class with a live second
  * factor makes one; an instructor of another class, an admin with a role alone, one with no live second
  * factor, a personal token, a key and a person taken off the class are refused, and so is every press for

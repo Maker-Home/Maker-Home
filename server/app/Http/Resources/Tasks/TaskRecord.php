@@ -8,7 +8,7 @@ use App\Enums\Tasks\TaskRecordType;
 use App\Support\PublicId;
 
 /**
- * The record a task's fact is about, as the API gives it (docs/design.md QUE-2): what type of
+ * The record a task's fact is about, as the API gives it (QUE-2): what type of
  * record, and its id.
  */
 final readonly class TaskRecord

@@ -14,7 +14,7 @@ use App\Support\Contract\PartOf;
 use App\Support\Memberships\Money;
 
 /**
- * The input of changing the pricing level of a registration (docs/design.md EVT-44): the level it changes
+ * The input of changing the pricing level of a registration (EVT-44): the level it changes
  * to, by its id, and, to pay a dearer one with the payer's saved method at once, the amount the caller was
  * shown.
  */

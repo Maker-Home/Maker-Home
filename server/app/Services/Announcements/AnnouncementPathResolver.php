@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Models\Announcements\Announcement;
 
 /**
- * Resolves `announcementId` in a path (docs/design.md SEC-10, MSG-12): an announcement by its public id.
+ * Resolves `announcementId` in a path (SEC-10, MSG-12): an announcement by its public id.
  * Whether the caller may read or change it is asked next: of the permission function for a change, and of
  * the read itself, which answers one the caller may not read as not found.
  */

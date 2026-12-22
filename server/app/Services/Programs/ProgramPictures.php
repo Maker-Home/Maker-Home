@@ -19,7 +19,7 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * A program's picture (docs/design.md EVT-1, EVT-38, SEC-17), which every session of the program shows as its
+ * A program's picture (EVT-1, EVT-38, SEC-17), which every session of the program shows as its
  * own: kept, replaced, removed and given through the stored files exactly as an event's picture is, under
  * the purpose {@see PURPOSE}, whose file belongs to its {@see ProgramPicture} record, with the event's
  * picture's types and limits, these. A picture's type is decided from its

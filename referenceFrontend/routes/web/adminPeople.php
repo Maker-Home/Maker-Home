@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin screens' people (docs/design.md ADM-1, ADM-2, MEM-10, MEM-14, AGE-8): the list, a new
+ * The admin screens' people (ADM-1, ADM-2, MEM-10, MEM-14, AGE-8): the list, a new
  * person, with the search of the roll for its guardian, a person's page and its forms, and merging two records. From the page also: the link that
  * confirms the email address sent again (SEC-14), a sign-in address given after a photo ID is checked
  * (MEM-21), a chat account tied and untied by hand (SLK-2), a message an admin writes to the person (ADM-2), an access card assigned, replaced and unassigned, and a phone's badge revoked

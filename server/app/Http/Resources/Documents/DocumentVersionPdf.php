@@ -7,7 +7,7 @@ namespace App\Http\Resources\Documents;
 use App\Models\Files\StoredFile;
 
 /**
- * The PDF of a version of an agreement given as one, as the API gives it (docs/design.md AGR-1, AGR-2): its size
+ * The PDF of a version of an agreement given as one, as the API gives it (AGR-1, AGR-2): its size
  * and the SHA-256 of its bytes, read from the file's own record and copied nowhere, so a client knows what it is
  * before it fetches it, and anyone who holds a copy can check it is exactly what was published and signed. The file
  * itself is fetched by readDocumentVersionPdf.

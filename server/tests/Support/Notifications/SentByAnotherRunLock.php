@@ -13,7 +13,7 @@ use Illuminate\Database\ConnectionInterface;
 
 /**
  * The lock a message is handed over under, as it is met by a run that read the message waiting while
- * another run was handing it over (docs/design.md MSG-8, R101): taking it marks the message sent, as the
+ * another run was handing it over (MSG-8, R101): taking it marks the message sent, as the
  * other run did before it let the lock go, and then answers that it was taken. Every other lock is the
  * real one's.
  */

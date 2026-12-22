@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
- * Stored files when something fails, and what a record of one says (docs/design.md SEC-4, SEC-17, AUD-9,
+ * Stored files when something fails, and what a record of one says (SEC-4, SEC-17, AUD-9,
  * API-3; decision 51 of the plan): a change whose record cannot be written after the put leaves nothing
  * at the plugin; a put the guard discards as late is removed again; what no record names is listed for
  * an admin and nothing else; a plugin's own words, which name the server's folders, go to the log and

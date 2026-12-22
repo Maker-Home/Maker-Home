@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Feedback;
 
 /**
- * What a screenshot or a recording of a feedback report shows (docs/design.md ADM-19), as the browser told
+ * What a screenshot or a recording of a feedback report shows (ADM-19), as the browser told
  * the page: the tab alone, a window, or a whole screen.
  */
 enum FeedbackCaptureSurface: string

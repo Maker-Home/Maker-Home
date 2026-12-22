@@ -11,7 +11,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * An instructor application, as the API gives it (docs/design.md EVT-41): the person who asks to be
+ * An instructor application, as the API gives it (EVT-41): the person who asks to be
  * evaluated to teach a program, the program, what they know of it, where it stands, and when it was made
  * and ended. Its status is worked out from how it ended.
  */

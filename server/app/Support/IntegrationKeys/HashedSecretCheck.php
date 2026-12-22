@@ -7,7 +7,7 @@ namespace App\Support\IntegrationKeys;
 use App\Contracts\IntegrationKeys\KeySecretCheck;
 
 /**
- * Compares a presented secret's SHA-256 hash with a stored one in constant time (docs/design.md API-22),
+ * Compares a presented secret's SHA-256 hash with a stored one in constant time (API-22),
  * as {@see KeyText::verify()} does.
  */
 final readonly class HashedSecretCheck implements KeySecretCheck

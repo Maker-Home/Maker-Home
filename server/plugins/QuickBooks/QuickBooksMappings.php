@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\PluginSettings;
 use App\Contracts\Capabilities\SettingChoice;
 
 /**
- * The plugin's mappings, as its settings hold them (docs/design.md QBO-2): each a pick from QuickBooks'
+ * The plugin's mappings, as its settings hold them (QBO-2): each a pick from QuickBooks'
  * lists, by its id there. A mapping that is unset answers null, and the posting that needs it waits for a
  * person, naming the setting.
  */

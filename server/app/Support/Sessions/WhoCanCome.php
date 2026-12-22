@@ -8,7 +8,7 @@ use App\Enums\Sessions\AgeLine;
 use App\Enums\Sessions\ProgramAudience;
 
 /**
- * Who can come to a session (docs/design.md EVT-1, AGE-4, R570): one group, in one shape wherever it is
+ * Who can come to a session (EVT-1, AGE-4, R570): one group, in one shape wherever it is
  * stated or read. It holds who the session is for, everyone or members, and the line for each age band that
  * has one. A program states it for every session of it. The certifications
  * needed first join it when they are built.

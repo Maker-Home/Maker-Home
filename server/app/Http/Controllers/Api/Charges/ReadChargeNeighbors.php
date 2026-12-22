@@ -19,7 +19,7 @@ use App\Support\Payments\ChargeView;
 use App\Support\Refusal;
 
 /**
- * Read where a charge stands in the list of charges (docs/design.md ADM-1, PAY-16): the charges before and
+ * Read where a charge stands in the list of charges (ADM-1, PAY-16): the charges before and
  * after it under the list's own filters, the newest first, its place and the total, so that a charge's page
  * can step through the list it was opened from, the stuck charges among them. Each neighbor is named by what
  * the list's row shows of it: its payer's name and its amount, as `<their name>, $25.00`, or its amount alone for a

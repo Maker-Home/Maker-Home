@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A link from a source's membership record can end a fifth way (docs/design.md MIG-3, MIG-25, and the
+ * A link from a source's membership record can end a fifth way (MIG-3, MIG-25, and the
  * ruling on who is a member): the run that ends a membership because the source has switched its record
  * off ends the links that led to it, in the same transaction, so the record matches nothing and is placed
  * afresh, as a new membership, once the source switches it on again. Until this is applied, the run ends

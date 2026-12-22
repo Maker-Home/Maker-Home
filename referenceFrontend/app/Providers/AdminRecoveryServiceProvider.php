@@ -13,7 +13,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * The admin's follow-up of failed payments (docs/design.md PAY-21 to PAY-26, PAY-35, ADM-12), in
+ * The admin's follow-up of failed payments (PAY-21 to PAY-26, PAY-35, ADM-12), in
  * routes/web/adminRecovery.php: the payments board, one case of a failed payment with its messages and
  * notes, a contact logged, a reminder, a hold and its release, and closed with a reason. A person's cases
  * are on the Billing tab of their page, and the list of payments to recover leads to a case's page. The Payments

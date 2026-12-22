@@ -21,7 +21,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 
 /**
- * Second-factor answers, counted before they are checked (docs/design.md SEC-2, SEC-20, SEC-63, R97,
+ * Second-factor answers, counted before they are checked (SEC-2, SEC-20, SEC-63, R97,
  * R98), in Laravel's limiter and the cache every server process shares.
  *
  * Answers are counted for the person over a day. The first few, a setting, cost nothing; past them each

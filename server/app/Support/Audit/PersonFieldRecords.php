@@ -7,7 +7,7 @@ namespace App\Support\Audit;
 use App\Contracts\AuditedRecord;
 
 /**
- * The types of record some of whose sensitive fields are a person's (docs/design.md AUD-7, AUD-9), as
+ * The types of record some of whose sensitive fields are a person's (AUD-7, AUD-9), as
  * each part registers its own models in its service provider: the trail names a record only by its type,
  * and this says which model declares that type's person fields ({@see AuditedRecord::auditPersonFields()}).
  * A type nobody registered shows its kept-apart values to nobody. One per process, bound as a singleton.

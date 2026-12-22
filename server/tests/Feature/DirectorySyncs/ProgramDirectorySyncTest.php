@@ -24,7 +24,7 @@ use Tests\Support\Integrations\FakeMessageTransportPlugin;
 use Tests\Support\Sessions\SetUpForSessions;
 
 /**
- * A program's channel (docs/design.md SLK-12, EVT-10): a directory sync that follows the people who
+ * A program's channel (SLK-12, EVT-10): a directory sync that follows the people who
  * completed one program adds each from the submission of the attendance that made their completion take
  * effect, and removes nobody, since the set only grows; its answer says so. An admin who clears a mark after
  * the attendance was submitted takes the person off the set, unless another session of the program marks them

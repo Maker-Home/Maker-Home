@@ -15,7 +15,7 @@ use App\Support\Pricing\LineTypeInPath;
 /**
  * The tax table as its read gives it, built again under the lock a placing of the type of line the write's
  * path names is made under ({@see TaxTable::lockTypeToPlace()}), for the check of a write's `If-Match`
- * (docs/design.md API-26, PAY-66): a type of line is answered only within the table, the one record that
+ * (API-26, PAY-66): a type of line is answered only within the table, the one record that
  * names it, so the table is answered under its type, `taxTable`. Nothing to a caller without the permission the
  * read declares ({@see ReadPermission}).
  */

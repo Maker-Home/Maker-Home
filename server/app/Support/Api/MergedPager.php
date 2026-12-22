@@ -9,7 +9,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Pagination\Cursor;
 
 /**
- * The shared pager of a list merged from several sources in time order (docs/design.md API-5), as a
+ * The shared pager of a list merged from several sources in time order (API-5), as a
  * person's activity is: it owns the cursor, the bound each source is given, the merge and the cut, and
  * the caller keeps what decides which sources are asked and how many items they hold.
  *

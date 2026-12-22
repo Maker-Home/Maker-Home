@@ -18,7 +18,7 @@ use Tests\Support\InPlace;
 use Tests\Support\PluginAnswers;
 
 /**
- * A setting's page, which is its form (docs/design.md OPS-16, SEC-4, SEC-59, ADM-1, D317), through the whole
+ * A setting's page, which is its form (OPS-16, SEC-4, SEC-59, ADM-1, D317), through the whole
  * frontend, the API answering as the contract describes readSetting, readSettingNeighbors, setSetting,
  * changeSetting, clearSetting and beginReauthentication, with answerReauthentication: the list leads to each
  * setting with its address and the page steps through it by key; the page draws its fields by the setting's

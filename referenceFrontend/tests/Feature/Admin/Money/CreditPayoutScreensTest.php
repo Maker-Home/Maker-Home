@@ -14,7 +14,7 @@ use Tests\Support\Admin\MoneyAnswers as M;
 use Tests\Support\Admin\PersonPageAnswers;
 
 /**
- * A person's balance and their credit paid out on the Billing tab of their page (docs/design.md ADM-2, PAY-5,
+ * A person's balance and their credit paid out on the Billing tab of their page (ADM-2, PAY-5,
  * PAY-41, SEC-59), with the client faked: the Balance card with what is owed and in credit, as money, its two
  * acts, and the orders made; a payout in two
  * steps, the order spending nothing and the confirmation asking a reauthentication; each refusal in the

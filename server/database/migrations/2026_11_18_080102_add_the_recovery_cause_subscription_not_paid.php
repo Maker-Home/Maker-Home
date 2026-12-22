@@ -1,7 +1,7 @@
 <?php
 
 /*
- * One more cause a case of a failed payment is opened with (docs/design.md PAY-56, PAY-58): a payment of a
+ * One more cause a case of a failed payment is opened with (PAY-56, PAY-58): a payment of a
  * subscription the payment company runs itself that failed, was skipped or did not come,
  * `subscriptionNotPaid`. Nothing was charged here, so a case of it names no charge, as a case of a payer
  * with no saved method does. Both checks of `recovery_cases` are made again to take it.

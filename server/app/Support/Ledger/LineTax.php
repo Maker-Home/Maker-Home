@@ -7,7 +7,7 @@ namespace App\Support\Ledger;
 use App\Support\Memberships\Money;
 
 /**
- * One tax on a line (docs/design.md PAY-66, PAY-68): its name and its rate as the tax table had them on the
+ * One tax on a line (PAY-66, PAY-68): its name and its rate as the tax table had them on the
  * day it was worked out, and its amount, rounded on its own. A line keeps each of its taxes, so a refund
  * gives back the tax with the amount it belonged to (PAY-69). A tax has the sign of the price it is on: a
  * credit line, such as the unused days of a plan changed, gives its tax back with it, so its tax is

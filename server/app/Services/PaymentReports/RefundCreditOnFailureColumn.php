@@ -9,7 +9,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * Asks the database whether a refund order keeps whether its money becomes credit where it fails yet
- * (docs/design.md EVT-7, PAY-10), and keeps the answer once it is yes: a migration is never taken back, so
+ * (EVT-7, PAY-10), and keeps the answer once it is yes: a migration is never taken back, so
  * the column stays. Until the migration that adds it has run, an order is written without it, and a refund
  * that fails gives no credit, as before, so a server whose code is newer than its database keeps ordering
  * refunds.

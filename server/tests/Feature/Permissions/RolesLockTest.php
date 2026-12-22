@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * The roles' lock (docs/design.md PRM-7; the RoleService header): every change of a role or a holding
+ * The roles' lock (PRM-7; the RoleService header): every change of a role or a holding
  * waits for it, and reads what it decides on again once it holds it, so a change that waited behind
  * another acts on what that one left. Another connection holding the lock stands for another process;
  * a crossing change run just before the lock is taken stands for one that committed while this waited.

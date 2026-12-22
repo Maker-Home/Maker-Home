@@ -15,7 +15,7 @@ use Tests\Support\Admin\MoneyAnswers as M;
 use Tests\Support\CheckoutWayBack;
 
 /**
- * The pages a pay link opens (docs/design.md PAY-24, SEC-32, D130; decision 57 of the phase 2 plan), with
+ * The pages a pay link opens (PAY-24, SEC-32, D130; decision 57 of the phase 2 plan), with
  * the client faked: the landing exchanges the secret and sends the browser on to an address with none,
  * keeping the token apart from a signed-in person's; the case's page shows what is owed and for what; the
  * press starts the checkout of the case's invoices, saving the card; paused and asking a check, the page

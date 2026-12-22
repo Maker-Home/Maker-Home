@@ -8,7 +8,7 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 
 /**
- * An API refusal as a page shows it (docs/design.md API-3): the code, which a page may act on, the
+ * An API refusal as a page shows it (API-3): the code, which a page may act on, the
  * message for the person, the message for each form field at fault, and for a missing permission the
  * permission's key (PRM-8, R238), which a page shows under the message. The developer's message is not
  * here, so no page can show it: App\Services\Api\RefusalsForPeople logs it.

@@ -15,7 +15,7 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Hooks\FakeOutboundHttp;
 
 /**
- * The operation changeWebhookSubscription (docs/design.md INT-8, SEC-65): only the fields sent change,
+ * The operation changeWebhookSubscription (INT-8, SEC-65): only the fields sent change,
  * audited, and the signing secret stays; a new address is checked.
  */
 final class ChangeWebhookSubscriptionTest extends HooksTestCase

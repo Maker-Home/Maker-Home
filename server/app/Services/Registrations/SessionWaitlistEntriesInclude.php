@@ -17,7 +17,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 
 /**
- * The places on a session's waitlist, as an include of its read (docs/design.md API-25, R577, EVT-31): the first page
+ * The places on a session's waitlist, as an include of its read (API-25, R577, EVT-31): the first page
  * of listSessionWaitlistEntries, by joining, in every state, a hundred to a page, which the list goes on from.
  */
 final readonly class SessionWaitlistEntriesInclude implements RecordInclude

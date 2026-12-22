@@ -8,7 +8,7 @@ use App\Http\Requests\OneLine;
 use App\Support\Api\InputIdNames;
 
 /**
- * The rules the agreements part's form requests share (docs/design.md AGR-1, AGR-2, SEC-17): the shape of
+ * The rules the agreements part's form requests share (AGR-1, AGR-2, SEC-17): the shape of
  * a document's id, the length of a name, the bounds of a signature's lifetime, and the check beyond the
  * rules that keeps a blank name as signed from being kept for good as evidence.
  */

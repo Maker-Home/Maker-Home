@@ -27,7 +27,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Database\Query\JoinClause;
 
 /**
- * The agreements, read from the documents (docs/design.md CNT-7, AGR-1, AGR-3, MEM-6): an agreement is a
+ * The agreements, read from the documents (CNT-7, AGR-1, AGR-3, MEM-6): an agreement is a
  * document that must be signed, and its versions are the document's. This is where the agreements part
  * finds one, reads the version each stands at, and takes the lock a signature takes. Making one, turning
  * its signing on and publishing a version of it are the documents' own ({@see DocumentRepository}).

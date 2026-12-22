@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\System;
 
 /**
- * How the job queue is doing, as the API gives it (docs/design.md OPS-4, section 5.5).
+ * How the job queue is doing, as the API gives it (OPS-4, docs/design.md section 5.5).
  */
 final readonly class JobQueueStatus
 {

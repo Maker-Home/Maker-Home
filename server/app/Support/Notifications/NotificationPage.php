@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Notifications;
 
 /**
- * One page of the recipients of a hook's notification (docs/design.md NTF-1): the people whose row keys
+ * One page of the recipients of a hook's notification (NTF-1): the people whose row keys
  * are after one key and up to another, in the order of their row keys. The pages of one hand-out follow
  * each other with no gap and no overlap, so every recipient is on one page, and a page names no person,
  * so a queued page carries no one's details.

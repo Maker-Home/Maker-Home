@@ -1,4 +1,4 @@
-// The permissions component, in place (docs/design.md PRM-3; resources/views/features/permissions/permissions.blade.php),
+// The permissions component, in place (PRM-3; resources/views/features/permissions/permissions.blade.php),
 // loaded by the scripts slot of each page that draws it or opens a modal that does. It starts each component
 // drawn with the page, in a modal (mh:modal-shown) or in a part redrawn in place (mh:parts), once. For each component marked data-mh-perms it shows the
 // toolbar, the cards' All and None, and the cards' titles and the rows' names as buttons, which work by

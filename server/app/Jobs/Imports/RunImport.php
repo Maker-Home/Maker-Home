@@ -14,7 +14,7 @@ use Illuminate\Queue\Attributes\FailOnTimeout;
 use Illuminate\Queue\Attributes\Tries;
 
 /**
- * Works one import run that was started (docs/design.md MIG-3, MIG-29, R86). It is pushed in the
+ * Works one import run that was started (MIG-3, MIG-29, R86). It is pushed in the
  * transaction that writes the run as waiting, and names the run: a run that is no longer waiting is left
  * as it is, so the job is safe to run twice.
  *

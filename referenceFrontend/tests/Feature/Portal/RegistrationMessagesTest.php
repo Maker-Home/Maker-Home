@@ -9,7 +9,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 
 /**
- * Messaging the instructor (docs/design.md EVT-46, W-136), with the client faked: Message the instructor on a
+ * Messaging the instructor (EVT-46, W-136), with the client faked: Message the instructor on a
  * registration where the server says its person may write, and "Messages closed {day}." once the class's time
  * for messages has passed; the thread, newest first, with "You" for the person's own and "Instructor" for an
  * instructor the server names to nobody; Send, which sends the words once with the form's key; the thread under

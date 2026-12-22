@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The import's records (docs/design.md MIG-2, MIG-3, MIG-6, MIG-29): every run of an import, the links
+ * The import's records (MIG-2, MIG-3, MIG-6, MIG-29): every run of an import, the links
  * that join a source's record to the local record it became, the records a run could not place, and
  * each run's comparison with its source. All four are records, audited, with a public id; no column has
  * a default and no foreign key acts by itself (R51).

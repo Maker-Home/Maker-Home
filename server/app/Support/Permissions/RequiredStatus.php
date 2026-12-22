@@ -8,7 +8,7 @@ use App\Enums\Certifications\CertificationState;
 
 /**
  * Where a person's holding of a certification a role needs stands today, as a role's holding reads it
- * (docs/design.md PRM-7, PRM-8, CERT-6, CERT-8): whether it counts, the state it was worked out from, the
+ * (PRM-7, PRM-8, CERT-6, CERT-8): whether it counts, the state it was worked out from, the
  * day it stopped counting where it does not, and the day it stops counting where it is due for renewal
  * now, inside the window the warning of CERT-8 is sent in. Worked out when asked, never stored.
  */

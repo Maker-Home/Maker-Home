@@ -22,7 +22,7 @@ use App\Support\Admin\MoneyWords;
 use App\Support\Api\ShownRefusal;
 
 /**
- * Who is registered for a session, for the admins' page of it (docs/design.md ADM-1, EVT-3,
+ * Who is registered for a session, for the admins' page of it (ADM-1, EVT-3,
  * `listSessionRegistrations`): each person by name, how their registration stands and what the session asks
  * that they still have to sign, the first registered first, canceled ones included, a page at a
  * time: the first from the session's read, which names it as an include (`registrations`, API-25), and a later one
@@ -141,7 +141,7 @@ final readonly class SessionRegistrants
     }
 
     /**
-     * The line under the name of a person registered with a session walk-in code (docs/design.md EVT-40):
+     * The line under the name of a person registered with a session walk-in code (EVT-40):
      * "Walk-in. Let in by Sample Instructor."
      *
      * @param  PersonReference  $by  The instructor whose code it was made with, as the server names them.

@@ -17,7 +17,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/reviews/{sessionReviewId}`: one session review as an admin reads it (docs/design.md EVT-47,
+ * `GET /admin/reviews/{sessionReviewId}`: one session review as an admin reads it (EVT-47,
  * readSessionReview), a record to read that the list of reviews opens in the modal and that stands as a page
  * of its own by its address: who wrote it, the class with its day, the program, where it stands and when it
  * was asked, answered and closes, then every question with its answer and whether the words may be quoted.

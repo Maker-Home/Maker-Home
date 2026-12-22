@@ -26,7 +26,7 @@ use Tests\Support\StaticSettings;
 
 /**
  * A process of its own that completes a checkout at the same moment as others, as a payer's second press
- * does, for the tests of presses sent together (docs/design.md PAY-2, API-4): several run together
+ * does, for the tests of presses sent together (PAY-2, API-4): several run together
  * against the run's database, each booting the application afresh, so their completions truly meet.
  * Started as `php -r` with the run's environment; it reads the test's plugin folders and the settings'
  * defaults with the test's currency, orders on the test's queue, and, for a purchase, places it as the test's purchase type. Once booted it says `ready`

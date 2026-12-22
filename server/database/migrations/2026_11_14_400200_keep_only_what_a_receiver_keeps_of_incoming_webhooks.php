@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The webhook queue keeps only what a call's receiver says is kept of it, encrypted (docs/design.md PAY-1,
+ * The webhook queue keeps only what a call's receiver says is kept of it, encrypted (PAY-1,
  * PAY-3, LOG-3, OPS-13, R205), where it kept every body whole and in the clear.
  *
  * kept_body holds what the receiver kept of a call's body, encrypted under the master key; a refused call

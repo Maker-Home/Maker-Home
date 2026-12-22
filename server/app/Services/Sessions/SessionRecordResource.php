@@ -14,7 +14,7 @@ use App\Support\Api\ResolvedPath;
 
 /**
  * A session as its read gives it to the caller, built again under its row's lock, for the check of a
- * write's `If-Match` (docs/design.md API-26, API-25, ADM-1): what {@see ReadSession} answers that caller, the
+ * write's `If-Match` (API-26, API-25, ADM-1): what {@see ReadSession} answers that caller, the
  * facts that manage it to one who reads every session, and nothing to a caller the read would refuse
  * ({@see ReadPermission}, {@see SessionReadResources::readable()}), who so drew no version: a draft or a
  * private session to a caller who does not read every session.

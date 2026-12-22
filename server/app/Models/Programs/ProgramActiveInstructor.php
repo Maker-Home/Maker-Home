@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One person active for a program (docs/design.md CERT-11): chosen from the people on its list of
+ * One person active for a program (CERT-11): chosen from the people on its list of
  * instructors, the holders of the certification it names for its teachers. A row means active, and a
  * person is active only while they have one and are on the list, worked out each time (P6). One row for a
  * program and a person. Who marked, and when, is the audit trail's. Written only through

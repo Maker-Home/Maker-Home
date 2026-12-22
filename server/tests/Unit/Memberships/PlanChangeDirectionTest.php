@@ -13,7 +13,7 @@ use App\Support\Memberships\Money;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Which way a change of plan goes (docs/design.md MEM-7, D306): from the sign of the proration's difference,
+ * Which way a change of plan goes (MEM-7, D306): from the sign of the proration's difference,
  * the term lengths breaking a tie, so monthly to yearly is up and yearly to monthly down even where the
  * difference is nothing.
  */

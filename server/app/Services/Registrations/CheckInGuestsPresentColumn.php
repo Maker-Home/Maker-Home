@@ -9,7 +9,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * Asks the database whether `check_ins` keeps how many of the registration's guests came yet
- * (docs/design.md EVT-9), and keeps the answer once it is yes: a migration is never taken back, so the
+ * (EVT-9), and keeps the answer once it is yes: a migration is never taken back, so the
  * column stays. Until the migration that adds it has run, a check-in is written and answered without it,
  * every guest the registration brings counted as present, so a server whose code is newer than its
  * database keeps checking people in.

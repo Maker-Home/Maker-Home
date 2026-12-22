@@ -16,7 +16,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * The admin screens of mailing lists (docs/design.md MSG-3, MSG-4, MIG-25): the Mailing lists page, one
+ * The admin screens of mailing lists (MSG-3, MSG-4, MIG-25): the Mailing lists page, one
  * list's page, which is its form, with its recipients, and New mailing list, in
  * routes/web/adminMailingLists.php. The menu offers the Mailing lists page in the Communications group,
  * to a person who may view lists, and the list registers its declaration, which a list's

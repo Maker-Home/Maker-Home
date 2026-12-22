@@ -17,7 +17,7 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 
 /**
- * The tablet as a place a document is signed (docs/design.md HW-11, AGR-6, AGR-8): the frontend's one
+ * The tablet as a place a document is signed (HW-11, AGR-6, AGR-8): the frontend's one
  * signing page, read with the code the tablet keeps for it alone ({@see TabletSigning}), at
  * /hardware/sign/{signatureRequestId}, drawn in the tablet's own frame (hardware.tablet.signing) with
  * Cancel, the mark its script sends when the page becomes hidden, and the line that it goes back by

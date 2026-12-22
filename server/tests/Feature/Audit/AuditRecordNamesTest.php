@@ -22,7 +22,7 @@ use Tests\Support\FakeActorContext;
 use Tests\TestCase;
 
 /**
- * The names the audit trail gives the records it names (docs/design.md AUD-7): a row that belongs to a parent
+ * The names the audit trail gives the records it names (AUD-7): a row that belongs to a parent
  * record is given its parent, named by the parent's own registration; a record that is gone is named by its
  * naming fields as its entry holds them.
  */

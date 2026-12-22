@@ -13,7 +13,7 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List the tools (docs/design.md ACC-29, ACC-12, D284, D285): every tool the caller may see, retired ones
+ * List the tools (ACC-29, ACC-12, D284, D285): every tool the caller may see, retired ones
  * included, by name, each with its area and whether it is in service, read up the tree. The Tools page
  * reads it, and so does the form that locates hardware. An area's steward is given the tools of their own
  * area and of every area inside it alone. A row does not carry the hardware located there, which a tool's

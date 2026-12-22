@@ -12,7 +12,7 @@ use App\Support\Contract\Filter;
 use App\Support\Contract\ShownWith;
 
 /**
- * The input of listing the violations (docs/design.md VIO-10, ADM-1): the filters, each optional, as
+ * The input of listing the violations (VIO-10, ADM-1): the filters, each optional, as
  * {@see ViolationListFields} reads them, and the page.
  */
 #[Describes('Only the violations of this person.', field: 'personId')]

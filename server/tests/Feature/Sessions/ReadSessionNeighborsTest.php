@@ -13,7 +13,7 @@ use Database\Fixtures\SessionFixture;
 use Tests\Support\Lists\OrganizationDays;
 
 /**
- * readSessionNeighbors (docs/design.md ADM-1, R526, API-25): a session's place in the list of sessions under the
+ * readSessionNeighbors (ADM-1, R526, API-25): a session's place in the list of sessions under the
  * list's own span, states and filters, by start, as listing sessions gives it to the caller. The
  * sessions on either side are those beside it on the list's own pages, with two that start at the same
  * moment, and a draft and a private session among them where the states ask for them; a session the filter no

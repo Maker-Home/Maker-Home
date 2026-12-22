@@ -10,7 +10,7 @@ use App\Support\Broadcasts\BroadcastMessageText;
 use App\Support\System\SystemSettings;
 
 /**
- * What each message of a broadcast says (docs/design.md MSG-4, MSG-5, MSG-9): the one maker of it, for the send,
+ * What each message of a broadcast says (MSG-4, MSG-5, MSG-9): the one maker of it, for the send,
  * a test and a preview alike, so a preview is what arrives.
  *
  * The admin's words are sent as written, plain text, with nothing read as markup. An email ends with the

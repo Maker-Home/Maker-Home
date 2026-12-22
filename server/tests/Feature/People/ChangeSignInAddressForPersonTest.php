@@ -25,7 +25,7 @@ use Tests\ApiTestCase;
 use Tests\Support\People\RecordingSignInAddressConfirmations;
 
 /**
- * changeSignInAddressForPerson (docs/design.md MEM-20, MEM-21, SEC-16, D119): an admin with the
+ * changeSignInAddressForPerson (MEM-20, MEM-21, SEC-16, D119): an admin with the
  * permission records that they checked a photo ID, of what type, and the new address is asked to confirm;
  * once it is confirmed the change is recorded with the address it replaced. Without the type of ID seen
  * it is refused, and for a person who holds a role it is a system admin's.

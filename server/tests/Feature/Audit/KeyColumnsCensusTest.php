@@ -16,7 +16,7 @@ use Tests\Support\IntegrationKeys\KeyActsTestCase;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * The migration window of the columns that keep a key as who did an act (docs/design.md API-22;
+ * The migration window of the columns that keep a key as who did an act (API-22;
  * docs/codingStandards.md, Code survives a pending migration), proven once for each shape of table that
  * `KeyColumns` tells apart, and never again on each operation: until the migration that adds a column has run,
  * a key's act that would write it is refused 503 `unavailable` and does nothing, and a person's act is taken

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin screens of violations (docs/design.md VIO-1 to VIO-10, D317): the violation types with the two
+ * The admin screens of violations (VIO-1 to VIO-10, D317): the violation types with the two
  * thresholds, a new type's page and its Create, one type's page, which is its form, its Save and its Delete;
  * the list of violations, one violation's page, which is its form, its Save, Withdraw and Review, each a
  * form's own page that the page opens in a modal, its files added, read and removed; and from a person's

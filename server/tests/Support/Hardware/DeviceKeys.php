@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
- * Devices' keys for the tests (docs/design.md HW-3, HW-4): a key tied to a piece of hardware, given its
+ * Devices' keys for the tests (HW-3, HW-4): a key tied to a piece of hardware, given its
  * type's preset, made as `makeIntegrationKey` makes one, either through the operation's body or through the
  * integration keys' service. The preset names the building's network, so a test that calls with such a
  * key lets its own address in ({@see BuildingNetwork::allowLoopback()}).

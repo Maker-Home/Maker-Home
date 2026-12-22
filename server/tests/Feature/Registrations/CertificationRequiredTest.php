@@ -28,7 +28,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Purchases\ShownPurchaseTotal;
 
 /**
- * What a class's program requires before registering (docs/design.md CERT-5, CERT-6, EVT-4, EVT-6,
+ * What a class's program requires before registering (CERT-5, CERT-6, EVT-4, EVT-6,
  * EVT-31): every way a person comes to hold a seat by their own act is refused, `certificationRequired`
  * naming what they lack, where the person who would hold it does not hold each certification current or
  * due for renewal: a member registering, a nonmember's purchase, a seat bought for a child on record, a

@@ -34,7 +34,7 @@ use App\Support\Reports\ReportRowValues;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * What the treasurer should look at, at the end of a day (docs/design.md INS-8, INS-2, INS-3, INS-5,
+ * What the treasurer should look at, at the end of a day (INS-8, INS-2, INS-3, INS-5,
  * REP-2): each class with no pay arrangement set, submitted with none and still with none or published and
  * yet to be held; each class held and paid by the hours really taught at which an instructor's start or
  * stop was not recorded, as the class times answer it ({@see TaughtTimes::listNotRecordedByClass()}); and

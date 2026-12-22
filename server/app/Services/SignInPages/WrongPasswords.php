@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * Wrong passwords for one address, counted before they are checked (docs/design.md SEC-7, SEC-20,
+ * Wrong passwords for one address, counted before they are checked (SEC-7, SEC-20,
  * SEC-63, R97, R202, R240), in Laravel's limiter and the cache every server process shares. Nothing sleeps.
  *
  * A guess is counted for the address and the source together: the browser's own mark ({@see

@@ -7,7 +7,7 @@ namespace App\Enums\Integrations;
 use App\Contracts\Capabilities\ChatChannelMembership;
 
 /**
- * Why a {@see ChatChannelMembership} did not create a chat channel (docs/design.md D288).
+ * Why a {@see ChatChannelMembership} did not create a chat channel (D288).
  */
 enum ChatChannelNotCreated: string
 {

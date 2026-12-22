@@ -23,7 +23,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /donate/{purchaseId}`: the page after a donation's payment (docs/design.md PAY-18), drawn by where
+ * `GET /donate/{purchaseId}`: the page after a donation's payment (PAY-18), drawn by where
  * the purchase stands as `readPurchase` answers it with the secret this browser's session keeps:
  *
  * - **Completed:** thanks, and that the receipt is on its way to their email.

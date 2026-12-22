@@ -16,7 +16,7 @@ use App\Support\Scheduling\JobParameter;
 use Psr\Log\LoggerInterface;
 
 /**
- * Paces the sends of broadcasts (docs/design.md MSG-4): starts each send that is due, reaches the next of each
+ * Paces the sends of broadcasts (MSG-4): starts each send that is due, reaches the next of each
  * send's recipients and finishes each send that is done ({@see BroadcastSending}). It decides nothing about who
  * a send goes to beyond what that service works out. Safe to run twice: a run started while another is at
  * work finds its lock and does nothing, and a recipient is reached once. The broadcasts part's service provider

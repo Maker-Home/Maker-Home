@@ -10,7 +10,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Nobody moves through retiring an area what they could not move by itself (docs/design.md ACC-29, HW-5,
+ * Nobody moves through retiring an area what they could not move by itself (ACC-29, HW-5,
  * PRM-7, P12): each type of thing inside asks what moving one of it by hand asks. A caller who may manage
  * areas alone retires an empty area, or one with areas inside; tools inside ask the permission that
  * changing a tool asks, and hardware the permission that locating hardware asks, each refused

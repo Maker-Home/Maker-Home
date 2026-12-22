@@ -12,7 +12,7 @@ use App\Services\InstructorPay\TaughtSessionReader;
 use App\Support\Refusal;
 
 /**
- * List the sessions one instructor taught (docs/design.md INS-1, INS-2, INS-7): each session whose attendance
+ * List the sessions one instructor taught (INS-1, INS-2, INS-7): each session whose attendance
  * was submitted in a calendar year, this year by default, and which kept them among its instructors, paid
  * or not, the latest first, with its scheduled times, their own times for a session paid by the hours taught and no
  * other instructor's, and what their lines for it come to. These are pay details: a person reads their own,

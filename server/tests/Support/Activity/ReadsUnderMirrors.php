@@ -10,7 +10,7 @@ use App\Support\Activity\ActivityLine;
 use App\Support\Api\MergedBound;
 
 /**
- * Holds a source of activity to the mirrors of its bound (docs/design.md API-5): from a point at each of
+ * Holds a source of activity to the mirrors of its bound (API-5): from a point at each of
  * the person's lines, under each mirror the source answers the lines newer than the point, oldest first,
  * and a limit keeps the oldest of them.
  */

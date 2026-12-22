@@ -17,7 +17,7 @@ use App\Support\Permissions\PermissionHolderGrants;
 use App\Support\Refusal;
 
 /**
- * List who holds a permission (docs/design.md PRM-8): every person whose roles or certifications give it
+ * List who holds a permission (PRM-8): every person whose roles or certifications give it
  * now, with the roles and the certifications that do, in the order the people were first recorded.
  * Each holder is a reference, given as every reference to a person is (SEC-10): to a caller not signed in,
  * only its own person, kept before the page is cut.

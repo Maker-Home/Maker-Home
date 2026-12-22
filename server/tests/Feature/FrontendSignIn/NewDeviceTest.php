@@ -8,7 +8,7 @@ use App\Enums\Catalogue\HookName;
 use App\Support\FirstParty\FirstPartyCall;
 
 /**
- * A sign-in from a new device through a first-party frontend is told (docs/design.md MSG-2, SEC-21): the
+ * A sign-in from a new device through a first-party frontend is told (MSG-2, SEC-21): the
  * sign-in session records the device the frontend stated for the browser, a browser that had not signed in
  * with the address announces `signIn.newDevice` for the person, and the same browser signing in again does
  * not.

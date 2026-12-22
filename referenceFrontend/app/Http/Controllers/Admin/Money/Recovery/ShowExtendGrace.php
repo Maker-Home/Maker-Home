@@ -17,7 +17,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /admin/recovery-cases/{recoveryCaseId}/grace-extension`: the form that extends the grace of the
- * membership a case of a failed payment is for (docs/design.md PAY-26, extendGrace), to a day with a
+ * membership a case of a failed payment is for (PAY-26, extendGrace), to a day with a
  * reason, a form's own page that opens in a modal. Where an extension stands, its day and its reason fill
  * the fields. It reads the case, for the membership and the extension, and the membership, whose version tag
  * the form carries ({@see RecordTags}); none where the person may not read it, and the server then asks none.

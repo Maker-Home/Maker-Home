@@ -15,7 +15,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Read a run that brought one person up to date (docs/design.md MIG-29), under the permission that
+ * Read a run that brought one person up to date (MIG-29), under the permission that
  * starts one, so whoever asked for a refresh can see whether it finished or failed, and why. A run that
  * waits or runs while nobody works it, its worker gone or never come, reads as failed, saying which, as
  * the next start of its source would record it. A run that was not a refresh of that person is answered

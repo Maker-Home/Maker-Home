@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the access cards tag (docs/design.md ACC-6, ACC-18, SEC-10, SEC-59): a person's access
+ * The operations of the access cards tag (ACC-6, ACC-18, SEC-10, SEC-59): a person's access
  * cards, listed without their numbers, assigned one at a time behind a recent reauthentication, replaced
  * in the same step, and unassigned one by one. Loaded under /api/v1 in the api group.
  */

@@ -7,7 +7,7 @@ namespace App\Http\Resources\Registrations;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * A page of a session's check-ins, newest first (docs/design.md EVT-9).
+ * A page of a session's check-ins, newest first (EVT-9).
  */
 final readonly class CheckInList
 {

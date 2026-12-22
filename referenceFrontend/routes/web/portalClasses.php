@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The member's pages of classes (docs/design.md EVT-17, POR-8), behind the sign-in door: the page of the
+ * The member's pages of classes (EVT-17, POR-8), behind the sign-in door: the page of the
  * programs a person can come to, the form that asks for a class of a program, whose page is the program's one
  * page (routes/web/publicClasses.php), the form of a suggestion, and Withdraw. App\Providers\PortalClassesServiceProvider adds the
  * menu's entry.

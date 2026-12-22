@@ -16,7 +16,7 @@ use App\Support\Scheduling\JobParameter;
 use Psr\Log\LoggerInterface;
 
 /**
- * Keeps each current announcement in the pinned destinations it ticked (docs/design.md MSG-12), and gives
+ * Keeps each current announcement in the pinned destinations it ticked (MSG-12), and gives
  * each destination back what it held before at the end, unless someone changed it ({@see PinSync}).
  * Safe to run twice: a run started while another is at work finds its lock and does nothing, and a destination is
  * written only when what it should hold changes. The announcements part's service provider schedules it each

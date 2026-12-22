@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Audit\AuditedModelCensus;
 
 /**
- * What the registrations part gives the rest (docs/design.md EVT-3, EVT-6, EVT-29, MEM-14, PAY-17, P6):
+ * What the registrations part gives the rest (EVT-3, EVT-6, EVT-29, MEM-14, PAY-17, P6):
  * its record passes the census and keeps no state and no count of seats; one person holds one live
  * registration for a session, held by the database; the calendar's contract answers what a session is to a
  * person; a session's seat and its materials are priced by the price quote; the notice Registered carries

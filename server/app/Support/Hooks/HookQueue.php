@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Hooks;
 
 /**
- * The queues the hooks part pushes its jobs onto (docs/design.md INT-7): the fan-out of each hook and
+ * The queues the hooks part pushes its jobs onto (INT-7): the fan-out of each hook and
  * each listener's run go on the job queue's default queue; each webhook delivery goes on a queue of its
  * own, which every worker takes from last (compose.yml), so the jobs waiting on the other queues are taken
  * first and an outside address that is slow or dead holds one worker for its time limit while the others

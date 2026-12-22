@@ -21,7 +21,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Integrations\ScriptedPlugin;
 
 /**
- * The operation replayIncomingWebhook (docs/design.md OPS-13, INT-9): a stored call waits again and the
+ * The operation replayIncomingWebhook (OPS-13, INT-9): a stored call waits again and the
  * job for its record is pushed; a refused call is given a record of its own and proven again, and stays
  * refused where its plugin cannot ask back; a call whose plugin is off is not played again, and a replay
  * holds the plugin's lock on storing calls; another person's call is refused.

@@ -24,7 +24,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Units of an item included with a role or a certification (docs/design.md SVC-11, PRM-4, PRM-5, CERT-6),
+ * Units of an item included with a role or a certification (SVC-11, PRM-4, PRM-5, CERT-6),
  * with the clock stopped: a role held everywhere or for one area includes them, and one ended or retired
  * gives no room; a certification current or due for renewal includes them, and one revoked, expired or
  * lapsed gives no room; a term runs no later than the day before the role's holding ends, or the

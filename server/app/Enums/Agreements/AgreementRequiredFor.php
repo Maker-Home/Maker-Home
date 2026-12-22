@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Agreements;
 
 /**
- * What an agreement is required for (docs/design.md AGR-4, CNT-7): each asks it of everyone it is for, beside
+ * What an agreement is required for (AGR-4, CNT-7): each asks it of everyone it is for, beside
  * what an area lists for one place (ACC-30).
  */
 enum AgreementRequiredFor: string

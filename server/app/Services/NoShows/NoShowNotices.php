@@ -26,7 +26,7 @@ use App\Support\Notifications\Recipient;
 use App\Support\Notifications\Wording;
 
 /**
- * The notice of a no-show that counts (docs/design.md EVT-21, MSG-2): which class was missed and on which
+ * The notice of a no-show that counts (EVT-21, MSG-2): which class was missed and on which
  * day, and what follows, by its step: at the first, to acknowledge it, since missing another can block the
  * person from registering; at a later one, that an admin decides on a block; and until which day it may be
  * appealed, with a link (EVT-22). It goes to the person and, while they are under 18, to each of their

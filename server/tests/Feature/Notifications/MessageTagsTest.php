@@ -11,7 +11,7 @@ use Illuminate\Testing\TestResponse;
 use Tests\Support\Api\GuardedWrites;
 
 /**
- * The writes of messages take their record's tag (docs/design.md API-26, MSG-2, MSG-9): a change of a
+ * The writes of messages take their record's tag (API-26, MSG-2, MSG-9): a change of a
  * notification's wording takes the notification's, and giving and withdrawing a person's consent to texts take
  * the consent's, which is named by nothing of its own. Each, made from a tag another's change moved past, is
  * refused `changedSinceRead` and changes nothing, and is taken from the current one, answering its record with

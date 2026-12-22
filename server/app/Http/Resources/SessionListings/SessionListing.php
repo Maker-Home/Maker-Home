@@ -11,7 +11,7 @@ use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\References;
 
 /**
- * A listing of a session at a place it is posted to, as the API gives it (docs/design.md EVT-13, EVT-38):
+ * A listing of a session at a place it is posted to, as the API gives it (EVT-13, EVT-38):
  * the place, whether the session is posted there, where it stands and what is due, both worked out now, its
  * URL there, when it was last posted and who marked it posted by hand, the words of the last failure,
  * and what to post by hand while it waits for a person.

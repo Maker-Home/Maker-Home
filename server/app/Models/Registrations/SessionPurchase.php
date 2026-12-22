@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The session a purchase of seats is for (docs/design.md EVT-4, EVT-6): one row for each such purchase,
+ * The session a purchase of seats is for (EVT-4, EVT-6): one row for each such purchase,
  * written when it is opened, so the seats its open purchases hold are counted with the session's own, and
  * once more by the press that confirms its address, with what that press gave. It names no person.
  * Written only through {@see SessionPurchases} and the press.

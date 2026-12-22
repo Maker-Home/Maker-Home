@@ -20,7 +20,7 @@ use App\Support\Notifications\SequenceStepChannels;
 
 /**
  * The one decider of which channels a notification may use for one recipient, in the order they are
- * tried (docs/design.md NTF-3, NTF-6, NTF-7, NTF-9, MSG-6, SEC-14, R79, R80).
+ * tried (NTF-3, NTF-6, NTF-7, NTF-9, MSG-6, SEC-14, R79, R80).
  *
  * The channels are the catalogue's, or, for a step of a sequence being sent, the step's own of them
  * ({@see SequenceStepChannels}). A channel no transport on carries is never offered (NTF-6,

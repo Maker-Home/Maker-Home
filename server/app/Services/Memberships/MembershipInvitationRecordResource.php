@@ -22,7 +22,7 @@ use App\Support\Audit\RecordGone;
 /**
  * An invitation to take a place on a plan, as the caller was given it, built again under the locks its
  * writes take ({@see MembershipInvitations::holdToChange()}), for the check of a write's `If-Match`
- * (docs/design.md API-26, MEM-2): the ledger locks of the plan's payer and of the person who signs in with its
+ * (API-26, MEM-2): the ledger locks of the plan's payer and of the person who signs in with its
  * address, those people and the caller's own, then the membership's row, under which every write of its
  * invitations is made.
  *

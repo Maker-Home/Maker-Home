@@ -8,7 +8,7 @@ use App\Enums\Catalogue\HoldingLimitType;
 use Closure;
 
 /**
- * The records a holding can be limited to, by type (docs/design.md PRM-5): the part that owns the type
+ * The records a holding can be limited to, by type (PRM-5): the part that owns the type
  * registers, from its own service provider, whether a public id names one of its records, so a limit is
  * given only on a record that is there. A type nobody registered can be given on no record, and `mh stubs
  * waiting` names it.

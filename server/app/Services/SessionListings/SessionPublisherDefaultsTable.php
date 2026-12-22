@@ -8,7 +8,7 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Asks the database whether `session_publisher_defaults` is there yet (docs/design.md EVT-38), and keeps the
+ * Asks the database whether `session_publisher_defaults` is there yet (EVT-38), and keeps the
  * answer once it is yes: a migration is never taken back, so the table stays. Until the migration that adds
  * it has run, every place posts every type of session, as before, so a server whose code is newer than its
  * database still lists the places, posts sessions and answers what an admin reads of one.

@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Audit\AuditedModelCensus;
 
 /**
- * The mailing lists part's records pass the audit census (docs/design.md AUD-9, R51); an address, a
+ * The mailing lists part's records pass the audit census (AUD-9, R51); an address, a
  * subscription and an unsubscribe are kept as written, never changed and never removed, so an unsubscribe
  * stays with its address for ever (MSG-11; decision 47 of the plan).
  */

@@ -43,7 +43,7 @@ use Tests\Support\IntegrationKeys\KeyActs;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * What some certifications require of a person, and whether they meet each now (docs/design.md CERT-15, PRM-5):
+ * What some certifications require of a person, and whether they meet each now (CERT-15, PRM-5):
  * the full set, since it is permissions and stands in front of access. Each requirement is met or not as the
  * person's records stand at the read, with nothing kept: an agreement while they are current in it, a minor's
  * two parts included; an ID check while one is on record; an access card while one is assigned; a badge while an

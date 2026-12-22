@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
- * A value a plugin keeps in its own store, in the audit trail (docs/design.md AUD-7, INT-6): every change of
+ * A value a plugin keeps in its own store, in the audit trail (AUD-7, INT-6): every change of
  * it carries its key, unchanged as it is, and the trail's list names its row by its plugin and its key.
  */
 final class PluginStoreEntryAuditTest extends IntegrationsTestCase

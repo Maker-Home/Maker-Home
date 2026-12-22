@@ -10,7 +10,7 @@ use App\Http\Middleware\ContentSecurityHeaders;
 use Illuminate\Http\Request;
 
 /**
- * The content security policy of a checkout page (docs/design.md SEC-18, SEC-19, PAY-2, decision 58 of the
+ * The content security policy of a checkout page (SEC-18, SEC-19, PAY-2, decision 58 of the
  * phase 2 plan): the strict policy every page carries, with the outside hosts the checkout's payment
  * plugin names added, each under the directive it is for: scripts, frames, connections, images, styles and
  * fonts. The checkout page names the hosts on its own request ({@see allow()}), and the one middleware that

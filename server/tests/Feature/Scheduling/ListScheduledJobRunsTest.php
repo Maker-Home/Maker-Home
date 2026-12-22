@@ -8,7 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Services\Scheduling\SchedulerRuns;
 
 /**
- * The operation listScheduledJobRuns (docs/design.md OPS-12): every run with its state, process, host,
+ * The operation listScheduledJobRuns (OPS-12): every run with its state, process, host,
  * start and end, the newest first, filtered by job, by row and by state; a skipped run reads as failed.
  */
 final class ListScheduledJobRunsTest extends JobsTestCase

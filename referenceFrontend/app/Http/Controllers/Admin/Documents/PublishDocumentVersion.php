@@ -21,7 +21,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/documents/{documentId}/versions`: Publish version N of an agreement (docs/design.md AGR-1,
+ * `POST /admin/documents/{documentId}/versions`: Publish version N of an agreement (AGR-1,
  * AGR-3, CNT-4, API-26), from its page ({@see ShowPublishDocumentVersion}), and on to the document's page,
  * keeping the list it was opened from. The document is read first (readDocument). It makes one call, with
  * the tag the page was drawn with: the version (publishDocumentVersion), with the idempotency key the form

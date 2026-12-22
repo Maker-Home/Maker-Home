@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/memberships/{membershipId}/plan-changes/{planChangeId}/remove`: Cancel change, removing the move
- * down scheduled for the end of the paid term (docs/design.md MEM-7, PAY-41, `removeMembershipPlanChange`). Back
+ * down scheduled for the end of the paid term (MEM-7, PAY-41, `removeMembershipPlanChange`). Back
  * to the membership's page, which says the plan stays, or shows the API's refusal there. A change removed
  * already is answered as it stands, so the same press made twice is one.
  * A person known not to be allowed the press is refused before anything is sent ({@see MembershipPresses}), and the

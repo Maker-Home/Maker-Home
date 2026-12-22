@@ -11,7 +11,7 @@ use App\Support\Contract\Example;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of changing what a person chose for one notification (docs/design.md NTF-3): the channels
+ * The input of changing what a person chose for one notification (NTF-3): the channels
  * they want it on, in the order they want them tried, or none to switch it off.
  */
 #[Describes('The channels the person wants the notification on, in the order they want them tried, each one the notification goes on and each named once; an empty list switches it off, which a notification that cannot be switched off refuses, and text needs the person\'s consent to texts first.', field: 'channels')]

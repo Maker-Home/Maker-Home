@@ -41,7 +41,7 @@ use Tests\Feature\PaymentReports\PaymentReportsTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
- * The reconciliation of payouts with the ledger (docs/design.md PAY-14, REP-1, REP-2, P6, P7): each payout
+ * The reconciliation of payouts with the ledger (PAY-14, REP-1, REP-2, P6, P7): each payout
  * of a period is set beside the payments here for the charges it carried, and each difference is named by
  * its type: a charge that is no payment here, a payment in no payout, a payout whose gross is not the
  * ledger's, a kept report, a report that contradicts a settled charge, payouts not read to the period's

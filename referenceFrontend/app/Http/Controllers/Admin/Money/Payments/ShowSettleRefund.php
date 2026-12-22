@@ -15,7 +15,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/refund-orders/{refundOrderId}/settle`: the form that settles a stuck refund by hand
- * (docs/design.md PAY-10, PAY-16, W-15, settleRefundByHand): the admin, having looked at the payment
+ * (PAY-10, PAY-16, W-15, settleRefundByHand): the admin, having looked at the payment
  * company's own records, states that the money was given back, with the company's id for the refund and
  * the day, or that nothing was. Its title names the amount and the person. The API asks a
  * recent reauthentication. It makes one call, the order. A modal shows it; it is a page of its own

@@ -18,7 +18,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Decline a request to move or cancel a session (docs/design.md EVT-11), with words the instructor is told.
+ * Decline a request to move or cancel a session (EVT-11), with words the instructor is told.
  * Nothing of the session changes. It is decided by a caller who also holds what the move or the cancel
  * itself asks. An integration key given the permissions declines one, and the request records the key as
  * who decided it (API-22); until the migration that keeps it has run, a key is refused as unavailable.

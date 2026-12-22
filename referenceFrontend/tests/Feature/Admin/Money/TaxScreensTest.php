@@ -11,7 +11,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\Admin\MoneyAnswers as M;
 
 /**
- * The admin's tax table (docs/design.md PAY-65 to PAY-72), with the client faked: the classes with their
+ * The admin's tax table (PAY-65 to PAY-72), with the client faked: the classes with their
  * rates and whether each is in force, that nothing is taxed until a class is switched on with a rate in
  * force, the class of each type of line and of each service, and the forms that add a class, edit one,
  * add a rate, and put a type or a service in a class, each behind a reauthentication.

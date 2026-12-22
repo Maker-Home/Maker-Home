@@ -34,7 +34,7 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * The second factor given again (docs/design.md SEC-21, SEC-2, R127, R270): the one flow the server's
+ * The second factor given again (SEC-21, SEC-2, R127, R270): the one flow the server's
  * step page and a first-party frontend's operations both run, when a call was refused as
  * `secondFactorNeeded` because a role's powers lapsed. It answers an {@see AgainOutcome}: what is asked,
  * that it was given, or why not, and the page's next address beside it.

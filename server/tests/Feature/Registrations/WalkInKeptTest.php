@@ -23,7 +23,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\RateLimits\GuessesCountedOnce;
 
 /**
- * What a walk-in code never lifts, and when it does not let a person in (docs/design.md EVT-40,
+ * What a walk-in code never lifts, and when it does not let a person in (EVT-40,
  * EVT-12, AGE-8, AGR-6, SEC-13). With a code, a canceled session, a draft, a private one and one not
  * registered for here are refused as ever, and so are the age line, a guardian's part, a date of birth,
  * a person registered already and a suspension, for each person of the party: a child whom the class takes

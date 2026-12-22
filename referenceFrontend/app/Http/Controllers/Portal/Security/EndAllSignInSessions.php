@@ -18,7 +18,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /portal/security/sessions`: sign out everywhere, this browser included (docs/design.md POR-16,
+ * `DELETE /portal/security/sessions`: sign out everywhere, this browser included (POR-16,
  * SEC-21, `endAllSignInSessions`). Every token issued under each session ends at once; personal tokens do
  * not, each being revoked by itself (API-18). This browser is signed out too and goes to the public home
  * page, and the portal's script forgets what it kept on the phone as the form is sent (POR-3), the

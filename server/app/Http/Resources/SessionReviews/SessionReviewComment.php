@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\SessionReviews;
 
 /**
- * The words people gave to one question of words of a session's reviews, with no name (docs/design.md EVT-47).
+ * The words people gave to one question of words of a session's reviews, with no name (EVT-47).
  */
 final readonly class SessionReviewComment
 {

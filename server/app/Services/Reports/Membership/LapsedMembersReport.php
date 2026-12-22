@@ -27,7 +27,7 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * The memberships that lapsed in a period (docs/design.md REP-4, REP-1, REP-2, MEM-6): a row for each day
+ * The memberships that lapsed in a period (REP-4, REP-1, REP-2, MEM-6): a row for each day
  * of the period on which a membership's own standing became lapsed, the day after its grace ended unpaid.
  * The day is the one the clock gives `membership.lapsed` on, read from the memberships as they stand when the
  * report is run, by the same rule ({@see MembershipAnnouncements::transition()}), never a second way. It gives the holder's

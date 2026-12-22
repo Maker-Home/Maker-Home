@@ -287,7 +287,7 @@ func (a *API) health(w http.ResponseWriter, r *http.Request, body []byte) {
 }
 
 // Tell posts a signed hardware.changed to where the display's last health report said it takes hooks,
-// as the server does when what the display's state read says changes (docs/design.md HW-7), signed with
+// as the server does when what the display's state read says changes (HW-7), signed with
 // the secret worked out from the key, and answers the status the display gave. It answers an error where
 // the display named no port or did not answer.
 func (a *API) Tell(changed ...string) (int, error) {

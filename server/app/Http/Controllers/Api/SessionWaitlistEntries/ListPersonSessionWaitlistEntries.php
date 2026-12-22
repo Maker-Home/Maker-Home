@@ -15,7 +15,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * List a person's places on waitlists (docs/design.md EVT-31), newest first, in one state or all.
+ * List a person's places on waitlists (EVT-31), newest first, in one state or all.
  */
 final readonly class ListPersonSessionWaitlistEntries
 {

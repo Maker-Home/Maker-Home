@@ -8,7 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Support\PublicId;
 
 /**
- * The operation readIncomingWebhook (docs/design.md INT-9): one stored call with its body as it arrived;
+ * The operation readIncomingWebhook (INT-9): one stored call with its body as it arrived;
  * a call the caller cannot reach is answered as one that does not exist.
  */
 final class ReadIncomingWebhookTest extends IncomingWebhooksTestCase

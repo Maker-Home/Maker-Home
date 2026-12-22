@@ -19,7 +19,7 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Response;
 
 /**
- * Who the documents' screens open for (docs/design.md CNT-7, AGR-1, PRM-5): a person whose role reads
+ * Who the documents' screens open for (CNT-7, AGR-1, PRM-5): a person whose role reads
  * every document, and a person whose role manages agreements, since an agreement is a document that must be
  * signed and these screens are the one place it is written. The list and the reads answer anyone what
  * they may read, so a screen opens only through a role whose powers count now

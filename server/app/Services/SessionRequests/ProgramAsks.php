@@ -19,7 +19,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Api\TokenChoice;
 
 /**
- * What each of some programs is to the caller's own person (docs/design.md EVT-17, POR-8): their open
+ * What each of some programs is to the caller's own person (EVT-17, POR-8): their open
  * request for it, and whether asking for it would be taken now, decided by the one function asking is
  * decided by ({@see SessionRequests::programAskRefusal()}), with whether the caller is a member asked once,
  * as asking asks it. A token whose scope asking does not take is told it may not ask, with the refusal

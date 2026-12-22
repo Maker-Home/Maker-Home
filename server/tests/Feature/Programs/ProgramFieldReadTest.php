@@ -13,7 +13,7 @@ use App\Support\People\ProfileFieldValueToSet;
 use App\Support\Programs\EditableFieldItem;
 
 /**
- * Reading the fields a program lists (docs/design.md EVT-1, MEM-13, API-25): a guide who may set a field
+ * Reading the fields a program lists (EVT-1, MEM-13, API-25): a guide who may set a field
  * for a student reads that field's present value and no other field of its class: the date of birth
  * without the age saved or whether they are under 18, an organization's field and none of the others beside it, and
  * nothing of the contact details. A field the program does not list is not given, a person who is not their

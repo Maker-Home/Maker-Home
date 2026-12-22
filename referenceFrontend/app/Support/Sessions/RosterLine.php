@@ -9,7 +9,7 @@ use App\ApiClient\CheckInToSign;
 use App\ApiClient\NotCompletedBefore;
 
 /**
- * One person on a session's roster (docs/design.md POR-12, EVT-9, EVT-10, CERT-15), as the server answers
+ * One person on a session's roster (POR-12, EVT-9, EVT-10, CERT-15), as the server answers
  * their registration and their check-in: what a roster's row draws, and the ids its forms send.
  */
 final readonly class RosterLine
@@ -91,7 +91,7 @@ final readonly class RosterLine
 
     /**
      * How many people the roster holds of each pricing level, by the level's name, in the order the names
-     * first stand in it (docs/design.md EVT-43), a guest counted with the level of the person who brings
+     * first stand in it (EVT-43), a guest counted with the level of the person who brings
      * them; a line with no level named is not counted.
      *
      * @param  list<self>  $lines  The roster.

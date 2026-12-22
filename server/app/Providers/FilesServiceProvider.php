@@ -29,7 +29,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The files part (docs/design.md SEC-17, SEC-62, CNT-3, section 6.2): every file the system keeps, kept
+ * The files part (SEC-17, SEC-62, CNT-3, docs/design.md section 6.2): every file the system keeps, kept
  * and opened through {@see StoredFiles} alone, each for a purpose a part declares in {@see FilePurposes}
  * and belonging to one record of that purpose's type. The part declares no purpose and no operation of
  * its own: each part that keeps files declares its purposes, and the operations that take or give them.
@@ -104,7 +104,7 @@ final class FilesServiceProvider extends ServiceProvider
     }
 
     /**
-     * Name a stored file in the audit trail by the record it belongs to (docs/design.md AUD-7), which its purpose
+     * Name a stored file in the audit trail by the record it belongs to (AUD-7), which its purpose
      * names: a person's photo by the person, a document's file by the document. The records are read in one
      * statement for each type of owner.
      */

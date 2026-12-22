@@ -13,7 +13,7 @@ use App\Models\Sessions\Session;
 use App\Models\Tools\Tool;
 
 /**
- * What retiring an area moves to the area that takes it (docs/design.md ACC-29): the areas directly inside
+ * What retiring an area moves to the area that takes it (ACC-29): the areas directly inside
  * it, its tools and the hardware located at it, each not retired; every coming session held in it, a session
  * that is not canceled and has not ended; every coming session, and every program not retired,
  * whose access opens it, with those that keep its door unlocked, which moving turns off; every

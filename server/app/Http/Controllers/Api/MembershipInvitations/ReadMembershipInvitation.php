@@ -9,7 +9,7 @@ use App\Models\Memberships\MembershipInvitation as InvitationRecord;
 use App\Services\Memberships\MembershipInvitations;
 
 /**
- * Read an invitation to take a place on a plan (docs/design.md MEM-2, D271): the page the invitation's link
+ * Read an invitation to take a place on a plan (MEM-2, D271): the page the invitation's link
  * opens calls it, with the link's token, to say who invited the person, to which plan, in which age group, and
  * whether it still waits for an answer. Where the person who signs in with the address pays for a membership of
  * their own, `ownMembership` says first that accepting ends it, what is left of its present term, and how much

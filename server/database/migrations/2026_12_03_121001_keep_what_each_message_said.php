@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Every message keeps what it said, and an admin's message keeps whom it was sent as (docs/design.md MSG-8,
+ * Every message keeps what it said, and an admin's message keeps whom it was sent as (MSG-8,
  * ADM-2). `messages.subject` and `messages.body` hold the subject and the text as they were handed to the
  * transport, each secret parameter written as its name, null for a message no transport was handed and for
  * every message recorded before now. Two indexes serve the filters of the list of messages, each ending in

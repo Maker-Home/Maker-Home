@@ -14,7 +14,7 @@ use App\ApiClient\SessionInclude;
 
 /**
  * A test transport's read of a person, of a payer's account, of a session, of a program, of an item or of a document that names
- * includes, answered as the server answers it (docs/design.md API-25): each include named is the first page of its
+ * includes, answered as the server answers it (API-25): each include named is the first page of its
  * list, the list under the record's path (the person's, for an account) that bears its name, or for a list of every
  * record of its type the list kept to the record, as the test scripted that list's answer, given beside the record under
  * `included` and offered in `includable`; an include whose list the test scripted no answer for, or

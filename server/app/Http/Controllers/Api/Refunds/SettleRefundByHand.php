@@ -12,7 +12,7 @@ use App\Services\PaymentReports\RefundWorker;
 use App\Support\Refusal;
 
 /**
- * Settle by hand a refund that could not be settled (docs/design.md PAY-10, PAY-16): an admin who has
+ * Settle by hand a refund that could not be settled (PAY-10, PAY-16): an admin who has
  * looked at the payment company's own records states what they show. Given back, with the company's id for
  * the refund and the day, records the refund on the ledger exactly as the worker would have; not given back
  * records it as failed, which frees what it held of the payment. Only a refund sent or pending for longer

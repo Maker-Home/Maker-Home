@@ -8,7 +8,7 @@ use App\Enums\SessionChangeRequests\SessionChangeRequestType;
 use App\Support\Sessions\SessionTimesInput;
 
 /**
- * What an instructor asks of a class they teach, as sent (docs/design.md EVT-11): to cancel it, or to move
+ * What an instructor asks of a class they teach, as sent (EVT-11): to cancel it, or to move
  * it, its start, its end and its areas as they would stand, and why; and, for a change made at once because nobody is
  * signed up for the class, whether a double booking is made.
  */

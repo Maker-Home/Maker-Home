@@ -33,7 +33,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The saved payment methods (docs/design.md PAY-3, PAY-9, PAY-46 to PAY-48, INT-13): the one method each
+ * The saved payment methods (PAY-3, PAY-9, PAY-46 to PAY-48, INT-13): the one method each
  * person's renewals are charged to, saved, replaced in one step, removed, and handed from one payment
  * company to another. A method is a payment company's token, kept encrypted under the keyring, with the hints the
  * payment company gave; it stays with the payment company that issued it, and several payment companies keep methods at once.

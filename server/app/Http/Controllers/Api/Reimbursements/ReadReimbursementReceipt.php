@@ -11,7 +11,7 @@ use App\Support\Files\StoredFileDownload;
 use App\Support\Refusal;
 
 /**
- * Read a picture of a reimbursement request's receipt, as the file (docs/design.md PAY-74, SEC-17, SEC-62): a
+ * Read a picture of a reimbursement request's receipt, as the file (PAY-74, SEC-17, SEC-62): a
  * part of the request, given to whoever may read the request, the person who asked and a role that reads
  * reimbursements, and to nobody else. A receipt that is not that request's is answered not found, as one that
  * is not there. Its bytes never change under its id, and are sent decrypted, as a download a browser will not

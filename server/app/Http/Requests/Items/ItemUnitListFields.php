@@ -9,7 +9,7 @@ use App\Http\Requests\RetiredFilter;
 use App\Support\Items\ItemUnitFilter;
 
 /**
- * The filters of the list of an item's units (docs/design.md SVC-14), which its list and a unit's place in it
+ * The filters of the list of an item's units (SVC-14), which its list and a unit's place in it
  * both take: the states, by their values with a comma between, one place, matched exactly, and the retired
  * units apart.
  */

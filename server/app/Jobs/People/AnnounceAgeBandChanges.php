@@ -12,7 +12,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Every day, tells each birthday that moves a person into another age band, the setting's days ahead, to
- * the person and their guardians, once for each change of band (docs/design.md AGE-7). It decides nothing
+ * the person and their guardians, once for each change of band (AGE-7). It decides nothing
  * derived: the band is worked out from the date of birth whenever it is asked, and the rules move on the
  * day whether or not this has run. Safe to run twice. The people part's service provider schedules it
  * daily; it takes no parameters, so a person may also schedule it.

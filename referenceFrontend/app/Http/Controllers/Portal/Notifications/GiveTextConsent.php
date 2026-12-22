@@ -19,7 +19,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT /portal/notifications/texts`: agree to texts (docs/design.md MSG-9, D94, `giveTextConsent`), at
+ * `PUT /portal/notifications/texts`: agree to texts (MSG-9, D94, `giveTextConsent`), at
  * the number and under the version of the words the form showed. A number not confirmed as the person's,
  * or words changed since the form was drawn, are refused by the API; its words go back to the form's own
  * page, which then shows the words as they now stand, or, for a number not confirmed, starts again at

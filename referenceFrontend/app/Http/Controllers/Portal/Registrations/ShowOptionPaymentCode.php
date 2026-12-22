@@ -14,7 +14,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /portal/registrations/option-payments/{purchaseId}`: the code a person scans to pay for a dearer
- * option on their own phone (docs/design.md EVT-44, W-134), where an admin or an instructor changed it for
+ * option on their own phone (EVT-44, W-134), where an admin or an instructor changed it for
  * them, as a session walk-in pays (EVT-40). It draws the address of the page that pays it, with the
  * purchase's secret this browser keeps ({@see OptionPayments}), as a QR code, and Done back to the page the
  * change was made from. The registration keeps its option until it is paid. Where this browser keeps no

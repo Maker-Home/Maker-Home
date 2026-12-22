@@ -8,7 +8,7 @@ use App\Support\LocalPath;
 
 /**
  * A form or a page that waits while the person answers the dialog that confirms it is them
- * (docs/design.md SEC-59, SEC-21): for a reauthentication, or for the second factor again. It is kept in the
+ * (SEC-59, SEC-21): for a reauthentication, or for the second factor again. It is kept in the
  * frontend's session store, on its own server, so the form is sent, or the page opened again, in the
  * same request that gives the answer. It holds what the person typed and the reauthentication's id, and it is never
  * written into a page; the session entry holds a form without its fields, which are kept apart for the

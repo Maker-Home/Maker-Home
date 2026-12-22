@@ -8,7 +8,7 @@ use App\Jobs\JobQueue\QueuedJob;
 use App\Services\NoShows\NoShowAppealNotices;
 
 /**
- * Sends a notice of an appeal of a no-show (docs/design.md EVT-22, MSG-2): pushed in the transaction that
+ * Sends a notice of an appeal of a no-show (EVT-22, MSG-2): pushed in the transaction that
  * granted or declined it, so a change rolled back leaves no job, and run in the worker, outside any
  * transaction, as the notifier needs. A notice whose transport cannot take it now throws, and the job is
  * tried again; the notifier sends nothing twice for one appeal.

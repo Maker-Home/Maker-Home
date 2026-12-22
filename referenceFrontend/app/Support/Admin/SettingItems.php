@@ -9,7 +9,7 @@ use App\ApiClient\SettingType;
 /**
  * A structured setting whose value is a list of plain values, text or whole numbers (`itemType`), as its
  * page draws it: a table of like rows the admin adds to and removes from (<x-repeater> with `columns`), one
- * value to a row, in place of the JSON field (docs/design.md OPS-16, docs/codingStandards.md, Pages). Save
+ * value to a row, in place of the JSON field (OPS-16, docs/codingStandards.md, Pages). Save
  * sends the rows as the setting's whole value, in the order they stand, a row left empty left out; a whole
  * number goes as a number, and a line that does not read as one goes as the text typed, so the server names
  * what is wrong in its words.

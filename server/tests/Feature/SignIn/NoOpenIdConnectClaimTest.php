@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * Nothing the server answers claims OpenID Connect before that layer exists (docs/design.md SSO-1,
+ * Nothing the server answers claims OpenID Connect before that layer exists (SSO-1,
  * SSO-10, API-14, D100). Neither discovery document is served, the authorization address refuses the
  * `openid` scope, and the token address gives no identity token. What the layer would need kept open
  * holds: a person's id is a subject a relying party may keep, 22 ASCII characters, and a merge changes

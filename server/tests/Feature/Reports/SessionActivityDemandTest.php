@@ -15,7 +15,7 @@ use Tests\Feature\Demand\DemandTestCase;
 
 /**
  * Event activity marks each class whose program had unmet demand at the moment the run is for, by
- * the demand board's own rule (docs/design.md REP-10, REP-4): true for a class whose last session began with
+ * the demand board's own rule (REP-10, REP-4): true for a class whose last session began with
  * a place waiting, false for one whose program had no unmet demand, and empty for an event that is not a
  * class; and empty for every row to a reader who does not see every program's demand.
  *

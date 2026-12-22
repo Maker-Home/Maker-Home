@@ -10,7 +10,7 @@ use App\Models\Integrations\PluginStoreEntry;
 use App\Support\Settings\StoredSecret;
 
 /**
- * The plugins' secrets as a re-encryptable store (docs/design.md SEC-64): their secret settings and the
+ * The plugins' secrets as a re-encryptable store (SEC-64): their secret settings and the
  * secrets they keep in their own stores. Each is named by its row's public id and encrypted again, under
  * its row's lock, through {@see PluginSettingValues} or {@see PluginStores}, whichever holds it.
  */

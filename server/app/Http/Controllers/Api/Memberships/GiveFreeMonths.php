@@ -15,7 +15,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Give a membership free months, with a reason written for the member (docs/design.md PAY-73): each covers
+ * Give a membership free months, with a reason written for the member (PAY-73): each covers
  * one renewal, which is then charged nothing. Giving writes the grant and nothing else: nothing is charged,
  * raised or credited, and no day of the membership moves. The payer is told once. A membership that does not
  * renew, one lapsed or ended, and one that covers the caller or the maker of the key that calls are refused.

@@ -9,7 +9,7 @@ use App\ApiClient\HardwareType;
 use Illuminate\Contracts\Session\Session;
 
 /**
- * Where the frontend keeps the key of the hardware that this browser is (docs/design.md HW-13, SEC-18,
+ * Where the frontend keeps the key of the hardware that this browser is (HW-13, SEC-18,
  * SEC-19): in the session store, on the frontend's own server and encrypted, under a key of its own and
  * apart from a signed-in person's token, as that token is kept. The browser holds only the cookie that
  * names the entry, and the key reaches no page, script, address, form, log line or error. Beside the key

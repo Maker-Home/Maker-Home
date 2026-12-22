@@ -1,5 +1,5 @@
 {{--
-    The set-up page (App\Http\Controllers\Hardware\ShowSetUp, docs/design.md HW-4, HW-13): a page of its
+    The set-up page (App\Http\Controllers\Hardware\ShowSetUp, HW-4, HW-13): a page of its
     own on the page shell, with no menu, open to anyone. Where $setUpAs is not null this browser already
     keeps a key, and the page says which hardware it is set up as, with a link to the hardware's page, and
     draws no form. Otherwise one field, the key ($field, of the form #scanForm), and Set up, and above them

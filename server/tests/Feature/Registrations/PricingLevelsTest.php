@@ -23,7 +23,7 @@ use Database\Fixtures\PricingFixture;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A session's pricing levels at registering (docs/design.md EVT-43, EVT-5, EVT-6, PAY-67): each person
+ * A session's pricing levels at registering (EVT-43, EVT-5, EVT-6, PAY-67): each person
  * registered chooses a level, one purchase may hold several, and each seat and its materials fee are priced
  * by its level, as two lines whose words name the level where the session offers several. A level's number
  * is counted as seats are, held seats among them, so a level whose number is reached is sold out and

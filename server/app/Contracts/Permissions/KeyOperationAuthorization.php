@@ -9,7 +9,7 @@ use App\Support\PublicId;
 
 /**
  * Whether each of many integration keys, calling alone, may use an operation that requires a permission
- * (docs/design.md PRM-11, PRM-12), answered by the permission function exactly as it answers one key's
+ * (PRM-11, PRM-12), answered by the permission function exactly as it answers one key's
  * call, and read for them all at once: what the keys hold in a fixed number of statements however many
  * there are. For a list that says of each of its rows whether the key that made it still may act, so that
  * what one call costs does not grow with the keys.

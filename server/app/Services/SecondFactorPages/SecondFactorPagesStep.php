@@ -34,7 +34,7 @@ use Illuminate\Session\SessionManager;
 use Psr\Clock\ClockInterface;
 
 /**
- * The step after the first factor (docs/design.md SEC-2, SEC-21, SEC-59, API-13, D117): the one real
+ * The step after the first factor (SEC-2, SEC-21, SEC-59, API-13, D117): the one real
  * answer to {@see SecondFactorStep}, over the second factor part's checks.
  *
  * A person who has a second factor set up is sent to the step's page for a sign-in, for a reauthentication

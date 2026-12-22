@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The member directory shows no email address (docs/design.md DIR-1, D298), so a person no longer
+ * The member directory shows no email address (DIR-1, D298), so a person no longer
  * chooses whether theirs shows. The column held that choice and nothing reads it now.
  */
 

@@ -13,7 +13,7 @@ use App\Support\Contract\Filter;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of listing a person's registrations for sessions (docs/design.md POR-8, EVT-21, ADM-2): every one
+ * The input of listing a person's registrations for sessions (POR-8, EVT-21, ADM-2): every one
  * where no attendance is sent, or those with one attendance, in the order asked, a page at a time.
  */
 #[Describes('Only registrations with this attendance: noShow keeps the person\'s no-shows, excused ones among them; attended keeps those checked in. Every registration where left out.', field: 'attendance')]

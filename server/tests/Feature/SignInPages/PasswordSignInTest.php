@@ -21,7 +21,7 @@ use Symfony\Component\HttpFoundation\Cookie;
 use Tests\Support\Sessions\SessionTaught;
 
 /**
- * Signing in with a password on the sign-in page (docs/design.md API-13, API-14, SEC-16, SEC-18,
+ * Signing in with a password on the sign-in page (API-13, API-14, SEC-16, SEC-18,
  * SEC-20, D167): a right password signs the browser in under a new session id and goes on where it was
  * sent from, the authorization address when a client sent it, which returns a code whose token names
  * that sign-in session; a wrong password, an unknown address and a person with no password are told the

@@ -7,7 +7,7 @@ namespace Tests\Feature\FrontendReauthentication;
 use Tests\Support\Challenges\ChallengeOn;
 
 /**
- * A reauthentication is never asked the challenge (docs/design.md SEC-15): the person is signed in, so
+ * A reauthentication is never asked the challenge (SEC-15): the person is signed in, so
  * while a challenge plugin is on their password answers it with no answer to a challenge.
  */
 final class ChallengeNotAskedTest extends FrontendReauthenticationTestCase

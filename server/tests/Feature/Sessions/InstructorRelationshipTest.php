@@ -14,7 +14,7 @@ use App\Services\Sessions\SessionInstructors;
 use App\Support\Refusal;
 
 /**
- * The relationship `instructor` (docs/design.md EVT-11, PRM-15, SEC-2, SEC-10), through the one permission
+ * The relationship `instructor` (EVT-11, PRM-15, SEC-2, SEC-10), through the one permission
  * function and the permission it gives, taking attendance: an instructor reaches their own class and nothing
  * of another, another session of the same program included; it holds only while their second factor is live, and
  * never for a personal token; a person taken off a class loses it at once; and a role that may submit

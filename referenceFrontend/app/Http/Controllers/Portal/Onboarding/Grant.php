@@ -24,7 +24,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/onboarding/{personId}/grant`: Grant, the last step of a person's onboarding
- * (docs/design.md MEM-22, CERT-15, grantCertification, SEC-59): reads again what the step grants, the
+ * (MEM-22, CERT-15, grantCertification, SEC-59): reads again what the step grants, the
  * certifications the program the page was opened from grants, or with no program what entering requires
  * ({@see ShowGrant::granted()}), and what the person holds, and grants each certification the confirm
  * sent that is still to grant and not held, in the list's order, with the note typed, stopping at the first refusal. An id sent that is

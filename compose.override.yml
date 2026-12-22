@@ -33,7 +33,7 @@ x-serverEnvironment: &serverEnvironment
     MH_SERVER_URL: https://${MH_DEV_ADDRESS:-server.localhost}:8192
     # The web server's development certificate, self-signed, which the checkout mounted at /opt/makerhome
     # holds (dev/webCertificate.sh): a key just made carries its fingerprint for a device to pin
-    # (docs/design.md HW-4).
+    # (HW-4).
     MH_SERVER_CERTIFICATE: /opt/makerhome/dev/certificates/development.crt
     MH_DB_HOSTNAME: mh-db
     MH_DB_PORT: "5432"
@@ -98,7 +98,7 @@ services:
         # second line repeats the first when it is not, and Compose publishes it once. Each HTTPS port is the
         # same inside the container, where the site file tells the two apps apart by it (dev/site.conf).
         # 8193 is plain HTTP for legacy hardware's three calls and nothing else, published on the same
-        # addresses (docs/design.md SEC-68): not secure, and kept only until the legacy hardware is removed.
+        # addresses (SEC-68): not secure, and kept only until the legacy hardware is removed.
         ports:
             - "${MH_DEV_ADDRESS:-127.0.0.1}:8190:80"
             - "${MH_DEV_SECOND_ADDRESS:-${MH_DEV_ADDRESS:-127.0.0.1}}:8190:80"

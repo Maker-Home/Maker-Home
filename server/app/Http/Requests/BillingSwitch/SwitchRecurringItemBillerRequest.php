@@ -11,7 +11,7 @@ use App\Support\Contract\Describes;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of switching a storage holding's biller (docs/design.md MIG-28): this system, from the day
+ * The input of switching a storage holding's biller (MIG-28): this system, from the day
  * after the last day the store is paid through now. A holding is switched one way only; whether it can be
  * is the operation's to answer, and the input is well formed either way.
  */

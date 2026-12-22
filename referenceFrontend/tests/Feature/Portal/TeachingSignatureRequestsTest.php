@@ -18,7 +18,7 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * Show code to sign and Email the link on the teaching card (docs/design.md AGR-6, POR-12), with the
+ * Show code to sign and Email the link on the teaching card (AGR-6, POR-12), with the
  * client faked: the waiting row's link, which opens the page of the code in the modal, and its line before a
  * link is sent, once one is, and once one went to an address typed; the page making a code as it opens, and
  * drawing the code kept when opened again, the kit's code panel open, signed and ended, New code and Close;

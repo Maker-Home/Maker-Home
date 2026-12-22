@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The states of one use a plugin's connection by OAuth is started with (docs/design.md INT-17), working
+ * The states of one use a plugin's connection by OAuth is started with (INT-17), working
  * state: the hash of each state, the plugin, who started it, the address the company sends them back to,
  * and when it runs out, ten minutes on. A state is taken back once, when it comes back.
  */

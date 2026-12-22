@@ -20,7 +20,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Ask for a session one teaches to be moved or canceled (docs/design.md EVT-11): an instructor of the session,
+ * Ask for a session one teaches to be moved or canceled (EVT-11): an instructor of the session,
  * while their right over it holds, says what is wanted and why. While nobody is signed up for the session,
  * the move or the cancel is made at once and the answer is the request approved, made automatically.
  * Otherwise the request waits in the events role's list, and one request of a session waits at a time.

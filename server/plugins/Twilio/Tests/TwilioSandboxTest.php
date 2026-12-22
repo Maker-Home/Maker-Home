@@ -27,7 +27,7 @@ use Tests\TestCase;
  * number the tester holds (`phone`, in its full form). Twilio's test credentials cannot run it: they take
  * no Messaging Service and send no delivery states. Skipped when it is not set.
  *
- * This comment is the plugin's own list of what is still to confirm (docs/design.md R365): each point is
+ * This comment is the plugin's own list of what is still to confirm (R365): each point is
  * built to Twilio's documentation, its recorded answer says what the documentation says, and only a real
  * account can show it.
  *

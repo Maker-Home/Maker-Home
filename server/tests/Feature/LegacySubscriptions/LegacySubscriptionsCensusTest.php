@@ -13,7 +13,7 @@ use Tests\Support\Audit\AuditedModelCensus;
 use Tests\TestCase;
 
 /**
- * The legacy subscriptions part's records pass the audit census (docs/design.md AUD-9, R51): every column
+ * The legacy subscriptions part's records pass the audit census (AUD-9, R51): every column
  * and every reference declared, no column the database fills, no foreign key that acts; a report is kept
  * as written and kept once; and a held payment is assigned or given back, never both.
  */

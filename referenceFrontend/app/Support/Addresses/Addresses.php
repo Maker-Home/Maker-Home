@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Session\Store;
 
 /**
- * The one maker of a link to a program's page or a session's page (docs/design.md POR-24;
+ * The one maker of a link to a program's page or a session's page (POR-24;
  * docs/codingStandards.md, Pages): the id, then the words of the title ({@see Words}), from the answer the
  * page already holds. A program's words are its name's; a session's are its program's name and the day it
  * starts on in the organization's time zone, as the page shows it, as `laser-cutter-basics-2026-01-10`.

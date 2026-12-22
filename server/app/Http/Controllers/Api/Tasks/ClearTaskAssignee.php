@@ -14,7 +14,7 @@ use App\Support\Tasks\TaskListInPath;
 use Illuminate\Http\Request;
 
 /**
- * Unassign a task (docs/design.md QUE-2): a page of the task list sends it when a person presses
+ * Unassign a task (QUE-2): a page of the task list sends it when a person presses
  * Unassign. Anyone who works the task list clears the assignee, whoever it is; a task assigned to nobody is
  * unassigned with nothing changed. The task answers as it now stands, with its new tag.
  */

@@ -1,6 +1,6 @@
 # The Google Calendar plugin: install notes
 
-The Google Calendar plugin posts events to one Google Calendar (`docs/design.md` EVT-13, EVT-38). It writes as a Google Cloud service account that the calendar is shared with, to that calendar and to no other. Its settings are drawn on the plugin's page from its `manifest.json`. These notes say where each value comes from.
+The Google Calendar plugin posts events to one Google Calendar (EVT-13, EVT-38). It writes as a Google Cloud service account that the calendar is shared with, to that calendar and to no other. Its settings are drawn on the plugin's page from its `manifest.json`. These notes say where each value comes from.
 
 ## What the organization's admin does once at Google
 

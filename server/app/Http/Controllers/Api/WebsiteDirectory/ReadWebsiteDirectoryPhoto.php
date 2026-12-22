@@ -14,7 +14,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Read the photo of a person in the website directory, as the file (docs/design.md DIR-1, SEC-17, SEC-62):
+ * Read the photo of a person in the website directory, as the file (DIR-1, SEC-17, SEC-62):
  * only where the website directory shows the person and they chose to show their photo, to a member in good
  * standing or grace. Anything else is not found, the same in every case, and is counted as a refusal
  * against the caller as an id that names nobody is (SEC-28). The photo is given by the person's own

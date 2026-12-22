@@ -13,7 +13,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Set the networks an integration key may be used from (docs/design.md API-22, SEC-60): the building's
+ * Set the networks an integration key may be used from (API-22, SEC-60): the building's
  * network, ranges of its own, or both, replacing what was set. From its next call the key is refused with
  * `addressNotAllowed` from anywhere else. It changes where a credential works, so it asks a recent
  * reauthentication, as revoking does. It limits nothing the key may do. Replacing the key keeps its

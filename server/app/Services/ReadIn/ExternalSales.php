@@ -22,7 +22,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The sales taken at a payment company outside this system, read in (docs/design.md PAY-61 to PAY-63,
+ * The sales taken at a payment company outside this system, read in (PAY-61 to PAY-63,
  * PAY-18, P7): each written once, through the audit path, and never changed, and what was given back of it
  * later written as its own refund rows, each once. Nothing here writes to the ledger: a sale pays no
  * invoice and counts for nobody's standing.

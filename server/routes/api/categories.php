@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the categories tag (docs/design.md EVT-29): the organization's own categories of
+ * The operations of the categories tag (EVT-29): the organization's own categories of
  * event, which anyone may list, each by its id and name, and which the admins who schedule events make,
  * rename and retire. Loaded under /api/v1 in the api group.
  */

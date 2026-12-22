@@ -1,5 +1,5 @@
 {{--
-    The published specification, for a person to read (docs/design.md API-9). Every value is written
+    The published specification, for a person to read (API-9). Every value is written
     with {{ }}, which escapes it. The page has no script and no style of its own, and loads nothing
     from another host; its policy allows none.
 --}}

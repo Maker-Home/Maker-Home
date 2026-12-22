@@ -17,7 +17,7 @@ use App\Support\PeopleSets\PeopleSetChoice;
 use Tests\Support\FirstParty\MarkedFrontends;
 
 /**
- * The notice of a grant names its certification's documents (docs/design.md CNT-7, CERT-4): one line for each
+ * The notice of a grant names its certification's documents (CNT-7, CERT-4): one line for each
  * the certification carries that the holder reads, in its order, "{title}: {link}", the link the document's page
  * in the portal; nothing where it carries none, and nothing of a document the holder may not read.
  */

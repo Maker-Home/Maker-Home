@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The payment that hands money to a person is a person payment and the line it pays a person earning
- * (docs/design.md INS-4, INS-6): the committed contract and the catalogue of permissions carry the new names,
+ * (INS-4, INS-6): the committed contract and the catalogue of permissions carry the new names,
  * and the old operation ids and permission keys are gone from both.
  */
 final class PersonPaymentNamesTest extends TestCase

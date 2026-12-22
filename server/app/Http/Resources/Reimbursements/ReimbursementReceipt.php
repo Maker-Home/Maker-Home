@@ -9,7 +9,7 @@ use App\Support\Contract\Format;
 use App\Support\PublicId;
 
 /**
- * A picture of a reimbursement request's receipt, as the API gives it (docs/design.md PAY-74, SEC-17): the URL
+ * A picture of a reimbursement request's receipt, as the API gives it (PAY-74, SEC-17): the URL
  * of its read, with its id, and its width and height, as its header gave them. Its bytes never change under
  * its id, and the read decides again who is given them.
  */

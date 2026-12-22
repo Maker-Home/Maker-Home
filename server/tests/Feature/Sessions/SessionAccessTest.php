@@ -48,7 +48,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 
 /**
- * What a registration for a session lets its holder into (docs/design.md EVT-34, D122, R392, R412): an
+ * What a registration for a session lets its holder into (EVT-34, D122, R392, R412): an
  * admin who runs sessions sets it whole on a session as `access` of the session's change, alone or beside its
  * other facts, naming only areas and tools they may see, and so does an integration key given the session's
  * permission; it is answered on the managed session, audited on a line of its own, and refuses a field it does

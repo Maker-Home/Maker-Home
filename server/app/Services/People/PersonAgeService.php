@@ -12,7 +12,7 @@ use App\Support\People\PeopleSettings;
 use Psr\Clock\ClockInterface;
 
 /**
- * A person's age and band, from the date of birth and the clock (docs/design.md AGE-1, AGE-2, AGE-7).
+ * A person's age and band, from the date of birth and the clock (AGE-1, AGE-2, AGE-7).
  *
  * The day counts in the organization's time zone, the setting `organizationTimeZone` the system part
  * declares; a reader without it fails rather than count in another zone. A birthday on 29 February

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A role may need certifications (docs/design.md PRM-7, CERT-8, CERT-9): `role_needed_certifications`,
+ * A role may need certifications (PRM-7, CERT-8, CERT-9): `role_needed_certifications`,
  * one row for each certification a role needs, the shape of `role_permissions_apart`: a record, audited,
  * with a public id, a role needing each at most once. No column has a default and no reference acts by
  * itself (R51). Whether a holding of the role counts is worked out from these rows at each call and never

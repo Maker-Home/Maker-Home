@@ -8,7 +8,7 @@ use Illuminate\Contracts\Session\Session;
 
 /**
  * What the person signed in chose on the member's side of a session's panel before registering
- * (docs/design.md PAY-17, PAY-18): the discount code applied and the donation chosen, by the session, kept in
+ * (PAY-17, PAY-18): the discount code applied and the donation chosen, by the session, kept in
  * the session store on the frontend's own server, as a session walk-in code is ({@see WalkInCodes}). It
  * decides nothing about either: whether a code takes anything off and what a donation costs are the
  * server's, quoted each time the side is drawn. Both are forgotten when a registration goes through, and

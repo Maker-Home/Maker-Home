@@ -1,5 +1,5 @@
 {{--
-    The pages of an admin list, by the API's cursors (docs/design.md API-5): back to the first page, back to
+    The pages of an admin list, by the API's cursors (API-5): back to the first page, back to
     the page before while the API gives a cursor for it, and on to the next while the API gives one for it.
     The one pager of every admin list. It is given the addresses, `first` (null on the first page),
     `previous` (null where the API gives no page before) and `next` (null on the last); or the API's `cursor`
@@ -12,7 +12,7 @@
     fields are kept but any that a sign-in secret or a card's number could travel in (App\Support\SecretFields::KEPT_OUT). `footer`
     puts it in a card's footer. `list` is the client's list answer of the page drawn, asked with
     returnTotalSize: the pager says its total beside the links, as "142 total", and "10,000+ total" where the
-    count stopped at its ceiling (docs/design.md ADM-1), the total alone on a list of one page. A page that
+    count stopped at its ceiling (ADM-1), the total alone on a list of one page. A page that
     pages by addresses of its own and gives no `list` gives the total's words as `total` (ListTotal::words()), as a search's "See all" does. Nothing
     is said of an empty list, whose own empty state says so, nor where the answer carries no total; nothing
     at all is drawn for one page with no total. The total and the links stand in one row to the right,

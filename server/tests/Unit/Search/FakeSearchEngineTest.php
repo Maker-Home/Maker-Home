@@ -10,7 +10,7 @@ use Tests\Support\Search\FakeSearchEngineState;
 use Tests\Support\Search\SearchEngineConformance;
 
 /**
- * The fake search engine passes the search engine's conformance suite (docs/design.md ADM-13).
+ * The fake search engine passes the search engine's conformance suite (ADM-13).
  */
 final class FakeSearchEngineTest extends SearchEngineConformance
 {

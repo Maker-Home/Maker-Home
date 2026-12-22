@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the closures tag (docs/design.md EVT-27): the board declaring the organization closed
+ * The operations of the closures tag (EVT-27): the board declaring the organization closed
  * for a period, with the events of it canceled or their instructors asked and its announcement posted,
  * lifting a closure, with its announcement ended and a reopening one posted, and reading them. No member is
  * told by a closure itself: its announcements tell them. Declaring and lifting are for a caller who

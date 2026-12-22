@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * An area is held by every session that is not canceled that books it, for its part or the whole session
- * (docs/design.md EVT-25, EVT-26, R396, R397, D305; decision 8 of the plan): a save that
+ * (EVT-25, EVT-26, R396, R397, D305; decision 8 of the plan): a save that
  * overlaps another session's span in the same area is refused with `areaClash`, naming the other session and its time, and saves nothing; a session in an area
  * and one in an area inside it, or above it, do not clash; sessions that only touch pass; a canceled session
  * frees the area, a draft and a private session hold it, a session online or elsewhere holds none, a session

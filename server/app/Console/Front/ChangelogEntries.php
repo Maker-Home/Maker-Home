@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Front;
 
 /**
- * The entries of the admin home's What's new band, read from `git log` (docs/design.md QUE-1,
+ * The entries of the admin home's What's new band, read from `git log` (QUE-1,
  * docs/codingStandards.md Git): one for each commit whose body carries a `Changelog:` trailer, or whose
  * git note carries one, the trailer winning where both do. An entry's text is everything after
  * `Changelog:` to the end of its paragraph, its spaces and line breaks made one space. Its type is the

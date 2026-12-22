@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A person's credit paid out on the admin's money screens (docs/design.md PAY-5, PAY-41), in two steps, the
+ * A person's credit paid out on the admin's money screens (PAY-5, PAY-41), in two steps, the
  * order and its confirmation.
  */
 

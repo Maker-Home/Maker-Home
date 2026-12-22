@@ -9,7 +9,7 @@ use App\Support\Announcements\PinText;
 use PHPUnit\Framework\TestCase;
 
 /**
- * What a pinned destination should hold (docs/design.md MSG-12): the text held before, whole, then each
+ * What a pinned destination should hold (MSG-12): the text held before, whole, then each
  * current announcement oldest first, joined by " | ", the first that does not fit cut with an ellipsis and
  * the rest left out, every character counted as one.
  */

@@ -24,7 +24,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Laravel\Passkeys\Passkey as LibraryPasskey;
 
 /**
- * One passkey or security key a person registered as a second factor (docs/design.md SEC-2, D117, D170):
+ * One passkey or security key a person registered as a second factor (SEC-2, D117, D170):
  * the public-key credential the passkeys library verified and keeps, named by the credential's id, with
  * what the person calls it and when it was last used. Registered and removed only through
  * {@see SecondFactorService}; the library's actions write it when it verifies an assertion, which keeps

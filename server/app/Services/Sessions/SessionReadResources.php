@@ -13,7 +13,7 @@ use App\Services\Reimbursements\SessionReimbursementRequests;
 use App\Support\Api\Caller;
 
 /**
- * Sessions as reading one gives it to the caller ({@see ReadSession}, docs/design.md API-25, ADM-1), for an
+ * Sessions as reading one gives it to the caller ({@see ReadSession}, API-25, ADM-1), for an
  * session's writes, which answer the session as its read does, and for the check of a write's `If-Match`, which
  * is checked against that answer. A caller who reads every session is answered each whole, with the facts that
  * manage it; any other caller as the calendar answers them, and to a person signed in, under `yours`, their own

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * An announcement is kept in persistent places from its start to its end (docs/design.md MSG-12), such as a
+ * An announcement is kept in persistent places from its start to its end (MSG-12), such as a
  * channel's description, which a message transport reads and writes.
  *
  * A holding (`persistent_place_holdings`) is one stretch in which the system holds a place: the message

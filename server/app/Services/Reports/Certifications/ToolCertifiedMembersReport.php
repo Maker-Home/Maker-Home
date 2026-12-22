@@ -23,7 +23,7 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * How many members are certified for each tool now (docs/design.md REP-4, ACC-2 step 7, CERT-2, CERT-6,
+ * How many members are certified for each tool now (REP-4, ACC-2 step 7, CERT-2, CERT-6,
  * P5): for every tool not retired, how many people with a membership in good standing or grace lack none
  * of the certifications the access check asks at that tool, as the access check would answer at the
  * moment the report is run. Whether a person lacks one is the access decision's own rule, asked of it

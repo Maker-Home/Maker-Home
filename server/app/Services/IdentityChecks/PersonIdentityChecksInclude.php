@@ -20,7 +20,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 
 /**
- * A person's identity checks as an include of their read (docs/design.md API-25, R577, MEM-18): the first
+ * A person's identity checks as an include of their read (API-25, R577, MEM-18): the first
  * page of the list of their checks, newest first, at the list's own default size, which
  * listIdentityChecks goes on from. Both build their page here, so a page and its cursor are the same
  * wherever they are read.

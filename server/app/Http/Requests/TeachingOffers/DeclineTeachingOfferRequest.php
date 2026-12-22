@@ -10,7 +10,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of declining an offer to teach (docs/design.md EVT-18): why, which the instructor is told.
+ * The input of declining an offer to teach (EVT-18): why, which the instructor is told.
  */
 #[Describes('Why it is declined, as the instructor who offered reads it.', field: 'reason')]
 #[Example(['reason' => 'Another instructor is teaching it this term.'])]

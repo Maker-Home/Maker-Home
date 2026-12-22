@@ -23,7 +23,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * `POST /admin/system/migrations/{migration}/retry`: Try again, on a migration whose deferred steps
- * failed (docs/design.md ADM-17, OPS-11, OPS-12): schedules the job that runs a migration's deferred
+ * failed (ADM-17, OPS-11, OPS-12): schedules the job that runs a migration's deferred
  * steps to run once, now, for that migration (scheduleJob), so the steps not yet done run, from the one
  * that failed, then the cleanup. It sends no word to run every step again. Scheduling a job asks a
  * reauthentication each time (SEC-59), through the one dialog that confirms it is you, as the Jobs page

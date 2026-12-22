@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts;
 
 /**
- * Stops a request that runs too long (docs/design.md SEC-48), so one caller cannot hold a server process.
+ * Stops a request that runs too long (SEC-48), so one caller cannot hold a server process.
  */
 interface RequestTimeLimit
 {

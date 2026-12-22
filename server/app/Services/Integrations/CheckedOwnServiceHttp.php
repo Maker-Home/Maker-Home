@@ -18,7 +18,7 @@ use Psr\Http\Message\ResponseInterface;
 
 /**
  * Calls a service of the system's own over Laravel's HTTP client, with the checks of {@see OwnServiceHttp}
- * at every call (docs/design.md SEC-65). The services are the hosts the environment names (the search
+ * at every call (SEC-65). The services are the hosts the environment names (the search
  * engine's host and port, from `MH_SEARCH_HOSTNAME` and `MH_SEARCH_PORT`, read in `config/app.php` and
  * handed here), each a host name in lower case, with a port after a colon where only that port is the
  * service's.

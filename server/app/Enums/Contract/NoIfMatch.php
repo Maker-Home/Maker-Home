@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Contract;
 
 /**
- * Why a write takes no `If-Match` (docs/design.md API-26): each write that changes no record a caller was
+ * Why a write takes no `If-Match` (API-26): each write that changes no record a caller was
  * shown, or acts on none, declares one of these on its route. The contract writes it as `none` in
  * `x-ifMatch`.
  */

@@ -8,7 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Models\People\AffiliationType;
 
 /**
- * The operations of the affiliation types for a lower price (docs/design.md MEM-23, OPS-9): an admin who names
+ * The operations of the affiliation types for a lower price (MEM-23, OPS-9): an admin who names
  * types makes one, renames it and retires it; two types never share a name in any case; a retired type is
  * retired once, and listed apart by the filter. A caller without the permission makes none.
  */

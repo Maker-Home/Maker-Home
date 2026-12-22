@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Claiming a record the move brought is taken out (docs/design.md D283, D286, MIG-4): a person brought
+ * Claiming a record the move brought is taken out (D283, D286, MIG-4): a person brought
  * over signs in with the address on their record in the old system, which the import gives them, and
  * sets a password by "forgot password". What was stored for claiming goes.
  *

@@ -16,7 +16,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * The tools and areas that an operation's body names (docs/design.md ACC-29, PRM-5, SEC-10, D284): each
+ * The tools and areas that an operation's body names (ACC-29, PRM-5, SEC-10, D284): each
  * found, not retired, taken for update until the operation's transaction ends, and asked of the one
  * permission function with the operation's own permission. One that does not exist, is retired, or is
  * not the caller's is answered alike, `unknownReference`, so an area's steward cannot tell a record

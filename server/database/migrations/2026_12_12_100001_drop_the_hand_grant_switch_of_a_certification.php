@@ -2,7 +2,7 @@
 
 /*
  * Who may grant a certification is the permission to grant it, within its limit, and nothing of the
- * certification itself (docs/design.md CERT-1, CERT-4). The switch `certifications.granted_by_hand` is dropped.
+ * certification itself (CERT-1, CERT-4). The switch `certifications.granted_by_hand` is dropped.
  */
 
 declare(strict_types=1);

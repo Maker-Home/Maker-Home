@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Model;
 use Psr\Clock\ClockInterface;
 
 /**
- * The affiliation types for a lower price (docs/design.md MEM-23, OPS-9): the one place a type is named,
+ * The affiliation types for a lower price (MEM-23, OPS-9): the one place a type is named,
  * renamed, retired, found and listed. Who may do so is the permission function's; each change is audited.
  *
  * No type is made by default: the organization names its own. Two types never differ only by case, held

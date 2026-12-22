@@ -18,7 +18,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /portal/teaching/{sessionId}/change-requests/cancel`: Ask to cancel, the form an instructor asks for a
- * class they teach to be canceled with (docs/design.md EVT-11, POR-12), a page of its own that opens in
+ * class they teach to be canceled with (EVT-11, POR-12), a page of its own that opens in
  * the modal: Reason, and Send request ({@see RequestChange}). Where the session answers that a change by
  * this person would be made at once (`yours.mayMoveOrCancel`), the page is Cancel this class and its
  * button Cancel class, and the form says so to {@see RequestChange}. A refusal comes back in the server's

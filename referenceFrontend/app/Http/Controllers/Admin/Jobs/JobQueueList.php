@@ -15,7 +15,7 @@ use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
 
 /**
- * The background jobs as they declare themselves (docs/design.md ADM-1, OPS-4, listJobQueueItems): where
+ * The background jobs as they declare themselves (ADM-1, OPS-4, listJobQueueItems): where
  * a job stands, in the words its rows read ({@see JobWords}), and its type, as text, both shown from the
  * start. It has no search, no orders, no report and no stepping, since the operation takes no search or
  * order and the server has no report of it and no read of a job's neighbors. The contract names no

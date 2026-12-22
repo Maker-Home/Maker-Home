@@ -22,7 +22,7 @@ use Database\Fixtures\PricingFixture;
 use Database\Fixtures\RecurringItemFixture;
 
 /**
- * An item that is no donation, sold once (docs/design.md POR-20, SVC-1, SVC-3): taken with the saved
+ * An item that is no donation, sold once (POR-20, SVC-1, SVC-3): taken with the saved
  * method, it raises one invoice of one line of the type `fee` whose record is the item, at its price, in
  * the item's own tax class and taxed as the price quote prices it, for no days, and holds nothing; the
  * same key charges once; a second buy later is an invoice of its own; and it is refused to a member not

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * What a certification carries as a role does (docs/design.md PRM-3, PRM-5, CERT-2): a level in each of
+ * What a certification carries as a role does (PRM-3, PRM-5, CERT-2): a level in each of
  * the eight areas, held to the four levels by a check as a role's are, and where its permissions reach,
  * `permissions_within`: null for everywhere, `area` for the area it is managed from, `course` for each
  * course whose instructor certification it is. Every certification made before carries nothing, at no

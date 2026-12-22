@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Ledger;
 
 /**
- * How money changes hands outside the system (docs/design.md PAY-12, PAY-41): a payment an admin records,
+ * How money changes hands outside the system (PAY-12, PAY-41): a payment an admin records,
  * or a credit paid out to its payer.
  */
 enum LedgerExternalMethod: string

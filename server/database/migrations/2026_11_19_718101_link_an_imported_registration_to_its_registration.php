@@ -1,7 +1,7 @@
 <?php
 
 /*
- * An import brings a source's registrations of its events (docs/design.md MIG-2, MIG-3, MIG-6): a link from
+ * An import brings a source's registrations of its events (MIG-2, MIG-3, MIG-6): a link from
  * a source's record can name a registration, in `import_links.event_registration_id`, a reference that acts
  * on nothing by itself (R51), indexed, and the checks of a link's type and of its one local record take
  * `registration`. Until this is applied, a run brings no registration. Safe to run again.

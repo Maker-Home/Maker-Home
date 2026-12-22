@@ -8,7 +8,7 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Asks the database whether a program and a certification can carry documents yet (docs/design.md CNT-7;
+ * Asks the database whether a program and a certification can carry documents yet (CNT-7;
  * docs/codingStandards.md, Code survives a pending migration), by asking for `program_documents` and
  * `certification_documents`, which one migration adds, and keeps the answer once it is yes: a migration is never
  * taken back, so the tables stay. Until the migration has run, nothing carries a document: each list is empty, no

@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * Signing up to a mailing list from the public page (docs/design.md MSG-3, SEC-14, SEC-16, SEC-32): the
+ * Signing up to a mailing list from the public page (MSG-3, SEC-14, SEC-16, SEC-32): the
  * answer is the same whatever is on file; the address's owner is sent an email to it alone, which carries
  * nothing the caller typed, within the address's day's cap and never to an address on the do-not-send
  * list; the address is on the list only once its owner presses the button the email's link leads to, and

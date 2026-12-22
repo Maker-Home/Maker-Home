@@ -23,7 +23,7 @@ use Plugins\Turnstile\TurnstileSettings;
 use Tests\Support\Integrations\Conformance\ChallengeInterfaceConformance;
 
 /**
- * The check in front of a public paying page by Cloudflare Turnstile (docs/design.md SEC-12, SEC-15)
+ * The check in front of a public paying page by Cloudflare Turnstile (SEC-12, SEC-15)
  * passes the `challengeInterface` conformance suite, and checks an answer as Cloudflare's page on
  * server-side validation documents it: one form posted to the siteverify address with the secret key, the
  * token, the caller's address and a fresh idempotency key. An answer passes only where Cloudflare says it

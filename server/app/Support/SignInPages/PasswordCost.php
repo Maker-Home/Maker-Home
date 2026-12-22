@@ -6,7 +6,7 @@ namespace App\Support\SignInPages;
 
 /**
  * What hashing a password costs: Argon2id's memory in kibibytes, its threads and its passes
- * (docs/design.md OPS-18, SEC-20).
+ * (OPS-18, SEC-20).
  *
  * The full cost is what every environment but a test run hashes at, and what the stand-in hash that a
  * check for nobody is made against was made with (App\Services\SignInPages\Passwords), so the two stay

@@ -38,7 +38,7 @@ use App\Support\Permissions\RoleGrantView;
 use App\Support\PublicId;
 
 /**
- * A person, as the API gives it (docs/design.md MEM-1, SEC-10, PRM-15, R581, R585): one operation's
+ * A person, as the API gives it (MEM-1, SEC-10, PRM-15, R581, R585): one operation's
  * answer for every caller, carrying only the fields whose visibility class the caller may see for this
  * person, so every field but the id and the display name can be absent. The age, whether they are under 18, the status with its plan and
  * paid-through day, whether the person works at a channel, whether they may be texted, whether they

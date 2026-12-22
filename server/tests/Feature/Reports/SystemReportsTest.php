@@ -21,7 +21,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\JobQueue\WriteThingJob;
 
 /**
- * The two reports of the system (docs/design.md REP-4, INT-11, OPS-4): the plugins' faults in a period,
+ * The two reports of the system (REP-4, INT-11, OPS-4): the plugins' faults in a period,
  * counted for each plugin and type with the day of the last, the period before beside them; and the jobs
  * failed for good now, counted by type of work, an item tried again leaving the count.
  *

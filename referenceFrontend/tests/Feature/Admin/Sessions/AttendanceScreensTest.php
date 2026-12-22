@@ -17,7 +17,7 @@ use Tests\Support\PricingLevelAnswers;
 use Tests\Support\RosterAnswers;
 
 /**
- * Taking a session's attendance on the admin's side (docs/design.md EVT-9, EVT-10), with the client faked:
+ * Taking a session's attendance on the admin's side (EVT-9, EVT-10), with the client faked:
  * the roster page for an admin who may take it; each mark's call and where it comes back to; Submit
  * attendance; after submission, with and without the right to manage sessions; a refusal
  * shown; the link and the words on the session's page, and none for an admin who may not take attendance;

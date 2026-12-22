@@ -24,7 +24,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 
 /**
- * The orders that tell a piece of hardware to run a release (docs/design.md HW-15, INT-14): making one,
+ * The orders that tell a piece of hardware to run a release (HW-15, INT-14): making one,
  * finding the one a piece's own key may read, and keeping with it the last fault of the update the piece
  * reports while it stands.
  *

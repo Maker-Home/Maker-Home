@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/onboarding/{personId}/private-photo/from-photo`: Use this photo, on the private photo's step
- * of a person's onboarding (docs/design.md MEM-22, MEM-13, readPersonPhoto, setPersonPrivatePhoto): reads
+ * of a person's onboarding (MEM-22, MEM-13, readPersonPhoto, setPersonPrivatePhoto): reads
  * the photo the person gave and keeps it as their private photo, its bytes sent as they came; the
  * frontend keeps nothing of it. Saved or refused, the browser goes to the person's page, which redraws
  * the step, a refusal drawn in it in the server's words. It goes with the version tag of the person the

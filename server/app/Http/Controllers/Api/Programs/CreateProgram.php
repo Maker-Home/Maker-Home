@@ -15,7 +15,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Make a program (docs/design.md EVT-1, EVT-5, AGE-4): what every session of it will share, its name, its
+ * Make a program (EVT-1, EVT-5, AGE-4): what every session of it will share, its name, its
  * description, its prices, materials fee, length and seats and its lines for the age bands. A value left
  * out is none, and zero is free. A band given no line takes part alone. What a session's registrations open is a usual
  * arrangement too (EVT-34): each area and tool one the caller may see, and left out, no place, a quarter of

@@ -12,7 +12,7 @@ use Illuminate\Console\Command;
 
 /**
  * `mh backup status`: the last good backup, the last backup that holds every stored file whole, the last
- * tested restore, and whether the backup is stale (docs/design.md OPS-36). It changes nothing, so it names nobody. It exits with a failure when the
+ * tested restore, and whether the backup is stale (OPS-36). It changes nothing, so it names nobody. It exits with a failure when the
  * backup is stale or the last restore test failed, so a monitor can run it.
  */
 #[Signature('mh:backup:status')]

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\SessionChangeRequests;
 
 /**
- * What an instructor asks of a session they teach (docs/design.md EVT-11): to move it, to other times or
+ * What an instructor asks of a session they teach (EVT-11): to move it, to other times or
  * another area or both, or to cancel it.
  */
 enum SessionChangeRequestType: string

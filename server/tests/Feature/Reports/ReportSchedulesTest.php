@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * Reports sent on a schedule (docs/design.md REP-5, REP-7, SLK-10): made with a reauthentication, to a role whose
+ * Reports sent on a schedule (REP-5, REP-7, SLK-10): made with a reauthentication, to a role whose
  * holders are worked out when it is sent, or to a destination, through the whole API layer.
  *
  * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:

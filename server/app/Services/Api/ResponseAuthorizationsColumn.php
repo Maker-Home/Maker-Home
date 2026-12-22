@@ -9,7 +9,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * Asks the database whether `idempotency_keys` keeps the people a kept answer named by a rule of their
- * part yet (docs/design.md API-4, SEC-10), and keeps the answer once it is yes: a migration is never
+ * part yet (API-4, SEC-10), and keeps the answer once it is yes: a migration is never
  * taken back, so the column stays. Until the migration that adds it has run, an answer is kept as it was
  * before and a repeat is answered from it as before, so a server whose code is newer than its database
  * keeps answering calls that carry a key.

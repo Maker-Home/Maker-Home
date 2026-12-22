@@ -26,7 +26,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/audit`: the audit trail (docs/design.md AUD-1, AUD-7, ADM-1, listAuditTransactions), one
+ * `GET /admin/audit`: the audit trail (AUD-1, AUD-7, ADM-1, listAuditTransactions), one
  * row for each transaction, the newest first, or, filtered to one transaction, that transaction's entries
  * one by one under its header, read once from `listAuditTransactions`, the entries read by
  * `listAuditEntries` under every filter of the address and paged; drawn from what the list declares ({@see AuditList}): its address is read by the list's reader,

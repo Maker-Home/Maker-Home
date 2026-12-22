@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Only a link's sign-in session may stand for an address (docs/design.md R56, API-19).
+ * Only a link's sign-in session may stand for an address (R56, API-19).
  *
  * The check made with the link tables let a session of any kind name an address and no person, or a
  * person and an address both. A session that names no person is answered live with none of a person's

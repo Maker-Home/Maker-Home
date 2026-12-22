@@ -29,7 +29,7 @@ use Carbon\CarbonImmutable;
 use Database\Fixtures\SessionFixture;
 
 /**
- * The checks of registering, in their order (docs/design.md EVT-3, EVT-12, AGE-6, AGR-4; proposals N5 and
+ * The checks of registering, in their order (EVT-3, EVT-12, AGE-6, AGR-4; proposals N5 and
  * N6 of the plan): the age line is read on the day the session starts, so a person one day too young then is
  * refused and one whose birthday falls before it is not; a person whose age comes with a guardian comes
  * with one registered in the same call, each taking a seat on one invoice; not having signed the agreement

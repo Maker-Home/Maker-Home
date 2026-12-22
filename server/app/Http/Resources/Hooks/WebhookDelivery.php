@@ -12,7 +12,7 @@ use App\Support\PublicId;
 use App\Support\Refusal;
 
 /**
- * One delivery of a hook to an outgoing webhook's address, with its retries (docs/design.md INT-8): what
+ * One delivery of a hook to an outgoing webhook's address, with its retries (INT-8): what
  * was sent where one delivery is read, and without it in a list.
  */
 final readonly class WebhookDelivery

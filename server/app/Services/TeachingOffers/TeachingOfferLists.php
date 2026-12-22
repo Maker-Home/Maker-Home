@@ -13,7 +13,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 
 /**
- * The pages of offers to teach the two lists answer (docs/design.md EVT-18): a person's, and everyone's,
+ * The pages of offers to teach the two lists answer (EVT-18): a person's, and everyone's,
  * with the program or the class a filter names found by its id, one named by nothing on record listing
  * nothing.
  */

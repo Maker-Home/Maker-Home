@@ -7,7 +7,7 @@ namespace App\Http\Resources\Purchases;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * A page of purchases, newest first (docs/design.md EVT-6): each as a read of it answers it, which holds no
+ * A page of purchases, newest first (EVT-6): each as a read of it answers it, which holds no
  * field of a person.
  */
 final readonly class PurchaseList

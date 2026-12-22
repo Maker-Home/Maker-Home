@@ -1,7 +1,7 @@
 <?php
 
 /*
- * An item is paid once or recurring, and a donation or not (docs/design.md D307, POR-20, PAY-18). Four new
+ * An item is paid once or recurring, and a donation or not (D307, POR-20, PAY-18). Four new
  * facts, each a column added, and no row moved.
  *
  * items.description: what the item is, in the organization's words; null for none. Every item made before

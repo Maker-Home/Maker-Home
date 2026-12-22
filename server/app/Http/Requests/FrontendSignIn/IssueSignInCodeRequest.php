@@ -9,7 +9,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of asking for the one-time code of a signed-in browser (docs/design.md API-13, API-14): the
+ * The input of asking for the one-time code of a signed-in browser (API-13, API-14): the
  * return address the exchange will name again, and the PKCE challenge made from the verifier the exchange
  * will send. The code is for the client the frontend's key names, so no client is sent.
  */

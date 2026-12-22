@@ -9,7 +9,7 @@ use App\Support\Refusal;
 use App\Support\SecondFactor\FactorSetUp;
 
 /**
- * Where registering a passkey or security key leaves a browser (docs/design.md SEC-2, SEC-59, R270), from
+ * Where registering a passkey or security key leaves a browser (SEC-2, SEC-59, R270), from
  * {@see PasskeySetUpFlows}: the passkey stored, with the person's new recovery codes, or the refusal that
  * says why not; and beside it the address the server's page sends the browser to next. An operation
  * answers the set-up or the refusal and reads no address.

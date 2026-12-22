@@ -8,7 +8,7 @@ use App\Http\Resources\Reference;
 use App\Support\Contract\References;
 
 /**
- * What a registration lets its holder into, as an admin set it (docs/design.md EVT-34, D122, D285): a
+ * What a registration lets its holder into, as an admin set it (EVT-34, D122, D285): a
  * session's own, or a program's usual arrangement, which a session takes when it is made (R392). With no area
  * and no tool it opens nothing. It also says which doors stay unlocked by themselves, and for how long
  * (EVT-39). What a reader then allows is the access decision's.

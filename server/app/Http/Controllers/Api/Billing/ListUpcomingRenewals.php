@@ -11,7 +11,7 @@ use App\Services\Lists\DayRanges;
 use App\Support\Api\Caller;
 
 /**
- * List the renewals expected between two days (docs/design.md PAY-33): for each payer and day, what falls
+ * List the renewals expected between two days (PAY-33): for each payer and day, what falls
  * due then at its list price, as things stand now, the soonest first. Each thing says whether it renews
  * by invoice; a membership whose renewal is held is listed on its day with the reasons that hold it, and
  * left out of the total. A payer is named whole only to a caller who may be given that person; the

@@ -24,7 +24,7 @@ use App\Support\Reports\ReportRowValues;
 
 /**
  * What each instructor was paid over a period, run for a year for the organization's tax reporting
- * (docs/design.md INS-8, INS-6): a row for each instructor and currency with a payment whose day paid
+ * (INS-8, INS-6): a row for each instructor and currency with a payment whose day paid
  * falls in the period and that stands when the report is run, as the part's reader keeps them
  * ({@see PersonPaymentReader::standingAt()}). Unlike the other reports it reads what is known now and
  * not what was known at the period's end, since it is the total handed on for tax: a payment recorded

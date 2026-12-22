@@ -8,7 +8,7 @@ use App\Enums\Catalogue\Reauthentication;
 use App\Support\Api\Caller;
 
 /**
- * Whether a caller has given the reauthentication an operation asks for (docs/design.md SEC-59): the sign-in
+ * Whether a caller has given the reauthentication an operation asks for (SEC-59): the sign-in
  * part's records of reauthentications, read by the API layer.
  *
  * A reauthentication is given on the sign-in pages and nowhere else. One asked for `each` time is tied to one

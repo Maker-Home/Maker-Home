@@ -12,7 +12,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/taxes/classes/{taxClassKey}/rates/new`: the form that adds a rate to a tax class
- * (docs/design.md PAY-66, R343, addTaxRate), a form's own page that opens in a modal: the tax's name, its
+ * (PAY-66, R343, addTaxRate), a form's own page that opens in a modal: the tax's name, its
  * rate as a percentage and the day it starts, today or later. It says that a rate is never edited: a new
  * one of the same name takes over from its day, and one for the same day corrects it. It makes one call,
  * the table.

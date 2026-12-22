@@ -15,7 +15,7 @@ use App\Support\Items\IncludedWith as IncludedWithRow;
 use App\Support\PublicId;
 
 /**
- * A number of units of an item included without charge, as the API gives it (docs/design.md SVC-11,
+ * A number of units of an item included without charge, as the API gives it (SVC-11,
  * MEM-3): what they are included with, as `type`, with that record in the property the type names, and how
  * many. A plan's units are for the membership on it as a whole, however many people it covers; a role's
  * or a certification's are for each person who holds it.

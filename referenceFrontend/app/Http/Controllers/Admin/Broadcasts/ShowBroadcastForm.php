@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/broadcasts/new`: New broadcast (docs/design.md MSG-4, MSG-5, D317), a new record's page that is
+ * `GET /admin/broadcasts/new`: New broadcast (MSG-4, MSG-5, D317), a new record's page that is
  * its form, under the record head with Back alone to Broadcasts and Create where Save stands: the broadcast's
  * sections Message and Send to, as a draft's page draws them, empty, with what they choose from
  * ({@see BroadcastFormChoices}). Where the person may not make broadcasts the fields and Create are drawn

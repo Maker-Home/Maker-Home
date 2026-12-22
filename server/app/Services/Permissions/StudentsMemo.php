@@ -8,7 +8,7 @@ use App\Models\People\Person;
 use App\Support\Api\Caller;
 
 /**
- * Whether each person asked about is a student of a caller's person (docs/design.md EVT-1, PRM-15), for the
+ * Whether each person asked about is a student of a caller's person (EVT-1, PRM-15), for the
  * relationship `student`, kept only as long as that caller lives: one request, or one job. So the answers of
  * one request agree with each other, a grant that completes a person's program is answered with that person
  * as the caller reached them at the start of the call, and a change takes effect on the next request, as a

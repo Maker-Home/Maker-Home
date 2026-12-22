@@ -10,7 +10,7 @@ use App\Services\Challenges\Challenges;
 use App\Support\Refusal;
 
 /**
- * The challenge a public checkout asks (docs/design.md SEC-12, SEC-15): issued and judged for the form
+ * The challenge a public checkout asks (SEC-12, SEC-15): issued and judged for the form
  * {@see ChallengeForm::Checkout} through the one way the core asks a challenge ({@see Challenges}). While a
  * challenge plugin is on, every checkout a caller who is nobody starts or retries asks it.
  */

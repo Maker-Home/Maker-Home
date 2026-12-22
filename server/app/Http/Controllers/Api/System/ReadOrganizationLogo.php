@@ -10,7 +10,7 @@ use App\Support\Files\StoredFileDownload;
 use App\Support\Refusal;
 
 /**
- * Read the organization's logo, as the file (docs/design.md OPS-9, SEC-17, SEC-62): a logo is public, so
+ * Read the organization's logo, as the file (OPS-9, SEC-17, SEC-62): a logo is public, so
  * it is given to anyone who names it, the sign-in pages' visitor included. A logo since replaced or removed
  * is not found, as one that never was. Its bytes never change under its id.
  */

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Sessions;
 
 /**
- * The one check of a clash (docs/design.md EVT-25; decision 8 of the plan): whether spans of time that are
+ * The one check of a clash (EVT-25; decision 8 of the plan): whether spans of time that are
  * wanted overlap spans already held, or one another. It is pure, and knows nothing of what is held, so a
  * session in an area and, later, a tool's time are checked the same way (section 22.2).
  */

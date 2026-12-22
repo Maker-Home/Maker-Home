@@ -10,7 +10,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of listing the installed plugins (docs/design.md INT-2, ADM-4): one capability's, or one
+ * The input of listing the installed plugins (INT-2, ADM-4): one capability's, or one
  * state's, as {@see PluginListFields} reads them, a page at a time.
  */
 #[Describes('Only plugins of this capability.', field: 'capability')]

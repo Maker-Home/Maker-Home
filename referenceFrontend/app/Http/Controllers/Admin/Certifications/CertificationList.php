@@ -16,7 +16,7 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The list of certifications as it declares itself (docs/design.md ADM-1, CERT-1, listCertifications): the
+ * The list of certifications as it declares itself (ADM-1, CERT-1, listCertifications): the
  * search by name; whether a certification is required to enter and whether it carries permissions, shown
  * from the start, each yes or no. It has no orders,
  * since the operation takes no `sort`, and no built-in views. A certification's page opened from it steps

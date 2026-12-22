@@ -8,7 +8,7 @@ use App\Models\Reports\ReportSchedule as ReportScheduleRecord;
 use App\Services\Reports\ReportSchedules;
 
 /**
- * Stop a report schedule (docs/design.md REP-5): it is removed, and sends nothing more.
+ * Stop a report schedule (REP-5): it is removed, and sends nothing more.
  */
 final readonly class RemoveReportSchedule
 {

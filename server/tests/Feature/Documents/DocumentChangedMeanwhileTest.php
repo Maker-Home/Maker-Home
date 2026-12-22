@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Documents\CrossingDocumentLocks;
 
 /**
- * A document that changed between what a caller saw and what they write (docs/design.md CNT-7, AGR-1, PRM-11,
+ * A document that changed between what a caller saw and what they write (CNT-7, AGR-1, PRM-11,
  * API-26): signing is turned on only over the version the agreement manager read, by the document's tag, so a
  * version published meanwhile by someone who manages documents alone is never the one people sign; and a write that
  * passed the operation's step while the document need not be signed is refused, under the document's lock, where it

@@ -25,7 +25,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The classes one instructor taught (docs/design.md INS-1, INS-2, INS-7): each class whose attendance is
+ * The classes one instructor taught (INS-1, INS-2, INS-7): each class whose attendance is
  * submitted and which kept them among its instructors then, paid or not, the latest submitted first, a page
  * of one calendar year at a time by the moment it was submitted, where the organization is. Each is given
  * with whether it was paid by the hours taught, its scheduled start and end, and for such a class this

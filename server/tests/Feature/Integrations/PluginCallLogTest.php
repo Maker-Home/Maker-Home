@@ -19,7 +19,7 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\MemoryLogger;
 
 /**
- * Every plugin call that answers leaves a log line (docs/design.md LOG-1, INT-11): which plugin,
+ * Every plugin call that answers leaves a log line (LOG-1, INT-11): which plugin,
  * what for, the outcome, how long it took and the outside system's own id for what it carried. A fault is
  * logged where it is recorded.
  */

@@ -31,7 +31,7 @@ use App\Support\Includes\Included;
 use App\Support\PublicId;
 
 /**
- * A registration for a session, as the API gives it (docs/design.md EVT-3, EVT-7, POR-8): the session and when
+ * A registration for a session, as the API gives it (EVT-3, EVT-7, POR-8): the session and when
  * it starts, the person and who registered them, a person or an integration key, where it stands, whether it may be canceled now and until when, until when a cancel gives back everything, the price the seat was given and whether as a member's
  * or a nonmember's, the invoice it is on, its moments, whether the person attended and completed it, or did not complete it, with the instructor's note to a caller who sees who is registered (EVT-10), what it rests on and what rests on it (CERT-5), and, for a no-show, where it stands on the no-show policy's ladder and why an admin excused it (EVT-21). It is its person's record, given only to a
  * caller who may see that person's name (SEC-10); the price and the invoice only to one who may see their

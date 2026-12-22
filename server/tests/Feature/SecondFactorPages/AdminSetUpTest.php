@@ -18,7 +18,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * A system admin made on the command line is led from their set-up link through a password and then a
- * second factor, and their role's powers are live only once they have one (docs/design.md OPS-31, SEC-2,
+ * second factor, and their role's powers are live only once they have one (OPS-31, SEC-2,
  * SEC-21); removing the last factor of a person who holds a role leaves their powers off.
  */
 final class AdminSetUpTest extends SecondFactorPagesTestCase

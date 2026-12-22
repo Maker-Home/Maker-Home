@@ -7,7 +7,7 @@ namespace App\Http\Resources\Payments;
 use App\Support\PublicId;
 
 /**
- * A payment plugin that an import source's payments could be refunded through (docs/design.md PAY-10,
+ * A payment plugin that an import source's payments could be refunded through (PAY-10,
  * ADM-18), with whether it can be chosen and why not.
  */
 final readonly class PaymentsSettingsChoice

@@ -19,7 +19,7 @@ use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
- * `GET /admin/announcements/new`: the form of a new announcement (docs/design.md MSG-12): its title; its
+ * `GET /admin/announcements/new`: the form of a new announcement (MSG-12): its title; its
  * body, with the marks it may use; Starts, filled with now in the organization's time to the minute, with
  * the value it was drawn with beside it; Ends, empty; Website, Everyone or Signed in only, Signed in only
  * chosen; and Send to: each message transport that is on, by its name, as `listMessageTransports` answers,

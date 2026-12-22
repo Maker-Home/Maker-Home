@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin's Store (docs/design.md SVC-1 to SVC-15, POR-20, ADM-1): the list of items; the units board; the new item's page
+ * The admin's Store (SVC-1 to SVC-15, POR-20, ADM-1): the list of items; the units board; the new item's page
  * and making it; one item's page, which is its form, and its save, with its pictures, its units, its recurring
  * items and its waitlist; the form that adds a picture and adding it, making one first and removing one, each
  * drawn from its public address (routes/web/publicPictures.php); the form that adds a unit; a unit's page,

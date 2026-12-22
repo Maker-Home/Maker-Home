@@ -9,7 +9,7 @@ use App\Enums\Sessions\SessionRegistration;
 use Database\Fixtures\SessionFixture;
 
 /**
- * How many coming events name each category, as the list of categories gives it (docs/design.md EVT-29,
+ * How many coming events name each category, as the list of categories gives it (EVT-29,
  * EVT-2): the events every caller sees on the calendar, published, not private, not canceled, of any
  * audience, not yet over, a class counted under its program's categories, each event once
  * however it names a category. A draft, a private session, a canceled one and one that is over are not

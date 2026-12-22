@@ -19,7 +19,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/areas/{placeId}/stewards`: make a person a steward of an area (docs/design.md ACC-29, PRM-5),
+ * `POST /admin/areas/{placeId}/stewards`: make a person a steward of an area (ACC-29, PRM-5),
  * from Add of the form Add steward ({@see FindAreaSteward}): the role chosen, given to the person picked limited
  * to the area through the operation that gives any role (`grantRole`), which asks for a reauthentication each
  * time. The person is the one a row's Add names, where the form was drawn with the people found, or else the

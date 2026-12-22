@@ -7,7 +7,7 @@ namespace App\Support\Sessions;
 use App\ApiClient\RosterScope;
 
 /**
- * How a page says a program's roster scope (docs/design.md EVT-1): whom its classes' instructors see,
+ * How a page says a program's roster scope (EVT-1): whom its classes' instructors see,
  * the people registered for their classes, or with them the members who have not completed the program.
  * A new program starts on the first.
  */

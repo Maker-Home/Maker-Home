@@ -15,7 +15,7 @@ use App\Support\MailingLists\ListRecipient;
 use App\Support\Refusal;
 
 /**
- * List who a mailing list is sent to now (docs/design.md MSG-3, SEC-10): each address, in the order of the
+ * List who a mailing list is sent to now (MSG-3, SEC-10): each address, in the order of the
  * addresses, worked out when asked, with no address unsubscribed from it or on the do-not-send list. An
  * address a subscription gave names no person, since a subscription is kept by its address alone. An
  * address a computed list's set gave is the address of a person on record, and is listed with a mention of

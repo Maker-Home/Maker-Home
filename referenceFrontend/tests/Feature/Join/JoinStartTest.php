@@ -15,7 +15,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The first pages of joining online (docs/design.md MEM-4, D224), with the client faked, under the
+ * The first pages of joining online (MEM-4, D224), with the client faked, under the
  * organization's name: the Become a member page, with what membership includes, the plans the public can
  * buy, each with its price as money is written, who it covers, its description as a list of text and one
  * button, a yearly plan's saving, the steps of joining and the words about membership, and one plan that

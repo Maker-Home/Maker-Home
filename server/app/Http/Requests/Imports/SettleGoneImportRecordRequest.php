@@ -11,7 +11,7 @@ use App\Support\Contract\Describes;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of settling a record the source no longer gives (docs/design.md MIG-3, R117): the import
+ * The input of settling a record the source no longer gives (MIG-3, R117): the import
  * source, the type and the source's own id for the record, as the run listed them, and for a membership
  * the day it ends on, where it is to end. Whether the record is one the newest whole run listed is the
  * operation's to answer, with `unknownReference`.

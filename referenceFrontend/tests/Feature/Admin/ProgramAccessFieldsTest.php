@@ -13,7 +13,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * What a class's registrations open, on the program form (docs/design.md EVT-34, R392): the fieldset Access
+ * What a class's registrations open, on the program form (EVT-34, R392): the fieldset Access
  * after the prices, on create and on edit, sent whole as `access`. A new program left as it starts sends no
  * door, no tool, 15 minutes either side and outside doors waiting; a change sends it only where it differs
  * from what the page drew; a list the admin may not see is drawn disabled and its places are kept; a door

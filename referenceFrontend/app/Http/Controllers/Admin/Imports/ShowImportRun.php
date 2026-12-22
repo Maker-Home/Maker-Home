@@ -30,7 +30,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /admin/plugins/{pluginId}/runs/{importRunId}`: one import run's page, a record's page with no field of
- * its own under its head (docs/design.md ADM-1, MIG-3), by `readImportRun`. Opened from the runs on its
+ * its own under its head (ADM-1, MIG-3), by `readImportRun`. Opened from the runs on its
  * plugin's page, whose address its link carries ({@see PluginImportRunList}), it steps through that plugin's
  * runs as they were filtered (readImportRunNeighbors); opened from another page of the admin screens, Back
  * alone leads there ({@see OpenedFrom}); opened any other way, Back alone leads to its plugin's page. It

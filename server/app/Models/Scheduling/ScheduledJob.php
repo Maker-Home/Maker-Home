@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A job a person scheduled, or the system scheduled for itself (docs/design.md OPS-12, AUD-4): a
+ * A job a person scheduled, or the system scheduled for itself (OPS-12, AUD-4): a
  * schedulable job's key, its arguments, its schedule, and who scheduled it. Made, listed and removed only
  * through {@see ScheduledJobs}; each tick adds every row to Laravel's schedule.
  *

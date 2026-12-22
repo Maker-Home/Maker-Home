@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * A session review (docs/design.md EVT-47): one person's answers about one class, one for each registration,
+ * A session review (EVT-47): one person's answers about one class, one for each registration,
  * made when the session's attendance is handed in. It keeps its registration, the class and its program, when it
  * was answered, and whether the person lets the organization quote their words, with when they last answered
  * that. When it was asked is when it was made. Its questions, as asked, are its rows of

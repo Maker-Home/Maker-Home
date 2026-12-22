@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Access;
 
 /**
- * What an entry of the access record says was done (docs/design.md ACC-8, ACC-14, EVT-39): a credential
+ * What an entry of the access record says was done (ACC-8, ACC-14, EVT-39): a credential
  * was scanned and the door opens or the machine starts on the answer, or the caller asks what the answer
  * is and acts on nothing; or a door was kept unlocked by itself for a session, which no caller of the
  * access check can ask for. The access record keeps it with every entry, and what counts visits reads

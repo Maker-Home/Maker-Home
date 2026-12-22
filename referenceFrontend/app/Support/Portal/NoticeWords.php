@@ -10,7 +10,7 @@ use App\Support\Admin\IntegrationWords;
 use App\Support\Admin\Words;
 
 /**
- * The words the member's notification pages use (docs/design.md NTF-3, POR-9): a notification named in
+ * The words the member's notification pages use (NTF-3, POR-9): a notification named in
  * words from its key, as the admin's notification pages name it, since the API gives a person's choice
  * no name of its own; the groups' titles and the line under each; and a channel in words, a chat direct
  * message named by the chat service that carries it, as its plugin names itself (the organization's

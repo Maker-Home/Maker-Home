@@ -19,7 +19,7 @@ use App\Support\Hardware\HealthReport;
 use App\Support\PublicId;
 
 /**
- * A piece of hardware, as the API gives it (docs/design.md D38, R586, R519, R576, INT-14): one shape for
+ * A piece of hardware, as the API gives it (D38, R586, R519, R576, INT-14): one shape for
  * its read, a row of its list, every write to it, and its own read of itself through the key in use.
  * What it reads is said beside its type. Never with a key's text. Where it stands, online and offline among them, is worked
  * out when asked, by the server, so a screen shows it and decides none of it. What it is told to show,

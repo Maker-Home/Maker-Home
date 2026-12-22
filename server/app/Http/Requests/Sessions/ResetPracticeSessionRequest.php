@@ -10,7 +10,7 @@ use App\Support\Contract\Example;
 use App\Support\Contract\InputDefault;
 
 /**
- * The input of Start over on the practice session (docs/design.md EVT-48): whether the session is set for the
+ * The input of Start over on the practice session (EVT-48): whether the session is set for the
  * teacher card's guided tour, with every control the tour lights on the card at once, or put back as it starts.
  */
 #[Describes('Whether the practice session is set for the guided tour of the teacher card, with every control the tour lights on the card at once; otherwise it is put back as it starts, with nothing pressed.', field: 'forTour')]

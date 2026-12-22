@@ -53,7 +53,7 @@ use Tests\Support\Integrations\FakePaymentGateway;
 use Tests\Support\Integrations\MemoryPluginStore;
 
 /**
- * The account's plugin and the core's import together (docs/design.md MIG-2, MIG-3, MIG-25): the core's
+ * The account's plugin and the core's import together (MIG-2, MIG-3, MIG-25): the core's
  * engine runs the real plugin over a recorded account, through the registry and its guard, with the
  * declared abilities of the plugin's own manifest. The field map the account is to be set with is read
  * whole, and nothing it gives is refused by the plugin or by the core; who is a member follows the switch

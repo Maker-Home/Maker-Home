@@ -8,7 +8,7 @@ use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\TaskListKey;
 
 /**
- * The task lists the parts have declared (docs/design.md QUE-1, QUE-3): each part that owns a task list's fact
+ * The task lists the parts have declared (QUE-1, QUE-3): each part that owns a task list's fact
  * declares it here from its own service provider's `boot()`, so no list of task lists is kept in one file.
  *
  *     $this->app->make(TaskListDeclarations::class)->declare(new TaskListDeclaration(TaskListKey::GoneQuiet, ...));

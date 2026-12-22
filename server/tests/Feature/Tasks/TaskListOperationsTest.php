@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * The operations listTaskLists, readTaskList and changeTaskList (docs/design.md QUE-1, QUE-3, QUE-4, D155): a
+ * The operations listTaskLists, readTaskList and changeTaskList (QUE-1, QUE-3, QUE-4, D155): a
  * person's home lists the task lists given to a role they hold, with a count on each; which roles work a
  * task list is data on the task list, so changing them changes who sees it; and a task list posts where it is set
  * to, to transports that post to a destination.

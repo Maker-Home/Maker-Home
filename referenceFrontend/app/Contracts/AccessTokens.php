@@ -9,7 +9,7 @@ use App\Enums\SignInRefusal;
 /**
  * The signed-in person's token as the API transport needs it: current, renewed when due, and renewed
  * again, or the sign-in ended, when the API does not take it. Only the token address's refusal of the
- * renewal value ends a sign-in (docs/design.md SEC-21, API-17): the API's `noCredential` is also its
+ * renewal value ends a sign-in (SEC-21, API-17): the API's `noCredential` is also its
  * answer to the frontend's own key refused, which is the frontend's fault and ends nobody's.
  */
 interface AccessTokens

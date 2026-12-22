@@ -39,7 +39,7 @@ use Illuminate\Database\ConnectionInterface;
 
 /**
  * The chapter of the sample set that leaves work in the task lists an admin opens from the home page
- * (docs/design.md QUE-1 to QUE-4), each item made as the part itself makes one when the real session comes:
+ * (QUE-1 to QUE-4), each item made as the part itself makes one when the real session comes:
  *
  * - Expired services (SVC-4, SVC-6, SVC-15): lockers given by the sample admin without charge as the walk
  *   begins, and never paid for again, so each has expired with its unit held; and lockers brought as an import

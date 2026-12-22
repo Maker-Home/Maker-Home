@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\SessionListings;
 
 /**
- * What whoever manages a session chose for one place it can be posted to (docs/design.md EVT-13, EVT-38):
+ * What whoever manages a session chose for one place it can be posted to (EVT-13, EVT-38):
  * the place by its id, and whether the session is posted there.
  */
 final readonly class ListingChoice

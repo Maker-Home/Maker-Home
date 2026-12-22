@@ -47,7 +47,7 @@ use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The pricing part (docs/design.md PAY-17, PAY-65 to PAY-72, INT-10, D95, D103): the tax table, discount
+ * The pricing part (PAY-17, PAY-65 to PAY-72, INT-10, D95, D103): the tax table, discount
  * codes and their uses, and the price quote.
  *
  * It fulfils the contract {@see PriceQuotes} with its own quote, bound with `singleton()` so it replaces the

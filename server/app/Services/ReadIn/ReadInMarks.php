@@ -11,7 +11,7 @@ use Carbon\CarbonImmutable;
 use Psr\Clock\ClockInterface;
 
 /**
- * How far each read of a payment company's reports has come (docs/design.md SEC-45, D226): for a plugin
+ * How far each read of a payment company's reports has come (SEC-45, D226): for a plugin
  * and a type of read, the moment up to which everything was read whole, so the next read goes on from
  * there, and, for a read that keeps it, the moment it started from. Working state, in `read_in_marks`,
  * written through the working store. A mark moves forward, and goes back only where its read starts again

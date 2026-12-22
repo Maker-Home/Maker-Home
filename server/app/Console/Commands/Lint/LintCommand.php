@@ -10,7 +10,7 @@ use Illuminate\Console\Command;
 
 /**
  * `mh lint`: Pint, Larastan, the standards test and the check of the dependencies for known
- * vulnerabilities (docs/design.md SEC-27), each run whatever the one before found, so one run shows
+ * vulnerabilities (SEC-27), each run whatever the one before found, so one run shows
  * everything; it fails when any of them does. The check of the dependencies is handed the kept reports the
  * front found fresh, and a report of npm's that `mh` made where npm is ({@see DependenciesCommand}).
  */

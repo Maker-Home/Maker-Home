@@ -11,7 +11,7 @@ use App\Support\Access\CredentialUse;
 use App\Support\Access\ResolvedCredential;
 
 /**
- * Whose a scanned text is, as a session pass (docs/design.md ACC-4, EVT-33, SEC-10, SEC-36, LOG-3): the
+ * Whose a scanned text is, as a session pass (ACC-4, EVT-33, SEC-10, SEC-36, LOG-3): the
  * person whose registration a pass that works is for, with the pass's row key, or nobody. A pass that was
  * replaced is nobody's. It says whose the pass is and nothing more: whether its registration, its class's
  * places and its window let that person in is {@see AccessDecision}'s alone, which reads that registration

@@ -29,7 +29,7 @@ use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\Mime\Address;
 
 /**
- * Email through Amazon SES (docs/design.md MSG-1, MSG-6, D157): the first message transport, and the
+ * Email through Amazon SES (MSG-1, MSG-6, D157): the first message transport, and the
  * receiver of the bounces and complaints SES publishes to one SNS topic.
  *
  * Sending goes through Laravel's mailer over its SES transport, built at each call from the plugin's

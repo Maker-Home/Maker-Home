@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A person's holding of an extra item (docs/design.md SVC-2, SVC-4, SVC-5, SVC-8, MIG-28; decision 63
+ * A person's holding of an extra item (SVC-2, SVC-4, SVC-5, SVC-8, MIG-28; decision 63
  * of the plan): the item and the term it is billed on, the unit it hands out where the item has
  * numbered units, who holds it, who pays for it, who bills it, the day its terms are counted from and the
  * day it began. What was asked of it is kept as details: when its member asked to end it, when its take was

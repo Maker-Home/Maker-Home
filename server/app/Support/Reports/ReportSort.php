@@ -8,7 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 
 /**
- * One order a list's report may be run in (docs/design.md REP-3, API-5): a value of its list's own
+ * One order a list's report may be run in (REP-3, API-5): a value of its list's own
  * `sort`, a leading minus from last to first. An order on a person's field tells that field of every
  * row by where the row stands, so it says that field's visibility class, and a run in it is refused to a
  * caller who does not see that class for everyone, as the list refuses such an order.

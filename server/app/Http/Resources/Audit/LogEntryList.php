@@ -7,7 +7,7 @@ namespace App\Http\Resources\Audit;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One page of the stored log, newest first (docs/design.md LOG-4, API-5).
+ * One page of the stored log, newest first (LOG-4, API-5).
  */
 final readonly class LogEntryList
 {

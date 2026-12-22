@@ -23,7 +23,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /portal/registrations/{registrationId}/messages`: the messages about a registration, between the
- * person's side and the class's instructors (docs/design.md EVT-46, W-136, `readRegistration` with its
+ * person's side and the class's instructors (EVT-46, W-136, `readRegistration` with its
  * include `messages`). Message the instructor on a person's registrations, a child's and the class's page
  * opens it in the modal, and a notice's link opens it as a page of its own. "Messages about {class}", the
  * thread newest first, each with who wrote it, when and its words, then "Your message" and Send

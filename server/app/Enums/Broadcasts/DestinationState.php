@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Broadcasts;
 
 /**
- * Where the post of a broadcast to one destination stands (docs/design.md MSG-8, MSG-12): worked out from the
+ * Where the post of a broadcast to one destination stands (MSG-8, MSG-12): worked out from the
  * message the send recorded for the place, and never kept.
  */
 enum DestinationState: string

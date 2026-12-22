@@ -12,7 +12,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * readClosureNeighbors (docs/design.md ADM-1, EVT-27): a closure's place in the list of closures, the newest
+ * readClosureNeighbors (ADM-1, EVT-27): a closure's place in the list of closures, the newest
  * first, as listing the closures gives it. The closures on either side are those beside it on the list's own
  * pages, a lifted one and an ended one among them, with its place and the list's total, each named by its
  * reason; every caller the list answers steps through it, a personal token and an integration key as a

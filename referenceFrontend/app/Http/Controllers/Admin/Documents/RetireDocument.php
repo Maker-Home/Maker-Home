@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /admin/documents/{documentId}`: delete a document, from the box on its page that asks first
- * (docs/design.md CNT-1, CNT-4, retireDocument). It is shown to nobody from then on and its files are
+ * (CNT-1, CNT-4, retireDocument). It is shown to nobody from then on and its files are
  * removed; it and every version of it are kept, and the list still shows it, as deleted. It goes with the
  * document's version tag the box was drawn with ({@see RecordTags}), so a document changed since it was
  * shown is not deleted unseen. A refusal is shown on the page in the API's words.

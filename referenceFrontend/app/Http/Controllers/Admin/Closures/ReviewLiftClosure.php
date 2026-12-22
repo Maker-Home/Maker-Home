@@ -23,7 +23,7 @@ use Illuminate\Http\Response;
 
 /**
  * `POST /admin/closures/{closureId}/reopening/review`: the review before a closure is lifted
- * (docs/design.md EVT-27), from the press of the act's page that lifts it ({@see ShowLiftClosure}). Ends is
+ * (EVT-27), from the press of the act's page that lifts it ({@see ShowLiftClosure}). Ends is
  * read first ({@see AnnouncementInput::toReopening()}): where it cannot be read, or is empty, the act's page
  * is drawn again with what was typed, the same key and the
  * fault beside Ends, and no review. Otherwise it names the reopening announcement's title, says until

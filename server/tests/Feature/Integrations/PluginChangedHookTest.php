@@ -9,7 +9,7 @@ use App\Support\PublicId;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The hook `plugin.changed` (docs/design.md SEC-59, D127, NTF-5, INT-6, INT-15): every change an admin
+ * The hook `plugin.changed` (SEC-59, D127, NTF-5, INT-6, INT-15): every change an admin
  * makes to a plugin is announced in its own transaction, saying whether the change installed it and
  * whether its keys changed, and never carrying a setting's value.
  */

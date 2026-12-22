@@ -31,7 +31,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /portal/profile/children/{personId}/agreements/{documentId}/versions/{versionNumber}`: the page
- * on which a parent or guardian signs their part of their child's agreement (docs/design.md AGR-1, AGR-8,
+ * on which a parent or guardian signs their part of their child's agreement (AGR-1, AGR-8,
  * W-87, CNT-7, `readDocument`, `readDocumentVersion`, `listPersonAgreements`), opened from Sign for {child}
  * on the child's page, from the notice that asks them to sign a new version, and from Still to sign on the
  * child's registrations. It comes back to where it was opened from ({@see ChildAgreementReturn}): the

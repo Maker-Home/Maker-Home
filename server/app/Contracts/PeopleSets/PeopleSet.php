@@ -8,7 +8,7 @@ use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\People\Person;
 
 /**
- * One set of people (docs/design.md MSG-3, CNT-1, SLK-4, P6): who is in it is worked out from what is
+ * One set of people (MSG-3, CNT-1, SLK-4, P6): who is in it is worked out from what is
  * recorded when asked, for a moment past or now, and nothing keeps the answer.
  */
 interface PeopleSet

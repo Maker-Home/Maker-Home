@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/no-shows/{registrationBlockId}/decline`: Decline, from the box of a block that waits
- * (`declineRegistrationBlock`, docs/design.md EVT-21), with its reason and the key the page drew. The
+ * (`declineRegistrationBlock`, EVT-21), with its reason and the key the page drew. The
  * block's page then says "Block declined" once; a refusal is shown at its top in the server's words. It goes
  * with the block's version tag as the page drew it ({@see RecordTags}).
  */

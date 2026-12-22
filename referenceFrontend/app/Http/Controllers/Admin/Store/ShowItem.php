@@ -41,7 +41,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/store/{itemId}`: one item of the Store, a page that is its form (docs/design.md SVC-1, SVC-3,
+ * `GET /admin/store/{itemId}`: one item of the Store, a page that is its form (SVC-1, SVC-3,
  * SVC-4, SVC-6, SVC-11, SVC-12, SVC-13, POR-20, PAY-18, ADM-1, D317), under its head. Opened from the Store,
  * its head steps through that list ({@see Stepping}, with readItemNeighbors asked once the item is given) and
  * Back leads to the list; opened from another page of the admin screens, Back alone leads there

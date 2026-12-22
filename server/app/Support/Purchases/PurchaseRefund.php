@@ -8,7 +8,7 @@ use App\Enums\Purchases\PurchaseRefundState;
 use App\Support\Memberships\Money;
 
 /**
- * Where the money of a purchase that could not be given is (docs/design.md PAY-24): its state, and how much.
+ * Where the money of a purchase that could not be given is (PAY-24): its state, and how much.
  */
 final readonly class PurchaseRefund
 {

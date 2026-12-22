@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Guests (docs/design.md R569, EVT-6): an event says how many guests one registration may bring
+ * Guests (R569, EVT-6): an event says how many guests one registration may bring
  * (`events.guest_limit`), and a registration says how many it brings (`event_registrations.guest_count`).
  * A guest takes a seat and is counted, is not named and has no record. Both are 0 to 8, and every row
  * there is given 0. No column keeps a default.

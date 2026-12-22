@@ -31,7 +31,7 @@ use App\Support\Programs\ProgramForAudience;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The answer of what retiring an area would move (docs/design.md ACC-29), put together from what
+ * The answer of what retiring an area would move (ACC-29), put together from what
  * {@see RetireContents} reads, in a number of statements that does not grow with what would move: each part
  * counts every record, and names, by its read's own permission, those the caller may read. A session is read
  * by a caller who reads every session, and a published session that is not private by anyone, as reading one

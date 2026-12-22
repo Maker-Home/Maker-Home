@@ -13,7 +13,7 @@ use Tests\Support\Checkouts\ConcurrentCompletion;
 use Tests\Support\Pricing\ReleasesProcessesTogether;
 
 /**
- * Two presses that complete at one moment (docs/design.md PAY-2, PAY-24, API-4), each in a process of its
+ * Two presses that complete at one moment (PAY-2, PAY-24, API-4), each in a process of its
  * own, released together from a gate, so they truly meet: two completions of one checkout, as a double
  * press sends them, order one charge, the checkout's lock holding the second until the first is done;
  * and completions of two checkouts of one invoice, as a pay link pressed twice begins them, order one

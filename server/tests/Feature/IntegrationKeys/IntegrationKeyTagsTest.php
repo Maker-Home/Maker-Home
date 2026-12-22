@@ -15,7 +15,7 @@ use Tests\Support\Api\GuardedWrites;
 use Tests\Support\IntegrationKeys\KeyActsTestCase;
 
 /**
- * The writes of an integration key take the key's tag (docs/design.md API-26, API-22, SEC-29), the clock
+ * The writes of an integration key take the key's tag (API-26, API-22, SEC-29), the clock
  * stopped: its change, its revocation, and the setting and clearing of its networks are each refused without it and from a tag another's change moved
  * past, with nothing written and no audit entry, and taken from the current one, answering the key with its new
  * tag, a revoked key included, which stays on record. A weak tag and `*` are refused as invalidArgument. A personal

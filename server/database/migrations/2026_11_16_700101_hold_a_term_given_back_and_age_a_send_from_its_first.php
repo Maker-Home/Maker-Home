@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Two fixes to billing and to what is sent to a payment company (docs/design.md PAY-6, PAY-10, PAY-16).
+ * Two fixes to billing and to what is sent to a payment company (PAY-6, PAY-10, PAY-16).
  *
  * A membership whose last term was refunded whole with the paid-through day moved back, or voided whole,
  * is not renewed by itself until an admin resumes it. A resumption (`renewal_resumptions`, a record) is a

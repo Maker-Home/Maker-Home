@@ -23,7 +23,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /portal/onboarding/{personId}/grant`: Grant, the last step of a person's onboarding
- * (docs/design.md MEM-22, CERT-15, grantCertification), the confirm that the person's page opens in the
+ * (MEM-22, CERT-15, grantCertification), the confirm that the person's page opens in the
  * modal. Opened from a program ({@see OnboardingFrom}), it names the certifications the program grants that
  * the person does not hold (`readProgram`); opened with no program, those entering requires
  * (`listCertifications` with `requiredToEnter`); in either list's order, and only those the person does

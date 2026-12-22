@@ -9,7 +9,7 @@ use App\Http\Requests\PagedRequest;
 use App\Support\Contract\Describes;
 
 /**
- * The input of listing what a plugin's setting may be picked as (docs/design.md INT-17): the plugin's list,
+ * The input of listing what a plugin's setting may be picked as (INT-17): the plugin's list,
  * as a setting or a field of a map names it, words to search for, and the page.
  */
 #[Describes('The plugin\'s list, as a setting of type choice, or a field of a choice map, gives it in `list`.', field: 'list')]

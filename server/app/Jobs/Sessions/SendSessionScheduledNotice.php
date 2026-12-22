@@ -8,7 +8,7 @@ use App\Jobs\JobQueue\QueuedJob;
 use App\Services\Sessions\SessionScheduledNotice;
 
 /**
- * Tells the events role of a class an instructor scheduled (docs/design.md EVT-11, NTF-5): pushed in the
+ * Tells the events role of a class an instructor scheduled (EVT-11, NTF-5): pushed in the
  * transaction that scheduled it, so a class rolled back leaves no job, and run in the worker, outside any
  * transaction, as the notifier needs.
  */

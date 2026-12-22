@@ -7,7 +7,7 @@ namespace Tests\Feature\Search;
 use Tests\Feature\Admin\AdminScreenTestCase;
 
 /**
- * The words typed travel in a body (docs/design.md D212, SEC-18): the kit's combobox asks for the results
+ * The words typed travel in a body (D212, SEC-18): the kit's combobox asks for the results
  * page by POST, with the words in the body and the forgery secret beside them, so no address holds them;
  * the page answers the POST as it answers its address; a POST from another origin without the secret is
  * refused before the API is asked; and the page that draws the box carries the secret the script sends.

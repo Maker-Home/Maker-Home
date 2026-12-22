@@ -16,7 +16,7 @@ use Tests\Support\Tasks\ListedDetails;
 use Tests\TestCase;
 
 /**
- * The task lists the parts declare (docs/design.md QUE-1, QUE-3, D155): each part that owns a task list's fact
+ * The task lists the parts declare (QUE-1, QUE-3, D155): each part that owns a task list's fact
  * declares it once from its own service provider, the declarations are given in the catalogue's order,
  * and a task list's reader is made only when its items are asked for. The first phase's five task lists are each
  * declared by name; a later part asserts its own task list in its own test, and nothing here names one.

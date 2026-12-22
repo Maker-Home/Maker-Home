@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Plugins\Twilio;
 
 /**
- * What a delivery state Twilio posts means for the core (docs/design.md MSG-6), by its status and its
+ * What a delivery state Twilio posts means for the core (MSG-6), by its status and its
  * error code, as Twilio's pages on its states and its error codes give them. Only a failure is reported:
  * a state of `undelivered` or `failed`. Every other state, `sent` and `delivered` among them, reports
  * nothing, so states that arrive out of order, as Twilio says they may, change nothing.

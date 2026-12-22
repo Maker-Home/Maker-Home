@@ -12,7 +12,7 @@ use App\Support\Contract\Example;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of recording that a legacy subscription ended at the payment company (docs/design.md PAY-56):
+ * The input of recording that a legacy subscription ended at the payment company (PAY-56):
  * the day it ended there and the admin's note, both required.
  */
 #[Describes('The day it ended at the payment company, in the organization\'s time zone, today or before.', field: 'endedOn', checkedBeyondRules: true)]

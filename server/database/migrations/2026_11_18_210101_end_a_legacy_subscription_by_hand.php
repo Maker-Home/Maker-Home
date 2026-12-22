@@ -2,7 +2,7 @@
 
 /*
  * A legacy subscription's move to a saved method is worked out and never recorded, and an admin can record
- * that one ended at the payment company where no report said so (docs/design.md PAY-56, PAY-59, R184).
+ * that one ended at the payment company where no report said so (PAY-56, PAY-59, R184).
  *
  * The column `moved_at` of `legacy_subscriptions` is dropped: nothing set it, since no operation moves a
  * member. The permission to move one's own subscription goes with its operation, so it is deleted, through

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Integrations;
 
 /**
- * The methods a call to a service of the system's own may use (docs/design.md SEC-65).
+ * The methods a call to a service of the system's own may use (SEC-65).
  */
 enum HttpMethod: string
 {

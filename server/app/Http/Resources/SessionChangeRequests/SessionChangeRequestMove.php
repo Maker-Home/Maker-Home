@@ -7,7 +7,7 @@ namespace App\Http\Resources\SessionChangeRequests;
 use App\Http\Resources\Calendar\CalendarArea;
 
 /**
- * What a request to move a session asks (docs/design.md EVT-11, EVT-25): its start, its end and the areas it
+ * What a request to move a session asks (EVT-11, EVT-25): its start, its end and the areas it
  * would book, as they would stand.
  */
 final readonly class SessionChangeRequestMove

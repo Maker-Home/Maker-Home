@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * A term given back is not billed again by itself (docs/design.md PAY-6, PAY-10, R567): a renewal paid and
+ * A term given back is not billed again by itself (PAY-6, PAY-10, R567): a renewal paid and
  * then refunded whole with the paid-through day moved back, and an unpaid renewal voided whole, each hold
  * the membership's renewal, with its reason written to the billing run, until an admin resumes it. After
  * the resumption the next run invoices the term once. Resuming is for an admin who may run billing and

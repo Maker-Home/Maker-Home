@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * A class keeps an instructor who is no longer certified to teach its program, and its admin's answer
- * says who (docs/design.md CERT-11, CERT-6, CERT-9): an instructor whose holding of the program's
+ * says who (CERT-11, CERT-6, CERT-9): an instructor whose holding of the program's
  * instructor certification expired or was revoked is named, one whose holding counts is not, an event of
  * no program names nobody, and the rows of a page of events are answered in the same statements however many
  * it holds.

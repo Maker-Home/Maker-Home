@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /admin/recovery-cases/{recoveryCaseId}/hold`: release the hold on a case of a failed payment
- * (docs/design.md PAY-26, releaseRecoveryCase): its messages start again from the first and the payment
+ * (PAY-26, releaseRecoveryCase): its messages start again from the first and the payment
  * may be retried again. Back on the case's page as it was opened, where a refusal is drawn in the API's
  * words inside the press's box, or as a notice where its box is not drawn; a person known not to be allowed
  * the call is refused so before anything is sent.

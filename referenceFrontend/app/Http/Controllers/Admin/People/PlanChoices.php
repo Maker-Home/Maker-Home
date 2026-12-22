@@ -12,7 +12,7 @@ use App\Support\Admin\Lists\RecordChoices;
 use Illuminate\Container\Attributes\Scoped;
 
 /**
- * The plans the list of people is filtered by (docs/design.md ADM-1, listPlans): the API's, asked only of
+ * The plans the list of people is filtered by (ADM-1, listPlans): the API's, asked only of
  * a person who may see plans, up to the largest page it gives.
  */
 #[Scoped]

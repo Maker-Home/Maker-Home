@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Notifications;
 
 /**
- * The notifications the system itself may send by text, and no other (docs/design.md MSG-9, D94): a
+ * The notifications the system itself may send by text, and no other (MSG-9, D94): a
  * payment problem that email did not fix, a later step of a case or the final notice before a membership's
  * grace ends, and a waitlist place that must be confirmed soon; and beside those the code that confirms a phone number, which goes only to the number being
  * confirmed and only when its owner asks for it. Each case's value is the key the part that sends it

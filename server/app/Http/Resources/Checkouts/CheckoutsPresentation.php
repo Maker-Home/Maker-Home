@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\PaymentPresentation;
 use App\Enums\Integrations\PaymentPresentationType;
 
 /**
- * How a checkout is shown (docs/design.md PAY-2, SEC-18, section 8.2; decision 23 of the plan): the
+ * How a checkout is shown (PAY-2, SEC-18, docs/design.md section 8.2; decision 23 of the plan): the
  * plugin's own fields, mounted on a page of the frontend's that loads the plugin's script
  * (readPaymentPluginCheckoutScript) and the outside scripts here, under a policy that allows these hosts;
  * or the URL of the payment company's own page, which brings the payer back to the checkout's return

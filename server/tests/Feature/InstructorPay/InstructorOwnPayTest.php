@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * What an instructor reads of their own pay (docs/design.md INS-7, INS-1, INS-2, INS-5, INS-6): what waits
+ * What an instructor reads of their own pay (INS-7, INS-1, INS-2, INS-5, INS-6): what waits
  * for approval, what is due and what was paid in a year, each by currency, a payment of another year left
  * out; and the classes they taught in a year, the latest first, with their own times for a class paid by
  * the hours taught and never another instructor's, none for a class not timed, a class with no arrangement

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The starting role Employee edits none of a person's private details (docs/design.md PRM-3): a role made
+ * The starting role Employee edits none of a person's private details (PRM-3): a role made
  * as it, keyed `frontDesk`, gives up editing a person, their legal name and their sign-in address, and
  * adding and removing a guardian, so a database made before matches one made now. It keeps making a person,
  * setting a private photo and a date of birth. Each holding is deleted through its audit path as the

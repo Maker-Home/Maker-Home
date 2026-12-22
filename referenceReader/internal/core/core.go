@@ -11,7 +11,7 @@ import (
 	"makerhome/referenceReader/plugins"
 )
 
-// Answer is the access check's answer (docs/design.md ACC-8). Layout names how a screen shows it, and
+// Answer is the access check's answer (ACC-8). Layout names how a screen shows it, and
 // is empty where the server names none. Its words are Line1 and Line2.
 type Answer struct {
 	Allowed   bool

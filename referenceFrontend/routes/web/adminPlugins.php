@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin screens for plugins (docs/design.md ADM-4, INT-2 to INT-6, INT-11, INT-15), under
+ * The admin screens for plugins (ADM-4, INT-2 to INT-6, INT-11, INT-15), under
  * /admin/plugins behind the sign-in door. Whether the person may use them is the API's answer.
  * A plugin's page is its form: its settings are sent to the page's own address. Its state and its
  * test are presses of their own. A plugin that connects by OAuth has Connect, the step that links to its

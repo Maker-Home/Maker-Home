@@ -12,7 +12,7 @@ use App\Support\Contract\Example;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of an admin's message to a person (docs/design.md ADM-2): its words, as plain text, and whom it is
+ * The input of an admin's message to a person (ADM-2): its words, as plain text, and whom it is
  * sent as.
  */
 #[Describes('What to say, as plain text, from 1 to 4,000 characters. It is sent as written: nothing in it is read as markup.', field: 'text')]

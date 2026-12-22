@@ -10,7 +10,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The form request of an operation (docs/design.md SEC-17, API-1): its `rules()` are the declaration of
+ * The form request of an operation (SEC-17, API-1): its `rules()` are the declaration of
  * the operation's input, and the one place input becomes typed values.
  *
  * A field it does not declare is refused, not ignored, in the query as in the body, and a body with

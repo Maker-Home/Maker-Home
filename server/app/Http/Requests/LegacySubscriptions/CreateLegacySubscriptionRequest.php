@@ -16,7 +16,7 @@ use App\Support\Memberships\Money;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of making a legacy subscription by hand (docs/design.md PAY-53): the plugin whose payment
+ * The input of making a legacy subscription by hand (PAY-53): the plugin whose payment
  * company runs it and the membership it pays for, each required, and what is known of it at the company,
  * each of which may be left out.
  */

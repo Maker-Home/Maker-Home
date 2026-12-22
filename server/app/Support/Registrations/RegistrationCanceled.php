@@ -8,7 +8,7 @@ use App\Models\PaymentReports\RefundOrder;
 use App\Models\Registrations\Registration;
 
 /**
- * A registration canceled (docs/design.md EVT-7, PAY-10, CERT-5): the registration, the refund its cancel
+ * A registration canceled (EVT-7, PAY-10, CERT-5): the registration, the refund its cancel
  * ordered, none where nothing was paid or the terms give nothing back, and the registrations linked to
  * it that were canceled with it, each with its own.
  */

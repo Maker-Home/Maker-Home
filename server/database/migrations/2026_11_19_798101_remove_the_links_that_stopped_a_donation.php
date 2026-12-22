@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A recurring donation is stopped from the portal, signed in, and no link stops one (docs/design.md PAY-18,
+ * A recurring donation is stopped from the portal, signed in, and no link stops one (PAY-18,
  * SEC-32). A stored link of the type that stopped one names a type that is no longer there, so each is
  * removed, with each exchange of it, and the stored value of its lifetime setting.
  */

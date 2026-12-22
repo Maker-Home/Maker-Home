@@ -26,7 +26,7 @@ use App\Support\Reports\ReportRowValues;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The units included by plan, role and certification (docs/design.md SVC-11, REP-1, REP-2, REP-4): for a
+ * The units included by plan, role and certification (SVC-11, REP-1, REP-2, REP-4): for a
  * day, one row for each row of an item's included units, offered now and there by the day or held under on
  * the day, with how many units it gives and how many holdings had a term under it covering the day and
  * their unit not yet found empty, totaled. A row is about

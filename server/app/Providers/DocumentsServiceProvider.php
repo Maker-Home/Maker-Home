@@ -51,7 +51,7 @@ use App\Support\Search\SearchSources;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The documents part (docs/design.md CNT-1 to CNT-6): documents for everyone or for a set of people, their
+ * The documents part (CNT-1 to CNT-6): documents for everyone or for a set of people, their
  * numbered versions, and the files attached to them.
  *
  * It declares the purpose a document's files are kept for, so the files part keeps them for their document and

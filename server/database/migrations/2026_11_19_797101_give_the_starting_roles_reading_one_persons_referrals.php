@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The six starting roles but the system admin read one person's referrals (docs/design.md PRM-3): each that
+ * The six starting roles but the system admin read one person's referrals (PRM-3): each that
  * still has its starting key is given `members.personReferral.view`, beside `members.referral.view` that it
  * holds, where it does not hold it already, written through the record's audit path as the system's doing.
  * A role an admin made is not touched.

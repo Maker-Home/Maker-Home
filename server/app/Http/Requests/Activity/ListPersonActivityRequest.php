@@ -12,7 +12,7 @@ use App\Support\Contract\InputDefault;
 use App\Support\Contract\QueryBoolean;
 
 /**
- * The input of listing a person's activity (docs/design.md ADM-2, R525, API-5): the types to show, each
+ * The input of listing a person's activity (ADM-2, R525, API-5): the types to show, each
  * optional, and the page, of 50 lines at most.
  */
 #[Describes('Only lines of these types, by their values with a comma between, as `scan,payment`. Left out for every type offered. A type the caller is not offered gives no line.', field: 'types')]

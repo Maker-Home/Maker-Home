@@ -8,7 +8,7 @@ use App\Jobs\JobQueue\QueuedJob;
 use App\Services\SessionRequests\SessionRequestNotices;
 
 /**
- * Sends one of the notices of a session request to the person who asked (docs/design.md EVT-17, MSG-2):
+ * Sends one of the notices of a session request to the person who asked (EVT-17, MSG-2):
  * pushed in the transaction that ended the request, so a change rolled back leaves no job, and run in the
  * worker, outside any transaction, as the notifier needs.
  */

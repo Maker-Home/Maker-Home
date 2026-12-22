@@ -28,7 +28,7 @@ use Illuminate\Http\Response;
 
 /**
  * `POST /admin/notifications/{notificationKey}`: the Save of a notification's page, which is its form
- * ({@see ShowNotification}; docs/design.md NTF-1, SLK-5, SLK-9, D201), by `changeNotification`, which asks for a
+ * ({@see ShowNotification}; NTF-1, SLK-5, SLK-9, D201), by `changeNotification`, which asks for a
  * recent reauthentication. The form carries the long version (a subject and a body) and the short version (a
  * body), each where the notification has it, and the destinations, with each as the page drew it
  * (`drawn[...]`). Only what the person changed from that is sent: each version whose subject or body differs,

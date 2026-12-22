@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The pages the link in the notice that asks for a session review opens (docs/design.md EVT-47, SEC-32): the
+ * The pages the link in the notice that asks for a session review opens (EVT-47, SEC-32): the
  * landing at /session-reviews/open, whose query carries the link's secret once, as the server writes the link,
  * which is exchanged and sent on; the review's page, with Send review; the press that sends it; Add picture,
  * its page of its own, Remove and each picture's thumbnail, while the review is unsent. A link that can't be

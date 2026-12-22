@@ -13,7 +13,7 @@ use App\Support\Hardware\HardwareSetting;
 use App\Support\HardwareReleases\ReleaseDetails;
 
 /**
- * The facts one type of hardware states (docs/design.md HW-2, D38): one class for each type, in
+ * The facts one type of hardware states (HW-2, D38): one class for each type, in
  * `app/Support/Hardware/Types/`, which the catalogue's enum, `HardwareType`, names case by case. What
  * follows from these facts, as the permissions a key is given or whether a piece holds a latch, is worked
  * out once, on the enum, for every type alike.

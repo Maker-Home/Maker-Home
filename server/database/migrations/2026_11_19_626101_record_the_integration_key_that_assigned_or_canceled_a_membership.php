@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that assigned or canceled a membership (docs/design.md MEM-6, MEM-11, API-22): a key
+ * The integration key that assigned or canceled a membership (MEM-6, MEM-11, API-22): a key
  * given the permission assigns a sponsored membership and cancels one, and the membership records the key
  * as who did it. The table gains `assigned_by_integration_key_id` and `canceled_by_integration_key_id`, each
  * null where a person or the system acted. A check holds that at most one of each pair is set; neither

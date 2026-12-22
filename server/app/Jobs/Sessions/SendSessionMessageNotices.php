@@ -9,7 +9,7 @@ use App\Services\Sessions\SessionMessageNotices;
 use App\Support\Sessions\SessionMessageTold;
 
 /**
- * Sends the notices of Message the class (docs/design.md EVT-11): pushed in the transaction that took the
+ * Sends the notices of Message the class (EVT-11): pushed in the transaction that took the
  * message, so a message rolled back leaves no job, and run in the worker, outside any transaction, as the
  * notifier needs. A notice whose transport cannot take it now throws, and the job is tried again; the notifier
  * sends nothing twice for one origin and one person.

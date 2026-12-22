@@ -21,7 +21,7 @@ use Tests\Support\PricingLevelAnswers;
 
 /**
  * The secret of a session walk-in code passes through the frontend's pages and is kept in the session
- * alone (docs/design.md EVT-40, SEC-18, SEC-19, LOG-3): after each outcome (open, not working,
+ * alone (EVT-40, SEC-18, SEC-19, LOG-3): after each outcome (open, not working,
  * registered, refused, signed in on the way) it is in no address a page goes on to, no page's markup or
  * headers, no field of the session's old input, no other key of the session, and no entry of the log.
  * The landing sends no referrer, and a person who signs in on the way keeps the code.

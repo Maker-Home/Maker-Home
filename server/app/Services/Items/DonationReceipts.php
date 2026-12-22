@@ -30,7 +30,7 @@ use Illuminate\Contracts\Bus\Dispatcher;
 use Psr\Log\LoggerInterface;
 
 /**
- * The receipt of a donation (docs/design.md PAY-18, MSG-2): `donation.received`, sent to the payer
+ * The receipt of a donation (PAY-18, MSG-2): `donation.received`, sent to the payer
  * for each line of a donation paid in full, whether it was given with a saved method, through a purchase
  * where a card was entered, as a line added to another purchase, or as a month of a monthly donation. Its
  * starting words give the organization's name, the amount, what it went toward, the day, and that nothing

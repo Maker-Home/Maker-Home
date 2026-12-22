@@ -15,7 +15,7 @@ use App\Support\Contract\Format;
 use App\Support\PublicId;
 
 /**
- * A refund of a payment, as the API gives it (docs/design.md PAY-10, PAY-11): what it gave back, why and
+ * A refund of a payment, as the API gives it (PAY-10, PAY-11): what it gave back, why and
  * when, the dispute it answers, and what of it neither the payment's lines nor its credit could take.
  * Every field is the payer's money (D187).
  */

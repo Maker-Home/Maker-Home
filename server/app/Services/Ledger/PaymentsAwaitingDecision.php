@@ -13,7 +13,7 @@ use App\Support\Tasks\TaskDetails;
 
 /**
  * The payments kept as credit awaiting a decision, in the treasurer's task list of payments with no member
- * (docs/design.md PAY-24, PAY-41, QUE-2, QUE-3): each payment that could not be applied as it was ordered,
+ * (PAY-24, PAY-41, QUE-2, QUE-3): each payment that could not be applied as it was ordered,
  * about its payer, since it was recorded, until it is refunded or its credit released, and never while
  * refunds under way hold all that awaits of it. Nothing is stored to say a payment is in it: {@see LedgerReader::paymentsAwaitingDecision()} works it out from the rows.
  */

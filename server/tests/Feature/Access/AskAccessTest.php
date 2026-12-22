@@ -27,7 +27,7 @@ use Tests\ApiTestCase;
 use Tests\Support\Badges\PhoneKey;
 
 /**
- * Asking the access check without acting (docs/design.md ACC-14, ACC-8, ACC-13, ACC-9, SEC-10): an ask by a
+ * Asking the access check without acting (ACC-14, ACC-8, ACC-13, ACC-9, SEC-10): an ask by a
  * code and an ask about a person at the same place answer what a start there answers, for each standing,
  * allowed with and without the grace notice, and for a code not known, run out, a place out of service and a
  * tool in use, with no session in the answer. An ask writes its one record,

@@ -16,7 +16,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Ledger\ConcurrentLedgerWrite;
 
 /**
- * Writes of the ledger sent together (docs/design.md PAY-5, PAY-16, PAY-41, MEM-14; the Ledger header):
+ * Writes of the ledger sent together (PAY-5, PAY-16, PAY-41, MEM-14; the Ledger header):
  * each runs in a process of its own, released together from a gate, so they truly meet. The payer's lock
  * lets one write of a payer's rows at a time, so two raises under one origin key raise one invoice, two
  * payments never pay the same part of a line, and two confirmations of one payout spend the credit once;

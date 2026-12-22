@@ -13,7 +13,7 @@ use Database\Fixtures\AreaFixture;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A program's type (docs/design.md EVT-1): a program is a class or an event for good; an event takes none of
+ * A program's type (EVT-1): a program is a class or an event for good; an event takes none of
  * what a class alone has, a pay arrangement, whether reviews are asked and its list of instructors among it,
  * each refused with notAClass, and answers none of it; a class always asks the
  * agreements; a session is made under its program, its name, text and

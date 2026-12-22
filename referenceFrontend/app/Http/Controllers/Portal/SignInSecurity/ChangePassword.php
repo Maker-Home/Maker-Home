@@ -19,7 +19,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /portal/security/password`: change the person's own password (docs/design.md POR-16, SEC-59,
+ * `POST /portal/security/password`: change the person's own password (POR-16, SEC-59,
  * D200, `changeOwnPassword`). The one post gives the reauthentication the page began, with the way the person
  * answered and the password in use where the server asked it, and then sends the new password, so
  * nothing waits on the frontend while the reauthentication does. A form that answered no way, as after the reauthentication was

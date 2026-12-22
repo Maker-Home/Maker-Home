@@ -23,7 +23,7 @@ use App\Support\Search\SearchWeight;
 use Psr\Clock\ClockInterface;
 
 /**
- * A source of the group Events for the search part's own tests (docs/design.md ADM-13), over sessions a
+ * A source of the group Events for the search part's own tests (ADM-13), over sessions a
  * test writes in memory, read through the permission function for who may see every session. It keeps the
  * rules a real source keeps: an admin who may see every session searches them all, and is shown one that is
  * over as past; any other signed-in person searches only the published sessions of an audience they are

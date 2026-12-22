@@ -16,7 +16,7 @@ use App\Support\PeopleSets\PeopleSetChoice;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The mailing lists part's values (docs/design.md MSG-3, SEC-14): a list's type and its set agree; a change
+ * The mailing lists part's values (MSG-3, SEC-14): a list's type and its set agree; a change
  * that takes a list into this system's charge alone changes nothing else; an address alone is a recipient
  * of its own, told from a person at the same address; and the notice that asks for a sign-up to be
  * confirmed goes by email alone, with its link secret.

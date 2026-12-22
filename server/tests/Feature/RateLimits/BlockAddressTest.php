@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The operation blockAddress (docs/design.md SEC-7, SEC-29, SEC-63): a person with the permission blocks
+ * The operation blockAddress (SEC-7, SEC-29, SEC-63): a person with the permission blocks
  * an address or a range in one step, audited, and every request from it is refused from then on; a
  * block of the caller's own address is refused with ownAddress unless it is confirmed.
  */

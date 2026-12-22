@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Session requests as they stand (docs/design.md EVT-17): one by its id, a person's open one for a program,
+ * Session requests as they stand (EVT-17): one by its id, a person's open one for a program,
  * how many open suggestions a person has, the session of a program that is coming, and the pages of a list.
  * A coming session is a published session of the program, not canceled and not private, that has not
  * started. It writes nothing.

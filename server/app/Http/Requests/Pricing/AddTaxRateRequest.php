@@ -12,7 +12,7 @@ use App\Support\Pricing\Millionths;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of adding a rate of a tax to a class (docs/design.md PAY-66): the tax's name, its rate in
+ * The input of adding a rate of a tax to a class (PAY-66): the tax's name, its rate in
  * millionths and the day it starts. A rate of a tax the class has takes over from its own day, and one for
  * the same day corrects it.
  */

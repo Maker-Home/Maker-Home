@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The person an emailed signature request is sent to (docs/design.md AGR-6, SEC-32): `signature_requests`
+ * The person an emailed signature request is sent to (AGR-6, SEC-32): `signature_requests`
  * gains `sent_to_person_id`, the person whose address the link went to, the person waiting or a parent or
  * guardian on record of a person under 18, which the link's token names. It is null for a code, and for an
  * email to an address the sender typed, which belongs to nobody on record. No foreign key acts (R51).

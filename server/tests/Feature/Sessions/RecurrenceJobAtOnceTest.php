@@ -18,7 +18,7 @@ use Tests\Support\TestClock;
 
 /**
  * The job that makes the next sessions of a recurrence that never ends, and a cancel of all sessions of the
- * same run, at once (docs/design.md EVT-15, API-28): both take the run's first session before anything else
+ * same run, at once (EVT-15, API-28): both take the run's first session before anything else
  * of the run, so neither waits on the other reversed, and the job makes nothing once the cancel has ended
  * the rule. Each runs in a process of its own, and the test holds the run's first session until both wait for
  * it. The job runs with the days ahead as stored, so it may make more sessions than the test's own repeat.

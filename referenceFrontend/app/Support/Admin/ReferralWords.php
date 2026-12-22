@@ -11,7 +11,7 @@ use App\ApiClient\ReferralStatus;
 use App\Enums\Tone;
 
 /**
- * A referral in the words its pages show (docs/design.md REF-1 to REF-4): where it stands, as a short label
+ * A referral in the words its pages show (REF-1 to REF-4): where it stands, as a short label
  * with the kit's colour for it, why it earned no reward, and the reward it gave. Every status, detail and
  * figure is the API's; these only say it. A value a newer server sends that this frontend's client does not
  * know reads as its own words ({@see Words}).

@@ -24,7 +24,7 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /portal/referrals`: the member's referrals (docs/design.md REF-1, REF-4, SEC-10), drawn from their
+ * `GET /portal/referrals`: the member's referrals (REF-1, REF-4, SEC-10), drawn from their
  * own record (`readPerson`). Where the record holds no referral code, "Get my link" makes it in place
  * ({@see GetReferralLink}); where it holds one, its link is read with `setReferralCode`, which answers a
  * code made before as it is and makes nothing, and drawn with Copy, or the code alone where the server

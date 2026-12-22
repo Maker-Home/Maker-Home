@@ -12,7 +12,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The import's references to people, for a merge (docs/design.md MEM-14): the links from a source's
+ * The import's references to people, for a merge (MEM-14): the links from a source's
  * people and the runs that brought one person up to date. Both move to the person kept, so the person
  * merged in keeps coming up to date from the source as the person kept. Who started a run is named by
  * public id, as the trail names people, and stays as it was.

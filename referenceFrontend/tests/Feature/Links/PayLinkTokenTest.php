@@ -16,7 +16,7 @@ use Tests\TestCase;
 
 /**
  * A call from a pay link's page carries the link's token and never the token of the member signed in
- * through the same browser (docs/design.md SEC-32; decision 57 of the phase 2 plan), and the exchange of
+ * through the same browser (SEC-32; decision 57 of the phase 2 plan), and the exchange of
  * the link carries neither. The frontend's own transport is used whole, over a faked HTTP client, so the
  * test reads the Authorization header each call really sent.
  */

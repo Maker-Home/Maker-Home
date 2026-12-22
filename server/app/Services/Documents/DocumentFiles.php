@@ -26,7 +26,7 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The files attached to documents (docs/design.md CNT-1, CNT-3, CNT-4; decision 51 of the plan): the one place a
+ * The files attached to documents (CNT-1, CNT-3, CNT-4; decision 51 of the plan): the one place a
  * document's file is put, replaced, listed, given and taken off. Each is kept by the files part for its document,
  * under the purpose {@see PURPOSE}, so it is never reached but through the document or one of its versions, and its
  * id is a random one. Who may reach the document is the permission function's, asked before any of this.

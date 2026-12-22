@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * What an import source gave of a payment it brought beyond what the ledger keeps (docs/design.md MIG-2,
+ * What an import source gave of a payment it brought beyond what the ledger keeps (MIG-2,
  * PAY-1): the payment company's own id for it and the card's last four digits, each where the source has
  * them, and what the source had allocated it to when it was brought. One for a payment at most. Written only through {@see ImportedPaymentDetails}; a later run
  * brings either fact where the source gives it afresh.

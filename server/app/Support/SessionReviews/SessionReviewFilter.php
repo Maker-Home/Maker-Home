@@ -8,7 +8,7 @@ use App\Enums\SessionReviews\SessionReviewPictureStatus;
 use App\Enums\SessionReviews\SessionReviewState;
 
 /**
- * The filters of the list of session reviews (docs/design.md EVT-47), each null for none.
+ * The filters of the list of session reviews (EVT-47), each null for none.
  */
 final readonly class SessionReviewFilter
 {

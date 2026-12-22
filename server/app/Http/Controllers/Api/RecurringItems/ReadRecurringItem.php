@@ -11,7 +11,7 @@ use App\Support\Api\Caller;
 use Illuminate\Http\Request;
 
 /**
- * Read a holding of an extra item (docs/design.md SVC-4, SVC-8, SVC-12): who holds it and who pays for
+ * Read a holding of an extra item (SVC-4, SVC-8, SVC-12): who holds it and who pays for
  * it, its unit, where it stands today, its last paid day and the next it falls due. It is its holder's
  * account: a holding the caller may not reach is refused, as an id that names nothing is (SEC-10).
  */

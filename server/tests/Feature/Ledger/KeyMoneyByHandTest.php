@@ -25,7 +25,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
  * An integration key records a payment made outside the system, records a refund made outside it, and
- * raises an invoice by hand (docs/design.md PAY-5, PAY-10, PAY-12, API-22, AUD-1): a key given the
+ * raises an invoice by hand (PAY-5, PAY-10, PAY-12, API-22, AUD-1): a key given the
  * permission does each once for one press, and the payment, the refund and the invoice each name the key
  * and no person, with the key as their audit entries' actor; the key is given in the answer only to a
  * reader who may see integration keys. A key without the permission is refused and nothing is written. A

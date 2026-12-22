@@ -9,7 +9,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The notifications part's references to people, for a merge (docs/design.md MEM-14): every message,
+ * The notifications part's references to people, for a merge (MEM-14): every message,
  * and every message an admin wrote to or by the person, moves to the person kept, and every chat account but one at a transport where the person kept has
  * one already, which is removed. Nothing refuses a merge.
  */

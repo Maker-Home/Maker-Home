@@ -19,7 +19,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * A signature, as the API gives it (docs/design.md AGR-2, AGR-8): the version signed, who signed it,
+ * A signature, as the API gives it (AGR-2, AGR-8): the version signed, who signed it,
  * where and when, at a check-in tablet the type of credential shown and who had pointed it, the name as signed, the guardian who signed for a child, whether it was voided,
  * whether its scan is kept (AGR-7), and whether it counts toward its person being current now. It belongs to the person it is for, and is
  * given to a caller who may see that person's name, or not at all. The name as signed is the legal name as

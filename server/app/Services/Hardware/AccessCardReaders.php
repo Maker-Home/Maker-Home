@@ -8,7 +8,7 @@ use App\Enums\Access\AccessCredentialType;
 use App\Models\Hardware\Hardware;
 
 /**
- * Whether the organization's hardware reads access cards (docs/design.md MEM-22, ACC-18, ACC-24): worked
+ * Whether the organization's hardware reads access cards (MEM-22, ACC-18, ACC-24): worked
  * out at each read from the hardware's own records, in one statement, and kept nowhere. It says no more
  * than yes or no. Until the migration that keeps what each piece reads has run, every piece reads the
  * codes a camera reads, so none reads cards.

@@ -12,7 +12,7 @@ use App\Services\Admin\OrganizationTime;
 use App\Support\Api\ShownRefusal;
 
 /**
- * The rows of the areas a session books, as a form draws and reads them (docs/design.md EVT-25;
+ * The rows of the areas a session books, as a form draws and reads them (EVT-25;
  * admin.events.areas): each an area, and the part of the session it is held for, From and Until in the
  * organization's zone, both empty for the whole session. A part drawn from the session keeps the moments it
  * was drawn with. Every form that gives a session its areas reads them here, so each reads them alike: the

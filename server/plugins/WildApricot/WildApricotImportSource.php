@@ -28,7 +28,7 @@ use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 
 /**
- * The mirror's source (docs/design.md MIG-2, MIG-6, D179): the account's people and memberships, read
+ * The mirror's source (MIG-2, MIG-6, D179): the account's people and memberships, read
  * through its API ({@see AccountApi}), a page of contacts at a time, and its invoices and payments, each
  * given to the import by the import's own field names through the account's field map ({@see FieldMap}).
  *

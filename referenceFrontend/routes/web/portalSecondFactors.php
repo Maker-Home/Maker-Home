@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The presses on a signed-in person's own authenticator apps and recovery codes (docs/design.md SEC-2,
+ * The presses on a signed-in person's own authenticator apps and recovery codes (SEC-2,
  * D199): an app set up and confirmed with its first code, an app removed, a new set of recovery codes, and
  * Done, which goes on to the page a sign-in kept while a set-up was due. They are listed, and each press
  * is begun, on How you sign in (routes/web/portalSignInSecurity.php), and each comes back there. No page

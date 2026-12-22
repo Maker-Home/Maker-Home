@@ -12,7 +12,7 @@ use Illuminate\Contracts\Session\Session;
 use Illuminate\Http\Request;
 
 /**
- * A check-in or Start class confirmed early (docs/design.md EVT-9, INS-2). The server answers one earlier
+ * A check-in or Start class confirmed early (EVT-9, INS-2). The server answers one earlier
  * than the organization's minutes before the session `tooEarly`, with the session's time in its words, and
  * takes it once it is sent again with `allowEarly`. A page that takes attendance then draws the kit's
  * confirm box with those words and one button ({@see self::box()}), which sends the same press with

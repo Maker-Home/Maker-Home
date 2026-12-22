@@ -42,7 +42,7 @@ use Tests\Support\RateLimits\GuessesCountedOnce;
 use Tests\Support\TableText;
 
 /**
- * A visitor's recurring purchase is stopped signed in (docs/design.md SVC-2, PAY-18, MEM-4, SEC-14): a
+ * A visitor's recurring purchase is stopped signed in (SVC-2, PAY-18, MEM-4, SEC-14): a
  * visitor who buys at a recurring price, a donation or any other item, is given the email they typed as
  * their first sign-in address and is sent the set-up link once, when the first payment is confirmed, and
  * never again for a later payment; a person who signs in already and a gift given once are sent none. A

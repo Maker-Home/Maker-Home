@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\People;
 
 /**
- * A field the organization defined, as it was retired (docs/design.md MEM-13): its key, which stays
+ * A field the organization defined, as it was retired (MEM-13): its key, which stays
  * taken, and how many people's values of it were removed with it.
  */
 final readonly class RetiredProfileField

@@ -16,7 +16,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Take a tool out of service with a reason (docs/design.md ACC-12, R598): from now on every access check
+ * Take a tool out of service with a reason (ACC-12, R598): from now on every access check
  * from hardware located at it is refused with `outOfService`, and that hardware reads the reason in its
  * own state. Sent again, it replaces the reason and keeps when the mark was made. An admin presses Take
  * out of service on the Tools page or the tool's page. A retired tool takes no mark.

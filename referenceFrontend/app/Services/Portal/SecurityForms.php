@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Session\Store;
 
 /**
- * What the portal's forms that change how a person signs in share (docs/design.md POR-16, SEC-59,
+ * What the portal's forms that change how a person signs in share (POR-16, SEC-59,
  * D200): the change of password and the change of sign-in address each ask their reauthentication on their own
  * page, so nothing is kept while the reauthentication waits. The page begins the reauthentication for its operation when it is
  * drawn, and its one post gives the reauthentication, where the form answered one, and then makes the change. A

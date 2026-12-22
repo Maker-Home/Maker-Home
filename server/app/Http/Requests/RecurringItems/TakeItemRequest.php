@@ -13,7 +13,7 @@ use App\Support\Contract\PartOf;
 use App\Support\Memberships\Money;
 
 /**
- * The input of taking an item (docs/design.md SVC-2, SVC-3, PAY-16, PAY-18, POR-20): the price of the
+ * The input of taking an item (SVC-2, SVC-3, PAY-16, PAY-18, POR-20): the price of the
  * item, which says the item, the amount the giver chooses where the price has none, both as its preview
  * takes them ({@see PreviewItemTakeRequest}), and the total the preview answered, which the take charges
  * or is refused. Whether the price is offered, and whether an amount belongs with it, are the operation's

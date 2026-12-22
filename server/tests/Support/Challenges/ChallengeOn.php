@@ -27,7 +27,7 @@ use Tests\Support\FakeActorContext;
 /**
  * A challenge plugin of the test's own, installed in a folder of its own and turned on as an admin would,
  * the only one in use, so every public sign-in step and checkout asks it of a caller who is nobody
- * (docs/design.md SEC-15). Its answers pass by {@see TestChallengePlugin}'s rule, for the type of form
+ * (SEC-15). Its answers pass by {@see TestChallengePlugin}'s rule, for the type of form
  * they were issued for alone.
  */
 trait ChallengeOn

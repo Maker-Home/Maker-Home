@@ -15,7 +15,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * A certification's page, which is its form, and a new certification's (docs/design.md CERT-1, CERT-2, CERT-6,
+ * A certification's page, which is its form, and a new certification's (CERT-1, CERT-2, CERT-6,
  * PRM-3, PRM-7, ADM-1, D317), with the client faked: the page under the record head, its sections, More with
  * Delete and no Edit, stepping through the list it was opened from; the form asking of renewal only while
  * it expires, and of each way of renewal only while it is ticked (formFits.js's marks); who may change which group, a group

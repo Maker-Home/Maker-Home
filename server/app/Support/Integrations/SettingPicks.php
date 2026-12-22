@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\SettingChoice;
 use App\Enums\Integrations\PluginSettingType;
 
 /**
- * The shape of a value sent for a setting of type `choice` or `choiceMap` (docs/design.md INT-17), checked
+ * The shape of a value sent for a setting of type `choice` or `choiceMap` (INT-17), checked
  * against the manifest and made into what is kept. A pick is `{id, name}`. A map is an object by the core's
  * entry keys, each an object of the fields the manifest declares, each a pick, yes or no, or null for none.
  * An entry with no field set is left out.

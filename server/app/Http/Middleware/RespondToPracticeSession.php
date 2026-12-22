@@ -28,7 +28,7 @@ use Illuminate\Routing\Route;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The step that answers the practice session (docs/design.md EVT-48), right after the ids of the input are
+ * The step that answers the practice session (EVT-48), right after the ids of the input are
  * resolved and before an idempotency key's kept answer is looked for: by then who calls, their rate limit, their
  * scope, the operation's permission, the input and every id are judged as for any session, so a refusal of those is
  * the real one. A call marked as one on the practice session ({@see PracticeCall}), and a list's call whose filter

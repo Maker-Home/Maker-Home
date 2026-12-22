@@ -23,7 +23,7 @@ use App\Support\Refusal;
 use App\Support\System\PermittedAuditReading;
 
 /**
- * Read the audit trail by transaction (docs/design.md AUD-1, AUD-7): every entry one commit wrote is one
+ * Read the audit trail by transaction (AUD-1, AUD-7): every entry one commit wrote is one
  * transaction, so one act that changed several records, a certification gained with its grant or an
  * invoice with its lines, is read as one, newest first. It takes the filters of `listAuditEntries`, each
  * finding the transactions that hold an entry it asks for, and answers each transaction with its entries in

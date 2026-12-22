@@ -14,7 +14,7 @@ use App\Support\Contract\Derived;
 use App\Support\PublicId;
 
 /**
- * One of a person's authenticator apps, as their security page lists it (docs/design.md SEC-2, SEC-10):
+ * One of a person's authenticator apps, as their security page lists it (SEC-2, SEC-10):
  * its id, what they call it, when it was set up and when it was last used, each of the person's sign-in class. Its secret never
  * leaves the server again.
  */

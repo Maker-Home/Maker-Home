@@ -15,7 +15,7 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List the violations (docs/design.md VIO-10, VIO-9, ADM-1), the newest that happened first: the Violations list
+ * List the violations (VIO-10, VIO-9, ADM-1), the newest that happened first: the Violations list
  * under People draws it, with its filters and built-in views. A caller who reads violations for every record is
  * given every one; a steward whose holding is limited to an area, those whose place is under it, and none that
  * names no place. It reads personal data (PRM-12). Read from the one query a violation's place in it is read

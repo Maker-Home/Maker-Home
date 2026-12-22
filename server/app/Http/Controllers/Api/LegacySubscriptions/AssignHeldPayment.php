@@ -12,7 +12,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Assign a held payment to the membership it was for (docs/design.md PAY-55, R308): the treasurer assigns
+ * Assign a held payment to the membership it was for (PAY-55, R308): the treasurer assigns
  * it from the held payment's page. It is recorded as a payment matched to that membership is recorded,
  * once, and its subscription is linked to the membership, so the next payment matches directly. It does
  * nothing more: giving it back instead is a refund, asked under the permission to refund. A second press

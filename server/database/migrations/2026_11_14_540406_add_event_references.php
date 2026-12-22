@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The events part's three references to the records of the parts beside it (docs/design.md EVT-1,
+ * The events part's three references to the records of the parts beside it (EVT-1,
  * EVT-25, EVT-29): an event's course and its room, and the category of an event's tie to one. Each was
  * made as a row key with no foreign key, since the events part was built apart from the parts that hold
  * those records. Now that they are joined, each column refers to its record.

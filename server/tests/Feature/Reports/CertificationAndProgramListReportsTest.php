@@ -40,7 +40,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\FakeActorContext;
 
 /**
- * The lists of certifications and of programs as reports (docs/design.md REP-3, ADM-1, PRM-5): each gives
+ * The lists of certifications and of programs as reports (REP-3, ADM-1, PRM-5): each gives
  * the rows its list gives under each of the list's filters, by the same names; a deleted certification is
  * in and a retired program is out, as in the lists; a filter the list refuses finds none; a filter that
  * asks a permission is refused to a reader without it, and the demand's columns are empty for a reader who

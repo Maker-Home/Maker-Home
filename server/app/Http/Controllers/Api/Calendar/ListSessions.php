@@ -21,7 +21,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * List sessions (docs/design.md EVT-2, EVT-16, EVT-28, EVT-29, ADM-1, API-25). Without a state it is the
+ * List sessions (EVT-2, EVT-16, EVT-28, EVT-29, ADM-1, API-25). Without a state it is the
  * calendar: the published sessions that are not private, canceled ones included and marked until they are
  * over. A state, or several, keeps the sessions in one of them; drafts and private sessions are listed only to
  * a caller who reads every session, and any other caller gets only the published and canceled sessions they

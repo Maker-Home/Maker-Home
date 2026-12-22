@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the sessions tag (docs/design.md EVT-1, EVT-8, EVT-11, EVT-15, EVT-25, EVT-26, ADM-1): the
+ * The operations of the sessions tag (EVT-1, EVT-8, EVT-11, EVT-15, EVT-25, EVT-26, ADM-1): the
  * admins who run sessions make them under their program, change them, give them their times and place and what
  * their registrations open and who teaches them, publish, cancel and repeat them, read every one, drafts and
  * private ones included, list a program's coming sessions and list the areas one can be held in; an instructor

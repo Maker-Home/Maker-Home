@@ -8,7 +8,7 @@ use App\Enums\People\ProfileFieldType;
 use App\Enums\People\ProfileFieldVisibility;
 
 /**
- * A field the organization defines, as an admin asks for it (docs/design.md MEM-13, DIR-1): its key, its
+ * A field the organization defines, as an admin asks for it (MEM-13, DIR-1): its key, its
  * name, who sees a value, whether it is offered in the website directory, its type and its choices.
  */
 final readonly class NewProfileField

@@ -13,7 +13,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /sign-in/finish`: finish the sign-in of a browser the server says is signed in, with no page of its
- * own (docs/design.md API-14, D199). The link's pages and the second factor's step send the browser here
+ * own (API-14, D199). The link's pages and the second factor's step send the browser here
  * once a step answers that it is signed in. The one-time code is asked for and exchanged, and the browser
  * goes to the page kept under `signIn.returnTo`, or to set up a second factor first. A browser that is not
  * signed in at the server is shown the sign-in form, and so is one that holds no handle, for which the

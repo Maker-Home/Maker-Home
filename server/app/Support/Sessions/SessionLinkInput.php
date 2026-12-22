@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Sessions;
 
 /**
- * A link of a session as a caller sent it and it is kept (docs/design.md EVT-11): its title, its description, and its web address
+ * A link of a session as a caller sent it and it is kept (EVT-11): its title, its description, and its web address
  * as the browsers' parser writes it in ASCII.
  */
 final readonly class SessionLinkInput

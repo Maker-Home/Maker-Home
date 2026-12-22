@@ -8,7 +8,7 @@ use App\Http\Resources\Memberships\Money;
 use App\Support\PublicId;
 
 /**
- * What a refund gives back of one line its payment paid, as the API gives it (docs/design.md PAY-10,
+ * What a refund gives back of one line its payment paid, as the API gives it (PAY-10,
  * PAY-69): the line and the amount, tax included.
  */
 final readonly class PaymentReportsRefundLine

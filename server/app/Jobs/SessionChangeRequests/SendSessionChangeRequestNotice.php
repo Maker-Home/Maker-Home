@@ -9,7 +9,7 @@ use App\Services\SessionChangeRequests\SessionChangeRequestNotices;
 
 /**
  * Sends one of the notices of a request to move or cancel a class to the instructor who asked
- * (docs/design.md EVT-11, MSG-2): pushed in the transaction that decided the request, so a decision rolled
+ * (EVT-11, MSG-2): pushed in the transaction that decided the request, so a decision rolled
  * back leaves no job, and run in the worker, outside any transaction, as the notifier needs.
  */
 final class SendSessionChangeRequestNotice extends QueuedJob

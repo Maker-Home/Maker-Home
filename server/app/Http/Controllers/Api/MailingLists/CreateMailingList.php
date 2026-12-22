@@ -11,7 +11,7 @@ use App\Services\MailingLists\MailingListResources;
 use App\Support\Refusal;
 
 /**
- * Make a mailing list (docs/design.md MSG-3): a computed list, which names the set of people it is and is
+ * Make a mailing list (MSG-3): a computed list, which names the set of people it is and is
  * worked out when used, or a subscribed list, which people join and leave, and may be open for the public
  * to ask to join. A list made here is in this system's charge. The idempotency key is required, so a list
  * sent twice is made once.

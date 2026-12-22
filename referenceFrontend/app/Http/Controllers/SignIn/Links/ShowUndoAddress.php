@@ -12,7 +12,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /sign-in/undo-address`: the page the link sent to an old sign-in address leads to once it has
- * landed (docs/design.md MEM-21, SEC-32, API-13, R95). It says that pressing puts this address back as the
+ * landed (MEM-21, SEC-32, API-13, R95). It says that pressing puts this address back as the
  * sign-in address and signs the person out everywhere, and has the one button that does it, which carries
  * the opening's id. It names nobody, since the address may be nobody's now. Opening it does nothing. Straight
  * after its press it says the address is back and offers the link that sets a new password, which the

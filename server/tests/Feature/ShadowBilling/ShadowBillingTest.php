@@ -50,7 +50,7 @@ use Tests\Support\Imports\RecordingReadPause;
 use Tests\Support\Lists\OrganizationDays;
 
 /**
- * Shadow billing through its job, its list and its two reports (docs/design.md MIG-15, MIG-40), with the
+ * Shadow billing through its job, its list and its two reports (MIG-15, MIG-40), with the
  * clock moved and never waited for: a month of days writes one shadow charge a term, on the day it fell
  * due, and a second run writes nothing; each difference is found, and a charge that agrees has none; a
  * membership under a renewal hold and a service holding write no charge; and nothing is invoiced, charged,

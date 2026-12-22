@@ -1,5 +1,5 @@
 {{--
-    Registering a passkey or security key (docs/design.md SEC-2, D117): the registration's options are
+    Registering a passkey or security key (SEC-2, D117): the registration's options are
     in the form's data-options attribute, for the pages' one script, which asks the browser to make the
     credential, puts it in the form and sends it. With scripts off, the form says that a passkey needs
     them.

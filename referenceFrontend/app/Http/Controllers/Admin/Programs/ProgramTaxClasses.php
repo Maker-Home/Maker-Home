@@ -25,7 +25,7 @@ use Illuminate\Http\Request;
 
 /**
  * The tax class of the seat and of the materials fee of every class of a program, each set apart from the
- * class of its type of line (docs/design.md PAY-67, setProgramTaxClass), on the form that changes the program,
+ * class of its type of line (PAY-67, setProgramTaxClass), on the form that changes the program,
  * as a session's form asks its own ({@see TaxClassChoices}), with the same fields, words and order.
  *
  * The form offers the classes of the tax table as the session's does ({@see TaxClassChoices::choices()}).

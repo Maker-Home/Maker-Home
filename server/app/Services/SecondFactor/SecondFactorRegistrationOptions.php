@@ -17,7 +17,7 @@ use Webauthn\PublicKeyCredentialDescriptor;
 use Webauthn\PublicKeyCredentialRpEntity;
 
 /**
- * The options a new passkey or security key is registered with (docs/design.md SEC-2, SEC-70, D117, D170,
+ * The options a new passkey or security key is registered with (SEC-2, SEC-70, D117, D170,
  * R274): the library's own, but preferring, never requiring, a discoverable credential and user
  * verification, and asking the browser to say whether the credential it made is discoverable (the
  * `credProps` extension of WebAuthn). A passkey made discoverable and with the person verified signs them

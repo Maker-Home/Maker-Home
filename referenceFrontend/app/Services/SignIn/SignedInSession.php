@@ -12,7 +12,7 @@ use App\Support\SignIn\TokenGrant;
 use Psr\Clock\ClockInterface;
 
 /**
- * The signed-in person's token, kept current (docs/design.md API-15, SEC-21).
+ * The signed-in person's token, kept current (API-15, SEC-21).
  *
  * A token due for renewal (from half its life) is renewed before it is used, and the new token and
  * renewal value replace the old. A request asks the token address once at most, whatever it calls, so a

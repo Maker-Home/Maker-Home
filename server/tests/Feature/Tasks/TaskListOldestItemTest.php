@@ -11,7 +11,7 @@ use Carbon\CarbonImmutable;
 
 /**
  * When the oldest item of a task list began, as listTaskLists, readTaskList and changeTaskList give it beside the count
- * (docs/design.md QUE-1, QUE-3, R106): the earliest moment of the items the caller is given, and null
+ * (QUE-1, QUE-3, R106): the earliest moment of the items the caller is given, and null
  * while they are given none, so an item about a person the caller may not see moves neither field.
  */
 final class TaskListOldestItemTest extends TasksTestCase

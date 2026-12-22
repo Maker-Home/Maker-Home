@@ -9,7 +9,7 @@ use App\Models\DirectorySyncs\DirectorySync;
 use Tests\Support\Audit\AuditedModelCensus;
 
 /**
- * The channels part's record passes the audit census (docs/design.md AUD-9, R51), and what its runs keep
+ * The channels part's record passes the audit census (AUD-9, R51), and what its runs keep
  * is working state, on the one list of working tables (D154).
  */
 final class DirectorySyncsCensusTest extends DirectorySyncsTestCase

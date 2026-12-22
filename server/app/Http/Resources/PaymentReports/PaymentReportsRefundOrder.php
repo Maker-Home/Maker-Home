@@ -19,7 +19,7 @@ use App\Support\PaymentReports\RefundOrderView;
 use App\Support\PublicId;
 
 /**
- * An order to give money of a payment back, as the API gives it (docs/design.md PAY-10, SEC-59): the
+ * An order to give money of a payment back, as the API gives it (PAY-10, SEC-59): the
  * payment, the amount and what goes back of each line, why, and where it stands, from waiting for its
  * confirmation, or lapsed once it waited too long, worked out when it is read, to given back or failed at
  * the payment company, whether it is stuck there, and whether the paid-through day moves back with it.

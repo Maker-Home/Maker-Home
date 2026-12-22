@@ -17,7 +17,7 @@ use Tests\Support\IntegrationKeys\KeyActs;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Search by an integration key that calls alone (docs/design.md ADM-13, ADM-14, PRM-3, API-22), through
+ * Search by an integration key that calls alone (ADM-13, ADM-14, PRM-3, API-22), through
  * the whole API layer, with the clock stopped: a key given the permission to search is asked the groups
  * whose list permission it holds and given the lines those permissions show, in each of the three
  * operations, as a person is; given the permission to search alone it is given no group and is not

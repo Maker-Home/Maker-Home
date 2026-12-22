@@ -16,7 +16,7 @@ use Tests\Support\Permissions\Holders\HolderWorldTestCase;
 
 /**
  * An operation built in for someone is permitted to whoever it names, with no permission of a role, and refused to
- * a caller who stands in none of it (docs/design.md PRM-1, PRM-15, API-10). Read from the contract alone, every
+ * a caller who stands in none of it (PRM-1, PRM-15, API-10). Read from the contract alone, every
  * operation that declares `x-builtIn` (but one only a first-party frontend may call) is asked:
  *
  * - for each holder of `for`, by a caller who stands in it to the path's records and holds no role and no

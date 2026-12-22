@@ -11,7 +11,7 @@ use App\Support\Contract\References;
 use App\Support\People\PrivatePhotoView;
 
 /**
- * A person's private photo on record, as their record gives it (docs/design.md MEM-13, MEM-22): when
+ * A person's private photo on record, as their record gives it (MEM-13, MEM-22): when
  * the picture was taken, by whom, and the address of its read. Never the picture, which is its own read.
  */
 final readonly class PrivatePhoto

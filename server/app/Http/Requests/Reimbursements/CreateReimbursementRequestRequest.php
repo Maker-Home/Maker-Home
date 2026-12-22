@@ -17,7 +17,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of asking for a reimbursement (docs/design.md PAY-74, PAY-75): the amount, what it was for, the way
+ * The input of asking for a reimbursement (PAY-74, PAY-75): the amount, what it was for, the way
  * it is asked for, the session where it is asked on one, and one to three pictures of the receipt, each a file's
  * bytes in base64.
  */

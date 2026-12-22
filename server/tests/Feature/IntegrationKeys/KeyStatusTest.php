@@ -17,7 +17,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Where a key stands, as its answer says (docs/design.md PRM-8, PRM-12, API-22, R71): whether it is
+ * Where a key stands, as its answer says (PRM-8, PRM-12, API-22, R71): whether it is
  * accepted now, what it holds now and whether it has outlived its maker, each worked out by the server when
  * asked; and the list filtered by the last, which gives the report of who may do what its list of keys. A working key keeps what it was given whatever becomes of its
  * maker: losing a role or one permission, being suspended, or no longer being on file. Each of those marks

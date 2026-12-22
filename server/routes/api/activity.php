@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the activity tag (docs/design.md ADM-2, R525): a person's activity, one list in time
+ * The operations of the activity tag (ADM-2, R525): a person's activity, one list in time
  * order, merged from the records each part keeps. Loaded under /api/v1 in the api group.
  */
 

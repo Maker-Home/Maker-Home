@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Feature\System\SystemTestCase;
 
 /**
- * The operation readSetting (docs/design.md OPS-16, SEC-4): one setting's value in force, read from the
+ * The operation readSetting (OPS-16, SEC-4): one setting's value in force, read from the
  * table now; a secret shows only whether it is set.
  */
 final class ReadSettingTest extends SystemTestCase

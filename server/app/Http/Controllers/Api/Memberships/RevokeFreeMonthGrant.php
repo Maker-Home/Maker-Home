@@ -15,7 +15,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Take back free months given to a membership (docs/design.md PAY-73): a grant none of whose months a renewal
+ * Take back free months given to a membership (PAY-73): a grant none of whose months a renewal
  * has used is taken back whole, kept on record and marked, and gives no month from then on. One with a month
  * used is refused. Taking back gives nothing to anyone. One taken back already is answered as it stands.
  *

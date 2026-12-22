@@ -15,7 +15,7 @@ use Illuminate\Http\Response;
 
 /**
  * `POST /admin/reports/{reportKey}/runs/{reportRunId}/export`: gives the browser the file of a run of a
- * report given as one, the voting roll or the accounting export (docs/design.md REP-3, REP-7, REP-8,
+ * report given as one, the voting roll or the accounting export (REP-3, REP-7, REP-8,
  * MEM-17, PAY-15), which is read into another system. Each holds personal data, so it is exported by
  * `exportPersonalReportRun`, which asks the person to confirm it is them each time: the browser goes back
  * to the run's page with that dialog, whose one answer sends this form again and gives the file. The file

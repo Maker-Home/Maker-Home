@@ -32,7 +32,7 @@ use Tests\Support\Hooks\FakeOutboundHttp;
 use Tests\Support\MemoryLogger;
 
 /**
- * Deliveries to outgoing webhooks (docs/design.md INT-8, SEC-65): each one signed over the time and the
+ * Deliveries to outgoing webhooks (INT-8, SEC-65): each one signed over the time and the
  * body with its subscription's secret, carrying ids and no personal values unless the subscription is
  * marked so, tried with growing delays and then failed, a state a person sees and can replay.
  */

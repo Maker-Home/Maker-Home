@@ -23,7 +23,7 @@ use Tests\Support\TestClock;
 
 /**
  * The same press of a registration's write sent twice at once from one tag, each with an idempotency key of its
- * own (docs/design.md API-26, EVT-7, EVT-21): each runs in a process of its own through the whole HTTP kernel,
+ * own (API-26, EVT-7, EVT-21): each runs in a process of its own through the whole HTTP kernel,
  * released together from a gate, so they truly meet. The check of the tag holds the registration's row to the
  * commit, so one is taken and the other, checked once the first has written, finds the registration moved past
  * its tag and is refused with nothing written: one cancel gives the money back once and frees one seat, and one

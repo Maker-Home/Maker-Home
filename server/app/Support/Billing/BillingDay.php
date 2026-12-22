@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Billing;
 
 /**
- * An account's billing day (docs/design.md PAY-33, D78): the day of the month it is charged on, counted
+ * An account's billing day (PAY-33, D78): the day of the month it is charged on, counted
  * from one day, the anniversary of the day the member signed up. In a month too short to have that day
  * it falls on the month's last day, and in the next month that has it, it is that day again, so a day
  * counted from the 31st is the 28th or 29th of February and the 31st of March. A yearly term comes round

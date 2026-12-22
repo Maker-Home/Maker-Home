@@ -16,7 +16,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Start an import run (docs/design.md MIG-2, MIG-3, MIG-22, MIG-23, MIG-25): taken, written as waiting
+ * Start an import run (MIG-2, MIG-3, MIG-22, MIG-23, MIG-25): taken, written as waiting
  * and handed to a worker, which reads the source and ends the run with its comparison. A dry run, the
  * default, writes nothing.
  *

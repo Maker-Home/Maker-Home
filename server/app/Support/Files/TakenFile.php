@@ -8,7 +8,7 @@ use App\Enums\Files\StoredFileType;
 
 /**
  * A file taken in and found fit for its purpose, written to a local file in the form it is kept in
- * (docs/design.md SEC-17): its type, decided from its bytes, its own size and SHA-256, and the size and
+ * (SEC-17): its type, decided from its bytes, its own size and SHA-256, and the size and
  * SHA-256 of what was written, which differ where it is kept encrypted.
  */
 final readonly class TakenFile

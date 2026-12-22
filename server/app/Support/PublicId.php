@@ -8,7 +8,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Support\Sessions\PracticeIds;
 
 /**
- * The id a record is known by outside the server (docs/design.md SEC-10, SSO-12).
+ * The id a record is known by outside the server (SEC-10, SSO-12).
  *
  * Exactly {@see LENGTH} characters of `0-9`, `A-Z` and `a-z`, each drawn from random bytes, kept in a record's
  * `public_id` column. It is never a counter and never a database key, so nobody can count records or guess the

@@ -11,7 +11,7 @@ use App\Support\Permissions\ProgramFieldAccess;
 use App\Support\Programs\EditableFieldItem;
 
 /**
- * Which of a person's fields a caller may set as their instructor through a program (docs/design.md EVT-1,
+ * Which of a person's fields a caller may set as their instructor through a program (EVT-1,
  * MEM-13, PRM-5), as the permission function answers it, the one decider: the person is the caller's
  * student through a program, the program lists the field, the caller is on its list of instructors, and
  * holds `members.programField.edit` within it, live. Every use asks it here: the read of the fields, the set

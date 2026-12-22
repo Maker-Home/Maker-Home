@@ -20,7 +20,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\MemoryLogger;
 
 /**
- * The checkout page and its routes (docs/design.md PAY-2, D222, D228, SEC-18; decisions 23 and 58 of the
+ * The checkout page and its routes (PAY-2, D222, D228, SEC-18; decisions 23 and 58 of the
  * phase 2 plan), with the client faked: each state the checkout stands in, the completion that passes the
  * fields' entry on unread with the secret this session holds, the retry, the two addresses a company's
  * page comes back to, the plugin's script served from here, and a checkout of another session answered as

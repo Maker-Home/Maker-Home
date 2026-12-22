@@ -8,7 +8,7 @@ use App\Support\IntegrationKeys\MadeKey;
 use App\Support\SecondFactorPages\QrCodeSvg;
 
 /**
- * A key just made or replaced, with its text (docs/design.md API-22, HW-4): the one answer that ever
+ * A key just made or replaced, with its text (API-22, HW-4): the one answer that ever
  * carries the key, as text and as a QR code that holds the key, the server's own address and, where the
  * server's certificate is self-signed, its fingerprint, to hold up to a device, which pins that certificate,
  * and, for a key sent to its hardware, whether the hardware took it (HW-4). It is the same for every key.

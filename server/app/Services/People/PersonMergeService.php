@@ -22,7 +22,7 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Merging two people (docs/design.md MEM-14): the one place it is done, in one transaction.
+ * Merging two people (MEM-14): the one place it is done, in one transaction.
  *
  * A merge moves the merged record's roles and certifications to the record kept, so a caller who is one
  * of the two records merges their own record only where the other record holds no permission they lack

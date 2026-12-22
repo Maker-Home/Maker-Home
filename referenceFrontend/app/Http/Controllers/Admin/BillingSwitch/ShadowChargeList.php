@@ -14,7 +14,7 @@ use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
 
 /**
- * Shadow billing as it declares itself (docs/design.md ADM-1, MIG-15, listShadowCharges): the days of
+ * Shadow billing as it declares itself (ADM-1, MIG-15, listShadowCharges): the days of
  * the terms, the last included ("To"), or a preset, and the difference a row shows, both shown from the start. The
  * difference is Any difference, which asks for every difference with commas between, or one of them in
  * the page's own words. It has no search, no orders, no built-in views and no report of its list, since

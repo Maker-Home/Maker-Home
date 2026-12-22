@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Signature requests (docs/design.md AGR-6): `signature_requests`, a record, one row for each ask that a
+ * Signature requests (AGR-6): `signature_requests`, a record, one row for each ask that a
  * person waiting at a class's check-in sign the event's waiver on their own phone. A request names the
  * waiting check-in, how it reaches the person (`code`, shown on the instructor's card, or `email`), who
  * made it, the fingerprint of a code's secret, the address an email went to and whether it was typed, and

@@ -13,7 +13,7 @@ use App\Support\Admin\SystemWords;
 
 /**
  * A program's summary of its reviews in words, as its instructors read it on the program's page in the portal
- * (docs/design.md EVT-47): each figure of a scale question as its mean out of 5, each of a Yes or No question
+ * (EVT-47): each figure of a scale question as its mean out of 5, each of a Yes or No question
  * as the share of Yes, with how many answered; how many were asked and answered of each class; and what a
  * class under the minimum says in place of its answers. It names nobody, as the summary does.
  */

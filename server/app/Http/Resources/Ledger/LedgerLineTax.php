@@ -9,7 +9,7 @@ use App\Models\Ledger\InvoiceLineTax;
 use App\Support\PublicId;
 
 /**
- * One tax on a line of an invoice, as the API gives it (docs/design.md PAY-66, PAY-68): its name and rate
+ * One tax on a line of an invoice, as the API gives it (PAY-66, PAY-68): its name and rate
  * as the tax table had them when the line was priced, and its amount, rounded on its own.
  */
 final readonly class LedgerLineTax

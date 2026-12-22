@@ -63,7 +63,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The payment reports part (docs/design.md PAY-10, PAY-11, PAY-20, PAY-50, INT-16, SEC-59): refunds,
+ * The payment reports part (PAY-10, PAY-11, PAY-20, PAY-50, INT-16, SEC-59): refunds,
  * ordered and confirmed and carried out by a worker on the task list of calls to a payment company, as a charge
  * is; what payment plugins report, taken inside each incoming call's transaction; and the disputes.
  *

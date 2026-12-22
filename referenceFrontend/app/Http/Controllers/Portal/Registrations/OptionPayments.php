@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Portal\Registrations;
 use Illuminate\Contracts\Session\Session;
 
 /**
- * The purchases of a dearer option an admin or an instructor opened in this browser (docs/design.md EVT-44),
+ * The purchases of a dearer option an admin or an instructor opened in this browser (EVT-44),
  * each with its secret, kept in the session so the page that shows the code to scan can draw the address of
  * the page that pays it ({@see ShowOptionPaymentCode}), and never in an address of this browser's own.
  */

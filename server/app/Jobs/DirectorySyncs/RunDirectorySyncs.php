@@ -16,7 +16,7 @@ use App\Support\Scheduling\JobParameter;
 use Psr\Log\LoggerInterface;
 
 /**
- * Keeps each directory sync to its set of people (docs/design.md SLK-4, D96, SLK-11): adds the people
+ * Keeps each directory sync to its set of people (SLK-4, D96, SLK-11): adds the people
  * who qualify, removes those who no longer do, at most a set number in one run, and tells who must be
  * told ({@see DirectorySyncRuns}). It decides nothing derived: who qualifies is the set's answer, asked each
  * run, and who is in the channel is the chat service's. Safe to run twice: a person added is recorded,

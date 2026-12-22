@@ -8,7 +8,7 @@ use App\ApiClient\Metric;
 use Illuminate\Contracts\Routing\UrlGenerator;
 
 /**
- * One tile of the numbers to watch on the admin's home (docs/design.md QUE-1, REP-1, D262): the metric it
+ * One tile of the numbers to watch on the admin's home (QUE-1, REP-1, D262): the metric it
  * shows, the metric its second line is drawn from, the permissions both need, and the list it leads to.
  * The tile is labeled with the metric's own name, as listMetrics answers it, and drawn only where the
  * API gave that metric. A tile whose second line is drawn from its own metric, such as one that says its

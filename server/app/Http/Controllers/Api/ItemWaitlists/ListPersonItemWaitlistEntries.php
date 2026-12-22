@@ -13,7 +13,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * List a person's entries on the waitlists of extra items (docs/design.md SVC-10, POR-6), newest first,
+ * List a person's entries on the waitlists of extra items (SVC-10, POR-6), newest first,
  * ended ones included: the portal's Items page calls it to show where the member is in line and the
  * offer they hold. A member reads their own, the person who pays for them theirs, and a household's adult
  * those of its people; who else may is the permission function's (PRM-15). A person the caller may not be

@@ -17,7 +17,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * One message to a person, as the API gives it, a row of a list and its read alike (docs/design.md MSG-8,
+ * One message to a person, as the API gives it, a row of a list and its read alike (MSG-8,
  * NTF-8): to whom, where it came from, who it is from, the notification, the channel, its subject as it was
  * sent, when it was sent, its delivery state, whether it was a test an admin sent themselves, the broadcast it
  * was a message of, for a caller who may read broadcasts, and the registration whose thread it is of. Its read

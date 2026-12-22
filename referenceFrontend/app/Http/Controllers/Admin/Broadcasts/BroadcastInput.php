@@ -17,7 +17,7 @@ use App\Support\Admin\FormInput;
 use Illuminate\Http\Request;
 
 /**
- * What the broadcast form sent (docs/design.md MSG-4), as the operations take it: the name; the channels
+ * What the broadcast form sent (MSG-4), as the operations take it: the name; the channels
  * ticked, each a box of its own (`channels[email]`), so the page's script can show the chat rows for one
  * box; the long version's subject and body and the short version's body, each version sent as null where
  * every field of it is empty; the mailing lists ticked, sent only where the form drew the boxes

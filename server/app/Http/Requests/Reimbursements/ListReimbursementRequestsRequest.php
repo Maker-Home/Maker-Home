@@ -14,7 +14,7 @@ use App\Support\Contract\QueryBoolean;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of listing every reimbursement request (docs/design.md PAY-76, PAY-78): one person's, one session's,
+ * The input of listing every reimbursement request (PAY-76, PAY-78): one person's, one session's,
  * those of one way, or those standing some ways, where asked, and the page.
  */
 #[Describes('Only the requests of this person. An id that names nobody lists nothing.', field: 'personId')]

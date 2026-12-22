@@ -12,7 +12,7 @@ use App\Support\AccessCards\AccessCardNumber;
 use App\Support\Documents\DocumentText;
 
 /**
- * The names an import source gives its records' fields under (docs/design.md MIG-2): the import's own
+ * The names an import source gives its records' fields under (MIG-2): the import's own
  * words for what it brings, so the import knows no product. A source maps its system's fields onto
  * these, by a map of its own; a field it does not give is left as it is here.
  *

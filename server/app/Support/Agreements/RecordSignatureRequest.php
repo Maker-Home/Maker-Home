@@ -10,7 +10,7 @@ use App\Models\Documents\DocumentVersion;
 use App\Models\People\Person;
 
 /**
- * A signature to record (docs/design.md AGR-2, AGR-5, AGR-8): the version, whom it is for, the guardian
+ * A signature to record (AGR-2, AGR-5, AGR-8): the version, whom it is for, the guardian
  * who signs for a child where one does, where, the name as signed, and, for one signed before it is
  * recorded, the moment it was signed, and the signature request it is given through, where it is.
  * Otherwise it is signed at the moment it is recorded. One signed at a check-in tablet also carries the

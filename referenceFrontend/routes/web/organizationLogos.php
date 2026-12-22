@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The organization's logo as anyone may see it (docs/design.md OPS-9): one picture, read from the API
+ * The organization's logo as anyone may see it (OPS-9): one picture, read from the API
  * with no person's token and passed on, to be kept for a year. Beside it, the installed portal's icon made
  * from the logo at each size the browsers ask for (POR-2), kept as long. The routes stand outside the steps
  * of the web group, which every file here is loaded under (bootstrap/app.php), so they start and read no

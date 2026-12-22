@@ -12,7 +12,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A class is recorded only when it is still over once its lock is held (docs/design.md EVT-1): the
+ * A class is recorded only when it is still over once its lock is held (EVT-1): the
  * scheduled job finds a class over, and it may be moved to come before the job holds the class. The
  * record reads its end again, finds the class not over, and leaves it unrecorded, so it goes on
  * following its program.

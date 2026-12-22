@@ -10,7 +10,7 @@ use App\Models\People\Person;
 use App\Support\Memberships\Money;
 
 /**
- * A discount code to make (docs/design.md PAY-17): the code, its words, what it takes off and its limits.
+ * A discount code to make (PAY-17): the code, its words, what it takes off and its limits.
  * Exactly one of the amount and the share is given. It may be limited to an affiliation type
  * (MEM-23), and then may apply by itself, with no code typed.
  */

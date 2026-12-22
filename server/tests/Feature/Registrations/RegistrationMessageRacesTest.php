@@ -12,7 +12,7 @@ use Tests\Support\TestClock;
 
 /**
  * Two people of one class writing to its instructors at once, with one message left in the class's hour
- * (docs/design.md EVT-46, P12): each writes in a process of its own, released together from a gate. The
+ * (EVT-46, P12): each writes in a process of its own, released together from a gate. The
  * class's count is taken under its session's row lock, so one message is written and the other is refused as
  * over the limit.
  *

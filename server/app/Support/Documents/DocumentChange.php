@@ -7,7 +7,7 @@ namespace App\Support\Documents;
 use App\Support\PeopleSets\PeopleSetChoice;
 
 /**
- * A change to a document's properties (docs/design.md CNT-7): its description, who may read it and whether it
+ * A change to a document's properties (CNT-7): its description, who may read it and whether it
  * is listed in the menu, each sent and nothing else. What is not sent stays as the document stands. A change of properties
  * writes no version, since no version holds them.
  */

@@ -20,7 +20,7 @@ use PragmaRX\Google2FA\Google2FA;
 use Tests\Feature\Notifications\NotificationsTestCase;
 
 /**
- * The notices of a reset second factor (docs/design.md SEC-61, NTF-9): a reset made through the second
+ * The notices of a reset second factor (SEC-61, NTF-9): a reset made through the second
  * factor part's own service announces its hook, and the notifications part's own listener, given that
  * hook, tells the person on every channel they have and every system admin, and tells nobody else.
  *

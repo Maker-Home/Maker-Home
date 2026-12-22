@@ -14,7 +14,7 @@ use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
 
 /**
- * An announcement, as the API gives it (docs/design.md MSG-12): one shape for its read, a row of its list
+ * An announcement, as the API gives it (MSG-12): one shape for its read, a row of its list
  * and every write to it. Its title and body are an admin's, the body with the documents' marks, which a
  * client draws as its own markup. It is shown from its start to its end, and where it stands is worked out
  * from them at each read. Who posted it, the broadcast that sent it beyond the homes, when it was retired and the

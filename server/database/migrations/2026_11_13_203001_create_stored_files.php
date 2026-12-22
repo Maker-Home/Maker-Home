@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The files the system keeps (docs/design.md SEC-17, CNT-3, section 6.2): what each is for, the record it
+ * The files the system keeps (SEC-17, CNT-3, docs/design.md section 6.2): what each is for, the record it
  * belongs to, its type as its bytes decided it, its size and fingerprint, where a storage provider keeps
  * it, the size and fingerprint of what that provider keeps, and, for a file kept encrypted, its own key
  * under the keyring. The record it belongs to is named by the purpose and the row, so the column holds no

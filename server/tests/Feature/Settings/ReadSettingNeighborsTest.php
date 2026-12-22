@@ -24,7 +24,7 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Roles\GrantsPermissions;
 
 /**
- * readSettingNeighbors (docs/design.md ADM-1, OPS-16): a setting's place in the list of settings, in name
+ * readSettingNeighbors (ADM-1, OPS-16): a setting's place in the list of settings, in name
  * order, as listing the settings gives it. The settings on either side are those beside it on the list's own
  * pages, with its place and the list's total, each named by its key and nothing of its value, a secret's least
  * of all; every caller the list answers steps through it, a personal token and an integration key as a person

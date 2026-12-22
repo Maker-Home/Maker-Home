@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 
 /**
  * The tax class of each pricing level's seat and materials fee on the Edit forms of a program and a general
- * session that offer several levels (docs/design.md PAY-67, EVT-43): one select for each line of each level,
+ * session that offer several levels (PAY-67, EVT-43): one select for each line of each level,
  * named `taxClasses[levels][<level id>][<line>]`, with the class each was drawn with under the form's drawn
  * values in the same shape, so only a line chosen otherwise is set, each with its level's id. A record with
  * one level is asked its two lines alone, as before, and the server takes its one level.

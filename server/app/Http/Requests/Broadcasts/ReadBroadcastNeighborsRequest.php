@@ -9,7 +9,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of a broadcast's place in the list of broadcasts (docs/design.md ADM-1, MSG-4): the list's own
+ * The input of a broadcast's place in the list of broadcasts (ADM-1, MSG-4): the list's own
  * filter, optional, as {@see BroadcastListFields} reads it for the list, and no page.
  */
 #[Describes('Only broadcasts that stand so.', field: 'status')]

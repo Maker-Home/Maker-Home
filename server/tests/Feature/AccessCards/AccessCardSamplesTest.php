@@ -14,7 +14,7 @@ use App\Support\Database\RuntimeEnvironment;
 use Database\Fixtures\AccessBenchFixture;
 
 /**
- * The sample cards (docs/design.md ACC-6, D209): the bench's samples give each sample person a card of a
+ * The sample cards (ACC-6, D209): the bench's samples give each sample person a card of a
  * number the samples name, the same person their code is of; making the samples again assigns none twice;
  * the bench reader reads every type, so a sample card opens it, with its leading zeros or without them,
  * and a key made for no hardware reads no

@@ -13,7 +13,7 @@ use Illuminate\Database\PostgresConnection;
 use Psr\Clock\ClockInterface;
 
 /**
- * The counts of the rate limits as the cache store keeps them (docs/design.md SEC-7): each count under the
+ * The counts of the rate limits as the cache store keeps them (SEC-7): each count under the
  * key, the value and the expiry Laravel's limiter gives it, with the moment its window ends beside it under
  * the key's `:timer`, so Laravel's own reads of a count (`tooManyAttempts()`, `attempts()`,
  * `availableIn()`, `clear()`) answer the same.

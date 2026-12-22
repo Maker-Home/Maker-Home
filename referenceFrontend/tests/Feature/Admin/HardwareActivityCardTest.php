@@ -12,7 +12,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The card Recent activity of a piece of hardware's page (docs/design.md ADM-16, HW-7, ACC-13), with the
+ * The card Recent activity of a piece of hardware's page (ADM-16, HW-7, ACC-13), with the
  * client faked: for a reader, the last hooks sent to its own subscription and the last entries of the access
  * record from it, five each, each list with its way to the whole list filtered to the piece; each empty; the
  * access record for a person who may not read it and for one who must confirm it is them first; and no card

@@ -26,7 +26,7 @@ use App\Support\Sessions\ProgramDetails;
 use App\Support\Sessions\SessionLinkInput;
 
 /**
- * Who teaches some of the sample classes (docs/design.md EVT-11, POR-12), set through the events part as an
+ * Who teaches some of the sample classes (EVT-11, POR-12), set through the events part as an
  * admin sets it, at the real now: the next session to come is taught by the first sample member who signs
  * in, with the second beside them; a later one by the third, the first of them that somebody is signed up
  * for and that has not started where one is, so a request of theirs to move it waits for an admin and has

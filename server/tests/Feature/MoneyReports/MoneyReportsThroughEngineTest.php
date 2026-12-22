@@ -13,7 +13,7 @@ use Database\Fixtures\LedgerFixture;
 use Tests\Feature\Reports\ReportsTestCase;
 
 /**
- * A money report as the engine runs and exports it (docs/design.md REP-1, REP-3, PAY-15): the accounting
+ * A money report as the engine runs and exports it (REP-1, REP-3, PAY-15): the accounting
  * file is refused to a caller without its permission, and a caller who has it but is not given a payer
  * is given none of that payer's rows, no totals over them, and exports none of them.
  */

@@ -21,7 +21,7 @@ use App\Support\Sessions\SessionLinkInput;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The links a session lists of its own (docs/design.md EVT-11, EVT-15, CNT-1): the one writer and reader of
+ * The links a session lists of its own (EVT-11, EVT-15, CNT-1): the one writer and reader of
  * {@see SessionLink} rows, and the one place that says who is given them.
  *
  * A session lists links, each a title, a description and a web address, set whole. Whoever manages sessions sets

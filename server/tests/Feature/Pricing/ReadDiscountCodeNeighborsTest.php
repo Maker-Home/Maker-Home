@@ -14,7 +14,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * readDiscountCodeNeighbors (docs/design.md ADM-1, PAY-17): a code's place in the list of discount codes,
+ * readDiscountCodeNeighbors (ADM-1, PAY-17): a code's place in the list of discount codes,
  * the newest first, as listing the codes gives it. The codes on either side are those beside it on the
  * list's own pages, an ended one among them, with its place and the list's total, each named by its code;
  * every caller the list answers steps through it, a personal token and an integration key as a person

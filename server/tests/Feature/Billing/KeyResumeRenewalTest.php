@@ -22,7 +22,7 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key resumes a renewal a term given back holds (docs/design.md PAY-6, PAY-10, API-22,
+ * An integration key resumes a renewal a term given back holds (PAY-6, PAY-10, API-22,
  * AUD-1): a key given the permission to run billing resumes it, once for one press, and the resumption names
  * the key and no person, with the key as its audit entry's actor. It charges nothing now. A key without the
  * permission is refused and nothing is written. A person's resumption names the person, and so does one by

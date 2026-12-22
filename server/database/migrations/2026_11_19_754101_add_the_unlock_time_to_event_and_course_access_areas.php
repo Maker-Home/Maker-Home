@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A door kept unlocked by itself for an event (docs/design.md EVT-39): each area an event's or a course's
+ * A door kept unlocked by itself for an event (EVT-39): each area an event's or a course's
  * access names may carry how long its door stays unlocked, in seconds from the opening of the window
  * before each meeting (`unlock_seconds`). Null keeps the door locked, and a time is at least a minute.
  */

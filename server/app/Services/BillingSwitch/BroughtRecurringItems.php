@@ -8,7 +8,7 @@ use App\Models\Items\RecurringItem;
 use App\Models\People\Person;
 
 /**
- * What the count of the racks brought already (docs/design.md MIG-28): a running holding of an item with
+ * What the count of the racks brought already (MIG-28): a running holding of an item with
  * no numbered units for one holder, whoever bills it now, the store or this system once it was switched.
  * A second run of the same count asks it, so a row brought once is never brought again, before or after
  * its switch. A holding of a unit is asked of the unit's holder.

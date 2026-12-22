@@ -16,7 +16,7 @@ use App\Support\Permissions\RoleDefinition;
 use App\Support\Refusal;
 
 /**
- * The ground of the tests of a role that needs certifications (docs/design.md PRM-7, CERT-6, CERT-8,
+ * The ground of the tests of a role that needs certifications (PRM-7, CERT-6, CERT-8,
  * CERT-9): roles of the test's own made through their service with what they need, given by nobody, and
  * certifications that expire, carrying nothing, so only the role gives what is asked.
  */

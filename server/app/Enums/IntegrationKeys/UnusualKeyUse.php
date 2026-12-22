@@ -7,7 +7,7 @@ namespace App\Enums\IntegrationKeys;
 use App\Enums\RateLimits\SecurityEventType;
 
 /**
- * An unusual use of an integration key (docs/design.md SEC-28, PRM-12): what a security event about the
+ * An unusual use of an integration key (SEC-28, PRM-12): what a security event about the
  * key counted, as the key's answer names it, so a system admin can judge it before revoking the key.
  */
 enum UnusualKeyUse: string

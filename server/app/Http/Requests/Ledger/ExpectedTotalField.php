@@ -11,7 +11,7 @@ use App\Support\Memberships\Money;
 
 /**
  * The field `expectedTotal`, declared once for every call that charges an amount the server works out at
- * that call, where a read or a preview gave the caller that amount first (docs/design.md EVT-40, PAY-16):
+ * that call, where a read or a preview gave the caller that amount first (EVT-40, PAY-16):
  * an object of `amount`, a strict count of minor units, and `currency`. It is the amount after the payer's
  * credit comes off (PAY-32), the read's `amountDue`. The call charges that amount or is refused with
  * `priceChanged` ({@see ShownTotal}), so it never charges an amount the caller was not shown.

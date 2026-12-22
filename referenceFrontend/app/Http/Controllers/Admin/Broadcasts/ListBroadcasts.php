@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/broadcasts`: the Broadcasts page (docs/design.md MSG-4, ADM-1, listBroadcasts): a page of the
+ * `GET /admin/broadcasts`: the Broadcasts page (MSG-4, ADM-1, listBroadcasts): a page of the
  * API's list, the newest first, each broadcast with its status, who ordered its send, when it is sent, and
  * how many it went to and reached, summed over its channels from the server's results. It is drawn from
  * what the list declares ({@see BroadcastsList}): its address is read by the list's reader, and the API is

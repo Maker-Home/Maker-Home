@@ -11,7 +11,7 @@ use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 
 /**
- * Read where an integration key stands in the list of keys (docs/design.md ADM-1, INT-14): the keys before
+ * Read where an integration key stands in the list of keys (ADM-1, INT-14): the keys before
  * and after it under the list's own filters and order, the newest first, its place and the total, so that a
  * key's page can step through the list it was opened from. The list shows every caller who may read it every
  * key, revoked ones among them, so the read asks the list's permission and nothing more. A key the filters no

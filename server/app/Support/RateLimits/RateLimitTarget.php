@@ -9,7 +9,7 @@ use App\Services\SignInPages\AddressFingerprints;
 use Illuminate\Http\Request;
 
 /**
- * What a call is aimed at, for a class that is also counted by target (docs/design.md SEC-7): an
+ * What a call is aimed at, for a class that is also counted by target (SEC-7): an
  * account, an address an emailed link goes to, an event's seats.
  *
  * An operation declares its target on its route (API-10, R47), and the API layer counts it in a step of

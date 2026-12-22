@@ -8,7 +8,7 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Asks the database whether an access card keeps who assigned it yet (docs/design.md ACC-18, MEM-22), and
+ * Asks the database whether an access card keeps who assigned it yet (ACC-18, MEM-22), and
  * keeps the answer once it is yes: a migration is never taken back, so the column stays. Until the
  * migration that adds it has run, a card is assigned as it was before, every card answers that nobody is
  * recorded as its assigner, and a merge moves the person a card is assigned to alone.

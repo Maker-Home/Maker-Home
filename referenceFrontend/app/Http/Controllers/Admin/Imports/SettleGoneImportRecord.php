@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/plugins/{pluginId}/runs/{importRunId}/settlements`: settle a record linked here that the source no longer
- * gives (docs/design.md MIG-3, R117), by `settleGoneImportRecord`, from its row on the run's page behind a
+ * gives (MIG-3, R117), by `settleGoneImportRecord`, from its row on the run's page behind a
  * confirm that says what follows: the record is listed and counted no more, and for a membership, where a
  * last day is given, each of its spans that reads later is corrected to it. A last day left empty changes
  * nothing of the membership. The operation asks for a reauthentication each time. Done or refused, the browser

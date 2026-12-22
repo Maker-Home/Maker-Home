@@ -29,7 +29,7 @@ use Illuminate\Support\ServiceProvider;
 use Psr\Clock\ClockInterface;
 
 /**
- * The checkout guard part (docs/design.md SEC-12, SEC-15, SEC-29, SEC-63): it fulfils the contract
+ * The checkout guard part (SEC-12, SEC-15, SEC-29, SEC-63): it fulfils the contract
  * {@see CheckoutGuard} with {@see CountingCheckoutGuard}, which replaces the default that pauses every
  * checkout, and declares the guard's settings. It schedules the purge of the counts the guard has done
  * with. The challenge a public checkout asks is the challenges part's ({@see ChallengesServiceProvider}).

@@ -21,7 +21,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/clients/{clientId}`: one app's page, which is its form (docs/design.md API-14, ADM-1, readClient),
+ * `GET /admin/clients/{clientId}`: one app's page, which is its form (API-14, ADM-1, readClient),
  * under its head. Opened from the list of apps, whose address its link carries ({@see AppList}), it steps
  * through that list (readClientNeighbors); opened from another page of the admin screens, Back alone leads
  * there ({@see OpenedFrom}); opened any other way, Back alone leads to Apps.

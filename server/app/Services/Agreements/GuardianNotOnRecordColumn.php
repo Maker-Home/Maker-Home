@@ -9,7 +9,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * Asks the database whether a signature keeps whether a parent or guardian not on record signed it yet
- * (docs/design.md AGR-6, AGR-8), and keeps the answer once it is yes: a migration is never taken back, so
+ * (AGR-6, AGR-8), and keeps the answer once it is yes: a migration is never taken back, so
  * the column stays. Until the migration that adds it has run, a signature is recorded without it, none is
  * so marked, and every signature is judged as it was before.
  */

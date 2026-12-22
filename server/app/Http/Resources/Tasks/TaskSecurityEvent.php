@@ -10,7 +10,7 @@ use App\Enums\RateLimits\SecurityEventType;
 use App\Support\Tasks\SecurityEventDetails;
 
 /**
- * What a task of the security events task list holds, as the API gives it (docs/design.md SEC-28, QUE-2,
+ * What a task of the security events task list holds, as the API gives it (SEC-28, QUE-2,
  * W-62): the type of its counts, the limit's class and what it counts for counts of a limit, how many
  * events it holds, and what they were counted against, which is given only to a caller who may see what
  * is limited.

@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 
 /**
- * The admin lists the screens registered, one for the application (docs/design.md ADM-1): a screen adds
+ * The admin lists the screens registered, one for the application (ADM-1): a screen adds
  * its list's declaration in its own service provider, as it adds its menu entry. A list is kept by its
  * route's name and its operation, since one page may hold more than one list, as an item's page holds its
  * units and the people who hold it, and is named by both ({@see named()}). A record's page reads the address

@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * A cancel of a registration that others of the person's are linked to (docs/design.md CERT-5, EVT-7):
+ * A cancel of a registration that others of the person's are linked to (CERT-5, EVT-7):
  * refused `cancelsLinked`, naming them with how each is linked, with nothing canceled; sent again with
  * `cancelLinked`, it and each linked one, down a chain and up to the earlier seats nothing else needs, are
  * canceled in one transaction, each given back by its own session's terms. A payment still going through on

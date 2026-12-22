@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A person's agreements on the admin screens (docs/design.md AGR-2, AGR-7): from the Agreements card of
+ * A person's agreements on the admin screens (AGR-2, AGR-7): from the Agreements card of
  * the person's page, the form that records an agreement signed on paper with its scan, the form that
  * attaches a scan to such a signature that has none, and the scan downloaded. Every route passes the
  * sign-in door.

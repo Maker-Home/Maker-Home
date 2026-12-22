@@ -9,7 +9,7 @@ use App\Enums\Notifications\NotificationStatus;
 use App\Enums\Notifications\WordingVersion;
 
 /**
- * Which notifications the catalogue's list keeps (docs/design.md NTF-1, ADM-1): each filter optional, every
+ * Which notifications the catalogue's list keeps (NTF-1, ADM-1): each filter optional, every
  * one given kept to together. A word is found in the notification's key or in its long version's default
  * subject, case ignored, and every word must be found.
  */

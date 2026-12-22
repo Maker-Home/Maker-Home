@@ -17,7 +17,7 @@ use Illuminate\Http\Response;
 use Illuminate\Session\Store;
 
 /**
- * `GET /portal/teaching/{sessionId}/walk-in`: the session walk-in of a class (docs/design.md EVT-40, POR-12), which
+ * `GET /portal/teaching/{sessionId}/walk-in`: the session walk-in of a class (EVT-40, POR-12), which
  * the card's Walk-in, and Add a walk-in under a scan's answer ({@see ShowScan}), open in the kit's modal, a page of
  * its own with script off: the code panel of the code this browser keeps for the class, in its state, or a code
  * made as the page opens where none is kept ({@see TeachingWalkIns::page()}), with New code, Add another walk-in

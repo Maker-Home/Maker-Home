@@ -17,7 +17,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /admin/store/units/{itemUnitId}`: retire a unit (docs/design.md SVC-1,
+ * `DELETE /admin/store/units/{itemUnitId}`: retire a unit (SVC-1,
  * retireItemUnit), from the More of the unit's page: it is never free again and its number may be given to
  * another. A held unit is refused in the API's words, on the unit's page, keeping where it was opened from.
  * Then to the item's page, since the unit is gone ({@see self::itemPage()}): never with a way back to the unit.

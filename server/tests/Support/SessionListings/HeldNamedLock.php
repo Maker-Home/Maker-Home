@@ -8,7 +8,7 @@ use App\Contracts\NamedLock;
 use Illuminate\Database\ConnectionInterface;
 
 /**
- * The named locks as another process holding some of them would leave them (docs/design.md EVT-13): a
+ * The named locks as another process holding some of them would leave them (EVT-13): a
  * lock the test names is never taken, as one held past the wait; every other is the real one's.
  */
 final class HeldNamedLock implements NamedLock

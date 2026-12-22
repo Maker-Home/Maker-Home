@@ -18,7 +18,7 @@ use App\Support\Documents\DocumentForAudience;
 use App\Support\Refusal;
 
 /**
- * Read a document (docs/design.md CNT-1, CNT-2, API-25): the portal's page of a document, and the admin's, as it
+ * Read a document (CNT-1, CNT-2, API-25): the portal's page of a document, and the admin's, as it
  * stands, with its body and its files.
  *
  * Anyone may call it, and it answers each caller what they may read. A document for everyone is read by every

@@ -17,7 +17,7 @@ use Tests\ApiTestCase;
 use Tests\Support\Api\ScriptedAuthorizer;
 
 /**
- * A suspension names who suspended by a reference to that person (docs/design.md MEM-10, SEC-10): given
+ * A suspension names who suspended by a reference to that person (MEM-10, SEC-10): given
  * to a person signed in, who need read nothing of them, and null for a caller not signed in who sees
  * nothing of them, with the rest of the suspension answered.
  */

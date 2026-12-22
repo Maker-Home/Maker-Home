@@ -21,7 +21,7 @@ use Tests\Support\Search\ContactDetailsHidden;
 use Tests\Support\Search\PeopleTestSource;
 
 /**
- * Searching every group at once (docs/design.md ADM-13, D212), through the whole API layer: the groups
+ * Searching every group at once (ADM-13, D212), through the whole API layer: the groups
  * that have lines in the fixed order, each with its first page in the type of one group's lines; the
  * marks of a match; a cursor only where a further line passed the final check; words matching nothing
  * the caller may read answered as words matching nothing; and a search refused as unavailable where search

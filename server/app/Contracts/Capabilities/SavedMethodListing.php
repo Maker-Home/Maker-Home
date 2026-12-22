@@ -8,7 +8,7 @@ use App\Enums\Integrations\PaymentAbility;
 use App\Support\Refusal;
 
 /**
- * The calls of {@see PaymentAbility::ListsSavedMethods} (docs/design.md MIG-12): the saved
+ * The calls of {@see PaymentAbility::ListsSavedMethods} (MIG-12): the saved
  * methods that already exist in the payment company's account, with the customer each belongs to there, read a
  * page at a time so the core can tie each to a person. It only reads.
  */

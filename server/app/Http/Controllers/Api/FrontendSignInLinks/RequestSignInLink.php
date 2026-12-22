@@ -12,7 +12,7 @@ use App\Support\Refusal;
 
 /**
  * Ask for a sign-in link or a link that sets a new password, for an address a person typed on a
- * first-party frontend (docs/design.md SEC-16, SEC-20, SEC-63, R79, R271). The answer is 202 with no body,
+ * first-party frontend (SEC-16, SEC-20, SEC-63, R79, R271). The answer is 202 with no body,
  * at once and the same for every address, on file or not: whether a link goes is decided by a worker, as
  * for a link asked on the server's sign-in pages. A link that goes lands on the frontend that asked, at
  * its page for links on the origin it stated while that is still a first-party frontend's when the link is

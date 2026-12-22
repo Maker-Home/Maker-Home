@@ -12,7 +12,7 @@ use Tests\Feature\SecondFactorPages\SecondFactorPagesTestCase;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
 /**
- * The server's step page says where a passkey of another address works (docs/design.md SEC-2, section 9
+ * The server's step page says where a passkey of another address works (SEC-2, docs/design.md section 9
  * of the plan): a person whose passkeys were all made at a first-party frontend's address is offered a
  * recovery code and told, in one sentence, that their passkey works only on the sign-in pages where it
  * was made; a person with a passkey of the server's own address is not told so.

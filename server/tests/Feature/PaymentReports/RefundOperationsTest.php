@@ -29,7 +29,7 @@ use Tests\Support\IntegrationKeys\KeyActorChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * orderRefund, confirmRefundOrder and readRefundOrder through the whole API layer (docs/design.md PAY-10,
+ * orderRefund, confirmRefundOrder and readRefundOrder through the whole API layer (PAY-10,
  * PAY-50, PAY-69, SEC-10, SEC-59, API-4): an order moves nothing; its confirmation, with a reauthentication for
  * that order alone, sends it to the payment company that took the payment, once for one key, and the money
  * goes back once, with its tax; a refund larger than what is left, held refunds counted, is refused; part of

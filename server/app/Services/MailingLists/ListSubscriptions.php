@@ -25,7 +25,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Psr\Clock\ClockInterface;
 
 /**
- * Who is on which mailing list, by address (docs/design.md MSG-3, MSG-5, MSG-11, SEC-14; decision 47 of the
+ * Who is on which mailing list, by address (MSG-3, MSG-5, MSG-11, SEC-14; decision 47 of the
  * plan): the one place an address is recorded, a sign-up is asked for and confirmed, an address is
  * subscribed and unsubscribed, and the one decider of whether an address is sent a list.
  *

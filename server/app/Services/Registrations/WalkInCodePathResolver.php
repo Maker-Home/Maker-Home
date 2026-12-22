@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Models\Registrations\WalkInCode;
 
 /**
- * Resolves `walkInCodeId` in a path to its walk-in code (docs/design.md EVT-40, SEC-10). Its id
+ * Resolves `walkInCodeId` in a path to its walk-in code (EVT-40, SEC-10). Its id
  * alone is no credential: the read asks its secret too.
  */
 final readonly class WalkInCodePathResolver implements PathRecordResolver

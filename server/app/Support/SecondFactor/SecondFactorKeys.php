@@ -7,7 +7,7 @@ namespace App\Support\SecondFactor;
 use App\Support\Secrets\KeyPurpose;
 
 /**
- * The purposes of the keys the second factor part derives from the master key (docs/design.md SEC-64):
+ * The purposes of the keys the second factor part derives from the master key (SEC-64):
  * one that encrypts the authenticator apps' secrets, and one that makes each person's passkey handle.
  */
 final class SecondFactorKeys

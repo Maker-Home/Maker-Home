@@ -13,7 +13,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * A change from the released contract that would break a client built on it is found, each type with a
- * pair of small contracts, and a change that only adds is not (docs/design.md API-2, D171). A protection
+ * pair of small contracts, and a change that only adds is not (API-2, D171). A protection
  * of an operation made weaker is found as well, each of its four with a pair of small contracts.
  */
 final class BreakingChangesTest extends TestCase

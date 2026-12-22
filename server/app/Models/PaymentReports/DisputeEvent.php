@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One report of where a dispute stands (docs/design.md PAY-11, INT-16): opened, won or lost, at the payment
+ * One report of where a dispute stands (PAY-11, INT-16): opened, won or lost, at the payment
  * company's own time, with the amount the report names. The newest by that time is where the dispute
  * stands, so a report that arrives late never undoes a newer one; the same report twice is one row. Kept as
  * written; written only through {@see Disputes}.

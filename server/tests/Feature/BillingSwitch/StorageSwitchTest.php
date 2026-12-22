@@ -22,7 +22,7 @@ use Tests\Support\IntegrationKeys\KeyActorChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Switching storage the store billed to this system (docs/design.md MIG-28, PAY-33, SEC-59, API-22),
+ * Switching storage the store billed to this system (MIG-28, PAY-33, SEC-59, API-22),
  * with the clock stopped: a tote brought by the count is never billed here while the store bills it, and
  * once switched it is billed from the day after its last day paid at the store and never before; switched
  * twice, it is written once, and a repeat under the same idempotency key answers the first; one that has

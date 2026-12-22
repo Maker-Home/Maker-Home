@@ -14,7 +14,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Read the program of the release the calling hardware is ordered to run (docs/design.md HW-15), as
+ * Read the program of the release the calling hardware is ordered to run (HW-15), as
  * `application/octet-stream`. A reader reads it with its own key, beside its statement, and checks its size
  * and SHA-256 against the statement before it installs it.
  *

@@ -13,7 +13,7 @@ use App\Support\Reports\MemberTally;
 use Carbon\CarbonImmutable;
 
 /**
- * The one place the reports count members (docs/design.md REP-4, REP-1, MEM-6): who is a member at a
+ * The one place the reports count members (REP-4, REP-1, MEM-6): who is a member at a
  * moment, and who joined and who departed between two moments, so that the board summary and every report
  * of membership give the same figures for the same moments. A member is a person on file, not merged into
  * another, whose standing is good or grace, as the one decider of standing gives it

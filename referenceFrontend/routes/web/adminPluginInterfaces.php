@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin's Plugin interfaces pages (docs/design.md INT-19): the index of the server's plugin interfaces,
+ * The admin's Plugin interfaces pages (INT-19): the index of the server's plugin interfaces,
  * read from the server, for someone writing a plugin, and a page for each interface by its id.
  * App\Providers\AdminPluginInterfacesServiceProvider adds the menu entry.
  */

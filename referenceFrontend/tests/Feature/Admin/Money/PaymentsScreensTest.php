@@ -19,7 +19,7 @@ use Tests\Support\InPlace;
 use Tests\Support\PageCells;
 
 /**
- * The admin's payments (docs/design.md PAY-5, PAY-10, PAY-11, PAY-16, PAY-24, W-15, W-123), with the
+ * The admin's payments (PAY-5, PAY-10, PAY-11, PAY-16, PAY-24, W-15, W-123), with the
  * client faked: the list under the list's bar, kept to a payer another page sets, and one payment, every
  * amount drawn as money; a refund in its two steps, the
  * order moving nothing and the confirmation asking a reauthentication, with the question of the

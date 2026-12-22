@@ -8,7 +8,7 @@ use App\Enums\Catalogue\CountedBy;
 use App\Support\Contract\Derived;
 
 /**
- * One source or target that is over a limit now (docs/design.md SEC-7).
+ * One source or target that is over a limit now (SEC-7).
  */
 final readonly class RateLimitHit
 {

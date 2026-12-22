@@ -10,7 +10,7 @@ use App\Support\PublicId;
 use App\Support\Referrals\ReferralReward as RewardView;
 
 /**
- * The reward a referral gave the referring member, as the API gives it (docs/design.md REF-2, REF-4): free
+ * The reward a referral gave the referring member, as the API gives it (REF-2, REF-4): free
  * months, by the grant that gave them, or credit, by the credit given. Never cash.
  */
 final readonly class ReferralReward

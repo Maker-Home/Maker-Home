@@ -43,7 +43,7 @@ use Tests\ApiTestCase;
 use Tests\Feature\Ledger\LedgerTestCase;
 
 /**
- * The money reports as the engine runs them (docs/design.md REP-1, REP-2, REP-4, PAY-15, PAY-69, D310),
+ * The money reports as the engine runs them (REP-1, REP-2, REP-4, PAY-15, PAY-69, D310),
  * each figure worked out by hand: income by type counts a payment on the day it was received and moves
  * credit when it is spent or given back by a void; a line paid in parts gives each tax its share to the
  * minor unit; the tax report keeps each class and rate as the line was priced, and takes a part refund's

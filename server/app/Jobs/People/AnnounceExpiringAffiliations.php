@@ -12,7 +12,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Every day, tells each affiliation for a lower price that holds and expires within the setting's days to the
- * person who holds it, once for each affiliation (docs/design.md MEM-23). It decides nothing derived: an affiliation
+ * person who holds it, once for each affiliation (MEM-23). It decides nothing derived: an affiliation
  * holds or not by its day whenever it is asked, whether or not this has run. Safe to run twice. The people
  * part's affiliations schedule it daily; it takes no parameters, so a person may also schedule it.
  */

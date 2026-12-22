@@ -26,7 +26,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * The signature requests of a roster (docs/design.md AGR-6, POR-12, EVT-9): Show code to sign on the row of
+ * The signature requests of a roster (AGR-6, POR-12, EVT-9): Show code to sign on the row of
  * a person waiting to sign, which opens the page of their code to sign in the kit's modal ({@see self::page()}),
  * and Email the link on their sheet, which makes a signature request (`createSignatureRequest`) and comes back
  * to the roster; the page's code panel of the newest code this browser made for the class, read from the

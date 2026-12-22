@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A certification answers its requirements, `requirements` (docs/design.md CERT-15), so the answers kept for a
+ * A certification answers its requirements, `requirements` (CERT-15), so the answers kept for a
  * repeat of making a certification and of setting the permissions it carries, which hold the shape of before,
  * are forgotten.
  */

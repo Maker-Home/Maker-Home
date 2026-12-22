@@ -7,7 +7,7 @@ namespace App\Http\Resources\TeachingOffers;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * A page of offers to teach (docs/design.md EVT-18), newest first.
+ * A page of offers to teach (EVT-18), newest first.
  */
 final readonly class TeachingOfferList
 {

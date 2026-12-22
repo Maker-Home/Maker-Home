@@ -25,7 +25,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/registrations/{registrationId}/option`: the press of Change option
- * (docs/design.md EVT-44, W-134, `changeRegistrationPricingLevel`). Where the new option costs the same
+ * (EVT-44, W-134, `changeRegistrationPricingLevel`). Where the new option costs the same
  * or less, the server changes it at once, and the page it was opened from says so, with what goes back, in
  * the server's amounts. Where it costs more, the server answers a purchase of the difference: a person's own
  * press goes on to the checkout page, which comes back to their registrations once it is paid; an admin's or

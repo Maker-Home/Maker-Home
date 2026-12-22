@@ -1,6 +1,6 @@
 {{--
     What a change of permissions gains and loses, as the step before a role's or a certification's change is
-    saved lists it (docs/design.md PRM-7): "Gained" and "Lost", each grouped by area, then by row, then by
+    saved lists it (PRM-7): "Gained" and "Lost", each grouped by area, then by row, then by
     single permission in the catalogue's words (App\Support\Admin\Permissions\PermissionGrid::grouped),
     with what is on no row under its area. "No change." where nothing is gained or lost. Included with
     $grid, $gained and $lost, each a list of keys.

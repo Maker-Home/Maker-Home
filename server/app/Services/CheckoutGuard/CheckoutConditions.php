@@ -15,7 +15,7 @@ use Carbon\CarbonImmutable;
 use Psr\Clock\ClockInterface;
 
 /**
- * The one reader of how public checkout stands for everybody (docs/design.md SEC-12), derived each time
+ * The one reader of how public checkout stands for everybody (SEC-12), derived each time
  * from the pause that holds; nothing about it is stored. Paused while a pause holds, and open otherwise.
  * While the guard's tables cannot be read it is paused, since a guard that cannot tell refuses. Whether a
  * caller is asked a challenge is no state of checkout's: it is asked of every caller who is nobody while a

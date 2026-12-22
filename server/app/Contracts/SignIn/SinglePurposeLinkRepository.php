@@ -11,7 +11,7 @@ use App\Support\Refusal;
 use App\Support\Stubs\SinglePurposeLinkTypes;
 
 /**
- * Single-purpose links (docs/design.md SEC-32, API-19, API-20): a link of one type for one record, whose
+ * Single-purpose links (SEC-32, API-19, API-20): a link of one type for one record, whose
  * secret is exchanged for a token of the type's scope. A part asks for one where its message carries it,
  * in the worker that sends the message, in a short transaction of its own before the send, and puts the
  * secret into the notification's secret parameter (R42): never into a job's payload or a hook's facts.
@@ -45,7 +45,7 @@ interface SinglePurposeLinkRepository
      * Make a record's links of one type go to another person, inside the caller's transaction: each link
      * issued for it, and each session of the type `link` exchanged from one, now names that person, so a
      * link and a token already in hand go on working once the record's part says the record goes to them
-     * (docs/design.md EVT-4, SEC-32). Each row is written through the audit path. A link to an address and
+     * (EVT-4, SEC-32). Each row is written through the audit path. A link to an address and
      * no person is left as it is.
      *
      * @param  SinglePurposeLinkType  $type  The type.

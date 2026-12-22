@@ -12,7 +12,7 @@ use App\Services\Registrations\SessionHolds;
 use App\Support\Refusal;
 
 /**
- * List the purchases of seats at a session, for admins (docs/design.md EVT-6, SEC-13): the open ones, which
+ * List the purchases of seats at a session, for admins (EVT-6, SEC-13): the open ones, which
  * hold seats now, unless another state is asked, newest first. Each is the purchase as its read answers
  * it: its seats, since and until when, and whether it is being paid. It names nobody.
  */

@@ -11,7 +11,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /sign-in/new-password`: the password a set-up link or a reset link sets (docs/design.md SEC-20, MEM-4,
+ * `GET /sign-in/new-password`: the password a set-up link or a reset link sets (SEC-20, MEM-4,
  * OPS-31, R141), headed "Choose your password" for a set-up link and "Choose a new password" for a reset link,
  * and reached from the link's landing, or from the second factor's step for the link once the server answers
  * that a new password is needed. It says the least and the suggested length the server answered when the link

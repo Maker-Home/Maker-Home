@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Settings;
 
 /**
- * One running process and the master key it encrypts under, as it last said (docs/design.md SEC-64).
+ * One running process and the master key it encrypts under, as it last said (SEC-64).
  */
 final readonly class ProcessMasterKey
 {

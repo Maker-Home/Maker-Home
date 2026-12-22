@@ -31,7 +31,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Agreements\TestAgreements;
 
 /**
- * What the agreement reports give, one test for each behavior (docs/design.md AGR-9, AGR-3, AGR-8, REP-2,
+ * What the agreement reports give, one test for each behavior (AGR-9, AGR-3, AGR-8, REP-2,
  * REP-4): who is current and who is not, a person under 18 with one part, a past day and the day to sign
  * again by; the signatures of a period, a voided one marked, and the signer filter; whose signature runs
  * out within the days chosen and on which day, by its lifetime or a day to sign again by; where no

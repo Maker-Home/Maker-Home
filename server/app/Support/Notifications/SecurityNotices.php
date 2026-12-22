@@ -20,7 +20,7 @@ use App\Services\Notifications\Receivers\SignInAddressChangeReceivers;
 use App\Support\Permissions\StartingRoles;
 
 /**
- * The notices of this phase (docs/design.md MSG-2, NTF-3, NTF-5, NTF-9, D127): the security notices,
+ * The notices of this phase (MSG-2, NTF-3, NTF-5, NTF-9, D127): the security notices,
  * each told to the person it is about, what a merge tells, and what the board is told.
  *
  * None can be switched off, since each is about the person's own security; a changed sign-in address

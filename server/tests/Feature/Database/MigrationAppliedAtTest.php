@@ -19,7 +19,7 @@ use Tests\TestRun;
 
 /**
  * The record of migrations keeps when each one applied (database/migrations/2026_11_19_499101_record_when_each_migration_applied.php,
- * docs/design.md ADM-17, OPS-11): an upgrade writes the moment on the clock it is given and `mh db status`
+ * ADM-17, OPS-11): an upgrade writes the moment on the clock it is given and `mh db status`
  * prints it in the organization's time zone, and a migration applied before the record kept moments has none and prints none. On a
  * database whose record has no column for the moment yet, migrations still apply and the status still
  * reads, and the migration that adds the column is recorded with a moment of its own.

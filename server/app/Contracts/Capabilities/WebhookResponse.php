@@ -8,7 +8,7 @@ use App\Enums\Integrations\WebhookReceiverAbility;
 
 /**
  * The short response the door answers a webhook with, when a receiver has verified it and asks for one
- * (docs/design.md INT-9, SEC-26, R103): for an outside system that checks an address by what it answers,
+ * (INT-9, SEC-26, R103): for an outside system that checks an address by what it answers,
  * as a chat product does when its address is saved, or that reads a short document in response, as a
  * text service reads an empty one to send nothing back. Only a receiver that declares
  * {@see WebhookReceiverAbility::RespondsWithBody} gives one, and only for a webhook it verified, so a

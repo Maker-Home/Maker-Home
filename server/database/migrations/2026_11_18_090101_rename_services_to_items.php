@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A service becomes an item, by name alone (docs/design.md D307, POR-20). What a person takes beyond dues
+ * A service becomes an item, by name alone (D307, POR-20). What a person takes beyond dues
  * and classes is an item of the Store, so every table, column, index, constraint and sequence that says
  * service says item, and every name a row holds of the part's catalogue entries is rewritten to the new
  * name: permission keys, settings, notice keys and the sequence of recovery, hook names, the queue's key

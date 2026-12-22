@@ -9,7 +9,7 @@ use App\Http\Middleware\SignInPages\LimitSignInPage;
 use Illuminate\Http\Request;
 
 /**
- * The mark that an ordinary answer is a failure (docs/design.md SEC-7): an answer that is not a refusal
+ * The mark that an ordinary answer is a failure (SEC-7): an answer that is not a refusal
  * and is still what a guesser gets, such as a form sent back with what was wrong. The code that answers
  * marks the request, and the limit's step counts the call as a failure of its class on the way out: on an
  * operation that declares it does ({@see RateLimit::countingMarkedResponses()}), and on a sign-in page

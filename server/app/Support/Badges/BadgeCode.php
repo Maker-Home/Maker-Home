@@ -8,7 +8,7 @@ use App\Support\PublicId;
 use App\Support\Refusal;
 
 /**
- * The text of a badge's code, as a phone makes it and a reader sends it (docs/design.md ACC-5, SEC-10):
+ * The text of a badge's code, as a phone makes it and a reader sends it (ACC-5, SEC-10):
  * `mb.v1.<payload>.<signature>`, each part in base64url with no padding. The payload is
  * `personId|enrollmentId|issuedAt`: the person's and the enrollment's public ids and the phone's clock in
  * whole seconds; the signature is the Ed25519 signature of the payload's bytes by the enrollment's key,

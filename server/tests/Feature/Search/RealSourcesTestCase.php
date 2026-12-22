@@ -22,7 +22,7 @@ use Tests\ApiTestCase;
 use Tests\Support\Sessions\SetUpForSessions;
 
 /**
- * The base of the tests of the parts' own search sources (docs/design.md ADM-13, D212): the search part's
+ * The base of the tests of the parts' own search sources (ADM-13, D212): the search part's
  * base, with the real sources of people, sessions, programs and certifications in place of the test's own, over real
  * records, real readers and the real permission function. Every change a test makes pushes the job that
  * keeps the fake engine's copy current, which the test drains; the words searched are made for each test,

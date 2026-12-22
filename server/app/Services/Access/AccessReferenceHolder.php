@@ -10,7 +10,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The access part's references to people, for a merge (docs/design.md MEM-14): each record of a check
+ * The access part's references to people, for a merge (MEM-14): each record of a check
  * names the person the credential belonged to, and each tool session the person it is for, and both move
  * to the person kept. A record and a session are never removed, so a merge refuses nothing and removes
  * nothing.

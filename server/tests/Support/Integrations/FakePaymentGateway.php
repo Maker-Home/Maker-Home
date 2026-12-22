@@ -23,7 +23,7 @@ use App\Support\Memberships\Money;
 use Tests\Support\Integrations\Conformance\PaymentInterfaceConformance;
 
 /**
- * The payment company behind {@see FakePaymentPlugin}, in memory (docs/design.md INT-5): what it has
+ * The payment company behind {@see FakePaymentPlugin}, in memory (INT-5): what it has
  * taken, given back, saved and been asked, kept apart from the plugin, which the registry makes afresh
  * for each hand-out. A test binds one in the container, so every fake plugin it is handed sees the same
  * company, and reads what the company did.

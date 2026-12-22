@@ -9,7 +9,7 @@ use App\Models\People\Person;
 use App\Support\PublicId;
 
 /**
- * A person on a plan beside its payer, with everything an answer about them names (docs/design.md MEM-2,
+ * A person on a plan beside its payer, with everything an answer about them names (MEM-2,
  * D273): the person, the age band they were added as, where they stand with their own sign-in, and the
  * person the membership belongs to now, whose record it is part of.
  */

@@ -19,7 +19,7 @@ use App\Support\Refusal;
 
 /**
  * Record by hand money of a payment that went back outside the system and that no report brought
- * (docs/design.md PAY-10, PAY-11, PAY-12): cash handed back, a refund made in the payment company's own
+ * (PAY-10, PAY-11, PAY-12): cash handed back, a refund made in the payment company's own
  * pages, or a chargeback taken at the bank, with the day it went back and the dispute it answers. An admin's
  * screen of a payment calls it. Where it names lines, as the treasurer's list does for a refund not made of
  * a canceled session, the amount comes off those lines and no other. Otherwise what the payment left as credit

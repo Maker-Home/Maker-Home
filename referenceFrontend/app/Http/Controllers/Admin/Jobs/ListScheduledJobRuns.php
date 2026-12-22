@@ -20,7 +20,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/jobs/runs`: every run of a scheduled job, with its state, start and end
- * (listScheduledJobRuns, docs/design.md OPS-12, ADM-1), drawn from what the list declares
+ * (listScheduledJobRuns, OPS-12, ADM-1), drawn from what the list declares
  * ({@see ScheduledJobRunList}): its address is read by the list's reader, and the API is asked with that,
  * paged by its cursor. Over the runs stands the list's bar ({@see ListBars}): Views, with the built-in
  * views; then the bar's one form, with Status and Job, sent by its one Apply; then Clear all. The

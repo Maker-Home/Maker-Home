@@ -10,7 +10,7 @@ use App\Support\Imports\ImportRunFilter;
 use Illuminate\Validation\Rule;
 
 /**
- * The fields that say which import runs a list keeps (docs/design.md MIG-3, ADM-1): only one source's runs,
+ * The fields that say which import runs a list keeps (MIG-3, ADM-1): only one source's runs,
  * one state's or one type's, each if wanted, as the list of runs and a run's place in it both read them.
  */
 trait ImportRunListFields

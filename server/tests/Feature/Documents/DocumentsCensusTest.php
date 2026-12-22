@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Audit\AuditedModelCensus;
 
 /**
- * The documents part's records pass the audit census (docs/design.md AUD-9, R51); a version of a document, and
+ * The documents part's records pass the audit census (AUD-9, R51); a version of a document, and
  * what files it held, is kept as it was written (CNT-4), never changed and never removed, but for a merge moving the person who made
  * it, through the audit path (MEM-14); and a document that holds a file is never deleted around its files
  * (decision 51 of the plan).

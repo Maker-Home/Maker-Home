@@ -32,7 +32,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The certifications as admins define them (docs/design.md CERT-1, CERT-6, CERT-7, CERT-12): the one place
+ * The certifications as admins define them (CERT-1, CERT-6, CERT-7, CERT-12): the one place
  * a certification is made, changed and deleted, found and listed. Who may do so is the permission
  * function's; each change is audited.
  *
@@ -391,7 +391,7 @@ final readonly class Certifications
      * and within an area by name and then by row key, so the order is total and a page holds whole groups where it
      * can. The area's name and row key are columns of the query, `area_sort_name` and `area_sort_key`, empty and 0
      * for none, so a cursor can page by them. The list pages it
-     * (CertificationList), and the certifications' report reads its rows through it (docs/design.md REP-3), so a view of the list keeps
+     * (CertificationList), and the certifications' report reads its rows through it (REP-3), so a view of the list keeps
      * to what the list does.
      *
      * @param  ?CertificationAuthorization  $authorization  Only those a caller's limits reach; null for every certification.
@@ -452,7 +452,7 @@ final readonly class Certifications
     }
 
     /**
-     * The certifications required to enter (docs/design.md MEM-5, MEM-22, CERT-2), as one statement for a
+     * The certifications required to enter (MEM-5, MEM-22, CERT-2), as one statement for a
      * query to keep to: those an area that is not retired and has no area above it marks as required. A
      * mark on an area inside another, and a certification attached to an area without the mark, are not
      * required to enter.

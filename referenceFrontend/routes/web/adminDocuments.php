@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin screens for documents (docs/design.md CNT-1 to CNT-4, CNT-7, AGR-1 to AGR-3): every document
+ * The admin screens for documents (CNT-1 to CNT-4, CNT-7, AGR-1 to AGR-3): every document
  * listed, its page stepping through the list it was opened from; a document created on a new document's
  * page; one document's page, which is its form, saved by its Save: the title and the text or the web
  * address, published as a new version, who can read it, whether it is in the menu, and whether it must be

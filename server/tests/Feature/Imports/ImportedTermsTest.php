@@ -29,7 +29,7 @@ use App\Support\System\SystemSettings;
 use Tests\Support\Integrations\FakePaymentGateway;
 
 /**
- * A membership's past terms rebuilt by the import (docs/design.md R494, MIG-2, MEM-17): from the source's
+ * A membership's past terms rebuilt by the import (R494, MIG-2, MEM-17): from the source's
  * paid membership invoices, each a term of the plan, the newest ending on the record's last paid day and
  * each earlier one on the day before the next where the source dated it ahead of its term; an invoice dated
  * far earlier runs one term from its own day and the days between are claimed by nobody; an invoice that is

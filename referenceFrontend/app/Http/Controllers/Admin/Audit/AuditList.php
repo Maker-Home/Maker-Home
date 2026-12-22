@@ -17,7 +17,7 @@ use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
 
 /**
- * The audit trail as it declares itself (docs/design.md ADM-1, AUD-1, AUD-7, listAuditTransactions), one
+ * The audit trail as it declares itself (ADM-1, AUD-1, AUD-7, listAuditTransactions), one
  * row for each transaction: the type of entry and the days it was made in, shown from the start, each day
  * sent as the moment it begins in the organization's time zone, from the first and before the second; Done
  * by, shown from the start, which opens on everything, with people and keys (a request or the command line)

@@ -9,7 +9,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * `mh update`: pull the code, install the packages, apply the pending migrations and restart what does
- * not pick new code up by itself (docs/design.md OPS-5); in production also record the version it leaves,
+ * not pick new code up by itself (OPS-5); in production also record the version it leaves,
  * so the previous version can be restored, build the routes, the views and the server's compiled
  * catalogue, and take a backup where `--backup` asks for one.
  *
@@ -779,7 +779,7 @@ final readonly class UpdateCommand
      * Build again each Go program whose folder the pull changed, or whose `bin/` is missing, with the host's
      * `go`, for the target its README names ({@see GO_TARGETS}), into its own `bin/`, each file replaced in
      * one step; then restart the camera barcode reader's user service where the service account has it
-     * (docs/design.md OPS-5, HW-18). The reader's and the wall display's programs are left in their `bin/`:
+     * (OPS-5, HW-18). The reader's and the wall display's programs are left in their `bin/`:
      * a reader's release is uploaded on the Hardware page (HW-15), and a wall display is installed by hand.
      *
      * @param  string  $left  The commit the update left.

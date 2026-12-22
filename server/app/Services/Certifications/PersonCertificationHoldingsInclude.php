@@ -20,7 +20,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 
 /**
- * A person's certifications as an include of their read (docs/design.md API-25, R577, CERT-6, MEM-22): the
+ * A person's certifications as an include of their read (API-25, R577, CERT-6, MEM-22): the
  * first page of the list of their holdings the caller may see, revoked ones included, by the
  * certification's name, at the list's own default size, which listPersonCertificationHoldings goes on
  * from. Both build their page here, so a page and its cursor are the same wherever they are read, and a

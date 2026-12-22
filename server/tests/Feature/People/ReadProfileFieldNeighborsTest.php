@@ -16,7 +16,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * readProfileFieldNeighbors (docs/design.md ADM-1, MEM-13): a profile field's place in the list of fields, by
+ * readProfileFieldNeighbors (ADM-1, MEM-13): a profile field's place in the list of fields, by
  * key, as listing the fields gives it. The fields on either side are those beside it on the list's own pages,
  * each named by its key and its name, with its place and the list's total. Anyone steps through it, as anyone
  * lists the fields; the fields of the class admins keep for their own work are held back from every caller the

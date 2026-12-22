@@ -15,7 +15,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Void a person payment recorded by mistake (docs/design.md INS-6, P7), with a reason. The
+ * Void a person payment recorded by mistake (INS-6, P7), with a reason. The
  * payment is kept as it was written, and the void is a record of its own that says who made it and why.
  * The lines it covered are owed again, so a payment can be recorded for them anew. A payment is voided
  * once. An integration key given the permission voids one as the treasurer does, and the void names the key

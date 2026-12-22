@@ -49,7 +49,7 @@ use App\Support\Sessions\SessionRuleSet;
 use App\Support\Sessions\SessionsForMembers;
 
 /**
- * The checks of registering for an event (docs/design.md EVT-3, EVT-6, EVT-12, AGE-6, AGR-4; proposal N5
+ * The checks of registering for an event (EVT-3, EVT-6, EVT-12, AGE-6, AGR-4; proposal N5
  * of the plan), in their order, each refusing in plain words with what is missing and how to get it: that
  * people register for the event here and registration is open; the audience, for an event for members;
  * the age line of each person's band on the day it starts, a person with no date of birth on
@@ -430,7 +430,7 @@ final readonly class RegistrationChecks
     }
 
     /**
-     * What each of some events asks to be signed (docs/design.md ACC-30, CNT-7, AGR-4, AGR-5), as
+     * What each of some events asks to be signed (ACC-30, CNT-7, AGR-4, AGR-5), as
      * {@see SessionAgreements::ofEach()} alone decides it: for a session whose program's on/off is on, every class's among them, the
      * agreements required for classes and events, then those its place requires (its area's and each area's
      * above, nearest first; held elsewhere or with no place yet, what the areas at the top list), none of either
@@ -481,7 +481,7 @@ final readonly class RegistrationChecks
     }
 
     /**
-     * What a person has still to sign for a session (docs/design.md R574, AGR-4, AGR-5, CNT-7): each document the
+     * What a person has still to sign for a session (R574, AGR-4, AGR-5, CNT-7): each document the
      * session asks that is asked of them and they are not current in now, as {@see askedOf()} orders them, by its id, the number of
      * the version it stands at, the one signed, and that version's title; empty where nothing is left. It holds no registration back,
      * and a signature counts for every session while it is current (AGR-3), so once signed nothing is named for
@@ -569,7 +569,7 @@ final readonly class RegistrationChecks
     }
 
     /**
-     * The pricing level each person's seat is of, as the call chose them (docs/design.md EVT-43): the one
+     * The pricing level each person's seat is of, as the call chose them (EVT-43): the one
      * named for each, or, where none is named and the session offers one level, that one. A level that is not
      * one of the session's, or is retired, is refused, and so is a seat with none named where the session offers
      * several. Where the numbers are asked, as they are under the session's lock as a seat is given, each
@@ -888,7 +888,7 @@ final readonly class RegistrationChecks
 
     /**
      * The refusal of registering once registration has closed: the one sentence, which the practice session's
-     * answer of what it is to its instructor says too (docs/design.md EVT-48).
+     * answer of what it is to its instructor says too (EVT-48).
      */
     public static function closed(): Refusal
     {

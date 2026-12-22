@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Admin;
 
 /**
- * What the Access record page says of a check (docs/design.md ACC-13, ACC-4, ACC-9): why it was not
+ * What the Access record page says of a check (ACC-13, ACC-4, ACC-9): why it was not
  * allowed (a holder's scan off that ended a session at a tool among them), the type of credential shown,
  * and whether it was a start or only an ask (ACC-14), or a door or a tool kept unlocked by itself, for an
  * session or by an admin (EVT-39, HW-16), and until when, each from one list of words by the value the API sends, and for a value the

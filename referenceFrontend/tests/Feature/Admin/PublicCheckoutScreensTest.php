@@ -12,7 +12,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The admin's public checkout page (docs/design.md SEC-12, SEC-29): how public checkout stands, since when
+ * The admin's public checkout page (SEC-12, SEC-29): how public checkout stands, since when
  * and why, with the guard's alerts a page at a time; pausing it with a reason by a form of its own that
  * opens in a modal, the API's refusal in its words; resuming it with one press; and nothing offered to a
  * person who may not manage it.

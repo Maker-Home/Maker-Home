@@ -14,7 +14,7 @@ use Illuminate\Container\Container;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The agreements a test makes and reads (docs/design.md CNT-7, AGR-1): a document that must be signed, made,
+ * The agreements a test makes and reads (CNT-7, AGR-1): a document that must be signed, made,
  * given terms and a new version through the documents' own operations ({@see AgreementFixture}), and read
  * as the agreements part reads it ({@see AgreementDocuments}). The writer is made for each write and leaves the
  * files' service unmade where it found it so, so a test that puts a storage plugin in use after making an

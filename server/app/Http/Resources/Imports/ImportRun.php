@@ -13,7 +13,7 @@ use App\Support\Imports\ImportRunView;
 use App\Support\PublicId;
 
 /**
- * One run of an import and its comparison with its source, as the API gives it (docs/design.md MIG-3, MIG-6).
+ * One run of an import and its comparison with its source, as the API gives it (MIG-3, MIG-6).
  * The people it names beside itself, the one it brought up to date and the one who started it, are given
  * as every mention of a person is (SEC-10): to a person signed in and an integration key, and null for a
  * caller not signed in.

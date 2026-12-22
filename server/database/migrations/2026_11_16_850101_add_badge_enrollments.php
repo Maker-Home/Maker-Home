@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The phones enrolled for the member's badge (docs/design.md ACC-5, ACC-26, ACC-28, POR-5): each
+ * The phones enrolled for the member's badge (ACC-5, ACC-26, ACC-28, POR-5): each
  * enrollment, `badge_enrollments`, a record, and when each was last used, `badge_enrollment_uses`, working
  * state.
  *

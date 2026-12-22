@@ -7,7 +7,7 @@ namespace App\Http\Resources\CheckoutGuard;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One page of the sources the checkout guard is alerting on (docs/design.md SEC-12, API-5).
+ * One page of the sources the checkout guard is alerting on (SEC-12, API-5).
  */
 final readonly class CheckoutAlertList
 {

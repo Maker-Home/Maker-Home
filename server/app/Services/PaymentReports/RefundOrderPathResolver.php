@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Models\PaymentReports\RefundOrder;
 
 /**
- * Resolves `refundOrderId` in a path (docs/design.md SEC-10): an order to give money back, by its public
+ * Resolves `refundOrderId` in a path (SEC-10): an order to give money back, by its public
  * id. Whether the caller may reach it is the permission function's, asked next.
  */
 final readonly class RefundOrderPathResolver implements PathRecordResolver

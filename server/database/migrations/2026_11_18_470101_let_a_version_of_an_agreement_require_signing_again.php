@@ -2,7 +2,7 @@
 
 /*
  * The day by which everyone who signed an earlier version of an agreement must sign a version, where the
- * admin who published it chose to require everyone to sign again (docs/design.md AGR-3). It is written once,
+ * admin who published it chose to require everyone to sign again (AGR-3). It is written once,
  * when the version is published, and never changed, as nothing of a version is. It has no default, so every
  * version there already is keeps none and nobody's currency changes. Version 1 never has one, since no
  * earlier version was signed.

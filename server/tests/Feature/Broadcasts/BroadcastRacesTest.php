@@ -17,7 +17,7 @@ use Tests\Support\Broadcasts\ConcurrentBroadcastAct;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Acts on one broadcast's send at the same moment (docs/design.md MSG-4, MSG-8): each runs in a process of its
+ * Acts on one broadcast's send at the same moment (MSG-4, MSG-8): each runs in a process of its
  * own, released together from a gate, so they truly meet. Two runs of the pace at once start the send once
  * and reach each recipient once; a cancel beside the start leaves either a draft that sent nothing or a
  * canceled send whose messages are never handed over. A change of a broadcast that lands just after a send

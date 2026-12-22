@@ -9,7 +9,7 @@ use App\Enums\Integrations\ImportType;
 use App\Enums\Memberships\MembershipStatus;
 
 /**
- * What one run has done so far (docs/design.md MIG-3): how many records came to each outcome, what it
+ * What one run has done so far (MIG-3): how many records came to each outcome, what it
  * could not place and why, with the differences it found in records it did place and the records it was
  * refused writing, each line naming the person here it is about where there is one, how many people it
  * made look like someone on record, every source id it read of each type, the household the source puts

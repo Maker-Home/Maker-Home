@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin screens for roles (docs/design.md PRM-3 to PRM-8): the roles, the catalogue of permissions
+ * The admin screens for roles (PRM-3 to PRM-8): the roles, the catalogue of permissions
  * and who holds each, the report of who holds which role, and one person's roles. Each page asks the API
  * and shows what it answers; App\Providers\AdminRolesServiceProvider adds the menu entry. The report
  * also saves who has a shell on the server, a setting (R132). The age bands are shown, read only, beside

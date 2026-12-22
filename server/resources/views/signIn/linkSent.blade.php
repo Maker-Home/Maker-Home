@@ -1,5 +1,5 @@
 {{--
-    What every request for a link is told, whether or not the address is on file (docs/design.md SEC-16).
+    What every request for a link is told, whether or not the address is on file (SEC-16).
 --}}
 @extends('signIn.layout')
 

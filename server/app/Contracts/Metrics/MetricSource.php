@@ -9,7 +9,7 @@ use App\Support\Metrics\MetricDefinition;
 use App\Support\Metrics\MetricValue;
 
 /**
- * A source of metrics (docs/design.md REP-1, P6, P12): what a part declares, in its own service provider,
+ * A source of metrics (REP-1, P6, P12): what a part declares, in its own service provider,
  * through {@see MetricSources::add()}, for the numbers it counts. A metric is one named number with one
  * written definition, worked out each time it is asked for and never stored. A source says the most
  * statements one reading of it runs, whatever it is asked for, and bounds its own count: where it stops

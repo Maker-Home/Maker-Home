@@ -29,7 +29,7 @@ use App\Support\Sessions\SessionTimesInput;
 use Carbon\CarbonImmutable;
 
 /**
- * The chapter of requests to move or cancel a class (docs/design.md EVT-11), made at the real now through
+ * The chapter of requests to move or cancel a class (EVT-11), made at the real now through
  * the class change requests part, as an instructor would ask on the portal: the sample member who teaches
  * the class after next ({@see InstructorSamples}) asks for a class they teach, one not started, to be moved
  * a week on: they ask once and withdraw it, ask again and the

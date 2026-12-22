@@ -8,7 +8,7 @@ use App\Services\PaymentReports\AutomaticRefunds;
 use App\Support\Refusal;
 
 /**
- * A refund ordered at once was refused part way (docs/design.md PAY-24): thrown inside its own savepoint so
+ * A refund ordered at once was refused part way (PAY-24): thrown inside its own savepoint so
  * the order it wrote is undone, and caught by {@see AutomaticRefunds}, which
  * leaves the credit awaiting the treasurer. It never leaves that class.
  */

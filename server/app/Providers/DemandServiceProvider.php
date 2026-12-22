@@ -20,7 +20,7 @@ use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The demand for each program (docs/design.md EVT-18, EVT-20, REP-10): worked out when asked, by
+ * The demand for each program (EVT-18, EVT-20, REP-10): worked out when asked, by
  * {@see Demand}, and never stored.
  *
  * It declares the four settings the demand is judged by, each number with its check, the events role's task list

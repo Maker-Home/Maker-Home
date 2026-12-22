@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Audit;
 
 /**
- * What a walk of the trail's chain found (docs/design.md AUD-6).
+ * What a walk of the trail's chain found (AUD-6).
  */
 final readonly class ChainVerdict
 {

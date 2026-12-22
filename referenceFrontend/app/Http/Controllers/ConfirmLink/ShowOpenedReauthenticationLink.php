@@ -21,7 +21,7 @@ use Illuminate\Http\Response;
 /**
  * `GET /confirm/link` with no secret in its query: the page a reauthentication's emailed link sends the
  * browser on to, the landing's own address with the secret left out ({@see OpenReauthenticationLink}, which
- * draws it) (docs/design.md SEC-59, R91). For a link opened in the browser signed in to the session that
+ * draws it) (SEC-59, R91). For a link opened in the browser signed in to the session that
  * asked, it says in the server's own words what is about to be done and has one button, Confirm. The press
  * sends the state of the kept form, with the way {@see AuthenticationWay::EmailedLink} under {@see WAY_FIELD},
  * to the kept form's own address with its method; the dialog's middleware there gives the reauthentication

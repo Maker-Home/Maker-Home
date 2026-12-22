@@ -12,7 +12,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * How many free months each membership has used and has left (docs/design.md PAY-73, P6), worked out at each
+ * How many free months each membership has used and has left (PAY-73, P6), worked out at each
  * read and never stored. A month is used by each of the membership's term lines that carries a price change
  * by the rule {@see FreeMonthService::RULE}, a line voided whole left out, as the ledger's one decider of a
  * line's figures says ({@see FiguresQuery::lineFigures()}). The used months are counted against the grants

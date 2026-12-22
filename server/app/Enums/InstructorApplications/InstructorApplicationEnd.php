@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\InstructorApplications;
 
 /**
- * How an instructor application ended (docs/design.md EVT-41), kept once when it ends.
+ * How an instructor application ended (EVT-41), kept once when it ends.
  */
 enum InstructorApplicationEnd: string
 {

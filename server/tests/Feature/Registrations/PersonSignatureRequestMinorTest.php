@@ -21,7 +21,7 @@ use Tests\Support\Agreements\TestAgreements;
 
 /**
  * A signature request made at onboarding for a person under 18, and for a person whose age is not on
- * record (docs/design.md MEM-22, AGR-8): the full set, as it decides who is current. A request is made for
+ * record (MEM-22, AGR-8): the full set, as it decides who is current. A request is made for
  * a person under 18, and takes their own part and a parent's or guardian's in the name typed, at the place
  * `onboarding`, reading signed once both are there. A person with no age on record is refused, with words
  * that say to save their age first; once the admin saves it, the request is made, for both parts where

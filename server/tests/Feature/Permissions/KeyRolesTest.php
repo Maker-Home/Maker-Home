@@ -29,7 +29,7 @@ use Tests\Support\IntegrationKeys\KeyActsTestCase;
 use Tests\Support\IntegrationKeys\KeyColumnChecks;
 
 /**
- * An integration key given the global admin permission works the roles (docs/design.md PRM-3, PRM-4,
+ * An integration key given the global admin permission works the roles (PRM-3, PRM-4,
  * PRM-7, API-22, AUD-1): it makes, changes and retires a role, and gives, changes and ends a holding, each
  * with the key as the audit entry's actor. A holding it gives names the key as who gave it and no person,
  * so it never reads as the command line's, and the key is named only to a caller who may see integration

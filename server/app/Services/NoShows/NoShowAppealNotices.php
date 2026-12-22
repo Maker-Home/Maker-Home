@@ -23,7 +23,7 @@ use App\Support\Notifications\Recipient;
 use App\Support\Notifications\Wording;
 
 /**
- * The notices of an appeal of a no-show (docs/design.md EVT-22, MSG-2): that it was granted, by an excuse
+ * The notices of an appeal of a no-show (EVT-22, MSG-2): that it was granted, by an excuse
  * of the no-show, so the missed session no longer counts; and that it was declined, without the admin's
  * reason. Each goes to the person and, while they are under 18, to each of their guardians of today. Each
  * is sent by a job pushed in the transaction that granted or declined the appeal, checks when it is sent

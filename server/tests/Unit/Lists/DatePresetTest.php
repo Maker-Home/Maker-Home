@@ -10,7 +10,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * A preset of days covers its days counted from the day taken as today, both ends included
- * (docs/design.md ADM-1): each value for a day in the middle of its periods; a count of months or years
+ * (ADM-1): each value for a day in the middle of its periods; a count of months or years
  * from a day its month lacks, and from a leap day; the week from Sunday; a quarter and a year turning over;
  * and the values the pattern refuses.
  */

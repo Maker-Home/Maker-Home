@@ -16,7 +16,7 @@ use App\Support\Api\ResolvedPath;
 /**
  * A signature of an agreement as the list of its person's agreements gives it, the record that holds its scan,
  * built again under the signature's row lock, the lock a scan set on it takes, for the check of a write's
- * `If-Match` (docs/design.md API-26, AGR-7). A signature has no read of one, so this is its row among its
+ * `If-Match` (API-26, AGR-7). A signature has no read of one, so this is its row among its
  * agreement's signatures, and nothing to a caller the list's permission does not reach for its person
  * ({@see ReadPermission}), who so drew no version.
  */

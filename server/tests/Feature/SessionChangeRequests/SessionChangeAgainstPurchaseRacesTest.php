@@ -15,7 +15,7 @@ use Tests\Support\SessionChangeRequests\ConcurrentChangeRequestApproval;
 
 /**
  * A visitor opening a purchase of a seat while the instructor asks for the class to be canceled, nobody
- * being signed up before (docs/design.md EVT-11, EVT-6): each in a process of its own, released together
+ * being signed up before (EVT-11, EVT-6): each in a process of its own, released together
  * from a gate. The seat is held and the request waits for an admin, or the session is canceled at once and
  * the purchase is refused, and never both.
  *

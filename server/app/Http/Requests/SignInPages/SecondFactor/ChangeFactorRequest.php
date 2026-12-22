@@ -8,7 +8,7 @@ use App\Http\Requests\SignInPages\PageRequest;
 use App\Services\SignInPages\Passwords;
 
 /**
- * The form of a change to a person's second factors (docs/design.md SEC-59): setting one up, removing
+ * The form of a change to a person's second factors (SEC-59): setting one up, removing
  * one, or making new recovery codes. A person who has no second factor proves the change with the
  * password in use, which the form sends; one who has a second factor gives it on the step's page
  * instead, and sends no password.

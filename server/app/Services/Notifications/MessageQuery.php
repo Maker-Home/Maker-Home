@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The one query of the lists of messages (docs/design.md MSG-8, ADM-1, API-5): every message to a person, the
+ * The one query of the lists of messages (MSG-8, ADM-1, API-5): every message to a person, the
  * newest first, kept to a filter in the query itself, before the page is cut, so a page is never read and
  * thinned. A post to a destination belongs to nobody and is no row of it. The source is the rule of
  * {@see MessageSources}; words are found in the recipient's name by the list of people's own search

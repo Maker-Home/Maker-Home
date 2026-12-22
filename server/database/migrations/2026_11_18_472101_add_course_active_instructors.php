@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Who is active for each course (docs/design.md CERT-11): `course_active_instructors`, a row for a course
+ * Who is active for each course (CERT-11): `course_active_instructors`, a row for a course
  * and a person chosen from its list of instructors, the holders of the certification it names for its
  * teachers. A row means active, and a person is active only while they have one and are on the list, so
  * nothing is stored that the holdings already say (P6). One row for a course and a person. Who marked, and

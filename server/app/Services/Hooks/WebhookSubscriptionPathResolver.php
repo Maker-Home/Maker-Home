@@ -9,7 +9,7 @@ use App\Models\Hooks\WebhookSubscription;
 use App\Support\PublicId;
 
 /**
- * Resolves `webhookSubscriptionId` in a path (docs/design.md SEC-10): a subscription that holds, by its
+ * Resolves `webhookSubscriptionId` in a path (SEC-10): a subscription that holds, by its
  * public id. One that was removed, like one that never was, is not found.
  */
 final readonly class WebhookSubscriptionPathResolver implements PathRecordResolver

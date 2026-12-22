@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 
 /**
  * Clear a person's mark, completed or Did not complete with its note, which a second tap does
- * (docs/design.md EVT-10), with what it earned. Nobody clears their own but an admin who manages events. Once attendance is submitted only an
+ * (EVT-10), with what it earned. Nobody clears their own but an admin who manages events. Once attendance is submitted only an
  * admin who manages events clears one, and clearing it then
  * revokes nothing: a certification is revoked as certifications are. The answer is the person's row of
  * the roster.

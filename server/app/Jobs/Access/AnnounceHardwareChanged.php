@@ -10,7 +10,7 @@ use App\Services\Hardware\HardwareChanges;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Tells the hardware at one place that what it is kept unlocked until changes now (docs/design.md HW-7,
+ * Tells the hardware at one place that what it is kept unlocked until changes now (HW-7,
  * EVT-39, HW-16): `hardware.changed` for each piece located there, naming `unlockedUntil` and
  * `unlockedFor`. It is queued for the moment of the change, and holds no state: what is unlocked is worked
  * out again at the piece's read. Run twice, it announces twice, which costs two reads.

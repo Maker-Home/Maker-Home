@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\RateLimits;
 
 /**
- * The count of permission refusals (docs/design.md SEC-28): the API layer's permission steps tell it of
+ * The count of permission refusals (SEC-28): the API layer's permission steps tell it of
  * each operation the permission function refused a caller, so that one caller trying operations they may
  * not use is watched as a flood of bad credentials is. The rate limits part binds it.
  *

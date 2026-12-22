@@ -50,7 +50,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 use Tests\Support\Registrations\ProgramAgreementsAsked;
 
 /**
- * What a class asks to be signed (docs/design.md CNT-7, AGR-4, AGR-5, AGR-6, AGR-8, EVT-12): the agreement, where it
+ * What a class asks to be signed (CNT-7, AGR-4, AGR-5, AGR-6, AGR-8, EVT-12): the agreement, where it
  * asks it, then each agreement its program carries, by the one rule of who is current, in an organization whose
  * time zone is not UTC. Each is named to the person in `yours.toSign` until they are current in it, and again
  * once a new version's day to sign again by comes; registering is offered all of them and holds for none; the

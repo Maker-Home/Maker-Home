@@ -45,7 +45,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/plugins/{pluginId}`: one plugin's page, which is its form (docs/design.md ADM-1, ADM-4, INT-2,
+ * `GET /admin/plugins/{pluginId}`: one plugin's page, which is its form (ADM-1, ADM-4, INT-2,
  * INT-4, INT-6, INT-11, INT-15, R575), by `readPlugin`, under its head. Opened from the list of plugins, whose
  * address its link carries ({@see InstalledPluginList}), it steps through that list as it was filtered
  * (readPluginNeighbors); opened from another page of the admin screens, Back alone leads there

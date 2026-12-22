@@ -12,7 +12,7 @@ use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\Wording;
 
 /**
- * The messages the sign-in pages send by themselves (docs/design.md SEC-20, SEC-32, MEM-21, SEC-59,
+ * The messages the sign-in pages send by themselves (SEC-20, SEC-32, MEM-21, SEC-59,
  * NTF-1, R42, R95): a sign-in link, a reset link, a link for a reauthentication, a link that allows one
  * change on the security pages, the link that confirms a new sign-in address, the link that undoes a
  * person's own change of it, sent to the address it replaced, the link that confirms an address a

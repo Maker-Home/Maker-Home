@@ -20,7 +20,7 @@ use Tests\Support\Api\GuardedWrites;
 use Tests\Support\IntegrationKeys\KeyActsTestCase;
 
 /**
- * The writes of a certification and of a holding take the record's tag (docs/design.md API-26, CERT-1,
+ * The writes of a certification and of a holding take the record's tag (API-26, CERT-1,
  * CERT-3, PRM-12), the clock stopped: changing a certification, deleting it, setting the permissions it
  * carries and revoking a holding are each refused without the tag, and from a tag another admin's change
  * moved past, with nothing written and no audit entry, and taken from the current one, answering the record

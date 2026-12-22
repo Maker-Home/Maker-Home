@@ -8,7 +8,7 @@ use App\Models\Memberships\Membership;
 use Illuminate\Database\Query\Builder;
 
 /**
- * Where an admin moved the day grace ends for a membership (docs/design.md PAY-26, MEM-17): standing asks
+ * Where an admin moved the day grace ends for a membership (PAY-26, MEM-17): standing asks
  * it, and nothing else moves that day. It writes nothing. Standing answers a past moment from what held
  * then: a row applies from the moment it was made, so a moment before it, earlier the same day included,
  * is answered without it, and one made later does not rewrite past standing. A page of people is answered

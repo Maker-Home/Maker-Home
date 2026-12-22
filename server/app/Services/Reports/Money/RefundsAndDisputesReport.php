@@ -30,7 +30,7 @@ use App\Support\Reports\ReportRowValues;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Refunds and disputes (docs/design.md REP-4, REP-1, PAY-10, D310): every refund given back in a period,
+ * Refunds and disputes (REP-4, REP-1, PAY-10, D310): every refund given back in a period,
  * on the day it went back ({@see LedgerPeriods::refunds()}), with the dispute it answers where it answers
  * one; then every dispute still open at the period's end that no refund answers. It needs the permission
  * that lists the payments and names each payer, so it holds personal data. A row tells what its payer

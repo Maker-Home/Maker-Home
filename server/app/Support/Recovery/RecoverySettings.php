@@ -8,7 +8,7 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The settings of recovery (docs/design.md PAY-21, PAY-23, PAY-26, D63): the days after a case opens on
+ * The settings of recovery (PAY-21, PAY-23, PAY-26, D63): the days after a case opens on
  * which a charge that may work later is tried again, the day the admins step in personally, how many
  * days before grace ends the final notice goes, and whether it also goes by text, which starts off. The steps of each sequence are the notifications part's
  * settings, one for each sequence, declared with it.

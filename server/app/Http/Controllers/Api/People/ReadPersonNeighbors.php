@@ -15,7 +15,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Read where a person stands in a list of people (docs/design.md ADM-1, R526): the people before and after
+ * Read where a person stands in a list of people (ADM-1, R526): the people before and after
  * them under the list's own words, filters and order, their place and the total, so that a person's page
  * can step through the list it was opened from. The list is worked out afresh and nothing is kept. It is
  * read as the list is, by a caller who may list people, and a filter or an order on a field

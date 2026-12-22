@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Declared beside {@see KeepIdempotency} by an operation that is refused without an `Idempotency-Key`
- * (docs/design.md API-4, PAY-16): one whose repeat would move money twice and that has nothing else to
+ * (API-4, PAY-16): one whose repeat would move money twice and that has nothing else to
  * tell a repeat from a second act, such as a payment an admin records by hand. A call without the header
  * is refused `idempotencyKeyNeeded` just before the key is looked at, so nothing is done; with it, the
  * call goes on to the key's own step. Only an operation that keeps idempotency may declare it, and the

@@ -17,7 +17,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * The admin screens of violations (docs/design.md VIO-10), in routes/web/adminViolations.php. The menu offers
+ * The admin screens of violations (VIO-10), in routes/web/adminViolations.php. The menu offers
  * Violations in the group Reports, enabled where listViolations answers, and Violation types in
  * the group Ops Settings, enabled where listViolationTypes answers. Both lists register their declarations
  * ({@see ViolationList}, {@see ViolationTypeList}). Each page is given what its last form left

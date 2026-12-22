@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * The migration that forgets the kept answers of making a person (docs/design.md MEM-13, API-25): a
+ * The migration that forgets the kept answers of making a person (MEM-13, API-25): a
  * person's answer gained whether they have given a photo, so the kept answers of createPerson are removed,
  * and every other operation's are kept.
  */

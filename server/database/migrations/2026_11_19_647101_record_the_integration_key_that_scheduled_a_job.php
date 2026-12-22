@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that scheduled a job (docs/design.md OPS-12, API-22): a key given the permission to
+ * The integration key that scheduled a job (OPS-12, API-22): a key given the permission to
  * schedule jobs puts one on the schedule, and the row records the key. The table gains
  * `scheduled_by_integration_key_id` beside `scheduled_by_person`, the public id of a person, which the
  * system leaves empty when it schedules a job for itself, so at most one of the two is set. Every row on

@@ -12,7 +12,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
- * Connect a plugin to its company by OAuth (docs/design.md INT-17): for a plugin that declares
+ * Connect a plugin to its company by OAuth (INT-17): for a plugin that declares
  * `connectsWithOAuth`, in any state. It answers the company's address where the admin grants access, which
  * carries a state of one use, tied to the plugin and the caller for ten minutes. The admin is sent back
  * to the return address, and the frontend there finishes with finishPluginConnection. The operation asks

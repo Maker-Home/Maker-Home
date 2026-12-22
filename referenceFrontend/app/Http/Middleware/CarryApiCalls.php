@@ -16,7 +16,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Begins the list of calls to the API of each request that runs in a browser's session, for the
- * development bar (docs/design.md D236, R571), which a signed-in person may have drawn on any site
+ * development bar (D236, R571), which a signed-in person may have drawn on any site
  * (section 5.4, {@see DevBarChoice}). A request that answers with a redirect, as a form's post does, keeps
  * the calls it made in the session for the one page the browser lands on next, where the person has the
  * bar drawn: that page shows them before its own and takes them out, so they are shown once and kept no

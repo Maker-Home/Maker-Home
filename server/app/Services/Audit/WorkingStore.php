@@ -10,7 +10,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder;
 
 /**
- * The one way this system's code writes a working table (docs/design.md D154): a table on the list in
+ * The one way this system's code writes a working table (D154): a table on the list in
  * {@see WorkingTable}, written without audit entries because it holds working state, not records.
  *
  * A write is work given to {@see write()}, which opens that one table on the write guard while the work

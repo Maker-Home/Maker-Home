@@ -17,7 +17,7 @@ use PragmaRX\Google2FA\Google2FA;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The base of the tests of documents that must be signed (docs/design.md CNT-7, AGR-1, AGR-3), on the documents
+ * The base of the tests of documents that must be signed (CNT-7, AGR-1, AGR-3), on the documents
  * part's base: the clock stopped, and the organization in a time zone behind UTC, so its day ends hours after
  * the UTC day of the same date and a day worked out in UTC would be found wrong.
  */

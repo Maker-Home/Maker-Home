@@ -16,7 +16,7 @@ use Tests\ApiTestCase;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * The billing tag's operations through the whole API layer (docs/design.md PAY-6, PAY-32, PAY-33, MIG-27,
+ * The billing tag's operations through the whole API layer (PAY-6, PAY-32, PAY-33, MIG-27,
  * D197, SEC-10, SEC-59, SEC-62, PRM-14, API-4): a payer reads their own account and nobody else's; the renewals expected and the runs name a
  * payer only to a caller who may be given them; an admin bills an account now with a recent reauthentication, under
  * their own name, once for a key; a key alone given the permission to charge bills it under the key's

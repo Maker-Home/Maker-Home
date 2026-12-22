@@ -22,7 +22,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /portal/teaching/sessions/new`: the form an instructor schedules a class of a program they teach with,
- * on the member's side (docs/design.md EVT-11, POR-12, EVT-25), from what `readSessionScheduling` answers.
+ * on the member's side (EVT-11, POR-12, EVT-25), from what `readSessionScheduling` answers.
  * Program, a choice among the programs the person teaches; Date; Start time; End time, drawn where the program
  * chosen states no length, and otherwise the end worked out from its length and shown; Area, a choice
  * among the areas; and Schedule ({@see ScheduleSession}). The program chosen is the one the last sending of the form chose, or the one the address names,

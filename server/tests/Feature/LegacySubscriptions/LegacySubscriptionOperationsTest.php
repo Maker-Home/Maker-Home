@@ -23,7 +23,7 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Integrations\TestPluginFolders;
 
 /**
- * The legacy subscriptions tag's operations through the whole API layer (docs/design.md PAY-53, PAY-55,
+ * The legacy subscriptions tag's operations through the whole API layer (PAY-53, PAY-55,
  * PAY-56, PAY-58, PAY-59, R184, R308, SEC-10, SEC-59, SEC-62): the member reads their own subscription with
  * where their move to a saved method stands, its three steps each a day once done, and another person's is
  * not found; the account lists every subscription of its memberships, an ended one included; the admin

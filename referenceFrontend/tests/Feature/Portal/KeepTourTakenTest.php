@@ -9,7 +9,7 @@ use App\Support\Tours\DeclaredTours;
 
 /**
  * The presses a page's script sends to keep, with the signed-in person, that they took a guided tour or
- * did the practice class (docs/design.md POR-21, API-27), with the client faked: each sends one merge of
+ * did the practice class (POR-21, API-27), with the client faked: each sends one merge of
  * the frontend's app data for the person, naming its one key; a name no tour of the frontend has is
  * refused and sends nothing; and the answer carries nothing and is never stored.
  */

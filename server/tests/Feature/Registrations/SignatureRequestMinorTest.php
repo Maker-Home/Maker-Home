@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Agreements\TestAgreements;
 
 /**
- * A person under 18 signed for at the door (docs/design.md AGR-6, AGR-8, AGE-7): the full set, since it
+ * A person under 18 signed for at the door (AGR-6, AGR-8, AGE-7): the full set, since it
  * decides who is current in the agreement. Through a signature request a parent or guardian signs their part
  * in the name they type, with no guardian on record named, and the signature is marked so. Once the
  * person's own is signed too, through the same request, they are current, so they are checked in, and it

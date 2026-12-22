@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Agreements;
 
 /**
- * Where a signature was given (docs/design.md AGR-2, AGR-5, AGR-7, MIG-2).
+ * Where a signature was given (AGR-2, AGR-5, AGR-7, MIG-2).
  */
 enum AgreementSigningPlace: string
 {

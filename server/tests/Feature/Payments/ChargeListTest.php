@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 
 /**
- * listCharges through the whole API layer (docs/design.md PAY-16, SEC-10, R129, R637): an admin lists the
+ * listCharges through the whole API layer (PAY-16, SEC-10, R129, R637): an admin lists the
  * charges the newest first, each as its read gives it, kept to some states and to those stuck or not; a
  * charge is stuck only once it is sent or pending past the setting's age since it was first sent, and not
  * at that age to the second; the list is refused to a member and to a caller who may not see every payer's

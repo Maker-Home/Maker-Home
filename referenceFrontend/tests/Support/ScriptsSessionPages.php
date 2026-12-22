@@ -9,7 +9,7 @@ use Tests\TestCase;
 /**
  * What a scripted transport tells of the session or the program a test scripted it to answer, without taking
  * the answer: a test opens a session's or a program's page at the address with its words from it
- * ({@see TestCase::sessionPage()}, {@see TestCase::programAddress()}, docs/design.md POR-24).
+ * ({@see TestCase::sessionPage()}, {@see TestCase::programAddress()}, POR-24).
  */
 trait ScriptsSessionPages
 {

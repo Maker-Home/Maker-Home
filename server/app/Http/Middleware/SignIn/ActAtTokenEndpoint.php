@@ -17,7 +17,7 @@ use Illuminate\Log\Context\Repository as Context;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Who acts at the token address (docs/design.md AUD-1, AUD-4, API-14, API-15, SEC-54): the system, for
+ * Who acts at the token address (AUD-1, AUD-4, API-14, API-15, SEC-54): the system, for
  * the client's call, with the request id and where the call came from as the limit step worked it out:
  * the address a frontend's key stated, the connection's, and what vouched, in the trail and in the log's
  * context alike. The address is not an operation, so

@@ -29,7 +29,7 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key pays an invoice with its payer's saved method (docs/design.md PAY-16, PAY-19, API-22,
+ * An integration key pays an invoice with its payer's saved method (PAY-16, PAY-19, API-22,
  * AUD-1): a key given the permission to pay invoices is never the payer present, so it charges any payer's
  * saved method, its maker's included, as an admin charges another person's, asked the same permission for
  * every record and the permission of each line's matter. It makes exactly one charge for one press, ordered

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\LegacySubscriptions;
 
 /**
- * How a legacy subscription on record and the payment company's own differ (docs/design.md MIG-35, MIG-37), each to
+ * How a legacy subscription on record and the payment company's own differ (MIG-35, MIG-37), each to
  * be explained before the move. A subscription is live at the company while its last payment is no more
  * than its interval and the days a payment may be late behind.
  */

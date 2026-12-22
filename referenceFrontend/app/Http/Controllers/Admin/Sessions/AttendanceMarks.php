@@ -11,7 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * The marks of a session's roster on the admin's side (docs/design.md EVT-9, EVT-10), under
+ * The marks of a session's roster on the admin's side (EVT-9, EVT-10), under
  * `/admin/sessions/{sessionId}/attendance`: Check in, Late and Left early, how many
  * guests came, No-show, Mark completed and Did not complete, each with its Undo, New code and Close on the page of a
  * person's code to sign and Email the link (AGR-6, {@see TeachingSignatureRequests}), and Submit attendance. Each calls

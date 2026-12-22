@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the frontendSignIn tag (docs/design.md API-13, API-14, SEC-21, SEC-70): a browser signed in
+ * The operations of the frontendSignIn tag (API-13, API-14, SEC-21, SEC-70): a browser signed in
  * with a password, or with a passkey alone and its challenge, on a first-party frontend's own pages, the one-time code a signed-in browser is given,
  * and signing it out, and the challenge a public step of signing in draws. Loaded under /api/v1 in the api group and, its name beginning `frontend`, behind the
  * first-party step. Each takes the frontend's key alone.

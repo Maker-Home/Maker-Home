@@ -11,7 +11,7 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List the violation types (docs/design.md VIO-1): by name, those offered, or the retired ones alone where
+ * List the violation types (VIO-1): by name, those offered, or the retired ones alone where
  * asked. The Violation types page reads it, and so does the form that records a violation, which offers only
  * those offered.
  */

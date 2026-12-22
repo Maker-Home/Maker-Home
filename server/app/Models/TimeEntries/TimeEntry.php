@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * When one instructor really started and stopped a class (docs/design.md INS-2, POR-12): the
+ * When one instructor really started and stopped a class (INS-2, POR-12): the
  * moment they pressed Start session, the moment they pressed End session or the session's attendance was
  * submitted, each null where it was not recorded, and the last correction of them, with its reason, when
  * and by whom. Written through {@see TimeEntries}; the sample set writes its past presses as they would

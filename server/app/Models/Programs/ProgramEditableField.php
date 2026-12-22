@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One field a program lets its instructors set for its students (docs/design.md EVT-1, MEM-13), at its
+ * One field a program lets its instructors set for its students (EVT-1, MEM-13), at its
  * place in the program's list. A program lists a field once, and one of the organization's fields names it.
  * Written only through {@see ProgramEditableFields}.
  *

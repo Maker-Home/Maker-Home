@@ -28,7 +28,7 @@ use Illuminate\Http\Request;
 /**
  * `POST /portal/payments/reimbursements`, from Billing, and `POST /portal/teaching/{sessionId}/reimbursements`, from
  * a class's card: Send request, from Ask for a reimbursement ({@see ShowAskReimbursement},
- * `createReimbursementRequest`, docs/design.md PAY-74): for the person signed in, the amount, read in the currency
+ * `createReimbursementRequest`, PAY-74): for the person signed in, the amount, read in the currency
  * the form carries, what it was for, the way, Paid out or Credit, the class where it is asked on one, and the
  * receipt's pictures, one to three, the rows of the form's one picture field that takes several, each passed on
  * as it arrived in base64, in the rows' order, with the key the form carries, so a second press asks once (API-4).

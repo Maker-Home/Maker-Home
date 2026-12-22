@@ -13,7 +13,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * A person's credit paid out on the admin's money screens (docs/design.md PAY-5, PAY-41), in
+ * A person's credit paid out on the admin's money screens (PAY-5, PAY-41), in
  * routes/web/adminAccounts.php, in two steps, the order and its confirmation. It has no menu entry of its
  * own: the Billing tab of a person's page leads to it. The list of the person's orders to pay credit out, on
  * that tab, registers its declaration ({@see PayoutOrderList}). Each page is given what its

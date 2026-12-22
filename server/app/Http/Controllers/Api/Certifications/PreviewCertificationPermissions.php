@@ -14,7 +14,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Ask what setting a certification's permissions would do (docs/design.md PRM-3, PRM-7): a system admin's
+ * Ask what setting a certification's permissions would do (PRM-3, PRM-7): a system admin's
  * page calls it as the permissions are edited, before Save, to show how many hold the certification now
  * and what each of them would gain and lose. Nothing is written. It refuses as the save would.
  */

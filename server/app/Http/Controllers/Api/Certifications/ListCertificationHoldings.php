@@ -20,7 +20,7 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List who holds certifications (docs/design.md CERT-6, CERT-13, PRM-5): every holding the caller may see,
+ * List who holds certifications (CERT-6, CERT-13, PRM-5): every holding the caller may see,
  * revoked ones included, by the holder's name, each as it stands today with its last grant. A
  * certification's page reads it, filtered to that certification, to show its holders, and an admin
  * filters it by state to find those due for renewal or expired. An area's steward is given the holdings of

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Accounting;
 
 /**
- * One payment company's clearing account, here and in the books (docs/design.md QBO-8).
+ * One payment company's clearing account, here and in the books (QBO-8).
  */
 final readonly class ClearingBalance
 {

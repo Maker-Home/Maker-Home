@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Tasks;
 
 /**
- * Whether a task list posts to an admin channel, and what (docs/design.md QUE-4, SLK-6).
+ * Whether a task list posts to an admin channel, and what (QUE-4, SLK-6).
  */
 enum PostingMode: string
 {

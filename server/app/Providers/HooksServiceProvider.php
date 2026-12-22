@@ -51,7 +51,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The hooks part (docs/design.md INT-7, INT-8, SEC-65, ADM-5): the hook announcer with its outbox, the
+ * The hooks part (INT-7, INT-8, SEC-65, ADM-5): the hook announcer with its outbox, the
  * fan-out to each part's listeners and each outgoing subscription, the signed deliveries and their log,
  * and the one way the server calls an address from a setting or a person.
  *

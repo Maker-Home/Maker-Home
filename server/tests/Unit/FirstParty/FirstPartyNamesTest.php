@@ -17,7 +17,7 @@ use App\Support\SignInPages\LinkPresses;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The names by which the parts of signing in on a first-party frontend meet (docs/design.md API-13,
+ * The names by which the parts of signing in on a first-party frontend meet (API-13,
  * API-17): each part that reads a request attribute the first-party step writes reads it by the name the
  * step writes it under, the declarations name the step's two middleware by their classes, and the
  * application loads the route files by the declarations' one rule. Each part names these as text of its

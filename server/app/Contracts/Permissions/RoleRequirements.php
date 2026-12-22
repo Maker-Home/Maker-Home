@@ -7,7 +7,7 @@ namespace App\Contracts\Permissions;
 use App\Models\Permissions\Role;
 
 /**
- * What the certifications part asks of the roles that need a certification (docs/design.md PRM-7, CERT-8,
+ * What the certifications part asks of the roles that need a certification (PRM-7, CERT-8,
  * CERT-9): which roles of a holder need it, for the warnings, a holding's answer and the refusal of a grant
  * to oneself, and which of them keep working without it; which role in use
  * needs it, so it is not deleted and only a system admin changes how long it lasts or how it is earned;

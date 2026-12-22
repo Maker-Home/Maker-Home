@@ -15,7 +15,7 @@ use App\Support\FirstParty\FirstPartyRefusals;
 use App\Support\Refusal;
 
 /**
- * Confirm a new authenticator app with the first code it made (docs/design.md SEC-2, SEC-59, R97, R128,
+ * Confirm a new authenticator app with the first code it made (SEC-2, SEC-59, R97, R128,
  * D170), on a first-party frontend: the app is stored, the code counts as the second factor proven in the
  * browser's sign-in session, the secret leaves the browser's session, and the person's new recovery codes
  * are answered, this once. Every factor set up comes with a new set, which replaces the one they had.

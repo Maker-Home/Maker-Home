@@ -14,7 +14,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The read of an event takes `include` (docs/design.md API-25, R577, R579, EVT-9, POR-12): who is registered for it,
+ * The read of an event takes `include` (API-25, R577, R579, EVT-9, POR-12): who is registered for it,
  * the first page of its roster with each person's check-in, which listSessionRegistrations goes on from, and the
  * first pages of its time entries, its walk-in codes and its signature requests, each as its own list answers it;
  * each given under its list's permission, to a caller who holds it by a role and to an instructor of the class

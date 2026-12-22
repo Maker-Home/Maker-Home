@@ -10,7 +10,7 @@ use App\Support\PublicId;
 
 /**
  * One report a payment company made of a subscription it runs itself, as it is kept in the subscription's
- * history (docs/design.md PAY-53, PAY-56): its type, the payment, the company's status and the refund it
+ * history (PAY-53, PAY-56): its type, the payment, the company's status and the refund it
  * names, the amount and interval it gives, and the company's own time of it. A row of a subscription's
  * history, which is that subscription's payer's money.
  */

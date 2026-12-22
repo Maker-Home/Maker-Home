@@ -8,7 +8,7 @@ use App\Enums\Integrations\PaymentDisputeState;
 use App\Support\PublicId;
 
 /**
- * The dispute of a payment's charge, as the payment names it (docs/design.md PAY-11): its id, which its
+ * The dispute of a payment's charge, as the payment names it (PAY-11): its id, which its
  * own read takes, and where it stands now.
  */
 final readonly class LedgerPaymentDispute

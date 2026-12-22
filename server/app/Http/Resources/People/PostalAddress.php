@@ -7,7 +7,7 @@ namespace App\Http\Resources\People;
 use App\Support\People\PostalAddress as PostalAddressValue;
 
 /**
- * A postal address, as the API gives it (docs/design.md MEM-13).
+ * A postal address, as the API gives it (MEM-13).
  */
 final readonly class PostalAddress
 {

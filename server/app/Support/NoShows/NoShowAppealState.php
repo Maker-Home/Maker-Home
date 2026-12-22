@@ -8,7 +8,7 @@ use App\Enums\NoShows\NoShowAppealStatus;
 use App\Models\NoShows\NoShowAppeal;
 
 /**
- * Where a no-show stands for an appeal (docs/design.md EVT-22), worked out and never stored (P6): until
+ * Where a no-show stands for an appeal (EVT-22), worked out and never stored (P6): until
  * when it may be appealed, the last day of that written for a person, and the appeal on file with its
  * status.
  */

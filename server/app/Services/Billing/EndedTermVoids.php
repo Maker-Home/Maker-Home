@@ -14,7 +14,7 @@ use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
 /**
- * Voids what is left of each term that has ended unpaid (docs/design.md PAY-5, PAY-29, D269): the invoice
+ * Voids what is left of each term that has ended unpaid (PAY-5, PAY-29, D269): the invoice
  * stays on the ledger, and a void of its own drops what is left of the line, so the member is not asked for
  * the term they were shut out of and comes back by a new term. A line is voided whole, by what is left of
  * it: what was paid of it comes back to whoever paid it as credit, as any void whole gives back, and the

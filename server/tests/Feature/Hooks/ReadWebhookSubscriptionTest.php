@@ -8,7 +8,7 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 
 /**
- * The operation readWebhookSubscription (docs/design.md INT-8, SEC-10): one subscription that holds,
+ * The operation readWebhookSubscription (INT-8, SEC-10): one subscription that holds,
  * without its secret; one the caller does not reach is answered exactly as one that does not exist.
  */
 final class ReadWebhookSubscriptionTest extends HooksTestCase

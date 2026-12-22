@@ -11,7 +11,7 @@ use App\Models\Checkouts\Checkout;
 use App\Support\PublicId;
 
 /**
- * A checkout as read (docs/design.md PAY-2, PAY-24): the record, where it stands, why it failed, the
+ * A checkout as read (PAY-2, PAY-24): the record, where it stands, why it failed, the
  * payment it made, the plugin it is at and the purchase it pays, and, where it was just begun or begun again, how it is shown.
  * Nothing in it names the payer.
  */

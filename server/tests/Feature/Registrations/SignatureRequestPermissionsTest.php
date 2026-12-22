@@ -17,7 +17,7 @@ use App\Support\Settings\SettingChecks;
 use Tests\Support\Audit\AuditedModelCensus;
 
 /**
- * Who may make a signature request, and when one is made (docs/design.md AGR-6, AGR-8, EVT-11, PRM-12,
+ * Who may make a signature request, and when one is made (AGR-6, AGR-8, EVT-11, PRM-12,
  * PRM-15, SEC-10): the full set, as for a credential that signs a legal agreement. An instructor of the
  * class and an admin who takes any session's attendance make a code, shown once; an instructor of another
  * class, the attendee, a personal token and a key are refused, and a check-in outside the caller's reach is

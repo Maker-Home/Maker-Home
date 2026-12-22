@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the settings tag (docs/design.md OPS-9, OPS-16, SEC-4, R133): the system settings,
+ * The operations of the settings tag (OPS-9, OPS-16, SEC-4, R133): the system settings,
  * read, changed and put back to their defaults, and the payment settings as their page reads them (PAY-4,
  * ADM-18), which asks a setting's view. Loaded under /api/v1 in the api group.
  */

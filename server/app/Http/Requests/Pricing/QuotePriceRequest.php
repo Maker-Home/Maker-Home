@@ -17,7 +17,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of asking a price (docs/design.md PAY-17, PAY-70): one thing, by its type and its id or the
+ * The input of asking a price (PAY-17, PAY-70): one thing, by its type and its id or the
  * amount the payer chose, or several things in `items`, priced together as one invoice is; and a discount
  * code if the payer has one. Which of the id and the amount a type takes is the part's that sells it: a
  * membership plan takes its id.

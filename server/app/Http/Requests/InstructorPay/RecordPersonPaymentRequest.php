@@ -14,7 +14,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of recording a person payment made outside the system (docs/design.md INS-6): whom
+ * The input of recording a person payment made outside the system (INS-6): whom
  * it was paid to, the approved lines it covers, how it was paid, its reference, the day and a note.
  */
 #[Describes('The instructor paid.', field: 'personId')]

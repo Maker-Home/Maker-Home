@@ -10,7 +10,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of listing the referrals a person made (docs/design.md REF-4): only those standing some ways
+ * The input of listing the referrals a person made (REF-4): only those standing some ways
  * now, where asked, and the page.
  */
 #[Describes('Only referrals that stand one of these ways now, by their values with a comma between, as `pending,rewarded`. Left out for every referral. A page kept to some may hold fewer than asked, and its cursor reads on.', field: 'status')]

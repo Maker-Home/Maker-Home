@@ -21,7 +21,7 @@ use Tests\Unit\Contract\Samples\SketchReview;
 use Tests\Unit\Contract\Samples\SketchReviewAlways;
 
 /**
- * A field shown with a permission (docs/codingStandards.md, Declaring an operation; docs/design.md R581):
+ * A field shown with a permission (docs/codingStandards.md, Declaring an operation; R581):
  * the answer writer leaves it out for a caller who does not hold the permission for every record and
  * writes it, null or not, for one who does; the contract names the permission and never requires the
  * field; and a field said to be both always there and shown with a permission stops the generator.

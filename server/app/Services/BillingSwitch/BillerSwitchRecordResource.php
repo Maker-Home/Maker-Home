@@ -15,7 +15,7 @@ use App\Support\Audit\RecordGone;
 
 /**
  * A membership's row of the list of the move off the import source, as {@see ListBillerSwitches} gives it to the
- * caller, built again under the switch's locks, for the check of the switch's `If-Match` (docs/design.md API-26,
+ * caller, built again under the switch's locks, for the check of the switch's `If-Match` (API-26,
  * MIG-14, MIG-16): the record the Billing switch page shows and a switch is made from. It has no read of one, so
  * its tag is its row's, and it is named by its type, since the membership's own name stands for the membership as
  * its read gives it. Its locks are the switch's, in the switch's order ({@see BillerSwitches::holdToSwitch()}). A

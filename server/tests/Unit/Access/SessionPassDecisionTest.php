@@ -28,7 +28,7 @@ use Tests\Support\Access\ScriptedStatuses;
 use Tests\Support\Access\ScriptedStepsFiveAndSix;
 
 /**
- * The decider's step 4 for a session pass and for a member registered for a class (docs/design.md ACC-2,
+ * The decider's step 4 for a session pass and for a member registered for a class (ACC-2,
  * EVT-34, EVT-35, EVT-36, D122, D285, D303): each step of a pass in its order with the reason it refuses
  * by; the window's edges, the session's start less the time before it and its end with the time after it,
  * the second not included; a pass that reads its own registration and never a

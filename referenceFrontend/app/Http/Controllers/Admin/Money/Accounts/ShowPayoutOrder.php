@@ -22,7 +22,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/credit-payouts/{creditPayoutOrderId}`: one order to pay a person's credit out to them
- * (docs/design.md PAY-41, SEC-59, readCreditPayoutOrder), the second step of a payout. While it waits it
+ * (PAY-41, SEC-59, readCreditPayoutOrder), the second step of a payout. While it waits it
  * names the amount, the person and how it is paid, and offers the press that confirms the money was
  * handed over ({@see ConfirmPayout}), which asks a reauthentication; until then nothing is spent. Once
  * confirmed, or lapsed, it says so. It makes one call, and two when opened from the person's page.

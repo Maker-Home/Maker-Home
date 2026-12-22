@@ -11,7 +11,7 @@ use App\Support\Api\Caller;
 use Illuminate\Http\Request;
 
 /**
- * Revoke a personal token (docs/design.md API-18, POR-16): it stops working at once, and its person is
+ * Revoke a personal token (API-18, POR-16): it stops working at once, and its person is
  * told when the caller is not them, and whether a person or an integration key revoked it.
  */
 final readonly class RevokePersonalToken

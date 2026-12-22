@@ -1,5 +1,5 @@
 {{--
-    A person's second factors (docs/design.md SEC-2, SEC-21, SEC-59): what is set up, a way to set up
+    A person's second factors (SEC-2, SEC-21, SEC-59): what is set up, a way to set up
     another, to remove one and to make new recovery codes. A person with no second factor proves each
     change with the password in use, or with an emailed link pressed in this browser; one with a second
     factor gives it first, on the step's page. While a first-party frontend signs people in, a passkey

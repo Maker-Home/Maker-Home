@@ -14,7 +14,7 @@ use App\Support\Programs\ProgramForAudience;
 use App\Support\Refusal;
 
 /**
- * Set how the instructors of every session of a program are paid (docs/design.md INS-3): the events role or
+ * Set how the instructors of every session of a program are paid (INS-3): the events role or
  * the treasurer sends the type and what it needs, whole, in place of what the program had. Every session of it
  * that states no arrangement of its own follows it from then on. The audit trail keeps what stood before.
  */

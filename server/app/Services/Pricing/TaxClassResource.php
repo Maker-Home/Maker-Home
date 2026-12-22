@@ -14,7 +14,7 @@ use App\Support\Pricing\TaxClassInPath;
 
 /**
  * A tax class as the tax table's read gives it, built again under the locks setting a class takes
- * ({@see TaxTable::lockClassToSet()}), for the check of a write's `If-Match` (docs/design.md API-26, PAY-66):
+ * ({@see TaxTable::lockClassToSet()}), for the check of a write's `If-Match` (API-26, PAY-66):
  * the session's lock on its key, then its row, then what {@see ReadTaxTable} answers of it. A key no class has
  * yet names no record a caller drew, so setting it makes one and is asked no tag; nor is a caller without the
  * permission the read declares ({@see ReadPermission}).

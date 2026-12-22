@@ -14,7 +14,7 @@ use Tests\Feature\Notifications\NotificationsTestCase;
 use Tests\Support\TableText;
 
 /**
- * A link the sign-in pages send, through the real notifications part (docs/design.md SEC-20, SEC-32,
+ * A link the sign-in pages send, through the real notifications part (SEC-20, SEC-32,
  * MSG-8, LOG-3): the four notices are in the catalogue with the link as their secret parameter, the
  * message the transport carries holds the link, and the message's record, the audit trail and the log
  * do not hold its secret.

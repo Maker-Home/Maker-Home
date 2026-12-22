@@ -21,7 +21,7 @@ use Illuminate\Routing\Router;
 /**
  * `mh api generate`: write the API contract, `api/openapi.json`, from the code's routes, form requests and
  * resource classes, and then the reference frontend's client, `referenceFrontend/app/ApiClient`, from
- * that contract (docs/design.md API-1, R45), and the map of the records the reads answer,
+ * that contract (API-1, R45), and the map of the records the reads answer,
  * `server/bootstrap/recordResources.php`, which the version tags read so that no request reads the routes
  * ({@see RecordTag}), and the two enums of the permissions the operations declare,
  * `server/app/Enums/Catalogue/Permission.php` and `PermissionResource.php` ({@see PermissionCatalogue}),

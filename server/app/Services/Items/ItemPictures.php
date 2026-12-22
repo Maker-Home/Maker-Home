@@ -20,7 +20,7 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * An item's pictures (docs/design.md SVC-1, POR-20, SEC-17): kept, ordered, removed and given through the
+ * An item's pictures (SVC-1, POR-20, SEC-17): kept, ordered, removed and given through the
  * stored files exactly as a person's photo is, under the purpose {@see PURPOSE}, whose files belong to
  * their {@see ItemPicture} record. A picture's type is decided from its bytes, and its width and height are
  * read from its own header ({@see PictureMeasure}); it is not decoded, so it is kept as it was sent.

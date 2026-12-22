@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Tours;
 
 /**
- * One step of a guided tour (docs/design.md POR-21): the control it lights, by the name the control
+ * One step of a guided tour (POR-21): the control it lights, by the name the control
  * gives itself in `data-mh-tour-target`, and the title and text of its popover. A step with no target
  * stands in the middle of the page. A step whose target is not on the page is left out where the tour
  * runs (public/assets/tour.js).

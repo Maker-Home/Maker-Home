@@ -7,7 +7,7 @@ namespace App\Support\Admin\Home;
 use App\Support\Admin\AdminMenu;
 
 /**
- * The shortcuts of the admin's home (docs/design.md QUE-1, D262), fed by service providers as the
+ * The shortcuts of the admin's home (QUE-1, D262), fed by service providers as the
  * menu is ({@see AdminMenu}): each area's service provider adds its own, and nobody edits the page.
  *
  *     $this->callAfterResolving(HomeShortcuts::class, static function (HomeShortcuts $shortcuts): void {

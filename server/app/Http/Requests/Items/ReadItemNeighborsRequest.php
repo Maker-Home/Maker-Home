@@ -9,7 +9,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of an item's place in the list of the Store (docs/design.md ADM-1, SVC-1, EVT-45): the list's own
+ * The input of an item's place in the list of the Store (ADM-1, SVC-1, EVT-45): the list's own
  * filters, each optional, as {@see ItemListFields} reads them for the list, and no page.
  */
 #[Describes('`true` for only the donations, `false` for only the items that are no donation. Left out for both.', field: 'donation')]

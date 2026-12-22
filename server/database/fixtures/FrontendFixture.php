@@ -21,7 +21,7 @@ use App\Support\SignIn\FrontendRedirectUris;
 
 /**
  * The reference frontend as the server knows it, for a development environment and for the browser stage
- * (docs/design.md API-14, API-17): its registered client, with the id and the secret the frontend's own
+ * (API-14, API-17): its registered client, with the id and the secret the frontend's own
  * environment names, and its integration key, with the text that environment names. Without both, a
  * person cannot sign in through the frontend, and the frontend's calls to the API are refused. The key
  * is a first-party frontend's (API-13, API-17): it holds the mark, `system.signIn.pass`, beside stating

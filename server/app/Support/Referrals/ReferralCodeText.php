@@ -7,7 +7,7 @@ namespace App\Support\Referrals;
 use App\Contracts\RandomSource;
 
 /**
- * How a referral code is written (docs/design.md REF-1, SEC-10): eight characters of Crockford's base32,
+ * How a referral code is written (REF-1, SEC-10): eight characters of Crockford's base32,
  * forty random bits from the system's random source, so it is no counter and tells nothing of its member.
  * It is read without regard to case, and Crockford's look-alike letters read as their digits: I and L as 1,
  * O as 0. Spaces and hyphens a person types between groups are not part of it.

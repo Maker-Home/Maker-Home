@@ -22,7 +22,7 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * The renewals expected in the coming weeks (docs/design.md REP-4, REP-1, PAY-33): for each payer and
+ * The renewals expected in the coming weeks (REP-4, REP-1, PAY-33): for each payer and
  * day from today to the last day of the weeks asked, what falls due at its list price as things stand
  * now, whether any of it renews by invoice, and why a held renewal is held. Every figure is the billing
  * schedule's own reading, the one the list of renewals expected gives ({@see BillingAccounts::expectedRenewals()}):

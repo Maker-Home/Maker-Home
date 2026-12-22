@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\PluginAbility;
 use App\Contracts\Capabilities\WebhookReceiver;
 
 /**
- * The optional abilities of a {@see WebhookReceiver} (docs/design.md INT-4, SEC-26, PAY-54).
+ * The optional abilities of a {@see WebhookReceiver} (INT-4, SEC-26, PAY-54).
  */
 enum WebhookReceiverAbility: string implements PluginAbility
 {

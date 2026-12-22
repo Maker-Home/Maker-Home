@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The reports part's tables (docs/design.md REP-3, REP-5, REP-7, REP-8).
+ * The reports part's tables (REP-3, REP-5, REP-7, REP-8).
  *
  * A saved view (`saved_views`) is one person's named set of a report's parameters. A schedule
  * (`report_schedules`) sends a report, or a saved view of it, daily, weekly or monthly to the holders of

@@ -10,7 +10,7 @@ use App\Support\SettingDeclaration;
 use Closure;
 
 /**
- * Who may have a shell on the server (docs/design.md PRM-8, OPS-31, R244): a structured setting a system
+ * Who may have a shell on the server (PRM-8, OPS-31, R244): a structured setting a system
  * admin keeps by hand, an object keyed by person id, each with the value true, starting empty, read by
  * the report of who may do what beside the holders of the system admin role. It is changed in place with
  * changeSetting, a person added by setting their id to true and taken off by setting it to null, so an

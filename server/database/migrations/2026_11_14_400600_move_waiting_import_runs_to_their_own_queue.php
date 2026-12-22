@@ -1,7 +1,7 @@
 <?php
 
 /*
- * An import run waiting on the default queue moves to the queue of import runs (docs/design.md R86,
+ * An import run waiting on the default queue moves to the queue of import runs (R86,
  * MIG-3). A run pushed before import runs had a connection of their own waits on `default`, where
  * mh-worker would take it and run it for up to an hour on a connection that hands a claimed job to
  * another worker after minutes: the second would find its one try spent and fail it while the first

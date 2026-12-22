@@ -9,7 +9,7 @@ use App\Models\Reports\ReportSchedule;
 use App\Support\PublicId;
 
 /**
- * Resolves `reportScheduleId` in a path (docs/design.md REP-5): a schedule, by its id.
+ * Resolves `reportScheduleId` in a path (REP-5): a schedule, by its id.
  */
 final readonly class ReportSchedulePathResolver implements PathRecordResolver
 {

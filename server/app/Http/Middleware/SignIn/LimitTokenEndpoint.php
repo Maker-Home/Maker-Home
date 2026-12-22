@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The rate limit of the token address, of the sign-in class (docs/design.md SEC-7, SEC-55, API-14,
+ * The rate limit of the token address, of the sign-in class (SEC-7, SEC-55, API-14,
  * R109, R203): the library judges the call first; a call it answers without tokens is then counted
  * against the address of the browser it is made for, as a frontend's key states it, or else against the
  * connection's, a key or a client the address refused is counted against it as a refused credential, and

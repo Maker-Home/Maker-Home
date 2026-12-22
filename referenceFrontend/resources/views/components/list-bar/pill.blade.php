@@ -1,5 +1,5 @@
 {{--
-    One pill of the list's bar (<x-list-bar>, docs/design.md ADM-1): the kit's dropdown button
+    One pill of the list's bar (<x-list-bar>, ADM-1): the kit's dropdown button
     (<x-dropdown>), whose button says the filter's label, or its label and what it is set to, and whose
     list holds its fields, which belong to the bar's form and are sent by Apply. A filter that was added and is set carries "Remove
     filter", a link to the list's address without it. `testid` names it for the tests, `pill-` and its

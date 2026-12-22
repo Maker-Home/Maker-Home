@@ -7,7 +7,7 @@ namespace App\Contracts;
 use App\Support\DeclaredDefaultSettings;
 
 /**
- * Reads the system's settings (docs/design.md OPS-16).
+ * Reads the system's settings (OPS-16).
  *
  * A setting is declared before it is read, with its type, so each getter answers only for a setting of
  * its own type. A secret setting comes back decrypted. Writing is not here: a reader cannot change

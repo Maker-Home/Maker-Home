@@ -20,7 +20,7 @@ use Tests\Feature\Billing\MembershipTermDays;
 use Tests\Support\LegacySubscriptions\ConcurrentLegacySubscriptionActs;
 
 /**
- * An admin's acts on a legacy subscription sent beside others (docs/design.md PAY-55, PAY-56, INT-16): each
+ * An admin's acts on a legacy subscription sent beside others (PAY-55, PAY-56, INT-16): each
  * runs in a process of its own, released together from a gate, so they truly meet. One held payment
  * assigned twice at once is assigned once and recorded once, and the other is refused; an admin's end of a
  * subscription beside the payment company's own report of it ends it once.

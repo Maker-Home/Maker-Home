@@ -12,7 +12,7 @@ use App\Support\Contract\Filter;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of listing what one instructor earned (docs/design.md INS-4, INS-5, INS-6): one status's
+ * The input of listing what one instructor earned (INS-4, INS-5, INS-6): one status's
  * lines, where asked, and the page.
  */
 #[Describes('Only the lines waiting for approval, only those approved and not paid yet, or only those paid.', field: 'status')]

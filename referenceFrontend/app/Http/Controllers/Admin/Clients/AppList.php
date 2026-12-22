@@ -14,7 +14,7 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The list of apps, the registered clients, as it declares itself (docs/design.md ADM-1, API-14, listClients,
+ * The list of apps, the registered clients, as it declares itself (ADM-1, API-14, listClients,
  * readClientNeighbors): no filter, no search and no order of its own, the newest first, its page alone in its
  * address. It draws no bar. An app's page opened from it steps through it, its neighbors read from the server
  * with nothing but the app's id.

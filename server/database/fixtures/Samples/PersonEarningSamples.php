@@ -12,7 +12,7 @@ use App\Services\InstructorPay\PersonEarnings;
 use App\Support\ActedBy;
 
 /**
- * What the instructors of the sample classes earned (docs/design.md INS-4, INS-5): the class whose
+ * What the instructors of the sample classes earned (INS-4, INS-5): the class whose
  * attendance the attendance chapter submits got its lines by the same path a submission takes, so this
  * chapter only approves the first line of that class, as the sample admin, so the page of instructor pay
  * shows one approved. It runs after the attendance and the class times chapters. It touches no line of

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that started a checkout (docs/design.md PAY-2, API-22): a key given the permission
+ * The integration key that started a checkout (PAY-2, API-22): a key given the permission
  * starts a checkout of invoices as an admin does, and the checkout records the key, which the charge its
  * completion orders names in turn. `checkouts` gains `started_by_integration_key_id`, beside
  * `started_by_person_id`, which may already be null: a visitor's checkout of a purchase names nobody. At

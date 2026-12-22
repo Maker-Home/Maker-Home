@@ -21,12 +21,12 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The referrals as the API lists and reads them (docs/design.md REF-1, REF-4, SEC-10): the newest first,
+ * The referrals as the API lists and reads them (REF-1, REF-4, SEC-10): the newest first,
  * paged by cursor, each with where it stands now as {@see ReferralStatusService} works it out. A page reads its
  * referrals and the people they name once each,
  * so it costs the same however long it is.
  *
- * A list kept to some statuses is kept to them before it is paged (docs/design.md API-5). A settled
+ * A list kept to some statuses is kept to them before it is paged (API-5). A settled
  * referral stands as its stored settlement says, a condition of the query. One not settled is pending or
  * earned nothing, never rewarded, so where both of those are asked every referral not settled is kept by
  * the query alone. Where only one of them is, which it is is decided by {@see ReferralStatusService::of()}

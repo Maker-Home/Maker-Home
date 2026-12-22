@@ -24,7 +24,7 @@ use App\Support\SessionListings\PreparedListing;
 use App\Support\SessionListings\SessionListingDestination;
 
 /**
- * What a listing of a session says (docs/design.md EVT-13, EVT-38, EVT-2, EVT-28, EVT-29, R421), built
+ * What a listing of a session says (EVT-13, EVT-38, EVT-2, EVT-28, EVT-29, R421), built
  * from what a caller who is nobody is answered of the session, and from nothing else, so nothing of a person
  * goes to any place: the title, the text, the link to the session's page here, its start and end, its place in
  * words and how a person comes, a session for members among them. A run of repeats

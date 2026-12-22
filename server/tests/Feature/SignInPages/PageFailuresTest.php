@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Feature\SecondFactorPages\SecondFactorPagesTestCase;
 
 /**
- * The failure limit on the sign-in pages, with the clock stopped (docs/design.md SEC-7, SEC-20, SEC-63):
+ * The failure limit on the sign-in pages, with the clock stopped (SEC-7, SEC-20, SEC-63):
  * a counted page that sends a form back with what was wrong, a wrong password, a wrong one-time or
  * recovery code, or a form with faults, is one failure of the sign-in class against the browser's
  * address, and past the class's number every counted page from that address is answered over the limit

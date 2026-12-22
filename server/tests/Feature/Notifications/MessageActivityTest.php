@@ -32,7 +32,7 @@ use Tests\Feature\Memberships\MembershipsTestCase;
 use Tests\Support\Activity\ReadsUnderMirrors;
 
 /**
- * The message lines of a person's activity (docs/design.md ADM-2, R525, MSG-8, MEM-14), through the real
+ * The message lines of a person's activity (ADM-2, R525, MSG-8, MEM-14), through the real
  * permission function: each message sent to the person, newest first, with its notification, channel,
  * status, test mark and, to a caller who may read broadcasts, its broadcast; never its address or a parameter;
  * two pages neither repeat nor skip; a caller without the permission to see messages is given no line

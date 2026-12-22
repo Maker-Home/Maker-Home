@@ -30,7 +30,7 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * The list of invoices, declared as a report (docs/design.md REP-3, ADM-1), so it can be saved as a view,
+ * The list of invoices, declared as a report (REP-3, ADM-1), so it can be saved as a view,
  * exported and sent on a schedule: the invoices the list `listInvoices` gives, under its filters by the
  * same names, the newest first, walked through the ledger's own reader a page at a time. It needs the
  * permission that lists invoices, and holds personal data. Every field of an invoice is of the class

@@ -11,7 +11,7 @@ use App\Enums\Catalogue\Relationship;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One row of the catalogue of permissions, as the API gives it (docs/design.md PRM-1, PRM-14, PRM-15): the row
+ * One row of the catalogue of permissions, as the API gives it (PRM-1, PRM-14, PRM-15): the row
  * `x-catalogues.permissions` carries for the key. A field that does not apply is left out.
  */
 final readonly class Permission

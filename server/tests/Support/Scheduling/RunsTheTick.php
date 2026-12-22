@@ -15,7 +15,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
 
 /**
- * Runs one built-in job as the built-in schedule runs it (docs/design.md OPS-12, AUD-1): with nobody
+ * Runs one built-in job as the built-in schedule runs it (OPS-12, AUD-1): with nobody
  * acting, the clock is moved to the next moment the job is due and the scheduler's own tick,
  * `schedule:run`, runs whatever is due then. The job is found in the schedule by its key, so a test that
  * uses this states what it needs and runs nothing by hand. For a test case that has `runCommand()`.

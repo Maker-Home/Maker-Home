@@ -1,4 +1,4 @@
-// What the bar over an admin list does with script (docs/design.md ADM-1;
+// What the bar over an admin list does with script (ADM-1;
 // resources/views/components/list-bar.blade.php). The bar's filters, search and sort are one form, sent by
 // its one Apply, and nothing here sends anything of its own. A radio picked in a pill rewrites the pill's
 // words ("Standing: Lapsed") and its look, filled while it holds a choice and plain at "Any", and closes

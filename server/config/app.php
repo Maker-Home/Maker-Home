@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The application's own wiring, from the environment (docs/design.md SEC-4). Nothing about the
+ * The application's own wiring, from the environment (SEC-4). Nothing about the
  * organization is here: its name, time zone and the rest are settings (OPS-9).
  *
  * MH_ENVIRONMENT takes Laravel's names: local, testing or production; anything unset or unknown is
@@ -10,7 +10,7 @@
  * nowhere else; Laravel's own key is derived from it (App\Support\Secrets\FrameworkKeys), and
  * key:generate is never used.
  *
- * Replacing the master key (docs/design.md SEC-64, SEC-29, OPS-30), one step after another. On a
+ * Replacing the master key (SEC-64, SEC-29, OPS-30), one step after another. On a
  * production host the same steps are written as exact commands in production/README.md, under Replacing
  * the master key; the compose commands below are given for that arrangement.
  *
@@ -111,7 +111,7 @@ return [
     'asset_url' => null,
     // The file of the server's own certificate (PEM), as the web server shows it, or null where it is not
     // set. A key just made carries its fingerprint where it is self-signed, for a device to pin
-    // (docs/design.md HW-4, App\Services\IntegrationKeys\ServerCertificate).
+    // (HW-4, App\Services\IntegrationKeys\ServerCertificate).
     'server_certificate' => is_string($serverCertificate) && $serverCertificate !== '' ? $serverCertificate : null,
     // Stored and computed in UTC; shown in the organization's time zone, which is a setting.
     'timezone' => 'UTC',
@@ -137,7 +137,7 @@ return [
     'development' => [
         'second_address' => is_string($secondDevelopmentAddress) ? $secondDevelopmentAddress : null,
     ],
-    // The services of the system's own arrangement that the server may reach (docs/design.md SEC-65): its
+    // The services of the system's own arrangement that the server may reach (SEC-65): its
     // search engine, as host:port from the same variables as config/search.php, or nothing where search
     // is not set up (App\Services\Integrations\CheckedOwnServiceHttp).
     'own_services' => $searchEngine === null ? [] : [$searchEngine->ownService()],

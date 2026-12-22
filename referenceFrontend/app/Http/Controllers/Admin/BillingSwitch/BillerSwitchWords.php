@@ -12,7 +12,7 @@ use App\Support\Admin\MembershipWords;
 use App\Support\Admin\Words;
 
 /**
- * The words of the Billing switch page (docs/design.md MIG-14, MIG-16, MIG-17): who bills a membership,
+ * The words of the Billing switch page (MIG-14, MIG-16, MIG-17): who bills a membership,
  * how the source's record says it renews there, whether a card is saved, and a row's status. The old
  * software is "the source" and is never named. Whether a row is ready, and why not, is the server's: the
  * status reads the row's own fields and sentences, and works nothing out. A value a newer server sends

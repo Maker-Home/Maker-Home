@@ -14,7 +14,7 @@ use Tests\Support\Hooks\FakeOutboundHttp;
 use Tests\Support\MemoryLogger;
 
 /**
- * The operation addWebhookSubscription (docs/design.md INT-8, REP-7, SEC-65, SEC-4, LOG-3): a
+ * The operation addWebhookSubscription (INT-8, REP-7, SEC-65, SEC-4, LOG-3): a
  * subscription is made, audited, and its signing secret shown in that answer and in nothing else; an
  * address the server may not call, and personal data without the permission to export it, are refused.
  */

@@ -9,7 +9,7 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The settings of session reviews (docs/design.md EVT-47): whether a program's classes ask their attendees for a
+ * The settings of session reviews (EVT-47): whether a program's classes ask their attendees for a
  * review, where the program states nothing of its own; the organization's questions, in order, each a key,
  * its words and its type; how many days a review may be answered after it is asked; and the fewest answered
  * reviews a class needs before its program's instructors read its figures and words. When the one reminder

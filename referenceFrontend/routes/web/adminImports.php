@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin screens of an import source's runs (docs/design.md MIG-3, MIG-6, R575), under the source's
+ * The admin screens of an import source's runs (MIG-3, MIG-6, R575), under the source's
  * own page, /admin/plugins/{pluginId}/runs, behind the sign-in door. The runs are listed, and a dry run
  * started, on the plugin's page itself. A record a run could not place is linked to a person by hand
  * from its row on the run's page (MIG-25): the person is found by search and named on a confirm before

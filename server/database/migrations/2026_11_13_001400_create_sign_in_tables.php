@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The sign-in part's tables (docs/design.md API-14, API-15, API-18, SEC-21, SEC-59, D167).
+ * The sign-in part's tables (API-14, API-15, API-18, SEC-21, SEC-59, D167).
  *
  * Records, audited, with a public id, no column default and no foreign key that acts by itself (R51):
  * `oauth_clients`, the registered clients, whose key is the public id itself, because Passport finds a

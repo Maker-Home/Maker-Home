@@ -10,7 +10,7 @@ use App\Models\SignIn\Client as ClientRecord;
 use App\Services\SignIn\ClientService;
 
 /**
- * Change a client's name or the addresses it may send people back to (docs/design.md API-14). An
+ * Change a client's name or the addresses it may send people back to (API-14). An
  * address no longer listed is refused at sign-in from now on.
  */
 final readonly class ChangeClient

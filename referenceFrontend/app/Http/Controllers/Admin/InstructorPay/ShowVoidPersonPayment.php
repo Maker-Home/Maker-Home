@@ -15,7 +15,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/instructor-pay/payments/{personPaymentId}/void`: Void, from a row of the Paid tab
- * (docs/design.md INS-6, voidPersonPayment), offered to a person who may manage instructor pay: the
+ * (INS-6, voidPersonPayment), offered to a person who may manage instructor pay: the
  * payment's instructor, amount and lines as the server answers them, and the reason, which is needed. The
  * payment is kept, marked void, and its lines are owed again. It keeps the filter and the page of the tab
  * it was opened from (`personId`, `paidFrom`, `paidUntil`, `cursor`), so Void goes back to them. It reads the payment once. A modal

@@ -8,7 +8,7 @@ use App\Models\Documents\Document;
 use App\Models\People\Person;
 
 /**
- * Whom each of some agreements is asked of, read once for a run (docs/design.md AGR-4, AGR-9): everyone for an
+ * Whom each of some agreements is asked of, read once for a run (AGR-4, AGR-9): everyone for an
  * agreement for everyone, and the people in its set, as the set stood when it was read, for one for a set. A run
  * over many batches of people asks it here for each batch and reads no set again. Nothing is kept past the run.
  */

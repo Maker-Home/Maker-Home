@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums;
 
 /**
- * The type of one filter of an admin list (docs/design.md ADM-1), which says what its address holds and
+ * The type of one filter of an admin list (ADM-1), which says what its address holds and
  * how the list's bar draws it. Six carry every filter the lists have: one of a few choices, an enum of
  * the contract; yes or no; a record, such as a plan, chosen among those the API lists; a person, by their
  * id, chosen by a search of the roll; a range of days, which names two fields, and a third where the

@@ -11,7 +11,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The session requests' references to people, for a merge (docs/design.md MEM-14): a request names its
+ * The session requests' references to people, for a merge (MEM-14): a request names its
  * person and who ended it, and a message of a suggestion's thread who wrote it, and each moves to the person
  * kept. Where both records hold an open request for
  * one program, the later of the two is first ended as withdrawn, so the person kept holds one.

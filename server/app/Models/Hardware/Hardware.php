@@ -34,7 +34,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * A piece of hardware (docs/design.md D38, R586): what the organization attaches or places, of one type.
+ * A piece of hardware (D38, R586): what the organization attaches or places, of one type.
  * Added, changed and retired only through {@see HardwareService}.
  *
  * Its key is one fact about it: the keys tied to it name it, and the one that works is its key (HW-3).
@@ -80,7 +80,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property ?CarbonImmutable $pointed_at When it was pointed there; null while it is pointed at nothing.
  * @property ?int $pointed_by_person_id Who pointed it there; null where an integration key did, or it is pointed at nothing.
  * @property ?int $pointed_by_integration_key_id The integration key that pointed it there, where a key called alone; null otherwise.
- * @property ?int $added_for_area_id The area a migration found it added for; nothing reads it, since the area it belongs to follows from its location (docs/design.md P6), and a new piece leaves it null.
+ * @property ?int $added_for_area_id The area a migration found it added for; nothing reads it, since the area it belongs to follows from its location (P6), and a new piece leaves it null.
  * @property ?int $tool_id The tool it is located at; null where it is not.
  * @property ?int $area_id The area it is located at; null where it is not.
  * @property ?int $release_id The release it was last ordered to run; null where it never was, or that release was deleted.

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A document's text is written in Markdown (docs/design.md CNT-7): a version of format `markdown` is read as
+ * A document's text is written in Markdown (CNT-7): a version of format `markdown` is read as
  * CommonMark. A version kept with the marks keeps them.
  */
 

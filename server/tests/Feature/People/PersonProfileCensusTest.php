@@ -18,7 +18,7 @@ use App\Support\WebsiteDirectory\ListingChoices;
 use Tests\Support\Audit\AuditedModelCensus;
 
 /**
- * The directory part's records pass the audit census (docs/design.md AUD-9, R51), and a merge leaves no
+ * The directory part's records pass the audit census (AUD-9, R51), and a merge leaves no
  * row naming the person merged (MEM-14): a value, the photo and the listing the kept person lacks move to
  * them, and those the kept person has stay, the merged person's removed, a photo's file first.
  */

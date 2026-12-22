@@ -20,7 +20,7 @@ use App\Support\Kit\PictureUrl;
 use Psr\Log\LoggerInterface;
 
 /**
- * Who is signed in, and what the API says they may do (docs/design.md R580, PRM-8, PRM-11): the one read
+ * Who is signed in, and what the API says they may do (R580, PRM-8, PRM-11): the one read
  * of who is calling, `readCurrentToken`, gives the person's id, name, sign-in address and whether they
  * have a picture, and the permission keys they hold, so a page's frame asks nothing else about the caller. The admin menu offers
  * a screen by these answers, and nothing here decides what a person may do: a screen still asks the API,
@@ -63,7 +63,7 @@ final class CurrentPerson
 
     /**
      * What the API holds about the token in use (`readCurrentToken`): whose it is and its sign-in session, with
-     * what this frontend keeps about the person included (`appData`, docs/design.md API-27), so the frame's theme
+     * what this frontend keeps about the person included (`appData`, API-27), so the frame's theme
      * and tours come with it in the one call.
      *
      * @return CurrentToken|Refusal|null Null when nobody is signed in or the answer cannot be read.
@@ -177,7 +177,7 @@ final class CurrentPerson
 
     /**
      * Whether the person holds a permission beyond what their standing gives: one the catalogue does not
-     * mark as held in good standing, so one only a role gives (docs/design.md PRM-11, DIR-2). A member in
+     * mark as held in good standing, so one only a role gives (PRM-11, DIR-2). A member in
      * good standing who holds no role holds the website directory's search, and nothing that leads to the admin
      * pages.
      */
@@ -310,7 +310,7 @@ final class CurrentPerson
 
     /**
      * What the signed-in person is to another person known only by id, as the server works it out
-     * (docs/design.md PRM-15): the person themselves; the guardian of a child under 18; the payer of
+     * (PRM-15): the person themselves; the guardian of a child under 18; the payer of
      * their household; or one of its other people, an adult of it unless their record says they are
      * under 18. All but the first are read from the person's own record, once in a
      * request and only when asked.

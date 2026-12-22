@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One recovery code (docs/design.md SEC-2): given to the person when a factor is set up, shown that once,
+ * One recovery code (SEC-2): given to the person when a factor is set up, shown that once,
  * and kept only as a fingerprint, so nothing stored can give the code back. It is good once: using it
  * writes when. Made, used and removed only through {@see SecondFactorService}.
  *

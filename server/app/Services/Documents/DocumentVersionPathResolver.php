@@ -10,7 +10,7 @@ use App\Models\Documents\DocumentVersion;
 use App\Support\Documents\DocumentForAudience;
 
 /**
- * Resolves `documentVersionNumber` in a path (docs/design.md CNT-4): a version of the document the path named
+ * Resolves `documentVersionNumber` in a path (CNT-4): a version of the document the path named
  * before it, by its number. A number of the wrong shape, or one the document has no version of, is not found. The
  * version says whether its document must be signed and whose stewards write it, as a file of the document does,
  * so whoever writes the document writes its versions.

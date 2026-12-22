@@ -13,7 +13,7 @@ use Tests\Support\Admin\PersonPageAnswers;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * The Registrations section of a person's page as an admin reads it (docs/design.md ADM-2, EVT-7, EVT-8,
+ * The Registrations section of a person's page as an admin reads it (ADM-2, EVT-7, EVT-8,
  * EVT-21, R582): the person's registrations, the newest first, ten at a time, and under them the No-shows
  * card. Each card is read only where the caller may see it, and the section says the caller may not open
  * it where they may see neither. The No-shows card's acts come back to it (NoShowsScreensTest).

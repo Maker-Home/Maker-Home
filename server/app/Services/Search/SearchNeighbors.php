@@ -23,7 +23,7 @@ use App\Support\Search\SearchSources;
 use Illuminate\Http\Request;
 
 /**
- * Where a result stands among its group's lines of a search (docs/design.md ADM-1, ADM-14), so that a
+ * Where a result stands among its group's lines of a search (ADM-1, ADM-14), so that a
  * record's page opened from a search steps to the result before it and the result after it.
  *
  * The caller's list is exactly the lines {@see SearchResources::lines()} would give them, read to the

@@ -19,7 +19,7 @@ use Carbon\CarbonImmutable;
 use Psr\Clock\ClockInterface;
 
 /**
- * The message transport of a developer's machine (docs/design.md INT-5, OPS-6): it carries every message
+ * The message transport of a developer's machine (INT-5, OPS-6): it carries every message
  * by writing it as one text file in the folder its setting names, where the developer reads it, so a
  * notice or an emailed sign-in link can be seen on a machine that reaches no outside system.
  *

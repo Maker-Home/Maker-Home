@@ -24,7 +24,7 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * A code scanned on the teaching card (docs/design.md POR-12, EVT-9, SEC-19), with the client faked: Scan on
+ * A code scanned on the teaching card (POR-12, EVT-9, SEC-19), with the client faked: Scan on
  * the card opening the scan page in the modal, which draws the panel hidden where the person may take
  * attendance, and says so where they may not; the page with script off, which takes a code typed; the scan's
  * call with the code and a key made for it, coming back to the scan page; each answer's tone and words in

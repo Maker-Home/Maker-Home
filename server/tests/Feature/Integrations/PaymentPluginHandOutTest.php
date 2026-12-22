@@ -52,7 +52,7 @@ use Tests\Support\Integrations\RecordingPaymentReports;
 use Tests\Support\MemoryLogger;
 
 /**
- * A payment plugin as the registry hands it out (docs/design.md INT-11, INT-15, PAY-16, section 8.2):
+ * A payment plugin as the registry hands it out (INT-11, INT-15, PAY-16, docs/design.md section 8.2):
  * only inside its guarded wrapper, which keeps the late answer of every call that acts and drops the
  * late answer of one that does not; answers a fault after the plugin was asked as an outcome not known,
  * apart from every refusal made before asking; hands a plugin that is off to nothing, and one switched

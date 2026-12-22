@@ -10,7 +10,7 @@ use App\Models\Documents\DocumentVersion;
 use App\Support\PublicId;
 
 /**
- * A document named in another record's answer (docs/design.md CNT-7): one a program or a certification carries,
+ * A document named in another record's answer (CNT-7): one a program or a certification carries,
  * as the program, the certification, a session of the program, a registration for one or a holding of the
  * certification presents it. Its id, its title, its description and the number of the version it stands at, how that version's body
  * is drawn, so a client links one given as a PDF straight to its file, whether it must be signed, and the web

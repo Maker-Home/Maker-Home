@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\BillingSwitch;
 
 /**
- * What the hourly write of the import source's roll did for one person (docs/design.md MIG-42).
+ * What the hourly write of the import source's roll did for one person (MIG-42).
  */
 enum SourceRollWriteOutcome: string
 {

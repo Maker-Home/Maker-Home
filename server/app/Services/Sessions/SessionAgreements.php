@@ -17,7 +17,7 @@ use App\Support\Areas\AreaChain;
 use App\Support\Sessions\SessionRuleSet;
 
 /**
- * What an event asks to be signed, decided here alone (docs/design.md ACC-30, AGR-4, AGR-5, CNT-7, EVT-1), each
+ * What an event asks to be signed, decided here alone (ACC-30, AGR-4, AGR-5, CNT-7, EVT-1), each
  * document once, in this order: for a session whose program's `agreementsAsked` is on, every class's among them, first the
  * agreements required for classes and events, in the order they were made, then the agreements its place
  * requires, read by the function the door reads ({@see AreaRequirements::agreementsOfEach()}): an event held in

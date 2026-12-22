@@ -13,7 +13,7 @@ use App\Support\Memberships\MembershipDetails;
 use App\Support\Memberships\PersonStatus;
 
 /**
- * MembershipStatus, derived and never stored (docs/design.md MEM-6, MEM-17, P6): the one answer to where a
+ * MembershipStatus, derived and never stored (MEM-6, MEM-17, P6): the one answer to where a
  * membership, or a person, stands at a moment, from the membership's paid spans, its plan's
  * grace period and the people part's suspensions. The same function answers for now, for a moment past
  * and for one to come, and nothing records or caches what it answered. The day of a moment is the

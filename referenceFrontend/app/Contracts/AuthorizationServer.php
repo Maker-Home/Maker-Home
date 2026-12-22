@@ -9,7 +9,7 @@ use App\Support\SignIn\TokenGrant;
 
 /**
  * The server's token address, which the contract's `x-signInPages` names and which is not an operation
- * of the API (docs/design.md API-14, API-15): where the frontend exchanges a one-time code and renews a
+ * of the API (API-14, API-15): where the frontend exchanges a one-time code and renews a
  * token, with its client id and secret. The frontend never sends a browser to the authorization address:
  * it signs people in on its own pages and is given the code by an operation (D199).
  */

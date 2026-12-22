@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Admin\Sessions;
 
 /**
- * The cards of the Session settings page (docs/design.md ADM-21), in its two tabs: Defaults, which every program
+ * The cards of the Session settings page (ADM-21), in its two tabs: Defaults, which every program
  * and session follows unless its own page sets otherwise, and Every program and session, settings none changes
  * on its own page. Each tab is one form with one Save, its cards in order under the tab's line. A card declares
  * its tab, its title and its settings in order, each with the unit an integer is drawn with, in words, or null

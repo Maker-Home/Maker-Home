@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin's invoices (docs/design.md PAY-5, PAY-12, PAY-19, ADM-1, W-15): the list and one invoice,
+ * The admin's invoices (PAY-5, PAY-12, PAY-19, ADM-1, W-15): the list and one invoice,
  * which steps through the list it was opened from; an invoice raised by hand for a person, then charged
  * to their saved card as a step of its own; a line adjusted; and a payment made outside recorded.
  */

@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Expression;
 
 /**
- * The messages sent about a case of a failed payment (docs/design.md PAY-26, MSG-8, R172): the steps of its
+ * The messages sent about a case of a failed payment (PAY-26, MSG-8, R172): the steps of its
  * sequences, the reminders admins sent, and the final notice before grace ends, to the payer and to
  * everyone else on the plan. Every one of them keeps the case's id among its plain parameters, and they
  * are read by it, through an index kept to the notices of a case. What is known of a message is its

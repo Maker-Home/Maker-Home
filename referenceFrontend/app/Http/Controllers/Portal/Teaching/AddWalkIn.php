@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/teaching/{sessionId}/walk-in-codes`: Add a walk-in, New code and Add
- * another walk-in on a class's card (docs/design.md EVT-40, POR-12): makes a session walk-in code, keeps
+ * another walk-in on a class's card (EVT-40, POR-12): makes a session walk-in code, keeps
  * its secret for the card's panel, and goes back to the card ({@see TeachingWalkIns::make()}).
  */
 final readonly class AddWalkIn

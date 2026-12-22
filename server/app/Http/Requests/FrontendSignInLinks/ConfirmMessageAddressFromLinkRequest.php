@@ -10,7 +10,7 @@ use App\Support\Contract\NotARecord;
 use App\Support\PublicId;
 
 /**
- * The input of confirming an address for messages from the link a browser opened (docs/design.md SEC-14,
+ * The input of confirming an address for messages from the link a browser opened (SEC-14,
  * SEC-32): the id of the opening the page showed, as opening the link answered it, so the
  * press acts on that link and on no link opened in the browser since.
  */

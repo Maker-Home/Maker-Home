@@ -25,7 +25,7 @@ use App\Support\People\ImportCharge;
 use App\Support\Refusal;
 
 /**
- * Set a person's date of birth (docs/design.md AGE-1, PRM-10). Another person's is corrected or removed under a
+ * Set a person's date of birth (AGE-1, PRM-10). Another person's is corrected or removed under a
  * role's permission only, because the age band follows from it and an age line is a limit nobody lifts for
  * themselves. The person gives their own once, where none is on record, and nobody gives it for them: it is
  * built in for the person alone. On their own record a removal is refused `ownRecord`, the same day again is

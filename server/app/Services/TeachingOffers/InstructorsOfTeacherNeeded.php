@@ -14,7 +14,7 @@ use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
 
 /**
- * Who is told that a program or a class needs a teacher (docs/design.md EVT-18, W-51, NTF-1): each person on
+ * Who is told that a program or a class needs a teacher (EVT-18, W-51, NTF-1): each person on
  * the list of instructors of the program the hook `program.teacherNeeded` or `session.teacherNeeded` names who
  * is active for it (CERT-11), by the channels each chose, with what {@see TeacherNeededValues} says of it.
  * The notice is sent after the hook, so what it names is read as it stands now: nobody is told of a program

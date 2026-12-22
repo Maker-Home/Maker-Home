@@ -15,7 +15,7 @@ use App\Services\Sessions\SessionInstructors;
 use Psr\Clock\ClockInterface;
 
 /**
- * The people registered for a session of a program a document goes with (docs/design.md CNT-1, CNT-7, EVT-11,
+ * The people registered for a session of a program a document goes with (CNT-1, CNT-7, EVT-11,
  * AGE-8): a person whose registration for a class of one of the document's programs is confirmed and not
  * canceled, as the registrations part says who is registered, before, during and after the class and whether or
  * not they came; each person named to teach such a class, as the events part names them; and each guardian of

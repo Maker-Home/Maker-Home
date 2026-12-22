@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Who a task is assigned to, so that two people do not work the same one (docs/design.md QUE-2).
+ * Who a task is assigned to, so that two people do not work the same one (QUE-2).
  * One row a task at most. It counts only while its task is in the task list and was assigned since the
  * task's fact began, and while its assignee can work the task list, so an assignment falls away by itself
  * when the task leaves; a later assignment of the same task replaces a row that no longer counts. Made,

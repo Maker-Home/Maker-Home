@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 use PragmaRX\Google2FA\Google2FA;
 
 /**
- * What the tests of an operation an integration key does share (docs/design.md API-22, AUD-1): that a
+ * What the tests of an operation an integration key does share (API-22, AUD-1): that a
  * record's newest audit entry names the key as its actor, a person with a second factor set up, whose
  * personal token carries their role's powers, the headers of the frontend's key beside a person's token,
  * and an act tried while a key's column is not there yet, inside a transaction taken back

@@ -11,7 +11,7 @@ use App\Enums\Files\StoredFileType;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * What a part keeps files for (docs/design.md SEC-17, CNT-3, decision 51 of the plan): a person's photo,
+ * What a part keeps files for (SEC-17, CNT-3, decision 51 of the plan): a person's photo,
  * a document's file, an export. The part that owns the purpose declares it once, in its service provider,
  * through {@see FilePurposes}: the type of record each such file belongs to, the types it takes, the
  * largest file it takes and whether its files are kept encrypted. A file of a purpose is never reached

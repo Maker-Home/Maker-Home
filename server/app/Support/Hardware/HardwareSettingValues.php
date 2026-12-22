@@ -9,7 +9,7 @@ use App\Enums\Hardware\HardwareSettingType;
 use Closure;
 
 /**
- * A piece of hardware's settings against its type's list (docs/design.md HW-17): the check of what is sent,
+ * A piece of hardware's settings against its type's list (HW-17): the check of what is sent,
  * which replaces the whole, and the values as they are kept and answered, every name the type states
  * present, a name left out at the value it starts from.
  *

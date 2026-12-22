@@ -22,7 +22,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
  * The column of the payment settings that says whether an admin may charge to a payment plugin
- * (docs/design.md PAY-4): a charge of a person's saved method that an admin or an integration key orders for
+ * (PAY-4): a charge of a person's saved method that an admin or an integration key orders for
  * them is refused at a plugin without that yes, in words that say so, and nothing is ordered; the same
  * charge is taken with the yes; and the payer's own payment, and an order the system makes, are taken with
  * every column at No, as the customer's checkout is not affected and the renewal is charged where the method

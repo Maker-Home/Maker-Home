@@ -189,7 +189,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * Registrations for sessions (docs/design.md EVT-3, EVT-6, EVT-7, AGE-6, MSG-2): who is registered for an
+ * Registrations for sessions (EVT-3, EVT-6, EVT-7, AGE-6, MSG-2): who is registered for an
  * session, at what price, paid how, and canceled when.
  *
  * It fulfils the contract by which the calendar asks what sessions are to a person ({@see RegistrationDetails})

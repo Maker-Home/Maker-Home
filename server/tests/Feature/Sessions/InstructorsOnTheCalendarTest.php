@@ -13,7 +13,7 @@ use App\Support\Sessions\CategoryDetails;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Instructors on the calendar, through the API (docs/design.md EVT-2, EVT-11, PRM-8, SEC-2): listing what one
+ * Instructors on the calendar, through the API (EVT-2, EVT-11, PRM-8, SEC-2): listing what one
  * person teaches keeps an event for members for every caller; an instructor whose
  * second factor is not live is told on each class that they may not take its attendance; reading the
  * calendar stamps no role as used; a page costs as many statements whether its caller teaches one or all

@@ -15,7 +15,7 @@ use App\Support\NoShows\NoShowAppealState;
 use App\Support\NoShows\NoShowSettings;
 
 /**
- * Where no-shows stand for an appeal (docs/design.md EVT-22), worked out and never stored (P6). Appeals of
+ * Where no-shows stand for an appeal (EVT-22), worked out and never stored (P6). Appeals of
  * a session's no-shows close at the start of the organization's day that the setting's days plus one after
  * the day its attendance was submitted. An appeal is declined where an admin declined it; granted where
  * its no-show was excused, or the block it called for was ended early, at or after the appeal was made;

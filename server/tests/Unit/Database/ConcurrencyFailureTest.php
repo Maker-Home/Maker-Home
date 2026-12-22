@@ -11,7 +11,7 @@ use Illuminate\Database\QueryException;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Which failures the database stopped because others were changing the same records (docs/design.md API-28),
+ * Which failures the database stopped because others were changing the same records (API-28),
  * read from the driver's SQLSTATE anywhere in the chain, and when a try is run again after one.
  */
 final class ConcurrencyFailureTest extends TestCase

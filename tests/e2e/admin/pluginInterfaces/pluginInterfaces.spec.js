@@ -1,4 +1,4 @@
-// The admin's Plugin interfaces pages (docs/design.md INT-19, ADM-20): the index lists the capabilities,
+// The admin's Plugin interfaces pages (INT-19, ADM-20): the index lists the capabilities,
 // each leading to its interface's own page, where a typed object in a method's signature leads to the
 // object's card.
 

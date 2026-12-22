@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin's API documentation page (docs/design.md API-9): the contract of the server drawn in the
+ * The admin's API documentation page (API-9): the contract of the server drawn in the
  * committed viewer, and the contract itself, which the page reads from the frontend's own address.
  * App\Providers\AdminApiDocumentationServiceProvider adds the menu entry.
  */

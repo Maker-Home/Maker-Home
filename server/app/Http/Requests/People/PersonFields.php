@@ -10,7 +10,7 @@ use App\Support\People\PostalAddress;
 
 /**
  * The fields of a person's details that the input of making a person and of changing their details share
- * (docs/design.md MEM-13): the two names, the address messages go to, a phone number, a postal address and
+ * (MEM-13): the two names, the address messages go to, a phone number, a postal address and
  * an emergency contact, each detail of which may be sent as null to say there is none. A name is one line
  * of free text, never split into parts. A form request that uses it reads each with the methods here.
  */

@@ -25,7 +25,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 
 /**
- * `POST /admin/hardware`: Create, on a new piece of hardware's page (`addHardware`, docs/design.md D38, R586,
+ * `POST /admin/hardware`: Create, on a new piece of hardware's page (`addHardware`, D38, R586,
  * D317), which asks the person to confirm it is them where no recent confirmation stands, and on to the new
  * piece's page, which offers Set up to make its key ({@see SetUpHardwareKey}). The form sends a fresh
  * idempotency key, so a second press adds nothing more. The types of credential it reads are sent only where

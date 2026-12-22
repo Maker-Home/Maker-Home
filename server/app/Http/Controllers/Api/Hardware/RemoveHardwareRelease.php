@@ -9,7 +9,7 @@ use App\Services\HardwareReleases\HardwareReleases;
 use App\Support\Refusal;
 
 /**
- * Delete a release (docs/design.md HW-15): its program and its record. An admin who manages all hardware
+ * Delete a release (HW-15): its program and its record. An admin who manages all hardware
  * presses Delete on a release under Releases on the Hardware page. Every order that names it ends with it,
  * and is written to the audit trail as each piece's change. A statement already served is not withdrawn: a
  * piece that fetched it may still install it. A release a piece that is not retired states it runs is

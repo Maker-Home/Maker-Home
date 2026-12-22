@@ -24,7 +24,7 @@ use Tests\Support\Registrations\QuotedRegistrations;
 use Tests\Support\Samples\OnlyTheSamplePaymentPlugin;
 
 /**
- * The sample set at checkout (docs/design.md PAY-9, OPS-6), on a machine whose registry lists the
+ * The sample set at checkout (PAY-9, OPS-6), on a machine whose registry lists the
  * development payment plugin, as a developer's machine's does: the sample member's saved card, which the
  * operation that lists a person's methods reads as a card ending 4242, is charged when she registers for a
  * priced class through the API, and the charge confirms her. The challenge plugin is installed and left off,

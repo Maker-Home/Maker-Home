@@ -11,7 +11,7 @@
     each was drawn in, and redraw the groups in place, one part (ShowNotifications::GROUPS,
     App\Http\Controllers\Portal\Notifications\ChangeNotificationGroup);
     with script off a Save sends it. The card is the group's whole control: no notification is listed or set
-    by itself here (docs/design.md NTF-3). A refusal of a group's press is drawn in its card. Under the groups,
+    by itself here (NTF-3). A refusal of a group's press is drawn in its card. Under the groups,
     their consent to texts: given, at which number, with Withdraw, an "are you sure"; or not given, with
     Agree to texts, which opens its form's own page in a modal; both redraw the card of texts
     and the groups (ShowNotifications::TEXTS_AND_GROUPS), whose Text box the consent opens or closes. Withdraw carries the version tag of the consent as the page read it

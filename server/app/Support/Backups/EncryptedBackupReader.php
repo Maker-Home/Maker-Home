@@ -7,7 +7,7 @@ namespace App\Support\Backups;
 use App\Enums\Integrations\BackupType;
 
 /**
- * Reads one encrypted backup file a part at a time (docs/design.md OPS-30, OPS-35), in the form
+ * Reads one encrypted backup file a part at a time (OPS-30, OPS-35), in the form
  * {@see EncryptedBackupFile} describes, so a backup is decrypted as a stream and never written to disk
  * unencrypted. Every way a backup is read goes through it: the restore test, a restore into a named
  * database and a decryption to standard output.

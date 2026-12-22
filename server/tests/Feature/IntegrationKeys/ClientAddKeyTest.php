@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FixedOperatorDetails;
 
 /**
- * `mh client add-key` (docs/design.md API-17, API-13, OPS-31): a frontend's key for a client on file,
+ * `mh client add-key` (API-17, API-13, OPS-31): a frontend's key for a client on file,
  * made from the server for a system admin. It holds the mark of a first-party frontend and names the
  * client unless `--no-sign-in` is given, when it is a frontend's key with no mark; either is named as the
  * client is, printed once, and written on the audit path as the command line's for that person. Every

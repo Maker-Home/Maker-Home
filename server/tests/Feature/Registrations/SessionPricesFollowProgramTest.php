@@ -18,7 +18,7 @@ use App\Support\Sessions\ProgramDetails;
 
 /**
  * What a program's change of price or seats does to the people of its classes on the calendar
- * (docs/design.md EVT-1, EVT-5, EVT-6, EVT-31, P7): a person registered keeps their seat and what they
+ * (EVT-1, EVT-5, EVT-6, EVT-31, P7): a person registered keeps their seat and what they
  * paid, and the next pays the program's price as it is then; a purchase holding a seat pays the price it
  * opened with; an offer from the waitlist carries no price, so whoever takes it pays the price as it stands
  * then; and seats lowered below what a class has taken leave it full, take nothing from anyone, refuse the

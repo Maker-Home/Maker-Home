@@ -20,7 +20,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * A plugin for the test of what a plugin is given (docs/design.md SEC-25): it takes every service a
+ * A plugin for the test of what a plugin is given (SEC-25): it takes every service a
  * plugin may take, and keeps each where the test reads it, by the name the list gives it. It needs
  * nothing of its context, so it takes none.
  */

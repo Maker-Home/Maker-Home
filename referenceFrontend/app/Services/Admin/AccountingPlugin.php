@@ -13,7 +13,7 @@ use App\ApiClient\PluginState;
 use App\Contracts\PooledReader;
 
 /**
- * The accounting plugin that is on (docs/design.md PAY-15), as the pages of the books name it: its own name
+ * The accounting plugin that is on (PAY-15), as the pages of the books name it: its own name
  * where a page says where a record was posted ("Open in QuickBooks", "Set QuickBooks vendor"), and its id,
  * whose lists a picker searches (the expense accounts of a reimbursement's approval, the vendors of a person).
  * It is read once, by `listPlugins` for the type of accounting plugins that are on, and only for a person

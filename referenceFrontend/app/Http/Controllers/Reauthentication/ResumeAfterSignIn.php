@@ -17,7 +17,7 @@ use Illuminate\Http\Response;
 /**
  * `GET /confirm`: where a person comes back once they have signed in again because the server
  * said the browser was not signed in there to the session that asked for a reauthentication or the second factor
- * (`signInNeeded`, docs/design.md SEC-59, R91). A page kept across the sign-in, for this person only, is
+ * (`signInNeeded`, SEC-59, R91). A page kept across the sign-in, for this person only, is
  * opened again; a form asks anew for what it waited for and goes back to its page with the dialog
  * ({@see Reauthentications::afterSignIn()}). With nothing kept, the person is told nothing waits. A refusal to
  * ask anew is drawn in the face the form belongs to, and the form still waits; so it does where the API

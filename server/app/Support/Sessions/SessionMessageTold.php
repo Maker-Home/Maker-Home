@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Sessions;
 
 /**
- * Who one registration's notices of Message the class go to (docs/design.md EVT-11): its registration, the
+ * Who one registration's notices of Message the class go to (EVT-11): its registration, the
  * people told, and the origin of their notices, carried by the job that sends them.
  */
 final readonly class SessionMessageTold

@@ -32,7 +32,7 @@ use Illuminate\Database\Query\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
- * The tasks of the system faults task list (docs/design.md QUE-2, QUE-3, LOG-5, OPS-36, R40, R107), read from
+ * The tasks of the system faults task list (QUE-2, QUE-3, LOG-5, OPS-36, R40, R107), read from
  * what each part already records. Each task is the group of the occurrences of one fault, by the
  * fingerprint they share ({@see FaultFingerprints}), folded by {@see FaultGroups}: it counts them since the
  * last resolution, names its newest as its record and says what the fault is, its title. Where a fault has

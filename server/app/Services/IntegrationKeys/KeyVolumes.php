@@ -16,7 +16,7 @@ use Illuminate\Database\QueryException;
 use Psr\Clock\ClockInterface;
 
 /**
- * The alert on a volume far from a key's norm (docs/design.md SEC-28, PRM-12, D105): the one place a
+ * The alert on a volume far from a key's norm (SEC-28, PRM-12, D105): the one place a
  * key's calls on a day are judged against its own recent days.
  *
  * Each run judges every complete UTC day of the {@see CATCH_UP_DAYS} before today, oldest first, so a day

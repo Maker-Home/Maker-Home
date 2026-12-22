@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Api\GuardedWrites;
 
 /**
- * The writes of a broadcast take its tag (docs/design.md API-26, MSG-4, MSG-7), the clock stopped: changing it,
+ * The writes of a broadcast take its tag (API-26, MSG-4, MSG-7), the clock stopped: changing it,
  * removing it, ordering its send and canceling that are each refused without the tag, and from a tag another
  * admin's change moved past, with nothing written and no audit entry, and taken from the current one, answering
  * the broadcast with its new tag where it answers it. How many its channels would reach now is worked out at each

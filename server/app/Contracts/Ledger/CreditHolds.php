@@ -7,7 +7,7 @@ namespace App\Contracts\Ledger;
 use App\Services\Ledger\Ledger;
 
 /**
- * What purchases open now hold of a payer's credit (docs/design.md PAY-32, PAY-41): a purchase begun at a
+ * What purchases open now hold of a payer's credit (PAY-32, PAY-41): a purchase begun at a
  * checkout holds what of its buyer's credit comes off it, so the checkout is for the rest, and nothing else
  * spends that credit or pays it out while the purchase is open or its charge is not settled. The ledger's
  * reader asks it before it counts a credit to spend. The purchases part answers it; the hold is written under

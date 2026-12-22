@@ -12,7 +12,7 @@ use App\Support\Hooks\HookAnnouncement;
 
 /**
  * Checks a person in at each class they arrived at waiting to sign, the moment nothing it asks is left for
- * them (docs/design.md AGR-6, EVT-9): the registrations part's listener on the agreements part's
+ * them (AGR-6, EVT-9): the registrations part's listener on the agreements part's
  * `agreement.signed`. A signature of another agreement, or one that does not make them current, checks in
  * nothing; a row checked in already is left, so a hook delivered twice checks each in once.
  */

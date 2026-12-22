@@ -16,7 +16,7 @@ use Illuminate\Console\Command;
 
 /**
  * `mh files unrecorded`: each object a storage plugin holds that no stored file's record names
- * (docs/design.md SEC-17), which only a process killed between a file's put and the commit of its change
+ * (SEC-17), which only a process killed between a file's put and the commit of its change
  * leaves, or a database restored from before files were kept. Each plugin that lists what it holds is
  * compared with the records; one that does not list is named as not compared. A file being kept at that
  * moment, whose change has not committed, is named too, so a name is looked at again before anything is

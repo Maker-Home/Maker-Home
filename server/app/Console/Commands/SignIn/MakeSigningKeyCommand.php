@@ -10,7 +10,7 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
 /**
- * Makes the key pair that signs people's tokens, or replaces it (docs/design.md API-15, SEC-29, SEC-64):
+ * Makes the key pair that signs people's tokens, or replaces it (API-15, SEC-29, SEC-64):
  * what `mh db install` runs, and the one-step response of replacing the pair.
  *
  * Without `--replace` it makes a pair only where none is in place, so an install run again changes

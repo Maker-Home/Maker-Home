@@ -7,7 +7,7 @@ namespace App\Http\Resources\Feedback;
 use App\Enums\Feedback\FeedbackCaptureSurface;
 
 /**
- * The screenshot or the recording of a feedback report (docs/design.md ADM-19): its type and size as the
+ * The screenshot or the recording of a feedback report (ADM-19): its type and size as the
  * server kept it, and what the page said of it. Its bytes are read with the report's own operation for it.
  */
 final readonly class FeedbackFile

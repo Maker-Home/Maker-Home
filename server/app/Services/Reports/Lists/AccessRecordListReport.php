@@ -33,7 +33,7 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * The access record, declared as a report (docs/design.md REP-3, ADM-1, ACC-13), so it can be saved as a
+ * The access record, declared as a report (REP-3, ADM-1, ACC-13), so it can be saved as a
  * view, exported and sent on a schedule: every check on file by the end of a day, newest first, under the
  * filters of the list `listAccessRecords` by the same names. It reads its rows through the list's own
  * query ({@see AccessRecords::listQuery()}), each value checked by the list's own rules. It needs the

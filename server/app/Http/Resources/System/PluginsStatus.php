@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\System;
 
 /**
- * What waits on an admin among the plugins, as the API gives it (docs/design.md INT-12, INT-15): counts
+ * What waits on an admin among the plugins, as the API gives it (INT-12, INT-15): counts
  * alone, as `mh plugins waiting` counts them.
  */
 final readonly class PluginsStatus

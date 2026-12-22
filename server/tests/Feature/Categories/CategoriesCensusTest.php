@@ -8,7 +8,7 @@ use App\Models\Categories\Category;
 use Tests\Support\Audit\AuditedModelCensus;
 
 /**
- * The categories of session part's record passes the audit census (docs/design.md AUD-9, R51): every column
+ * The categories of session part's record passes the audit census (AUD-9, R51): every column
  * has its audit class, no column has a default the database fills, and no foreign key acts.
  */
 final class CategoriesCensusTest extends CategoriesTestCase

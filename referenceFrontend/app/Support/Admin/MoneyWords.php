@@ -24,7 +24,7 @@ use App\ApiClient\PurchaseType;
 use App\Enums\Tone;
 
 /**
- * The words of the admin's money screens (docs/design.md PAY-5, PAY-10, PAY-11, PAY-16): an amount as
+ * The words of the admin's money screens (PAY-5, PAY-10, PAY-11, PAY-16): an amount as
  * money reads, and each state, method and type the ledger answers in a treasurer's words. Every amount on
  * those screens is drawn by {@see self::money()}, so it reads `$50.00` and never a count of minor units. A value
  * a newer server sends that this frontend does not know is read as its key in words ({@see Words::of()}).

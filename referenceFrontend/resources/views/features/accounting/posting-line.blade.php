@@ -1,5 +1,5 @@
 {{--
-    The posting line of a record's page (docs/design.md PAY-15, QBO-6): "Books:" and where the record's
+    The posting line of a record's page (PAY-15, QBO-6): "Books:" and where the record's
     posting stands, Posted with a link to open it in the books, Waiting, or Failed, Waits for a person or
     Deleted in the books with the books' own words of its last fault, with Retry or Post again where it
     offers one (<x-feature::accounting.posting-act>), which redraws the part the page names (`target`), the part the page draws

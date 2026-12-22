@@ -12,7 +12,7 @@ use App\Support\Integrations\PaymentFields;
 use App\Support\Memberships\Money;
 
 /**
- * A charge to order for a purchase before its invoice exists (docs/design.md PAY-2, PAY-16): the buyer
+ * A charge to order for a purchase before its invoice exists (PAY-2, PAY-16): the buyer
  * where one is on record and nobody otherwise, the plugin the purchase's checkout was begun at, the id it
  * was begun under, which the charge takes, the amount it was begun for, what ordered it, what the payer's
  * statement may say, and the admin who orders it for the buyer. It names no line: placing the purchase when

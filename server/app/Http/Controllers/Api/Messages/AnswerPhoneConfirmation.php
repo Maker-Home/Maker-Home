@@ -12,7 +12,7 @@ use App\Support\Api\AddressDetails;
 use App\Support\Refusal;
 
 /**
- * Answer the code texted to a person's phone number (docs/design.md SEC-14, MSG-9, MSG-6, SEC-20): a
+ * Answer the code texted to a person's phone number (SEC-14, MSG-9, MSG-6, SEC-20): a
  * right answer marks the number confirmed as theirs, takes it off the do-not-send list and uses the code
  * up, after which consent to texts may be given at it. The code is a secret: it is taken only from a
  * first-party frontend, and is never logged, kept or answered.

@@ -11,7 +11,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Remove a picture of an item (docs/design.md SVC-1, POR-20): its file, then its record; the pictures
+ * Remove a picture of an item (SVC-1, POR-20): its file, then its record; the pictures
  * after it move up. A picture that is not the item's is not found.
  */
 final readonly class RemoveItemPicture

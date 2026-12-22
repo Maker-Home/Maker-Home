@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One item a program lists (docs/design.md EVT-45), at its place in the list: a Store item that goes with
+ * One item a program lists (EVT-45), at its place in the list: a Store item that goes with
  * it, such as spare blades or the tool used in the class. It belongs to a program, for every session of it,
  * and names an item once. Listing an
  * item sells nothing and holds nothing. Written only through {@see ListedItems}.

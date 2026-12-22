@@ -29,7 +29,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
- * What an import source's page holds (docs/design.md MIG-3, MIG-6, R575, SEC-6), read by readPlugin and
+ * What an import source's page holds (MIG-3, MIG-6, R575, SEC-6), read by readPlugin and
  * listPlugins: to a caller who may view imports and not plugins, the lines the imports part says of the
  * source and the section of its runs with the acts the caller may take, and no setting; to one who may
  * view plugins and not imports, the settings alone; to one who may view neither, nothing, as for a plugin

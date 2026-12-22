@@ -13,7 +13,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Http\Request;
 
 /**
- * Sign the person out everywhere (docs/design.md SEC-21, D177, ACC-28, R30): every browser's sign-in
+ * Sign the person out everywhere (SEC-21, D177, ACC-28, R30): every browser's sign-in
  * session ends, the one the call was made from included, and every token under each with it, and every
  * phone enrolled for their badge is revoked in the same transaction. Their personal tokens go on; each
  * is revoked by itself. When the caller is not the person the path names, each session is recorded as

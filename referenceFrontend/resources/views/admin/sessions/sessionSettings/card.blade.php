@@ -1,6 +1,6 @@
 {{--
     A card of the Session settings page drawn from the list of its settings (App\Support\Admin\Sessions\SessionSettingCards,
-    docs/design.md ADM-21), inside its tab's one form: $card the card's id, $tab the tab, $cardSettings every
+    ADM-21), inside its tab's one form: $card the card's id, $tab the tab, $cardSettings every
     setting of the tab as readSetting answered it, by key, $maySet whether the person may change settings, and
     $faults the page's faults.
 

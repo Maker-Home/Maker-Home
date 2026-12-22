@@ -42,7 +42,7 @@ use Tests\Support\Ledger\LedgerLockOrderWatch;
 use Tests\Support\Memberships\ShownPlanChange;
 
 /**
- * The ledger's one order of locks (docs/design.md PAY-16, R645; {@see Ledger}): every writer that takes a
+ * The ledger's one order of locks (PAY-16, R645; {@see Ledger}): every writer that takes a
  * payer's ledger lock and a row of a person, a membership or a household takes every ledger lock first.
  * Each writer is run once under a watch of the statements it sends, which fails where a transaction asks a
  * ledger lock it does not hold yet after it has locked such a row ({@see LedgerLockOrderWatch}): a billing

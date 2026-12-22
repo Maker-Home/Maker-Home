@@ -14,7 +14,7 @@ use App\Support\Tasks\TaskDetails;
 
 /**
  * The payments whose refund for a canceled session was not made, in the treasurer's task list of payments with
- * no member (docs/design.md EVT-8, QUE-2, QUE-3): each about its payer, since the session was canceled or its
+ * no member (EVT-8, QUE-2, QUE-3): each about its payer, since the session was canceled or its
  * refund failed, until the money is given back, recorded as given back outside, or the line voided into
  * credit. Nothing is stored to say a payment is in it: {@see RefundsNotMade} works it out from the rows.
  */

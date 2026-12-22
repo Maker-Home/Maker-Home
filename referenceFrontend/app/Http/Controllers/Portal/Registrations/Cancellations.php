@@ -22,7 +22,7 @@ use Illuminate\Http\Request;
 
 /**
  * A person cancels their own registration, their child's, or one they registered and paid for another
- * person (docs/design.md EVT-7, POR-8, `cancelRegistration`), from the session's panel, from their page
+ * person (EVT-7, POR-8, `cancelRegistration`), from the session's panel, from their page
  * of registrations or from a person's page of their family account: the one way those pages cancel. The server lets the seat go and orders back what the session's terms give now; the
  * page then says what is refunded and what was added to the person's credit, in the amounts the server
  * answered, and that the materials fee is not refunded where the server says the cancel came after the

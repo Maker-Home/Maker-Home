@@ -7,7 +7,7 @@ namespace App\Contracts\Capabilities;
 use App\Enums\Integrations\BackupType;
 
 /**
- * One encrypted backup, ready to send (docs/design.md OPS-3, OPS-34).
+ * One encrypted backup, ready to send (OPS-3, OPS-34).
  */
 final readonly class BackupObject
 {

@@ -1,10 +1,10 @@
 # api
 
-The API contract: `openapi.json`, one OpenAPI 3.1 document that describes every operation. `mh api generate` writes it from the server's code, and nobody edits it by hand (`docs/design.md` API-1). To change an operation, change its route under `server/routes/api/`, or its controller, form request or resource class, and run the command again.
+The API contract: `openapi.json`, one OpenAPI 3.1 document that describes every operation. `mh api generate` writes it from the server's code, and nobody edits it by hand (API-1). To change an operation, change its route under `server/routes/api/`, or its controller, form request or resource class, and run the command again.
 
-A test fails when the committed file differs from what the command would write. A check fails a change that would break a client built on the last released contract, `openapi.released.json`, which only `mh api release` writes (`docs/design.md` API-2). Until the first release that file is not here.
+A test fails when the committed file differs from what the command would write. A check fails a change that would break a client built on the last released contract, `openapi.released.json`, which only `mh api release` writes (API-2). Until the first release that file is not here.
 
-`callerAddressCases.json` holds the cases that every function which works out a caller's address passes, the server's and a frontend's own (`docs/design.md` SEC-54).
+`callerAddressCases.json` holds the cases that every function which works out a caller's address passes, the server's and a frontend's own (SEC-54).
 
 The layout of the repository and the rules for everything in this folder are in `docs/codingStandards.md`.
 
@@ -38,8 +38,8 @@ The others:
 
 | Extension | Where | Meaning |
 |---|---|---|
-| `x-catalogues` | The root | A copy of the catalogues the code holds (`docs/design.md` API-10). Every value another extension carries is in one of them |
-| `x-signInPages` | The root | The addresses a client uses to sign a person in: the two addresses of the OAuth 2 standard, and the server's sign-in pages that a client sends a browser to. None of them is an operation (`docs/design.md` API-14) |
+| `x-catalogues` | The root | A copy of the catalogues the code holds (API-10). Every value another extension carries is in one of them |
+| `x-signInPages` | The root | The addresses a client uses to sign a person in: the two addresses of the OAuth 2 standard, and the server's sign-in pages that a client sends a browser to. None of them is an operation (API-14) |
 | `x-personRecord` | A schema | The record belongs to a person. Every one of its properties carries `x-visibility` |
 | `x-visibility` | A property | Its visibility class. An answer carries only the properties whose class the caller may see |
 | `x-refusalCodes` | A response | The refusal codes the response can carry |
@@ -47,11 +47,11 @@ The others:
 | `x-area`, `x-displayName` | A tag | The area of the permissions its operations ask, and its title on the permission screens |
 | `x-freeForm` | A property of a request body or of an answer | Its shape belongs to what it holds, such as one setting's value, and not to this file. In a request body the server checks it against that |
 | `x-ownRecords` | An operation | True where a caller who holds the permission only through a relationship on record may call it with no record in the path, and is answered only what is theirs. Without it, such a caller is refused there |
-| `x-firstParty` | An operation | Present, and true, where only a first-party frontend may call the operation: one whose key holds the mark `system.signIn.pass` (`docs/design.md` API-13) |
+| `x-firstParty` | An operation | Present, and true, where only a first-party frontend may call the operation: one whose key holds the mark `system.signIn.pass` (API-13) |
 | `x-namesPerson` | An operation | The operation is about the person its path names. It lists the visibility classes of that person which the caller must see. A caller who does not see them is refused, naming the permission that shows the first |
 | `x-secret` | A property of a request body | The value is a secret, or a token an outside system gave. A client keeps it out of its logs and traces |
 | `x-opaqueBody` | A request body | The body is stored as it arrives and is not JSON that this file describes. Only the incoming webhook has one |
-| `x-rateLimitTarget` | An operation | The limit is also counted by what the call is aimed at, beside its source (`docs/design.md` SEC-7). `by` says what: `field` or `typedAddress`, the value of the input field `name`; `pathRecord`, the id in the path's parameter `name`; `caller`, the caller's person, or their address where there is none |
+| `x-rateLimitTarget` | An operation | The limit is also counted by what the call is aimed at, beside its source (SEC-7). `by` says what: `field` or `typedAddress`, the value of the input field `name`; `pathRecord`, the id in the path's parameter `name`; `caller`, the caller's person, or their address where there is none |
 
 Beside JSON, an operation's body or answer may be one of three other types, each written in plain OpenAPI:
 

@@ -10,7 +10,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of declining a reimbursement request (docs/design.md PAY-76): why, which the person who asked is told.
+ * The input of declining a reimbursement request (PAY-76): why, which the person who asked is told.
  */
 #[Describes('Why it is declined, as the person who asked reads it.', field: 'reason')]
 #[Example(['reason' => 'The receipt is for a personal purchase. Ask again with the receipt for what was bought for the space.'])]

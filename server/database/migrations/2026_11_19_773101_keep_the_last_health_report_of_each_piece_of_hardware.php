@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A piece of hardware reports what is wrong with each of its parts (docs/design.md HW-15, R520):
+ * A piece of hardware reports what is wrong with each of its parts (HW-15, R520):
  * `hardware_health`, a working table, holds the last report of each piece, its faults and when it came, and
  * one report replaces the one before whole. A piece that never reported has no row. No foreign key acts
  * (R51): a piece is retired, never deleted.

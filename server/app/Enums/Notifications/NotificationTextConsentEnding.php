@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Notifications;
 
 /**
- * How a consent to texts was withdrawn (docs/design.md MSG-9).
+ * How a consent to texts was withdrawn (MSG-9).
  */
 enum NotificationTextConsentEnding: string
 {

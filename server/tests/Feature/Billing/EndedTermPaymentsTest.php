@@ -38,7 +38,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Feature\Checkouts\CheckoutsTestCase;
 
 /**
- * A term is paid only while what it is for has not ended (docs/design.md PAY-6, PAY-29): a lapsed
+ * A term is paid only while what it is for has not ended (PAY-6, PAY-29): a lapsed
  * member's old invoice is refused by the saved method, at a checkout as it starts and as cash recorded
  * by an admin, each as `termEnded`, and nothing is charged; an invoice with an ended line and a live one
  * is charged for the live one, the ended one left to its void; a checkout begun before the membership lapsed

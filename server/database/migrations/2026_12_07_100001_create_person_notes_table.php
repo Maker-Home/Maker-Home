@@ -1,7 +1,7 @@
 <?php
 
 /*
- * An admin's note on a person (docs/design.md ADM-2): one free-text note for each person, read and written only
+ * An admin's note on a person (ADM-2): one free-text note for each person, read and written only
  * with its own permissions, and never shown to the person. A record, audited, with a public id; one row for a
  * person at most; no column has a default and no foreign key acts by itself (R51).
  */

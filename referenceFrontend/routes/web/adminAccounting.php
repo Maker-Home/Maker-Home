@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The books (docs/design.md PAY-15, QBO-4, QBO-6, W-150): the page Accounting postings, Retry and Post again
+ * The books (PAY-15, QBO-4, QBO-6, W-150): the page Accounting postings, Retry and Post again
  * on a posting, pressed there or on a record's page, and Set vendor and Set customer, the form that names a
  * person's vendor or customer in the books, from a posting that waits on the page Accounting postings.
  */

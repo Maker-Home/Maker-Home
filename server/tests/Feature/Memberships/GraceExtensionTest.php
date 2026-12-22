@@ -38,7 +38,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 use Tests\Support\MemoryLogger;
 
 /**
- * An admin extends the grace of one membership, with a reason, and clears it (docs/design.md PAY-26, MEM-6,
+ * An admin extends the grace of one membership, with a reason, and clears it (PAY-26, MEM-6,
  * API-22): the membership stands in grace through the later of the plan's grace and the extension's day and
  * lapses the day after; one made while lapsed brings it back into grace and leaves the days before it as
  * they were; one earlier than the plan's grace changes nothing; a later one replaces an earlier; a clearing

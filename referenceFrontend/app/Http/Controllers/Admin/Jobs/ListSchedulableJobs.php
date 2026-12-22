@@ -17,7 +17,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/jobs/schedulable`: the jobs that may be put on a schedule (listSchedulableJobs,
- * docs/design.md OPS-12, D134), each with what it does and the parameters it declares, a page at a time
+ * OPS-12, D134), each with what it does and the parameters it declares, a page at a time
  * by the API's cursor. Each opens the form that schedules it or runs it now.
  */
 final readonly class ListSchedulableJobs

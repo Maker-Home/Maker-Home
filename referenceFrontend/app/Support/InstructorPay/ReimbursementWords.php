@@ -12,7 +12,7 @@ use App\Support\Admin\MoneyAmount;
 use App\Support\Admin\Words;
 
 /**
- * What a page says of a reimbursement request (docs/design.md PAY-74 to PAY-78): where it stands in a word, and
+ * What a page says of a reimbursement request (PAY-74 to PAY-78): where it stands in a word, and
  * its amount, the amount approved beside it where that differs from what was asked. Nothing here works anything out
  * beyond the words.
  */

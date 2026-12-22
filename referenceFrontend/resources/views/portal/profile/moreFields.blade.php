@@ -1,6 +1,6 @@
 {{--
     More about you, a card of the Details section of one's own profile, which is its form (portal.profile.form,
-    docs/design.md MEM-13), after Name and contact and Emergency contact, saved by the head's one Save
+    MEM-13), after Name and contact and Emergency contact, saved by the head's one Save
     (App\Http\Controllers\Portal\Profile\UpdateProfile). One input for each field the organization
     defines that the person may set for themselves ($moreFields), by the field's type
     (admin.shared.profileFieldInput), named as the organization names it, starting from the value on

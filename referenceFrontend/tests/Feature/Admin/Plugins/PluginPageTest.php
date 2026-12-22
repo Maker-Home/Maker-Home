@@ -17,7 +17,7 @@ use Tests\Support\InPlace;
 use Tests\Support\PluginAnswers;
 
 /**
- * A plugin's page as its form (docs/design.md ADM-1, INT-6, SEC-4): under the record head, stepping through the
+ * A plugin's page as its form (ADM-1, INT-6, SEC-4): under the record head, stepping through the
  * list of plugins as it was filtered, its settings open and saved by the head's Save to the page's own address
  * with the body and the tag of the old form, a key never drawn, kept or put back, Enable, Disable and Test the
  * connection in More as presses of their own, and where the page was opened from carried by every form.

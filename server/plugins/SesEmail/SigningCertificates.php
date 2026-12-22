@@ -10,7 +10,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 
 /**
- * Fetches the certificate Amazon signs a topic's notices with (docs/design.md SEC-26, SEC-65): only from
+ * Fetches the certificate Amazon signs a topic's notices with (SEC-26, SEC-65): only from
  * the address in the plugin's settings, never from one a notice names.
  *
  * The address must be Amazon's own: HTTPS, at most {@see MAXIMUM_URL_LENGTH} characters, a host of

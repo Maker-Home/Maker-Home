@@ -16,7 +16,7 @@ use Tests\Support\InPlace;
 use Tests\Support\ProgramAnswers;
 
 /**
- * A plan's page as its form, and its areas and hours (docs/design.md MEM-3, ACC-16, D317), with the client
+ * A plan's page as its form, and its areas and hours (MEM-3, ACC-16, D317), with the client
  * faked: the page under the record head in three sections, Details, Areas and Hours, saved by the head's
  * Save in place, and the new plan's page with Create; every field and Save drawn disabled for a person who
  * may not change a plan, whose save posted anyway sends nothing. Areas is a tick for each area as their tree, a retired one the plan

@@ -8,7 +8,7 @@ use App\Support\Ids;
 use Illuminate\Http\Request;
 
 /**
- * Where a person's onboarding was opened from (docs/design.md MEM-22, EVT-1), carried in the address of
+ * Where a person's onboarding was opened from (MEM-22, EVT-1), carried in the address of
  * the person's page and of every step's form and press, so that a save that redraws the steps draws
  * them for the same program and leads back to the same place: `program`, the program of the tool's first
  * page; `class`, a class of an Onboarding program whose page it was opened from. Each is an id, and anything else in their place is dropped. Nothing trusts them: the server answers what the

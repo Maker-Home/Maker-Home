@@ -10,7 +10,7 @@ use App\Services\People\AffiliationTypes;
 use App\Support\Refusal;
 
 /**
- * Name an affiliation type for a lower price (docs/design.md MEM-23, OPS-9), such as student. No type is
+ * Name an affiliation type for a lower price (MEM-23, OPS-9), such as student. No type is
  * made by default. The idempotency key is required, so a type sent twice is made once.
  */
 final readonly class CreateAffiliationType

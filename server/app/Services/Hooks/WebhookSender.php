@@ -22,7 +22,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Sends one delivery of a hook to its subscription's address, once (docs/design.md INT-8, SEC-65): signed
+ * Sends one delivery of a hook to its subscription's address, once (INT-8, SEC-65): signed
  * over the time and the body with the subscription's secret, through {@see OutboundHttp}, which checks
  * where the address points at this call.
  *

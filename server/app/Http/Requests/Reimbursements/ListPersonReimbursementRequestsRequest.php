@@ -11,7 +11,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of listing one person's reimbursement requests (docs/design.md PAY-78): one session's, or those
+ * The input of listing one person's reimbursement requests (PAY-78): one session's, or those
  * standing some ways, where asked, and the page.
  */
 #[Describes('Only the requests on this session, as the session\'s card asks. An id that names no session lists nothing.', field: 'sessionId')]

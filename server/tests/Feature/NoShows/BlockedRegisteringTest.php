@@ -22,7 +22,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * A person blocked from registering is refused at every way to register for themselves, and anyone
- * who registers them is refused too (docs/design.md EVT-21, EVT-12, EVT-40): the person themselves, a
+ * who registers them is refused too (EVT-21, EVT-12, EVT-40): the person themselves, a
  * guardian for a blocked child, an admin, an integration key in the admin's words, with a walk-in
  * code, on the waitlist and taking an offer, each until the block ends and not a second after. A blocked guardian registers a child who is not
  * blocked. A block waiting, declined, withdrawn or ended early refuses nothing, what the person holds

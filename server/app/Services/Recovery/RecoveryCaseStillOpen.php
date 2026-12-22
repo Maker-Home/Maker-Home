@@ -9,7 +9,7 @@ use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 
 /**
- * The check that a message about a case should still go (docs/design.md PAY-23, NTF-4): the case it names
+ * The check that a message about a case should still go (PAY-23, NTF-4): the case it names
  * is open and held by no admin, so a payment that put it right, an admin's closing and a hold each silence
  * every later message at once.
  */

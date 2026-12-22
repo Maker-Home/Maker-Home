@@ -19,7 +19,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Adds the rows of `scheduled_jobs` to Laravel's schedule, each time the schedule is built: at every
- * tick, and wherever the schedule is listed (docs/design.md OPS-12, D163).
+ * tick, and wherever the schedule is listed (OPS-12, D163).
  *
  * Each row is an event that runs {@see RunScheduledJobCommand} for the row, in a process of its own in the
  * background, on the row's schedule, so that no row's run holds up the tick or the built-in jobs after
@@ -33,7 +33,7 @@ use Psr\Log\LoggerInterface;
  * A run in the background has no terminal, and Laravel throws its output away. Where the log is the
  * container's output, the run's output is appended to the container's own standard error instead
  * ({@see CONTAINER_ERROR_STREAM}), so its log reaches the container's log with every other process's
- * (docs/design.md LOG-7, R209); the service provider decides that, from the log setting. Where the log
+ * (LOG-7, R209); the service provider decides that, from the log setting. Where the log
  * goes to a file or the system log, the run writes its lines there itself.
  *
  * The events made are remembered for this process, so the listeners and the list of built-in jobs can

@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/teaching/{sessionId}/scan`: a code scanned on a class's roster
- * (docs/design.md POR-12, EVT-9): checks in the person the code is the ticket of, and
+ * (POR-12, EVT-9): checks in the person the code is the ticket of, and
  * goes back to the scan page ({@see ShowScan}), which draws the scan panel with the answer
  * ({@see RosterActions::scan()}). The code is passed on and kept nowhere.
  */

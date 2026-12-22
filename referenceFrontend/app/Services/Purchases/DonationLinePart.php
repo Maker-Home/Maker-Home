@@ -7,7 +7,7 @@ namespace App\Services\Purchases;
 use App\Support\Api\ShownRefusal;
 
 /**
- * What the part <x-feature::billing.donation-line> is given (docs/design.md PAY-18): the address its presses send to, the
+ * What the part <x-feature::billing.donation-line> is given (PAY-18): the address its presses send to, the
  * donations it offers, which one is chosen, its form's idempotency key, the hidden fields each of its forms
  * carries back, and the refusal of its last press.
  */

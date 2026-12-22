@@ -25,7 +25,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/certifications`: the Certifications page (docs/design.md CERT-1, ADM-1): a page of the API's
+ * `GET /admin/certifications`: the Certifications page (CERT-1, ADM-1): a page of the API's
  * list (listCertifications), by name, deleted ones among them, which keeps to the certifications the
  * caller's limits reach, which the server orders by area, grouped by area ({@see groups()}) under a heading row
  * naming the area. Each row names the certification, which opens its page, how long a period lasts and its status. Over the list stands

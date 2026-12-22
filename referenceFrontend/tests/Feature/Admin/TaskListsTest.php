@@ -19,7 +19,7 @@ use Tests\Support\PluginAnswers;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * A task list's tasks (docs/design.md QUE-2) as one table: what each is about and where it leads, its
+ * A task list's tasks (QUE-2) as one table: what each is about and where it leads, its
  * details, since when or its count, first seen and last seen, its assignee and its notes, assigning,
  * unassigning, resolving and adding a note, with every refusal in the API's words in the item's row, or above
  * the list when the item has left the page; an item of certifications not earned with its class, first day

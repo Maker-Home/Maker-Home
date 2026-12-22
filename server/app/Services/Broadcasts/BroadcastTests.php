@@ -19,7 +19,7 @@ use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
 
 /**
- * A broadcast's test, which an admin sends to themselves and to nobody else (docs/design.md MSG-4, D201, R81):
+ * A broadcast's test, which an admin sends to themselves and to nobody else (MSG-4, D201, R81):
  * one version, by the first channel that carries it and reaches the admin, made exactly as its recipients
  * will get it. The long version goes by email; the short version by text where the admin may be texted,
  * and otherwise as a chat message to them. It is recorded as a test of the broadcast on the admin's own page,

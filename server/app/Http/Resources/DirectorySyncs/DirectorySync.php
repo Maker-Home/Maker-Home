@@ -10,7 +10,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * A directory sync (docs/design.md SLK-4, D96): the channel at its chat transport, the set of people
+ * A directory sync (SLK-4, D96): the channel at its chat transport, the set of people
  * it follows, whether leaving the set removes a person, and how its last run went.
  */
 final readonly class DirectorySync

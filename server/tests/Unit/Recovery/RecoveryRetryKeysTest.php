@@ -8,7 +8,7 @@ use App\Support\Recovery\RecoveryRetryKeys;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The origin keys of a case's retries (docs/design.md PAY-16, PAY-21): each begins with the part's word,
+ * The origin keys of a case's retries (PAY-16, PAY-21): each begins with the part's word,
  * names its case and what it is for, so two retries for one thing are one key, and a key gives back its
  * case.
  */

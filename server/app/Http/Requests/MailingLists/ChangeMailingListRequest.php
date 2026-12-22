@@ -13,7 +13,7 @@ use App\Support\MailingLists\MailingListChange;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of changing a mailing list (docs/design.md MSG-3, MIG-25): only the fields sent are changed, and
+ * The input of changing a mailing list (MSG-3, MIG-25): only the fields sent are changed, and
  * a change that sends none is refused. Retiring a list and taking it into this system's charge are each
  * done once, for good.
  */

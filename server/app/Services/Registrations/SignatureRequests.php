@@ -59,7 +59,7 @@ use Illuminate\Database\Eloquent\Model;
 use Psr\Log\LoggerInterface;
 
 /**
- * Signature requests (docs/design.md AGR-6, MEM-22): the one place a request is made and signed through,
+ * Signature requests (AGR-6, MEM-22): the one place a request is made and signed through,
  * and where each stands, worked out each time and never stored ({@see statusesOf()}).
  *
  * An instructor's press, an admin's who checks people in to any class, or a key's that holds the class's
@@ -1126,7 +1126,7 @@ final readonly class SignatureRequests
 
     /**
      * The refusal of a signature request once the session's attendance is submitted: the one sentence, which the
-     * practice session answers too (docs/design.md EVT-48).
+     * practice session answers too (EVT-48).
      */
     public static function submittedRefusal(): Refusal
     {
@@ -1135,7 +1135,7 @@ final readonly class SignatureRequests
 
     /**
      * The refusal of a signature request for a person who waits to sign nothing: the one sentence, which the
-     * practice session answers too (docs/design.md EVT-48).
+     * practice session answers too (EVT-48).
      *
      * @param  string  $name  The person's name, as the roster gives it.
      */
@@ -1146,7 +1146,7 @@ final readonly class SignatureRequests
 
     /**
      * The refusal of a signature request that names a document the person does not wait on: the one sentence,
-     * which the practice session answers too (docs/design.md EVT-48).
+     * which the practice session answers too (EVT-48).
      *
      * @param  string  $name  The person's name, as the roster gives it.
      */

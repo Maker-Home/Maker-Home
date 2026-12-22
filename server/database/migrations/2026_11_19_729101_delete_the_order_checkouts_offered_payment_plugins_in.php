@@ -1,7 +1,7 @@
 <?php
 
 /*
- * What each payment plugin is used for is the matrix of the payment settings (docs/design.md PAY-4), which
+ * What each payment plugin is used for is the matrix of the payment settings (PAY-4), which
  * also keeps the order a checkout shows them in, so the setting that only put the plugins on offer in order
  * is no longer declared, and its stored value is deleted. An admin gives each plugin its yes in the payment
  * settings.

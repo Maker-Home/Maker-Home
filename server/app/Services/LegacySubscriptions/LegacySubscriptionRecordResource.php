@@ -16,7 +16,7 @@ use App\Support\Refusal;
 /**
  * A subscription a payment company runs itself, as its read gives it, built again under the locks each change
  * of it takes ({@see LegacySubscriptionChanges::locked()}), for the check of a write's `If-Match`
- * (docs/design.md API-26, MIG-32): the lock its reports are taken under, then its row, then what
+ * (API-26, MIG-32): the lock its reports are taken under, then its row, then what
  * {@see ReadLegacySubscription} answers. While a report holds the lock past the wait, it is answered as it is
  * read now, and the change, which waits for the same lock, is refused as busy. Nothing to a caller without the
  * permission the read declares ({@see ReadPermission}).

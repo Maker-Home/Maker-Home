@@ -7,7 +7,7 @@ namespace App\Support\Search;
 use App\Enums\Search\SearchConditionType;
 
 /**
- * One condition of an ask (docs/design.md ADM-13): the server's own, written by a source for its caller,
+ * One condition of an ask (ADM-13): the server's own, written by a source for its caller,
  * and never made of the words typed. The engine's code writes it in the engine's own syntax with every value
  * escaped, so no value can change what the condition says.
  */

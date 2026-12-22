@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The record of each backup and each restore test (docs/design.md OPS-3, OPS-35, OPS-36, AUD-6): a
+ * The record of each backup and each restore test (OPS-3, OPS-35, OPS-36, AUD-6): a
  * working table, written only by App\Services\Backups\BackupRuns.
  *
  * A nightly run makes two rows, one for the database and one for the copy of the audit trail, which

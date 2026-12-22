@@ -13,7 +13,7 @@ use App\Support\IncomingWebhooks\KeptFields;
 use App\Support\Refusal;
 
 /**
- * A working webhook receiver in memory (docs/design.md INT-5, SEC-26): a call is genuine when it carries
+ * A working webhook receiver in memory (INT-5, SEC-26): a call is genuine when it carries
  * the HMAC-SHA-256 of its timestamp and body under the receiver's secret, made within five minutes of its
  * arrival. The body is JSON naming its record (`record`) and its own id (`id`). A call that carries no
  * signature is to be asked back, and asking back asks its sender at {@see SENDER_HOST}, the one address

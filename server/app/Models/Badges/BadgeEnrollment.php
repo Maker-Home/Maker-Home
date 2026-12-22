@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One phone enrolled for one person's badge (docs/design.md ACC-5, ACC-26, ACC-28): the name it is listed
+ * One phone enrolled for one person's badge (ACC-5, ACC-26, ACC-28): the name it is listed
  * by, the public key the phone made, the device the client named it for and, once revoked, when it was.
  * The phone keeps the private key, which no script can read; the server keeps the public key alone,
  * which verifies the phone's codes and is no secret. When it was last used is working state, kept apart.

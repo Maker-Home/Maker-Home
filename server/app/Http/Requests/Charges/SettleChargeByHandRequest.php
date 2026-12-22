@@ -15,7 +15,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of settling a stuck charge by hand (docs/design.md PAY-16): what the payment company's own
+ * The input of settling a stuck charge by hand (PAY-16): what the payment company's own
  * records show of it, and for a charge taken, the company's id for it and the day it was taken.
  */
 #[Describes('What the payment company\'s own records show of the charge.', field: 'outcome')]

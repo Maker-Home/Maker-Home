@@ -17,7 +17,7 @@ use Tests\Support\ProgramAnswers;
 use Tests\Support\RequirementAnswers as R;
 
 /**
- * A person's onboarding (docs/design.md MEM-22, MEM-13, MEM-18, AGR-5, CERT-15, ACC-30, POR-12), with the client
+ * A person's onboarding (MEM-22, MEM-13, MEM-18, AGR-5, CERT-15, ACC-30, POR-12), with the client
  * faked: the page's reads; its head, with the photo and both names and nothing else of the record; each
  * step of what the orientation requires as the server says it is met, with who did it and when where the record
  * is read; the orientation and its requirements left out where entering requires nothing; each step's button

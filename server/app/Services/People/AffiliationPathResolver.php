@@ -9,7 +9,7 @@ use App\Models\People\Affiliation;
 use App\Models\People\Person;
 
 /**
- * Resolves `affiliationId` in a path (docs/design.md SEC-10, MEM-23): an affiliation of the person the path named
+ * Resolves `affiliationId` in a path (SEC-10, MEM-23): an affiliation of the person the path named
  * before it, ended or not. Anyone else's, like one that never was, is not found.
  */
 final readonly class AffiliationPathResolver implements PathRecordResolver

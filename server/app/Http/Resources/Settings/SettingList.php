@@ -7,7 +7,7 @@ namespace App\Http\Resources\Settings;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One page of the system settings, in name order (docs/design.md OPS-16, API-5).
+ * One page of the system settings, in name order (OPS-16, API-5).
  */
 final readonly class SettingList
 {

@@ -50,7 +50,7 @@ use Tests\Support\Badges\BadgeCodes;
 use Tests\Support\Memberships\ShownPlanChange;
 
 /**
- * Step 4 of the one decision with what a plan grants and the hours (docs/design.md ACC-2, ACC-3, ACC-16,
+ * Step 4 of the one decision with what a plan grants and the hours (ACC-2, ACC-3, ACC-16,
  * MEM-3, MEM-6), end to end: through the decider with its real reads of the plans, the areas and the hours,
  * and through a reader's check and a tool's read, the clock stopped. With nothing set everyone comes in as
  * before; a granted area lets a member into itself, what is inside it and the areas above it, and not

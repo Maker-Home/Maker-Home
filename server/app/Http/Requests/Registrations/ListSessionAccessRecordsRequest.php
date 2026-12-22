@@ -11,7 +11,7 @@ use App\Support\Contract\Filter;
 use App\Support\Contract\QueryBoolean;
 
 /**
- * The input of listing a session's access record (docs/design.md EVT-37): only the checks that allowed, or
+ * The input of listing a session's access record (EVT-37): only the checks that allowed, or
  * only those that refused, if wanted, and the page.
  */
 #[Describes('Only the checks that allowed, or only those that refused.', field: 'allowed')]

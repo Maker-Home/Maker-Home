@@ -25,7 +25,7 @@ use Illuminate\Http\Response;
 
 /**
  * `POST /sign-in/password`: pass the address and the password a person typed on to the server
- * (docs/design.md API-13, D199). It checks nothing and keeps nothing: the server decides. Signed in, the
+ * (API-13, D199). It checks nothing and keeps nothing: the server decides. Signed in, the
  * browser goes to the page asked for, or to set up a second factor first; with a second factor to give,
  * to the step's page. A temporary password an admin set leads to the page that sets a new password, or to
  * the second factor's step for it first, the link it opened at the server kept as an opened link's page

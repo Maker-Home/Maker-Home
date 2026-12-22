@@ -10,7 +10,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
- * Run a plugin's test (docs/design.md ADM-4, INT-11, SEC-65): its own test against its outside system,
+ * Run a plugin's test (ADM-4, INT-11, SEC-65): its own test against its outside system,
  * with the settings as saved, in any state. A plugin that does not fit, or that throws, times out or
  * answers nonsense, has not passed, and its fault is recorded. It takes an idempotency key, so a repeat
  * is answered with the first answer and the outside system is not called again.

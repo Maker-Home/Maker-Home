@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * One tool that a registration for a session opens, with whether it waits for an instructor
- * (docs/design.md EVT-34). A tool is named once on each. Written only through {@see SessionRepository}.
+ * (EVT-34). A tool is named once on each. Written only through {@see SessionRepository}.
  *
  * @property int $id
  * @property string $public_id

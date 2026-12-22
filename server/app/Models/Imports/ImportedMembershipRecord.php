@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * What an import source says of one record of a membership it gives (docs/design.md MIG-2, MIG-23): the
+ * What an import source says of one record of a membership it gives (MIG-2, MIG-23): the
  * source's ids of its person and its plan, its last paid day, whether it is in force, the first day the
  * person ever became a member and whether it renews automatically, each as the source gives it. One for
  * each record a source gives, placed here or not. It is the source's word and nothing more: nothing acts

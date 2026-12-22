@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Units of an item included with a plan (docs/design.md SVC-11, MEM-3): a plan can include a number of
+ * Units of an item included with a plan (SVC-11, MEM-3): a plan can include a number of
  * units of an item without charge, for the membership as a whole. Each row of `item_included_units` is
  * data on the item, as a price is: the item, the plan, how many units, one or more, and whether it is
  * offered, one offered row at most for an item and a plan. A row taken off that a term names is kept as

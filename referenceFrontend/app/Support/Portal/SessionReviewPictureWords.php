@@ -8,7 +8,7 @@ use App\ApiClient\SessionReview;
 use App\ApiClient\SessionReviewPicture;
 
 /**
- * The words and the rules of the card Pictures from the class (docs/design.md EVT-47), which the person's page
+ * The words and the rules of the card Pictures from the class (EVT-47), which the person's page
  * of their review in the portal and the page its link opens share: the title, the person's grant under it, the
  * limit, and when a picture may still be added. The server still decides every press.
  */

@@ -21,7 +21,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/store/recurring/{recurringItemId}/renewals`: Keep it, a recurring item of the member's that
- * was included with their plan and is no longer (docs/design.md SVC-8, SVC-11, `renewRecurringItem`). What
+ * was included with their plan and is no longer (SVC-8, SVC-11, `renewRecurringItem`). What
  * is charged goes to the saved card and is carried out by a worker, so the browser goes on to the Store's
  * page that waits for the charge, as a purchase's does ({@see ShowStoreCharge}), which goes back to the page
  * the card was drawn on once it is paid; one that charges nothing

@@ -13,7 +13,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Set an area's age lines (docs/design.md AGE-4, PRM-13): for each age band, whether a person of it may
+ * Set an area's age lines (AGE-4, PRM-13): for each age band, whether a person of it may
  * enter the area by themselves, only while their guardian is present, or not at all, sent whole. A band
  * with no line reads alone. A line on an area holds for everything inside it, every area and tool there,
  * wherever it is stricter than theirs. A retired area takes no lines.

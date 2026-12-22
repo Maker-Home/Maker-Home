@@ -9,7 +9,7 @@ use App\Models\NoShows\NoShowAppeal as NoShowAppealRecord;
 use App\Services\NoShows\NoShowAppealResources;
 
 /**
- * Read one appeal of a no-show (docs/design.md EVT-22), for the admin who reads blocks from registering.
+ * Read one appeal of a no-show (EVT-22), for the admin who reads blocks from registering.
  * It is read by its own permission, whoever its person is (SEC-10).
  */
 final readonly class ReadNoShowAppeal

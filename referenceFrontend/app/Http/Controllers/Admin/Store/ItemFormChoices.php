@@ -20,7 +20,7 @@ use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
 
 /**
- * What the fields of an item choose from (docs/design.md SVC-3, SVC-11, PAY-65, PAY-66), read for the item's
+ * What the fields of an item choose from (SVC-3, SVC-11, PAY-65, PAY-66), read for the item's
  * page and the new item's page: the tax classes, drawn only while at least one class of the table is taxed,
  * read where the person may read the table (readTaxTable) and an empty list where they may not, so the field
  * is drawn disabled with the kit's sentence; and for an item with numbered units, or a new one, the plans,

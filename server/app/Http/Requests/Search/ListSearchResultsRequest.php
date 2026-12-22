@@ -11,7 +11,7 @@ use App\Support\Contract\InputDefault;
 use App\Support\Contract\QueryBoolean;
 
 /**
- * The input of one group's lines of a search (docs/design.md ADM-13, API-5): the words, and the page, of
+ * The input of one group's lines of a search (ADM-13, API-5): the words, and the page, of
  * 50 lines at most.
  */
 #[Describes('The words to find, one to eight with spaces between, as given for the page before.', field: 'search')]

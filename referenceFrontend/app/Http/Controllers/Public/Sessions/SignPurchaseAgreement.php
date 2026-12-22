@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 /**
  * `POST /sessions/{sessionId}/purchases/{purchaseId}/agreements/{documentId}/versions/{versionNumber}/attendees/{attendee}/signature`:
  * a person who registers without signing in signs an agreement their held purchase asks, on its own page
- * (docs/design.md D243, AGR-2, AGR-8, `signPurchaseAgreement`), with the name they typed, the version the
+ * (D243, AGR-2, AGR-8, `signPurchaseAgreement`), with the name they typed, the version the
  * page drew, for whom, and the form's idempotency key, so a second press signs once. The signature is
  * kept with the purchase and recorded on the person when they are put on record. Signed, it goes back to
  * the session's panel, which shows it signed; refused, back to the page, with the server's words and the

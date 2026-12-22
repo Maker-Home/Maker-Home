@@ -7,7 +7,7 @@ namespace Tests\Feature;
 use Tests\TestCase;
 
 /**
- * The kit's link to another site (docs/design.md CNT-7, `<x-external-link>` and `<x-open-link>`): the title
+ * The kit's link to another site (CNT-7, `<x-external-link>` and `<x-open-link>`): the title
  * as the link, opening in a new tab with nothing of this page given to the other site, the host the
  * browser goes to and the words "opens in a new tab"; the slot where there is no address; and the title as
  * text, never a link, for an address that is not http or https with a host and no user name or password.

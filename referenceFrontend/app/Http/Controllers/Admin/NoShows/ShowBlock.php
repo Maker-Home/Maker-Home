@@ -21,7 +21,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/no-shows/{registrationBlockId}`: one block from registering for missed classes
- * (docs/design.md EVT-21, ADM-1, readRegistrationBlock), with the person's history beside it
+ * (EVT-21, ADM-1, readRegistrationBlock), with the person's history beside it
  * ({@see NoShowHistory}): a page of their no-shows, its cursor in the query, and their blocks. A block that
  * waits offers Approve and Decline, each sending its own idempotency key; one that holds offers End block; a
  * no-show offers Excuse or Clear excuse. Each is drawn disabled for a person who may not make its call. A

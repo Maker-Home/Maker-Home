@@ -15,7 +15,7 @@ use App\Support\Secrets\UnreadableSecret;
 
 /**
  * The signed statement a piece of hardware checks before it runs the release it was ordered to run
- * (docs/design.md HW-15): made when it is asked for, from the release and the piece's order alone, and
+ * (HW-15): made when it is asked for, from the release and the piece's order alone, and
  * stored nowhere. Its version is the release's as it was uploaded, its size and SHA-256 its program's as
  * the stored files recorded them, and its `backFrom` the order's, copied as it was written where
  * {@see ReleaseVersion::backFrom()} holds it to be one, and none otherwise, so a value kept that is not one

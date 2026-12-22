@@ -7,7 +7,7 @@ namespace Tests\Feature\FrontendAuthenticators;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Who the audit trail says acted (docs/design.md AUD-1, AUD-3, API-13): a change made through the tag is
+ * Who the audit trail says acted (AUD-1, AUD-3, API-13): a change made through the tag is
  * the person's own doing, made with their token beside the frontend's key, for the app set up and for
  * the one removed, from the address the frontend stated, vouched for by its key.
  */

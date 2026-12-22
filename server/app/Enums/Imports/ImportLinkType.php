@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Imports;
 
 /**
- * What type of local record an import link joins a source's record to (docs/design.md MIG-3, D179):
+ * What type of local record an import link joins a source's record to (MIG-3, D179):
  * the types the mirror holds after phase 1, sessions, the registrations of sessions, the plans and the
  * certifications a run made from the source's plans and groups (MIG-2, CERT-12), and the programs a run made
  * from the source's sessions, each linked from its title as it is compared.

@@ -30,7 +30,7 @@ use App\Support\System\AlertHandler;
 use Psr\Log\LoggerInterface;
 
 /**
- * The notice to the events role of a class an instructor scheduled (docs/design.md EVT-11, NTF-5): the
+ * The notice to the events role of a class an instructor scheduled (EVT-11, NTF-5): the
  * instructor by name, the class by its title, its day and time, when it ends, its area, and the address of the
  * class's admin page. It goes to the holders of the events role as a notice to a role goes
  * ({@see NotificationRoles}, R211): to every holder but the instructor, then to the other system admins

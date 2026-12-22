@@ -11,7 +11,7 @@ use App\Services\Registrations\SessionSignatureRequestsInclude;
 use App\Support\Refusal;
 
 /**
- * List a session's signature requests (docs/design.md AGR-6), newest first, each with where it stands, whom
+ * List a session's signature requests (AGR-6), newest first, each with where it stands, whom
  * it is for and who made it: to an instructor of the session and an admin who reads its roster. The read of the
  * session gives the first page as its include `signatureRequests`.
  */

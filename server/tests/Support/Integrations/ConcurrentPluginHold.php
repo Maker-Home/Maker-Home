@@ -24,7 +24,7 @@ use Tests\Support\StaticSettings;
 /**
  * A process of its own that switches a plugin off, or holds it on as a write that depends on it does, at
  * the same moment as a write the test makes in its own process, for the tests of the two crossing
- * (docs/design.md INT-15). It boots the application afresh against the run's database, reads the test's
+ * (INT-15). It boots the application afresh against the run's database, reads the test's
  * plugin folders, reads the settings' defaults with the values the test gives, connects, and says `ready`
  * and its connection's backend id on a line of their own, so the test can watch that connection wait.
  *

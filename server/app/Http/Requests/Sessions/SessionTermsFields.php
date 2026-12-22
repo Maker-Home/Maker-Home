@@ -7,7 +7,7 @@ namespace App\Http\Requests\Sessions;
 use App\Support\Sessions\StatedTerms;
 
 /**
- * A session's terms for registering and canceling (docs/design.md EVT-3, EVT-7), as a session sends them for
+ * A session's terms for registering and canceling (EVT-3, EVT-7), as a session sends them for
  * itself and a program for the sessions it starts: the hours before the session starts until which a cancel
  * gives back everything, the cancellation fee after that, and the hours before the session starts at which
  * registration closes. Each is a whole number, or null for the organization's setting. Their words, said

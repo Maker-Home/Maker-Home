@@ -46,7 +46,7 @@ use Tests\Support\RateLimits\GuessesCountedOnce;
 use Tests\Support\TableText;
 
 /**
- * Joining online (docs/design.md MEM-4, MEM-5, D224): a visitor with no record joins and pays, and one
+ * Joining online (MEM-4, MEM-5, D224): a visitor with no record joins and pays, and one
  * payment makes one member in good standing; an address on file stops the form before anything is made,
  * and is written as a refused credential and counted once, as a failure of the class;
  * the agreements are signed before the payment, each at its own moment.

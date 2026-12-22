@@ -7,7 +7,7 @@ namespace App\Support\Admin;
 use App\ApiClient\HardwareRelease;
 
 /**
- * The versions of hardware's releases as the hardware orders them (docs/design.md HW-15): digits and dots,
+ * The versions of hardware's releases as the hardware orders them (HW-15): digits and dots,
  * 32 characters at most, ordered part by part as numbers, a missing part counting as zero, so 0.4 and 0.4.0
  * are one version. A version a piece states that is not of that shape is no version here, and is never
  * higher or lower than a release's. It decides nothing the server decides: it orders the choices of a form

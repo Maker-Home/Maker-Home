@@ -1,6 +1,6 @@
 {{--
     The guests each person may bring and when a seat frees, of a session's section Registration and prices
-    (admin.sessions.registrationAndPrices, docs/design.md EVT-1, EVT-31). $form is the form's name, $faults the
+    (admin.sessions.registrationAndPrices, EVT-1, EVT-31). $form is the form's name, $faults the
     page's faults, $values each field's value as the record holds it, $now the value a field stands at and
     $fault a field's fault (App\Support\Admin\Sessions\SessionDetailsDrawn), and $fromLabel, where not null, that the session starts from another.
 

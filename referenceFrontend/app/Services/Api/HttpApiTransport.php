@@ -31,7 +31,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * How the generated client reaches the API: over Laravel's HTTP client, to the API's address
- * (docs/design.md API-17, SEC-54, LOG-2).
+ * (API-17, SEC-54, LOG-2).
  *
  * Every call carries the frontend's own key (`MH-Integration-Key`), the signed-in person's token when
  * there is one (`Authorization: Bearer`), the address of the person it is calling for
@@ -86,7 +86,7 @@ use Psr\Log\LoggerInterface;
  * asked already in this request) keeps the sign-in, and the call is answered as `unavailable` (SEC-21,
  * API-17).
  *
- * A call that carries a key for the browser ({@see withCallerKey()}, docs/design.md HW-13), the key of the
+ * A call that carries a key for the browser ({@see withCallerKey()}, HW-13), the key of the
  * hardware that this browser is or a key pasted on its set-up page to be checked, carries the frontend's
  * own key, the carried key in `MH-Caller-Key`, the browser's address from the same {@see CallerAddress}
  * as every call, and the request's id; never a person's token, whoever is signed in through the browser,

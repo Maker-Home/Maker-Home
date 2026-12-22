@@ -17,7 +17,7 @@ use Tests\Support\RespondsTogetherInTurn;
 use Tests\Support\ScriptedApi;
 
 /**
- * The answers of the dialog that confirms it is you are never kept (docs/design.md LOG-3, SEC-19, D200):
+ * The answers of the dialog that confirms it is you are never kept (LOG-3, SEC-19, D200):
  * a code, a recovery code, a password and the password in use are passed on to the server in the body of
  * one call and are in no log, no session entry, no page drawn after, and no exception as reported, with
  * the development machine's debug pages on, whether the answer was taken, refused, or met a failure,

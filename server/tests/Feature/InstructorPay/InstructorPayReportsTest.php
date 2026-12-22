@@ -28,7 +28,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
 
 /**
- * The treasurer's reports on instructor pay (docs/design.md INS-8, REP-1, REP-2, REP-7), with the clock
+ * The treasurer's reports on instructor pay (INS-8, REP-1, REP-2, REP-7), with the clock
  * stopped: what is owed now, each instructor's activity over a period, what each class took in and paid,
  * what each instructor was paid in a year and what to look at, each worked out by hand from a known set of
  * classes, lines, approvals and payments; each for a past day or period as it stood then; each refused

@@ -13,7 +13,7 @@ use Tests\Support\Notifications\ConcurrentWordingSave;
 
 /**
  * Two admins saving the same version of one notification at the same moment, where no wording of it is
- * kept yet (docs/design.md NTF-1, D201): each save runs in a process of its own, released together from
+ * kept yet (NTF-1, D201): each save runs in a process of its own, released together from
  * a gate, so their writes truly meet. Both are taken, the second over the first, and neither is answered
  * with a database error.
  *

@@ -7,7 +7,7 @@ namespace App\Contracts\Capabilities;
 use App\Enums\Integrations\ChallengeForm;
 
 /**
- * A form asking for a challenge (docs/design.md SEC-15).
+ * A form asking for a challenge (SEC-15).
  */
 final readonly class ChallengeRequest
 {

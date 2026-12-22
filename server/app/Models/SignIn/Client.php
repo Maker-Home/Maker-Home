@@ -20,7 +20,7 @@ use Laravel\Passport\Client as PassportClient;
 use Laravel\Passport\Scope;
 
 /**
- * A registered client (docs/design.md API-14, API-17, D167): a frontend or an app that may send people
+ * A registered client (API-14, API-17, D167): a frontend or an app that may send people
  * to the sign-in pages and exchange the code that comes back. Passport's own client, made a record:
  * audited, and named by a public id of ours, which is also its key, because Passport finds a client by
  * its key and the key is what a client sends as `client_id` (Passport's UUID would break the contract's

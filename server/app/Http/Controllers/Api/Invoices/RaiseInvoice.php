@@ -27,7 +27,7 @@ use App\Support\Ledger\NewInvoice;
 use App\Support\Refusal;
 
 /**
- * Raise an invoice to a person by hand (docs/design.md PAY-19, PAY-13, INT-10): a fee or a materials fee,
+ * Raise an invoice to a person by hand (PAY-19, PAY-13, INT-10): a fee or a materials fee,
  * for a stated reason, due on a day. Its lines are priced through the price quote before anything is written, so a tax or a
  * rule applies to a line raised by hand as to any other, and a quote that cannot be given raises nothing
  * (D103). The payer is told of it, by a notice that cannot be switched off. Charging it to the payer's

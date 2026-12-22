@@ -33,7 +33,7 @@ use Illuminate\Support\ServiceProvider;
 use Psr\Log\LoggerInterface;
 
 /**
- * The incoming webhooks part (docs/design.md INT-9, OPS-13, D164): the webhook queue, its door, the job
+ * The incoming webhooks part (INT-9, OPS-13, D164): the webhook queue, its door, the job
  * that works it in order for each record, and its log and replay. A plugin with calls still waiting or
  * failed on the queue is one something depends on, so it is not switched off; a plugin handed out again
  * has the jobs of its waiting calls pushed; a job that fails for good has the call it began settled, and

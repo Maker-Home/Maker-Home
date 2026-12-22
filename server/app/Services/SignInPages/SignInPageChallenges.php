@@ -9,7 +9,7 @@ use App\Support\SignInPages\PageChallenge;
 use Illuminate\Http\Request;
 
 /**
- * The check the server's own sign-in pages draw (docs/design.md SEC-15, SEC-18), on the sign-in page's
+ * The check the server's own sign-in pages draw (SEC-15, SEC-18), on the sign-in page's
  * password form, the pages that ask for an emailed link or a reset link, the page that sets a new
  * password from a link and the second factor's step of a sign-in or a link: wherever the step asks one of
  * its caller ({@see SignInChallenges}), as a first-party frontend's sign-in pages draw it. The challenge

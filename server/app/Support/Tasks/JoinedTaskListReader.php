@@ -8,7 +8,7 @@ use App\Contracts\Tasks\TaskListReader;
 use App\Support\PublicId;
 
 /**
- * The tasks of one task list that more than one part gives it (docs/design.md QUE-2, QUE-3): every task of
+ * The tasks of one task list that more than one part gives it (QUE-2, QUE-3): every task of
  * each reader, in the order the readers were added. Each reads records of its own, so a record is the task
  * of one reader at most.
  */

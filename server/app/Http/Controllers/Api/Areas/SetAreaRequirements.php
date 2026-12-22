@@ -13,7 +13,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Set what an area requires (docs/design.md CERT-2, ACC-2, ACC-30, MEM-5): the certifications attached to it,
+ * Set what an area requires (CERT-2, ACC-2, ACC-30, MEM-5): the certifications attached to it,
  * sent whole, each saying whether the area marks it as required, and, where it is sent, its list of
  * requirements, whole: the agreements and the ID check a person must have to be in it or to use anything
  * inside it. From the next check on, a person comes into the area only holding one attached to it or to

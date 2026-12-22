@@ -44,7 +44,7 @@ abstract class TestCase extends LaravelTestCase
     private const string AWAY = '{"error":{"code":"unavailable","message":"Later.","devMessage":"Away.","fields":{}}}';
 
     /**
-     * The address of a session's page with its words (docs/design.md POR-24), which the page draws at: the
+     * The address of a session's page with its words (POR-24), which the page draws at: the
      * address by the id alone is answered with a permanent redirect to it. The words come from the session
      * the test scripted the API to answer, so a test opens the page in one request, as a browser lands on it.
      * Any other address is given back as it is.
@@ -65,7 +65,7 @@ abstract class TestCase extends LaravelTestCase
     }
 
     /**
-     * The path of a program's page with the words of its name (docs/design.md POR-24), from the program the
+     * The path of a program's page with the words of its name (POR-24), from the program the
      * test scripted readProgram to answer; the path by the id alone where none is scripted, which the page
      * answers with a permanent redirect.
      *

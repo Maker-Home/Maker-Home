@@ -9,7 +9,7 @@ use App\Support\Integrations\PaymentFields;
 use App\Support\Memberships\Money;
 
 /**
- * One item of a payout (docs/design.md INT-18): a payment, refund or dispute it carried, or a fee or other
+ * One item of a payout (INT-18): a payment, refund or dispute it carried, or a fee or other
  * change, with the amount it moved the payout by and the fee the company kept of it. What the item paid out
  * is its amount less its fee.
  */

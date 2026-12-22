@@ -7,7 +7,7 @@ namespace App\Support\Sessions;
 use App\Enums\Sessions\SessionPlaceType;
 
 /**
- * A place as a caller sent it (docs/design.md EVT-25, EVT-29): its type, and the link or the words, which
+ * A place as a caller sent it (EVT-25, EVT-29): its type, and the link or the words, which
  * the events part resolves to an {@see SessionPlace}. An area's place names no area of its own: its areas are
  * the session's own ({@see SessionTimesInput::$areas}).
  */

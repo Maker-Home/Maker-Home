@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Closures (docs/design.md EVT-27): each period the board declares the organization closed, as for a storm,
+ * Closures (EVT-27): each period the board declares the organization closed, as for a storm,
  * `closures`, a record. A closure keeps its period, its reason, the board's announcement, who declared it,
  * and, once lifted, when, by whom and the reopening announcement. What a closure did to an event is that
  * event's own state and is kept nowhere here, and where a closure stands is worked out, never kept. No

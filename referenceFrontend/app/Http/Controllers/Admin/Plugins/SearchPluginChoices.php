@@ -22,7 +22,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET|POST|PATCH /admin/plugins/{pluginId}/choices?list=`: what a setting of a plugin, or a field of one of
- * its maps of picks, may be picked as (docs/design.md INT-17), by `listPluginSettingChoices` for the plugin's
+ * its maps of picks, may be picked as (INT-17), by `listPluginSettingChoices` for the plugin's
  * list the address names: up to {@see Combobox::ROWS} whose name holds the words searched for (the field
  * `search`, of the address or of the body), as the rows of the kit's combobox (<x-combobox value>) that
  * picks it on the plugin's page. With script the combobox asks it by POST as a person types and reads its

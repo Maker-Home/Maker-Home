@@ -14,7 +14,7 @@ use App\Services\Integrations\PluginRecords;
 use App\Support\Refusal;
 
 /**
- * Read the log of incoming webhooks (docs/design.md INT-9, OPS-13, ADM-5): every call a plugin's
+ * Read the log of incoming webhooks (INT-9, OPS-13, ADM-5): every call a plugin's
  * outside system made, the newest first, and where its processing stands, without the bodies. A plugin
  * id that names no plugin lists nothing. A call that is done with, refused or processed, is removed
  * once it is older than a setting keeps calls; one that waits or has failed stays. The page says how many

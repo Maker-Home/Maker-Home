@@ -8,7 +8,7 @@ use App\Http\Resources\Violations\ViolationType;
 use App\Models\Violations\ViolationType as ViolationTypeRecord;
 
 /**
- * Read a violation type (docs/design.md VIO-1), retired or not: the type's own page reads it to draw its form.
+ * Read a violation type (VIO-1), retired or not: the type's own page reads it to draw its form.
  */
 final readonly class ReadViolationType
 {

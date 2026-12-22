@@ -16,7 +16,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\ViewErrorBag;
 
 /**
- * The second factor's pages (docs/design.md API-13, SEC-2, SEC-21, SEC-59, SEC-61, OPS-31, D117, D170):
+ * The second factor's pages (API-13, SEC-2, SEC-21, SEC-59, SEC-61, OPS-31, D117, D170):
  * the step after the first factor, in a sign-in, a reauthentication and before a change on the security page,
  * and the pages where a person sets up and removes their second factors. Their routes are
  * `routes/signIn/secondFactor.php`, in the sign-in pages' own group, and their one script is

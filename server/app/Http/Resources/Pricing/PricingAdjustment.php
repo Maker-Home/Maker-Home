@@ -8,7 +8,7 @@ use App\Http\Resources\Memberships\Money;
 use App\Support\Ledger\PriceAdjustment;
 
 /**
- * One change a price rule made to a line's price before tax, as the API gives it (docs/design.md PAY-17,
+ * One change a price rule made to a line's price before tax, as the API gives it (PAY-17,
  * INT-10): a discount is below nothing.
  */
 final readonly class PricingAdjustment

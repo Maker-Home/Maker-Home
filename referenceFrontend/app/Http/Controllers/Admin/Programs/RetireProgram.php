@@ -13,7 +13,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /admin/programs/{programId}`: retire a program (docs/design.md EVT-1, retireProgram), from behind
+ * `DELETE /admin/programs/{programId}`: retire a program (EVT-1, retireProgram), from behind
  * the box on its page that asks first. It leaves the list and is offered to no new class; the classes
  * made from it keep its name and what they took from it. A program retired already is answered as it is. It
  * goes with the program's version tag the box was drawn with ({@see RecordTags}), and comes back to the page

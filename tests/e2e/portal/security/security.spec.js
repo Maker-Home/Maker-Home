@@ -1,4 +1,4 @@
-// The portal's page of where a person is signed in, on a phone (docs/design.md POR-16, SEC-21, API-18):
+// The portal's page of where a person is signed in, on a phone (POR-16, SEC-21, API-18):
 // this browser listed among the others by a short name, and signing out everywhere through an "are you
 // sure" box, with script and without. Making and revoking a personal token through the dialog that confirms
 // it is you is signIn/frontendDialog.spec.js. Signing out everywhere ends the sign-in, so those tests sign a

@@ -16,7 +16,7 @@ use App\Support\PublicId;
 use App\Support\Refusal;
 
 /**
- * The photos the roster of who is in the building shows (docs/design.md HW-10, HW-14, MEM-13): the photo a
+ * The photos the roster of who is in the building shows (HW-10, HW-14, MEM-13): the photo a
  * person gave, for a person known to be 18 or older, named by the id of its file. A person under 18, one
  * with no date of birth on record and one who gave no photo are shown by none, and a Gravatar is not used.
  * A file is given only while it is the photo of a person on the roster now who is shown so; any other file

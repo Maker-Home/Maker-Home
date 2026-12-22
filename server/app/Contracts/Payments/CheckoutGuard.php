@@ -7,7 +7,7 @@ namespace App\Contracts\Payments;
 use App\Support\Refusal;
 
 /**
- * The guard in front of every payment a person starts (docs/design.md SEC-12, SEC-15): whether a checkout
+ * The guard in front of every payment a person starts (SEC-12, SEC-15): whether a checkout
  * may start and be completed, and the note of how each one ended, which is what it judges by. It may be asked inside a
  * transaction: what it counts is kept so that a rolled-back call still counts, once.
  *

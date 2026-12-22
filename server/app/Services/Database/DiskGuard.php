@@ -11,7 +11,7 @@ use App\Support\Database\DeferredStep;
 use App\Support\Database\DiskCheck;
 
 /**
- * The disk guard of deferred migration steps (docs/design.md OPS-11): it fails closed.
+ * The disk guard of deferred migration steps (OPS-11): it fails closed.
  *
  * Free space is what the database host reports ({@see DatabaseHostDisk}), never an estimate. What a run
  * needs is the largest `needsFreeBytes` across the migration's steps, since they run one at a time, on

@@ -7,7 +7,7 @@ namespace App\Support\TeachingOffers;
 use App\Support\Refusal;
 
 /**
- * Accepting an offer to teach was refused part way (docs/design.md EVT-18): thrown inside its own
+ * Accepting an offer to teach was refused part way (EVT-18): thrown inside its own
  * transaction, once the class is made or the instructor named, so everything written with it is undone
  * together, and caught by the teaching offers part, which answers the refusal. It never leaves that part.
  */

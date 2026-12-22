@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Permissions;
 
 /**
- * Why a certification a role needs does not count for one holder of the role now (docs/design.md PRM-7,
+ * Why a certification a role needs does not count for one holder of the role now (PRM-7,
  * PRM-8, CERT-6, CERT-9): the state of their holding of it, that they never held it, or that the
  * certification is deleted. Worked out at each read and never stored.
  */

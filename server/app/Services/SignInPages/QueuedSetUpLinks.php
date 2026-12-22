@@ -12,7 +12,7 @@ use App\Support\SignInPages\SignInPagesQueue;
 use Illuminate\Contracts\Bus\Dispatcher;
 
 /**
- * The set-up links of the sign-in pages (docs/design.md MEM-4, W-4): asking pushes {@see SendSetUpLink},
+ * The set-up links of the sign-in pages (MEM-4, W-4): asking pushes {@see SendSetUpLink},
  * which makes the link and sends it, so the ask commits with the caller's change or not at all; whether
  * one still works is read from the links made. The link lands on the first-party frontend whose call
  * caused it, a joining, an invitation or a person added to a plan, as the job carries its origin; one no

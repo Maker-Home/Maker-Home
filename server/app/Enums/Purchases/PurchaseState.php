@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Purchases;
 
 /**
- * Where a purchase stands (docs/design.md PAY-2), worked out each time it is asked and never stored.
+ * Where a purchase stands (PAY-2), worked out each time it is asked and never stored.
  */
 enum PurchaseState: string
 {

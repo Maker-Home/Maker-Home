@@ -34,7 +34,7 @@ use Tests\Support\FixedOperatorDetails;
 use Tests\Support\MemoryLogger;
 
 /**
- * Signing everyone out always finishes (docs/design.md SEC-29). A link, a session, a personal token or a
+ * Signing everyone out always finishes (SEC-29). A link, a session, a personal token or a
  * phone made while the server's clock was ahead of where it is now is ended at its own moment, and works
  * no more; a link the clock says has run out is used up too, since it works again once the clock is set
  * back. Whatever one row or one chunk throws stops nothing else: the row is named by its table and row

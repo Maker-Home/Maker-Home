@@ -16,7 +16,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\IntegrationKeys\IntegrationKeysTestCase;
 
 /**
- * The list of every personal token (docs/design.md API-18, SEC-10, SEC-21, PRM-12, PRM-15): a caller who
+ * The list of every personal token (API-18, SEC-10, SEC-21, PRM-12, PRM-15): a caller who
  * holds `members.personalToken.delete` apart from any one person is given every live token of the people whose
  * sign-in they are shown, the newest first, each with its person, and never a token's secret. A token
  * ended or revoked is left out; `personId` keeps to one person. A role that carries the permission and not

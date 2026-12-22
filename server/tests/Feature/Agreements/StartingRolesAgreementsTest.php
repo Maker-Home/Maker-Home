@@ -16,7 +16,7 @@ use App\Support\ActedBy;
 use App\Support\Permissions\StartingRoles;
 
 /**
- * What the starting roles do with an agreement (docs/design.md CNT-7, AGR-1, AGR-7, PRM-3): a holder of
+ * What the starting roles do with an agreement (CNT-7, AGR-1, AGR-7, PRM-3): a holder of
  * Board member makes an agreement as a document, turns its signing
  * on, publishes a version and retires one; a holder of Membership is refused making one, as anyone without the
  * permission to make documents is, and still records a signature on paper.

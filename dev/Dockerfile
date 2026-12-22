@@ -8,7 +8,7 @@
 # mh db release (schema:dump) uses, and psql, with which the scheduler and the worker wait for their
 # tables; it comes from this image's own Debian, the same major version as the database image, so the
 # dump and the server agree. GD, with its PNG, JPEG and WebP libraries, is there because the frontend
-# makes the installed portal's icons from the organization's logo (docs/design.md POR-2). The scheduler
+# makes the installed portal's icons from the organization's logo (POR-2). The scheduler
 # is artisan's own (schedule:work), so there is no cron.
 # PHP runs on php.ini-production with phpIni.ini on top: no call's arguments in a trace, errors logged
 # and never shown, and no version in an answer's headers (LOG-3).

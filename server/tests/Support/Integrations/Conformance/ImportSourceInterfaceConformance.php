@@ -19,7 +19,7 @@ use PHPUnit\Framework\TestCase;
 use Tests\ApiTestCase;
 
 /**
- * The conformance suite of the `importSourceInterface` contract (docs/design.md INT-5): a source's own test extends
+ * The conformance suite of the `importSourceInterface` contract (INT-5): a source's own test extends
  * it. Each type it declares is read to its end, a page at a time, every record of that type and no other,
  * none twice; a cursor it did not give is refused; and its own test answers without throwing. A source
  * that declares `readsOutlines` gives every invoice and payment it reads as an outline too, the same

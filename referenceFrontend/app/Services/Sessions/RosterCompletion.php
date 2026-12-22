@@ -18,7 +18,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 /**
  * The forms of a roster's marks of completion, for any page that takes attendance: Did not complete, with its
  * note ({@see self::notCompletedPage()}), and Mark completed for a class whose program grants more than one
- * certification (docs/design.md EVT-10, CERT-3): a form's own page, which the roster opens in its modal,
+ * certification (EVT-10, CERT-3): a form's own page, which the roster opens in its modal,
  * naming the person, with a box for each certification the class grants, every one ticked to start with,
  * and Mark completed, which sends the ones ticked ({@see RosterActions::complete()}) with the version tag of
  * the person's row of the roster ({@see RecordTags}). A refused form is drawn again with the server's words

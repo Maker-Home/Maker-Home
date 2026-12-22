@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the membership invitations tag (docs/design.md MEM-2): an invitation to a plan read,
+ * The operations of the membership invitations tag (MEM-2): an invitation to a plan read,
  * accepted or declined by the person invited, and withdrawn before it is taken up. Loaded under /api/v1 in the
  * api group.
  */

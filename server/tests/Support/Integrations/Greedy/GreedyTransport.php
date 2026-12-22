@@ -13,7 +13,7 @@ use App\Support\Refusal;
 
 /**
  * A message transport that asks, through a class of its own, for a core service no plugin may be given
- * (docs/design.md SEC-25): every plugin's stores. The registry must never make it.
+ * (SEC-25): every plugin's stores. The registry must never make it.
  */
 final readonly class GreedyTransport implements MessageTransportInterface
 {

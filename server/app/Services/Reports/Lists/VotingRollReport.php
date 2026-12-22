@@ -23,7 +23,7 @@ use App\Support\Reports\ReportRowValues;
 use Carbon\CarbonImmutable;
 
 /**
- * The voting roll, declared as a report (docs/design.md MEM-17, VOT-2, REP-1): each person a membership
+ * The voting roll, declared as a report (MEM-17, VOT-2, REP-1): each person a membership
  * covers on a day, whether they may vote and whether they may stand for the board, worked out from the
  * standing on record ({@see ContinuousStatus}). Each member of a household is a row of their own. How
  * many months of unbroken good standing standing for the board asks is a parameter, six where it is left

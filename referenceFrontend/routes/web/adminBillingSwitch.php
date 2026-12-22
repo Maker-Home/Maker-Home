@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin's screens for the switch of billing from the source to this system (docs/design.md MIG-14 to
+ * The admin's screens for the switch of billing from the source to this system (MIG-14 to
  * MIG-17, MIG-28): the Billing switch page, with its tabs of memberships and of storage billed at the
  * store, a membership's member refreshed from the source, a membership switched or handed back, and a
  * holding of storage switched; and the Shadow billing page, which sets each term the source still bills

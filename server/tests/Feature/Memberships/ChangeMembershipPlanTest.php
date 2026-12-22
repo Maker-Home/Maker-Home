@@ -62,7 +62,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 use Tests\Support\Memberships\ShownPlanChange;
 
 /**
- * previewMembershipPlanChange, changeMembershipPlan and removeMembershipPlanChange (docs/design.md MEM-7,
+ * previewMembershipPlanChange, changeMembershipPlan and removeMembershipPlanChange (MEM-7,
  * PAY-38 to PAY-44, D306, SEC-10): a member moves up only. A move to a dearer plan is one invoice of two
  * lines, charged at once, and the plan changes when the charge succeeds; a declined charge leaves the plan,
  * voids every line and leaves no debt, credit or case. Monthly to yearly is a move up, charged at once for a

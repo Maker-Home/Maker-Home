@@ -15,7 +15,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /sign?request=…&secret=…`: where the code to sign on an instructor's card lands, scanned with the
- * person's own phone (docs/design.md AGR-6, SEC-18, SEC-19). It reads the request with the code's secret, in a
+ * person's own phone (AGR-6, SEC-18, SEC-19). It reads the request with the code's secret, in a
  * call that carries no person's token. A request open, or signed already, is kept in this browser's session
  * ({@see SigningCodes}) and the browser goes on to its page, whose address carries nothing of the code; any
  * other, or a code that is wrong, is answered at this address with the page that says it no longer works. This

@@ -10,7 +10,7 @@ use App\Support\Memberships\MembershipFilter;
 use Illuminate\Validation\Rule;
 
 /**
- * The fields that say which memberships a list of them keeps and in what order (docs/design.md ADM-1,
+ * The fields that say which memberships a list of them keeps and in what order (ADM-1,
  * API-5): the plan, the status and the household to keep to, each optional, and the order, as a list of
  * memberships and a membership's place in it both read them.
  */

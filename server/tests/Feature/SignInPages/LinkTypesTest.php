@@ -13,7 +13,7 @@ use App\Support\SignInPages\SignInPagesNotices;
 use Illuminate\Support\Str;
 
 /**
- * A link does exactly one thing (docs/design.md SEC-20, SEC-32): each page acts only on a link of its
+ * A link does exactly one thing (SEC-20, SEC-32): each page acts only on a link of its
  * own type, so a link that confirms an address, gives a reauthentication or allows a change pressed on the page
  * that signs in or sets a password does nothing there, and a sign-in link pressed on the page that
  * confirms an address or sets a password does nothing either. The page an emailed sign-in link opens

@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * People's records are made, found and changed through one service, each change audited and announced
- * (docs/design.md MEM-1, MEM-13, AUD-1).
+ * (MEM-1, MEM-13, AUD-1).
  */
 final class PersonRecordServiceTest extends PeopleTestCase
 {

@@ -33,7 +33,7 @@ use Tests\Support\FirstParty\OnlyFrontends;
 use Tests\Support\FixedOperatorDetails;
 
 /**
- * The two commands of `mh admin` (docs/design.md OPS-31, D144, SEC-29, SEC-61, D160, D177): adding a
+ * The two commands of `mh admin` (OPS-31, D144, SEC-29, SEC-61, D160, D177): adding a
  * system admin makes the person or names one on file, gives the global admin permission through the
  * permissions part, prints a one-time set-up link that opens the page to choose a password, on the
  * frontend on file or, on a fresh install, on the server's own page, and writes

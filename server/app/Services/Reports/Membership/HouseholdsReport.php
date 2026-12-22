@@ -25,7 +25,7 @@ use App\Support\Reports\ReportRowValues;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The households, on a day (docs/design.md MEM-2, AGE-9, PRM-15, REP-2): a row for each person with a
+ * The households, on a day (MEM-2, AGE-9, PRM-15, REP-2): a row for each person with a
  * place in a household on the day, its payer among them, with the household, named by its payer, whether
  * the person is its payer, the plan of the membership that covers the household that day, and whether a
  * date of birth is on record for the person. Kept to the people with none on record, it is the list of

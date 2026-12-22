@@ -12,7 +12,7 @@ use Illuminate\Http\JsonResponse;
 
 /**
  * A refusal as it leaves the server: the one envelope, `{"error": {"code", "message", "devMessage",
- * "fields"}}` (docs/design.md API-3), with the status its type gives, and for a missing permission one
+ * "fields"}}` (API-3), with the status its type gives, and for a missing permission one
  * more field, `permission`, its key (PRM-8, R238); for a set of people, `audience`; and for certifications
  * a class requires, `certifications`, each by its id and name (CERT-5); and for a session's attendance not
  * submitted for want of identity checks, `registrations`, each with its person (CERT-15); and for a person checked in already,

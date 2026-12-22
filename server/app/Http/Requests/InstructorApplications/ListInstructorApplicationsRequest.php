@@ -13,7 +13,7 @@ use App\Support\Contract\Filter;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of listing instructor applications (docs/design.md EVT-41): only those for one program, or of
+ * The input of listing instructor applications (EVT-41): only those for one program, or of
  * one status, a page at a time.
  */
 #[Describes('Only the applications for this program, by its id.', field: 'programId')]

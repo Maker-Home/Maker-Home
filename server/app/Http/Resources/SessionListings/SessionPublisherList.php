@@ -7,7 +7,7 @@ namespace App\Http\Resources\SessionListings;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * A page of the places a session can be posted to now (docs/design.md EVT-13, EVT-38), by name.
+ * A page of the places a session can be posted to now (EVT-13, EVT-38), by name.
  */
 final readonly class SessionPublisherList
 {

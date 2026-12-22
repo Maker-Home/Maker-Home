@@ -30,7 +30,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * What the input of making and changing a program shares (docs/design.md EVT-1, EVT-5, AGE-4, R570): its
+ * What the input of making and changing a program shares (EVT-1, EVT-5, AGE-4, R570): its
  * name, its description, its categories, who can come, whether the agreements of its place are asked, its pricing levels, its
  * length and seats, what a session's registrations open, its roster type and its roster scope, with the checks the rules
  * cannot state. A

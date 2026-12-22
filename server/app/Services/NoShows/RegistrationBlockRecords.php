@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Blocks from registering as they stand (docs/design.md EVT-21, ADM-1): one by its id, those waiting, and the
+ * Blocks from registering as they stand (EVT-21, ADM-1): one by its id, those waiting, and the
  * pages of a list, the newest made first, with a block's place in it. It writes nothing.
  */
 final readonly class RegistrationBlockRecords

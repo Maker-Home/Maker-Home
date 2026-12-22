@@ -1,5 +1,5 @@
 {{--
-    The sign-in page (App\Services\SignIn\SignInFormPage, docs/design.md SEC-70): one card. Sign in with a
+    The sign-in page (App\Services\SignIn\SignInFormPage, SEC-70): one card. Sign in with a
     passkey first, then, under "or", the frontend's own password form (<x-feature::signIn.sign-in-form>):
     the email address, the password and Sign in. Under them the ways to the reset page and to the page
     that sends a sign-in link, each a page of the link's own.

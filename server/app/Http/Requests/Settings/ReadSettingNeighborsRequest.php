@@ -9,7 +9,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of reading where a setting stands in the list of settings (docs/design.md ADM-1, OPS-16): the list's
+ * The input of reading where a setting stands in the list of settings (ADM-1, OPS-16): the list's
  * own filter.
  */
 #[Describes(ListSettingsRequest::KEY_WORDS, field: 'key')]

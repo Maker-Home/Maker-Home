@@ -7,7 +7,7 @@ namespace App\Support\Search;
 use App\Contracts\Capabilities\PluginNonsense;
 
 /**
- * One document an ask found (docs/design.md ADM-13): its id, and the words of each field that matched,
+ * One document an ask found (ADM-13): its id, and the words of each field that matched,
  * as the field holds them. That is all the core takes from the engine: a line is drawn from the record,
  * never from the engine's copy.
  */

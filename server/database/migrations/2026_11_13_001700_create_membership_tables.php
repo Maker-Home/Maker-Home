@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The memberships records (docs/design.md MEM-3, MEM-6, MEM-8, MEM-11, MIG-14, MIG-25): plans, each
+ * The memberships records (MEM-3, MEM-6, MEM-8, MEM-11, MIG-14, MIG-25): plans, each
  * person's holding of a plan, each paid span of a membership and each pause. Every one of the four is a
  * record, audited, with a public id; no column has a default and no foreign key acts by itself (R51).
  *

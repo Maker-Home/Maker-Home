@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The picture of a program (docs/design.md EVT-1, EVT-38, SEC-17): the record the picture belongs to, kept
+ * The picture of a program (EVT-1, EVT-38, SEC-17): the record the picture belongs to, kept
  * through the stored files under the purpose {@see ProgramPictures::PURPOSE}, and shown for every class of
  * the program. A program has at most one. Its bytes never change under its id: a picture set in place of
  * another is a new record, and the earlier one is removed, its file first ({@see ProgramPictures::set()}).

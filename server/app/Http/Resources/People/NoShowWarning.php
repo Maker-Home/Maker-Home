@@ -12,7 +12,7 @@ use App\Support\People\NoShowWarningView;
 use App\Support\PublicId;
 
 /**
- * A person's warning for a missed session, as the API gives it (docs/design.md EVT-21): the first counted
+ * A person's warning for a missed session, as the API gives it (EVT-21): the first counted
  * no-show of the ladder that the person, or their guardian, has not acknowledged yet (acknowledgeNoShow).
  * It holds nothing back.
  */

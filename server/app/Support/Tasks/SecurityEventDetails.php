@@ -9,7 +9,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\RateLimits\SecurityEventType;
 
 /**
- * What a task of the security events task list is about (docs/design.md SEC-28, QUE-2): the type of the
+ * What a task of the security events task list is about (SEC-28, QUE-2): the type of the
  * counts folded into it, the limit's class and what it counts where the counts are of a limit, what they
  * were counted against, and how many of them the task holds now. Computed when the task is read.
  */

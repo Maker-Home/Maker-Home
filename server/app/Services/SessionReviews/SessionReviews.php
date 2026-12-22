@@ -25,7 +25,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Clock\ClockInterface;
 
 /**
- * Asking for session reviews, answering them and withdrawing a permission to quote (docs/design.md EVT-47).
+ * Asking for session reviews, answering them and withdrawing a permission to quote (EVT-47).
  *
  * When a session's attendance is handed in and its program asks for reviews, one review is made for each of its
  * registrations confirmed and checked in, a person marked Did not complete among them (EVT-10),

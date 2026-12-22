@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Announcements;
 
 /**
- * Where an announcement stands at one pinned destination it was posted to (docs/design.md MSG-12): worked out
+ * Where an announcement stands at one pinned destination it was posted to (MSG-12): worked out
  * at each read from its status, the holding of the place and what the place should hold, and never kept.
  */
 enum PinState: string

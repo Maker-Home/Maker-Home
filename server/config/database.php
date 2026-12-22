@@ -2,7 +2,7 @@
 
 /*
  * The one database: PostgreSQL, from the MH_DB_* variables that compose or the host supplies
- * (docs/design.md OPS-21). A test run points MH_DB at a database of its own before the application
+ * (OPS-21). A test run points MH_DB at a database of its own before the application
  * starts (tests/TestRun.php).
  */
 

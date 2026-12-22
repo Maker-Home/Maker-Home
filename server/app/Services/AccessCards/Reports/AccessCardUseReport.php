@@ -20,7 +20,7 @@ use App\Support\Reports\ReportRowValues;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * How much the access card is still used, over a period (docs/design.md ACC-22, ACC-13, REP-4): for each
+ * How much the access card is still used, over a period (ACC-22, ACC-13, REP-4): for each
  * tool or area with an allowed entry in it, by the place the access record keeps for each check, the
  * entries by access card, all entries, and the card's share of them. The totals of the two counts head
  * it. Only an allowed check is an entry, and an entry made where the hardware was at no tool or area is

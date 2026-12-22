@@ -23,7 +23,7 @@ use Tests\Support\Api\ScriptedCallerIdentifier;
 use Tests\Support\Api\ScriptedReauthentications;
 
 /**
- * The origin rule (docs/design.md SEC-49, EVT-16, API-16), on sample operations that exist only in the
+ * The origin rule (SEC-49, EVT-16, API-16), on sample operations that exist only in the
  * tests: any origin may read a public operation's answer, its refusals included, and no origin may read
  * the answer of an operation that takes a credential.
  */

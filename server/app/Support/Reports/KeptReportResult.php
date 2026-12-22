@@ -10,7 +10,7 @@ use App\Support\PublicId;
 use App\Support\Refusal;
 
 /**
- * What a run found, as kept (docs/design.md REP-7, REP-9): every row its definition gave, up to the most
+ * What a run found, as kept (REP-7, REP-9): every row its definition gave, up to the most
  * a run keeps, whether there were more, the rows of the period before where they were asked for, and the
  * totals of its money columns as its definition gave them, each currency apart, for the run and for the
  * period before. It is written to the run's row as JSON and read back the same way. A row that asks a

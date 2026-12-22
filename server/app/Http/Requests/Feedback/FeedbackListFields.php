@@ -10,7 +10,7 @@ use App\Support\Api\InputIdNames;
 use Illuminate\Validation\Rule;
 
 /**
- * The fields that say which feedback reports the list keeps (docs/design.md ADM-19, ADM-1): only those of one
+ * The fields that say which feedback reports the list keeps (ADM-19, ADM-1): only those of one
  * type, of one status, sent from a page whose address holds some text, or sent by one person, as the list and
  * a report's place in it both read them.
  */

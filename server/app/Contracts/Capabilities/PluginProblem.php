@@ -6,7 +6,7 @@ namespace App\Contracts\Capabilities;
 
 /**
  * A problem with a plugin's settings that stops it doing part of its work, which only an admin can put
- * right (docs/design.md INT-6, INT-4): a payment company that does not let the plugin read its payouts
+ * right (INT-6, INT-4): a payment company that does not let the plugin read its payouts
  * until a setting there is turned on, say. The plugin reports it ({@see PluginStatus::problems()})
  * from what it keeps, and its page shows it as a problem in the plugin's own words: what cannot be done,
  * and what to change. It names a setting, never its value, and never a key. A problem is no state of the

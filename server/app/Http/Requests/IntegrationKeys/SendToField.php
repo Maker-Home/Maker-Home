@@ -7,7 +7,7 @@ namespace App\Http\Requests\IntegrationKeys;
 use App\Http\Requests\ApiRequest;
 
 /**
- * The field `sendTo` of making a key tied to hardware and of replacing one (docs/design.md HW-4): the IPv4
+ * The field `sendTo` of making a key tied to hardware and of replacing one (HW-4): the IPv4
  * address on the building's network of a piece whose type says its key is sent, which the server sends the
  * new key to. Whether it may be sent there is the operation's to answer.
  */

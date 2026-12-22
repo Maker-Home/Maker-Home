@@ -13,7 +13,7 @@ use App\Support\Contract\Filter;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of listing the database's migrations (docs/design.md ADM-17): those in one state, or whose
+ * The input of listing the database's migrations (ADM-17): those in one state, or whose
  * deferred steps stand one way, a page at a time.
  */
 #[Describes('Only migrations in this state.', field: 'state')]

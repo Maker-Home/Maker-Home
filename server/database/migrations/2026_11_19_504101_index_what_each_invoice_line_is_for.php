@@ -1,7 +1,7 @@
 <?php
 
 /*
- * An index on the record each invoice line is for (docs/design.md PAY-16, SVC-2): a take of an item reads
+ * An index on the record each invoice line is for (PAY-16, SVC-2): a take of an item reads
  * whether a charge of an earlier take of the same item is not settled by the lines that name the item or
  * a holding of it, and reads them through the index and not by reading every line of the ledger. The
  * index on the line's type and record does not serve a lookup by the record alone. It is built in a

@@ -1,5 +1,5 @@
 {{--
-    The page that says a new sign-in address is confirmed (docs/design.md MEM-21).
+    The page that says a new sign-in address is confirmed (MEM-21).
 --}}
 @extends('signIn.layout')
 

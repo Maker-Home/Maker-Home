@@ -14,7 +14,7 @@ use App\Support\Pricing\QuotableThings;
 use App\Support\Pricing\QuoteAsk;
 
 /**
- * A membership plan as a thing anyone may ask the price of (docs/design.md MEM-3, PAY-17), the pricing
+ * A membership plan as a thing anyone may ask the price of (MEM-3, PAY-17), the pricing
  * part's entry in {@see QuotableThings}: one term of a plan the public can buy, at the plan's price,
  * from the day asked for, as a first term would be billed from that day.
  */

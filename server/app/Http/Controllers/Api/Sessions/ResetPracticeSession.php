@@ -13,7 +13,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Start over on the practice session (docs/design.md EVT-48, POR-21), called by the teacher card's Start over and
+ * Start over on the practice session (EVT-48, POR-21), called by the teacher card's Start over and
  * Take the tour on the practice session: what was pressed on it is forgotten, and with `forTour` the session is set so
  * that every control the card's guided tour lights is on the card at once. It answers the session as readSession
  * gives it. Being the session's instructor alone gives it, and no role does. The practice session is answered by the

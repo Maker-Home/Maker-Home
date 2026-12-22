@@ -18,7 +18,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /documents/{documentId}/versions/{versionNumber}/files/{fileId}`: a file as a version of a document held it
- * (docs/design.md CNT-4, CNT-7, SEC-19, SEC-62, `readDocumentVersionFile`), one call, made with the signed-in
+ * (CNT-4, CNT-7, SEC-19, SEC-62, `readDocumentVersionFile`), one call, made with the signed-in
  * person's session where there is one and with none otherwise, as the version's PDF is ({@see ShowVersionPdf}),
  * so it is given to whoever may read the version, its signer among them, and to nobody else.
  *

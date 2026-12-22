@@ -13,7 +13,7 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\FakeActorContext;
 
 /**
- * The record an entry of the trail names, as the API gives it (docs/design.md AUD-1, OPS-11): a record by
+ * The record an entry of the trail names, as the API gives it (AUD-1, OPS-11): a record by
  * its public id, a database migration by its name, and any other record whose id is not a public id is a
  * broken row, which is thrown and never answered.
  */

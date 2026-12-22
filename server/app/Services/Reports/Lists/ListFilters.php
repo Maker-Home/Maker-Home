@@ -9,7 +9,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Validation\Factory as ValidationFactory;
 
 /**
- * The filters of a list, as its report takes them (docs/design.md REP-3, ADM-1): a list's report takes
+ * The filters of a list, as its report takes them (REP-3, ADM-1): a list's report takes
  * the list operation's filters as its parameters, by the same names, and each value is checked by the
  * list's own rules, so the report keeps to exactly what the list would. The engine checks a parameter's
  * choices alone, so a value the list would refuse, such as an id or a moment written wrong, is checked

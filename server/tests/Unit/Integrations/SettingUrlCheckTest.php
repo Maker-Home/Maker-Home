@@ -11,7 +11,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The check of an address a plugin's setting is given (docs/design.md SEC-65): an https address of a
+ * The check of an address a plugin's setting is given (SEC-65): an https address of a
  * host outside this network passes, and anything else is refused.
  */
 final class SettingUrlCheckTest extends TestCase

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The two types of import run (docs/design.md MIG-3, MIG-6): a full run reads the whole source and ends
+ * The two types of import run (MIG-3, MIG-6): a full run reads the whole source and ends
  * with the comparison, and an incremental run brings what changed at the source since a moment.
  * `import_runs` gains `type`, `full` or `incremental`, and `changed_since`, the moment an incremental run
  * read changes since, null for a full run and set for an incremental one. Every run on file read the whole

@@ -19,7 +19,7 @@ use Illuminate\Database\Query\Builder;
 use Psr\Log\LoggerInterface;
 
 /**
- * The keys releases are signed with (docs/design.md HW-15, SEC-4, SEC-64), and the store they are kept in,
+ * The keys releases are signed with (HW-15, SEC-4, SEC-64), and the store they are kept in,
  * which is re-encryptable. Each type of hardware that takes releases has one Ed25519 pair of its own, used
  * for nothing else, so replacing one strands no other type. Its 32-byte seed is the one thing kept: one row
  * of a working table for each type, encrypted under the master key, so the nightly backup carries it and a

@@ -13,7 +13,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The day agreements took effect here is a day that exists or empty, starts empty, and a new day is
- * tomorrow or later, the one stored excepted (docs/design.md MEM-6, MIG-24); and a standing condition's
+ * tomorrow or later, the one stored excepted (MEM-6, MIG-24); and a standing condition's
  * hold makes pending only a day that would stand good or in grace, never hiding a suspension, an end or a
  * lapse (the plan's decision 44).
  */

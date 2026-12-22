@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The access part's record (docs/design.md ACC-13, SEC-8, LOG-3): one row for each access check made
+ * The access part's record (ACC-13, SEC-8, LOG-3): one row for each access check made
  * with start, only ever added. It holds the key that asked, null where a signed-in admin asked; the
  * person the credential belongs to and its kind, each null where it belongs to nobody on record; whether
  * it was allowed; the reason a reader showed, null when it allowed; and the moment. It never holds what

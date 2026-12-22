@@ -33,7 +33,7 @@ use Tests\Support\Audit\AuditedModelCensus;
 use Tests\Support\FakeActorContext;
 
 /**
- * Confirming a phone number by a code texted to it (docs/design.md SEC-14, MSG-9, MSG-6, NTF-7, D94): the
+ * Confirming a phone number by a code texted to it (SEC-14, MSG-9, MSG-6, NTF-7, D94): the
  * code goes to the number on record, at any hour, and nowhere else; a right answer confirms the number,
  * lifts it off the do-not-send list and uses the code up; five wrong answers end a code; each limit on
  * asking holds, and lets go as the clock moves; a number changed since has no code; the guard that keeps

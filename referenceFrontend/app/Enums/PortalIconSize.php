@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums;
 
 /**
- * The sizes the installed portal's icon is made in from the organization's logo (docs/design.md POR-2), as
+ * The sizes the installed portal's icon is made in from the organization's logo (POR-2), as
  * the last part of the icon's address names them: a 192 and a 512 for the manifest, a 512 whose logo stands
  * inside the safe zone of a launcher that masks its icons, and a 180 that every page's head names for iOS,
  * which reads no icon of the manifest.

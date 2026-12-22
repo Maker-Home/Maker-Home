@@ -12,7 +12,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Make an extra item (docs/design.md SVC-1, SVC-3): its name, the terms it is offered on with the price
+ * Make an extra item (SVC-1, SVC-3): its name, the terms it is offered on with the price
  * of each, whether it hands out numbered units, who may take it, and its grace. Its lines are in the tax
  * class of their type until the tax table sets the item apart (setItemTaxClass). An item that hands
  * out numbered units has none until they are added.

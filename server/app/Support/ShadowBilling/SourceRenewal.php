@@ -7,7 +7,7 @@ namespace App\Support\ShadowBilling;
 use App\Support\Memberships\Money;
 
 /**
- * A renewal invoice the import source raised and an import brought (docs/design.md MIG-15, MIG-2), with
+ * A renewal invoice the import source raised and an import brought (MIG-15, MIG-2), with
  * what it came to and what was paid of it, as the ledger's reader works them out now.
  */
 final readonly class SourceRenewal

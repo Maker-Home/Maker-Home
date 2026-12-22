@@ -14,7 +14,7 @@ use App\Support\Refusal;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * A person and the people they register with one walk-in code (docs/design.md EVT-40, AGE-6, W-127):
+ * A person and the people they register with one walk-in code (EVT-40, AGE-6, W-127):
  * a guardian signed in registers themselves and the children on their record with one code, past a full class, on one
  * invoice and one charge of the amount the page showed, and a visitor buys seats for themselves and the
  * children they type in one purchase. The amount shown for one seat when a child is named is refused

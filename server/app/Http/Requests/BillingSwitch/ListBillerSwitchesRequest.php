@@ -16,7 +16,7 @@ use App\Support\Contract\QueryBoolean;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of listing the move off the import source (docs/design.md MIG-16): who bills each membership,
+ * The input of listing the move off the import source (MIG-16): who bills each membership,
  * whether it is ready to switch, how the source says it renews, each if wanted, the order and the page.
  */
 #[Describes('Only the memberships this system bills (`here`), or those the import source bills (`importSource`).', field: 'billedBy')]

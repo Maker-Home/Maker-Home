@@ -7,7 +7,7 @@ namespace App\Contracts\Capabilities;
 use App\Support\Integrations\PaymentFields;
 
 /**
- * One page of a payment company's payouts over a period (docs/design.md PAY-51).
+ * One page of a payment company's payouts over a period (PAY-51).
  */
 final readonly class PaymentSettlementPage
 {

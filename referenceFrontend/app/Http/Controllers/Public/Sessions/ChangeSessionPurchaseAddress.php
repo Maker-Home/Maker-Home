@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /sessions/{sessionId}/purchases/{purchaseId}/address`: "Change it", beside the email address the held
- * step of the nonmember's side shows back (docs/design.md EVT-4, SEC-32, `cancelPurchase`). The server lets
+ * step of the nonmember's side shows back (EVT-4, SEC-32, `cancelPurchase`). The server lets
  * the seats go, this browser forgets the purchase, and the session's page draws the form again with the
  * address put back, to be corrected. A refusal, a payment under way among them, is drawn on the side in
  * the server's words, and the purchase is kept. Where this browser holds no such purchase, or it is no

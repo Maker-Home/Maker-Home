@@ -7,7 +7,7 @@ namespace App\Contracts\Memberships;
 use App\Models\Memberships\Membership;
 
 /**
- * The terms of memberships whose dues were given back, so that they are not paid (docs/design.md PAY-7,
+ * The terms of memberships whose dues were given back, so that they are not paid (PAY-7,
  * PAY-10, MEM-6, D223, R567): refunded whole with the paid-through day moved back, or paid and then given back
  * whole with a void among what gave them back. Standing asks it, and a paid span of such a term no longer
  * counts toward the paid-through day. Nothing is stored of the day: which spans count is worked out each time it is asked.

@@ -2,7 +2,7 @@
 
 /*
  * A link from a source's record can end without being removed, and each line of what a run could not
- * place says what an admin can do with it (docs/design.md MIG-3, R90, R117, R251, R253).
+ * place says what an admin can do with it (MIG-3, R90, R117, R251, R253).
  *
  * A link ends three ways, each audited, and an ended link leads nowhere: the record matches nobody and
  * places nothing through it, and the source is no longer in charge of what it led to. A link made by

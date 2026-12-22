@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that canceled a registration for an event (docs/design.md EVT-7, API-22): a key
+ * The integration key that canceled a registration for an event (EVT-7, API-22): a key
  * given the permission to cancel registrations cancels any as an admin does, and the registration records
  * the key as who canceled it. The table gains `canceled_by_integration_key_id`, the key, null for a cancel
  * a person made or the system's own. A check holds that at most one of the two is set; neither means the

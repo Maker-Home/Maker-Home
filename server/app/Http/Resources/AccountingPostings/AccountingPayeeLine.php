@@ -7,7 +7,7 @@ namespace App\Http\Resources\AccountingPostings;
 use App\Enums\Accounting\AccountingPayeeType;
 
 /**
- * The books' id for a person (docs/design.md QBO-3, QBO-4): as a customer or a vendor, at one accounting
+ * The books' id for a person (QBO-3, QBO-4): as a customer or a vendor, at one accounting
  * plugin, with the name the books show.
  */
 final readonly class AccountingPayeeLine

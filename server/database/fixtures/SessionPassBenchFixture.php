@@ -24,7 +24,7 @@ use Illuminate\Database\ConnectionInterface;
 use Psr\Clock\ClockInterface;
 
 /**
- * The session pass an operator tries at the bench reader (docs/design.md EVT-33, EVT-34, ACC-4): a sample
+ * The session pass an operator tries at the bench reader (EVT-33, EVT-34, ACC-4): a sample
  * nonmember, Ines Sample, registered by the sample admin for a class that meets on the day the samples
  * are first loaded, from half an hour after the load for ten hours, held at a place that is no room. Its
  * access names the area the bench reader is placed at ({@see AccessBenchFixture::READER_AREA}) and opens

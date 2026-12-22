@@ -16,7 +16,7 @@ use App\Support\Memberships\GraceExtensionView;
 use App\Support\PublicId;
 
 /**
- * An admin's extension of a membership's grace in force, as the API gives it (docs/design.md PAY-26,
+ * An admin's extension of a membership's grace in force, as the API gives it (PAY-26,
  * SEC-10): until which day grace runs, why, when and by whom. It is what an admin recorded about the
  * member for their own work, so it is part of the member's record and only those who see the admin class
  * of the member see it; the member is never given it.

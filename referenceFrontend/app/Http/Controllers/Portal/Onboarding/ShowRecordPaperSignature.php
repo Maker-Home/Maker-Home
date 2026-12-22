@@ -22,7 +22,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * `GET /portal/onboarding/{personId}/paper-signatures/new`: Record paper signature, step 1 of onboarding
- * (docs/design.md MEM-22, AGR-5, AGR-7, recordPaperSignature), a form's own page that the person's page
+ * (MEM-22, AGR-5, AGR-7, recordPaperSignature), a form's own page that the person's page
  * opens in the modal. The person is read with their agreements, for the one the step's address names
  * ({@see OnboardingAgreements}), while they are not current in it, offered at its current version, and for the guardians on record, who may have signed for a child.
  * Signed on is today in the organization's time zone. Where the person's agreements take a parent or

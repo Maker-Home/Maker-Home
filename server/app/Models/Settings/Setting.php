@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One stored setting (docs/design.md OPS-16): the value a declared setting has been given, as JSON text,
+ * One stored setting (OPS-16): the value a declared setting has been given, as JSON text,
  * or, for a secret, the same JSON encrypted through the keyring. Exactly one of the two columns holds
  * it, and a row that holds an encrypted value keeps holding one on every later write (SEC-4). Written
  * only through {@see SettingsStore}.

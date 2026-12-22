@@ -9,7 +9,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder;
 
 /**
- * Which sessions hold attendance (docs/design.md EVT-9): a check-in, one waiting to sign among them, or a
+ * Which sessions hold attendance (EVT-9): a check-in, one waiting to sign among them, or a
  * no-show mark, answered to the events part in one statement however many sessions are asked.
  */
 final readonly class SessionAttendanceReader implements SessionAttendance

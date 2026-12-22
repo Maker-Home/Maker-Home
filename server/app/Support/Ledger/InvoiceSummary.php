@@ -8,7 +8,7 @@ use App\Enums\Ledger\LedgerInvoiceState;
 use App\Models\People\Person;
 
 /**
- * What a short line about an invoice shows (docs/design.md ADM-13, PAY-5): who pays it now, what it comes
+ * What a short line about an invoice shows (ADM-13, PAY-5): who pays it now, what it comes
  * to, what is still owed, when it was raised and where it stands, each worked out from the ledger's rows
  * as it is read, never stored.
  */

@@ -1,4 +1,4 @@
-// The forged request (docs/design.md SEC-18, D176; docs/codingStandards.md, JavaScript and Browser tests):
+// The forged request (SEC-18, D176; docs/codingStandards.md, JavaScript and Browser tests):
 // a page on a sibling host name, which is the same site as the frontend and not the same origin, posts a
 // form to the frontend in a browser that is signed in there. The browser sends the frontend's cookies with
 // it, since the two names are one site and the session's cookie is SameSite=Lax, and marks it as coming

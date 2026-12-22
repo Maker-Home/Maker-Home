@@ -24,7 +24,7 @@ use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
- * `GET /session-reviews/{sessionReviewId}`: the page a session review's link opens (docs/design.md EVT-47,
+ * `GET /session-reviews/{sessionReviewId}`: the page a session review's link opens (EVT-47,
  * SEC-32), phone first, at reading width. With the link's token, never a signed-in person's, it reads that one
  * review (`readSessionReview`) and shows "Review: <class>" with the class's day, the words that say the review
  * is confidential, the organization's questions and the fixed question whether the words may be quoted

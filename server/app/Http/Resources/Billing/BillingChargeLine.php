@@ -9,7 +9,7 @@ use App\Http\Resources\Ledger\LedgerPriceChange;
 use App\Http\Resources\Memberships\Money;
 
 /**
- * One line of the next charge (docs/design.md PAY-32, PAY-70, PAY-73): what it is for, its price before tax
+ * One line of the next charge (PAY-32, PAY-70, PAY-73): what it is for, its price before tax
  * and how it was reached, its tax, each of its taxes by name, its total, and the days it pays for.
  */
 final readonly class BillingChargeLine

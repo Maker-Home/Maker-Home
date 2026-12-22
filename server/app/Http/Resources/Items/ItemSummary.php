@@ -8,7 +8,7 @@ use App\Models\Items\Item as ItemRecord;
 use App\Support\PublicId;
 
 /**
- * Enough of an item to name it (docs/design.md SVC-1, D307): its id, its name and whether it is a
+ * Enough of an item to name it (SVC-1, D307): its id, its name and whether it is a
  * donation.
  */
 final readonly class ItemSummary

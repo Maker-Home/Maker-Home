@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Backups;
 
 /**
- * The application's own folders (docs/design.md OPS-34, D180): the checkout the code runs from and
+ * The application's own folders (OPS-34, D180): the checkout the code runs from and
  * Laravel's storage folder. A backup kept inside one of them would be lost with the disk or the
  * deployment it is meant to outlive, so a destination that writes files refuses a folder inside them.
  */

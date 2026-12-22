@@ -11,7 +11,7 @@ use Tests\Support\InPlace;
 use Tests\Support\SessionReviewAnswers as R;
 
 /**
- * The admin's Reviews (docs/design.md EVT-47, ADM-1), with the client faked: the list draws each
+ * The admin's Reviews (EVT-47, ADM-1), with the client faked: the list draws each
  * review with when it was answered, its class, its program, who wrote it, its status and whether it may be
  * quoted, the menu offering it in Events and drawing it disabled without the permission; its filters are
  * asked of the API, Pictures to approve among them; a row opens the review to read, every answer with it; and

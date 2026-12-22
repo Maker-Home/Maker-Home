@@ -55,7 +55,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Orders to give money of a payment back (docs/design.md PAY-10, PAY-50, SEC-59): ordered with the
+ * Orders to give money of a payment back (PAY-10, PAY-50, SEC-59): ordered with the
  * amount and what goes back of each line, and confirmed by a second call, which the reauthentication is given
  * for, since a reauthentication names an operation and the ids in its path and the amount is in neither. Nothing
  * moves at the order. The confirmation pushes the worker's job on the queue of calls to a payment company
@@ -624,7 +624,7 @@ final readonly class RefundOrders
     /**
      * Take the ledger lock of the payment's payer and of every payer of the lines it paid, in the order of
      * their keys ({@see Ledger::lockPayersOf()}), for the transaction: what a confirmation takes before its
-     * order's row, and what the check of its `If-Match` takes too (docs/design.md API-26).
+     * order's row, and what the check of its `If-Match` takes too (API-26).
      *
      * @param  Payment  $payment  The payment.
      * @return bool False where one of them was merged into another person meanwhile, which a caller answers

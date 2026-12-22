@@ -2,7 +2,7 @@
 
 /*
  * A pause of public checkout has two causes: an admin, or the declines of every public form together
- * (docs/design.md SEC-12). A pause of any other cause is deleted.
+ * (SEC-12). A pause of any other cause is deleted.
  */
 
 declare(strict_types=1);

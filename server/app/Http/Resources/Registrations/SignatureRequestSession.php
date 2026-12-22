@@ -8,7 +8,7 @@ use App\Support\Contract\Derived;
 use App\Support\PublicId;
 
 /**
- * The session of a signature request (docs/design.md AGR-6, AGR-8): its id and title, when the session
+ * The session of a signature request (AGR-6, AGR-8): its id and title, when the session
  * starts, and what the session still asks the person to sign now, so the place it was signed
  * at can say whether they are checked in or what is left.
  */

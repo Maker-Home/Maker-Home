@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the text consents tag (docs/design.md MSG-5, MSG-9): a person's consent to texts given, read
+ * The operations of the text consents tag (MSG-5, MSG-9): a person's consent to texts given, read
  * and withdrawn. Loaded under /api/v1 in the api group.
  */
 

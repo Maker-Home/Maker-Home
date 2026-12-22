@@ -16,7 +16,7 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List a person's saved payment methods (docs/design.md PAY-3, PAY-20, POR-6): the one their renewals
+ * List a person's saved payment methods (PAY-3, PAY-20, POR-6): the one their renewals
  * are charged to, with the plugin of the payment company that keeps it, the hints that company gave, and whether it expires before the
  * next renewal it would pay. Never a token. A member reads their own; who else may is the permission
  * function's (PRM-15). A caller who may not see the person's money is refused naming the permission that

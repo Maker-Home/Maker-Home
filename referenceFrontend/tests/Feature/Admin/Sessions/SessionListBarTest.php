@@ -13,7 +13,7 @@ use Tests\Feature\Admin\PlaceScreensTest;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The list of sessions on the list's bar (docs/design.md ADM-1, R559, W-39, W-54), with the client faked:
+ * The list of sessions on the list's bar (ADM-1, R559, W-39, W-54), with the client faked:
  * the list's declaration; Status, Category and Meets on the bar from the start, the rest under Add
  * filter, sent by one Apply; the search first on the bar, sent with the filters and to a session's
  * neighbors; a record's choices, and one refused offering only Any; Meets reading "To"

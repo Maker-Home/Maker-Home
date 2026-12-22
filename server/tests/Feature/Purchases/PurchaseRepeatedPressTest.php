@@ -10,7 +10,7 @@ use App\Models\Payments\Charge;
 use App\Services\Purchases\Purchases;
 
 /**
- * A buyer's second press under another idempotency key (docs/design.md PAY-2, API-4): a browser that never
+ * A buyer's second press under another idempotency key (PAY-2, API-4): a browser that never
  * got the first answer sends the same act again under a key the server has not seen. A second start of
  * the purchase's checkout begins a second checkout, which charges nothing by itself; completing the first
  * again answers it as it stands, and completing the second is refused while the first's charge is under

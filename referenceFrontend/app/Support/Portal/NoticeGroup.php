@@ -8,7 +8,7 @@ use App\ApiClient\NotificationGroup;
 use App\ApiClient\NotificationPreference;
 
 /**
- * One group of a person's notifications as the Notifications page draws it (docs/design.md NTF-3, POR-9): its
+ * One group of a person's notifications as the Notifications page draws it (NTF-3, POR-9): its
  * notifications in key order, the one switch of those the person may turn off, where it has any, and its
  * channels, each with its state ({@see NoticeGroups}).
  */

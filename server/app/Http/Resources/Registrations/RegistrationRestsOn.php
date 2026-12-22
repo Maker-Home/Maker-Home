@@ -9,7 +9,7 @@ use App\Support\Contract\References;
 
 /**
  * A certification a registration needs that its person does not hold yet and has on its way, with the
- * earlier registration that gives it (docs/design.md CERT-5).
+ * earlier registration that gives it (CERT-5).
  */
 final readonly class RegistrationRestsOn
 {

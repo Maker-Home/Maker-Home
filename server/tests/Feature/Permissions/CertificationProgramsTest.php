@@ -19,7 +19,7 @@ use Tests\ApiTestCase;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * What a certification's read says of the programs (docs/design.md CERT-2, CERT-5, CERT-11, EVT-17, SEC-10):
+ * What a certification's read says of the programs (CERT-2, CERT-5, CERT-11, EVT-17, SEC-10):
  * the programs not retired that require it, every one to a caller who reads or manages every program and to
  * anyone else those of an audience they can come to; and the programs not retired whose instructors hold
  * it, to a caller who reads or manages every program alone, null for anyone else and for a write, and left

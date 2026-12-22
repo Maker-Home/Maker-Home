@@ -86,7 +86,7 @@
     one by it, whatever a script added to the body since.
 
     `canonical` is the page's own absolute address and `description` a sentence for search results
-    (docs/design.md POR-24): a public page gives both, and the head carries them as the canonical link and
+    (POR-24): a public page gives both, and the head carries them as the canonical link and
     the description. A page that gives no canonical, which is every page of the sign-in, the portal, the
     admin screens and every page that acts on a link from a message, carries `noindex`, so no search engine
     lists it. An area adds a session's Event markup, one JSON-LD block, with the `head` slot.
@@ -107,12 +107,12 @@
     in the kit's own shell around it, with no header of this one's.
 
     Where an action or the page itself asked the person to confirm it is them, the dialog is drawn open
-    at the top of the page (docs/design.md SEC-59, App\Services\Admin\Reauthentications::dialogFor()), with
+    at the top of the page (SEC-59, App\Services\Admin\Reauthentications::dialogFor()), with
     the dialog's script and, where a passkey is a way, the passkey's script. The page under it is drawn
     as it always is, so with script off the dialog is a box above it.
 
     `kiosk` marks a page shown on a screen that people walk past and may touch, such as the hardware's
-    own page (docs/design.md HW-13): it draws nothing a touch could follow, so the brand is the logo and the
+    own page (HW-13): it draws nothing a touch could follow, so the brand is the logo and the
     name, as on any page, with no link, and the footer with the link to the source is left out. Its head's
     title is drawn larger, to be read from a step away (.mh-shell--kiosk). A page
     that read the organization with the hardware's own client passes its logo as `organizationLogo`.

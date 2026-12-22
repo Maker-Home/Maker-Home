@@ -26,7 +26,7 @@ use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Heads off what a renewal would meet (docs/design.md PAY-20, R669, MSG-2): a yearly renewal coming within
+ * Heads off what a renewal would meet (PAY-20, R669, MSG-2): a yearly renewal coming within
  * a setting's days is told to its payer, since the amount is large and long forgotten; a saved card that
  * still works today and expires before the next renewal within a setting's days that would be charged to
  * it, its plugin able to charge it, is announced as `paymentMethod.expiring` and told to its holder; a saved card whose last month has ended is told to its holder once, where something billed

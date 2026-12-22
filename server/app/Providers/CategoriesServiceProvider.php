@@ -20,7 +20,7 @@ use App\Support\Api\ReadPermission;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The categories of session part (docs/design.md EVT-29): the organization's own categories, each a name it
+ * The categories of session part (EVT-29): the organization's own categories, each a name it
  * enters, which the calendar is filtered by.
  *
  * It fulfils the parts of sessions' book of categories, {@see CategoryRepository}, with

@@ -11,7 +11,7 @@ use App\Support\Permissions\UnmetNeed as Unmet;
 use App\Support\PublicId;
 
 /**
- * A certification a holding's role needs that does not count for its holder now (docs/design.md PRM-7,
+ * A certification a holding's role needs that does not count for its holder now (PRM-7,
  * PRM-8), so the holding gives nothing until it is renewed, unless its role carries the global admin
  * permission, which keeps working.
  */

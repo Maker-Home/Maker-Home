@@ -26,7 +26,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A charge of a person's money through a payment plugin (docs/design.md PAY-16, section 8.2): ordered in
+ * A charge of a person's money through a payment plugin (PAY-16, docs/design.md section 8.2): ordered in
  * the transaction of whatever wanted the money, with what ordered it, the method it is charged to, the
  * amount, and whether the payer was there, and then carried out by a worker. Its public id is the
  * reference the payment company keeps for it, and the idempotency key of every call about it is made from that

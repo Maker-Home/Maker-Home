@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /portal/memberships/{membershipId}/cancellation`: keep a canceled membership, until its last day
- * has passed (docs/design.md MEM-9, `reactivateMembership`). The form is on the membership's card of Billing
+ * has passed (MEM-9, `reactivateMembership`). The form is on the membership's card of Billing
  * and on the home's card, and says which with its one field, so the browser goes back to the page it came from, which
  * says it renews again or shows the API's refusal. One not canceled is answered as it stands.
  * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a

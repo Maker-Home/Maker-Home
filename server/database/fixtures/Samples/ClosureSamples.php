@@ -15,7 +15,7 @@ use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 
 /**
- * The chapter of closures (docs/design.md EVT-27): the times the space is closed, declared at the real now
+ * The chapter of closures (EVT-27): the times the space is closed, declared at the real now
  * through the closures part by the sample admin, as an admin declares them, each with its announcement on
  * the homes and the website and nothing sent anywhere else. All three fall after the last sample session, so
  * no session is canceled or moved. A closure whose reason is there already is not declared again, so a second

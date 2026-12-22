@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the hardware tag (docs/design.md D38, HW-3, R519, R576, INT-14): what the organization
+ * The operations of the hardware tag (D38, HW-3, R519, R576, INT-14): what the organization
  * attaches or places, where it is located, what it reads, what it shows and its settings. Loaded under
  * /api/v1 in the api group. A piece is set up by making an integration key tied to it, under the
  * integration keys. A check-in tablet is pointed at a class, and makes its signature requests, under the

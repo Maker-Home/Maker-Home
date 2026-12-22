@@ -8,7 +8,7 @@ use App\Enums\Purchases\PurchaseState;
 use App\Models\Purchases\Purchase;
 
 /**
- * The purchase a payment paid for, with where it stands now (docs/design.md PAY-2, PAY-41): what a payment
+ * The purchase a payment paid for, with where it stands now (PAY-2, PAY-41): what a payment
  * that could not be applied names, so the treasurer reads what it was for and why it was not given.
  */
 final readonly class PaidPurchase

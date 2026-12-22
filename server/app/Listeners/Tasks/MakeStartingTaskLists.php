@@ -10,7 +10,7 @@ use Illuminate\Database\Events\NoPendingMigrations;
 
 /**
  * When a run of migrations has ended, or found none to run, makes the record of each declared task list that
- * has none (docs/design.md QUE-3): after the permissions part has made the starting roles at that same
+ * has none (QUE-3): after the permissions part has made the starting roles at that same
  * moment, so each task list is given the roles it starts with. A run that only shows what it would do, or
  * that goes down, makes nothing.
  */

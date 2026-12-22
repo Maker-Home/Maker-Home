@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the access tag (docs/design.md ACC-8, ACC-9, ACC-13, ACC-14, SEC-8, EVT-37): the access
+ * The operations of the access tag (ACC-8, ACC-9, ACC-13, ACC-14, SEC-8, EVT-37): the access
  * check a reader makes for a credential it scanned, or another system's ask, a reader's end of a tool session it opened, the reading of the
  * access record, of the tool sessions, and of who is in the building. The check and the
  * end are counted by the key that asks and by nothing else: a credential is never counted by its value. Loaded under /api/v1 in the api

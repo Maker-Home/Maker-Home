@@ -14,7 +14,7 @@ use Tests\Support\InPlace;
 use Tests\Support\ItemAnswers as I;
 
 /**
- * The Storage billed at the store tab of the Billing switch page (docs/design.md MIG-28), with the client
+ * The Storage billed at the store tab of the Billing switch page (MIG-28), with the client
  * faked: the tabs, which switch in place; each holding the store bills, asked of the list by who bills
  * it; Switch, which sends the day typed as the day the store is paid through, with its own key, and
  * redraws the rows in place, from which the holding has left; a refusal drawn in its open box with the

@@ -13,7 +13,7 @@ use App\Support\Portal\PortalSlots;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * A person's registrations for sessions (docs/design.md POR-8, EVT-3): their page of registrations at
+ * A person's registrations for sessions (POR-8, EVT-3): their page of registrations at
  * `/portal/registrations` (routes/web/portalRegistrations.php), as an entry of the member's menu after
  * the calendar, and the card "Yours" on their home with the next two. The lists of Registrations and of
  * a child's registrations register their declarations (ADM-1).

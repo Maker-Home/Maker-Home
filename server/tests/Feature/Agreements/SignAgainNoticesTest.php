@@ -49,7 +49,7 @@ use Tests\Support\SignInPages\RecordingNotifier;
 
 /**
  * Telling and reminding a person asked to sign a new version of an agreement again by a day
- * (docs/design.md AGR-3, AGR-8, NTF-4, P6), in a time zone behind UTC: the hourly job announces
+ * (AGR-3, AGR-8, NTF-4, P6), in a time zone behind UTC: the hourly job announces
  * `agreement.signAgainDue` once when the version is published and once from the 7th day before the day,
  * or once only where it is first found inside those days, and nothing from the day; the person is told the
  * agreement, the day and a link to sign the current version; one who signs ahead, never signed, signed only

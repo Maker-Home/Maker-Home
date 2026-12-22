@@ -10,7 +10,7 @@ use App\Models\Tools\Tool;
 use App\Support\Access\Presence;
 
 /**
- * Who is present at a place (docs/design.md HW-10, AGE-5, EVT-34, ACC-13, P6): the one function that says
+ * Who is present at a place (HW-10, AGE-5, EVT-34, ACC-13, P6): the one function that says
  * so, read from the access record and never stored. Whether a guardian is present, whether an instructor
  * has badged in and who is in the building are each asked of it, and of nothing else.
  */

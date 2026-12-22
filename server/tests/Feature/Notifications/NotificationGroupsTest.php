@@ -21,7 +21,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The groups of a person's notifications and the change of a group at once (docs/design.md NTF-3, POR-9):
+ * The groups of a person's notifications and the change of a group at once (NTF-3, POR-9):
  * every notification to people is in a group its part declares, which the list of a person's choices
  * gives, a notice to a role as any other, and a post to a destination is in none; a notice to a role is
  * listed only for a person it tells now; and one batch changes several

@@ -9,7 +9,7 @@ use App\Support\PublicId;
 
 /**
  * The block from registering that a no-show called for, as a person's history of no-shows gives it
- * (docs/design.md EVT-21): its id, to read it whole, and where it stands now.
+ * (EVT-21): its id, to read it whole, and where it stands now.
  */
 final readonly class PersonNoShowBlock
 {

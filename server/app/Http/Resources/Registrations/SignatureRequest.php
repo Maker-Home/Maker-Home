@@ -18,7 +18,7 @@ use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
 
 /**
- * A signature request, as the API gives it (docs/design.md AGR-6, MEM-22): where it stands, when it runs
+ * A signature request, as the API gives it (AGR-6, MEM-22): where it stands, when it runs
  * out, the agreement it asks, whom it is for, the parts its agreement takes for them and who still signs it, and the session, which a request made for a
  * person at onboarding has none of, or, for one made at a check-in tablet, what the tablet's place still asks. Its secret is given once, by the press that makes it, and never again.
  * How it was sent and to which address in part, who made it, when, and when it was signed are given only to

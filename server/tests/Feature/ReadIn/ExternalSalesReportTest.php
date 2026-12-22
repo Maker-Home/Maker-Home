@@ -21,7 +21,7 @@ use Tests\Feature\PaymentReports\PaymentReportsTestCase;
 use Tests\Support\Files\LocalStorageInTest;
 
 /**
- * The report of the sales taken outside this system (docs/design.md PAY-61, PAY-63, REP-1): each sale on
+ * The report of the sales taken outside this system (PAY-61, PAY-63, REP-1): each sale on
  * the day it was taken and each refund of one on the day it went back, below nothing, with the payment
  * company, the place, the channel, the member it belongs to where one matched, and its amount, tax and
  * donation, totalled each currency apart; a run kept to one channel, and its export with the channel; only

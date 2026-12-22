@@ -10,7 +10,7 @@ use App\Services\RateLimits\AfterTransactions;
 use Illuminate\Contracts\Cache\Repository;
 
 /**
- * One plugin's memory (docs/design.md INT-6, AUD-1), in Laravel's cache, which is working state: each
+ * One plugin's memory (INT-6, AUD-1), in Laravel's cache, which is working state: each
  * key is held under the plugin's record, so no plugin reads or writes another's. A write is made
  * outside any transaction ({@see AfterTransactions}), so it stands when the call it was made in is
  * refused and rolled back. A claim is taken at once, on a store no transaction delays or undoes

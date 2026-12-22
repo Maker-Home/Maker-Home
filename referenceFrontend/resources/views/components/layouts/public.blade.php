@@ -22,7 +22,7 @@
     Sign in; a person signed in chooses the theme in Preferences, and a visitor's page is light.
     `head`, a slot, is passed on to the shell's head: a session's Open Graph tags and its Event markup.
     `canonical` and `description` are passed on to the shell, which writes the tags a search engine reads, or
-    `noindex` where no canonical is given (docs/design.md POR-24).
+    `noindex` where no canonical is given (POR-24).
 --}}
 @props(['title', 'scripts' => null, 'width' => 'full', 'siteName' => null, 'signInReturnTo' => null, 'lead' => null, 'head' => null, 'canonical' => null, 'description' => null])
 @php

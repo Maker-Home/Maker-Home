@@ -20,7 +20,7 @@ use Carbon\CarbonImmutable;
 use Psr\Clock\ClockInterface;
 
 /**
- * The rows of the billing runs (docs/design.md PAY-33; the working table `billing_run_rows`): for each day
+ * The rows of the billing runs (PAY-33; the working table `billing_run_rows`): for each day
  * and each payer asked about, what the schedule did, the invoice and the charge it made, and why it did
  * what it did, in words for an admin. A payer has one row a day: asking again writes it again, but a row
  * that says what fell due was held never takes the place of one that says what was done. What a charge

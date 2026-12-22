@@ -26,7 +26,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /join/purchases/{purchaseId}/agreements/{documentId}/versions/{versionNumber}`: one agreement a
- * joining asks, on a page of its own (docs/design.md D243, AGR-1, AGR-2, `readDocumentVersion`): which of
+ * joining asks, on a page of its own (D243, AGR-1, AGR-2, `readDocumentVersion`): which of
  * the agreements it is, the whole text of the version it asks, drawn as that version is drawn
  * ({@see VersionBody}), and at its foot the name the
  * person types as they sign it and one button. It is never signed by a tick. One already signed sends the

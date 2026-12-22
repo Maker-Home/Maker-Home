@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A referral (docs/design.md REF-1, REF-3, REF-4): a person who joined with a member's referral code,
+ * A referral (REF-1, REF-3, REF-4): a person who joined with a member's referral code,
  * written once, when the join is placed, by {@see JoinReferralService}. A person is referred once at most.
  * It names the membership the join opened, which whether it qualifies is read from, and the code as it was
  * used, which the trail holds as a secret. The day it was made is the day of the referral. Where it stands is

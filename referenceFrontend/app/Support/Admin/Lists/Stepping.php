@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 
 /**
- * Stepping from a record's page to its neighbors in the list it was opened from (docs/design.md ADM-1,
+ * Stepping from a record's page to its neighbors in the list it was opened from (ADM-1,
  * R559): the page's query carries the list's address in one field ({@see ListUrl::FIELD}), which is
  * read only where it is the address of the record's own list, named by its route and its operation, since a
  * page may hold more than one list, and registered to step through ({@see ListRegistry::steppable()}), and then

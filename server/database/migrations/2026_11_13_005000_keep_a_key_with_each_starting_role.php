@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A key kept with each starting role (docs/design.md QUE-3, D155, R108), so that a queue declared later
+ * A key kept with each starting role (QUE-3, D155, R108), so that a queue declared later
  * is given to the role the system started with by something that does not change: a role's name is
  * neither unique nor fixed. roles.starting_key is set when the starting roles are made and by nothing
  * else; a role an admin makes has none, and two roles never share one.

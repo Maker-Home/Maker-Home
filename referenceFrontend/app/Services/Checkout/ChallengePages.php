@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 
 /**
  * The check a public page draws while a challenge plugin is on and the organization's answer says it is
- * asked of its caller (docs/design.md SEC-12, SEC-15, SEC-18), on every page whose form sends an
+ * asked of its caller (SEC-12, SEC-15, SEC-18), on every page whose form sends an
  * operation that takes the answer, under {@see PATHS}: the paying pages, the pay link's page, Donate and a
  * donation's page, a joining's page, a session's page, the page a waiting list's link opens, the page a
  * dearer option's code opens and the checkout page, where a payment is tried again, each with the challenge

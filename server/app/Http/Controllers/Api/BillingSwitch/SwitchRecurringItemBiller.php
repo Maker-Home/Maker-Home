@@ -23,7 +23,7 @@ use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 
 /**
- * Switch a storage holding the store billed to this system's billing (docs/design.md MIG-28, PAY-33,
+ * Switch a storage holding the store billed to this system's billing (MIG-28, PAY-33,
  * SEC-59): the one step that moves who bills a tote or a pallet that came across by a count, so a unit
  * is never billed by both or by neither. The caller gives the last day the store is paid through now:
  * the days since the day the count recorded are kept as paid at the store, with nothing in the ledger,

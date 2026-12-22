@@ -11,7 +11,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The read-in part's references to people, for a merge (docs/design.md MEM-14, PAY-61): the member a sale
+ * The read-in part's references to people, for a merge (MEM-14, PAY-61): the member a sale
  * taken outside belongs to. Each is moved to the person kept through the row's audit path
  * ({@see KeptAsWritten::movePersonReference()}), as the ledger's holder moves a payment's payer: it is the
  * one change a sale is ever given, and no amount, day or place moves with it. Nothing here stops a merge.

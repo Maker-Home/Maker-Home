@@ -9,7 +9,7 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Support\Contract\DayRange;
 
 /**
- * A parameter of a report beyond its day or period (docs/design.md REP-3): what a run may narrow it to,
+ * A parameter of a report beyond its day or period (REP-3): what a run may narrow it to,
  * such as one standing. A value is text; where the report lists its choices, a value is one of them.
  *
  * A parameter that keeps the rows to those whose field has a value tells that field of every row it

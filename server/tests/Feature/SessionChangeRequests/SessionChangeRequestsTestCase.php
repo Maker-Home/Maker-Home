@@ -29,7 +29,7 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\MailingLists\QueuedJobWithId;
 
 /**
- * The base of the tests of requests to move or cancel a class (docs/design.md EVT-11): a class for members
+ * The base of the tests of requests to move or cancel a class (EVT-11): a class for members
  * with its instructor, and somebody signed up for it unless a test says not, asking and deciding through
  * the API, and the notices the decisions push.
  */

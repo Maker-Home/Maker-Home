@@ -18,7 +18,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/plans`: make a plan (docs/design.md MEM-3, ACC-16) in one createPlan call, with its price, term,
+ * `POST /admin/plans`: make a plan (MEM-3, ACC-16) in one createPlan call, with its price, term,
  * people covered, grace period, and whether it needs approval and can be bought by the public; the areas it
  * grants where any was ticked and the person may see areas, and its hours where any row was filled
  * ({@see PlanLimitsInput}). The form carries the idempotency key its page drew, so a second press, or a press

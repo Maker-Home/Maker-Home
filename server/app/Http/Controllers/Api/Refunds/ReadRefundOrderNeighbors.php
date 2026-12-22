@@ -18,7 +18,7 @@ use App\Support\Memberships\Money;
 use App\Support\Refusal;
 
 /**
- * Read where an order to give money back stands in the list of orders (docs/design.md ADM-1, PAY-10, PAY-16):
+ * Read where an order to give money back stands in the list of orders (ADM-1, PAY-10, PAY-16):
  * the orders before and after it under the list's own filters, the newest first, its place and the total, so
  * that an order's page can step through the list it was opened from, the stuck refunds among them. Each
  * neighbor is named by what the list's row shows of it: its payer's name and its amount, as `<their name>, $25.00`.

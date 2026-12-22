@@ -12,7 +12,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\VersionPdfs;
 
 /**
- * The page a code or a link to sign opens, and its press (docs/design.md AGR-2, AGR-6, AGR-8),
+ * The page a code or a link to sign opens, and its press (AGR-2, AGR-6, AGR-8),
  * with the client's answers scripted and script off throughout: the agreement's title, whom it is for with
  * the class and its day, the whole text of the version the request asks, drawn as that version is drawn,
  * as typed or with the marks, and the form, in an adult's words (a minor's two parts are

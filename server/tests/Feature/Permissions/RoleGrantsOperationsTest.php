@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * The operations on the roles given to people and what a person may do (docs/design.md PRM-4, PRM-6,
+ * The operations on the roles given to people and what a person may do (PRM-4, PRM-6,
  * PRM-7, PRM-8, PRM-11, SEC-10, D141): listRoleGrants, the roles on a person's record, grantRole, changeRoleGrant,
  * endRoleGrant and listPersonPermissions, each through the whole API layer and the real permission
  * function, with another person's id refused as one that does not exist is.

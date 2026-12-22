@@ -23,7 +23,7 @@ use App\Support\Memberships\Money;
 use App\Support\Refusal;
 
 /**
- * Every refund a payment company makes is on the ledger, and so is a lost dispute (docs/design.md PAY-10,
+ * Every refund a payment company makes is on the ledger, and so is a lost dispute (PAY-10,
  * PAY-11): a lost dispute is a refund that names it, written once; a won one writes nothing; what the lines
  * and the payment's credit cannot take is kept as an amount not applied, and logged; a refund at the company
  * after a void is taken from the void's credit; and a payment whose dispute is open or lost is not refunded

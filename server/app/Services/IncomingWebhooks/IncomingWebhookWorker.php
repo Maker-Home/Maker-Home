@@ -29,7 +29,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Works the calls about one record of one plugin (docs/design.md OPS-13, INT-9, PAY-54, SEC-26, D164):
+ * Works the calls about one record of one plugin (OPS-13, INT-9, PAY-54, SEC-26, D164):
  * the work of the queued job.
  *
  * It takes the record's work lock, so one worker at a time works a record, and calls about other records

@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The list of certifications as a caller is given it (docs/design.md CERT-1, PRM-5, ADM-1): one page of it,
+ * The list of certifications as a caller is given it (CERT-1, PRM-5, ADM-1): one page of it,
  * and a certification's place in it, both read from one query ({@see query()}), which holds the list's
  * sight and its filters and nowhere else. A caller who holds `certifications.certification.view` for every
  * record is given every certification, those not deleted unless the deleted ones alone are asked; a caller whose roles are limited to areas or

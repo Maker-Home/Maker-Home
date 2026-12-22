@@ -9,7 +9,7 @@ use App\Services\Admin\CurrentPerson;
 use App\Support\Kit\NoPermission;
 
 /**
- * The sections of the admin's page of one person (docs/design.md ADM-2, PAY-32), each a tab of the page's
+ * The sections of the admin's page of one person (ADM-2, PAY-32), each a tab of the page's
  * head (<x-record-head>) and a section under it (<x-record-section>), in the order an admin opens them.
  * Overview comes first and is open by default: the person's memberships, agreements and recurring items.
  * Billing is the payer's billing, closed to a caller who may not see a person's account, and, where the

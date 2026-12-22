@@ -9,7 +9,7 @@ use App\Support\Memberships\Money;
 use App\Support\Refusal;
 
 /**
- * A donation added to another purchase (docs/design.md PAY-18, POR-20): the checkout of a joining or a class
+ * A donation added to another purchase (PAY-18, POR-20): the checkout of a joining or a class
  * seat asks for one more thing to bill, toward a donation item the giver chose by its price paid once, which
  * the price quote prices with the rest. It writes nothing: the gift is recorded when the line is paid.
  *

@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Route;
 use Tests\Support\FakeActorContext;
 
 /**
- * Whether the organization's hardware reads access cards, on its read (docs/design.md MEM-22, ACC-18,
+ * Whether the organization's hardware reads access cards, on its read (MEM-22, ACC-18,
  * ACC-24): false with no hardware, true once a piece that is not retired reads cards, false where the
  * only such piece is retired or every piece reads codes alone; the same statements, whatever the number of
  * hardware; false, and still answered, while the migration that keeps what each piece reads is pending;

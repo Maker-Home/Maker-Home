@@ -27,7 +27,7 @@ use Illuminate\Database\Eloquent\Model;
 use Psr\Log\LoggerInterface;
 
 /**
- * The messages about a class suggestion (docs/design.md EVT-17, EVT-46, P6, P12): the one writer and reader of
+ * The messages about a class suggestion (EVT-17, EVT-46, P6, P12): the one writer and reader of
  * {@see SessionRequestMessage}. A suggestion that names an area has one thread, which the stewards of its area,
  * and an admin who manages every session request, write to the person who suggested it. A suggestion that names
  * no area, and an ask for a program, have no thread. A suggestion that ended keeps its thread to read and takes

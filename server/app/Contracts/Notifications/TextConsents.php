@@ -8,7 +8,7 @@ use App\Models\People\ContactPoint;
 use App\Models\People\Person;
 
 /**
- * Whether a person may be sent texts now, and at which number (docs/design.md MSG-9): the one reader of
+ * Whether a person may be sent texts now, and at which number (MSG-9): the one reader of
  * consent that every part which texts asks, a broadcast's recipients among them. A person may be texted only
  * while they hold a consent not withdrawn, at the number that is their own number for messages, and that
  * number was confirmed as theirs. It is derived when asked, and nothing stores it.

@@ -49,7 +49,7 @@ use Illuminate\Database\QueryException;
 use Psr\Clock\ClockInterface;
 
 /**
- * The integration keys (docs/design.md API-22, API-17, PRM-12, SEC-29): the one place they are made,
+ * The integration keys (API-22, API-17, PRM-12, SEC-29): the one place they are made,
  * changed, replaced, revoked, found and listed, and where a presented key is checked.
  *
  * A key's text is made from the system's random source and shown once; the record keeps the short id
@@ -570,7 +570,7 @@ final readonly class IntegrationKeyService
 
     /**
      * The references to keys by their row keys, revoked or not, read in one statement, for answers that name the
-     * key that made or changed each of their records (docs/design.md API-4).
+     * key that made or changed each of their records (API-4).
      *
      * @param  list<?int>  $rowKeys  The row keys; a null among them is passed over.
      * @return array<int, Reference> By the key's row key.
@@ -863,7 +863,7 @@ final readonly class IntegrationKeyService
 
     /**
      * The query of every key the list's filters keep, the newest first. The list pages it, and the keys'
-     * report reads its rows through it (docs/design.md REP-3), so a view of the list keeps to what the
+     * report reads its rows through it (REP-3), so a view of the list keeps to what the
      * list does.
      *
      * @param  ?bool  $quiet  Only keys that have, or have not, gone quiet; null for both.

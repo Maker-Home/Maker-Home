@@ -7,7 +7,7 @@ namespace App\Support\Sessions;
 use App\Enums\Sessions\RecurrenceFrequency;
 
 /**
- * A session's recurrence (docs/design.md EVT-15), in the parts of the calendar standard's rule that the
+ * A session's recurrence (EVT-15), in the parts of the calendar standard's rule that the
  * organization offers: how often, every so many of them, on which days, and when it ends, from the start
  * of the session repeated. {@see RecurrenceRule} writes it as the standard's text, reads it back and
  * gives its dates.

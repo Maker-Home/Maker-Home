@@ -9,7 +9,7 @@ use App\Models\Ledger\InvoiceLine;
 use App\Models\Ledger\Payment;
 
 /**
- * A line of an invoice that has just become paid in full (docs/design.md PAY-24, decision 11 of the plan):
+ * A line of an invoice that has just become paid in full (PAY-24, decision 11 of the plan):
  * paid in full, waived, or priced at nothing. The line, its invoice, and the payment that paid it in full,
  * where a payment did.
  */

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\HardwareReleases;
 
 /**
- * A release's version as the hardware reads it (docs/design.md HW-15): the reader's own rules, ported
+ * A release's version as the hardware reads it (HW-15): the reader's own rules, ported
  * here so the server and the reader never disagree on which version is higher. A version is numbers with
  * dots, at most {@see MOST_CHARACTERS} characters, such as 0.4.0. Two versions are ordered part by part as
  * numbers, a missing part read as zero, so 0.4 and 0.4.0 are one version. A part too large for an integer

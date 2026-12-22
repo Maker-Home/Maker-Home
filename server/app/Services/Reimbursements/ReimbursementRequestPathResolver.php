@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Models\Reimbursements\ReimbursementRequest;
 
 /**
- * Resolves `reimbursementRequestId` in a path to its reimbursement request (docs/design.md SEC-10): whether the
+ * Resolves `reimbursementRequestId` in a path to its reimbursement request (SEC-10): whether the
  * caller may reach it, as the person who asked or by a role, is the permission function's, asked next, and
  * one the caller may not reach is answered as one that names nothing.
  */

@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Models\Pricing\DiscountCode;
 
 /**
- * Resolves `discountCodeId` in a path (docs/design.md SEC-10): a discount code, by its public id. Whether
+ * Resolves `discountCodeId` in a path (SEC-10): a discount code, by its public id. Whether
  * the caller may reach it is the permission function's, asked next.
  */
 final readonly class DiscountCodePathResolver implements PathRecordResolver

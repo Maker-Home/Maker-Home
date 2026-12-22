@@ -19,7 +19,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
- * Mark a listing that waits as posted by hand (docs/design.md EVT-38, QUE-3): the place now says what the
+ * Mark a listing that waits as posted by hand (EVT-38, QUE-3): the place now says what the
  * session says, a cancellation included, from this moment, as whoever manages the session posted it there,
  * with its address there where they have it. It records who marked it: the caller's person, or an
  * integration key that called alone (API-22). A repeat's listing is its run's. A listing that does not

@@ -10,7 +10,7 @@ use App\Support\SignInPages\SignInPagesUrls;
 use Illuminate\Http\Request;
 
 /**
- * Where a link of the sign-in pages lands (docs/design.md API-13, SEC-20, OPS-31): decided once, here. A
+ * Where a link of the sign-in pages lands (API-13, SEC-20, OPS-31): decided once, here. A
  * link lands where it was asked from. Asked through a first-party frontend's call, it lands on that
  * frontend's origin ({@see FirstPartyLanding}). Asked on the server's pages, it lands on the first-party
  * frontend that sent the browser there, at the origin of the return address the browser's sign-in state

@@ -23,7 +23,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The one class that gives a record's includes (docs/design.md API-25, R578, R579, PRM-11): a read's
+ * The one class that gives a record's includes (API-25, R578, R579, PRM-11): a read's
  * controller hands it the caller, the record and the names asked for, and asks no include's permission,
  * scope or reauthentication itself.
  *

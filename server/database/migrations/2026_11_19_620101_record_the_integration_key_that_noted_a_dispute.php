@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that wrote a note of a dispute (docs/design.md PAY-11, API-22): a key given the
+ * The integration key that wrote a note of a dispute (PAY-11, API-22): a key given the
  * permission to work disputes notes them, and the note records the key as who wrote it.
  * `written_by_person_id` may now be null, and the table gains `written_by_integration_key_id`. A note is
  * always written by someone, so a check holds that exactly one of the two is set. Every row on file keeps

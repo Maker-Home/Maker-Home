@@ -15,7 +15,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The holders of one role (docs/design.md PRM-4, PRM-6): a person whose holding of it counts at the
+ * The holders of one role (PRM-4, PRM-6): a person whose holding of it counts at the
  * moment, given by then and not yet at its end, of a role not yet retired, and whose role's needed
  * certifications counted for them that day (PRM-7). A holding that carries a limit is a holding of the
  * role all the same. A role that is not on record holds nobody.

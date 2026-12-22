@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 
 /**
- * Where an admin form's browser goes once the API has answered (docs/design.md API-3, SEC-59): back to
+ * Where an admin form's browser goes once the API has answered (API-3, SEC-59): back to
  * a page, with the sentence for what was done, or with the refusal in the API's own words beside the
  * form and what was entered put back. A refusal that says a reauthentication is needed, when the form names
  * the record the reauthentication is for, or that the second factor is needed again, sends the browser back to the

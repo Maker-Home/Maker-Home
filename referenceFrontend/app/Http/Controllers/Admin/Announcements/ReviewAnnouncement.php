@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /admin/announcements/review`: the review before an announcement is posted (docs/design.md MSG-12),
+ * `POST /admin/announcements/review`: the review before an announcement is posted (MSG-12),
  * from New announcement's Post, a page of its own. A person known not to be allowed to post announcements is
  * sent back to the New page with the kit's words, and no review is drawn. Starts and Ends are read first
  * ({@see AnnouncementInput::toPost()}): where one cannot be read, or Ends is empty, the New page is drawn again

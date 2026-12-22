@@ -24,7 +24,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One assignment of an access card to one person (docs/design.md ACC-6, ACC-18, D195): the name it is
+ * One assignment of an access card to one person (ACC-6, ACC-18, D195): the name it is
  * listed by, the card's number as a keyed digest and encrypted, the import source's record that brought it
  * where one did, and, once unassigned, when it was. When it
  * was assigned is when the row was made. The number is a secret to the audit trail, which records that it

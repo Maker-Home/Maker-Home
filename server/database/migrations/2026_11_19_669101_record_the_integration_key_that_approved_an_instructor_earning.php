@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that approved a line of what an instructor earned (docs/design.md INS-5, API-22): a
+ * The integration key that approved a line of what an instructor earned (INS-5, API-22): a
  * key given the permission to manage instructor pay approves a line, and the approval records the key.
  * `approved_by_person_id` may now be null, and the table gains `approved_by_integration_key_id`. An
  * approval is always given by someone, never by the system, so exactly one of the two is set. Every row on

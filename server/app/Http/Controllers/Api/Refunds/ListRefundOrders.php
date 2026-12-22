@@ -15,7 +15,7 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List the orders to give money back (docs/design.md PAY-10, PAY-16, ADM-1): every one, or only those that
+ * List the orders to give money back (PAY-10, PAY-16, ADM-1): every one, or only those that
  * stand in some states, or only those stuck at their payment company, the newest first, each as its read
  * gives it. The admin's page of stuck refunds calls it when it opens, to settle each by hand. An order is
  * its payer's money and names them whole, so the list is refused to a caller who may not see the money of

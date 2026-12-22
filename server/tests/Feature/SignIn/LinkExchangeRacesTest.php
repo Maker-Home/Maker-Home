@@ -16,7 +16,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\SignIn\ConcurrentLinkExchange;
 
 /**
- * Two exchanges of one single-purpose link sent together (docs/design.md SEC-32, API-19): each runs in a
+ * Two exchanges of one single-purpose link sent together (SEC-32, API-19): each runs in a
  * process of its own, released together from a gate, so they truly meet. Opening a link never uses it
  * up, so both are given a token, each on a session of its own, and each is recorded as an opening; what
  * a link that works once may do once is its act's, which its owner proves.

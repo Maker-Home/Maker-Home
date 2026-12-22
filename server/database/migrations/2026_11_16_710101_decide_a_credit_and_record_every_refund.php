@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Four fixes to the ledger (docs/design.md PAY-5, PAY-10, PAY-11, PAY-41, P7).
+ * Four fixes to the ledger (PAY-5, PAY-10, PAY-11, PAY-41, P7).
  *
  * A payment kept as credit awaiting a decision is decided by a new row. A release (`credit_releases`, a
  * ledger row) lets the credit be spent by the payer, once for a credit, with why and the admin who released

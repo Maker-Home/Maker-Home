@@ -25,7 +25,7 @@ use App\Support\SettingDeclaration;
 use App\Support\Settings\SettingView;
 
 /**
- * Read the payment settings as their page draws them (docs/design.md PAY-4, PAY-10, ADM-18), in one call,
+ * Read the payment settings as their page draws them (PAY-4, PAY-10, ADM-18), in one call,
  * so the frontend works out nothing: the matrix of what each payment plugin that is on is used for, with
  * the reason a yes cannot be given where it cannot, and, for each import source, the payment plugin its
  * payments are refunded through and each that could be chosen. Each part comes with the setting it is saved

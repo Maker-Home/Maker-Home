@@ -10,7 +10,7 @@ use App\Support\Api\PageRequest;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A person's cards as the include `accessCards` of their read (docs/design.md API-25, R577, ACC-6): the
+ * A person's cards as the include `accessCards` of their read (API-25, R577, ACC-6): the
  * first page of listAccessCards, given to a caller who holds the list's permission for the person, the
  * person themselves included, and left out and not offered to one who does not; read in four statements,
  * the cards and who assigned them and two that count its total, whatever the number of cards; never a number.

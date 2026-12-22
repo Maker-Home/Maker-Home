@@ -12,7 +12,7 @@ use App\Services\Registrations\RegistrationResources;
 use App\Support\Api\Caller;
 
 /**
- * Read a registration for a session (docs/design.md EVT-3, POR-8): the session, the person, where it stands,
+ * Read a registration for a session (EVT-3, POR-8): the session, the person, where it stands,
  * its price and its invoice. It is its person's record: one the caller may not reach is refused exactly
  * as an id that names nothing is refused them (SEC-10). The link that manages one registration, from its
  * confirmation, reads that one registration whole but for who registered it, and so does the link that

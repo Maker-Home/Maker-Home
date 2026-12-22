@@ -8,7 +8,7 @@ use App\Http\Resources\Memberships\Money;
 use App\Support\Contract\Derived;
 
 /**
- * What one instructor is owed and was paid, as the API gives it (docs/design.md INS-5, INS-6, INS-7):
+ * What one instructor is owed and was paid, as the API gives it (INS-5, INS-6, INS-7):
  * what waits for the treasurer's approval, what is approved and on no payment, and what the payments of a
  * year come to, with the part of that which reimbursed supplies against a receipt (PAY-76, PAY-79), since that
  * part is not the instructor's income. Each is a list of amounts, one for each currency, empty for none.

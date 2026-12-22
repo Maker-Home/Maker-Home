@@ -69,7 +69,7 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\Payments\GivenPaymentPluginUses;
 
 /**
- * A refund the system cannot make waits for the treasurer (docs/design.md EVT-8, PAY-10, PAY-11, QUE-2,
+ * A refund the system cannot make waits for the treasurer (EVT-8, PAY-10, PAY-11, QUE-2,
  * QUE-3, P6): a session's cancel cancels each registration whatever becomes of its refund, and the money
  * stays on the paid line, worked out each time and never stored. A payment of such a line with something
  * left to give back is an item of the treasurer's task list of payments with no member, with what is owed back

@@ -12,7 +12,7 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key grants and revokes a certification (docs/design.md CERT-4, CERT-9, API-22, AUD-1): a key
+ * An integration key grants and revokes a certification (CERT-4, CERT-9, API-22, AUD-1): a key
  * given the permissions grants one by hand and revokes a holding, and the grant and the revocation name the
  * key and no person, with the key as the audit entry's actor. A repeat of the grant grants once. The key is
  * given only to a reader who may see integration keys. A key's grant

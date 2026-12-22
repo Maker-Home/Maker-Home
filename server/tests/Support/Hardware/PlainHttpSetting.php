@@ -19,7 +19,7 @@ use Database\Fixtures\SettingFixture;
 use Tests\Support\StaticSettings;
 
 /**
- * Plain HTTP for legacy hardware in a test (docs/design.md SEC-68, HW-4): the setting `legacyHardwarePlainHttpEnabled`
+ * Plain HTTP for legacy hardware in a test (SEC-68, HW-4): the setting `legacyHardwarePlainHttpEnabled`
  * and the legacy hardware it asks for, and the address legacy hardware calls ({@see serverUrl()}). The run's database keeps what another test left, a legacy piece with a
  * working key and the setting on among it, so a test sets the setting it needs with {@see set()}, and a test
  * that needs no legacy hardware in use retires every piece of it with {@see noneLeft()}. Each is written as the

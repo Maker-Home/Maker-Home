@@ -16,7 +16,7 @@ use App\Support\Api\AddressDetails;
 use App\Support\Refusal;
 
 /**
- * Keep a discount code with a purchase (docs/design.md PAY-17, R622): the purchase's own page calls it when
+ * Keep a discount code with a purchase (PAY-17, R622): the purchase's own page calls it when
  * the buyer types a code and presses Apply, before the checkout page. Every line is priced again, and the
  * answer shows each line's discount by the code's words and the new total. It claims nothing: the code's use
  * is claimed when the purchase's charge is ordered, or when it is completed with nothing to pay, and a

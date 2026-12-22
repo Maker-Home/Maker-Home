@@ -10,7 +10,7 @@ use App\Support\Contract\References;
 use App\Support\Tasks\TaskResolutionDetails;
 
 /**
- * The last resolution of a task that came back after it, as the API gives it (docs/design.md QUE-2): who
+ * The last resolution of a task that came back after it, as the API gives it (QUE-2): who
  * resolved it, a person or an integration key, and when.
  */
 final readonly class TaskResolution

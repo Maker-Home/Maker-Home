@@ -39,7 +39,7 @@ use Illuminate\Support\ServiceProvider;
 use Psr\Log\LoggerInterface;
 
 /**
- * The search part (docs/design.md ADM-13, D212, D261): the registry of what can be searched, which each
+ * The search part (ADM-13, D212, D261): the registry of what can be searched, which each
  * part that offers a type adds its source to from its own service provider, the search engine, the
  * settings of search, the groups and the results a path names, the listener that keeps the engine's copy
  * in step after each change, and the hourly catch-up. The search part names no other part.

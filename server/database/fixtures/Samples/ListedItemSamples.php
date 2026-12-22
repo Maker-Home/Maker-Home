@@ -15,7 +15,7 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The sample items a program lists (docs/design.md EVT-45, SVC-13), made at the end of a load: the woodshop's
+ * The sample items a program lists (EVT-45, SVC-13), made at the end of a load: the woodshop's
  * safety program lists a push stick and ear plugs, which the Store does not show and are sold only with the
  * class, and safety glasses, which the Store shows as well. Anyone may buy each, so a person registered who
  * is not a member buys them too. Each item is made where none has its name, and the program is given its list

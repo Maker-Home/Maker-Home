@@ -18,7 +18,7 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The log of incoming webhooks as it declares itself (docs/design.md ADM-1, OPS-13, INT-9,
+ * The log of incoming webhooks as it declares itself (ADM-1, OPS-13, INT-9,
  * listIncomingWebhooks): where a message stands, in the words its rows read ({@see IntegrationWords}),
  * and the plugin it came to, its choices read by {@see PluginChoices}, both shown from the start. A person
  * who may not see plugins is offered Any alone. It has no search, no orders and no report, since the

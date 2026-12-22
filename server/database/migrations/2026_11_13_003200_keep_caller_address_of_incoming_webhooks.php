@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The webhook queue keeps the address each call came from, as a limit counts it (docs/design.md SEC-26,
+ * The webhook queue keeps the address each call came from, as a limit counts it (SEC-26,
  * SEC-28, PAY-54): a call that its job refuses, when its sender was asked back or when its provider cannot
  * ask, is then counted as a refused credential against that address, as a call refused at the door is.
  * Rows stored before have none, and are counted against nothing.

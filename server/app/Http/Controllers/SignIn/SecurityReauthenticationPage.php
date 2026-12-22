@@ -24,7 +24,7 @@ use Illuminate\Routing\Redirector;
 use Psr\Clock\ClockInterface;
 
 /**
- * The page an emailed security reauthentication's link opens (docs/design.md SEC-59, R91): it says which one change
+ * The page an emailed security reauthentication's link opens (SEC-59, R91): it says which one change
  * the press allows, and the press allows it, only in the browser signed in to the sign-in session that
  * asked for the link. The press uses the link up and leaves its mark in that browser
  * ({@see SecurityLinkMark}), and the browser goes back to the page where the change is made. Pressed in

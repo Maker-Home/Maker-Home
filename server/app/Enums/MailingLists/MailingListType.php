@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\MailingLists;
 
 /**
- * The two types of mailing list (docs/design.md MSG-3): one that follows the roll by itself, and one people
+ * The two types of mailing list (MSG-3): one that follows the roll by itself, and one people
  * join and leave.
  */
 enum MailingListType: string

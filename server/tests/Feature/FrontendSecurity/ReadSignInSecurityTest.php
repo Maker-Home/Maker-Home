@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * The operation readSignInSecurity (docs/design.md SEC-20, MEM-21, R99, R241): a person signed in through
+ * The operation readSignInSecurity (SEC-20, MEM-21, R99, R241): a person signed in through
  * a first-party frontend reads their sign-in address, whether they have a password, the lengths a new one
  * is held to, and until when a further change of their own address waits, as the server's security page
  * shows them; the answer is not to be stored. Nobody else's is answered, whatever the caller's

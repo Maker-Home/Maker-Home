@@ -9,7 +9,7 @@ use App\Enums\SessionRequests\Weekday;
 use App\Support\Refusal;
 
 /**
- * A week's hours (docs/design.md ACC-16): the periods a plan or an area is open in, {@see MOST} at most, in
+ * A week's hours (ACC-16): the periods a plan or an area is open in, {@see MOST} at most, in
  * the order of the week from Monday, then by the time each opens. No two periods of one day overlap; one
  * that closes at `12:00` and one that opens at `12:00` touch and do not. None at all is every hour. It is a
  * value: it works out nothing about a moment.

@@ -7,7 +7,7 @@ namespace App\Support\Files;
 use App\Support\PublicId;
 
 /**
- * The addresses of the reads that give a picture (docs/design.md MEM-13, EVT-1, SVC-1, API-4): the server's
+ * The addresses of the reads that give a picture (MEM-13, EVT-1, SVC-1, API-4): the server's
  * own address, then the path of the operation. A person's photo is replaced under one record, so its address
  * carries a query `v` that changes when the picture does; a session's, a program's, an item's and a session review's picture is a
  * new record with a new id each time it is set, and a receipt of a reimbursement request is never replaced,

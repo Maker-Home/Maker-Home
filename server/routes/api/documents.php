@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the documents tag (docs/design.md CNT-1 to CNT-7): one list, one read and one read of a
+ * The operations of the documents tag (CNT-1 to CNT-7): one list, one read and one read of a
  * file, which anyone may call and which answer each caller the documents they may read (API-25); and the
  * versions of every document, with each version's PDF and files, which whoever may read the document reads, and
  * one version its signer too; and the documents the admins who manage documents make, publish versions of, delete a version nobody signed of, change, retire and attach files to; and whether a document must

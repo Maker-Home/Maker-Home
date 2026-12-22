@@ -7,7 +7,7 @@ namespace App\Contracts\Capabilities;
 use App\Enums\Sessions\SessionRegistration;
 
 /**
- * What a listing of a session says, for a publisher to publish, update or unpublish (docs/design.md EVT-13,
+ * What a listing of a session says, for a publisher to publish, update or unpublish (EVT-13,
  * EVT-38). It is what the public may read of the session and nothing of a person: no one registered, no
  * instructor and no link to an online session, which registered people alone are sent.
  *

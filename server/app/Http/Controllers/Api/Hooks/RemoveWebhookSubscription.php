@@ -8,7 +8,7 @@ use App\Models\Hooks\WebhookSubscription;
 use App\Services\Hooks\WebhookSubscriptions;
 
 /**
- * Remove an outgoing webhook subscription (docs/design.md INT-8): nothing more is delivered to its
+ * Remove an outgoing webhook subscription (INT-8): nothing more is delivered to its
  * address, a delivery still waiting among them. Its delivery log stays.
  */
 final readonly class RemoveWebhookSubscription

@@ -9,7 +9,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The references to people of what apps keep about them, for a merge (docs/design.md MEM-14, API-27): an
+ * The references to people of what apps keep about them, for a merge (MEM-14, API-27): an
  * app keeps one object for a person, so for each app the kept person's object stays, and the merged
  * person's moves to the kept person only where they have none, and is removed otherwise, through the
  * audit path. Nothing refuses a merge.

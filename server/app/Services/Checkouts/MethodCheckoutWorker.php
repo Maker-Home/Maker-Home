@@ -29,7 +29,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Carries out a checkout that saves a method and charges nothing (docs/design.md PAY-9, PAY-46, section
+ * Carries out a checkout that saves a method and charges nothing (PAY-9, PAY-46, docs/design.md section
  * 8.2): it has no charge, since a charge is above nothing, and its completion still calls the payment
  * company, so it is worked here, on the queue of calls to a payment company, as a charge is. It holds the
  * checkout's named lock for the whole of its work. It commits that the checkout was sent in a short

@@ -18,7 +18,7 @@ use Tests\Support\RateLimits\GuessesCountedOnce;
 use Tests\Support\TableText;
 
 /**
- * Who lets an earlier joining go (docs/design.md MEM-4, SEC-13): only a caller who proves its secret, or
+ * Who lets an earlier joining go (MEM-4, SEC-13): only a caller who proves its secret, or
  * its buyer signed in, so a stranger who types an owner's address stops none of the owner's joinings; an
  * earlier joining named that does not exist is written as a refused credential and counted once, as a
  * failure of the class; and

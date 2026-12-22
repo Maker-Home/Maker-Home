@@ -14,7 +14,7 @@ use App\Support\Registrations\RegistrationAttendance;
 use App\Support\Sessions\RosterCount;
 
 /**
- * Attendance as it is worked out, never stored (docs/design.md EVT-9, EVT-10, P6): for each registration,
+ * Attendance as it is worked out, never stored (EVT-9, EVT-10, P6): for each registration,
  * attended once it is checked in; a no-show once its session's attendance is submitted, where
  * it is not checked in and was not canceled before the cancellation deadline, the end of the full
  * refund that held for it (EVT-8), and was confirmed before the submission: one never confirmed, still

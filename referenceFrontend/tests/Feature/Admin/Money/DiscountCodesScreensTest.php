@@ -16,9 +16,9 @@ use Tests\Support\Admin\MoneyAnswers as M;
 use Tests\Support\InPlace;
 
 /**
- * The admin's discount codes (docs/design.md PAY-17), with the client faked: the list with each code's
+ * The admin's discount codes (PAY-17), with the client faked: the list with each code's
  * status, one code's page in two sections, its form and every claim of it on the list's bar
- * (docs/design.md ADM-1), its every address the code's page carrying the code's id, a claim released
+ * (ADM-1), its every address the code's page carrying the code's id, a claim released
  * through a reauthentication, and a code created on its page, saved and ended now. The page as its form is
  * DiscountCodePageTest's.
  */

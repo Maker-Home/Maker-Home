@@ -10,7 +10,7 @@ use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\PeopleSets\PeopleSets;
 
 /**
- * Who a document is for, as the API gives it (docs/design.md CNT-1, CNT-2): a set of people and, for a set
+ * Who a document is for, as the API gives it (CNT-1, CNT-2): a set of people and, for a set
  * that names one, the plan, role or certification it names, by its id and its name. A document for everyone
  * has no audience.
  */

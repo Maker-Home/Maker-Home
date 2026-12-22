@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Models\Feedback\FeedbackReport;
 
 /**
- * Resolves `feedbackReportId` in a path to its feedback report (docs/design.md SEC-10, ADM-19): one the
+ * Resolves `feedbackReportId` in a path to its feedback report (SEC-10, ADM-19): one the
  * caller may not reach is then answered as one that names nothing.
  */
 final readonly class FeedbackReportPathResolver implements PathRecordResolver

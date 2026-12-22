@@ -15,7 +15,7 @@ use Tests\Support\Registrations\ConcurrentRegistration;
 use Tests\Support\SessionChangeRequests\ConcurrentChangeRequestApproval;
 
 /**
- * A request to move a class acted on twice at once (docs/design.md EVT-11): each act in a process of its
+ * A request to move a class acted on twice at once (EVT-11): each act in a process of its
  * own, released together from a gate. Two approvals: one approves it and makes the move, the other is
  * refused as decided already, and the session is moved once. An approval against a withdrawal or a decline:
  * one of the two is done and the other refused as decided already, and the session is moved only where the

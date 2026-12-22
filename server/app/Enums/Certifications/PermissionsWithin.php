@@ -7,7 +7,7 @@ namespace App\Enums\Certifications;
 use App\Enums\Catalogue\HoldingLimitType;
 
 /**
- * Where the permissions a certification carries reach (docs/design.md PRM-5), where they do not reach
+ * Where the permissions a certification carries reach (PRM-5), where they do not reach
  * everywhere: the area it belongs to, or each program whose instructor certification it is (CERT-11).
  * The records are worked out when asked and never stored apart (P6).
  */

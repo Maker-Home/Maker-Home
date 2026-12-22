@@ -70,7 +70,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The no-show policy (docs/design.md EVT-21): the ladder of each person's no-shows, the block from
+ * The no-show policy (EVT-21): the ladder of each person's no-shows, the block from
  * registering it calls for, which waits for an admin, the admin's decisions on it and on a no-show's
  * excuse, the appeals of no-shows (EVT-22) with the link that appeals one, the notices of a no-show that
  * counts, of a block approved and of one ended, of an appeal granted and of one declined, and the email to

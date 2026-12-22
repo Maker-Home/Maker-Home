@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Validator;
 
 /**
- * The shapes the ledger's inputs share (docs/design.md API-6): a public id, a day, a moment, and an amount
+ * The shapes the ledger's inputs share (API-6): a public id, a day, a moment, and an amount
  * of money as a count of minor units with its currency, which the ledger then holds to the organization's
  * own (decision 3 of the plan).
  */

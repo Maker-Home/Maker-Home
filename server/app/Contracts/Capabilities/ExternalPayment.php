@@ -9,7 +9,7 @@ use App\Support\Integrations\PaymentFields;
 use App\Support\Memberships\Money;
 
 /**
- * A payment taken at a payment company outside this system (docs/design.md PAY-61, PAY-62): the amount,
+ * A payment taken at a payment company outside this system (PAY-61, PAY-62): the amount,
  * the tax the payment company collected where it reports it, when, where, and who, where the payment company knows the
  * customer; and what has been given back of it so far, with the tax given back, as the payment company
  * holds it when it is read. A payment given back after it was read is read again by the time it changed, so the
@@ -17,12 +17,12 @@ use App\Support\Memberships\Money;
  * last changed it.
  *
  * What of it was a donation is what the payment company's plugin reads as one from the payment company's own
- * records, as its settings tell it to (docs/design.md PAY-18), with what of that donation was given back. The
+ * records, as its settings tell it to (PAY-18), with what of that donation was given back. The
  * core decides nothing from a name the payment company gives a sale: it takes the donation as the plugin
  * reports it.
  *
  * Where it was taken, at the payment company's register or on one of its own invoices, is the channel the
- * plugin reads from the payment company's records (docs/design.md PAY-64): a plugin that does not tell
+ * plugin reads from the payment company's records (PAY-64): a plugin that does not tell
  * them apart reports none, and the payment is read as one taken at a register.
  */
 final readonly class ExternalPayment

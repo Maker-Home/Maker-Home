@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Instructor applications as they stand (docs/design.md EVT-41): one by its id, a person's open one for a
+ * Instructor applications as they stand (EVT-41): one by its id, a person's open one for a
  * program or for each of some programs, and the pages of a list. It writes nothing.
  */
 final readonly class InstructorApplicationReader

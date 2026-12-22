@@ -10,7 +10,7 @@ use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyAddresses;
 
 /**
- * Where a key is established, as against an address new to it (docs/design.md SEC-28, SEC-63): the first
+ * Where a key is established, as against an address new to it (SEC-28, SEC-63): the first
  * address it ever called from, and an address it called from on an earlier day within the days an address
  * is remembered. An address it has called from only today, beside another, is new to it, however many
  * calls it made from there today; the day after, it is established.

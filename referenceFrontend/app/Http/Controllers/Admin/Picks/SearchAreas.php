@@ -15,7 +15,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET|POST /admin/picks/areas`: the areas whose name holds the words searched for, for a line of pills
- * that adds one (a plan's Areas, docs/design.md MEM-3, ACC-16): every area the person may see that is not
+ * that adds one (a plan's Areas, MEM-3, ACC-16): every area the person may see that is not
  * retired, read as the plan's form reads them ({@see Places::all()}), and searched by name here, since the
  * list takes no words ({@see PickSearch}). It is the areas alone, where admin.picks.places lists the
  * tools beside them.

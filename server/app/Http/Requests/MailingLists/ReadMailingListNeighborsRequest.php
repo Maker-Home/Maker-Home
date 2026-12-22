@@ -11,7 +11,7 @@ use App\Support\Contract\Filter;
 use App\Support\Contract\InputDefault;
 
 /**
- * The input of a mailing list's place in the list of mailing lists (docs/design.md ADM-1, MSG-3): the list's own
+ * The input of a mailing list's place in the list of mailing lists (ADM-1, MSG-3): the list's own
  * filter, optional, as {@see MailingListListFields} reads it for the list, and no page.
  */
 #[Describes('`true` for only the lists that take a sign-up from the public, `false` for only those that do not, which only a caller who reads every list is given. Left out for every list the caller may read.', field: 'takesSignUps')]

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin pages of directory syncs (docs/design.md SLK-4): the Directory sync page; Add a directory sync, a
+ * The admin pages of directory syncs (SLK-4): the Directory sync page; Add a directory sync, a
  * page that is its form, sent to its own address, so the dialog that confirms it is the person is drawn over
  * that page; a directory sync's page, also its form and sent to its own address so; and stopping one. App\Providers\AdminDirectorySyncsServiceProvider adds the menu entry.
  */

@@ -2,7 +2,7 @@
 
 /*
  * The tax class a line of an invoice was priced in, where the thing it bills set it apart from its kind's
- * class (docs/design.md PAY-67).
+ * class (PAY-67).
  *
  * invoice_lines.tax_class_key: the key of the class the price quote was given for the line, as the due
  * item carried it; null for a line priced in its kind's class. The ledger writes what the price gives and

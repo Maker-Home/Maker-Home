@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Hardware;
 
 /**
- * The type of a setting a type of hardware states for its pieces (docs/design.md HW-17).
+ * The type of a setting a type of hardware states for its pieces (HW-17).
  */
 enum HardwareSettingType: string
 {

@@ -26,7 +26,7 @@ use Tests\Support\Agreements\TestAgreements;
 use Tests\Support\TableText;
 
 /**
- * Placing a purchase is tried again (docs/design.md PAY-2, AGR-2; decision 11 of the plan): a fault that
+ * Placing a purchase is tried again (PAY-2, AGR-2; decision 11 of the plan): a fault that
  * passes is not final, so a paid purchase whose type throws once is placed on its next try, and one that
  * always throws is unfulfilled after the third, each failure logged with where it was thrown and never with
  * a database's words; a signature the purchase requires that is not recorded fails placing; a purchase with

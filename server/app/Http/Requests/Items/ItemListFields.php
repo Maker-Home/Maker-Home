@@ -8,7 +8,7 @@ use App\Support\Api\InputIdNames;
 use App\Support\Contract\QueryBoolean;
 
 /**
- * The fields that say which items the list of the Store keeps (docs/design.md SVC-1, SVC-13, POR-20, EVT-45,
+ * The fields that say which items the list of the Store keeps (SVC-1, SVC-13, POR-20, EVT-45,
  * ADM-1): only the donations, or only the items that are no donation; only the items a program lists; each optional, as the list and an item's place in it both read them.
  */
 trait ItemListFields

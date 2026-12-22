@@ -18,7 +18,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The admin's Reports screens (docs/design.md REP-1 to REP-9, ADM-1): the catalogue under the area of
+ * The admin's Reports screens (REP-1 to REP-9, ADM-1): the catalogue under the area of
  * each report's permission; a report's page, drawn from what the report says of itself, with its form,
  * its definitions and the run the address names; running, exporting (a report of personal data through
  * the dialog that confirms it is you), saving, updating and deleting a view; and the schedules, listed,

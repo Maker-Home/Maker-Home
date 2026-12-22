@@ -14,7 +14,7 @@ use App\Support\Refusal;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The conformance suite of the `sessionPublisherInterface` contract (docs/design.md INT-5, EVT-13): a
+ * The conformance suite of the `sessionPublisherInterface` contract (INT-5, EVT-13): a
  * publisher's own test extends it, and the publisher is accepted when it passes. It publishes a listing
  * and answers the place's id for it and its url there, a different id for each listing; it updates and
  * unpublishes a listing it published; it publishes a listing whose words hold what a place may read as

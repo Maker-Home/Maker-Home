@@ -21,7 +21,7 @@ use Tests\Support\Api\ScriptedReauthentications;
 use Tests\Support\Badges\PhoneKey;
 
 /**
- * The operations of the badge's enrollments (docs/design.md ACC-5, ACC-18, ACC-26, ACC-28, POR-5, NTF-9,
+ * The operations of the badge's enrollments (ACC-5, ACC-18, ACC-26, ACC-28, POR-5, NTF-9,
  * AUD-3, SEC-10, PRM-14): a member enrolls their own phone from a sign-in session, with no
  * reauthentication, and is told on every channel; a repeat with the same idempotency key answers the
  * first; a key enrolled once and a person past the limit are refused; nobody else enrolls for them, and no

@@ -9,7 +9,7 @@ use App\Support\Hooks\WebhookDeliveryRecord;
 use App\Support\PublicId;
 
 /**
- * Resolves `webhookDeliveryId` in a path (docs/design.md SEC-10): a delivery of the log, whatever it
+ * Resolves `webhookDeliveryId` in a path (SEC-10): a delivery of the log, whatever it
  * stands at, by its public id.
  */
 final readonly class WebhookDeliveryPathResolver implements PathRecordResolver

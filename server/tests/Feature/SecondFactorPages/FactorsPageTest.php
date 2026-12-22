@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
 /**
- * Setting up and removing a second factor on the security pages (docs/design.md SEC-2, SEC-59, NTF-9):
+ * Setting up and removing a second factor on the security pages (SEC-2, SEC-59, NTF-9):
  * an authenticator app counts only once its first code is confirmed, and its secret is shown only while
  * it is set up; a passkey is registered from the browser's answer; recovery codes are shown once and can
  * be replaced; a removal asks for the second factor first; each change is announced for the security

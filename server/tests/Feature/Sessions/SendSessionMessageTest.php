@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
- * Message the class (docs/design.md EVT-11, EVT-46, NTF-3, MSG-8): each person registered, and the guardians of
+ * Message the class (EVT-11, EVT-46, NTF-3, MSG-8): each person registered, and the guardians of
  * one under 18, told by `session.messageFromInstructor` on the channels each chose, as every notice is; written into each open thread
  * as the instructor's, so a reply comes back there; the answer counts the people told and names nobody; nothing
  * once the session is canceled; and what an event is to the caller says they may send it exactly where the send

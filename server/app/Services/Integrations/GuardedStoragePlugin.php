@@ -14,7 +14,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
- * A storage plugin as the core is handed it (docs/design.md INT-11): every call goes through the
+ * A storage plugin as the core is handed it (INT-11): every call goes through the
  * guard, and an optional call the plugin does not declare is never made. Putting a file and opening one
  * move a whole file, so they are held to the files' own limit, `fileTransferSeconds`, and not to the
  * limit of an ordinary call.

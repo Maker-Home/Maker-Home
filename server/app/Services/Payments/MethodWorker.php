@@ -24,7 +24,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The worker's half of what {@see PaymentMethods} orders of a plugin (docs/design.md PAY-16, PAY-47,
+ * The worker's half of what {@see PaymentMethods} orders of a plugin (PAY-16, PAY-47,
  * PAY-48): removing a method's token at its payment company, and reading a method handed over by its new token.
  * Each holds the record's named lock for its whole work and calls the plugin outside any transaction.
  *

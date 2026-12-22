@@ -11,7 +11,7 @@ use App\Services\People\AffiliationTypes;
 use App\Support\Refusal;
 
 /**
- * Rename an affiliation type for a lower price (docs/design.md MEM-23). A retired type is renamed too, since
+ * Rename an affiliation type for a lower price (MEM-23). A retired type is renamed too, since
  * the affiliations and discounts that name it go on showing its name. A name that is the one it has changes nothing.
  */
 final readonly class ChangeAffiliationType

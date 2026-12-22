@@ -13,7 +13,7 @@ use Illuminate\Console\Command;
 
 /**
  * `mh dev tag-test-responses`: gives every record a test scripts or reads its version tag, `etag`
- * (docs/design.md API-26), in the tests of both applications, `referenceFrontend/tests/` and
+ * (API-26), in the tests of both applications, `referenceFrontend/tests/` and
  * `server/tests/`, as {@see TestResponseTags} says, writing only what it adds. Every package that joins
  * the main line runs it over its own tests, and a second run changes nothing.
  *

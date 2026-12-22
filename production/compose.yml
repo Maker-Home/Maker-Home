@@ -1,5 +1,5 @@
 # The production file, merged on top of compose.yml in place of the development file
-# (docs/design.md OPS-19). It is named on every command, after compose.yml:
+# (OPS-19). It is named on every command, after compose.yml:
 #
 #     docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env <command>
 #
@@ -39,7 +39,7 @@
 # - The database publishes no port; its superuser is postgres, with its password from the host, and the
 #   server connects as an account of its own that is not a superuser.
 # - The web server publishes HTTPS, with the real host names and certificates from the host, and plain
-#   HTTP on port 80 for legacy hardware's three calls alone (docs/design.md SEC-68), until the legacy
+#   HTTP on port 80 for legacy hardware's three calls alone (SEC-68), until the legacy
 #   hardware is gone. Port 80 of the container is not that port: it stays inside the stack. The
 #   tunnel's connector stays under its profile, so no later up -d starts it again once it is stopped to
 #   take the system off the internet: it is started by name, once the server believes the front's header

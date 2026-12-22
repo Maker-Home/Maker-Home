@@ -1,5 +1,5 @@
 {{--
-    The areas a session books (docs/design.md EVT-25), as each form that gives a session its times asks
+    The areas a session books (EVT-25), as each form that gives a session its times asks
     them: a table of rows, each an area with the part of the session it is held for, From and Until, with Remove on each and
     "+ Add area" under them (<x-repeater>, admin.events.areaRow). Both times left empty hold the area for
     the whole session. Shown while Location is An area, where `shownWithPlace` is true, drawn by

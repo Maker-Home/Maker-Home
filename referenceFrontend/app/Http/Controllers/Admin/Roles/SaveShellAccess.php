@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PUT /admin/roles/shell-access`: save who has a shell on the server, the ticks the report changed sent
- * as a patch of the setting `shellAccessPersonIds` (`changeSetting`, docs/design.md PRM-8, R244), which
+ * as a patch of the setting `shellAccessPersonIds` (`changeSetting`, PRM-8, R244), which
  * asks for a reauthentication each time and is audited as every setting is. A person added to the line of
  * pills is added, a person removed from it is taken off, and a person whose pill did not change is not named.
  * A press of a pill's remove mark or of the add control, sent with script off, saves nothing and draws the

@@ -14,7 +14,7 @@ use App\Support\Contract\QueryBoolean;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of listing session requests (docs/design.md EVT-17): only those for one program, of one status,
+ * The input of listing session requests (EVT-17): only those for one program, of one status,
  * or only suggestions or only asks for a program, a page at a time.
  */
 #[Describes('Only the requests for this program, by its id, a suggestion put under it among them.', field: 'programId')]

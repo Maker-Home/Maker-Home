@@ -21,7 +21,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 
 /**
  * Records the subscription a source's record of a person names, which a payment company runs itself for
- * the person's membership (docs/design.md MIG-36, PAY-53, R498), through the legacy subscriptions part,
+ * the person's membership (MIG-36, PAY-53, R498), through the legacy subscriptions part,
  * once every person and membership of the run is placed, each record in a transaction of its own.
  *
  * The subscription is the payment company's: it is recorded under the one payment plugin in use that

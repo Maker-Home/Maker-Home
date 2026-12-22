@@ -19,7 +19,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * An authenticator app set up, on the server's own pages and through a first-party frontend alike
- * (docs/design.md SEC-2, SEC-59, R128, R270, API-13): the one home of its steps, which the pages' factors
+ * (SEC-2, SEC-59, R128, R270, API-13): the one home of its steps, which the pages' factors
  * and app pages and the operations beginAuthenticatorSetUp and confirmAuthenticatorSetUp all call. It is
  * begun once the reauthentication for it was given, and confirmed in the same browser, for the same sign-in session,
  * while the set-up waits there ({@see WaitingSetUp}).

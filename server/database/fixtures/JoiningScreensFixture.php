@@ -27,7 +27,7 @@ use Illuminate\Database\ConnectionInterface;
 
 /**
  * What the browser specs of joining online build on (docs/codingStandards.md, Browser tests;
- * docs/design.md MEM-4, MEM-5, D224, D243): a priced plan the public can buy, the agreement that holds
+ * MEM-4, MEM-5, D224, D243): a priced plan the public can buy, the agreement that holds
  * memberships, and the development payment plugin in use; a person who signs in and holds no membership;
  * and the status of whoever joined with an address.
  *

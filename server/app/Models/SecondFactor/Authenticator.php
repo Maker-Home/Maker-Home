@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One authenticator app a person set up as a second factor (docs/design.md SEC-2, D117): its name and
+ * One authenticator app a person set up as a second factor (SEC-2, D117): its name and
  * the secret the app and the server share, from which both work out each code. Made and removed only
  * through {@see SecondFactorService}.
  *

@@ -10,7 +10,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of linking a legacy subscription to another membership (docs/design.md PAY-53, PAY-55): the
+ * The input of linking a legacy subscription to another membership (PAY-53, PAY-55): the
  * membership.
  */
 #[Describes('The membership it pays for from now on, one in force.', field: 'membershipId')]

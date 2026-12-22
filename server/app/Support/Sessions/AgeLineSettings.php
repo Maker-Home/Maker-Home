@@ -10,7 +10,7 @@ use App\Services\Sessions\AgeLineCheck;
 use App\Support\SettingDeclaration;
 
 /**
- * The setting of each age band's default line (docs/design.md AGE-3, PRM-13): `ageBandDefaultLines`, a
+ * The setting of each age band's default line (AGE-3, PRM-13): `ageBandDefaultLines`, a
  * list of lines, each named by the age the band it is for starts at, as the lines an operation takes. A
  * new tool, area or program starts from it: each band's default is copied into the new record's own lines
  * when it is made ({@see AgeLineCheck::startingFrom()}). A band with no entry, and an entry whose age

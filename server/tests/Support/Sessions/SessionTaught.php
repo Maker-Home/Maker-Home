@@ -18,7 +18,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * A published session coming up, taught by one person, made through the events part: for a test outside
- * the events part that needs a person who teaches (docs/design.md EVT-11, SEC-2).
+ * the events part that needs a person who teaches (EVT-11, SEC-2).
  */
 final readonly class SessionTaught
 {

@@ -9,7 +9,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 
 /**
- * The plugin's settings as saved, read once for each call (docs/design.md INT-6): the widget's site key,
+ * The plugin's settings as saved, read once for each call (INT-6): the widget's site key,
  * which every visitor of a public sign-in or paying page is shown, and its secret key, which checks answers. Nothing here
  * comes from Laravel's configuration or the environment.
  *

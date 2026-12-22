@@ -2,7 +2,7 @@
 
 /*
  * The checkout every payment goes through, under /checkout and outside /portal and its worker's scope
- * (docs/design.md PAY-2, D222, D228, SEC-18; decisions 23 and 58 of the phase 2 plan): the page of one
+ * (PAY-2, D222, D228, SEC-18; decisions 23 and 58 of the phase 2 plan): the page of one
  * checkout this browser's session started, its completion and its retry, the two fixed addresses a payment
  * company's own page sends the payer back to, and a payment plugin's own script served from here. A paying
  * page starts the checkout and sends the browser here (App\Services\Checkout\CheckoutStarts). No route

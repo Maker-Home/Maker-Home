@@ -10,7 +10,7 @@ use App\Support\Secrets\Keyring;
 use App\Support\Settings\StoredSecret;
 
 /**
- * The payers' entries waiting on their checkouts, as a re-encryptable store (docs/design.md SEC-64,
+ * The payers' entries waiting on their checkouts, as a re-encryptable store (SEC-64,
  * PAY-1): each is kept under the keyring on its checkout and named by the checkout's id. A replaced master
  * key encrypts each again under the row's lock; the entry itself does not change. An entry is held only
  * until what it was given for is settled, so the store is mostly empty.

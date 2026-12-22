@@ -10,7 +10,7 @@ use App\Support\PeopleSets\PeopleSetChoice;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A document's files are inside its versions (docs/design.md CNT-4): putting, replacing or removing a file is
+ * A document's files are inside its versions (CNT-4): putting, replacing or removing a file is
  * a change to the document, kept as a version with who made it; every version lists the files the document held
  * then by name, type and size; and nothing removes the bytes of a file since replaced or removed, which stay
  * with the versions that held it ({@see DocumentVersionFilesTest}). Retiring a document that held files takes them off in a version of its own.

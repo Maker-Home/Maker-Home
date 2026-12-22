@@ -25,7 +25,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Programs\ProgramsTestCase;
 
 /**
- * What the tests of instructor applications share (docs/design.md EVT-41): a member signed in, a program
+ * What the tests of instructor applications share (EVT-41): a member signed in, a program
  * that needs more instructors and one that does not, applying, accepting, declining and withdrawing
  * through the operations, an admin who runs sessions and certifies instructors, a key, a program as its
  * reader is given it, and a hook as the notifications part is given it.

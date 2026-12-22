@@ -16,7 +16,7 @@ use App\Support\Sessions\EditableFieldWords;
 
 /**
  * The fields a program's form offers to let its instructors edit, and the names its page says them by
- * (docs/design.md EVT-1, MEM-13): the built-in ones and the organization's own fields in use, which
+ * (EVT-1, MEM-13): the built-in ones and the organization's own fields in use, which
  * listProfileFields answers, each with whether the signed-in person may add it, as they may make the call
  * that sets it for everyone ({@see EditableFieldWords::operation()}). Nothing is kept: each form asks
  * again.

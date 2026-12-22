@@ -9,7 +9,7 @@ use App\Support\Portal\PortalSlots;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * A payment problem (docs/design.md PAY-23, POR-6), as the banner at the top of every portal page, first
+ * A payment problem (PAY-23, POR-6), as the banner at the top of every portal page, first
  * among the banners: each payment of the person's that failed and is still due, with Pay now, which leads
  * to the Billing page, until it is paid. The banner reads the person's open cases itself, in one call a
  * page ({@see PaymentProblems}), and draws nothing where none is open or the read fails. The pay link's

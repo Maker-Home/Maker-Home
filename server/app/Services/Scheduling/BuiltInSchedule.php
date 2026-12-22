@@ -13,7 +13,7 @@ use Illuminate\Console\Scheduling\Schedule;
 
 /**
  * The built-in jobs: the events the parts add to Laravel's schedule in their service providers, apart from
- * the rows of `scheduled_jobs` (docs/design.md OPS-12).
+ * the rows of `scheduled_jobs` (OPS-12).
  *
  * A job's key is what names it in its runs' rows: a schedulable job's own key, so a job a person
  * schedules and the same job built in have one name and one history; else the name it was given (a

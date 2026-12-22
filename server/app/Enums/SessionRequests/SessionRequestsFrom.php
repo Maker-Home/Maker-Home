@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\SessionRequests;
 
 /**
- * Who may ask for a session (docs/design.md EVT-17, question 25), the value of the setting `sessionRequestsFrom`.
+ * Who may ask for a session (EVT-17, question 25), the value of the setting `sessionRequestsFrom`.
  */
 enum SessionRequestsFrom: string
 {

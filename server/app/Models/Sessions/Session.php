@@ -26,7 +26,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A session: one dated sitting of a program (docs/design.md EVT-1, EVT-5, EVT-8, EVT-12, EVT-26, EVT-28,
+ * A session: one dated sitting of a program (EVT-1, EVT-5, EVT-8, EVT-12, EVT-26, EVT-28,
  * EVT-29, R570): the {@see Program} it is of, which it always names, whether it is private, its start and
  * its end, its place, whose areas are its {@see SessionArea} rows, its terms, a note, and
  * the moments it was published, moved and canceled. Its title, text, who can come, how a person comes, seats and pricing levels

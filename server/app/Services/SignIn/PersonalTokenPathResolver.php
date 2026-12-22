@@ -9,7 +9,7 @@ use App\Models\People\Person;
 use App\Models\SignIn\SignInSession;
 
 /**
- * Resolves `personalTokenId` in a path (docs/design.md SEC-10, API-18): a live personal token of the
+ * Resolves `personalTokenId` in a path (SEC-10, API-18): a live personal token of the
  * person the path named before it, as its session. Anyone else's, one revoked or ended, like one that
  * never was, is not found.
  */

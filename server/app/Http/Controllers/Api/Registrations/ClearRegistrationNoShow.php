@@ -14,7 +14,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Clear a person's no-show mark at a session (docs/design.md EVT-9). One not marked is answered as it
+ * Clear a person's no-show mark at a session (EVT-9). One not marked is answered as it
  * stands. Once attendance is submitted only an admin who manages events clears one. The answer is the
  * person's row of the roster.
  */

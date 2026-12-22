@@ -7,7 +7,7 @@ namespace App\Support\Dev;
 use App\Support\Database\RuntimeEnvironment;
 
 /**
- * The development frontend's key and client secret, which the repository holds (docs/design.md SEC-4,
+ * The development frontend's key and client secret, which the repository holds (SEC-4,
  * API-17): refused at use outside development, by their fingerprints, as the development master key is
  * refused at boot. A database that had the samples loaded on a developer's machine and is later served as
  * production keeps their rows, and so a key that passes on sign-ins and a client secret whose texts

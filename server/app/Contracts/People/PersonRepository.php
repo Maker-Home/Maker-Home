@@ -13,7 +13,7 @@ use App\Support\PublicId;
 use App\Support\Refusal;
 
 /**
- * People's records (docs/design.md MEM-1, MEM-13): making a person, finding one, and changing what is
+ * People's records (MEM-1, MEM-13): making a person, finding one, and changing what is
  * kept about them. Every write is one transaction, joined to the caller's when one is open, and needs
  * somebody known to be acting (AUD-1); each announces `person.created` or `person.updated`. A change of
  * a person merged into another writes nothing and throws {@see RecordGone}, answered as not found.

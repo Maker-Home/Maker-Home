@@ -10,7 +10,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The five writes that change a document, or act on the text a person read, take its tag (docs/design.md API-26,
+ * The five writes that change a document, or act on the text a person read, take its tag (API-26,
  * CNT-4, CNT-7): each made from a tag another caller's save has moved past is refused `changedSinceRead` and
  * changes nothing, and each made from the tag it was read with answers the document with its new tag. A file is
  * added to a document's set of files at a new name, and taken from it, with no tag, and a tag sent to either is

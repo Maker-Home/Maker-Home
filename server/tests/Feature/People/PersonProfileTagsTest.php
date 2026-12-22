@@ -12,7 +12,7 @@ use Illuminate\Testing\TestResponse;
 use Tests\Support\Api\GuardedWrites;
 
 /**
- * The writes of the directory take their record's tag (docs/design.md API-26, MEM-13, DIR-1), the clock
+ * The writes of the directory take their record's tag (API-26, MEM-13, DIR-1), the clock
  * stopped: a person's photo, private photo and values of the organization's fields take the person's tag, as
  * the person holds them, and a person's listing takes the listing's. A field the organization defines has no
  * read of one, and takes the tag of its row of the list of fields. Each, made from a tag another's change moved

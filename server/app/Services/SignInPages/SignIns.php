@@ -29,7 +29,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * Where a browser goes once a person has proven a factor on the sign-in pages, and the browser's sign-in
- * (docs/design.md API-13, API-14, SEC-2, SEC-20, SEC-21, D167): the one place the pages sign a browser
+ * (API-13, API-14, SEC-2, SEC-20, SEC-21, D167): the one place the pages sign a browser
  * in or out.
  *
  * Once a password or an emailed link has proven the person, the step after the first factor is asked:

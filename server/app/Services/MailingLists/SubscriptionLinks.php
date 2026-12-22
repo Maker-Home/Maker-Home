@@ -15,7 +15,7 @@ use App\Support\Refusal;
 use App\Support\SignIn\LinkSubject;
 
 /**
- * The two single-purpose links of the mailing lists (docs/design.md MSG-5, SEC-14, SEC-32, R56): the link
+ * The two single-purpose links of the mailing lists (MSG-5, SEC-14, SEC-32, R56): the link
  * that confirms a sign-up, issued for the request, and the link that manages an address's subscriptions,
  * issued for the address. Each goes to the address alone and names no person, since the address may be
  * anyone's, so its token stands for the address and reaches its record and nothing else.

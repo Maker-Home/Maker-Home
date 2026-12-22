@@ -28,7 +28,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
 
 /**
- * The money paid for registrations of a canceled session that was not given back (docs/design.md EVT-8,
+ * The money paid for registrations of a canceled session that was not given back (EVT-8,
  * PAY-10, QUE-2, P6): a session's cancel cancels every registration whatever becomes of its refund, and
  * where the refund was refused, failed at the payment company, or could not be asked for, as for a payment
  * made outside this site, the money stays on the registration's paid lines until the treasurer gives it

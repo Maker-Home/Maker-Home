@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
- * The moments of holdings (docs/design.md SVC-6, SVC-8, MSG-2): AnnounceItemMoments announces a holding
+ * The moments of holdings (SVC-6, SVC-8, MSG-2): AnnounceItemMoments announces a holding
  * that will not renew as expiring within the setting's days, and one past its grace as expired, each once
  * however often it runs, with the holder told; and each notice checks its reason when it is sent.
  */

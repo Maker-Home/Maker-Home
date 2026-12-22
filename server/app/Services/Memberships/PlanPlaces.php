@@ -15,7 +15,7 @@ use App\Models\People\Person;
 use App\Support\Refusal;
 
 /**
- * The places on a plan that covers more than one person (docs/design.md MEM-2, MEM-3, D271): how many more
+ * The places on a plan that covers more than one person (MEM-2, MEM-3, D271): how many more
  * people it takes, worked out each time from the plan it is on, a change of plan that waits, the people on it
  * and the invitations that hold a place (P6); and the announcement of a person put on it. The caller holds
  * the membership's row, so a count is never raced.

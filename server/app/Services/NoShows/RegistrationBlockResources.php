@@ -20,7 +20,7 @@ use App\Services\Sessions\SessionRules;
 use App\Support\NoShows\NoShow;
 
 /**
- * The answers of blocks from registering (docs/design.md EVT-21): each with its person, the no-show that
+ * The answers of blocks from registering (EVT-21): each with its person, the no-show that
  * called for it, that no-show's step now, and its days and its end, which for one waiting are what an
  * approval would write now; for a page in a fixed number of statements.
  */

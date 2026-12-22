@@ -23,7 +23,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The time each tool was out of service, over a period (docs/design.md REP-4, ACC-12): for each tool not
+ * The time each tool was out of service, over a period (REP-4, ACC-12): for each tool not
  * retired by the period's end, the hours in the period during which it, its area or an area above it was
  * marked out of service, and how many of those marks began in the period. A tool is out of service while
  * a mark stands on it or on any area up its tree, so marks that overlap are counted once.

@@ -12,7 +12,7 @@ use App\Support\Items\ItemTakePrice;
 use App\Support\Memberships\Money as MoneyAmount;
 
 /**
- * What renewing a recurring item now would charge the caller, as the API gives it (docs/design.md SVC-4,
+ * What renewing a recurring item now would charge the caller, as the API gives it (SVC-4,
  * SVC-11, PAY-33): the days it would pay for, from today to the day before its next billing day, what
  * would be charged for them, whether a charge would be ordered, and what it would be included with where
  * its holder has room under an item's included units, when its days end with the included term and it

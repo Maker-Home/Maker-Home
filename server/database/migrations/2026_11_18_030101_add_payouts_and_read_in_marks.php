@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The payouts read from the payment companies (docs/design.md PAY-14, PAY-51, SEC-45): each payout,
+ * The payouts read from the payment companies (PAY-14, PAY-51, SEC-45): each payout,
  * `payouts`, and the charges it carried, `payout_charges`, both records, and how far each read has come,
  * `read_in_marks`, working state (D226).
  *

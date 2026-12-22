@@ -15,7 +15,7 @@ use PHPUnit\Framework\TestCase;
 use Plugins\Square\SquarePlugin;
 
 /**
- * What of a register sale the Square plugin reads as a donation (docs/design.md PAY-18, PAY-61): only
+ * What of a register sale the Square plugin reads as a donation (PAY-18, PAY-61): only
  * where the setting names catalogue items or categories, a line of a variation whose item, category or
  * reporting category is named, shared among the order's payments as its tax is, with what of it a refund
  * gave back; never a line that names no variation; and when Square last changed the payment.

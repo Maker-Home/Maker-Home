@@ -8,7 +8,7 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The settings of the import (docs/design.md MIG-2, MIG-3, D175, R86, R88).
+ * The settings of the import (MIG-2, MIG-3, D175, R86, R88).
  *
  * Which plan here an imported membership's plan is, by this map kept by source, `{"<source's name>":
  * {"<source's plan id>": "<plan's public id>"}}`. An entry wins over the plan a run made from the source's

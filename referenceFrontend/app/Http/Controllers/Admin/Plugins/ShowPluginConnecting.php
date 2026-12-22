@@ -12,7 +12,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/plugins/{pluginId}/connect`: the step between Connect and the company (docs/design.md INT-17,
+ * `GET /admin/plugins/{pluginId}/connect`: the step between Connect and the company (INT-17,
  * W-148): the link to the address where the admin grants access, which Connect kept for this page alone
  * ({@see ConnectPlugin}). A page's policy lets a form lead only to this frontend, and a link may lead
  * anywhere, so the admin follows it. Opened again, or without Connect, it leads back to the plugin's page.

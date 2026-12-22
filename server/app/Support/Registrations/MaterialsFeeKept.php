@@ -8,7 +8,7 @@ use App\Support\Sessions\RegistrationTerms;
 use App\Support\Sessions\SessionRuleSet;
 
 /**
- * The one rule of the materials fee kept at a cancel (docs/design.md EVT-7): where a program keeps it for
+ * The one rule of the materials fee kept at a cancel (EVT-7): where a program keeps it for
  * its sessions, a cancel after the full-refund deadline gives back nothing of the
  * materials fee, since the supplies are bought by then, and the seat less the cancellation fee. Until the
  * deadline, wherever the setting is off, and where the organization moved the session after the seat was

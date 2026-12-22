@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/plans`: the plans (docs/design.md MEM-3, ADM-1, listPlans), the oldest first, a page of the API's
+ * `GET /admin/plans`: the plans (MEM-3, ADM-1, listPlans), the oldest first, a page of the API's
  * list at a time, as the list declares itself ({@see PlanList}). Each row's name leads to the plan's page with
  * the list's address, so that page steps through the list. New plan leads to the new plan's page, and is
  * drawn disabled for a person who may not make one; the page leads back to the list of people for a person

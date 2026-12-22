@@ -38,7 +38,7 @@ type Caller interface {
 // server's hook is heard, the key's own state, then the read of the screen it names, then where the
 // browser is pointed, then the health report.
 //
-// The screen is resolved to one address, the browser's start address (docs/design.md HW-14): a layout the
+// The screen is resolved to one address, the browser's start address (HW-14): a layout the
 // program registers to its own page, drawn from the board; any other layout, Sign an agreement among them,
 // to the site's hardware page, where the site draws the page the record names; a web page to itself; and
 // none, or a state of the program's own, to its own page. An address other than its own page is checked
@@ -55,7 +55,7 @@ type Loop struct {
 	// Address is the device's own address on the network, empty where it has none.
 	Address func() string
 	Log     *slog.Logger
-	// Hooks carries a word each time the server's hook passes its check (docs/design.md HW-7), and is
+	// Hooks carries a word each time the server's hook passes its check (HW-7), and is
 	// nil where the display takes no hooks. It holds one at most, so hooks that come while one waits are
 	// one, and the loop makes one read for them.
 	Hooks <-chan struct{}

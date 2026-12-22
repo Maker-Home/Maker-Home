@@ -2,7 +2,7 @@
 
 /*
  * A line of what an instructor earned answers the integration key that made it, `madeByIntegrationKeyId`,
- * and the key that approved it, `approvedByIntegrationKeyId` (docs/design.md INS-5, API-22), so the answers
+ * and the key that approved it, `approvedByIntegrationKeyId` (INS-5, API-22), so the answers
  * kept for a repeat of the idempotent operations that carry a line, which hold the shape of before, are
  * forgotten.
  */

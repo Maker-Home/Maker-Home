@@ -10,7 +10,7 @@ use App\Models\SignIn\SignInSession;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * What one type of sign-in session is held to (docs/design.md SEC-21, API-18 to API-20, API-24): the
+ * What one type of sign-in session is held to (SEC-21, API-18 to API-20, API-24): the
  * credential its tokens are, the scopes they carry, what keeps a session of it alive, whether a factor
  * is ever proven in it, and the record its tokens were issued for. Only a browser's session is listed as
  * where its person is signed in (SEC-21), whatever a rule says.

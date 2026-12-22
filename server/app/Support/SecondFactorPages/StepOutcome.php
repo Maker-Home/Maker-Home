@@ -8,7 +8,7 @@ use App\Enums\FrontendSignIn\FrontendSignInState;
 use App\Support\Refusal;
 
 /**
- * Where a step after the first factor leaves a browser (docs/design.md SEC-2, API-13, R270): the state a
+ * Where a step after the first factor leaves a browser (SEC-2, API-13, R270): the state a
  * first-party operation answers and, beside it, the address the step's page sends the browser to. It is
  * one of three. The step was passed: the state says what comes next, signed in or a new password to
  * choose. The answer was wrong: the refusal says what was not right, and the page draws the step again.

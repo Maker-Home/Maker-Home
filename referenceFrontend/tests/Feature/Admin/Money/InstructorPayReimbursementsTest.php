@@ -10,7 +10,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 
 /**
  * The treasurer's answers to reimbursement requests that name a class, on the page of instructor pay
- * (docs/design.md PAY-76 to PAY-78), with the client faked: the Waiting tab's card Reimbursements waiting lists
+ * (PAY-76 to PAY-78), with the client faked: the Waiting tab's card Reimbursements waiting lists
  * each request on a class with its receipt and its way, and its Approve and Decline open the one form of that
  * answer, marked as opened from here; Approve sends no amount where it is the one asked and the amount with the
  * reason where less, and comes back here; Decline sends the reason; both are drawn disabled without the

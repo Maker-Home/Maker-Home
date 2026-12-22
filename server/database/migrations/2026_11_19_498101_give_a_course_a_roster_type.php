@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A course keeps its roster type (docs/design.md EVT-1): which page its classes' instructors use for each
+ * A course keeps its roster type (EVT-1): which page its classes' instructors use for each
  * class's people, as the key of a type a part declares, 1 to 64 letters and digits. Every course there
  * already takes the standard roster as the column is added, and the column keeps no default, since a
  * course is always made with its roster type. The answer of

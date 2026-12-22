@@ -1,4 +1,4 @@
-// Package hooks is the server's hook as the display takes it (docs/design.md HW-7): the secret worked out
+// Package hooks is the server's hook as the display takes it (HW-7): the secret worked out
 // from the display's key, the check of a hook's signature and its time, and the listener that takes it on
 // one port. A hook carries no authority. One that passes only says that the loop should read its state,
 // and everything the display then shows comes from that read. The reference reader takes the hook the

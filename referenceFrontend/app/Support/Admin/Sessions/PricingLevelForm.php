@@ -15,7 +15,7 @@ use App\Support\Admin\MoneyAmount;
 use Illuminate\Http\Request;
 
 /**
- * The pricing levels of a program or a session as their forms edit them (docs/design.md EVT-43,
+ * The pricing levels of a program or a session as their forms edit them (EVT-43,
  * EVT-5): a repeated group of rows (<x-repeater>, admin.shared.pricingLevelRow), each a level's name, a line
  * of description, its member's price, its nonmember's price, its materials fee and its number, and its id,
  * hidden, where it keeps a level the record has. The levels are sent whole (`pricingLevels`), as the program

@@ -26,7 +26,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The listings of sessions at the destinations they are posted to (docs/design.md EVT-13, EVT-38, EVT-15, P6):
+ * The listings of sessions at the destinations they are posted to (EVT-13, EVT-38, EVT-15, P6):
  * the one writer of `session_listings`, and the one reader of where each stands.
  *
  * A run of repeats has one listing at a destination, its first session's, and what happens to any session of the run

@@ -13,7 +13,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Api\KeyCensus;
 
 /**
- * Every operation of the census that does not yet serve a key alone (docs/design.md PRM-14, API-22; see
+ * Every operation of the census that does not yet serve a key alone (PRM-14, API-22; see
  * {@see KeyCensus}) answers a key alone that holds its permission `noCredential`, in the words a person reads,
  * and never a failure, before its path's records or its input are read, and writes nothing. The operations are
  * read from the census's table, so a row taken out is a call no longer made here. While the table holds

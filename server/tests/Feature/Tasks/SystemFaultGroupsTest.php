@@ -18,7 +18,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The items of the system faults task list as groups of repeats (docs/design.md QUE-2, LOG-5): the lines of
+ * The items of the system faults task list as groups of repeats (QUE-2, LOG-5): the lines of
  * one fingerprint are one item that counts them, from its first to its newest, named by an id that stays
  * the same; a person resolves the item, which covers every line so far and is kept with who and when, and
  * a line after it makes the item again, counted from the resolution and marked with it; an item leaves by

@@ -12,7 +12,7 @@ use App\ApiClient\TaskSort;
 use App\Support\Admin\Lists\ListDeclaration;
 
 /**
- * One task of a task list as the page of its list that it was shown on gives it (docs/design.md QUE-2,
+ * One task of a task list as the page of its list that it was shown on gives it (QUE-2,
  * listTasks): a task has no read of one, so a page opened from a row, its notes or Assign to…, is
  * given the list's assignee, order and cursor and asks for that page again, one call, and finds the task on
  * it. A task no longer on that page is not found.

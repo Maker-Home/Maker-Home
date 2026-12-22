@@ -28,7 +28,7 @@ use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
 /**
- * An item as a type of purchase (docs/design.md POR-20, PAY-18, PAY-24): what the items part answers the
+ * An item as a type of purchase (POR-20, PAY-18, PAY-24): what the items part answers the
  * purchases part for it, added to the registry of types from its service provider. It asks no agreement,
  * and refuses payment once the item is no longer sold by purchase or its price no longer offered.
  *

@@ -29,7 +29,7 @@ use App\Support\Settings\SettingChecks;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The badges part (docs/design.md ACC-5, ACC-26, ACC-28, POR-5, MEM-14): the phones enrolled for people's
+ * The badges part (ACC-5, ACC-26, ACC-28, POR-5, MEM-14): the phones enrolled for people's
  * badges, and the badge as a type of credential.
  *
  * It adds the badge to the types of credential, so the access check finds whose a scanned code is through

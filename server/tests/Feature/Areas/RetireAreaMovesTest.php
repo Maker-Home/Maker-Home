@@ -26,7 +26,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Retiring an area that has something inside it (docs/design.md ACC-29, HW-5): with the area that takes
+ * Retiring an area that has something inside it (ACC-29, HW-5): with the area that takes
  * what is inside, its areas, its tools and the hardware located at it move there in the same act, each
  * audited as a move made by hand, the hardware's key untouched, the retired ones left where they are,
  * and the area retired; without one it is refused as still in use. An area to take them that is not

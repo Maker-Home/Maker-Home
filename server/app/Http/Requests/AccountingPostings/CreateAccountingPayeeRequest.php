@@ -12,7 +12,7 @@ use App\Support\Contract\NotARecord;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of naming a person's customer or vendor in the books (docs/design.md QBO-4, W-150): the one the
+ * The input of naming a person's customer or vendor in the books (QBO-4, W-150): the one the
  * treasurer picked from the accounting plugin's list, by the books' id and name.
  */
 #[Describes('Customer or vendor.', field: 'type')]

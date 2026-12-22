@@ -12,7 +12,7 @@ use App\Support\Contract\InputDefault;
 use App\Support\Contract\PartOf;
 
 /**
- * The input of joining a session's waitlist (docs/design.md EVT-31): the seats wanted and, from a caller
+ * The input of joining a session's waitlist (EVT-31): the seats wanted and, from a caller
  * nobody signed in, the address the place's messages go to. Whether the caller may send the address is the
  * operation's to answer.
  */

@@ -21,7 +21,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /portal/documents`: the documents and links for the person (docs/design.md POR-15, CNT-2, CNT-7, EVT-11),
+ * `GET /portal/documents`: the documents and links for the person (POR-15, CNT-2, CNT-7, EVT-11),
  * one list under a heading for each area, as {@see DocumentsByArea} groups them, from three answers: the documents
  * in the menu (`listDocuments`), the person's holdings (`listPersonCertificationHoldings`) and their registrations
  * (`listPersonRegistrations`, the newest made first), each a page of the list's most.

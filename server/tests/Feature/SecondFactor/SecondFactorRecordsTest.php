@@ -16,7 +16,7 @@ use App\Support\Secrets\Keyring;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A person's second factors as records (docs/design.md SEC-2, SEC-64, AUD-1, D117): an authenticator app
+ * A person's second factors as records (SEC-2, SEC-64, AUD-1, D117): an authenticator app
  * is stored only once a code from it is typed, its secret encrypted through the keyring; recovery codes
  * come with it, kept as fingerprints; setting one up and removing one are audited and announced inside
  * the change's transaction, and no secret or code is in any entry, row or log line.

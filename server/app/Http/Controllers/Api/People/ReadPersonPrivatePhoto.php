@@ -17,7 +17,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Read a person's private photo, as the file (docs/design.md MEM-13, MEM-18, SEC-17, SEC-62): an
+ * Read a person's private photo, as the file (MEM-13, MEM-18, SEC-17, SEC-62): an
  * attachment that nothing along the way may keep. It is given to the person themselves, and to a caller
  * who sees the person's class `private`, by the permission to view people. A household's payer, another
  * adult on the account and a guardian are not given it: each is

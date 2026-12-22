@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Which notice asking a member brought by the import for what they lack was sent (docs/design.md MIG-24):
+ * Which notice asking a member brought by the import for what they lack was sent (MIG-24):
  * `imported_member_notices`, a working table, so the daily job that asks each such member for a waiver
  * not on file and for their ID check, with reminders a setting's days apart, sends each notice once
  * however often it runs.

@@ -14,7 +14,7 @@ use App\Enums\SettingType;
  * destination's name. A structured setting whose value is a list of plain values may say their type, so a
  * screen can edit it a line to a value.
  *
- * Nothing about the organization is ever a default (docs/design.md OPS-9): a name, an address or a plan
+ * Nothing about the organization is ever a default (OPS-9): a name, an address or a plan
  * defaults to a plain placeholder or to nothing.
  */
 final readonly class SettingDeclaration

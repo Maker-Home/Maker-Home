@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The organization's logo on the Settings page (docs/design.md OPS-9): setting it and removing it, from
+ * The organization's logo on the Settings page (OPS-9): setting it and removing it, from
  * the card The organization. A file of its own, since /admin/settings/{settingKey} would take `logo` as
  * a setting's key. Under /admin, behind the sign-in door.
  */

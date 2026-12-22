@@ -20,7 +20,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/store/units/{itemUnitId}/releases`: confirm that a unit whose holding has ended or
- * expired was emptied (docs/design.md SVC-8, SVC-15, W-22, confirmUnitEmpty), so it is free from then on, with
+ * expired was emptied (SVC-8, SVC-15, W-22, confirmUnitEmpty), so it is free from then on, with
  * the line typed of what was found in it and what became of it, sent only where one was typed. The form
  * carries the idempotency key its page drew, so a second press, or one after an unsure answer, frees it
  * once. Back to the page it was pressed on, the unit's or the recurring item's, which the form names, keeping

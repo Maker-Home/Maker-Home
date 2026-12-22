@@ -11,7 +11,7 @@ use App\Services\Closures\ClosureResources;
 use App\Support\Refusal;
 
 /**
- * List the closures (docs/design.md EVT-27), newest first.
+ * List the closures (EVT-27), newest first.
  */
 final readonly class ListClosures
 {

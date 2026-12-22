@@ -12,7 +12,7 @@ use App\Enums\Integrations\PaymentReportType;
 use App\Enums\Integrations\PaymentStatus;
 
 /**
- * One signed notification of PayPal's webhooks, read from its body (docs/design.md INT-16, section 8.2):
+ * One signed notification of PayPal's webhooks, read from its body (INT-16, docs/design.md section 8.2):
  * its id (`WH-...`), which is the same each time PayPal sends it and is the sender's id for the call
  * (R205); its event's type; the record it is about; and what it says it reports, in the system's terms.
  *

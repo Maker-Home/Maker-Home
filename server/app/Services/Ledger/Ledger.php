@@ -61,7 +61,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The one writer of the ledger (docs/design.md PAY-5, PAY-12, PAY-16, PAY-19, PAY-41, PAY-42, P7): it
+ * The one writer of the ledger (PAY-5, PAY-12, PAY-16, PAY-19, PAY-41, PAY-42, P7): it
  * raises an invoice from priced lines, records a payment and what it pays, records a refund, voids or
  * waives a line, gives and spends credit, orders and confirms a payout of credit, and writes what an
  * import brings without a word to anyone.
@@ -838,7 +838,7 @@ final readonly class Ledger
     }
 
     /**
-     * Give back as credit to spend what one source paid of a line (docs/design.md EVT-7, PAY-10, PAY-5),
+     * Give back as credit to spend what one source paid of a line (EVT-7, PAY-10, PAY-5),
      * where the money cannot go back to the method that paid: a person's own cancel of a registration paid in
      * cash, and a refund the payment company failed. It writes a void of exactly the amount on the line and a
      * credit of the same amount to who paid it, a row that names the line and the source as a void's giving
@@ -985,7 +985,7 @@ final readonly class Ledger
     }
 
     /**
-     * Void an invoice whole (docs/design.md PAY-5, PAY-40): each of its lines not void yet is voided by
+     * Void an invoice whole (PAY-5, PAY-40): each of its lines not void yet is voided by
      * what is left of it, a row of its own with the reason, its lines that give back among them, so every
      * line reads void and the invoice void. It is for an invoice that only its own lines and credit have
      * paid, such as a change of plan whose charge failed: what one of its lines gave another is undone with

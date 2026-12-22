@@ -12,7 +12,7 @@ use App\ApiClient\ProgramType;
 use App\ApiClient\Refusal;
 
 /**
- * What the member's page of classes lists (docs/design.md EVT-17, POR-8): every page the server has of the
+ * What the member's page of classes lists (EVT-17, POR-8): every page the server has of the
  * class programs the person can come to (`listPrograms` with type class), in the server's order. A refusal
  * of any page is the answer.
  */

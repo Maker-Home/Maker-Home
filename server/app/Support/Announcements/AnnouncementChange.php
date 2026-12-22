@@ -8,7 +8,7 @@ use App\Enums\Announcements\AnnouncementWebsiteVisibility;
 use Carbon\CarbonImmutable;
 
 /**
- * A change of an announcement (docs/design.md MSG-12): only what was sent changes, and a field left out is
+ * A change of an announcement (MSG-12): only what was sent changes, and a field left out is
  * kept.
  */
 final readonly class AnnouncementChange

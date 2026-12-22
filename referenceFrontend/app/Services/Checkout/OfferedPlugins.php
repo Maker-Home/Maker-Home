@@ -11,7 +11,7 @@ use App\ApiClient\Refusal;
 
 /**
  * The payment plugins the server offers for each use, the columns of the payment settings
- * (docs/design.md PAY-4), as one page or one press reads them: `listPaymentPlugins` is asked once for each
+ * (PAY-4), as one page or one press reads them: `listPaymentPlugins` is asked once for each
  * use, and its order is kept. The use is always the server's own: an invoice's or a purchase's
  * `checkoutUse`, or `recurringCharges` for a checkout that saves the method entered. A use this frontend
  * does not know offers nothing, since it cannot be asked for.

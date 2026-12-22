@@ -17,7 +17,7 @@ use App\Support\Memberships\PersonStatus;
 use Psr\Clock\ClockInterface;
 
 /**
- * The members on one plan (docs/design.md MEM-3, MEM-6): a person whose standing at the moment comes
+ * The members on one plan (MEM-3, MEM-6): a person whose standing at the moment comes
  * from a membership on the plan, as holder or as one of the household it covers, and is good or in
  * grace. A person's standing comes from the best of the memberships that cover them, so a person with
  * two is on the plan of that one. A plan that is not on record holds nobody.

@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 
 /**
  * A process of its own that gives one session its times at the same moment as another process does for
- * another session, for the tests of things sent together (docs/design.md EVT-25, R228): it boots the
+ * another session, for the tests of things sent together (EVT-25, R228): it boots the
  * application afresh against the run's database, says `ready` on a line of its own and waits at the gate,
  * a session lock the test holds, then sends changeSession, or the call's own method to its own path such
  * as repeatSession's POST, through the HTTP kernel with the caller's real token, and prints the status it was

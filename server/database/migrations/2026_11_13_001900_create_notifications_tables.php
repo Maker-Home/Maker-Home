@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The notifications part's records (docs/design.md NTF-1, MSG-6, MSG-8, SLK-2, SLK-5, R42): every message
+ * The notifications part's records (NTF-1, MSG-6, MSG-8, SLK-2, SLK-5, R42): every message
  * the system sent or tried to, an admin's wording of a notification over its declared default, the
  * shared places a notification is posted to, the do-not-send list, and people's accounts at chat
  * transports. Each is a record, audited, with a public id; no column has a default and no foreign key

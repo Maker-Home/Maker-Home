@@ -16,7 +16,7 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
 
 /**
- * What the Instructors card of a program's page draws (docs/design.md CERT-11, listProgramInstructors): a
+ * What the Instructors card of a program's page draws (CERT-11, listProgramInstructors): a
  * page of the program's instructors, by name, each active for the program or not, or the list's refusal as
  * the page shows it. The page draws each control whether or not the admin may make its call, and disabled
  * where they may not: Add an instructor `addProgramInstructor`, Pause teaching and Resume teaching

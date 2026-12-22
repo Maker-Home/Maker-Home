@@ -7,7 +7,7 @@ namespace App\Support\ShadowBilling;
 use App\Support\Memberships\Money;
 
 /**
- * One shadow charge as it is stored (docs/design.md MIG-15): what this system would have charged for one
+ * One shadow charge as it is stored (MIG-15): what this system would have charged for one
  * term of a membership the import source bills, priced on the day that term fell due. Its row keys never
  * leave the server.
  */

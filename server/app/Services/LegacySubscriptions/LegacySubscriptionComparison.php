@@ -41,7 +41,7 @@ use App\Support\Refusal;
 
 /**
  * The legacy subscriptions on record set beside the ones the payment companies run themselves
- * (docs/design.md MIG-35, section 8.8, P6): for each payment plugin in use that reads its company's
+ * (MIG-35, docs/design.md section 8.8, P6): for each payment plugin in use that reads its company's
  * subscription payments, the payments it took over the last {@see PERIODS} periods of {@see PERIOD_DAYS}
  * days, read the oldest first a page at a time, grouped by the subscription's id at the company, and set
  * beside that plugin's subscriptions on record. It only reads: it writes nothing, messages nobody, and

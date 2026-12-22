@@ -1,4 +1,4 @@
-// The member portal's own script (docs/design.md POR-1, POR-2, POR-3; docs/codingStandards.md, JavaScript).
+// The member portal's own script (POR-1, POR-2, POR-3; docs/codingStandards.md, JavaScript).
 // Every portal page loads it from the frontend's own origin; it is a plain file with no build step.
 //
 // It does two things:

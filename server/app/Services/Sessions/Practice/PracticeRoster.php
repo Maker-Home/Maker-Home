@@ -8,7 +8,7 @@ use App\Enums\Agreements\AgreementSigner;
 use App\Support\Sessions\PracticeIds;
 
 /**
- * What the practice session is (docs/design.md EVT-48): its words, and its made-up people, each named for the case
+ * What the practice session is (EVT-48): its words, and its made-up people, each named for the case
  * they start in. Nothing here is a record, and nobody here is a person on file.
  *
  * - Person with guests brings three guests.

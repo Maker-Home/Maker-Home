@@ -10,7 +10,7 @@ use App\Support\Notifications\NotificationFilter;
 use Illuminate\Validation\Rule;
 
 /**
- * The fields that say which notifications the catalogue's list keeps (docs/design.md NTF-1, ADM-1): words to
+ * The fields that say which notifications the catalogue's list keeps (NTF-1, ADM-1): words to
  * search for, a group and some statuses, each optional, as the list and a notification's place in it both
  * read them.
  */

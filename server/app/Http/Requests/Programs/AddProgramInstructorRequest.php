@@ -10,7 +10,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\JudgedAsPath;
 
 /**
- * The input of adding a person to a program's instructors (docs/design.md CERT-11): the person. Whether that
+ * The input of adding a person to a program's instructors (CERT-11): the person. Whether that
  * id names a person the caller may reach is the operation's to answer, as not found.
  */
 #[Describes('The person added to the program\'s instructors.', field: 'personId')]

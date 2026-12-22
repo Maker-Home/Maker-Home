@@ -7,7 +7,7 @@ namespace App\Http\Resources\Metrics;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One page of the metrics the caller may be given (docs/design.md REP-1, API-5).
+ * One page of the metrics the caller may be given (REP-1, API-5).
  */
 final readonly class MetricList
 {

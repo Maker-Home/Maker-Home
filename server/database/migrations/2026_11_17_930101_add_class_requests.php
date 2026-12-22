@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Class requests (docs/design.md EVT-17): each ask of a person's for a course to be scheduled, or
+ * Class requests (EVT-17): each ask of a person's for a course to be scheduled, or
  * suggestion of a class that does not exist yet, `class_requests`, a record. A request names its person,
  * and its course or, for a suggestion, the name and description the person typed; an admin may later put a
  * suggestion under a course, which keeps the words. It keeps the days of the week and the times of day

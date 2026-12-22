@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Teaching, on the member's side (docs/design.md POR-12, EVT-9, EVT-10, EVT-11): `GET /portal/teaching`, the
+ * Teaching, on the member's side (POR-12, EVT-9, EVT-10, EVT-11): `GET /portal/teaching`, the
  * Teaching page. Under it stand which roster to open, which Roster in the home's Utilities card asks
  * (POR-22), a class's roster (its photos are App\Http\Controllers\Photos\ShowPhoto), a person's photo drawn large, which a tap
  * on it opens, a person's sheet that More on their row opens, each mark of the roster with its Undo, the form that names the certifications a person

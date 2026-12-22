@@ -10,7 +10,7 @@ use App\ApiClient\RefusalError;
 
 /**
  * The refusals the pages of a member's own choices make themselves, each read as the API's of the same
- * code reads (docs/design.md NTF-3, MEM-13): a type of notice the person's list does not hold, a photo
+ * code reads (NTF-3, MEM-13): a type of notice the person's list does not hold, a photo
  * form sent with no picture in it, and a link's page opened in a browser that holds no token for it.
  */
 final class ChoicesRefusals

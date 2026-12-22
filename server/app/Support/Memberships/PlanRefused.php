@@ -7,7 +7,7 @@ namespace App\Support\Memberships;
 use App\Support\Refusal;
 
 /**
- * A refusal of the areas a plan grants (docs/design.md MEM-3): thrown inside the transaction that makes or
+ * A refusal of the areas a plan grants (MEM-3): thrown inside the transaction that makes or
  * changes the plan, so its facts written already are undone with it, and caught by the plans' service,
  * which answers the refusal. It never leaves the memberships part.
  */

@@ -8,7 +8,7 @@ use App\Enums\PeopleSets\PeopleSetKey;
 use App\Enums\PeopleSets\PeopleSetRecordType;
 
 /**
- * A set of people a computed mailing list may be (docs/design.md MSG-3): its key, the type of record it is
+ * A set of people a computed mailing list may be (MSG-3): its key, the type of record it is
  * chosen with, and what it is in words.
  */
 final readonly class MailingListPeopleSet

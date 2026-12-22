@@ -6,7 +6,7 @@ namespace App\Enums\ReadIn;
 
 /**
  * Where a sale made at a payment company outside this system was taken, as its payment plugin reports it
- * (docs/design.md PAY-61, PAY-64): the key of the column `channel` of `external_sales`. The core takes it as
+ * (PAY-61, PAY-64): the key of the column `channel` of `external_sales`. The core takes it as
  * reported and decides nothing from it but the accounts the money reports count the sale under.
  */
 enum ExternalSaleChannel: string

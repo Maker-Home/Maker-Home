@@ -25,7 +25,7 @@ use Tests\Support\StaticSettings;
 
 /**
  * A process of its own that acts on a release or on an order for one, for the tests of two acts at once
- * (docs/design.md HW-15, API-28): two of these run together against the run's database, each booting the
+ * (HW-15, API-28): two of these run together against the run's database, each booting the
  * application afresh, so their transactions truly meet. Started as `php -r` with the run's environment and
  * what it acts on as JSON; it reads files from the test's own storage folder through the plugin the test
  * placed. Once booted it says `ready` on a line of its own and waits at the gate, a session lock the test

@@ -9,7 +9,7 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The session requests part's setting (docs/design.md EVT-17, question 25): who may ask for a class, every
+ * The session requests part's setting (EVT-17, question 25): who may ask for a class, every
  * person signed in or only members, starting at everyone.
  */
 final readonly class SessionRequestSettings

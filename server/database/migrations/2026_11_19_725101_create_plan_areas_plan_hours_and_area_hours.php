@@ -1,7 +1,7 @@
 <?php
 
 /*
- * What a plan grants and when (docs/design.md MEM-3, ACC-16): the areas a plan grants (`plan_areas`), one row
+ * What a plan grants and when (MEM-3, ACC-16): the areas a plan grants (`plan_areas`), one row
  * for each area, and the weekly hours of a plan (`plan_hours`) and of an area (`area_hours`), each row one
  * period of one day, from the minute it opens to the minute it closes, in wall-clock time in the
  * organization's time zone. A plan with no area grants every area, and a plan or an area with no hours is

@@ -18,7 +18,7 @@ use App\Support\PaymentReports\DisputeView;
 use App\Support\Refusal;
 
 /**
- * Read where a dispute stands in the list of disputes (docs/design.md ADM-1, PAY-11): the disputes before and
+ * Read where a dispute stands in the list of disputes (ADM-1, PAY-11): the disputes before and
  * after it under the list's own filter, the newest first, its place and the total, so that a dispute's page
  * can step through the list it was opened from. Each neighbor is named by what the list's row shows of it:
  * its payer's name and the amount its newest report named, as `<their name>, $18.00`, or the name alone where

@@ -7,7 +7,7 @@ namespace App\Support\People;
 use App\Support\PublicId;
 
 /**
- * A person's warning for a missed session, as their own read gives it (docs/design.md EVT-21): their latest
+ * A person's warning for a missed session, as their own read gives it (EVT-21): their latest
  * counted no-show at the first step of the ladder that is not acknowledged, with its class.
  */
 final readonly class NoShowWarningView

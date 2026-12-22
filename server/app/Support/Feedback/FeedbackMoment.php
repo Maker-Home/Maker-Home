@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Feedback;
 
 /**
- * A moment a feedback report keeps as text, read back (docs/design.md ADM-19).
+ * A moment a feedback report keeps as text, read back (ADM-19).
  */
 final class FeedbackMoment
 {

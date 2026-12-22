@@ -18,7 +18,7 @@ use Tests\Support\Api\BodyIdFields;
 use Tests\TestCase;
 
 /**
- * Every id an operation takes is resolved by the one step, or declared (docs/design.md API-1, PRM-15): every key of
+ * Every id an operation takes is resolved by the one step, or declared (API-1, PRM-15): every key of
  * a write's body or query, at any depth and under any name, whose name ends in `Id` or `Ids` or whose value is an id
  * by its pattern, is listed in the one table of names ({@see InputIdNames}) with a resolver that exists and that the
  * step can use on that operation, or is declared by its request in another form. A name is never resolved by its

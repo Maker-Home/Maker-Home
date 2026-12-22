@@ -17,7 +17,7 @@ use App\Support\Api\InputRecords;
 use App\Support\Refusal;
 
 /**
- * Join the waitlist of an extra item for a person (docs/design.md SVC-10): the portal's Items page
+ * Join the waitlist of an extra item for a person (SVC-10): the portal's Items page
  * calls it when every unit of an item is taken, for the member or for the person they pay for. The person
  * is offered the next unit that frees, in order of joining, and told; until then the units the waitlist
  * asks are free to nobody else. An entry that stands for the person at the item is answered as it is,

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that added a piece of hardware or started its set-up (docs/design.md HW-3, API-22):
+ * The integration key that added a piece of hardware or started its set-up (HW-3, API-22):
  * a key given the permission to manage hardware adds a piece and starts its set-up, and the piece records
  * the key. The table gains `added_by_integration_key_id` and `set_up_by_integration_key_id` beside the
  * person's columns, which stay nullable since a piece may name nobody on record, so at most one of each

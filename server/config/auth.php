@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Laravel's authentication wiring, which belongs to the sign-in part (docs/design.md SSO-13, SSO-14,
+ * Laravel's authentication wiring, which belongs to the sign-in part (SSO-13, SSO-14,
  * D167). There is no User model: what both guards sign in is a sign-in session, never a person, so a
  * token's subject is the session's id and the person is read through it (R54).
  *

@@ -17,7 +17,7 @@ use PHPUnit\Framework\TestCase;
 use PragmaRX\Google2FA\Google2FA;
 
 /**
- * What the tests of an operation a key does ask of the record it leaves (docs/design.md API-22, AUD-1): that
+ * What the tests of an operation a key does ask of the record it leaves (API-22, AUD-1): that
  * the audit trail names the key as the actor of the record's newest entry, and the frontend's own key, made
  * as a frontend is registered, to send beside a person's token, and a person whose personal token carries
  * the powers of their roles.

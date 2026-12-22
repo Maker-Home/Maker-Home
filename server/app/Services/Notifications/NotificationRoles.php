@@ -16,7 +16,7 @@ use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 
 /**
- * The roles a notification to a role tells, and who holds them (docs/design.md NTF-1, NTF-5, P13, R108):
+ * The roles a notification to a role tells, and who holds them (NTF-1, NTF-5, P13, R108):
  * the roles still in use made as the starting roles the entry names, found by their starting key, which
  * a rename does not change, and everyone whose holding of one of them counts now. A suspended holder is
  * told nothing, since a role gives a suspended person nothing, and nor is a record merged into another.

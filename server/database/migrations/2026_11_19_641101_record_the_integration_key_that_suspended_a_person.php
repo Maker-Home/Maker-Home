@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that suspended a person or lifted a suspension (docs/design.md MEM-10, API-22): a
+ * The integration key that suspended a person or lifted a suspension (MEM-10, API-22): a
  * key given the permission to suspend people suspends and reinstates them, and the suspension records the
  * key. `suspended_by_person_id` may now be null, and the table gains `suspended_by_integration_key_id`
  * and `lifted_by_integration_key_id`. A suspension is always made by someone, so exactly one of its

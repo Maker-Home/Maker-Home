@@ -8,7 +8,7 @@ use App\Models\People\Person;
 
 /**
  * One person present at a place, with the moment of their last allowed check there within the window
- * asked (docs/design.md HW-10): read from the access record when asked, and never stored.
+ * asked (HW-10): read from the access record when asked, and never stored.
  */
 final readonly class Presence
 {

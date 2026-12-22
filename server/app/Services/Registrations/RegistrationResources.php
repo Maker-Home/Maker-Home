@@ -65,7 +65,7 @@ use App\Support\Sessions\SessionRuleSet;
 use Carbon\CarbonImmutable;
 
 /**
- * The answers of the registrations part (docs/design.md EVT-3, EVT-7, EVT-33, POR-8, ADM-1): a registration with
+ * The answers of the registrations part (EVT-3, EVT-7, EVT-33, POR-8, ADM-1): a registration with
  * its session and people, when its session pass was last issued, and whether it may be canceled now, by the rule the cancel keeps, what a call to register made with its charge, a cancel with what it gives back, and
  * who is registered for a session with what is left for them to sign.
  */
@@ -139,7 +139,7 @@ final readonly class RegistrationResources
     ) {}
 
     /**
-     * A registration as its read gives it to the caller (docs/design.md EVT-3, SEC-32, CERT-5): the link that
+     * A registration as its read gives it to the caller (EVT-3, SEC-32, CERT-5): the link that
      * manages one registration, or appeals its no-show, is given who registered it as none, as the link is
      * given it; a caller who reaches it only as the person who registered it is given that registration alone,
      * and none of the person's own later registrations that rest on it.

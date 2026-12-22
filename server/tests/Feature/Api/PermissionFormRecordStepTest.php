@@ -32,7 +32,7 @@ use Tests\Support\Permissions\People\ReadPersonSampleCard;
 
 /**
  * A route that declares its permission by a form that names no key goes through the step for records as one that
- * names its key (docs/design.md API-10, R129, SEC-28): with today's mark that it names its path's person, a person
+ * names its key (API-10, R129, SEC-28): with today's mark that it names its path's person, a person
  * the caller may not see is answered exactly as an id that names nobody, and another person's record is not
  * found. The form's key here is a case of the catalogue today, `members.person.view`.
  */

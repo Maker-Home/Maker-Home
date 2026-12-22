@@ -2,7 +2,7 @@
 
 /*
  * The on/off for whether an event asks the agreements its place requires is named for what it turns on, not
- * for one agreement (docs/design.md EVT-1, AGR-5): the column `waiver_asked` of `courses` and of `events`
+ * for one agreement (EVT-1, AGR-5): the column `waiver_asked` of `courses` and of `events`
  * becomes `agreements_asked`. A constraint that names the column follows it. No value changes.
  *
  * An event answers `agreementsAsked` and the agreements it asks, a course `agreementsAsked`, and a registrant

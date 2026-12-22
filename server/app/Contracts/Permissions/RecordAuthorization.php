@@ -10,7 +10,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Through which relationships a caller reaches a record (docs/design.md PRM-11, PRM-15, SEC-33): the
+ * Through which relationships a caller reaches a record (PRM-11, PRM-15, SEC-33): the
  * permission function's own answer, for an operation that acts differently by how its record was
  * reached, such as a signature made on a handed-over screen, by the person themselves or by a guardian.
  * Nothing reads a token's scopes to decide that by itself. Whether a read may show what an act would

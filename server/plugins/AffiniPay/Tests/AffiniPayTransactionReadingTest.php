@@ -19,7 +19,7 @@ use Plugins\AffiniPay\GatewayEvent;
 use Plugins\AffiniPay\TransactionReading;
 
 /**
- * The account's charges and refunds, listed one by one for the reconciliation (docs/design.md PAY-14):
+ * The account's charges and refunds, listed one by one for the reconciliation (PAY-14):
  * the search the plugin sends, its paging by `total_entries`, what each type and status of transaction
  * reports, a period not settled yet, a cursor it did not give, the gateway's refusals, and that no payer's
  * name, email address or card reaches the value or the log. The gateway is recorded, and nothing leaves the

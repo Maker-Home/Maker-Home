@@ -20,7 +20,7 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key orders a refund and confirms it (docs/design.md PAY-10, SEC-59, API-22, AUD-1): a key
+ * An integration key orders a refund and confirms it (PAY-10, SEC-59, API-22, AUD-1): a key
  * given the permission to refund orders one, once for one press, and confirms it, once, and exactly one
  * refund goes back through the payment company. The order names the key as who ordered and confirmed it and
  * no person, with the key as its audit entries' actor, and the key is given only to a reader who may see

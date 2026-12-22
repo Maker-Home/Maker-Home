@@ -18,7 +18,7 @@ use Tests\Support\Integrations\Services\ServicesGiven;
 use Tests\Support\Integrations\Services\ServiceTaker;
 
 /**
- * What a plugin is given of the core (docs/design.md SEC-25, INT-6): each service on the list, as the
+ * What a plugin is given of the core (SEC-25, INT-6): each service on the list, as the
  * registry hands it to a plugin that names it, offers no public way to the container, through which
  * every other service, setting and secret would be in reach, and neither does what its public getters
  * hand out, one level down, nor the mailer a plugin builds.

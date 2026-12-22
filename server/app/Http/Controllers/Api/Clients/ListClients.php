@@ -11,7 +11,7 @@ use App\Services\SignIn\ClientService;
 use App\Support\Refusal;
 
 /**
- * List the registered clients (docs/design.md API-14): the frontends and apps registered to send
+ * List the registered clients (API-14): the frontends and apps registered to send
  * people to the sign-in pages, the newest first.
  */
 final readonly class ListClients

@@ -38,7 +38,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * `GET /admin/tools/{toolId}` and `GET /admin/areas/{areaId}`: a tool's page and an area's, which is its form
- * (docs/design.md ACC-29, ACC-12, ACC-16, ACC-30, AGE-4, HW-5, ADM-1, D284, D285, D317), under its head; and
+ * (ACC-29, ACC-12, ACC-16, ACC-30, AGE-4, HW-5, ADM-1, D284, D285, D317), under its head; and
  * `GET /admin/tools/new` and `GET /admin/areas/new`, a new one's page, drawn by the same view with no place.
  * Opened from the Tools page or the Areas page, its head steps through that list as it was filtered
  * ({@see Stepping}, with readToolNeighbors or readAreaNeighbors asked once the place is given) and Back leads

@@ -36,7 +36,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
- * A prerequisite class not passed (docs/design.md CERT-5): when the earlier session's attendance is submitted
+ * A prerequisite class not passed (CERT-5): when the earlier session's attendance is submitted
  * without the person's completion, and a session of the granting program that ends in time is open and the
  * later class starts after the window, the person is told until when they have to register for one, with
  * the classes; a seat in one keeps the later registration, which then rests on it. When the window passes

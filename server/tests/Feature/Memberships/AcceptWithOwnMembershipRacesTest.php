@@ -23,7 +23,7 @@ use Tests\Support\Memberships\ConcurrentOwnMembershipAccept;
 
 /**
  * A person who pays for a membership of their own accepting a place on another payer's plan, sent together with
- * what could take the same money (docs/design.md MEM-2, PAY-16, PAY-41): each runs in a process of its own,
+ * what could take the same money (MEM-2, PAY-16, PAY-41): each runs in a process of its own,
  * released together from a gate, so they truly meet. Two presses of Accept at once end the membership once
  * and give one refund, and the other is answered as the first was. An accept and the renewal of the membership on
  * its billing day take turns on the person's rows and ledger lock: either the accept ends it first and

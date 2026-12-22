@@ -10,7 +10,7 @@ use App\Services\Closures\ClosureNotices;
 use Tests\Support\FakeActorContext;
 
 /**
- * Who a closure tells itself (docs/design.md EVT-27, D107): the instructors of each session the board asked,
+ * Who a closure tells itself (EVT-27, D107): the instructors of each session the board asked,
  * and no other instructor; run twice, the notice is handed over for the same cause, so nobody is told
  * twice. A closure whose period has passed is lifted, and no session is restored. Members are told by its
  * announcement, as {@see ClosureAnnouncementsTest} shows.

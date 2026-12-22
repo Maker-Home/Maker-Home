@@ -7,7 +7,7 @@ namespace App\Support\Programs;
 use App\Services\Programs\ProgramCertifications;
 
 /**
- * What a making or a change of a program sets of its certifications (docs/design.md CERT-1, CERT-5), each
+ * What a making or a change of a program sets of its certifications (CERT-1, CERT-5), each
  * certification found, reached by the caller and taken for update: what it grants, what it refreshes and what
  * it requires before registering, each whole, and each null where it was not sent. Made by
  * {@see ProgramCertifications::choose()}.

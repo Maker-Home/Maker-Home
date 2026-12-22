@@ -20,7 +20,7 @@ use App\Support\Reports\RunRead;
 use Illuminate\Http\Request;
 
 /**
- * What the operations on runs answer (docs/design.md REP-6, REP-7, REP-8), in one place so each
+ * What the operations on runs answer (REP-6, REP-7, REP-8), in one place so each
  * operation holds no rule: a run begun, a run read, a run exported. A run is its caller's own, and
  * another caller's is refused exactly as an id of no run is refused the caller (SEC-10), asked first; a
  * run whose report the catalogue no longer holds is not found; the caller must still be able to run its report, and to be given what

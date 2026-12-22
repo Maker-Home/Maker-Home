@@ -12,7 +12,7 @@ use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Http\Request;
 
 /**
- * Ask again for the link that confirms the address a person's messages go to (docs/design.md SEC-14,
+ * Ask again for the link that confirms the address a person's messages go to (SEC-14,
  * R80): for an address whose link was lost, used up or ran out, so it can still be confirmed. While the
  * address is not known to be the person's (`emailConfirmed` on the person is false), a new link is sent
  * to it from the worker, and an older one keeps working; otherwise nothing is sent. The answer is the

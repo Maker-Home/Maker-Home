@@ -26,7 +26,7 @@ use App\Support\Referrals\ReferralSettings;
 use App\Support\System\SystemSettings;
 
 /**
- * The notice of a referral's reward (docs/design.md REF-4, NTF-3, MSG-2): to the referring member, once,
+ * The notice of a referral's reward (REF-4, NTF-3, MSG-2): to the referring member, once,
  * saying what they were given, with a link to their referrals on the portal. It never names the person
  * referred. It is sent by a job pushed in the transaction that settled the referral, so a settling rolled
  * back tells nobody. It is about the person's own money, so they may not switch it off; it is new and sent

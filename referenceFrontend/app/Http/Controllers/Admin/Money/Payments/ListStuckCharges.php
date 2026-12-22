@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/charges/stuck`: the Stuck charges page (docs/design.md PAY-16, ADM-1,
+ * `GET /admin/charges/stuck`: the Stuck charges page (PAY-16, ADM-1,
  * listCharges with `stuck=true`): each charge sent or pending at its payment company past the age the
  * server counts, the newest first, a page of the API's list at a time, as the list declares itself
  * ({@see StuckChargeList}). Each leads to its own page with the list's address, so that page steps through

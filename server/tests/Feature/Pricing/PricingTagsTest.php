@@ -27,7 +27,7 @@ use Tests\Feature\Items\ItemsTestCase;
 use Tests\Support\Api\GuardedWrites;
 
 /**
- * The writes of pricing take their record's tag (docs/design.md API-26, PAY-17, PAY-66, PAY-67), the clock
+ * The writes of pricing take their record's tag (API-26, PAY-17, PAY-66, PAY-67), the clock
  * stopped: a change of a discount code takes the code's, a change of a tax class takes the class's as the tax
  * table nests it, setting an item apart takes the item's, and putting a type of line in a class takes the tax
  * table's, which alone names a type. Each is refused without it and from a tag another's change moved past,

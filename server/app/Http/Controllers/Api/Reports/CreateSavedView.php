@@ -15,7 +15,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Save a view of a report (docs/design.md REP-3): a named set of its own parameters, with the column its
+ * Save a view of a report (REP-3): a named set of its own parameters, with the column its
  * rows are grouped by and the order of its list. It is the caller's own, and shared, to be read and not
  * changed, with everyone who may open the report's list unless the caller says not. A view is saved only
  * of a report the caller may run.

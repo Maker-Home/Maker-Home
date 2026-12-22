@@ -27,7 +27,7 @@ use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
 /**
- * A call the development bar lists, opened (docs/design.md D275, R665): its line is a link to a page of
+ * A call the development bar lists, opened (D275, R665): its line is a link to a page of
  * the frontend's own that shows its request and its response whole, each with its headers and its body,
  * and the modal shows the same page. What is kept of the call holds no credential: the headers that carry
  * a token, a key or a cookie are kept as "hidden", and the values of the fields that hold a password, a

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Requirements;
 
 /**
- * A type of what a person must have before a certification is granted to them (docs/design.md CERT-15).
+ * A type of what a person must have before a certification is granted to them (CERT-15).
  */
 enum RequirementType: string
 {

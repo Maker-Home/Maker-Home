@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * The first terms that wait for a program, read (docs/design.md MEM-24): the one place that says whether a
+ * The first terms that wait for a program, read (MEM-24): the one place that says whether a
  * membership's first term has not started yet, and the first term a plan bills. A plan may name a program its
  * first term starts after. A new member's first term on it is paid with no last day, and its payment records
  * the span from the first day of cover with no end; until a correction gives that span its last day, which

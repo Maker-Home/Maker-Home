@@ -16,7 +16,7 @@ use App\Support\Settings\SettingChecks;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * Confirming a phone number by a texted code, in the notifications part (docs/design.md SEC-14, MSG-9):
+ * Confirming a phone number by a texted code, in the notifications part (SEC-14, MSG-9):
  * the settings of a code's life and of the limits on asking, with their checks; the text that carries the code, in
  * the catalogue of notifications; and the removal of a merged person's code. Nothing is bound: every class
  * of it is made as it is asked for.

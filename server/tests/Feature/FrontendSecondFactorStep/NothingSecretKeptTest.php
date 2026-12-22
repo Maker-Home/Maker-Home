@@ -17,7 +17,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\MemoryLogger;
 
 /**
- * No answer to the step is kept anywhere on the way (docs/design.md LOG-3, SEC-19, section 7 of the
+ * No answer to the step is kept anywhere on the way (LOG-3, SEC-19, docs/design.md section 7 of the
  * plan): a code, a recovery code and a passkey's answer, right and wrong, and a code or a passkey's
  * answer whose check or sign-in fails on a collaborator that throws, with debug off and on, are in no log
  * line, no exception as reported with its trace and every argument kept in it, no stored log line, no

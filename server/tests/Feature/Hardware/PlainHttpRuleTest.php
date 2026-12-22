@@ -13,7 +13,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Hardware\PlainHttpSetting;
 
 /**
- * Over plain HTTP the server takes three calls and nothing else (docs/design.md SEC-68): every operation and
+ * Over plain HTTP the server takes three calls and nothing else (SEC-68): every operation and
  * every sign-in page the server serves, sent with no TLS on the listener of legacy hardware by a working
  * legacy key while the setting is on, is refused `httpsRequired`, but the access check, the read of who is
  * calling and the health report, which are taken. The routes are read from the server's own, so a route

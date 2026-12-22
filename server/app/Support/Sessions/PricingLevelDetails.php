@@ -10,7 +10,7 @@ use App\Support\Memberships\Money;
 use App\Support\PublicId;
 
 /**
- * One pricing level of a program, or a session's recorded copy of one, as the events part reads it (docs/design.md EVT-43,
+ * One pricing level of a program, or a session's recorded copy of one, as the events part reads it (EVT-43,
  * EVT-5, PAY-67): its name, its description, its three prices, the most registrations of it at one session,
  * whether it is retired, and the tax class each of its two lines is set apart in. A price left out is null,
  * and null is not zero.

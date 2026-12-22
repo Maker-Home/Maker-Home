@@ -24,7 +24,7 @@ use Tests\Support\Imports\HeldRecords;
 use Tests\Support\Settings\HeldByAnotherRunLock;
 
 /**
- * The automatic switch (docs/design.md MIG-16, MIG-14, MIG-7, MIG-42, AUD-4), run as the scheduler runs
+ * The automatic switch (MIG-16, MIG-14, MIG-7, MIG-42, AUD-4), run as the scheduler runs
  * its hourly job, with the clock stopped: off, or outside production, it switches nothing; on, in
  * production, a ready membership is switched as the system, with the automatic reason; one not refreshed
  * lately is refreshed from the source and then switched; one not ready, one that needs a reason and one an

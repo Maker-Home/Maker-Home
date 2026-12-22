@@ -13,7 +13,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The admin's feedback reports (docs/design.md ADM-19, ADM-1), with the client faked: the menu's Feedback in
+ * The admin's feedback reports (ADM-19, ADM-1), with the client faked: the menu's Feedback in
  * the system group, which opens the list on its view New and is drawn disabled for a person who may not list
  * reports; the list with its bar, each row leading to its report's page with the list's address; a report's
  * page under the record head with no Save, stepping through the list under its filters, every text of it

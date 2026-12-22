@@ -40,7 +40,7 @@ use Tests\Support\Notifications\RecordingTransport;
 use Tests\Support\Notifications\TransportOutbox;
 
 /**
- * The one list of messages, a person's list beside it, and the read of one message (docs/design.md MSG-8,
+ * The one list of messages, a person's list beside it, and the read of one message (MSG-8,
  * ADM-2, EVT-46, W-142): every message to a person, newest first, each naming whom it went to, where it came
  * from, who it is from and its subject, never its address, and its text by its read alone; each filter keeps
  * its rows in the query; whoever may read every person's messages lists them, a person lists and reads their

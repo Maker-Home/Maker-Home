@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin screens of the messages sent (docs/design.md MSG-8, ADM-1), under /admin/messages behind the sign-in
+ * The admin screens of the messages sent (MSG-8, ADM-1), under /admin/messages behind the sign-in
  * door: the Messages page, every message sent to a person, and one message as it was sent, which a row opens in
  * the window. Whether the person may read them is the API's answer.
  */

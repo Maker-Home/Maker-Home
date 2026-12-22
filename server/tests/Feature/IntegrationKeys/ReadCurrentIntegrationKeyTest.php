@@ -14,7 +14,7 @@ use Tests\Support\Hardware\BuildingNetwork;
 use Tests\Support\Hardware\DeviceKeys;
 
 /**
- * The operation readCurrentIntegrationKey (docs/design.md API-22, INT-14, D38): a key reads its own state,
+ * The operation readCurrentIntegrationKey (API-22, INT-14, D38): a key reads its own state,
  * whatever it is for, and the answer is exactly what the reader's contract writes out, with the hardware
  * the key stands for whole, or null for a key that stands for none; what it holds follows its maker's roles; a call with no key, a revoked
  * key or a person's token alone is refused as no credential; a frontend's key beside a person's token

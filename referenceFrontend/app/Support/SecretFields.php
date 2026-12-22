@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 
 /**
  * The fields and the pages by which a sign-in secret passes through the frontend, and the one place
- * that says which they are (docs/design.md LOG-3, SEC-18, D199).
+ * that says which they are (LOG-3, SEC-18, D199).
  *
  * A typed password, a code, a recovery code, a passkey's answer and a link's secret are passed on to
  * the server in the body of a call and kept nowhere here. So such a field is never flashed back into
@@ -18,10 +18,10 @@ use Illuminate\Support\Str;
  * failure on a page that takes a secret is drawn as the plain error page, never as the framework's
  * development page, which prints the request's body.
  *
- * A code scanned on the teaching card (`credential`, docs/design.md POR-12), a badge's or a session pass's,
+ * A code scanned on the teaching card (`credential`, POR-12), a badge's or a session pass's,
  * is a credential and is kept out of the same places as a sign-in secret.
  *
- * An access card's number, typed or scanned into an admin's form (docs/design.md ACC-6, ACC-18), is a
+ * An access card's number, typed or scanned into an admin's form (ACC-6, ACC-18), is a
  * member's secret too ({@see CARD_NAMES}): it is never flashed back into a form drawn again, and a
  * failure on a form that carries one is drawn as the plain error page. It is no sign-in secret, so its
  * form may open in a modal, and may wait for the dialog that confirms it is you, its fields kept apart
@@ -65,10 +65,10 @@ final class SecretFields
 
     /**
      * The pages a link lands on with its secret in the query, the landing of a session walk-in code
-     * (docs/design.md EVT-40), the landings of a code and a link to sign at a class's check-in (AGR-6), the session pass's page, whose
+     * (EVT-40), the landings of a code and a link to sign at a class's check-in (AGR-6), the session pass's page, whose
      * pass is in the address after `#` (EVT-33), and the pages a pay link, a mailing list's links, a no-show's
      * appeal link (EVT-22), a session review's link (EVT-47), a waiting list's link (EVT-31) and the code of a
-     * dearer option (EVT-44) open after it, which send no referrer either (docs/design.md SEC-32).
+     * dearer option (EVT-44) open after it, which send no referrer either (SEC-32).
      *
      * @var list<string>
      */

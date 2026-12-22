@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the membership people tag (docs/design.md MEM-2): a plan's other people added, sent the link
+ * The operations of the membership people tag (MEM-2): a plan's other people added, sent the link
  * that sets them up, and taken off. Loaded under /api/v1 in the api group.
  */
 

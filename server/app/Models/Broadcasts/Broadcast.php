@@ -26,7 +26,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A broadcast (docs/design.md MSG-4, D102, D206): an admin's message to mailing lists, its name, its long version
+ * A broadcast (MSG-4, D102, D206): an admin's message to mailing lists, its name, its long version
  * (a subject and a body, which an email carries) and its short version (a body, which a text and a post to a
  * destination carry), each empty until it is written, the channels it goes by, who made it, and its one
  * send: when it is to start, who ordered it, and when it started, finished or was canceled. Its status is

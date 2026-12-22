@@ -10,7 +10,7 @@ use Closure;
 
 /**
  * The files a version of a document held, as <x-feature::documents.version-body> draws them where the version's text names them
- * (docs/design.md CNT-4, CNT-7): by their ids, and the address on the frontend each is fetched from, through the
+ * (CNT-4, CNT-7): by their ids, and the address on the frontend each is fetched from, through the
  * version ({@see ShowVersionFile}), so a version is drawn with its own files whatever the document holds now.
  * Every page that shows or signs a version outside the admin area draws its files from this one address.
  */

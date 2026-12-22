@@ -17,7 +17,7 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * What one person's sheet of a roster draws (<x-feature::sessions.roster.sheet>, docs/design.md POR-12, EVT-9, EVT-24), the
+ * What one person's sheet of a roster draws (<x-feature::sessions.roster.sheet>, POR-12, EVT-9, EVT-24), the
  * page More on their row opens, for any page that takes attendance: the line of their marks and each act on
  * them, by their state at the session, in sections the sheet heads (Attendance, Sign, Completion,
  * Registration). The row's one button stands on the sheet too, in its section: Check in for a person not here

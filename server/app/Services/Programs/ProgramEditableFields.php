@@ -15,7 +15,7 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * A program's list of the fields its instructors may set for its students (docs/design.md EVT-1, MEM-13):
+ * A program's list of the fields its instructors may set for its students (EVT-1, MEM-13):
  * the one place it is written and read; what a caller may send is {@see ProgramEditableFieldChecks}'s. It
  * is sent whole and replaces the list; a program starts with none. A field of the organization's that is
  * retired is taken off every list in the same change ({@see handleFieldRetired()}), each removal audited as any

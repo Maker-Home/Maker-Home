@@ -10,7 +10,7 @@ use App\Models\People\Person;
 use App\Support\ActedBy;
 
 /**
- * An invoice to raise (docs/design.md PAY-5, PAY-19, INT-10): who pays, where it comes from, its priced
+ * An invoice to raise (PAY-5, PAY-19, INT-10): who pays, where it comes from, its priced
  * lines in the order they are shown, the day it is due, why and who raised it by hand, what it is raised
  * for, whether its charge is ordered with it, and, for an invoice an import brings, the moment it was
  * raised at its source. Only lines the price quote priced

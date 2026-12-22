@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Capabilities;
 
 /**
- * One thing a setting may be picked as (docs/design.md INT-17): the outside system's own id for it and
+ * One thing a setting may be picked as (INT-17): the outside system's own id for it and
  * the name it shows, such as an account of the books. A pick is kept as both, so a page shows the name
  * without asking the outside system again.
  */

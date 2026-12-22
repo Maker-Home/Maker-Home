@@ -27,7 +27,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Message the class (docs/design.md EVT-11, EVT-46, NTF-3, MSG-8): the instructor's message, or an events admin's,
+ * Message the class (EVT-11, EVT-46, NTF-3, MSG-8): the instructor's message, or an events admin's,
  * to everyone registered for a session. Each registration confirmed and not canceled tells its person and, while
  * they are under 18, each of their guardians of today, by the notice of {@see SessionMessageNotices}, on the
  * channels each chose. Where the registration's thread is open (a class that names an instructor, before its time

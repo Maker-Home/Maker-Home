@@ -8,7 +8,7 @@ use App\Http\Resources\Memberships\Money;
 use App\Support\Accounting\ClearingBalance;
 
 /**
- * One payment company's clearing account, here and in the books (docs/design.md QBO-8, QBO-7): no verdict,
+ * One payment company's clearing account, here and in the books (QBO-8, QBO-7): no verdict,
  * for a person to compare at month end.
  */
 final readonly class AccountingBalanceLine

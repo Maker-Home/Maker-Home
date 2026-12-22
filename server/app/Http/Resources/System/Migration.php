@@ -10,7 +10,7 @@ use App\Support\Database\MigrationEntry;
 use App\Support\Database\MigrationStepStatus;
 
 /**
- * A database migration, as the API gives it (docs/design.md ADM-17, OPS-11): applied or waiting, the
+ * A database migration, as the API gives it (ADM-17, OPS-11): applied or waiting, the
  * upgrade that applied it and when, whether the code holds its file, and its deferred steps.
  */
 final readonly class Migration

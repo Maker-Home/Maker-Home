@@ -29,7 +29,7 @@ use App\Support\Reports\ReportRowValues;
 use App\Support\Reports\ReportSort;
 
 /**
- * The list of memberships, declared as a report (docs/design.md REP-3, ADM-1): every membership on
+ * The list of memberships, declared as a report (REP-3, ADM-1): every membership on
  * file on a day, with its holder, its plan and where it stood at that day's end. It needs the
  * permission that lists memberships, and holds personal data. A row tells that its holder holds a
  * membership, which is of the class `account`, so a row is kept only for a caller who sees that class on

@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/disputes/{disputeId}/note`: the form that adds a note to a dispute (docs/design.md PAY-11, W-16
+ * `GET /admin/disputes/{disputeId}/note`: the form that adds a note to a dispute (PAY-11, W-16
  * step 2, addDisputeNote), a form's own page that opens in the modal from Add note on the dispute's Notes
  * card: what was sent to the payment company, or what the payer said. A note is a record of its own, attached
  * to the dispute, so it is added from its card (docs/codingStandards.md, Pages). It makes one call, the

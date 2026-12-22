@@ -8,7 +8,7 @@ use App\Enums\Sessions\SessionPriceFor;
 use App\Support\Memberships\Money;
 
 /**
- * What a purchase of seats keeps of its own until it is completed (docs/design.md EVT-4, AGE-6, R419):
+ * What a purchase of seats keeps of its own until it is completed (EVT-4, AGE-6, R419):
  * whether the buyer takes a seat, what a buyer nobody signed in typed of themselves and their children,
  * the children on record a buyer signed in named, how many guests the buyer brings, and each seat's price and pricing level as they were given, by attendee, with
  * the attendee each of the purchase's lines is for. An attendee is 0 for the buyer and 1 on for each child

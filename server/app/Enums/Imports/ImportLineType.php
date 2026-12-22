@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Imports;
 
 /**
- * The type of source record a line of what a run could not place is about (docs/design.md MIG-3), as the
+ * The type of source record a line of what a run could not place is about (MIG-3), as the
  * line names it.
  */
 enum ImportLineType: string

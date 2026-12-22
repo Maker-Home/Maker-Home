@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Admin\Lists;
 
 /**
- * The panel of a range of days on the list's bar (docs/design.md ADM-1): its two day fields alone, or,
+ * The panel of a range of days on the list's bar (ADM-1): its two day fields alone, or,
  * where the operation also takes a preset ({@see ListFilter::withPreset()}), on its left a radio for each
  * mode, every one sending the preset's field: Today, Yesterday; Last, with a number and a unit; Period to
  * date, This period and Previous period, each a group of four; Quarter, with the last four whole quarters

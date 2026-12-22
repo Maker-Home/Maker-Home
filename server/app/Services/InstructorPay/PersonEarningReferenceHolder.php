@@ -14,7 +14,7 @@ use App\Support\Refusal;
 
 /**
  * The references of what instructors earned, and of what they were paid, to people, for a merge
- * (docs/design.md MEM-14): a line names its instructor and who made it by hand, an approval who gave it, a
+ * (MEM-14): a line names its instructor and who made it by hand, an approval who gave it, a
  * payment its instructor and who recorded it, and a payment's void who voided it; each moves to the person
  * kept and nothing else changes, so a person merged keeps every line and payment of both, read together.
  */

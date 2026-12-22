@@ -8,7 +8,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A record kept as written is removed by its own rule from one place alone (docs/design.md AGR-1): the delete of a
+ * A record kept as written is removed by its own rule from one place alone (AGR-1): the delete of a
  * version of a document, `DocumentRepository::deleteVersion()`, which checks under the document's lock that nobody has
  * signed the version and that it is not current. A call of `removeUnderRule()` anywhere else in the server's code
  * fails here, so no later change removes a version, or any other record kept as written, without that check.

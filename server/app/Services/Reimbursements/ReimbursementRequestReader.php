@@ -23,7 +23,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Reads reimbursement requests (docs/design.md PAY-74 to PAY-78, P6): one by its id, a page of them, the ones
+ * Reads reimbursement requests (PAY-74 to PAY-78, P6): one by its id, a page of them, the ones
  * that wait, the ones approved paid out whose line is owed, and the lines that void the lines of some and the
  * voids of their credits. Where a request stands is worked out each time: it waits while it has not ended, and
  * an approved one is voided while a `reimbursement` line names its line or a void takes its credit back.

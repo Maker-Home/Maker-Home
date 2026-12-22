@@ -13,7 +13,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * One grant of a certification under a holding, as the API gives it (docs/design.md CERT-4, CERT-7,
+ * One grant of a certification under a holding, as the API gives it (CERT-4, CERT-7,
  * CERT-13, CERT-3, CERT-15): how it was made, by whom, its note, when, the first day of the period it gives,
  * the session it came from, and the requirements a grant by hand was made past. Grants are only ever added to.
  */

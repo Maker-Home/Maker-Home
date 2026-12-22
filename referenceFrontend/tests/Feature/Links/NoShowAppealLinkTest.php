@@ -13,7 +13,7 @@ use Tests\Support\CalendarAnswers as C;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * The pages the link in a no-show's notice opens (docs/design.md EVT-22, SEC-32), with the client faked:
+ * The pages the link in a no-show's notice opens (EVT-22, SEC-32), with the client faked:
  * the landing exchanges the secret and goes on to an address with none; the page shows the class, its day
  * and the last day to appeal, and nothing else of the person or the registration, and asks the reason;
  * Send appeal sends it with the link's token and the form's key, and the page then says it was sent; a

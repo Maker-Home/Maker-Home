@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Memberships;
 
 /**
- * Where an invitation to take a place on a plan stands (docs/design.md MEM-2, D271).
+ * Where an invitation to take a place on a plan stands (MEM-2, D271).
  */
 enum MembershipInvitationState: string
 {

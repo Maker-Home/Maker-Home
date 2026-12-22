@@ -21,7 +21,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/documents/{documentId}/versions/{versionNumber}`: one version of a document, read only
- * (docs/design.md CNT-4, AGR-1, AGR-3, ADM-1, readDocumentVersion), under the record head: its title and
+ * (CNT-4, AGR-1, AGR-3, ADM-1, readDocumentVersion), under the record head: its title and
  * its number, who made it and when, the day by which everyone must sign it again where it asks that, its
  * text drawn as that version is drawn ({@see VersionBody}), and the files it held, by name, type and size.
  * A version keeps its files whole: each is saved, and its picture drawn, as the version held it, through the

@@ -10,7 +10,7 @@ use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 
 /**
- * One setting a type of hardware states for its pieces (docs/design.md HW-17): its name, its type, its
+ * One setting a type of hardware states for its pieces (HW-17): its name, its type, its
  * limits, whether it may be left empty, the value it starts from, and its label and description for the
  * form. The catalogue answers it whole ({@see toCatalogue()}), so a page draws its form from it and names
  * no type. A rule across settings is its type's own ({@see HardwareType::settingFaults()}).

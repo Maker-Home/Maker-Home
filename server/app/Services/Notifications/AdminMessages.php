@@ -24,7 +24,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The messages admins write to one person from the person's page (docs/design.md ADM-2, MSG-8, P6, P12): the
+ * The messages admins write to one person from the person's page (ADM-2, MSG-8, P6, P12): the
  * one writer and reader of {@see AdminMessage}. A message is written where the person can be reached by email
  * or by chat direct message, as the one decider of channels answers it for what the system sends by itself
  * ({@see ChannelChoice::reaches()}), and refused otherwise. The notice is sent by a job pushed in the

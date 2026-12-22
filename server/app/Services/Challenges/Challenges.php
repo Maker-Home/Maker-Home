@@ -22,7 +22,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
- * The one way the core asks a challenge on a public form (docs/design.md SEC-15): issued and judged by the
+ * The one way the core asks a challenge on a public form (SEC-15): issued and judged by the
  * challenge plugin the setting names, or, with the setting empty, by the one challenge plugin in use. The
  * core never names one, and asks it only through {@see ChallengeInterface}, guarded. A checkout asks it
  * through {@see CheckoutChallenges} and a step of signing in through

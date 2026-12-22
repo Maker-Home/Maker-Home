@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The answers of these operations gained a field they always give (docs/design.md ADM-2, EVT-7): a
+ * The answers of these operations gained a field they always give (ADM-2, EVT-7): a
  * registration's `eventStartsAt`, when its event's first meeting starts. The answers kept for a repeat
  * of them hold the shape of before, without the field, so they are forgotten.
  */

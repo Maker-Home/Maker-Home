@@ -19,7 +19,7 @@ use Illuminate\Log\Context\Repository as Context;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Step two of an operation (docs/design.md SEC-54): the caller's address, now that the caller is known,
+ * Step two of an operation (SEC-54): the caller's address, now that the caller is known,
  * so that an address stated by a frontend's key can be believed. Asked of the one caller-address
  * function; the facts replace the connection's on the request and in Laravel's Context.
  *

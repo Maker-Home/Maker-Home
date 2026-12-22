@@ -9,7 +9,7 @@ use App\Models\Memberships\Plan;
 use App\Support\PublicId;
 
 /**
- * A change of a membership's plan with everything an answer about it names (docs/design.md MEM-7): the
+ * A change of a membership's plan with everything an answer about it names (MEM-7): the
  * public ids of its membership, invoice and charge, its two plans, and the person its membership belongs to
  * now, whose record it is part of.
  */

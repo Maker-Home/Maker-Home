@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Reports;
 
 /**
- * A run as one caller read it (docs/design.md REP-8): the run, and its result as that caller may see it
+ * A run as one caller read it (REP-8): the run, and its result as that caller may see it
  * where it is done.
  */
 final readonly class RunRead

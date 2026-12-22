@@ -9,7 +9,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The references to people of the codes that confirm phone numbers, for a merge (docs/design.md MEM-14,
+ * The references to people of the codes that confirm phone numbers, for a merge (MEM-14,
  * SEC-14): the merged person's code is removed, since it was texted to that record's number and nobody
  * can answer it for the record kept, and the kept person's code stays. Nothing refuses a merge.
  */

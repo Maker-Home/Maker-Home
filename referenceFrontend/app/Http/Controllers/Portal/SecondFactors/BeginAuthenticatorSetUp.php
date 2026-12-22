@@ -19,7 +19,7 @@ use Illuminate\Http\Response;
 
 /**
  * `POST /portal/security/second-factors/authenticator-set-ups`: begin setting up an authenticator app
- * (docs/design.md SEC-2, `beginAuthenticatorSetUp`), which asks a reauthentication each time: the reauthentication is
+ * (SEC-2, `beginAuthenticatorSetUp`), which asks a reauthentication each time: the reauthentication is
  * asked and the press sent again once it is given ({@see FormOutcome::refused()}). The new secret, as text
  * and as a QR code, is on the page that answers this press and on no other, beside the form that confirms
  * the app with its first code: it is never put in the session, a log line, an address or a later page,

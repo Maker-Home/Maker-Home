@@ -51,7 +51,7 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Payments\GivenPaymentPluginUses;
 
 /**
- * The billing schedule through the whole of its run (docs/design.md PAY-6, PAY-7, PAY-8, PAY-13, PAY-33,
+ * The billing schedule through the whole of its run (PAY-6, PAY-7, PAY-8, PAY-13, PAY-33,
  * PAY-41, MEM-11, MIG-14, MIG-27; decisions 30 and 31 of the plan), with the clock moved and never waited
  * for: a year of monthly renewals on the right days, the 31st included; dues and a tote in one charge
  * and one receipt; a yearly member's tote charged alone in the other eleven months; a day the job missed

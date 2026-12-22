@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The other people on a plan that covers more than one person (docs/design.md MEM-2, D271, D273): a place in a
+ * The other people on a plan that covers more than one person (MEM-2, D271, D273): a place in a
  * household keeps the age band the payer added the person as, who added them, and when a link to set up their
  * sign-in was first asked for; and an adult is invited, a record in `membership_invitations`, with the names,
  * the address and the age band the payer gave, who invited them, when the invitation runs out, and when it was

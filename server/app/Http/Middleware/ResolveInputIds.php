@@ -37,7 +37,7 @@ use Illuminate\Routing\Route;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The step that resolves every id the validated input of a call names (docs/design.md API-1, PRM-15, SEC-10):
+ * The step that resolves every id the validated input of a call names (API-1, PRM-15, SEC-10):
  * after the input step, the idempotency key and the `If-Match` header are asked for, and before a kept answer, so a
  * repeat with a kept answer is judged again. It walks the input at every depth, arrays and nested objects
  * included, and resolves each key the one table lists ({@see InputIdNames}) by the resolver of its path parameter
@@ -57,7 +57,7 @@ use Symfony\Component\HttpFoundation\Response;
  * query is a list's filter, which only narrows the rows the caller reads, and is never looked for. The records found
  * are kept on the request ({@see InputRecords}), so the operation takes them from there.
  *
- * A call on the practice session (docs/design.md EVT-48) looks for none of its ids: each is a practice id or the
+ * A call on the practice session (EVT-48) looks for none of its ids: each is a practice id or the
  * caller's own person, any other is answered `unknownReference`, and the call is marked for the step that answers
  * the practice session ({@see PracticeCall}).
  */
@@ -169,7 +169,7 @@ final readonly class ResolveInputIds
     }
 
     /**
-     * A call on the practice session (docs/design.md EVT-48): one whose path holds a practice id, or whose input
+     * A call on the practice session (EVT-48): one whose path holds a practice id, or whose input
      * does and whose path names no record but the caller's own person, for a caller given the practice session
      * ({@see PracticeAuthorization}). Its input's ids are not looked for: each must be a practice id or the caller's own
      * person, and any other is answered `unknownReference` on its field, as an id that names nothing, and counted.

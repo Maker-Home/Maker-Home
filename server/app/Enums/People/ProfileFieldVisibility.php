@@ -7,7 +7,7 @@ namespace App\Enums\People;
 use App\Enums\Catalogue\VisibilityClass;
 
 /**
- * Who sees a person's value of a field the organization defines (docs/design.md MEM-13, SEC-10): one of
+ * Who sees a person's value of a field the organization defines (MEM-13, SEC-10): one of
  * two of the catalogue's visibility classes, so a value is seen by exactly those who see that class of
  * the person's fields. No other class is offered: the person's id and display name are a reference, given to
  * every person signed in, and the others hold what the system itself records.

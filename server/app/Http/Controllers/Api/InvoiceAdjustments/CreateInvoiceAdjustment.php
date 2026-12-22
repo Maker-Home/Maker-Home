@@ -18,7 +18,7 @@ use App\Support\Refusal;
 
 /**
  * Create an adjustment of an invoice: a void or an amount waived of part or all of one of its lines
- * (docs/design.md PAY-5, P7), a record of its own that names the line, which is never changed. An amount
+ * (PAY-5, P7), a record of its own that names the line, which is never changed. An amount
  * waived forgives no more than is still owed on the line. A void takes no more than is not yet voided of the
  * line, and what was paid of the line beyond what it then stands at comes back to the payer as credit. It
  * answers the adjustment made; the invoice as it now stands is read with readInvoice. It takes an

@@ -14,7 +14,7 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List the charges (docs/design.md PAY-16, ADM-1): every one, or only those that stand in some states, or
+ * List the charges (PAY-16, ADM-1): every one, or only those that stand in some states, or
  * only those stuck at their payment company, the newest first, each as its read gives it. The admin's
  * page of stuck charges calls it when it opens, to settle each by hand. A charge is its payer's money and
  * names them whole, so the list is refused to a caller who may not see the money and the name of

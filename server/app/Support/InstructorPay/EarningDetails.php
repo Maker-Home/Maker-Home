@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\InstructorPay;
 
 /**
- * What one instructor's figure for a class was worked out from (docs/design.md INS-4), enough for a person
+ * What one instructor's figure for a class was worked out from (INS-4), enough for a person
  * to check it: the terms the class kept, the seconds it was scheduled for, the seconds this instructor taught, the people who came, the fees the class collected before tax
  * and after refunds, and this instructor's percent of what the class earned as a whole.
  */

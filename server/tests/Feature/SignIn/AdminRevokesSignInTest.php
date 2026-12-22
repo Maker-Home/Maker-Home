@@ -25,7 +25,7 @@ use Tests\Support\Badges\PhoneKey;
 
 /**
  * An admin lists and ends a person's sign-in sessions and lists and revokes their personal tokens
- * (docs/design.md API-18, SEC-21, PRM-14, PRM-15, AUD-1), through the person's own five operations and the
+ * (API-18, SEC-21, PRM-14, PRM-15, AUD-1), through the person's own five operations and the
  * permission `members.personalToken.delete`, which a person holds for their own and a role carries apart from the
  * levels for anyone. The lists answer no secret; an end by another is recorded as ended by an admin, and a
  * token revoked by another tells its person; each act is in the person's history under the caller, naming

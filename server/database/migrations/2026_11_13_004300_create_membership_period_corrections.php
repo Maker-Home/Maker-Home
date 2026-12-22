@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A paid span is never changed once recorded (docs/design.md MEM-6, MIG-3, MIG-25). When the day a span
+ * A paid span is never changed once recorded (MEM-6, MIG-3, MIG-25). When the day a span
  * is paid through turns out earlier than recorded, the import from the system being left (and, later, a
  * refund) records a correction: a row of its own that names the span it corrects, the day that span now
  * ends and what wrote it. Standing reads a span by its latest correction, so the span's own row and every

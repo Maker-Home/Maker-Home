@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One tool that a program names as a usual arrangement (docs/design.md EVT-34, R392): a session of it takes
+ * One tool that a program names as a usual arrangement (EVT-34, R392): a session of it takes
  * the tool, with whether it waits for an instructor, when the class is made. A tool is named once on each.
  * Written only through {@see Programs}.
  *

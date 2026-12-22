@@ -12,7 +12,7 @@ use Plugins\AffiniPay\GatewayApi;
 use Tests\Support\Integrations\Conformance\WebhookReceiverConformance;
 
 /**
- * The gateway's events against the webhook receiver's conformance suite (docs/design.md INT-5, INT-9,
+ * The gateway's events against the webhook receiver's conformance suite (INT-5, INT-9,
  * SEC-26, R351). The gateway signs nothing it posts, so every event is a call to be asked back: a genuine
  * one is an event the gateway keeps, a forged one names an event it does not have, and a changed one
  * names it with another type, since its id and its type are all that is kept of a call and all that is

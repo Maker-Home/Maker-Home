@@ -12,7 +12,7 @@ use Illuminate\Log\Context\Repository;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Gives every request to the frontend an id of its own (docs/design.md LOG-2): in Laravel's context,
+ * Gives every request to the frontend an id of its own (LOG-2): in Laravel's context,
  * so every log line carries it, on every call to the API the request makes, and on the answer as
  * `MH-Request-Id`. The id is the frontend's own: one a browser sends is not taken. It is the first step
  * every request passes, so it also starts the request's deadline ({@see RequestDeadline}), before the

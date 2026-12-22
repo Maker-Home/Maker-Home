@@ -14,7 +14,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of asking for a session one teaches to be moved or canceled (docs/design.md EVT-11, EVT-25):
+ * The input of asking for a session one teaches to be moved or canceled (EVT-11, EVT-25):
  * which, why, for a move its start, its end and its areas as they would stand, and whether a move made at
  * once into an area held then is made all the same.
  */

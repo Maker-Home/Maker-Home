@@ -13,7 +13,7 @@ use Illuminate\Http\Response;
 /**
  * `GET|POST /admin/picks/program-fields`: the fields a program can let its instructors edit whose name holds the
  * words searched for, for the line of pills that adds one (a program's Fields instructors can edit,
- * docs/design.md EVT-1, MEM-13): the built-in fields and the organization's own in use, by the names
+ * EVT-1, MEM-13): the built-in fields and the organization's own in use, by the names
  * {@see EditableFieldChoices} gives them, only those the signed-in person may add, since one they could not
  * set for everyone is not theirs to add (PRM-7). Where the organization's fields cannot be listed, the
  * built-in ones are offered alone, and the program's form says why.

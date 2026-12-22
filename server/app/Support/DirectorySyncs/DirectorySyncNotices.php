@@ -13,7 +13,7 @@ use App\Support\Notifications\Wording;
 use App\Support\Permissions\StartingRoles;
 
 /**
- * The notices of directory syncs (docs/design.md SLK-4, SLK-9, NTF-3, NTF-5): the person removed from
+ * The notices of directory syncs (SLK-4, SLK-9, NTF-3, NTF-5): the person removed from
  * a channel is told, by a notice they cannot turn off, and the membership role is told, once for a person
  * and a channel, when the chat service does not allow a person to be added or removed. No notice is
  * posted in a channel, and none says a person's standing to anyone else (SLK-9). Each is sent by this

@@ -10,7 +10,7 @@ use App\Support\Api\PathRecords;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The reauthentication of a first-party frontend's dialog (docs/design.md SEC-59, API-13): the resolver of
+ * The reauthentication of a first-party frontend's dialog (SEC-59, API-13): the resolver of
  * `reauthenticationId`, the one path parameter its operations name. The operations are listed in its route
  * file, and every rule they run is the sign-in part's.
  */

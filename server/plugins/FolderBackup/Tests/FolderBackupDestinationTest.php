@@ -21,7 +21,7 @@ use Tests\Support\Integrations\MemoryPluginStore;
 use Tests\Support\Integrations\StoppedClock;
 
 /**
- * The folder destination (docs/design.md OPS-34, D180, R85) passes the `backupDestinationInterface` conformance
+ * The folder destination (OPS-34, D180, R85) passes the `backupDestinationInterface` conformance
  * suite with the abilities its manifest declares, writes only to a folder that is fit and holds its
  * marker, refuses one inside the application's own folders, never leaves a copy cut short standing as a
  * backup, removes what a killed store left, and never leaves a backup unlisted.

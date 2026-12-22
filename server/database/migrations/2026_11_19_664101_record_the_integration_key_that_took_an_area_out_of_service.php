@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that took an area out of service (docs/design.md ACC-12, API-22): a key given the permission marks one, and the mark records the key. `areas` gains `out_of_service_by_integration_key_id`, beside `out_of_service_by_person_id`, which may already be null. An area in service sets neither column. At most one of the two is
+ * The integration key that took an area out of service (ACC-12, API-22): a key given the permission marks one, and the mark records the key. `areas` gains `out_of_service_by_integration_key_id`, beside `out_of_service_by_person_id`, which may already be null. An area in service sets neither column. At most one of the two is
  * set. Every row on file keeps its person and names no key. No foreign key acts (R51). Safe to run again.
  */
 

@@ -36,7 +36,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * `POST /waitlist/{sessionWaitlistEntryId}/purchases`: "Take the seat" on the page a waiting list's link
- * opens, for a place joined without signing in (docs/design.md EVT-31, EVT-4, `acceptWaitlistOffer`). With
+ * opens, for a place joined without signing in (EVT-31, EVT-4, `acceptWaitlistOffer`). With
  * the link's token, the name typed and the date of birth where the session asks it, the pricing level chosen
  * for each seat where the page offered a choice (EVT-43; a place in a level's list is taken at its level
  * and sends none), and the form's

@@ -9,7 +9,7 @@ use Laravel\Passport\Contracts\AuthorizationViewResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Passport's consent screen, which does not exist (docs/design.md API-14): a registered client skips
+ * Passport's consent screen, which does not exist (API-14): a registered client skips
  * it, because a system admin registered it.
  * Passport's authorization takes one as a parameter, so this stands in, and is never shown.
  */

@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PATCH /portal/teaching/{sessionId}/note`: Save, on Note ({@see ShowSessionNote}) (`changeSession` with the
- * note alone, docs/design.md EVT-11), with the session's version tag the form was drawn with
+ * note alone, EVT-11), with the session's version tag the form was drawn with
  * ({@see RecordTags}): the note as typed, an emptied one sent as none. Saved, it lands on the session's card,
  * which shows the note in its head and says so once; refused, it goes back to the form in the server's words.
  * A person known not to be allowed it is answered as the disabled control would be, before anything is sent.

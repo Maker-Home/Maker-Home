@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Admin\Lists;
 
 /**
- * One filter on the list's bar, as its pill draws it (docs/design.md ADM-1): its label alone while it is
+ * One filter on the list's bar, as its pill draws it (ADM-1): its label alone while it is
  * not set, and filled with what it is set to, as "Standing: Lapsed", while it is. Its fields belong to the
  * bar's one form, so nothing is sent until Apply: a choice, yes or no, or a record opens a menu of radios,
  * "Any" first; text opens its field; a range of days opens its panel ({@see BarRange}): its two day fields,

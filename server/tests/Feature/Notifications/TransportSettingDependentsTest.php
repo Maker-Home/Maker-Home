@@ -20,7 +20,7 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Integrations\TestPluginFolders;
 
 /**
- * The transports that email and alerts go by still depend on being there (docs/design.md INT-13, INT-15,
+ * The transports that email and alerts go by still depend on being there (INT-13, INT-15,
  * LOG-5): the one a setting names is not switched off while the setting names it, nor the one transport
  * that is on and carries email while no setting names one; each setting takes only a transport that is
  * on, fits and carries its channel; and a stored value that names one that is off is named by the check

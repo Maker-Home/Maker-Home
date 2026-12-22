@@ -13,7 +13,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The registrations' references to people, for a merge (docs/design.md MEM-14): a registration names its
+ * The registrations' references to people, for a merge (MEM-14): a registration names its
  * person, who registered them and who canceled it, a check-in names who checked them in, and a message
  * about a registration names who wrote it (EVT-46), and a read mark of a thread names who read it, and each
  * moves to the person kept, a thread both have a read mark on keeping the later. Two records both

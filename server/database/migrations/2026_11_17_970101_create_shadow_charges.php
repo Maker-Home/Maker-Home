@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Shadow billing's table (docs/design.md MIG-15): what this system would have charged for a term of a
+ * Shadow billing's table (MIG-15): what this system would have charged for a term of a
  * membership that the import source still bills, written while nothing is charged here.
  *
  * A shadow charge (`shadow_charges`, a working table, D226) is one membership and the first day of one of

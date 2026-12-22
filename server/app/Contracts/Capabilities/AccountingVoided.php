@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Capabilities;
 
 /**
- * What a void takes back in the books (docs/design.md PAY-15, QBO-3): the object its record's posting made.
+ * What a void takes back in the books (PAY-15, QBO-3): the object its record's posting made.
  */
 final readonly class AccountingVoided
 {

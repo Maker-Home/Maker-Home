@@ -9,7 +9,7 @@ use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
 /**
  * A wrong answer to the second factor given again is told in the words of the way it came
- * (docs/design.md SEC-2, R274): the person chose the way, so naming it tells nobody anything. Each is
+ * (SEC-2, R274): the person chose the way, so naming it tells nobody anything. Each is
  * `invalidArgument` naming `answer`, and the words a person reads under that field say which way was wrong: a
  * code, a recovery code or a passkey.
  */

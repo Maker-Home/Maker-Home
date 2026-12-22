@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\CalendarFeeds;
 
 /**
- * The addresses of the calendar feeds (docs/design.md EVT-14, API-23): the server's own address, then the
+ * The addresses of the calendar feeds (EVT-14, API-23): the server's own address, then the
  * path of the operation that reads the feed. A person's private feed carries its secret in the query and
  * never in the path (LOG-3); the public feed carries no query.
  */

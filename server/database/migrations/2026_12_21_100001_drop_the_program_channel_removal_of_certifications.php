@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A program's channel follows one directory, chosen on its directory sync (docs/design.md SLK-12): the people
+ * A program's channel follows one directory, chosen on its directory sync (SLK-12): the people
  * who completed the program, or the holders of a certification it grants. A certification keeps nothing about
  * the channel, so `certifications.removes_from_program_channel` is dropped.
  */

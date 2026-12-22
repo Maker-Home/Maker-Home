@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/sessions/{sessionId}/instructors`: name one more person as an instructor of a session
- * (docs/design.md EVT-11, setSessionInstructors), from the form where a class chooses among its program's
+ * (EVT-11, setSessionInstructors), from the form where a class chooses among its program's
  * instructors ({@see ShowChooseSessionInstructor}), or from Add on the page that finds a person, for an
  * session with no program; Add instructor in the head of the session's card Instructors opens either in a
  * modal. The person is added after those named already; one named already is left where they are. A

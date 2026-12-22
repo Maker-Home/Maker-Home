@@ -10,7 +10,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of listing memberships (docs/design.md ADM-1, API-5): the plan, the status and the
+ * The input of listing memberships (ADM-1, API-5): the plan, the status and the
  * household to keep to, each optional, the order, and the page, as {@see MembershipListFields} reads them.
  */
 #[Describes('Only memberships on this plan.', field: 'planId')]

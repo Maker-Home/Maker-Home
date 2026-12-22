@@ -13,7 +13,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Ask who would stop were a role to need some certifications (docs/design.md PRM-7): a system admin's page
+ * Ask who would stop were a role to need some certifications (PRM-7): a system admin's page
  * calls it as what a role needs is edited, before Save, to show "{n} holders would stop now: {names}".
  * Nothing is written. It refuses a certification as the save would.
  */

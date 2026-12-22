@@ -18,7 +18,7 @@ use App\Support\HardwareReleases\ReleaseVersionInPath;
 use App\Support\Refusal;
 
 /**
- * Upload a release of a program for one type of hardware at one version (docs/design.md HW-15, SEC-17,
+ * Upload a release of a program for one type of hardware at one version (HW-15, SEC-17,
  * SEC-59): the program's bytes are the body of the call, and the type and the version are in the path. An
  * admin who manages all hardware presses Upload under Releases on the Hardware page, with a recent
  * reauthentication.

@@ -9,7 +9,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * Asks the database whether a signature request keeps the person its emailed link went to yet
- * (docs/design.md AGR-6, SEC-32), and whether it names its person and its agreement yet (MEM-22), and keeps
+ * (AGR-6, SEC-32), and whether it names its person and its agreement yet (MEM-22), and keeps
  * each answer once it is yes: a migration is never taken back, so a column stays. Until the migration that
  * adds the first has run, a merge moves the maker of a request alone, as it did before, and the email way
  * is not offered. Until the migration that adds the second has run, a check-in's request is made without

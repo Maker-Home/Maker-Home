@@ -19,7 +19,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 
 /**
- * A person's phones enrolled for the badge as an include of their read (docs/design.md API-25, R577, POR-5,
+ * A person's phones enrolled for the badge as an include of their read (API-25, R577, POR-5,
  * ACC-18): the first page of the list of them, the newest first, revoked ones included, at the list's own
  * default size, which listBadgeEnrollments goes on from. Both build their page here, so a page and its cursor
  * are the same wherever they are read.

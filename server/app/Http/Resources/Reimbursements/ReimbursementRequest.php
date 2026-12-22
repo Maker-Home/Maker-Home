@@ -13,7 +13,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * A reimbursement request, as the API gives it (docs/design.md PAY-74 to PAY-78): the person who asked, the
+ * A reimbursement request, as the API gives it (PAY-74 to PAY-78): the person who asked, the
  * session where it names one, the amount asked, what it was for, the way it is paid back and the pictures of its
  * receipt; where it stands, worked out from how it ended and whether its line or its credit is voided; and, once
  * it ended, when, the treasurer's reason, the amount approved and the line owed or the credit the approval wrote,

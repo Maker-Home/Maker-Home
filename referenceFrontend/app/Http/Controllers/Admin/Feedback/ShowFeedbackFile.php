@@ -11,7 +11,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/feedback/reports/{feedbackReportId}/{part}`: the screenshot or the recording of a feedback
- * report (docs/design.md ADM-19, readFeedbackReportScreenshot, readFeedbackReportVideo), read with the person's
+ * report (ADM-19, readFeedbackReportScreenshot, readFeedbackReportVideo), read with the person's
  * own session, so it is given only to whoever may read reports, and passed on as inert bytes: of the type the
  * server kept it as where that is one a report takes, never sniffed as another, under a policy that loads
  * nothing and runs nothing, never stored along the way. The report's page shows the picture and plays the

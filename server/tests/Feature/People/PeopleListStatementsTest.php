@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * What a page of the list of people costs (docs/design.md ADM-1, API-5): the same statements for fifty
+ * What a page of the list of people costs (ADM-1, API-5): the same statements for fifty
  * people as for five, since each fact a row says beyond the name (the ways to reach the person, their
  * guardians and children, their sign-in, second factor, household, suspension and whether an import
  * source is in charge of them) is read once for the page; and a person's row says the same in a page of

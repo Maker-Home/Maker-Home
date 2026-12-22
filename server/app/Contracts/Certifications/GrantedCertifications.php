@@ -8,7 +8,7 @@ use App\Models\Certifications\Certification;
 use App\Models\People\Person;
 
 /**
- * What another part reads of the certifications a person holds (docs/design.md CERT-1, CERT-2, CERT-6,
+ * What another part reads of the certifications a person holds (CERT-1, CERT-2, CERT-6,
  * SVC-11), as the certifications part answers it: which of a person's holdings count on a day, current or
  * due for renewal by the one condition the doors read, each with the last day it is valid as it stands;
  * and certifications by their ids. It answers facts as they stand, worked out each time and kept nowhere

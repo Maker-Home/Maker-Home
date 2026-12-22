@@ -29,7 +29,7 @@ use Tests\Support\FakeDatabaseHostDisk;
 use Tests\Support\JobQueue\WriteThingJob;
 
 /**
- * The operations readSystemStatus and listMigrations (docs/design.md ADM-17, OPS-4, OPS-11): who may read
+ * The operations readSystemStatus and listMigrations (ADM-17, OPS-4, OPS-11): who may read
  * them, where the migrations and their deferred steps stand, the free disk, and the scheduler's and the
  * queue's health as the health address decides it.
  *

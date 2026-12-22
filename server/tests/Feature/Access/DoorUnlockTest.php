@@ -37,7 +37,7 @@ use Tests\Feature\Areas\AreasTestCase;
 use Tests\Support\Hardware\DeviceKeys;
 
 /**
- * A door kept unlocked by itself for a session, end to end (docs/design.md EVT-39, ACC-1, ACC-12, ACC-13,
+ * A door kept unlocked by itself for a session, end to end (EVT-39, ACC-1, ACC-12, ACC-13,
  * HW-7, HW-9): a reader at the door learns until when from the read of its own state, the read of the
  * hardware and the list answer it too, and the first read in a span writes the access record's one entry,
  * a later read none and a grown span one more; a wall display's key writes none; a mark on the door or

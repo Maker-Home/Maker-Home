@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Sessions;
 
 /**
- * How often a session recurs (docs/design.md EVT-15), the calendar standard's frequencies that the
+ * How often a session recurs (EVT-15), the calendar standard's frequencies that the
  * organization offers, each repeated every so many of them.
  */
 enum RecurrenceFrequency: string

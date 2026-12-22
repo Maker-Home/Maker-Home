@@ -25,7 +25,7 @@ use App\Support\Notifications\Recipient;
 use App\Support\Notifications\Wording;
 
 /**
- * The notices of a message about a registration (docs/design.md EVT-46, NTF-3): a message from the
+ * The notices of a message about a registration (EVT-46, NTF-3): a message from the
  * person's side tells each instructor named on the class now, `registration.messageFromStudent`, with the
  * link to the thread under Teaching; a message from an instructor tells the person registered, while they are
  * under 18 each of their guardians of today as the registration's notices go, and each other person who

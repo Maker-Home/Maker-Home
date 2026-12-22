@@ -11,7 +11,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /sign-in/link` with no secret in its query: the page a sign-in link leads to once it has landed, at the
- * landing's own address with the secret left out of it (docs/design.md SEC-20, SEC-32, S-13), which
+ * landing's own address with the secret left out of it (SEC-20, SEC-32, S-13), which
  * {@see OpenLink} draws. It says whose sign-in the link is, by name and address, and whose sign-in in this
  * browser a press replaces, as the server said when the link was opened, and has the one button that presses
  * it, which carries the opening's id. Opening it does nothing. With no sign-in link opened in this browser,

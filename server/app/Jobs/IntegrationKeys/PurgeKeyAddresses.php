@@ -12,7 +12,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Removes the rows of the addresses each key has called from, and its calls from each a day, that are
- * older than the setting keeps them (docs/design.md SEC-28, D154), and never sooner than the alert on
+ * older than the setting keeps them (SEC-28, D154), and never sooner than the alert on
  * volume reads them ({@see KeyVolumes::daysKept()}), so a short keep setting cannot leave a key too little
  * history to be judged. Safe to run twice: a second run finds
  * nothing more to remove. The integration keys part's service provider schedules it daily; it carries

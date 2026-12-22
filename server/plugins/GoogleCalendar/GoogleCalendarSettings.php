@@ -9,7 +9,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 
 /**
- * The plugin's settings as saved, read and checked once for each call (docs/design.md INT-6): the whole
+ * The plugin's settings as saved, read and checked once for each call (INT-6): the whole
  * JSON key file of a Google Cloud service account, and the ID of the one calendar it writes to. Nothing here
  * comes from Laravel's configuration or the environment.
  *

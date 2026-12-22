@@ -18,7 +18,7 @@ use App\Enums\Tone;
 
 /**
  * The words the items pages, the admin's and the member's, write for what the item operations
- * answer (docs/design.md SVC-1 to SVC-12): each price with how often it is charged, who may take a
+ * answer (SVC-1 to SVC-12): each price with how often it is charged, who may take a
  * item, where a holding stands, what a unit is and where, and how many units are free. A value of a
  * list this client does not know is written by {@see Words::of()}, never as the value.
  */

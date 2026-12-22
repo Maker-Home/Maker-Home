@@ -12,7 +12,7 @@ use App\Support\Violations\ViolationPlace;
 use App\Support\Violations\ViolationText;
 
 /**
- * What an admin writes about a violation and where it happened (docs/design.md VIO-2, VIO-8), and the bounds:
+ * What an admin writes about a violation and where it happened (VIO-2, VIO-8), and the bounds:
  * what happened, 1 to 4000 characters; the words for the person, up to 2000; what follows, up to 500; one area
  * or one tool; up to ten links, each an https address.
  */

@@ -8,7 +8,7 @@ use App\Services\Audit\WorkingStore;
 
 /**
  * The working tables: the one list, in one file, of the tables that hold working state and not records
- * (docs/design.md AUD-1, D154).
+ * (AUD-1, D154).
  *
  * Working state is what the system keeps in order to run: counters, claims, run rows, stamps, the stored
  * log. Its rows are written without audit entries. Every table not on this list is a record table, and

@@ -26,7 +26,7 @@ use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
- * `GET /join/purchases/{purchaseId}`: the page of one joining this browser started (docs/design.md MEM-4,
+ * `GET /join/purchases/{purchaseId}`: the page of one joining this browser started (MEM-4,
  * MEM-5, D243), drawn by where the purchase stands as `readPurchase` answers it:
  *
  * - **Open:** what is paid, line by line with each line's discounts and taxes by the server's words, and
@@ -155,7 +155,7 @@ final readonly class ShowJoining
     }
 
     /**
-     * The donation line under the code (docs/design.md PAY-18), while the joining is open and no payment
+     * The donation line under the code (PAY-18), while the joining is open and no payment
      * is under way and a donation is offered; null otherwise.
      *
      * @param  Request  $request  The request, for the key of its forms.

@@ -17,7 +17,7 @@ use App\Support\Documents\PlainDocumentText;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of publishing a version of a document (docs/design.md CNT-4, CNT-7, AGR-1): its whole text, the title
+ * The input of publishing a version of a document (CNT-4, CNT-7, AGR-1): its whole text, the title
  * and the body; or, for an agreement, the title and the version given as a PDF, its bytes in base64 in place of the
  * body; or, for a link, the title and its web address. Whether the document is a link is asked under its lock. The version it was written from is the document's version tag the call takes in If-Match (API-26). Who may read the document and
  * whether it is listed are changed by changeDocument, and are refused here as fields this operation does not

@@ -10,7 +10,7 @@ use App\Support\Portal\PortalMenuEntry;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The member's Mailing lists page (docs/design.md MSG-5, POR-9), at `/portal/lists`
+ * The member's Mailing lists page (MSG-5, POR-9), at `/portal/lists`
  * (routes/web/portalMailingLists.php), as an entry of the account menu, after Notifications. The pages an
  * email's link opens, under `/lists`, are reached from the email and have no entry.
  */

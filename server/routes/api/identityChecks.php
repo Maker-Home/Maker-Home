@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the identity checks tag (docs/design.md MEM-18): recording that a person's identity
+ * The operations of the identity checks tag (MEM-18): recording that a person's identity
  * document was looked at in person, and listing the checks recorded for a person. Loaded under /api/v1 in
  * the api group.
  */

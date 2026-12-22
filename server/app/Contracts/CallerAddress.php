@@ -10,7 +10,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * The caller's address, from one function (docs/design.md SEC-54, AUD-1): nothing else reads an address
+ * The caller's address, from one function (SEC-54, AUD-1): nothing else reads an address
  * from a request, a forwarded-address header or a stated address.
  *
  * Two steps of the API layer ask it. Before routing, {@see getConnectionAddress()} reads the listener and the

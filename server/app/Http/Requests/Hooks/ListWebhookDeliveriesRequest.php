@@ -10,7 +10,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of reading the delivery log of outgoing webhooks (docs/design.md INT-8, ADM-5): only one
+ * The input of reading the delivery log of outgoing webhooks (INT-8, ADM-5): only one
  * subscription's, one state's or one hook's deliveries, each if wanted, as {@see WebhookDeliveryListFields}
  * reads them, and the page.
  */

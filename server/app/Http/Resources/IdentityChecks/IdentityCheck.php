@@ -14,7 +14,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * An identity check, as the API gives it (docs/design.md MEM-18): the type of document looked at, who
+ * An identity check, as the API gives it (MEM-18): the type of document looked at, who
  * looked at it and when, and nothing the document says. It belongs to the person whose document it was, and is given whole to a caller who may
  * see that person's name, or not at all. Who checked it is named where the caller may see that person's
  * name too, and is left out otherwise.

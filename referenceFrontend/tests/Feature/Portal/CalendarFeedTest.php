@@ -13,7 +13,7 @@ use Tests\Support\InPlace;
 use Tests\Support\MemoryLogger;
 
 /**
- * The calendar feeds' two places on the pages (docs/design.md EVT-14, API-23, D200): the card "Your
+ * The calendar feeds' two places on the pages (EVT-14, API-23, D200): the card "Your
  * calendar" on the registrations page, which makes the person's secret address through the dialog that
  * confirms it is them and shows it once, on the page that answers the press and in nothing kept after;
  * and the line "Add to your calendar" under the visitor's calendar alone, a link to the public feed at the

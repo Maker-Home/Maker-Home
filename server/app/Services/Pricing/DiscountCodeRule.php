@@ -17,7 +17,7 @@ use App\Support\Money\Allocation;
 use App\Support\Pricing\Millionths;
 
 /**
- * The price rule of discounts (docs/design.md PAY-17, MEM-23, INT-10): it takes off, before tax (the plan's
+ * The price rule of discounts (PAY-17, MEM-23, INT-10): it takes off, before tax (the plan's
  * decision 15), what one discount gives from each line it applies to: the code the request carries, or a
  * discount that applies by itself to people with an affiliation, whichever takes more off across the request,
  * never both, a tie going to the typed code. It is the one place "never both" is decided.

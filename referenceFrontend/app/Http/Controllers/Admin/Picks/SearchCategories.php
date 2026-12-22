@@ -14,7 +14,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET|POST /admin/picks/categories`: the session categories whose name holds the words searched for, for a line
- * of pills that adds one (a program's Categories, docs/design.md EVT-1): one page of listCategories,
+ * of pills that adds one (a program's Categories, EVT-1): one page of listCategories,
  * the largest the API gives, searched by name here, since the list takes no words ({@see PickSearch}).
  */
 #[RespondsWith(PageReason::ScriptCall)]

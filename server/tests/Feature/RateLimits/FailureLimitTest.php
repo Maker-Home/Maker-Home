@@ -48,7 +48,7 @@ use Tests\Support\RateLimits\LimiterStore;
 use Tests\Support\StaticSettings;
 
 /**
- * The failure limit, through the whole API layer with the clock stopped (docs/design.md SEC-7, SEC-28,
+ * The failure limit, through the whole API layer with the clock stopped (SEC-7, SEC-28,
  * SEC-63): a call answered with a refusal of a type that fails is counted against its source, by the
  * source its class counts calls by, and past the class's number every call of the class from that source
  * is answered `overLimit` with the seconds to the minute's end, before its input is checked, counted as

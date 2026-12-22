@@ -10,7 +10,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 
 /**
- * A failure counted for a call before its operation runs (docs/design.md SEC-7): every call of a class
+ * A failure counted for a call before its operation runs (SEC-7): every call of a class
  * that counts failures in the rate limit step is counted as one at once, so calls sent side by side are
  * held at the failure number however many are in flight, and the step settles it on the way out, keeping
  * it for an answer that fails and taking it back for any other. It is kept on the request between the two.

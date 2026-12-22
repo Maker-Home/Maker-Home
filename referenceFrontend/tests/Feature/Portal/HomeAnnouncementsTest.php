@@ -7,7 +7,7 @@ namespace Tests\Feature\Portal;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The Announcements card at the top of the member's home (docs/design.md MSG-12): the newest the server
+ * The Announcements card at the top of the member's home (MSG-12): the newest the server
  * gives the person, at most three, each its title, the day it starts and its body drawn with its marks, read in one
  * call for the current ones; no card where there is none, or where they cannot be read.
  */

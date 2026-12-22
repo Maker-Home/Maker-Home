@@ -8,7 +8,7 @@ use App\Jobs\JobQueue\QueuedJob;
 use App\Services\NoShows\RegistrationBlockNotices;
 
 /**
- * Sends a notice of a block from registering (docs/design.md EVT-21, MSG-2): pushed in the transaction that
+ * Sends a notice of a block from registering (EVT-21, MSG-2): pushed in the transaction that
  * approved or ended it, so a change rolled back leaves no job, and run in the worker, outside any
  * transaction, as the notifier needs. A notice whose transport cannot take it now throws, and the job is
  * tried again; the notifier sends nothing twice for one block.

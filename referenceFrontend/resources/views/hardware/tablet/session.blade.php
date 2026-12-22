@@ -1,6 +1,6 @@
 {{--
     A check-in tablet pointed at a class (App\Http\Controllers\Hardware\Tablet\ShowTabletSession,
-    docs/design.md HW-11, EVT-9): a screen of its own on the page shell as a kiosk, with no menu and
+    HW-11, EVT-9): a screen of its own on the page shell as a kiosk, with no menu and
     nothing a touch could follow away from check-in. The class's title ($title) as the heading, and
     nothing of its people. Under it the line that reads the page again every $readAgain seconds, the
     tablet's heartbeat (#tabletStatus): empty while the server answers, the server's words where it

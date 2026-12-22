@@ -29,7 +29,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Keeps each directory sync to its set of people (docs/design.md SLK-4, D96, SLK-9, SLK-11, P8, P14).
+ * Keeps each directory sync to its set of people (SLK-4, D96, SLK-9, SLK-11, P8, P14).
  *
  * A run reads the channel's members from its chat transport, then:
  * - records an addition for every qualifying person who has none, and adds, in one call for each

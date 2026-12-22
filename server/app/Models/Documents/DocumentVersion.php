@@ -26,7 +26,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One numbered version of a document (docs/design.md CNT-4, CNT-7): its title, its body of plain text with
+ * One numbered version of a document (CNT-4, CNT-7): its title, its body of plain text with
  * marks as the admin wrote it, and who made it. Who may read the document is the document's and no version's
  * ({@see Document}), but for a database whose migration that moves it there is pending, where each version
  * still keeps `audience_set` and `audience_record` and is written carrying them ({@see DocumentInMenuColumn}).

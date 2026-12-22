@@ -1,5 +1,5 @@
 {{--
-    The input of a person's value of one of the organization's fields (docs/design.md MEM-13), by the
+    The input of a person's value of one of the organization's fields (MEM-13), by the
     field's type, as the profile's form, the Details section of the admin's page of a person and onboarding's step all draw it,
     labelled with the field's name. $form is the form's name on its page, $field the field as the form's
     refusal names it, $name the input's name, $definition the field (listProfileFields) and $value the value

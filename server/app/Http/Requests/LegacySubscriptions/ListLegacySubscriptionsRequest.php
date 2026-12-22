@@ -16,7 +16,7 @@ use App\Support\LegacySubscriptions\LegacySubscriptionFilter;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of listing the legacy subscriptions (docs/design.md PAY-53, PAY-58): what the list is kept to,
+ * The input of listing the legacy subscriptions (PAY-53, PAY-58): what the list is kept to,
  * each if wanted, and the page.
  */
 #[Describes('Only the subscriptions that pay for this person.', field: 'personId')]

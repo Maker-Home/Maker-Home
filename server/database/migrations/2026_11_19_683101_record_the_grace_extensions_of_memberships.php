@@ -1,7 +1,7 @@
 <?php
 
 /*
- * An admin's extension of the grace of one membership, with a reason (docs/design.md PAY-26, MEM-6): each
+ * An admin's extension of the grace of one membership, with a reason (PAY-26, MEM-6): each
  * row says until which day grace runs, why, and who extended it, a person or an integration key, exactly
  * one of the two, since no extension is ever the system's. A row with no day and no reason clears the
  * extension before it. Rows are only added, never changed; the newest of a membership made by a day is the

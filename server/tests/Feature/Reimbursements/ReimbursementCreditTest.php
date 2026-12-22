@@ -20,7 +20,7 @@ use App\Support\ActedBy;
 use App\Support\Memberships\Money;
 
 /**
- * A reimbursement given as credit, and one paid out to a person who teaches nothing (docs/design.md PAY-5,
+ * A reimbursement given as credit, and one paid out to a person who teaches nothing (PAY-5,
  * PAY-75 to PAY-77, P7), in full, since it moves money: an approval as credit writes one credit to the person on
  * the ledger, naming the request, in the one transaction with the approval, and no line; the treasurer changes the
  * way at approval; credit of nothing is refused; a void takes an unspent credit back whole by a row of its own,

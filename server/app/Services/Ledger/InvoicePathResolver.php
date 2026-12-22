@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Models\Ledger\Invoice;
 
 /**
- * Resolves `invoiceId` in a path (docs/design.md SEC-10): an invoice, by its public id. Whether the caller
+ * Resolves `invoiceId` in a path (SEC-10): an invoice, by its public id. Whether the caller
  * may reach it, as its payer or by a relationship to the payer (PRM-15), is the permission function's,
  * asked next.
  */

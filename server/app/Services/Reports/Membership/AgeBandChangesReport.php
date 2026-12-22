@@ -27,7 +27,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The members about to change age band, on a day (docs/design.md AGE-9, AGE-7, AGE-2): a row for each
+ * The members about to change age band, on a day (AGE-9, AGE-7, AGE-2): a row for each
  * member on the day whose birthday that starts another band falls after it and within the days asked,
  * with the day, the age they turn and the band it starts. The birthday is the one the notice ahead of it
  * reads ({@see AgeBandNotices::birthday()}), a birthday on 29 February coming on 1 March in a year

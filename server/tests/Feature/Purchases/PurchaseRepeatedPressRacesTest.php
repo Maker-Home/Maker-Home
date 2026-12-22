@@ -15,7 +15,7 @@ use Tests\Support\Pricing\ReleasesProcessesTogether;
 
 /**
  * Completions of two checkouts of one purchase at one moment, as a buyer whose first start never answered
- * begins a second and presses Pay on both (docs/design.md PAY-2, API-4): each completes in a process of
+ * begins a second and presses Pay on both (PAY-2, API-4): each completes in a process of
  * its own, released together from a gate, so they truly meet. The purchase's lock holds the second until
  * the first has ordered its charge, and the second is then refused as a payment under way: one charge,
  * one payment, placed once.

@@ -9,7 +9,7 @@ use App\Models\People\Person;
 use App\Support\Files\PictureUrls;
 
 /**
- * What a person's record says of their private photo (docs/design.md MEM-13, MEM-22): when the picture
+ * What a person's record says of their private photo (MEM-13, MEM-22): when the picture
  * on record now was set, and who set it.
  */
 final readonly class PrivatePhotoView

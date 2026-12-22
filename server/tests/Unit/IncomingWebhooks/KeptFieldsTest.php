@@ -8,7 +8,7 @@ use App\Support\IncomingWebhooks\KeptFields;
 use PHPUnit\Framework\TestCase;
 
 /**
- * What of a JSON call a receiver keeps (docs/design.md INT-9, PAY-1, PAY-3): each rule of the class's
+ * What of a JSON call a receiver keeps (INT-9, PAY-1, PAY-3): each rule of the class's
  * header, and in each case nothing the list does not name is kept.
  */
 final class KeptFieldsTest extends TestCase

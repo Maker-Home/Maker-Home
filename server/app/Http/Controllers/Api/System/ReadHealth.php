@@ -8,7 +8,7 @@ use App\Http\Resources\System\Health as HealthResource;
 use App\Services\System\Health;
 
 /**
- * Ask whether the server is up (docs/design.md OPS-4): a health address for monitoring, which says
+ * Ask whether the server is up (OPS-4): a health address for monitoring, which says
  * nothing else about the system.
  */
 final readonly class ReadHealth

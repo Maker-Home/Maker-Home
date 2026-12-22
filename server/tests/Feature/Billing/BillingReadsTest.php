@@ -42,7 +42,7 @@ use Tests\Support\Lists\OrganizationDays;
 use Tests\Support\Payments\GivenPaymentPluginUses;
 
 /**
- * Billing's reads and the notice of a missing method (docs/design.md PAY-20, PAY-32, PAY-33, PAY-49,
+ * Billing's reads and the notice of a missing method (PAY-20, PAY-32, PAY-33, PAY-49,
  * MIG-27, R129, R173, R669): the renewals expected list a held renewal on its day with its reasons and
  * leave it out of the total, say which renew by invoice and name the payer whole; the account says why a
  * thing's renewal is held; the run of a held day writes the row it always did; the people are filtered by

@@ -14,7 +14,7 @@ use App\Support\Api\ResolvedPath;
 
 /**
  * A payment held for an admin, as its read gives it, built again under the locks an assignment takes
- * ({@see HeldPayments::locked()}), for the check of a write's `If-Match` (docs/design.md API-26, MIG-32): the
+ * ({@see HeldPayments::locked()}), for the check of a write's `If-Match` (API-26, MIG-32): the
  * lock its subscription's reports are taken under, then its row, then what {@see ReadHeldPayment} answers.
  * While a report holds the lock past the wait, it is answered as it is read now, and the assignment, which
  * waits for the same lock, is refused as busy. Nothing to a caller without the permission the read declares

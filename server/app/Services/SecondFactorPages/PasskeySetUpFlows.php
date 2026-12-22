@@ -20,7 +20,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * A passkey or security key set up, on the server's own pages and through a first-party frontend alike
- * (docs/design.md SEC-2, SEC-59, R270, R274, API-13): the one home of its steps. It is begun once the
+ * (SEC-2, SEC-59, R270, R274, API-13): the one home of its steps. It is begun once the
  * reauthentication for it was given, and registered in the same browser, for the same sign-in session, while
  * the set-up waits there ({@see WaitingSetUp}).
  *

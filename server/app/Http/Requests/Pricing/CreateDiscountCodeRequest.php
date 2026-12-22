@@ -22,7 +22,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of making a discount code (docs/design.md PAY-17): the code, its words, what it takes off,
+ * The input of making a discount code (PAY-17): the code, its words, what it takes off,
  * exactly one of an amount and a share, and its limits, each left out for none, the affiliation type
  * it is limited to among them, and whether it applies by itself. Numbers are taken only as
  * JSON numbers.

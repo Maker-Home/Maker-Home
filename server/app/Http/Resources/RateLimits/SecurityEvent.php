@@ -10,7 +10,7 @@ use App\Support\Contract\Derived;
 use App\Support\RateLimits\SecurityEventFold;
 
 /**
- * One item of the security events list as a person reads it to act (docs/design.md SEC-28, SEC-7): what
+ * One item of the security events list as a person reads it to act (SEC-28, SEC-7): what
  * was refused, against what, how often, and from when to when, so the address or the caller can be
  * blocked once the source has paused.
  */

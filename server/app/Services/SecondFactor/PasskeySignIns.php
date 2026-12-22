@@ -16,7 +16,7 @@ use Webauthn\AuthenticatorAssertionResponse;
 use Webauthn\Exception\WebauthnException;
 
 /**
- * Signing a person in with a passkey alone (docs/design.md SEC-70, SEC-2, SEC-16, D170): the challenge,
+ * Signing a person in with a passkey alone (SEC-70, SEC-2, SEC-16, D170): the challenge,
  * begun for nobody, and the check of its answer, which names the passkey that signs the person in.
  *
  * The challenge allows every credential and requires user verification ({@see PasskeySignInOptions}),

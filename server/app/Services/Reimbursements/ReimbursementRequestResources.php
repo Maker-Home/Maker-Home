@@ -24,7 +24,7 @@ use App\Services\Sessions\SessionRules;
 use App\Support\Files\PictureUrls;
 
 /**
- * The answer for each of some reimbursement requests (docs/design.md PAY-74 to PAY-78): its person, its class by
+ * The answer for each of some reimbursement requests (PAY-74 to PAY-78): its person, its class by
  * its title where it names one, its receipts by the URL of their read, the way it is paid back, where it stands,
  * the treasurer's reason, the line or the credit its approval wrote, whether the line is paid, whether it may be
  * voided now, and the key that ended it, read for a page in a fixed number of statements however many requests

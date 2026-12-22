@@ -18,7 +18,7 @@ use Database\Fixtures\PersonFixture;
 use Tests\Feature\Programs\StudentsTestCase;
 
 /**
- * Whether the caller reaches each person of a page read whole (docs/design.md PRM-15, SEC-10), asked as a
+ * Whether the caller reaches each person of a page read whole (PRM-15, SEC-10), asked as a
  * list of people asks it: the page's relationships and program limits read for every row at once, and each
  * row's person taken from the page. It answers exactly what asking about each person alone answers, for a
  * caller who is an instructor and pays for a household: their student, an adult and a child of their

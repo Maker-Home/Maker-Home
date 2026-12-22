@@ -9,7 +9,7 @@ use App\Support\Sessions\BookedAreaInput;
 use App\Support\Sessions\SessionPlaceInput;
 
 /**
- * A place in areas as a fixture names it (docs/design.md EVT-25): the areas a session books for the whole
+ * A place in areas as a fixture names it (EVT-25): the areas a session books for the whole
  * session, given to the session it is made with.
  */
 final readonly class AreaPlace

@@ -10,7 +10,7 @@ use App\Enums\People\SuppressionReason;
 use App\Support\PublicId;
 
 /**
- * One way a person can be reached, and whether it works (docs/design.md MSG-6, SLK-2): the address that
+ * One way a person can be reached, and whether it works (MSG-6, SLK-2): the address that
  * messages go to by email, or an account at a chat transport. Whether it works is derived from the reason
  * it stopped, which a transport reported. A value object.
  */

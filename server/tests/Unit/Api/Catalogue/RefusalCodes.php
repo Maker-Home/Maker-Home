@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Api\Catalogue;
 
 /**
- * The status each refusal code is answered with (docs/design.md API-3), written by hand. A code added to
+ * The status each refusal code is answered with (API-3), written by hand. A code added to
  * the catalogue adds its row here.
  */
 final class RefusalCodes

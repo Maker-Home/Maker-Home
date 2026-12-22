@@ -9,7 +9,7 @@ use App\Support\Memberships\Money;
 use App\Support\PublicId;
 
 /**
- * The reward a referral gave the referring member (docs/design.md REF-2, REF-4): free months, by the grant
+ * The reward a referral gave the referring member (REF-2, REF-4): free months, by the grant
  * that gave them and its membership, or credit, by the credit given. Worked out from the records the reward made, never stored
  * on the referral.
  */

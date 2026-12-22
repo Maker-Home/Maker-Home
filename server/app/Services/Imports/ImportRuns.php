@@ -49,7 +49,7 @@ use Illuminate\Database\Query\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
- * The import runs (docs/design.md MIG-3, MIG-6, MIG-29, R86, R88): the one place a run is started, moved
+ * The import runs (MIG-3, MIG-6, MIG-29, R86, R88): the one place a run is started, moved
  * through its states, given its results, found, listed and purged. A run is a full run or an incremental
  * one; an incremental run reads changes since a moment its start works out and writes, and is refused
  * while no full run of the source that wrote what it read has finished. A run, what it could not place and

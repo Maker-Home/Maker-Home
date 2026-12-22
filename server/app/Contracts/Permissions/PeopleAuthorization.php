@@ -10,7 +10,7 @@ use App\Support\Api\Caller;
 
 /**
  * Which of many people a caller holds a permission for, as the permission function answers an operation
- * on one person's record that is open to its every-record key and its mine twin (docs/design.md SEC-10,
+ * on one person's record that is open to its every-record key and its mine twin (SEC-10,
  * PRM-15, API-5): every one of them where the caller holds the key for every record, and otherwise those the
  * twin's built-in relationships reach, read for them all in a few statements however many there are. It
  * stamps no holding as used. A holding limited to some records gives none here, so it never answers more

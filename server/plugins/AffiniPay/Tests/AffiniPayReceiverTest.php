@@ -23,7 +23,7 @@ use App\Support\Refusal;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The gateway's events (its API reference, "Event Handling"; docs/design.md INT-9, INT-16, PAY-20, R351,
+ * The gateway's events (its API reference, "Event Handling"; INT-9, INT-16, PAY-20, R351,
  * R363): each is signed by nothing, so it is stored unproven, keeping its id and type alone, and proven by
  * asking the gateway for it by its id; it is refused when the gateway has no such event or names it with
  * another type. Processing reads the event again and reports the gateway's copy, never the caller's. A

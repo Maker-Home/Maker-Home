@@ -8,7 +8,7 @@ use App\Enums\Memberships\PlanTerm;
 use App\Support\Hours\WeeklyHours;
 
 /**
- * A change to a plan (docs/design.md MEM-3): each fact given is changed, and each left null is kept. The
+ * A change to a plan (MEM-3): each fact given is changed, and each left null is kept. The
  * description, which may be none, is changed where `changesDescription` says so. The areas the plan grants
  * and its hours (ACC-16), where given, are each given whole.
  */

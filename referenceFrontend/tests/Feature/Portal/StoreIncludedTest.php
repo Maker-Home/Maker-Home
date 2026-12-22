@@ -16,7 +16,7 @@ use Tests\Support\InPlace;
 use Tests\Support\ItemAnswers as S;
 
 /**
- * The member's Store where a unit is included with their plan, role or certification (docs/design.md SVC-8, SVC-11), with the client
+ * The member's Store where a unit is included with their plan, role or certification (SVC-8, SVC-11), with the client
  * faked: the page that buys says it is included and charges nothing; the card Recurring says Included, and
  * for a holding no longer included until when it is theirs, with Keep it; and Keep it, a press that charges
  * the amount the server answers or nothing, sent once with its key, the same key again after an answer whose

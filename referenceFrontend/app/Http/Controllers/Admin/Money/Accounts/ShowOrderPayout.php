@@ -15,7 +15,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/people/{personId}/credit-payouts/new`: the first step of paying out a person's credit
- * (docs/design.md PAY-41, SEC-59, orderCreditPayout): how much of it, how it is paid (cash, a check or a
+ * (PAY-41, SEC-59, orderCreditPayout): how much of it, how it is paid (cash, a check or a
  * bank transfer) and a note. Nothing is written on this step: the next page names the amount and the
  * person, and the credit is spent only once that is confirmed ({@see ShowPayoutOrder}). It makes two
  * calls, the person and the account, which says what they have in credit. A modal shows it; it is a

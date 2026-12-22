@@ -8,7 +8,7 @@ use App\Enums\Scheduling\JobParameterType;
 use App\Support\Scheduling\JobParameter;
 
 /**
- * One parameter a schedulable job declares, as the API gives it (docs/design.md OPS-12).
+ * One parameter a schedulable job declares, as the API gives it (OPS-12).
  */
 final readonly class SchedulableJobParameter
 {

@@ -21,7 +21,7 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\Permissions\FormSamples;
 
 /**
- * The catalogue of permissions is generated from what the operations declare (docs/design.md API-1, API-10, PRM-1,
+ * The catalogue of permissions is generated from what the operations declare (API-1, API-10, PRM-1,
  * PRM-15): every key some operation declares, by its route or by `AlsoAsks`, its group, whom a mine key is built
  * in for, the grid's rows, cells and ticks from the facts, and the text of the two enums, the same on a second
  * run. Each rule the declarations and the facts can break fails the generation, by name.

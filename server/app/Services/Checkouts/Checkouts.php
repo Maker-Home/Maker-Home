@@ -56,7 +56,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Checkouts (docs/design.md PAY-2, PAY-4, PAY-9, PAY-24, PAY-25, SEC-12, section 8.2; decisions 23 and
+ * Checkouts (PAY-2, PAY-4, PAY-9, PAY-24, PAY-25, SEC-12, docs/design.md section 8.2; decisions 23 and
  * 24 of the plan): a checkout is begun at a payment plugin, completed with what the payer's entry gave,
  * read until it is settled, and tried again after a decline.
  *

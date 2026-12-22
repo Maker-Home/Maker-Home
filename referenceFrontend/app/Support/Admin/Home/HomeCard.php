@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Admin\Home;
 
 /**
- * One card of the admin's home under Needs Attention (docs/design.md QUE-1, D262): how many wait, what
+ * One card of the admin's home under Needs Attention (QUE-1, D262): how many wait, what
  * they are, a second line, and where they are worked. A card leads nowhere where its page cannot be
  * opened here, as for a task list a newer server lists.
  */

@@ -9,7 +9,7 @@ use App\Support\People\PersonReferenceHolders;
 use App\Support\Refusal;
 
 /**
- * A part that keeps records referring to people, for a merge (docs/design.md MEM-14). Every part with
+ * A part that keeps records referring to people, for a merge (MEM-14). Every part with
  * a column referring to `people` registers one in {@see PersonReferenceHolders}, and a test fails a
  * merge that leaves any row referring to the merged person.
  *

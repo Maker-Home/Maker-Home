@@ -1,5 +1,5 @@
 {{--
-    A class's section Instructor pay, as the session's page draws it (docs/design.md INS-3), where $pay is
+    A class's section Instructor pay, as the session's page draws it (INS-3), where $pay is
     given (App\Http\Controllers\Admin\InstructorPay\InstructorPayGroup::ofEvent()): for a class whose
     attendance is submitted only where none was set then, to be set once. From the program first, then the
     fields (admin.instructorPay.fields), sent by its own call only where they changed, and drawn disabled with

@@ -9,7 +9,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
- * A path is lowercase words with hyphens (docs/design.md POR-24; docs/codingStandards.md, Pages): every
+ * A path is lowercase words with hyphens (POR-24; docs/codingStandards.md, Pages): every
  * segment of every route of the frontend is lowercase letters and digits with hyphens between the words,
  * `sign-in`; a file's name, the same with its extension, `service-worker.js`; or a parameter, `{sessionId}`
  * or `{slug?}`, which may carry an extension, `{size}.png`. The one segment that is none of these is

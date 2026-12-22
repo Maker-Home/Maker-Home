@@ -9,7 +9,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of an order's place in the list of orders to give money back (docs/design.md ADM-1, PAY-10,
+ * The input of an order's place in the list of orders to give money back (ADM-1, PAY-10,
  * PAY-16): the list's own filters, each optional, as {@see RefundOrderListFields} reads them for the list,
  * and no page.
  */

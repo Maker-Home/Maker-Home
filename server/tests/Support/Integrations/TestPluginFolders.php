@@ -16,7 +16,7 @@ use Tests\Support\FakeActorContext;
 
 /**
  * Plugin folders a test makes for itself, in the run's own temp directory, each under a name of its own
- * (docs/design.md INT-2): a manifest for {@see ScriptedPlugin} by default, with whatever the test changes.
+ * (INT-2): a manifest for {@see ScriptedPlugin} by default, with whatever the test changes.
  */
 final class TestPluginFolders
 {

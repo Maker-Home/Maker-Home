@@ -20,7 +20,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/webhook-deliveries`: the delivery log of the outgoing webhooks (docs/design.md ADM-5, INT-8,
+ * `GET /admin/webhook-deliveries`: the delivery log of the outgoing webhooks (ADM-5, INT-8,
  * OPS-4, ADM-1, listWebhookDeliveries), each delivery with its tries and where it stands, drawn from what
  * the list declares ({@see WebhookDeliveryList}): its address is read by the list's reader, and the API is
  * asked with that, paged by its cursor. Over the deliveries stands the list's bar ({@see ListBars}): Views,

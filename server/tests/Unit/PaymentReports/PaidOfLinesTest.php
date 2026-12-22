@@ -8,7 +8,7 @@ use App\Support\PaymentReports\PaidOfLines;
 use PHPUnit\Framework\TestCase;
 
 /**
- * What each payment paid of each line, as a refund reads it (docs/design.md PAY-10, PAY-42): a payment's
+ * What each payment paid of each line, as a refund reads it (PAY-10, PAY-42): a payment's
  * allocations to one line are summed, and what a void gave back of the line comes off that sum once, not
  * once for each allocation; another payment's and another line's figures stay their own.
  */

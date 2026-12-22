@@ -9,7 +9,7 @@ use App\Support\PublicId;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The operation unblockAddress (docs/design.md SEC-7, SEC-29, SEC-10): a block is lifted in one step,
+ * The operation unblockAddress (SEC-7, SEC-29, SEC-10): a block is lifted in one step,
  * audited, and requests from its range are answered again; a block the caller cannot reach is answered
  * exactly as one that does not exist.
  */

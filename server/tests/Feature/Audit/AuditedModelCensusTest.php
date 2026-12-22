@@ -20,7 +20,7 @@ use Tests\Support\Audit\UnreferencedLink;
 use Tests\TestCase;
 
 /**
- * Every record model declares the audit class of every column of its table (docs/design.md AUD-9), every
+ * Every record model declares the audit class of every column of its table (AUD-9), every
  * one that is referable is registered for the name the trail gives it, and every one is named in the trail in
  * one of the three ways (AUD-7).
  *

@@ -21,7 +21,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * When each instructor really started and stopped a class (docs/design.md INS-1, INS-2, POR-12): the one
+ * When each instructor really started and stopped a class (INS-1, INS-2, POR-12): the one
  * writer of {@see TimeEntry} rows. Only a class that is timed, paid by the hours really taught
  * ({@see TimedSessions}), has its times taken. Start session records the server's own moment, never one a
  * caller sends, once: a repeat changes nothing. Submitting the session's attendance records its moment as the

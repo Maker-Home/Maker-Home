@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the invoices tag (docs/design.md PAY-5, PAY-12, PAY-13, P7): invoices and what they come to,
+ * The operations of the invoices tag (PAY-5, PAY-12, PAY-13, P7): invoices and what they come to,
  * listed, read with their place in the list, and raised by hand. Loaded under /api/v1 in the api group.
  */
 

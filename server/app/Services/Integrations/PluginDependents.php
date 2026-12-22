@@ -14,7 +14,7 @@ use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
 
 /**
- * What still depends on a plugin (docs/design.md INT-15, INT-13, R213): a plugin is switched off only
+ * What still depends on a plugin (INT-15, INT-13, R213): a plugin is switched off only
  * when nothing still depends on it. Each part says what depends on a plugin, and every check is asked
  * when a plugin is switched off, and only then: a setting or a record that sends it work, something
  * under way or not settled, and something it keeps that would be lost. A part declares a check with

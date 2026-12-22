@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A piece of hardware is told what to show while it waits, and nothing more (docs/design.md HW-9). What
+ * A piece of hardware is told what to show while it waits, and nothing more (HW-9). What
  * was stored for a demonstration goes, and nothing takes its place.
  *
  * Each access record refused with the reason `keyInDemonstration` is deleted as the system's doing,

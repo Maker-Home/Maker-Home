@@ -15,7 +15,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 
 /**
- * Whose badge a code scanned at the onboarding desk is (docs/design.md MEM-22, ACC-5, ACC-28, SEC-7,
+ * Whose badge a code scanned at the onboarding desk is (MEM-22, ACC-5, ACC-28, SEC-7,
  * SEC-10): an admin scans the badge a new member shows on their phone, and this finds the person.
  *
  * It takes a badge's code alone. A text that belongs to nobody, or that is a credential of any other type

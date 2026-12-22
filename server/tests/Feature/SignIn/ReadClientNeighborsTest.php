@@ -17,7 +17,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Roles\GrantsPermissions;
 
 /**
- * readClientNeighbors (docs/design.md ADM-1, API-14): a registered client's place in the list of clients, the
+ * readClientNeighbors (ADM-1, API-14): a registered client's place in the list of clients, the
  * newest first, as listing the clients gives it. The clients on either side are those beside it on the list's
  * own pages, with its place and the list's total, each named by its name; every caller the list answers steps
  * through it, a personal token and an integration key as a person holding the permission does; every caller

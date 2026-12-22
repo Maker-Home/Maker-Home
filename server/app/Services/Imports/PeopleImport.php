@@ -34,7 +34,7 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Places a source's people and the households they name (docs/design.md MIG-2, MIG-3, MIG-25), writing
+ * Places a source's people and the households they name (MIG-2, MIG-3, MIG-25), writing
  * only through the people part's services, each record in a transaction of its own.
  *
  * A person is found by their link first. A person the source links twice, two records merged into one

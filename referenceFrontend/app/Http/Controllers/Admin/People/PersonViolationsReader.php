@@ -20,7 +20,7 @@ use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Http\Request;
 
 /**
- * The cards of the Violations section of a person's page ({@see ShowPerson}, docs/design.md VIO-10, ADM-2): a
+ * The cards of the Violations section of a person's page ({@see ShowPerson}, VIO-10, ADM-2): a
  * page of the person's violations, the newest that happened first: the first page as the person's read gives
  * it under its include `violations`, a later page by the cursor the address carries (listPersonViolations), and
  * the two thresholds of points ({@see ViolationThresholds}), each asked once the person is

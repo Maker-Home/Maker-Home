@@ -12,7 +12,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Closures\ConcurrentClosureDeclaration;
 
 /**
- * Two closures declared at once over the same session (docs/design.md EVT-27, EVT-8): each in a process of
+ * Two closures declared at once over the same session (EVT-27, EVT-8): each in a process of
  * its own, released together from a gate. One declares and cancels the session, and posts its announcement;
  * the other finds it canceled and is refused, so the session is canceled once, its people refunded once, and
  * one announcement posted.

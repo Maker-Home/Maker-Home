@@ -12,7 +12,7 @@ use App\Support\Api\ResolvedPath;
 
 /**
  * An address's subscriptions as the page a link to manage them opens gives them, built again under the
- * address's row lock, for the check of a change's `If-Match` (docs/design.md API-26, MSG-5): what
+ * address's row lock, for the check of a change's `If-Match` (API-26, MSG-5): what
  * {@see ListAddressSubscriptions} answers, a record named by nothing of its own but the link's token. A caller
  * whose token stands for no address is given nothing by that read, drew no version, and is asked no tag.
  */

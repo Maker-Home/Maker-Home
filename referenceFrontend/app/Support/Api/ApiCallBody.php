@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Api;
 
 /**
- * The body of a request or a response that the development bar opens (docs/design.md D275, R665), as it
+ * The body of a request or a response that the development bar opens (D275, R665), as it
  * is kept: masked ({@see ApiCallMasking}), and cut at the bound of what is kept. A body that is not text,
  * a file or a photo, is not kept: its type and its size are.
  */

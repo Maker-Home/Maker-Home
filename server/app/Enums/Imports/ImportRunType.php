@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Imports;
 
 /**
- * Which type of import run a run is (docs/design.md MIG-3, MIG-6): one that reads the whole source and
+ * Which type of import run a run is (MIG-3, MIG-6): one that reads the whole source and
  * compares, or one that brings what changed at the source since a moment.
  */
 enum ImportRunType: string

@@ -10,7 +10,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\ProgramAnswers;
 
 /**
- * The card Pictures from classes on a program's page (docs/design.md POR-8, EVT-47), with the client faked: a
+ * The card Pictures from classes on a program's page (POR-8, EVT-47), with the client faked: a
  * visitor's page and a member's draw the approved pictures of the program's classes' reviews as the kit's gallery,
  * a visitor's at the public address and a member's at the pictures' one address, each a link to the picture's own
  * page under the program's, opened in the modal, which draws it large with the class's name and day; the card is left out where the

@@ -23,7 +23,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The second rule for plain HTTP from legacy hardware (docs/design.md SEC-68, SEC-60, SEC-28), for an
+ * The second rule for plain HTTP from legacy hardware (SEC-68, SEC-60, SEC-28), for an
  * operation held to it ({@see PlainHttp::holds()}), straight after the rule by network and before the rate
  * limit, the permission and the input. This is not secure, it is known not to be, and it is kept only until
  * the legacy hardware is removed.

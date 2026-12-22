@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 
 /**
  * The frontend's one function for the address of the person a request comes from, which it states to
- * the API on every call (docs/design.md SEC-54, API-17). No other code of the frontend reads an
+ * the API on every call (SEC-54, API-17). No other code of the frontend reads an
  * address from a request.
  *
  * The connection speaks for itself. The front's header, whose name is a setting, is believed only on

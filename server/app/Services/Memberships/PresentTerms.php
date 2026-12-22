@@ -24,7 +24,7 @@ use App\Support\Pricing\Millionths;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The present term of a membership billed here, as the ledger holds it (docs/design.md PAY-38, PAY-42,
+ * The present term of a membership billed here, as the ledger holds it (PAY-38, PAY-42,
  * PAY-43, R645): the one place the line that pays for the term holding today is found, what it still stands
  * at is read, the term it pays for is counted, and what is left of it from today is worked out. A change of
  * plan prices its credit from these, and a person who ends a membership of their own to take a place on

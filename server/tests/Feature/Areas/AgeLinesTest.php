@@ -32,7 +32,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\StaticSettings;
 
 /**
- * The age lines of tools and areas (docs/design.md AGE-2, AGE-4, PRM-9, PRM-13, SEC-59), the clock
+ * The age lines of tools and areas (AGE-2, AGE-4, PRM-9, PRM-13, SEC-59), the clock
  * stopped: a tool's lines and an area's are set whole behind a recent reauthentication by whoever may
  * manage it, a steward for their own area and everything inside it, and a key whose permissions allow it;
  * a band left out reads alone; an age that starts no band, a band given twice, more than twenty lines and

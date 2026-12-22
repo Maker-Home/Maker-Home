@@ -8,7 +8,7 @@ use App\Jobs\JobQueue\QueuedJob;
 use App\Services\PaymentReports\RefundWorker;
 
 /**
- * Carry out one refund (docs/design.md PAY-10, PAY-16): pushed in the transaction that confirmed it, onto
+ * Carry out one refund (PAY-10, PAY-16): pushed in the transaction that confirmed it, onto
  * the queue of calls to a payment company, and pushed again by the settling job and by a report of the
  * refund while it is not settled. It carries the order's id and nothing else.
  */

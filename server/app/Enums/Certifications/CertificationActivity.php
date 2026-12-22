@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Certifications;
 
 /**
- * What a line of the type `certification` in a person's activity says happened (docs/design.md ADM-2,
+ * What a line of the type `certification` in a person's activity says happened (ADM-2,
  * CERT-4, CERT-7, CERT-9).
  */
 enum CertificationActivity: string

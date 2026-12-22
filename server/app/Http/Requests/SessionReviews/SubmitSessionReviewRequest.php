@@ -13,7 +13,7 @@ use App\Support\SessionReviews\SessionReviewSettings;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of answering a session review (docs/design.md EVT-47): an answer for each question the person
+ * The input of answering a session review (EVT-47): an answer for each question the person
  * answered, by the question's key, and whether they let the organization quote their words.
  */
 #[Describes('The answers, one for each question answered, each question at most once. Every question is optional: one left out stays unanswered.', field: 'answers', checkedBeyondRules: true)]

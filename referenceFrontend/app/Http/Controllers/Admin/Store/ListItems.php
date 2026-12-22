@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/store`: the Store (docs/design.md SVC-1, SVC-3, SVC-7, POR-20, PAY-18, ADM-1): a page of the
+ * `GET /admin/store`: the Store (SVC-1, SVC-3, SVC-7, POR-20, PAY-18, ADM-1): a page of the
  * API's list (listItems), which gives a person who may manage items every one, those not offered among them,
  * read through the list's declaration ({@see StoreList}), whose address each row's link carries so the item's
  * page steps through the list. Each item shows its first picture small and its name, which opens its page,

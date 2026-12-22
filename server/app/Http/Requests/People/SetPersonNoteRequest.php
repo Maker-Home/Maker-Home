@@ -10,7 +10,7 @@ use App\Support\Contract\Example;
 use App\Support\Documents\PlainDocumentText;
 
 /**
- * The input of setting an admin's note on a person (docs/design.md ADM-2): the whole note, as plain text.
+ * The input of setting an admin's note on a person (ADM-2): the whole note, as plain text.
  */
 #[Describes(self::TEXT_WORDS.' Null clears it.', field: 'text')]
 #[Example(['text' => 'Prefers to be called by text. Asked about storage for a large project.'])]

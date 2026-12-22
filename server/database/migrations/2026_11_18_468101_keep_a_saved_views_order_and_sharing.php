@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A saved view's order and whether it is shared (docs/design.md REP-3, REP-5).
+ * A saved view's order and whether it is shared (REP-3, REP-5).
  *
  * A saved view holds the order of its report's list, null for the list's own, and whether its maker
  * shares it with everyone who may open its list. Every view on file is shared, as a new one is to start

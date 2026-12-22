@@ -18,7 +18,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 
 /**
- * The waitlist of an extra item as an include of its read (docs/design.md API-25, R577, SVC-10): the first page of
+ * The waitlist of an extra item as an include of its read (API-25, R577, SVC-10): the first page of
  * its entries in every state, in line order, the first to join first, two hundred to a page, which
  * listItemWaitlistEntries goes on from. Both build their page here, so a page and its cursor are the same wherever
  * they are read; the list alone takes a state besides. An entry whose person the caller may not see is left out.

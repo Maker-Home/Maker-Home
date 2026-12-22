@@ -7,7 +7,7 @@ namespace App\Support\Tasks;
 use App\Enums\Accounting\AccountingRecordType;
 
 /**
- * What a task of the list Accounting postings is about (docs/design.md PAY-15, QUE-2, QUE-3): the record of money its
+ * What a task of the list Accounting postings is about (PAY-15, QUE-2, QUE-3): the record of money its
  * posting posts, by its type and its id, by which the posting log lists that one posting. Computed when the
  * task is read.
  */

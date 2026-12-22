@@ -1,4 +1,4 @@
-// Adding and editing in a modal, and "are you sure" boxes as one (docs/design.md SEC-18). A modal is a
+// Adding and editing in a modal, and "are you sure" boxes as one (SEC-18). A modal is a
 // form's own page shown over the page it was opened from: the page of its own still works with script
 // off, so this file is only an enhancement of it. The page shell draws one <dialog data-mh-modal>, and
 // this is the only script that fills it.

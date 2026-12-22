@@ -12,7 +12,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The one function that derives standing (docs/design.md MEM-6, MEM-10, MEM-24): each standing, and each
+ * The one function that derives standing (MEM-6, MEM-10, MEM-24): each standing, and each
  * day on either side of every boundary, from the facts alone.
  */
 final class MembershipDetailsTest extends TestCase

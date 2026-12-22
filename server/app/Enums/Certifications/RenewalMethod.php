@@ -6,7 +6,7 @@ namespace App\Enums\Certifications;
 
 /**
  * A way a certification may be renewed, giving it another validity period without earning it again
- * (docs/design.md CERT-7, D53).
+ * (CERT-7, D53).
  */
 enum RenewalMethod: string
 {

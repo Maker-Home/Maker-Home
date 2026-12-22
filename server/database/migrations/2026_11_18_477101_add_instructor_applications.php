@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Instructor applications (docs/design.md EVT-41): `instructor_applications`, a record.
+ * Instructor applications (EVT-41): `instructor_applications`, a record.
  *
  * An application names the person who asks to be evaluated to teach a course, and the course, with a few
  * words of theirs on what they know of it. It ends once, as accepted, declined or withdrawn: when, by whom

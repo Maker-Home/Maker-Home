@@ -27,7 +27,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * The payments a payment company took for a subscription it runs itself that matched no member here
- * (docs/design.md PAY-55, QUE-3, R308): found by their ids, given as the API gives them, and assigned by
+ * (PAY-55, QUE-3, R308): found by their ids, given as the API gives them, and assigned by
  * an admin to the membership they were for.
  *
  * Assigning one records it as a payment matched to that membership is recorded, once
@@ -125,7 +125,7 @@ final readonly class HeldPayments
     /**
      * A held payment read again under the lock its subscription's reports are taken under, then its row's
      * lock, for the transaction: what an assignment takes before it writes, and what the check of its
-     * `If-Match` takes first (docs/design.md API-26).
+     * `If-Match` takes first (API-26).
      *
      * @param  HeldPayment  $held  The held payment.
      * @return ?HeldPayment The held payment, its row locked; null while a report of its subscription holds

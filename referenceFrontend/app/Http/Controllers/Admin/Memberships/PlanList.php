@@ -14,7 +14,7 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The list of plans as it declares itself (docs/design.md ADM-1, MEM-3, listPlans, readPlanNeighbors): no
+ * The list of plans as it declares itself (ADM-1, MEM-3, listPlans, readPlanNeighbors): no
  * filter, no search and no order of its own, the oldest first, its page alone in its address. It draws no
  * bar. A plan's page opened from it steps through it, its neighbors read from the server with nothing but
  * the plan's id; the server gives each caller the plans the list gives them.

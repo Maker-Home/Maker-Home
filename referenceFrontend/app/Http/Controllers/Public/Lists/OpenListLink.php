@@ -17,7 +17,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /lists/confirm?secret=…` and `GET /lists/manage?secret=…`: where the two links of a mailing list's
- * emails land (docs/design.md MSG-5, SEC-32, SEC-14): the link that confirms a sign-up, and the link that
+ * emails land (MSG-5, SEC-32, SEC-14): the link that confirms a sign-up, and the link that
  * manages an address's lists. The link's secret is exchanged at once, in the body of a call that carries no
  * person's token, and the browser is sent on to the link's page, whose address holds no secret; this address
  * is never kept and sends no referrer (App\Support\SecretFields). The token the exchange gives is kept in this

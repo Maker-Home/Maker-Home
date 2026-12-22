@@ -28,7 +28,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Areas\AreasTestCase;
 
 /**
- * Unlocking hardware by hand, and locking it (docs/design.md HW-16, ACC-1, ACC-13, HW-5, HW-6, HW-7,
+ * Unlocking hardware by hand, and locking it (HW-16, ACC-1, ACC-13, HW-5, HW-6, HW-7,
  * SEC-59, PRM-5): unlockHardware keeps the unlock on the piece's record with who made it, and the one
  * decider answers it to the piece's own read at a door and at a tool, where its first read writes the
  * access record's entry naming who unlocked it, which its list answers, a person to a caller who may see

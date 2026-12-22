@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the directory syncs tag (docs/design.md SLK-4, D96, D288): the chat plugins a directory
+ * The operations of the directory syncs tag (SLK-4, D96, D288): the chat plugins a directory
  * sync can be made at and the channels they can add and remove people in, and the directory syncs, each of
  * which follows a set of people. Making a
  * channel a directory sync, or changing the set one follows, asks a recent reauthentication, since the next run

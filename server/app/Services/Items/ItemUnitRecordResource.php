@@ -15,7 +15,7 @@ use App\Support\Api\ResolvedPath;
 
 /**
  * A unit of an item as its read gives it to the caller, with the holding that holds it, built again under
- * its row's lock, for the check of a write's `If-Match` (docs/design.md API-26, SVC-12): its item's row
+ * its row's lock, for the check of a write's `If-Match` (API-26, SVC-12): its item's row
  * locked `FOR UPDATE` and then its own, the order a change of the unit and its release take them in, and
  * what {@see ReadItemUnit} answers. A caller without the permission the read declares ({@see ReadPermission})
  * drew no version, and is asked no tag.

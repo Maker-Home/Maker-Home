@@ -24,7 +24,7 @@ use App\Support\People\PersonReferenceHolders;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * Closures (docs/design.md EVT-27): the board declaring the organization closed for a period, and lifting
+ * Closures (EVT-27): the board declaring the organization closed for a period, and lifting
  * it.
  *
  * It resolves the path parameter `closureId`, registers its holder of references to people for a merge,

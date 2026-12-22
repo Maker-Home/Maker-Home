@@ -9,7 +9,7 @@ use App\Support\Contract\Format;
 use App\Support\Tasks\UnitToClearDetails;
 
 /**
- * The unit a task of the list of expired tasks is about, as the API gives it (docs/design.md SVC-15,
+ * The unit a task of the list of expired tasks is about, as the API gives it (SVC-15,
  * QUE-3): its number, where it is, and the day it was to be cleared by.
  */
 final readonly class TaskUnitToClear

@@ -14,7 +14,7 @@ use Illuminate\Container\Attributes\Scoped;
 
 /**
  * The Store items that hand out numbered units, as the units board's Item pill offers them and as the board
- * draws a card for each (docs/design.md SVC-14, ADM-1, listItems): the API's, asked once in a request, up to
+ * draws a card for each (SVC-14, ADM-1, listItems): the API's, asked once in a request, up to
  * the largest page it gives, for a person who may list items.
  */
 #[Scoped]

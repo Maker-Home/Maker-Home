@@ -22,7 +22,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 
 /**
- * The pictures a person took at a class, added to their review of it (docs/design.md EVT-47, SEC-17): kept,
+ * The pictures a person took at a class, added to their review of it (EVT-47, SEC-17): kept,
  * approved, removed and given through the stored files as an item's pictures are, under the purpose
  * {@see PURPOSE}, whose files belong to their {@see SessionReviewPicture} record. A picture's type is decided from
  * its bytes, and its width and height are read from its own header ({@see PictureMeasure}); it is never

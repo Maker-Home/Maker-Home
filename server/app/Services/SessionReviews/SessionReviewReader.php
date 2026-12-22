@@ -23,7 +23,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Clock\ClockInterface;
 
 /**
- * The list of session reviews (docs/design.md EVT-47), newest asked first, each filter a condition of the one
+ * The list of session reviews (EVT-47), newest asked first, each filter a condition of the one
  * query: a class, a program, an instructor of the class, a state worked out in the query from when each was
  * asked and answered and the days a review stays open, whether its words may be quoted, and a span of the
  * moments it was answered.

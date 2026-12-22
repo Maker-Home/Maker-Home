@@ -14,7 +14,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * Where a session is posted, on the admins' screens (docs/design.md EVT-13, EVT-38, QUE-3), with the
+ * Where a session is posted, on the admins' screens (EVT-13, EVT-38, QUE-3), with the
  * client faked: the session's form's "Post to", ticked from each place's default for the type of session or
  * from the session's listings, and the choices it sends; the session's card "Posted to", with each status,
  * what to post by hand and the marks that redraw it; the posting defaults; and the task list "Listings to

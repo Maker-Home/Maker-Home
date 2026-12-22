@@ -12,7 +12,7 @@ use App\Support\Tasks\TaskDetails;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The payments held for no member, in the treasurer's task list of unmatched payments (docs/design.md PAY-55,
+ * The payments held for no member, in the treasurer's task list of unmatched payments (PAY-55,
  * QUE-2, QUE-3): each payment a payment company took for a subscription it runs itself that matched nobody
  * here, since it was taken, until it is assigned or given back. Nothing is stored to say a payment is in
  * it: a held payment that is neither assigned nor given back is.

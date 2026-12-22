@@ -2,7 +2,7 @@
 
 /*
  * A document has one read and one list for every caller, and one shape for its read, a row of its list and every
- * write to it (docs/design.md CNT-1, CNT-2, API-25). The answers of making a document and of publishing a version
+ * write to it (CNT-1, CNT-2, API-25). The answers of making a document and of publishing a version
  * of one change shape, so their kept answers are removed, and Laravel's cache is emptied. No table or column
  * changes, and no audit entry is altered.
  */

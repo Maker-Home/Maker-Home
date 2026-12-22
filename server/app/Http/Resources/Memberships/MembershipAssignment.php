@@ -12,7 +12,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * Why an admin sponsored a membership, and who did (docs/design.md MEM-11, SEC-10, AUD-9): part of the
+ * Why an admin sponsored a membership, and who did (MEM-11, SEC-10, AUD-9): part of the
  * holder's record, judged for the holder. Both are what an admin recorded for their own work, so only
  * those who see the admin class of the holder see them; the holder and their household read only that it
  * is sponsored, from the membership's `assignedWithoutCharge`.

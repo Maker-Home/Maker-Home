@@ -14,7 +14,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * A request on the connector's own listener reaches PHP over a socket with no TLS, whatever scheme the
- * browser used to reach the front (docs/design.md SEC-18, SEC-53, SEC-54, SEC-55). The web server names
+ * browser used to reach the front (SEC-18, SEC-53, SEC-54, SEC-55). The web server names
  * that listener in `MH_LISTENER`, which no caller can set, and the front states the browser's scheme in a
  * header whose name is a setting (`frontSchemeHeader`). So, first of all the steps, before anything reads
  * the request: one the front states came over HTTPS is marked secure, and every address the server makes

@@ -8,7 +8,7 @@ use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 
 /**
- * The plan a membership's term is billed at (docs/design.md MEM-7, PAY-33): the plan on record, unless a
+ * The plan a membership's term is billed at (MEM-7, PAY-33): the plan on record, unless a
  * change of plan waits for the day the term begins. The billing schedule asks it for each term it prices.
  * It reads and writes nothing.
  *

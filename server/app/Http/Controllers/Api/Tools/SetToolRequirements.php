@@ -13,7 +13,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Set what a tool requires (docs/design.md CERT-2, ACC-2): the certifications a person must hold to use
+ * Set what a tool requires (CERT-2, ACC-2): the certifications a person must hold to use
  * it, sent whole. From the next check on, a person who does not hold each of them, current or due for
  * renewal, is refused there. An admin presses Add or Remove in a tool's Requires card. A retired tool
  * takes no list.

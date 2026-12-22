@@ -8,7 +8,7 @@ use App\Services\Notifications\MessageOrigins;
 use App\Support\Notifications\MessageWriter;
 
 /**
- * Who wrote the messages that a part's records caused (docs/design.md MSG-8, P6): the part that keeps the
+ * Who wrote the messages that a part's records caused (MSG-8, P6): the part that keeps the
  * record a message was sent for, an admin's message, a registration's thread or a broadcast, reads its
  * writer from that record, so nothing about the writer is kept twice. A part registers its reader with
  * {@see MessageOrigins} from its own service provider.

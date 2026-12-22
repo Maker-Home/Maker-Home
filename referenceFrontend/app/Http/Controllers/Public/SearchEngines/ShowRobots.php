@@ -8,7 +8,7 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Response;
 
 /**
- * `GET /robots.txt`: the frontend's robots file (docs/design.md POR-24; docs/codingStandards.md, Pages),
+ * `GET /robots.txt`: the frontend's robots file (POR-24; docs/codingStandards.md, Pages),
  * drawn here: it allows the public pages, disallows the prefixes of the sign-in, the portal, the admin
  * screens, the hardware's pages, the component pages and every page that acts on a link from a message or
  * holds one person's purchase, with the public pages under one of them allowed, and names the sitemap ({@see ShowSitemap}). It keeps a crawler from those

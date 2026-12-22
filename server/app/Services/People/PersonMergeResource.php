@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 
 /**
  * The person a merge keeps, as their read gives them to the caller, for the check of the merge's `If-Match`
- * (docs/design.md API-26, MEM-14): the person's own answer ({@see PersonReadResource}), built under the locks the
+ * (API-26, MEM-14): the person's own answer ({@see PersonReadResource}), built under the locks the
  * merge itself takes, in its order. Both people's ledger locks come first, the first step of the ledger's one
  * order ({@see Ledger}); then both people's rows, `FOR UPDATE` and in row-key order, as the merge locks them
  * ({@see PersonMergeService::merge()}), so the merge's own locks find them held and no other writer of either

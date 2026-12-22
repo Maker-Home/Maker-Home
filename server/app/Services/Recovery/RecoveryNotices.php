@@ -20,7 +20,7 @@ use App\Support\Notifications\Wording;
 use App\Support\Recovery\RecoverySettings;
 
 /**
- * The notices and the sequences of recovery (docs/design.md PAY-21, PAY-23, PAY-24, PAY-28, PAY-29,
+ * The notices and the sequences of recovery (PAY-21, PAY-23, PAY-24, PAY-28, PAY-29,
  * MSG-2, MSG-9, NTF-4, decision 34): what the part declares to the notifications part, and the
  * words a notice is filled with that depend on why a payment failed.
  *

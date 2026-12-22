@@ -11,7 +11,7 @@ use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListFilter;
 
 /**
- * The units board as its bar declares it (docs/design.md SVC-14, ADM-1, listItemUnits): three pills shown
+ * The units board as its bar declares it (SVC-14, ADM-1, listItemUnits): three pills shown
  * from the start, Item, a choice of the items with numbered units, read when the pill opens
  * ({@see ItemChoices}), State, one of the six states, and Location, typed; no search, no order and no views,
  * since the board's units are listed in the one order the operation states. The address holds the three.

@@ -11,7 +11,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Read a challenge for a step of signing in on a first-party frontend (docs/design.md SEC-15, API-13):
+ * Read a challenge for a step of signing in on a first-party frontend (SEC-15, API-13):
  * what the page draws its check with, issued for the form `signIn` and the visitor's address. A page reads
  * it only while the organization's `challengeRequired` says a check is asked, and sends its answer with the
  * step: a password, a request for an emailed link, a new password from a link, or the second factor's

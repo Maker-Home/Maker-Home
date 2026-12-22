@@ -9,7 +9,7 @@ use App\Models\Permissions\Role;
 
 /**
  * One holding of a source of permissions, as the one loop over a person's holdings reads it
- * (docs/design.md PRM-4, PRM-5): the role or the certification held, the holding, and what it gives,
+ * (PRM-4, PRM-5): the role or the certification held, the holding, and what it gives,
  * everywhere or under its limits.
  */
 final readonly class Grant

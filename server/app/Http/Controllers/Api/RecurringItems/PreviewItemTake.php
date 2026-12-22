@@ -13,7 +13,7 @@ use App\Services\Items\RecurringItems;
 use App\Support\Refusal;
 
 /**
- * Ask what taking an item now would charge a person (docs/design.md SVC-2, SVC-3, PAY-18, PAY-33,
+ * Ask what taking an item now would charge a person (SVC-2, SVC-3, PAY-18, PAY-33,
  * PAY-70): the days up to the day before the next billing day, or a donation's whole first term, priced by
  * the price quote, or for a price paid once no days and its one line, and how many units are free. Nothing
  * is written, nothing is held and nothing is charged.

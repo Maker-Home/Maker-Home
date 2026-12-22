@@ -8,7 +8,7 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Asks the database whether the included units of items are there yet (docs/design.md SVC-11;
+ * Asks the database whether the included units of items are there yet (SVC-11;
  * docs/codingStandards.md, Code survives a pending migration): the table `item_included_units` and the
  * columns of `recurring_item_periods` that name a row and a membership, which one migration adds, the
  * columns last. It keeps the answer once it is yes: a migration is never taken back. Until the migration

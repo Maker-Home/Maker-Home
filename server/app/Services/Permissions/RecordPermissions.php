@@ -31,7 +31,7 @@ use Illuminate\Routing\Route;
 
 /**
  * The permission for one record a call names, asked of the one permission function as the operation declares
- * it (docs/design.md SEC-10, PRM-15): the one place that judges a record of the path ({@see ResolvePathRecords})
+ * it (SEC-10, PRM-15): the one place that judges a record of the path ({@see ResolvePathRecords})
  * and a record an operation names by an id of its body, under the name the path parameter had, so both are
  * answered alike, and the one place that works out what a caller who is refused at the records is told.
  *

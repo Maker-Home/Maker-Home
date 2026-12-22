@@ -23,7 +23,7 @@ use App\Support\Api\ShownRefusal;
 use Psr\Clock\ClockInterface;
 
 /**
- * What the form that makes a mailing list offers (docs/design.md MSG-3), read from the API: the sets of
+ * What the form that makes a mailing list offers (MSG-3), read from the API: the sets of
  * people a computed list may be, as listPeopleSets answers them, and for each type of record a set is
  * chosen with, the records of that type: the plans, the roles, the certifications not retired, and the
  * sessions from {@see self::DAYS_BEFORE} days before today on, by start, each by its title and day. A list

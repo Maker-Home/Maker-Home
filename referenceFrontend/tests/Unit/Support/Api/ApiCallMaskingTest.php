@@ -23,7 +23,7 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\GivenResponses;
 
 /**
- * What the development bar keeps of a call it can open (docs/design.md D275, R665): the fields the
+ * What the development bar keeps of a call it can open (D275, R665): the fields the
  * contract marks secret are masked, found on the generated client's request, and a part that holds them
  * is walked in place of being masked whole; a field the list names is masked whatever its case, and a
  * form's body field by field; a code or a key is masked only where its schema makes it a one-time code

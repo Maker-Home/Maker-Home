@@ -9,7 +9,7 @@ use App\Models\Ledger\Payment;
 
 /**
  * The one reader and writer of what an import source gave of a payment beyond what the ledger keeps
- * (docs/design.md MIG-2, MIG-3, MIG-12, PAY-1): the payment company's own id for it, the card's last four
+ * (MIG-2, MIG-3, MIG-12, PAY-1): the payment company's own id for it, the card's last four
  * digits, and what the source had allocated it to when it was brought. Matching a card on file to a
  * payment company's records (MIG-12) reads them here. What it was allocated to is written once, with the
  * payment, and never changed: a later run sets beside it what the source says now.

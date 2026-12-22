@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Sessions;
 
 /**
- * What a registration lets its holder into, as an admin sends it (docs/design.md EVT-34): the places by
+ * What a registration lets its holder into, as an admin sends it (EVT-34): the places by
  * their public ids, checked for form and not yet found. {@see SessionAccess} is what it names once each place
  * is found and reached by the caller.
  */

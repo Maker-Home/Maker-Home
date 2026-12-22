@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Catalogue;
 
 /**
- * The types of record a holding of a role can be limited to (docs/design.md PRM-5, R190): what the mark
+ * The types of record a holding of a role can be limited to (PRM-5, R190): what the mark
  * `mayBeLimitedTo` of a permission in `x-catalogues.permissions` names. A limited holding gives its
  * permissions only on that one record and what is under it.
  */

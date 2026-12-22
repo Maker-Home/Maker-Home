@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Sessions;
 
 /**
- * A session's times and place as a caller sent them (docs/design.md EVT-8, EVT-25), each null where it was not
+ * A session's times and place as a caller sent them (EVT-8, EVT-25), each null where it was not
  * sent and stays: its start, its end, the areas it books and where it is, and why it moved, which a published
  * session gives.
  */

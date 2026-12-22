@@ -13,7 +13,7 @@ use App\Services\Accounting\AccountingPostings;
 use App\Support\Refusal;
 
 /**
- * Name a person's customer or vendor in the books (docs/design.md QBO-4, W-150): where a vendor of the
+ * Name a person's customer or vendor in the books (QBO-4, W-150): where a vendor of the
  * person's name already exists, the plugin matches none by itself and waits; the treasurer picks it, or
  * another, and presses Retry. It is kept at the accounting plugin the money settings name, for the company it
  * posts to, in place of any kept before, and every later posting refers to it. One id of a company is one

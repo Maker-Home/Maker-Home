@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\HardwareReleases;
 
 /**
- * The statement a piece of hardware checks before it runs a release (docs/design.md HW-15), written the one
+ * The statement a piece of hardware checks before it runs a release (HW-15), written the one
  * way the reader writes it and reads it back, byte for byte. It is UTF-8 text, each line ended by one line
  * feed, in this order:
  *

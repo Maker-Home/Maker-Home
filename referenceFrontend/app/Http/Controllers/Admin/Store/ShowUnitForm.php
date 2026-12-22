@@ -12,7 +12,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/store/{itemId}/units/new`: the form that adds a unit to an item (docs/design.md SVC-1,
+ * `GET /admin/store/{itemId}/units/new`: the form that adds a unit to an item (SVC-1,
  * addItemUnit): its number and where it is. It reads its item, for the title (readItem). One call. The
  * Units card of the item's page opens it in a modal, and it is a page of its own with script off. A unit is
  * changed on its own page ({@see ShowUnit}).

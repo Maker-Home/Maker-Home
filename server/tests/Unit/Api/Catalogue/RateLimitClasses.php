@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Api\Catalogue;
 
 /**
- * What each rate limit class counts a call by (docs/design.md SEC-7, SEC-14), written by hand. A class
+ * What each rate limit class counts a call by (SEC-7, SEC-14), written by hand. A class
  * added to the catalogue adds its row here.
  */
 final class RateLimitClasses

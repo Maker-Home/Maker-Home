@@ -26,7 +26,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/closures/{closureId}/reopening/new`: lifting a closure (docs/design.md EVT-27, D317), an act's
+ * `GET /admin/closures/{closureId}/reopening/new`: lifting a closure (EVT-27, D317), an act's
  * page that is its form, under the record head with Back alone to the closure's page, keeping the place that
  * page was opened from ({@see OpenedFrom::kept()}), and Lift the closure where Save stands. Its form is the
  * reopening announcement's fields as the New announcement form draws them, Ends alone of its moments: Title

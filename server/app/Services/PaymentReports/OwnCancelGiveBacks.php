@@ -22,7 +22,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The one rule of what a person's own cancel gives back (docs/design.md EVT-7, MEM-24, PAY-10): of each source
+ * The one rule of what a person's own cancel gives back (EVT-7, MEM-24, PAY-10): of each source
  * that paid some lines, the share the caller works out of what it has left of them. Each payment's share is ordered
  * back to the method that paid and confirmed by the person who cancels, in a savepoint of its own, an order whose
  * money becomes credit where it fails later. Where the refunds part refuses it because the money cannot go back

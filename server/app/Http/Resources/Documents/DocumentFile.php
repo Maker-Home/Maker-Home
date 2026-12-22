@@ -10,7 +10,7 @@ use App\Models\Files\StoredFile;
 use App\Support\PublicId;
 
 /**
- * A file attached to a document, as the API gives it (docs/design.md CNT-1, CNT-3): the name it was put at,
+ * A file attached to a document, as the API gives it (CNT-1, CNT-3): the name it was put at,
  * its type as its bytes decided it and its size. Its id is what a document's body names it by, and is the only
  * way to fetch it, through its document, by someone who may see the document.
  */

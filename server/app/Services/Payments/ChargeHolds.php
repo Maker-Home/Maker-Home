@@ -11,7 +11,7 @@ use App\Models\Payments\Charge;
 use App\Models\Payments\ChargeLine;
 
 /**
- * Whether a charge not yet settled pays a line (docs/design.md PAY-5, PAY-40): one ordered, being sent or
+ * Whether a charge not yet settled pays a line (PAY-5, PAY-40): one ordered, being sent or
  * waiting on the payment company. The ledger's writer asks it before it voids an invoice whole, and asks
  * whether a charge was ordered for a line before it records the charge's payment of it. It reads
  * the charges alone, so the writer that asks it needs nothing else of charging.

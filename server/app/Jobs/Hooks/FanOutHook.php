@@ -8,7 +8,7 @@ use App\Jobs\JobQueue\QueuedJob;
 use App\Services\Hooks\HookFanOut;
 
 /**
- * The job that fans one hook out (docs/design.md INT-7): pushed by the announcer in the transaction of
+ * The job that fans one hook out (INT-7): pushed by the announcer in the transaction of
  * the change, it gives each listener and each subscription that chose the hook a job of its own.
  */
 final class FanOutHook extends QueuedJob

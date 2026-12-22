@@ -14,7 +14,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * Unlocking hardware by hand on the screens (docs/design.md HW-16, ADM-16, QUE-1): the admin home's
+ * Unlocking hardware by hand on the screens (HW-16, ADM-16, QUE-1): the admin home's
  * shortcut Unlock opens the form, which offers each piece by the name of the door or tool it is at, the
  * piece's name beside it where a place has more than one, and one that cannot be unlocked drawn disabled
  * with the server's few words; the form sends the hours and minutes as seconds with the piece's tag, through

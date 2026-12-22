@@ -14,7 +14,7 @@ use App\Support\Admin\Roles\UnreadableResponse;
 use App\Support\Api\ShownRefusal;
 
 /**
- * The certifications a role's form offers as what the role needs (docs/design.md PRM-7): one read of
+ * The certifications a role's form offers as what the role needs (PRM-7): one read of
  * `listCertifications`, the largest page, kept to those in use, or its refusal as the form draws it in
  * place of the ticks.
  */

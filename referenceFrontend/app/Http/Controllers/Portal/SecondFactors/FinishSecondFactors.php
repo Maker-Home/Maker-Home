@@ -11,7 +11,7 @@ use Illuminate\Contracts\Session\Session;
 use Illuminate\Http\RedirectResponse;
 
 /**
- * `GET /portal/security/second-factors/done`: Done on the pages that show new recovery codes (docs/design.md SEC-2,
+ * `GET /portal/security/second-factors/done`: Done on the pages that show new recovery codes (SEC-2,
  * R227). A sign-in that was told a set-up is due keeps the page the person asked for under the session
  * key {@see AFTER_SET_UP} and leads here first; Done takes that page, once, and goes on to it. With no page
  * kept, or one that is not a path on the frontend, it goes back to How you sign in. Whether a set-up is

@@ -12,7 +12,7 @@ use App\ApiClient\AccountingRecordType;
 use App\Enums\Tone;
 
 /**
- * The words of the books (docs/design.md PAY-15, QBO-3, QBO-4, QBO-5, QBO-6): where a record's posting stands,
+ * The words of the books (PAY-15, QBO-3, QBO-4, QBO-5, QBO-6): where a record's posting stands,
  * the type of record it posts, the one line a record's page says of it, the customer or vendor it posts to,
  * and the page of the record it posts where the admin screens have one. A value a newer server sends that this frontend does not know is read as its
  * key in words ({@see Words::of()}).

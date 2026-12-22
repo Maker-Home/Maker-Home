@@ -12,7 +12,7 @@ use App\Support\Contract\Format;
 use App\Support\PublicId;
 
 /**
- * An outgoing webhook subscription, as the API gives it (docs/design.md INT-8): never with its signing
+ * An outgoing webhook subscription, as the API gives it (INT-8): never with its signing
  * secret, which is shown once, when it is made. Every delivery on it carries a hook's ids and the names of
  * the fields that changed, and never a fact of the hook.
  */

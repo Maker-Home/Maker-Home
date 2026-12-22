@@ -8,7 +8,7 @@ use App\ApiClient\HardwareLocationType;
 use Illuminate\Http\Request;
 
 /**
- * Which of the two a page of tools and areas is for (docs/design.md ACC-29): its route says so, by the
+ * Which of the two a page of tools and areas is for (ACC-29): its route says so, by the
  * default `type`, so one controller serves the Tools pages and the Areas pages alike.
  */
 final class PlaceType

@@ -12,7 +12,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of recording a violation on a person (docs/design.md VIO-2): its type, when it happened, what
+ * The input of recording a violation on a person (VIO-2): its type, when it happened, what
  * happened, and optionally the words for the person, what follows, where, and links. Who recorded it is the
  * caller, and when is now.
  */

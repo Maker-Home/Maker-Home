@@ -12,7 +12,7 @@ use App\Support\HardwareReleases\ReleaseVersion;
 use App\Support\IntegrationKeys\StatedClient;
 
 /**
- * The input of ordering a piece of hardware to run a release (docs/design.md HW-15): the release, and the
+ * The input of ordering a piece of hardware to run a release (HW-15): the release, and the
  * version the piece stated when the form was drawn, both sent, since the order is made from what the form
  * showed.
  */

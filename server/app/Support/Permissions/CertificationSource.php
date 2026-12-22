@@ -8,7 +8,7 @@ use App\Models\Certifications\Certification;
 
 /**
  * One holding of a certification that counts now, of a certification in use that carries permissions,
- * with what it gives (docs/design.md PRM-3, PRM-5, CERT-6): the certifications part's answer to the
+ * with what it gives (PRM-3, PRM-5, CERT-6): the certifications part's answer to the
  * permissions part. What it gives is the certification's, the same for every holder.
  */
 final readonly class CertificationSource

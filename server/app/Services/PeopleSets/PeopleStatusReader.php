@@ -12,7 +12,7 @@ use Closure;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
- * Where people stand, as the sets of people built on standing read it (docs/design.md MEM-6, P6): asked
+ * Where people stand, as the sets of people built on standing read it (MEM-6, P6): asked
  * of {@see MembershipStatuses}, the one answer to standing, and never worked out here. Listing everyone
  * of a standing reads the people a page at a time, each page's standing in a few reads.
  */

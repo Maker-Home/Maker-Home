@@ -16,7 +16,7 @@ use App\Support\PeopleSets\PeopleSetChoice;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of making a document from a certification (docs/design.md CNT-7): its title, its description, its body
+ * The input of making a document from a certification (CNT-7): its title, its description, its body
  * and who it is for, as making any document takes them. It is not in the menu and is not signed, which only an admin who manages
  * documents, or agreements, sets.
  */

@@ -17,7 +17,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/disputes/{disputeId}/notes`: add a note to a dispute (docs/design.md PAY-11, W-16 step 2,
+ * `POST /admin/disputes/{disputeId}/notes`: add a note to a dispute (PAY-11, W-16 step 2,
  * addDisputeNote): what was sent to the payment company, or what the payer said, from the form Add note opens
  * ({@see ShowAddDisputeNote}). Once added, back on the dispute's page as it was opened, its way back and its
  * stepping kept. A refusal is drawn on the form's own page in the API's words, with what was typed put back;

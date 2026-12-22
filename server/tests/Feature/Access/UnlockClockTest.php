@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Feature\Areas\AreasTestCase;
 
 /**
- * A door or a tool that the clock unlocks or locks is told at its own second (docs/design.md HW-7, EVT-39,
+ * A door or a tool that the clock unlocks or locks is told at its own second (HW-7, EVT-39,
  * HW-16): the job of each minute queues an announcement for each moment of the minute after next, an
  * session's span and an admin's unlock alike; that announcement tells the hardware at the place; a change of
  * a session's unlocks tells the hardware there at once and queues the moments before the clock looks next;

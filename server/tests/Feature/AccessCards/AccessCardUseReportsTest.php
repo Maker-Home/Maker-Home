@@ -37,7 +37,7 @@ use Tests\Feature\Areas\AreasTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
- * The two reports of how much the access card is still used (docs/design.md ACC-22, ACC-13, REP-4,
+ * The two reports of how much the access card is still used (ACC-22, ACC-13, REP-4,
  * MEM-6), each derived from the access record at each run: the entries by card and in all at each tool
  * and area over a period, and the members on a day who never entered with the badge, with their last
  * entry by card. Only an allowed check is an entry. Both ask `access.accessRecord.view` beside the run's own

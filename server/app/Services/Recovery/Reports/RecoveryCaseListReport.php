@@ -23,7 +23,7 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * Open failed payments (docs/design.md PAY-31, REP-4, REP-1, REP-2): each case of a failed payment open at
+ * Open failed payments (PAY-31, REP-4, REP-1, REP-2): each case of a failed payment open at
  * the end of a day, as it stood then by the one decider ({@see RecoveryReader::getDetailsAt()}), the oldest due
  * first, with what it owed then. Its total is the amount at risk. It needs the permission that lists the
  * cases and names each payer as they are now, so it holds personal data. A row tells what its payer owed,

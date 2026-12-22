@@ -8,7 +8,7 @@ use App\Support\Memberships\Money;
 use App\Support\Money\Currencies;
 
 /**
- * An amount of money in words, for a person to read (docs/design.md SEC-59, PAY-13), in the standard form
+ * An amount of money in words, for a person to read (SEC-59, PAY-13), in the standard form
  * for its currency: the currency's symbol, a comma between thousands and the decimals its currency has, as
  * `$1,000.00` or `-$5.00`; a currency with no symbol here is written with its code after the amount, as
  * `1,000.00 CHF`. It is the server's one formatter for an amount a person reads. How many decimals a

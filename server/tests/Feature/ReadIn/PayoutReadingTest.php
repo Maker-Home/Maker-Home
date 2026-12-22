@@ -30,7 +30,7 @@ use Tests\Support\Integrations\FakePaymentGateway;
 use Tests\Support\Integrations\FakePaymentPlugin;
 
 /**
- * Payouts read from the payment plugins (docs/design.md PAY-14, PAY-51, SEC-45, P7, P8): the daily job
+ * Payouts read from the payment plugins (PAY-14, PAY-51, SEC-45, P7, P8): the daily job
  * writes each payout a plugin in use reports once, with the charges it carried, however often it runs,
  * reads a period a page at a time, moves the plugin's mark when a period is read whole and leaves it at a
  * refused page, stops at one plugin's fault or slow answer and reads the others, reads nothing while

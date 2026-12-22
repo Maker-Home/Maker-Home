@@ -15,7 +15,7 @@ use App\Support\PublicId;
 use App\Support\Purchases\PurchaseView;
 
 /**
- * A purchase, as the API gives it (docs/design.md PAY-2): what a person buys before an invoice exists,
+ * A purchase, as the API gives it (PAY-2): what a person buys before an invoice exists,
  * where it stands, what it buys from and how many, its price, the agreements it asks, the checkout last
  * begun for it and what completing it made. It carries no field of a person, so it is read with its secret
  * alone. A read, a write's answer and the answer that made it are this one type.

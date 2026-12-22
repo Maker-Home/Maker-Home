@@ -8,7 +8,7 @@ use App\Models\People\Person;
 use App\Support\Memberships\Money;
 
 /**
- * What names one thing whose price is asked (docs/design.md PAY-17, PAY-18): the id of a thing, such as a
+ * What names one thing whose price is asked (PAY-17, PAY-18): the id of a thing, such as a
  * plan, or an amount the payer chose, such as a donation's, the day the price is for, and the person it
  * is for where its price depends on who they are. Which of the two
  * a type takes is its entry's in {@see QuotableThings}.

@@ -21,7 +21,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Replace an integration key (docs/design.md API-22, PRM-12, R71), behind a standing reauthentication: the
+ * Replace an integration key (API-22, PRM-12, R71), behind a standing reauthentication: the
  * key gets a new value in one step, the old value stops working at once, and the new one is shown this
  * once, as text and as a QR code. Its id, short id, name, permissions, networks and the hardware it is
  * tied to stay; the replacer becomes its maker, which is how another admin takes a key over, and how a

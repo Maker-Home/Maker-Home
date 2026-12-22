@@ -1,5 +1,5 @@
 {{--
-    One plugin's page, which is its form (App\Http\Controllers\Admin\Plugins\ShowPlugin, docs/design.md R575).
+    One plugin's page, which is its form (App\Http\Controllers\Admin\Plugins\ShowPlugin, R575).
     Under its head (<x-record-head>, the part #pluginHead), which stays in view: the way back and stepping
     ($steps), the plugin's own name, and in its line its one status word: the status, or, where the plugin is
     not used here, No dev mode for one held back only because this is a development site and Not used for

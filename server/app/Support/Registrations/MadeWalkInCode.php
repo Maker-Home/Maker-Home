@@ -7,7 +7,7 @@ namespace App\Support\Registrations;
 use App\Models\Registrations\WalkInCode;
 
 /**
- * A walk-in code just made (docs/design.md EVT-40), with its secret, which is shown this once and
+ * A walk-in code just made (EVT-40), with its secret, which is shown this once and
  * kept nowhere.
  */
 final readonly class MadeWalkInCode

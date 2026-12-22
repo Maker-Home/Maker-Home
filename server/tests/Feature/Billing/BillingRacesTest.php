@@ -10,7 +10,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Billing\ConcurrentBillingRun;
 
 /**
- * Two runs of one account for one day at once (docs/design.md PAY-16, PAY-33; decision 30 of the plan),
+ * Two runs of one account for one day at once (PAY-16, PAY-33; decision 30 of the plan),
  * each in a process of its own: they raise one invoice and order one charge, by the origin key of the
  * payer and the day, whichever comes first, and the other answers what the first raised.
  *

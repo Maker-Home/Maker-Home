@@ -7,7 +7,7 @@ namespace App\Services\Hooks;
 use App\Contracts\Hooks\HostResolver;
 
 /**
- * Resolves a host name with the system's own resolver (docs/design.md SEC-65): its IPv4 addresses as the
+ * Resolves a host name with the system's own resolver (SEC-65): its IPv4 addresses as the
  * system resolves them, its hosts file included, and its IPv6 addresses from the name system.
  */
 final readonly class SystemHostResolver implements HostResolver

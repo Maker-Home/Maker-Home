@@ -14,7 +14,7 @@ use App\Support\Api\Caller;
 use Illuminate\Http\Request;
 
 /**
- * Read one household (docs/design.md MEM-2, PRM-15, D142, D187): the payer, the people paid for
+ * Read one household (MEM-2, PRM-15, D142, D187): the payer, the people paid for
  * together and the plan the account is on now, derived as it is read. Every person on the household's account reads it, a person under 18 on it among them, and
  * an admin who may see every account; who reaches it is the permission function's alone. The answer is
  * the account of the caller where they are one of its people, and the payer's otherwise.

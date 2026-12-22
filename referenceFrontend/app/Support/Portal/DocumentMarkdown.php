@@ -24,7 +24,7 @@ use League\CommonMark\Node\StringContainerInterface;
 use League\CommonMark\Parser\MarkdownParser;
 
 /**
- * A document's text of the format `markdown` read into nodes of the frontend's own (docs/design.md CNT-7,
+ * A document's text of the format `markdown` read into nodes of the frontend's own (CNT-7,
  * SEC-19): CommonMark, read by the library with only the parsers {@see DocumentMarkdownExtension} registers,
  * and its tree walked into {@see DocumentNode}s, which a template draws with every value escaped. The
  * library's HTML renderer is never used. The walk names each node it draws; any other node, whatever made

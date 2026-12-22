@@ -10,7 +10,7 @@ use App\Support\Access\AccessWords;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Finding a person registered for a class by a typed name (docs/design.md EVT-9, HW-11), as its instructor
+ * Finding a person registered for a class by a typed name (EVT-9, HW-11), as its instructor
  * and as a tablet pointed at it: fewer than three letters is refused with what to do; a word of the display
  * name that starts with what was typed is found, ignoring case and accents and across words, and a letter
  * inside a word is not; at most five come, by name; a person not registered and a person on the waiting

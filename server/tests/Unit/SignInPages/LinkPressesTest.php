@@ -11,7 +11,7 @@ use Illuminate\Session\Store;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The fingerprints a browser's presses are known by (docs/design.md SEC-20, R96): the session id's, the
+ * The fingerprints a browser's presses are known by (SEC-20, R96): the session id's, the
  * one its last press kept, and, for a call whose stated handle the store no longer held, the handle's
  * as the step kept it on the request.
  */

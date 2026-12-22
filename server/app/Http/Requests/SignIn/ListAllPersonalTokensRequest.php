@@ -11,7 +11,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of listing every personal token (docs/design.md API-18): only one person's, if wanted, and
+ * The input of listing every personal token (API-18): only one person's, if wanted, and
  * the page.
  */
 #[Describes('Only the personal tokens of this person. It is never refused: the tokens of a person whose sign-in the caller is not shown are left out before the list is paged, so such a person answers an empty page, as an id that names nobody does, whether or not the caller may see people.', field: 'personId')]

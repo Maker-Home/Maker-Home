@@ -18,7 +18,7 @@ use App\Support\Ledger\InvoiceFilter;
 use App\Support\Refusal;
 
 /**
- * List and search invoices (docs/design.md ADM-1, PAY-5): every invoice, by payer, type, where it stands,
+ * List and search invoices (ADM-1, PAY-5): every invoice, by payer, type, where it stands,
  * when it was raised and whether it is overdue, the newest first. Where an invoice stands is worked out
  * from the ledger's rows in the query that lists it, never stored. Every field of an invoice is of the
  * visibility class `money`, and its payer is named whole, so the list is refused, filtered or not, to a

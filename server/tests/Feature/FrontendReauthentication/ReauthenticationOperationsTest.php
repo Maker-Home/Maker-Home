@@ -11,7 +11,7 @@ use App\Services\SecondFactor\WrongAnswers;
 use App\Support\RateLimits\RateLimitSettings;
 
 /**
- * The frontendReauthentication tag's operations as a first-party frontend's dialog calls them (docs/design.md SEC-59,
+ * The frontendReauthentication tag's operations as a first-party frontend's dialog calls them (SEC-59,
  * SEC-2, API-13, D200): a reauthentication begun says what is about to be done and the ways the person may answer,
  * and asked again while it waits answers the same reauthentication; it is given once, by the browser signed in to
  * the session that asked, and then counts for its action; a reauthentication of another person's is refused as one of nobody is; an

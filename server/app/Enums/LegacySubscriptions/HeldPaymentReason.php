@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\LegacySubscriptions;
 
 /**
- * Why a payment a payment company reports is held for the treasurer to assign (docs/design.md PAY-55,
+ * Why a payment a payment company reports is held for the treasurer to assign (PAY-55,
  * QUE-3): a payment received is never dropped and never guessed.
  */
 enum HeldPaymentReason: string

@@ -11,7 +11,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of listing import runs (docs/design.md MIG-3): the source and the state to keep to, each
+ * The input of listing import runs (MIG-3): the source and the state to keep to, each
  * optional, as {@see ImportRunListFields} reads them, and the page.
  */
 #[Describes('Only runs from this import source.', field: 'pluginId')]

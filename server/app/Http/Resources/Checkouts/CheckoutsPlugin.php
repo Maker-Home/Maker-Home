@@ -10,7 +10,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\PublicId;
 
 /**
- * A payment plugin on offer for a checkout (docs/design.md PAY-4, PAY-25, D137): how its checkout is
+ * A payment plugin on offer for a checkout (PAY-4, PAY-25, D137): how its checkout is
  * shown and whether it saves the method a payer enters.
  */
 final readonly class CheckoutsPlugin

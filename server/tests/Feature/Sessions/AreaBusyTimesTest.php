@@ -20,7 +20,7 @@ use Database\Fixtures\AreaFixture;
 use Database\Fixtures\SessionFixture;
 
 /**
- * The times areas are taken by private uses (docs/design.md EVT-25, EVT-26): each area a private session
+ * The times areas are taken by private uses (EVT-25, EVT-26): each area a private session
  * books is answered as that area and the times of its part, or of the session, alone, the same to every caller, and nothing
  * else of the session reaches any of them; a canceled private session, a published session, a draft, and a
  * private session online or elsewhere give none; the span is of the organization's days and is held to

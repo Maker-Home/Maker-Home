@@ -23,7 +23,7 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /portal/store/{itemId}`: one item of the member's Store, on a page of its own (docs/design.md POR-20,
+ * `GET /portal/store/{itemId}`: one item of the member's Store, on a page of its own (POR-20,
  * PAY-18, SVC-1, SVC-4), from one `readItem`: its pictures, the one chosen large and the others small
  * under it, each a link that chooses it (`?picture=2`, counted from one, with no script); its name, its
  * description and, for a numbered item, how many units are free. Then a button for each price with an
@@ -32,7 +32,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * does not offer, or one the API refuses, is answered as the Store answers it: not found, or the refusal in
  * the API's words.
  *
- * A numbered item with no unit free (docs/design.md SVC-10) draws its waitlist in place of the buttons,
+ * A numbered item with no unit free (SVC-10) draws its waitlist in place of the buttons,
  * from one more read, the signed-in person's entries (`listPersonItemWaitlistEntries`, one page), of which
  * it takes the one for this item that stands: none, or a read refused, offers Join the waitlist
  * ({@see JoinItemWaitlist}); waiting says their place and offers Leave the waitlist; offered says until

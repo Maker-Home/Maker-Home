@@ -16,7 +16,7 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List the programs (docs/design.md EVT-1, EVT-17, ADM-1): the programs not retired, by name or by when their
+ * List the programs (EVT-1, EVT-17, ADM-1): the programs not retired, by name or by when their
  * last session started, as asked, each with its prices and seats, a line for every age band as the bands are
  * set now, its last session and its next session and what it is to the caller. The order is taken from anyone,
  * since every reader is given both sessions. A retired program is listed no more, and is read by its id. A caller who holds the permission for

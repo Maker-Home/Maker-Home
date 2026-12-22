@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support;
 
 /**
- * What a report of a failure would show, for a test that looks in it for a secret (docs/design.md LOG-3).
+ * What a report of a failure would show, for a test that looks in it for a secret (LOG-3).
  *
  * The frontend runs with arguments left out of traces (`zend.exception_ignore_args`, dev/phpIni.ini),
  * which is the first guard: a test that searched a trace made so would find nothing whatever was marked.

@@ -20,7 +20,7 @@ use App\Support\Notifications\Wording;
 
 /**
  * The email to an address that a caller nobody signed in typed to register, where the address is on file
- * for a person blocked from registering (docs/design.md EVT-4, EVT-21): the page refused it in words that
+ * for a person blocked from registering (EVT-4, EVT-21): the page refused it in words that
  * give no reason, and this says to the owner of the address that they cannot register for classes, until
  * when, and that what they are registered for stays theirs. It goes by email alone, to that address, to
  * each person of it a block holds for when it is sent, may not be switched off, as it is about the

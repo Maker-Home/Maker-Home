@@ -14,7 +14,7 @@ use App\Http\Middleware\CheckScope;
 use App\Support\Refusal;
 
 /**
- * The choice a person makes for a personal token as it is made (docs/design.md API-18, API-24, PRM-11):
+ * The choice a person makes for a personal token as it is made (API-18, API-24, PRM-11):
  * the one place that says whether a narrowed token reaches what a permission gives, so the scope step and
  * every service that offers or gives what an operation would ask the same question here and nowhere else.
  *

@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One period of an area's weekly hours (docs/design.md ACC-16): a day, and the minute it opens and the
+ * One period of an area's weekly hours (ACC-16): a day, and the minute it opens and the
  * minute it closes, in wall-clock time in the organization's time zone. The hours hold for everything
  * inside the area, and an area with none is open at every hour. A change is a change of a record, in the
  * audit trail. Written only through {@see AreaHours}.

@@ -10,7 +10,7 @@ use App\Support\Contract\Derived;
 use App\Support\Contract\References;
 
 /**
- * One payer's renewal expected on a day (docs/design.md PAY-33): what falls due, at its list price before
+ * One payer's renewal expected on a day (PAY-33): what falls due, at its list price before
  * any discount or tax, as things stand now. A membership whose renewal is held is listed on its day with
  * its reasons, and is left out of the total.
  */

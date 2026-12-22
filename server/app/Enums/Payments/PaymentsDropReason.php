@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Payments;
 
 /**
- * Why a charge was dropped without anything being taken (docs/design.md PAY-16, PAY-9, MIG-14): read again
+ * Why a charge was dropped without anything being taken (PAY-16, PAY-9, MIG-14): read again
  * by the worker in the transaction that would have sent it, or found never to have reached its payment
  * company. It is kept as the charge's detail, so its origin's follow-up can tell an order to make again
  * on the method saved now from one to make no more.

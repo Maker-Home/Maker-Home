@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\IntegrationKeys\KeyColumnChecks;
 
 /**
- * A check-in records who made it (docs/design.md EVT-9, EVT-34, API-22, AUD-1), the clock stopped: an
+ * A check-in records who made it (EVT-9, EVT-34, API-22, AUD-1), the clock stopped: an
  * instructor's check-in records the instructor, and a check-in tablet's the tablet's key and no person,
  * each the actor of the check-in's audit entry; the check holds the two to one; a second check-in that
  * checks in a person who waited to sign records the second caller; and a check-in that the person's

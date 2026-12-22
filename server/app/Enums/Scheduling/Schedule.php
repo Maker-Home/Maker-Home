@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Scheduling;
 
 /**
- * The eight schedules a person may put a job on (docs/design.md OPS-12). A built-in job is
+ * The eight schedules a person may put a job on (OPS-12). A built-in job is
  * not named by one: when it runs is its own declaration ({@see ScheduleFrequency}).
  */
 enum Schedule: string

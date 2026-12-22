@@ -9,7 +9,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of marking an instructor of a program active or not active for it (docs/design.md CERT-11):
+ * The input of marking an instructor of a program active or not active for it (CERT-11):
  * whether they are active, left as it stands where not sent.
  */
 #[Describes('Whether the person is active for the program; left as it stands where not sent.', field: 'active')]

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin screens' task lists (docs/design.md QUE-1, QUE-2, QUE-3, QUE-4): a task list's tasks, and assigning,
+ * The admin screens' task lists (QUE-1, QUE-2, QUE-3, QUE-4): a task list's tasks, and assigning,
  * unassigning, resolving one, and its notes with adding one; one task of the security events task list read; every task list's
  * settings listed, and one task list's settings read and changed. The list of the task lists the person works is
  * the admin home.

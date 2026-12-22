@@ -8,7 +8,7 @@ use App\Support\Payments\HandOverOrdered;
 
 /**
  * What recording saved methods handed over between payment companies did, as the API gives it
- * (docs/design.md PAY-48): how many wait for the receiving payment company to confirm each new token, and which
+ * (PAY-48): how many wait for the receiving payment company to confirm each new token, and which
  * pairs named no saved method. It names no person and carries no token.
  */
 final readonly class PaymentsHandOver

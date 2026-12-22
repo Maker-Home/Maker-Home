@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Registrations;
 
 /**
- * How a message about a registration arrived (docs/design.md EVT-46).
+ * How a message about a registration arrived (EVT-46).
  */
 enum RegistrationMessageArrivedBy: string
 {

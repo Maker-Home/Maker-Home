@@ -1,5 +1,5 @@
 {{--
-    The page the link sent to an address for messages opens (docs/design.md SEC-14, R80, R242): it says
+    The page the link sent to an address for messages opens (SEC-14, R80, R242): it says
     what pressing does and names nobody, since the address may be somebody else's.
 --}}
 @extends('signIn.layout')

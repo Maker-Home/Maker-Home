@@ -11,7 +11,7 @@ use App\Support\PublicId;
 use App\Support\Tasks\TaskDetails;
 
 /**
- * The events role's task list of class demand (docs/design.md EVT-20, REP-10, QUE-2, QUE-3): each program
+ * The events role's task list of class demand (EVT-20, REP-10, QUE-2, QUE-3): each program
  * not retired that needs a teacher or has unmet demand, as {@see Demand} decides it, about the
  * program and no person. It is worked out when asked, so an item leaves by itself once a class is coming,
  * the people who want the program fall below the threshold, or its last sessiones began with nobody left

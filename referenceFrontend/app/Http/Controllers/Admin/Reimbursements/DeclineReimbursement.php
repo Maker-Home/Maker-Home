@@ -16,7 +16,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/reimbursements/{reimbursementRequestId}/decline`: Decline's save (docs/design.md PAY-76,
+ * `POST /admin/reimbursements/{reimbursementRequestId}/decline`: Decline's save (PAY-76,
  * declineReimbursementRequest): the reason the person is told, with the key the form carries and the request's
  * version tag as the form drew it. No reason is marked and nothing is sent. Back to the Waiting tab of the page it
  * was opened from, where the request leaves its card; a refusal goes back to the form in the API's words.

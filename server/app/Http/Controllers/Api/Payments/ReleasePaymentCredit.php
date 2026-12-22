@@ -16,7 +16,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Release a payment kept as credit awaiting a decision, so its payer may spend it (docs/design.md PAY-41,
+ * Release a payment kept as credit awaiting a decision, so its payer may spend it (PAY-41,
  * QUE-3). The treasurer's screen calls it from the item of the list of payments with no member, where a
  * payment could not be applied as it was ordered, when the money is to stay as credit rather than go back
  * to where it came from. The payment leaves the list, and the credit is spent at once on what the payer

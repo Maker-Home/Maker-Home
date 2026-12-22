@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Programs;
 
 /**
- * The caller's own person as an instructor of a program (docs/design.md CERT-11, EVT-41): they are on its
+ * The caller's own person as an instructor of a program (CERT-11, EVT-41): they are on its
  * list of instructors, and whether they are active for it.
  */
 final readonly class ProgramYoursInstructor

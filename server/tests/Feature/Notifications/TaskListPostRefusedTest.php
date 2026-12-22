@@ -23,7 +23,7 @@ use Tests\Feature\Tasks\TasksTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
- * A task list's post that its destination refuses is no new item of the system faults task list (docs/design.md LOG-5,
+ * A task list's post that its destination refuses is no new item of the system faults task list (LOG-5,
  * QUE-4): with that task list posting each item to a destination that refuses every post, the line that says a
  * post failed never becomes an item to post, so a refusing destination is never sent the failure of its own
  * last refusal, run after run.

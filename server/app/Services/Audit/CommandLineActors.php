@@ -14,7 +14,7 @@ use App\Support\PublicId;
 use Illuminate\Log\Context\Repository;
 
 /**
- * Makes the actor of a write from the command line, the one place it is made (docs/design.md OPS-31,
+ * Makes the actor of a write from the command line, the one place it is made (OPS-31,
  * AUD-1): the command line, for the person named, on the host and as the operating-system account the
  * command was run from, with the request id the command run was given.
  */

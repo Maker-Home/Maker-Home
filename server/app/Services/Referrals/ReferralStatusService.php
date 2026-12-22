@@ -32,7 +32,7 @@ use App\Support\Referrals\ReferralStatusView;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Where referrals stand now (docs/design.md REF-3, REF-4, P6): the one place a referral's status, why it
+ * Where referrals stand now (REF-3, REF-4, P6): the one place a referral's status, why it
  * earned nothing, the day it qualifies and the reward it gave are worked out, at each read and never stored.
  * Every list and record that answers a referral asks it here, and so does the daily job that settles them,
  * for any number of referrals at once in a fixed number of statements.

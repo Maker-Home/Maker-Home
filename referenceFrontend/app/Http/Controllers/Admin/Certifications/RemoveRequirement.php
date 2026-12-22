@@ -20,7 +20,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /admin/tools/{toolId}/requirements/{certificationId}` and the same for an area: remove a
- * certification from what the place requires (docs/design.md CERT-2, setToolRequirements,
+ * certification from what the place requires (CERT-2, setToolRequirements,
  * setAreaRequirements), from the "are you sure" on its row of the Requires card. The place is read and its
  * own list sent without that one. One from an area above is that area's, and is not offered here. Where
  * the API asks for a reauthentication, the dialog that confirms it is you is drawn and its one answer sends

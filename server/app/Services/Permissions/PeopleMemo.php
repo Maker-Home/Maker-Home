@@ -11,7 +11,7 @@ use Closure;
 /**
  * The person records the permission function reads to answer for a caller: the caller's own person, and
  * each person a record is about, read once for each caller and kept only as long as that caller lives: one
- * request, or one job (docs/design.md SEC-48). So a list costs the same statements however many records of
+ * request, or one job (SEC-48). So a list costs the same statements however many records of
  * one person it holds, and a try that is run again, which is given a new caller, reads them afresh. It
  * keeps records, never an answer about what is allowed: the relationships between two people are read
  * each time from the households and the guardianships. Every save or delete of a person in this process

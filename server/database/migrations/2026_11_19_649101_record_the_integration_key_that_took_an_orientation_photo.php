@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that took an orientation photo (docs/design.md MEM-13, API-22): a key given the
+ * The integration key that took an orientation photo (MEM-13, API-22): a key given the
  * permission to set orientation photos sets one, and the photo records the key. The table gains
  * `taken_by_integration_key_id` beside `taken_by_person_id`, which stays nullable since a photo may be
  * kept with nobody calling, so at most one of the two is set. A photo set again writes both. Every row on

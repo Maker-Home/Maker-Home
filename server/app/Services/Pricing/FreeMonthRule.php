@@ -12,7 +12,7 @@ use App\Support\Ledger\DueItem;
 use App\Support\Ledger\PriceAdjustment;
 
 /**
- * The price rule of a free month (docs/design.md PAY-73): a membership's term that a free month covers, as
+ * The price rule of a free month (PAY-73): a membership's term that a free month covers, as
  * the billing schedule marks it, is taken off whole, so the line stands at nothing, its tax is nothing and
  * nothing is owed. The change says "Free month: " and the reason the month was given, for the payer. It is
  * first among the price rules, and no other rule takes anything off a line it covers. A free month is not

@@ -17,7 +17,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Close an open case of a failed payment, with a reason (docs/design.md PAY-22): it ends, its messages
+ * Close an open case of a failed payment, with a reason (PAY-22): it ends, its messages
  * stop, it is retried no more, and that it is over is announced once. The admin who closes it is named on
  * the closing, or the integration key given the permission that closes it (API-22); until the migration
  * that keeps the key has run, a key is refused as unavailable. A case closed already is answered as it

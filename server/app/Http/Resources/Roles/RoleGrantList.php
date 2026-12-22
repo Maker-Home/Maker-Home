@@ -7,7 +7,7 @@ namespace App\Http\Resources\Roles;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One page of holdings of roles (docs/design.md PRM-4, PRM-8, API-5).
+ * One page of holdings of roles (PRM-4, PRM-8, API-5).
  */
 final readonly class RoleGrantList
 {

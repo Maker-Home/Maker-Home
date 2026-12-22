@@ -13,7 +13,7 @@ use Illuminate\Testing\TestResponse;
 use Tests\ApiTestCase;
 
 /**
- * The operations on categories of session (docs/design.md EVT-29, OPS-9): anyone lists those not retired,
+ * The operations on categories of session (EVT-29, OPS-9): anyone lists those not retired,
  * by name, each its id and name and nothing else, and every caller is answered the same; an admin who
  * manages them makes one, once for one idempotency key, renames it, retired or not, and retires it, a
  * second time answering as the first. A retired category is on no list and is still found by the parts of

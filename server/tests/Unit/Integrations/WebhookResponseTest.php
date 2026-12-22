@@ -11,7 +11,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * What a receiver may ask the door to answer a proven call with (docs/design.md INT-9, SEC-26, R103): 1
+ * What a receiver may ask the door to answer a proven call with (INT-9, SEC-26, R103): 1
  * to 512 printable ASCII characters, sent as plain text, and only on a call it proved.
  */
 final class WebhookResponseTest extends TestCase

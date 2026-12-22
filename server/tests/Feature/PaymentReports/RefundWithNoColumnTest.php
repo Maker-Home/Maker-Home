@@ -9,7 +9,7 @@ use App\Support\Payments\PaymentsSettings;
 
 /**
  * A refund goes back through the payment company that took the payment, which the payment settings' matrix
- * is never asked about (docs/design.md PAY-4, PAY-50): with every column at No it is ordered, confirmed and
+ * is never asked about (PAY-4, PAY-50): with every column at No it is ordered, confirmed and
  * given back. Money moves, so the rule has its test.
  */
 final class RefundWithNoColumnTest extends PaymentReportsTestCase

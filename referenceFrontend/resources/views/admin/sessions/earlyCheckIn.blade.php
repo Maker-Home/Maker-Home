@@ -1,5 +1,5 @@
 {{--
-    A check-in or Start class too early (docs/design.md EVT-9, INS-2): where the server answered the press
+    A check-in or Start class too early (EVT-9, INS-2): where the server answered the press
     `tooEarly`, the kit's confirm box, drawn open and shown as a modal as the page is drawn, with the
     server's words, which give the class's time, and one button, "Check in" or "Start class", which sends
     the same press again with the confirmation (App\Services\Sessions\EarlyCheckIns::FIELD). It is an

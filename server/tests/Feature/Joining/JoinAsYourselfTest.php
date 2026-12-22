@@ -29,7 +29,7 @@ use Tests\Support\Api\ScriptedCallerIdentifier;
 use Tests\Support\Permissions\FixedScopeSubjectResolver;
 
 /**
- * A person on record joins as themselves (docs/design.md MEM-4, PAY-29): signed in, or on a screen handed
+ * A person on record joins as themselves (MEM-4, PAY-29): signed in, or on a screen handed
  * over to them, with no input; one whose membership is pending, good or in grace does not join again,
  * and one whose membership lapsed or ended does. And the plans, one list and one read for every
  * audience (R581).

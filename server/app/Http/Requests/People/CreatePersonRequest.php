@@ -14,7 +14,7 @@ use App\Support\People\NewPerson;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of starting a new person's record (docs/design.md MEM-1, MEM-13, ADM-2): the legal name, the display
+ * The input of starting a new person's record (MEM-1, MEM-13, ADM-2): the legal name, the display
  * name where it differs, and each of the details and the date of birth where they are known, which is
  * never after today; and, as a change of the person and the setting of their note take them, the age saved
  * where no date of birth is known, the switch of their Gravatar and an admin's note on them.

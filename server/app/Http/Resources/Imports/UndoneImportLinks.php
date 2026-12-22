@@ -15,7 +15,7 @@ use App\Support\PublicId;
 
 /**
  * What undoing the links of a person's records ended, and what those records placed that stays as it is
- * for an admin to settle (docs/design.md MIG-3, R253), as the API gives it: fields of the person's
+ * for an admin to settle (MIG-3, R253), as the API gives it: fields of the person's
  * account, which only a caller who may see the account reads.
  */
 final readonly class UndoneImportLinks implements PersonRecordResource

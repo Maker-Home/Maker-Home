@@ -29,7 +29,7 @@ use App\Support\System\AlertHandler;
 use Psr\Log\LoggerInterface;
 
 /**
- * A new member invited to the chat workspace at joining (docs/design.md SLK-3, SLK-2, P8): the person's
+ * A new member invited to the chat workspace at joining (SLK-3, SLK-2, P8): the person's
  * chat account is first looked for by their email address, as when they gain a sign-in address; where a
  * chat transport is in use and the person still has no account there, the holders of the membership role
  * are sent a notice with the person's name and email address, to invite them by hand. No invitation is

@@ -13,7 +13,7 @@ use App\Support\Secrets\UnreadableSecret;
 use App\Support\Settings\StoredSecret;
 
 /**
- * The secret settings of hardware (docs/design.md HW-17, SEC-4, SEC-64, AUD-9), and their store, which is
+ * The secret settings of hardware (HW-17, SEC-4, SEC-64, AUD-9), and their store, which is
  * re-encryptable. The text of each secret setting that is set is kept, by name, as one JSON object
  * encrypted under the keyring for its own purpose, in `hardware.encrypted_settings`, whose audit class is
  * secret, so the audit trail says it changed and never holds it. The piece's settings keep true in a

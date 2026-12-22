@@ -11,7 +11,7 @@ use App\Enums\Notifications\TextNotice;
 use App\Enums\Notifications\Timing;
 
 /**
- * The text that carries the code which confirms a phone number (docs/design.md SEC-14, MSG-9, NTF-7): by
+ * The text that carries the code which confirms a phone number (SEC-14, MSG-9, NTF-7): by
  * text alone, in the short version, at once and at any hour, since its owner asked for it, to the number
  * being confirmed and no other. It cannot be switched off. Being asked for, it goes to a number on the
  * do-not-send list as well, which a right answer takes off. The code is a secret parameter, so it is put

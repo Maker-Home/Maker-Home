@@ -21,7 +21,7 @@ use App\Support\Requirements\RequirementToSet;
 use Illuminate\Database\ConnectionInterface;
 
 /**
- * Agreements signed for tests (docs/design.md AGR-3, AGR-4, AGR-8, ACC-30): an agreement of a test's own, its
+ * Agreements signed for tests (AGR-3, AGR-4, AGR-8, ACC-30): an agreement of a test's own, its
  * signatures, and its listing on a test's own area ({@see requireOn()}), made through the agreements part's
  * services as an operation would make them. The caller sets who is acting.
  */
@@ -88,7 +88,7 @@ final readonly class SignedAgreementFixture
 
     /**
      * Make each of some people current, by themselves, in every agreement the areas at the top list at this
-     * moment (docs/design.md ACC-30), which hardware placed nowhere and a tool in no area require, whatever
+     * moment (ACC-30), which hardware placed nowhere and a tool in no area require, whatever
      * other tests and the samples listed there, and in the fixture's own agreement, which it makes the first
      * time it is asked for. An agreement a person is current in already is not signed again.
      *
@@ -118,7 +118,7 @@ final readonly class SignedAgreementFixture
     }
 
     /**
-     * List some agreements, in order, as a test's own area's whole list of requirements (docs/design.md ACC-30),
+     * List some agreements, in order, as a test's own area's whole list of requirements (ACC-30),
      * in a transaction under the area's lock. The caller sets who is acting.
      *
      * @param  Area  $area  The area, saved.

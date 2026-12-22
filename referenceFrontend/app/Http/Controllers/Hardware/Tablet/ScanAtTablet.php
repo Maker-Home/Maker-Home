@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /hardware/tablet/{sessionId}/scan`: a code scanned at a check-in tablet, by its camera or by a desk
- * scanner typing into the field (docs/design.md HW-11, EVT-9): checks in the person the code is the
+ * scanner typing into the field (HW-11, EVT-9): checks in the person the code is the
  * badge or the session pass of, and goes back to the class's screen with the answer
  * ({@see TabletCheckIns::scan()}). The code is passed on and kept nowhere (App\Support\SecretFields).
  */

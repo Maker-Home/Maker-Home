@@ -10,7 +10,7 @@ use App\Support\Access\UnlockCandidate;
 use App\Support\Api\Caller;
 
 /**
- * What the access part reads of sessions for a door or a tool kept unlocked by itself (docs/design.md EVT-39,
+ * What the access part reads of sessions for a door or a tool kept unlocked by itself (EVT-39,
  * HW-7, P5): the spans that might hold a moment, those that might begin or end inside a window, and the sessions an access record's unlock entries name. The events part
  * implements it. It answers facts as they stand and decides nothing: whether a door is unlocked, and until
  * when, is {@see AccessDecision}'s alone. It writes nothing.

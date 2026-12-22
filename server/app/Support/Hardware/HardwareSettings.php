@@ -9,7 +9,7 @@ use App\Support\SettingDeclaration;
 use Closure;
 
 /**
- * The hardware part's settings (docs/design.md OPS-16, SEC-68).
+ * The hardware part's settings (OPS-16, SEC-68).
  *
  * `legacyHardwarePlainHttpEnabled` lets legacy hardware, which cannot speak HTTPS, call over plain HTTP,
  * for three calls and no other. This is not secure, it is known not to be, and it is kept only until the

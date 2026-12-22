@@ -26,7 +26,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
  * The preview of an assignment, `previewItemAssignment`, and the amount the assignment is sent
- * (docs/design.md SVC-2, PAY-16, PAY-32), the clock stopped: the preview answers the days, the price, the
+ * (SVC-2, PAY-16, PAY-32), the clock stopped: the preview answers the days, the price, the
  * payer's credit that comes off and what the saved method would be charged, or zeros for one given without
  * charge, and writes nothing; it asks what the assignment asks and refuses what it refuses; `assignItem`
  * sends `expectedTotal`, required, is charged exactly that amount, and is refused `priceChanged` with the

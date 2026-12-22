@@ -17,7 +17,7 @@ use Tests\TestCase;
 
 /**
  * The public address of a program's and an item's picture, the API's own path under the frontend's
- * address (docs/design.md SEC-62, EVT-38, SVC-1). It serves nobody in particular: whoever's browser asks, signed
+ * address (SEC-62, EVT-38, SVC-1). It serves nobody in particular: whoever's browser asks, signed
  * in as an admin or not, the API is called with no person's token and the answer starts no session and sets no
  * cookie; an item's picture is kept a year by anyone, a program's by the browser alone. A draft's
  * picture, which the server gives an admin alone, is not found there and is found through the pictures' one

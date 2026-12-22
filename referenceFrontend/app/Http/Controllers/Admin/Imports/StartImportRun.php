@@ -15,7 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * Starts an import run of the source the address names (docs/design.md MIG-2, MIG-3, R575), by
+ * Starts an import run of the source the address names (MIG-2, MIG-3, R575), by
  * `startImportRun`. `POST /admin/plugins/{pluginId}/runs` starts a dry run, which writes nothing, and
  * nothing the form sends makes it another; it is offered on the source's own page.
  * `POST /admin/plugins/{pluginId}/runs/real` starts the run that writes; it is offered only on a finished

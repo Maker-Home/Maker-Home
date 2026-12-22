@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The blasts part's records and its one working table (docs/design.md MSG-4, MSG-5, MSG-7, MSG-8, D206).
+ * The blasts part's records and its one working table (MSG-4, MSG-5, MSG-7, MSG-8, D206).
  *
  * A blast (`blasts`) is an admin's message to mailing lists: its name, the long version an email carries
  * (a subject and a body), the short version a text and a post to a shared place carry (a body), which of

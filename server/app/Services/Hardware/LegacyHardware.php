@@ -18,7 +18,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * Legacy hardware (docs/design.md SEC-68, HW-2): hardware in place that cannot speak HTTPS, which a type of
+ * Legacy hardware (SEC-68, HW-2): hardware in place that cannot speak HTTPS, which a type of
  * the catalogue says of itself ({@see HardwareType::plainHttp()}). It calls over plain HTTP while the
  * setting `legacyHardwarePlainHttpEnabled` allows it. This is not secure, it is known not to be, and it is
  * kept only until the legacy hardware is removed.

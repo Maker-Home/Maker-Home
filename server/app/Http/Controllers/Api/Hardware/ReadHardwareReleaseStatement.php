@@ -13,7 +13,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Read the signed statement of the release the calling hardware is ordered to run (docs/design.md HW-15):
+ * Read the signed statement of the release the calling hardware is ordered to run (HW-15):
  * the release's version, its program's size and SHA-256, the version the order goes back from where it goes
  * back, and the server's Ed25519 signature over them, which the hardware checks against the public key
  * installed on it before it installs the program. A reader reads it with its own key once its state read

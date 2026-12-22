@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The sign-in pages' tables (docs/design.md SEC-20, SEC-32, MEM-21, SEC-59, OPS-31).
+ * The sign-in pages' tables (SEC-20, SEC-32, MEM-21, SEC-59, OPS-31).
  *
  * Records, audited, with a public id, no column default and no foreign key that acts by itself (R51):
  * `passwords`, a person's one password as the hasher keeps it; and `sign_in_links`, each link the

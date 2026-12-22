@@ -10,7 +10,7 @@ use App\Models\Documents\DocumentVersion;
 use Database\Fixtures\AgreementFixture;
 
 /**
- * The sample set's two agreements, the liability waiver and the member agreement (docs/design.md CNT-7,
+ * The sample set's two agreements, the liability waiver and the member agreement (CNT-7,
  * AGR-1): documents that must be signed, each found by the title and the text of its first version, which
  * {@see SampleSetWords::AGREEMENTS} holds, and made where none is, so a second load makes none and a load over
  * an older one finds the agreements it moved into the documents. A test that lists the liability waiver before

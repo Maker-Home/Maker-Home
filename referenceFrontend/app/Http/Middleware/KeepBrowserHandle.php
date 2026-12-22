@@ -13,7 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Reads the browser's handle from its cookie before the request, and writes the one an answer gave back
- * to the cookie after it (docs/design.md API-16, SEC-18, D199).
+ * to the cookie after it (API-16, SEC-18, D199).
  *
  * The cookie is `__Host-mhBrowser`: HttpOnly, Secure, SameSite=Lax so that a link opened from an email
  * finds it, for the exact host with no Domain and the path `/`, kept a year, and encrypted with the

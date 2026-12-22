@@ -13,7 +13,7 @@ use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
 
 /**
- * The seats being held at a session, for the admins' page of it (docs/design.md EVT-6, SEC-13,
+ * The seats being held at a session, for the admins' page of it (EVT-6, SEC-13,
  * `listSessionPurchases`): each open purchase of seats with its seats, since and until when it holds them,
  * and whether it is being paid, the newest first. It names nobody. It is drawn only for a person who may
  * call `listSessionPurchases`; the page draws "Let go" disabled for one who may not call `cancelSessionPurchase`.

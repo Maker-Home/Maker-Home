@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Notifications;
 
 /**
- * Who a notification tells (docs/design.md NTF-1, NTF-5): the person it is about, the person who pays,
+ * Who a notification tells (NTF-1, NTF-5): the person it is about, the person who pays,
  * the holders of a role, or a destination.
  */
 enum Audience: string

@@ -21,7 +21,7 @@ use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
 
 /**
- * What the session forms offer to choose from, as the API answers it now (docs/design.md EVT-1, EVT-25,
+ * What the session forms offer to choose from, as the API answers it now (EVT-1, EVT-25,
  * EVT-29, D305, CERT-5): the areas a session can be held in, the categories, the programs in use, the
  * certifications a program can grant or require and the roster types a program can choose, each the
  * first page of its list, the largest the API gives. The areas come from the sessions part's own list, so

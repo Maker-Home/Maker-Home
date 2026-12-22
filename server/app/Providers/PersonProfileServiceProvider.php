@@ -54,7 +54,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * The person profile part, with the fields the organization defines and the photos it adds to a person's
- * profile (docs/design.md MEM-13, DIR-1 to DIR-4): the fields and people's values of them, the photo a
+ * profile (MEM-13, DIR-1 to DIR-4): the fields and people's values of them, the photo a
  * person gives and the one taken at orientation, each kept through the stored files, a person's choices
  * for the website directory, and the one answer to what the website directory shows of whom. The other parts reach
  * the two photos through {@see PersonPhotoFiles}, and an answer gives each picture as its read's address ({@see PictureUrls}).

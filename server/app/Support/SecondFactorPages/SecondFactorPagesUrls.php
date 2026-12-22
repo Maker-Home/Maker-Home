@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\SecondFactorPages;
 
 /**
- * The paths of the second factor's pages (docs/design.md API-13, SEC-2, SEC-59): the step after the
+ * The paths of the second factor's pages (API-13, SEC-2, SEC-59): the step after the
  * first factor, for a sign-in, a reauthentication, a set-up or reset link and a change on the security page,
  * and the page on the
  * security pages where a person sets up and removes their second factors.

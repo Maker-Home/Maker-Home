@@ -8,7 +8,7 @@ use App\Enums\Requirements\RequirementHolderType;
 use App\Support\PublicId;
 
 /**
- * What a requirement asked of a person comes from (docs/design.md CERT-15): the type of its holder, its id and
+ * What a requirement asked of a person comes from (CERT-15): the type of its holder, its id and
  * its name.
  */
 final readonly class RequirementFrom

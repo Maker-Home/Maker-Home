@@ -10,7 +10,7 @@ use App\Models\System\OrganizationLogo as OrganizationLogoRecord;
 use App\Support\PublicId;
 
 /**
- * The organization's logo, as the API gives it (docs/design.md OPS-9, SEC-17): its type, as its bytes
+ * The organization's logo, as the API gives it (OPS-9, SEC-17): its type, as its bytes
  * decided it, its size, and its width and height, as its header gave them. The logo itself is read by its
  * own operation, as a file, by anyone, and its bytes never change under its id: a logo set in place of
  * another has another id.

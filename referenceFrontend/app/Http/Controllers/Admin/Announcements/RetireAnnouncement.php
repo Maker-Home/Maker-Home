@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /admin/announcements/{announcementId}`: Delete an announcement, from the box in More on its page
- * that asks first (docs/design.md MSG-12, retireAnnouncement), with the version tag the page was drawn with.
+ * that asks first (MSG-12, retireAnnouncement), with the version tag the page was drawn with.
  * It comes off the homes and stays on record, ended; what was sent stays sent. Done, its page is redrawn in
  * place, ended; refused, the API's words stand under the head as the page's notice. Either way the page
  * keeps the place it was opened from.

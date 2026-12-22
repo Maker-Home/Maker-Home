@@ -12,7 +12,7 @@ use App\Support\Contract\QueryBoolean;
 use Illuminate\Validation\Rule;
 
 /**
- * The fields that say which holdings the list of holdings keeps (docs/design.md SVC-7, SVC-11, ADM-1): words to
+ * The fields that say which holdings the list of holdings keeps (SVC-7, SVC-11, ADM-1): words to
  * find in the holder's name, the item, the state today, a last paid day, whether it is included and who bills
  * it, each optional, as the list and a holding's place in it both read them ({@see listFilters()}). Whether
  * the item exists is the operation's to answer, with `unknownReference`.

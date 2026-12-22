@@ -14,7 +14,7 @@ use Carbon\CarbonImmutable;
 use Psr\Clock\ClockInterface;
 
 /**
- * A send's recipients as they were worked out when it started (docs/design.md MSG-4, D154, D226): the
+ * A send's recipients as they were worked out when it started (MSG-4, D154, D226): the
  * working table `broadcast_recipients`, and its one writer and reader.
  *
  * One row for each channel and each address, number or destination, so a recipient worked out twice is

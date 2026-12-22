@@ -13,7 +13,7 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List the payments a person made (docs/design.md PAY-5, PAY-13, POR-6), the newest first, each with its
+ * List the payments a person made (PAY-5, PAY-13, POR-6), the newest first, each with its
  * receipt. A member reads their own; who else may is the permission function's (PRM-15). The layer gives it only
  * to a caller who reaches the person; a caller who may not also be given their money is refused here naming the
  * permission that shows it, exactly as for an id that names nobody, so no page counts records it may not see

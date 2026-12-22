@@ -24,7 +24,7 @@ use App\Support\Memberships\MembershipView;
 use App\Support\PublicId;
 
 /**
- * A membership, as the API gives it (docs/design.md MEM-6, MEM-11, MIG-25): one person's holding of a
+ * A membership, as the API gives it (MEM-6, MEM-11, MIG-25): one person's holding of a
  * plan over time. Its dates are records; its start and paid-through day are derived from its spans and
  * its status from them, its plan's grace period and its holder's suspensions, when it is
  * asked. A household's membership is the household's, and is answered as its payer's now (R207). Every

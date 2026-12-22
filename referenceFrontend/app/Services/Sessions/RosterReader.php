@@ -23,7 +23,7 @@ use App\Support\Kit\PictureUrl;
 use App\Support\Sessions\RosterLine;
 
 /**
- * A session's roster (docs/design.md POR-12, EVT-9, EVT-10), for any page that takes
+ * A session's roster (POR-12, EVT-9, EVT-10), for any page that takes
  * attendance: the registrations the server lists (`listSessionRegistrations`), the confirmed ones alone,
  * each with the check-in its row carries, by name; a check-in with no moment of
  * being checked in is a person who arrived and waits to sign what the class asks, each document of

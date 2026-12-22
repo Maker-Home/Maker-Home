@@ -12,7 +12,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * How a member is told (docs/design.md NTF-3, POR-9, MSG-9, D94), with the client faked: the Notifications page
+ * How a member is told (NTF-3, POR-9, MSG-9, D94), with the client faked: the Notifications page
  * with the notices in the groups the server names, each in words, and the two calls it makes; a group's switch
  * and boxes, which write many choices in one batch, keep a channel a notice that must reach the person needs,
  * and are half ticked where the choices disagree; no notice listed or set by itself; and the consent to

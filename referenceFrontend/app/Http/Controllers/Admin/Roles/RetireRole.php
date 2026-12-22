@@ -16,7 +16,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /admin/roles/{roleId}`: retire a role (`retireRole`, docs/design.md PRM-3), which asks for a
+ * `DELETE /admin/roles/{roleId}`: retire a role (`retireRole`, PRM-3), which asks for a
  * reauthentication each time. The API refuses a role someone still holds, which goes back to the role's page in
  * the server's words. It goes with the role's version tag the box was drawn with ({@see RecordTags}). The role's
  * page it goes back to keeps where it was opened from; once the role is deleted the browser goes to that place

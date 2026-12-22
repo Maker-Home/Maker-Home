@@ -8,7 +8,7 @@ use App\Http\Middleware\CheckScope;
 use App\Support\Api\TokenChoice;
 
 /**
- * The scopes of token (docs/design.md API-24): the catalogue `x-catalogues.scopes`. An operation
+ * The scopes of token (API-24): the catalogue `x-catalogues.scopes`. An operation
  * declares the scopes that include it; a public operation, and a call made with a key alone, consult none.
  * The entries of a personal token's choice (API-18) are declared only by the operations open to every
  * personal token ({@see CheckScope::everyPersonalToken()}): any other operation that takes

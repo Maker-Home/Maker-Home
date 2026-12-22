@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One person's holding of one role, a given role (docs/design.md PRM-4, PRM-6, PRM-7): who holds it,
+ * One person's holding of one role, a given role (PRM-4, PRM-6, PRM-7): who holds it,
  * which role, who gave it, and when it ends by itself, if it does. It holds from when it is made until
  * its end; ending it sets the end to that moment, so the row stays beside its entries. Made, changed
  * and ended only through {@see RoleGrantService}. Who gave it is a person or an integration key, at most

@@ -14,7 +14,7 @@ use App\Support\Programs\ProgramForAudience;
 use App\Support\Refusal;
 
 /**
- * Change the text of a program (docs/design.md EVT-1, EVT-11, POR-12): its description, where what to
+ * Change the text of a program (EVT-1, EVT-11, POR-12): its description, where what to
  * bring and wear and the materials are written, and nothing else of it, so its name, rules, prices, seats
  * and categories stay as they are. It is the change a person on the program's list of instructors makes of
  * it, beside its picture. The change is made as changeProgram makes it: under the program's lock, audited

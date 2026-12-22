@@ -6,7 +6,7 @@ namespace App\Enums\Memberships;
 
 /**
  * What is writing a membership's paid spans. The memberships part checks the writer against who bills
- * the membership before any such write (docs/design.md MIG-14, MIG-25), and refuses every other.
+ * the membership before any such write (MIG-14, MIG-25), and refuses every other.
  */
 enum MembershipWriter: string
 {

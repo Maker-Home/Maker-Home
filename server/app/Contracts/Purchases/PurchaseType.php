@@ -13,7 +13,7 @@ use App\Support\Purchases\PurchaseTypes;
 use App\Support\Refusal;
 
 /**
- * What the part that sells one type of purchase answers for it (docs/design.md PAY-2): one class for each
+ * What the part that sells one type of purchase answers for it (PAY-2): one class for each
  * type, added to {@see PurchaseTypes} from that part's service provider. The ground keeps what is common to
  * every purchase (its secret, its price, its signatures, its time limit, its checkout and the guard) and
  * asks the type the rest, at fixed moments.

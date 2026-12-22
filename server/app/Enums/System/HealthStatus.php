@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\System;
 
 /**
- * What the health address answers (docs/design.md OPS-4): whether the server can do its work. It says
+ * What the health address answers (OPS-4): whether the server can do its work. It says
  * nothing else, so it tells a stranger nothing about what is inside.
  */
 enum HealthStatus: string

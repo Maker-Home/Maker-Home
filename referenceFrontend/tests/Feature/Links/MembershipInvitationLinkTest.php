@@ -11,7 +11,7 @@ use Tests\Feature\Portal\PortalTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The pages an invitation to take a place on a plan opens (docs/design.md MEM-2, D271, SEC-32), with the client
+ * The pages an invitation to take a place on a plan opens (MEM-2, D271, SEC-32), with the client
  * faked: the landing exchanges the secret and goes on to an address with none; the page says who invited the
  * person to which plan, asks a date of birth and offers Accept and Decline; each press answers with the link's
  * token and the page then says what became of it; a refusal is shown in its own words, the date typed kept; and a

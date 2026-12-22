@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Purchases\ShownPurchaseTotal;
 
 /**
- * Registering while the migration of the walk-in codes is pending (docs/design.md EVT-40, EVT-3;
+ * Registering while the migration of the walk-in codes is pending (EVT-40, EVT-3;
  * docs/codingStandards.md, Code survives a pending migration): the columns that name a code are taken
  * away inside a transaction that is rolled back, and the server's code, asked afresh whether they are
  * there, registers as it did before them. A member registers by saved method, and a visitor opens a

@@ -10,7 +10,7 @@ use App\Support\Access\PlanGrant;
 use App\Support\Memberships\PersonStatus;
 
 /**
- * What the access decision reads of a person's plans (docs/design.md MEM-3, ACC-16, ACC-2 step 4, P5, P6):
+ * What the access decision reads of a person's plans (MEM-3, ACC-16, ACC-2 step 4, P5, P6):
  * for each membership that covers the person at a moment, as holder or through a household they were in
  * that day, as {@see MembershipStatuses::getStatusAt()} answered it with its standing for them, and whose
  * standing is good or grace, what its plan on that day grants. Nothing the standing read is read again. It

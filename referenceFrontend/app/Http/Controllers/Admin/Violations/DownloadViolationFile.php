@@ -11,7 +11,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/violations/{violationId}/files/{violationFileId}`: a file of a violation, read from the
- * violation's card Files (docs/design.md VIO-2, VIO-7, readViolationFile), one call. Its bytes are given as the
+ * violation's card Files (VIO-2, VIO-7, readViolationFile), one call. Its bytes are given as the
  * API gave them, as an attachment that is not kept along the way and is never shown as a page: a PDF, a JPEG, a
  * PNG or a WebP keeps its type, and anything else is given as bytes alone, which a browser only saves. A file
  * the admin may not have is refused in the API's words.

@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One item of a payout (docs/design.md PAY-14, PAY-51, INT-18): a payment, refund or dispute it carried, or
+ * One item of a payout (PAY-14, PAY-51, INT-18): a payment, refund or dispute it carried, or
  * a fee or other change, by the payment company's own id for it, with what it moved the payout by and the fee
  * the company kept of it; for a plugin that reads no items, a charge it carried, with neither. Which payment
  * here it was is worked out when asked, and never kept. Written once, with its payout, through {@see Payouts},

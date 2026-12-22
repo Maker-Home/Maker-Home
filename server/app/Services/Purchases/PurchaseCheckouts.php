@@ -24,7 +24,7 @@ use App\Support\Purchases\PurchaseTypes;
 use App\Support\Refusal;
 
 /**
- * Beginning a checkout of a purchase (docs/design.md PAY-2, PAY-9, PAY-16, PAY-17, SEC-12): under the type's
+ * Beginning a checkout of a purchase (PAY-2, PAY-9, PAY-16, PAY-17, SEC-12): under the type's
  * locks and the purchase's, and then its buyer's ledger lock, it asks in order that the purchase is open and
  * that no charge for it is under way; it takes off a discount code that no longer holds and keeps the price
  * without it; it asks that there is something to pay once the buyer's credit comes off (PAY-32), that every

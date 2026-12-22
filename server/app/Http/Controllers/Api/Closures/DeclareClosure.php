@@ -18,7 +18,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Declare the organization closed for a period (docs/design.md EVT-27, EVT-8, MSG-12, D107): in one act,
+ * Declare the organization closed for a period (EVT-27, EVT-8, MSG-12, D107): in one act,
  * each session of the period the board marks is canceled as an admin's cancel does it, with everyone
  * registered told and refunded, or its instructors are asked to decide; and the closure's announcement is
  * posted with it, as postAnnouncement posts one, shown from the declaration until the closure ends and sent

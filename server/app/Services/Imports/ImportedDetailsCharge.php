@@ -15,7 +15,7 @@ use App\Services\SignInPages\Passwords;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Whether an import source is still in charge of a person's details (docs/design.md MIG-25, INT-15): while
+ * Whether an import source is still in charge of a person's details (MIG-25, INT-15): while
  * the person is linked from a source that is on, by a link that has not ended, and has set no password
  * here. A source switched off is in charge of nobody. A
  * person who has set a password signs in here and is in charge of their own details, and the import

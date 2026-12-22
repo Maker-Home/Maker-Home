@@ -8,7 +8,7 @@ use App\Enums\Catalogue\SearchGroup;
 use App\Support\Search\SearchGroupPage;
 
 /**
- * A group of a search with its first results (docs/design.md ADM-13).
+ * A group of a search with its first results (ADM-13).
  */
 final readonly class SearchGroupResults
 {

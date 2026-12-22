@@ -13,7 +13,7 @@ use Tests\Support\Memberships\ConcurrentFreeMonths;
 
 /**
  * Free months given and taken back at the same moment, each in a process of its own, released together from a
- * gate (docs/design.md PAY-73): two givings to one membership both land, under the membership's lock, and the
+ * gate (PAY-73): two givings to one membership both land, under the membership's lock, and the
  * same taking back pressed twice takes the grant back once, under the payer's billing lock and the grant's.
  *
  * Races, so out of the default run: `mh test phpunit integration --group races`.

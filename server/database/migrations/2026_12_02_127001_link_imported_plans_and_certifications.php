@@ -2,7 +2,7 @@
 
 /*
  * An import makes a plan for a source's plan and a certification for a source's group that no map names
- * (docs/design.md MIG-2, CERT-12): a link from a source's record can name a plan, in `import_links.plan_id`,
+ * (MIG-2, CERT-12): a link from a source's record can name a plan, in `import_links.plan_id`,
  * and a certification, in `import_links.certification_id`, each a reference that acts on nothing by itself,
  * indexed, with no action on delete, and the checks of a link's type and of its one local record take
  * `plan` and `certification`.

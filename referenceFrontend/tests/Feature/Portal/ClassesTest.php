@@ -14,7 +14,7 @@ use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * A person asks for a class, on the member's side (docs/design.md EVT-17, POR-8), with the client faked:
+ * A person asks for a class, on the member's side (EVT-17, POR-8), with the client faked:
  * the menu's entry; the page of classes with a program in each state of its line and with none, grouped
  * by category with its views and its chips, with no search by name, and its head's two buttons, to teaching
  * and Suggest a class; a program's page in each of its four sides; asking, with the days and times sent as

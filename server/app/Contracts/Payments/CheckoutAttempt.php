@@ -7,7 +7,7 @@ namespace App\Contracts\Payments;
 use App\Support\Api\Caller;
 
 /**
- * Who starts a checkout, as the checkout guard counts it (docs/design.md SEC-12). A public attempt is
+ * Who starts a checkout, as the checkout guard counts it (SEC-12). A public attempt is
  * counted by the caller's address, by the email typed, by the link a payment came through and for its
  * session, and once among every public form together. A signed-in payer paying their own invoice is counted
  * as that payer alone: never challenged or paused, and refused only once their own declines or starts

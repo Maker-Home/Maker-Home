@@ -9,7 +9,7 @@ use App\Models\Programs\Program;
 use App\Support\Programs\ProgramForAudience;
 
 /**
- * Resolves `programId` in a path (docs/design.md SEC-10, EVT-17): a program, retired or not, by its public
+ * Resolves `programId` in a path (SEC-10, EVT-17): a program, retired or not, by its public
  * id. A program offered is given as {@see ProgramForAudience}, which the permission function reaches through
  * `audience` for the people who can come to it; a retired one as its plain record, which only a caller who
  * holds the permission for every program reaches, so a reader by the relationship is answered not found.

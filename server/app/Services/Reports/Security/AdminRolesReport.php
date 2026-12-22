@@ -40,7 +40,7 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * Every admin with their roles and their certifications, now (docs/design.md PRM-7, PRM-8, CERT-4, REP-4):
+ * Every admin with their roles and their certifications, now (PRM-7, PRM-8, CERT-4, REP-4):
  * each holding of a role that
  * counts now, oldest first, then each holding in date that a certification its role needs stops, oldest
  * first, as the list of roles given gives them and by its code ({@see RoleGrantService::page()}): the

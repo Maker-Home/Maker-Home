@@ -29,7 +29,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * What the payments part's answers read (docs/design.md PAY-3, PAY-16, PAY-20): a charge with what it pays
+ * What the payments part's answers read (PAY-3, PAY-16, PAY-20): a charge with what it pays
  * and the payment it made, and a person's saved methods, each with whether it expires before the next
  * renewal it would pay. Nothing here is stored: the next renewal is the day after the last day paid for
  * of each live membership the person pays for here, and a method expires on the last day of the month

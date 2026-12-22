@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /portal/classes/requests/{sessionRequestId}`: Not interested, behind the kit's "are you sure", on a
- * program's page (`withdrawSessionRequest`, docs/design.md EVT-17). It comes back to the program's page, which
+ * program's page (`withdrawSessionRequest`, EVT-17). It comes back to the program's page, which
  * says "Interest removed" once; a refusal is drawn there in the server's words. The box names the program in
  * its field `programId`; with none, or one that is not an id, it comes back to the page of classes. It goes with the request's version tag as the page
  * drew it ({@see RecordTags}).

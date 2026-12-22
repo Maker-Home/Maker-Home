@@ -7,7 +7,7 @@ namespace App\Support\Search;
 use App\Contracts\Search\SearchEngine;
 
 /**
- * One document of a search collection, as the core writes it (docs/design.md ADM-13, P6): the id of the
+ * One document of a search collection, as the core writes it (ADM-13, P6): the id of the
  * record it is the copy of, and a value for some of the collection's fields, each text, a list of text,
  * a whole number or yes or no. It holds recorded facts only, never a derived one. Whether each value is of
  * its field's type is the engine's to check, and a document whose values are not is refused by the write

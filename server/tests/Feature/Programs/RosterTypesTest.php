@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * A program's roster type (docs/design.md EVT-1, D38, D41): the types the parts declare are listed in the
+ * A program's roster type (EVT-1, D38, D41): the types the parts declare are listed in the
  * order declared to a caller who may read every program; a program is made and changed with any declared
  * key, and answered with it; a key no part declares is refused with its words; a key kept that is no
  * longer declared stays as stored and is answered so; and while the migration that adds the column is

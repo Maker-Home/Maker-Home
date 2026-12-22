@@ -24,7 +24,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Clock\ClockInterface;
 
 /**
- * Households (docs/design.md MEM-2, MEM-17): the one place one is made or its people change. The payer
+ * Households (MEM-2, MEM-17): the one place one is made or its people change. The payer
  * is always one of its people; a person is in at most one household at a time, which the database holds
  * too. Each place is kept with its first day and its last: a person who joins has today as their first
  * day, or an earlier day an import gives for a household it brings with its past (MEM-17), and one who

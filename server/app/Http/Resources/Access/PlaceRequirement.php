@@ -9,7 +9,7 @@ use App\Support\Access\PlaceRequirement as Requirement;
 use App\Support\Contract\References;
 
 /**
- * One certification a tool or an area requires, in its read (docs/design.md CERT-2): the place's own, or
+ * One certification a tool or an area requires, in its read (CERT-2): the place's own, or
  * one an area above marks as required, naming that area.
  */
 final readonly class PlaceRequirement

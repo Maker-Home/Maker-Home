@@ -8,7 +8,7 @@ use App\Support\Search\SearchCollection;
 use App\Support\Search\SearchDocument;
 
 /**
- * What the fake search engine keeps, in memory, and how a test makes it misbehave (docs/design.md ADM-13):
+ * What the fake search engine keeps, in memory, and how a test makes it misbehave (ADM-13):
  * each collection fitted, with its documents. The memory is this one object, which a test binds in the
  * container to share it between the fakes made and read it back.
  *

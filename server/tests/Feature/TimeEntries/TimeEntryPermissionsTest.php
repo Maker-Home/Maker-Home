@@ -12,7 +12,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Who may press Start session and End session, correct a time and read a session's times (docs/design.md INS-2,
+ * Who may press Start session and End session, correct a time and read a session's times (INS-2,
  * PRM-12, PRM-15, SEC-2). An instructor of the class presses their own entry alone: another person's is
  * refused, asked by an instructor of the same session or by an admin, and so is a person who does not teach
  * the class, one with no live second factor, a personal token and a key. A correction asks its permission

@@ -303,7 +303,7 @@ final readonly class NonmemberSides
     /**
      * For whom an agreement of a purchase is signed, among those it asks: the buyer, or one of the children
      * whose agreements it asks, by their place among them. A purchase asks nothing of another adult a member
-     * registers (docs/design.md AGR-5), so an adult among the people registered takes no place.
+     * registers (AGR-5), so an adult among the people registered takes no place.
      *
      * @param  int  $attendee  The attendee, as the purchase numbers them.
      * @param  list<PurchaseAgreement>  $agreements  Every agreement the purchase asks.

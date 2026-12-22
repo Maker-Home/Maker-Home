@@ -10,7 +10,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\NamedInput;
 
 /**
- * The input of previewing a broadcast (docs/design.md MSG-4, D201): versions not yet saved, to preview in place
+ * The input of previewing a broadcast (MSG-4, D201): versions not yet saved, to preview in place
  * of the saved ones; with neither, the broadcast as it is saved.
  */
 #[NamedInput('longVersion', 'broadcastLongVersionInput')]

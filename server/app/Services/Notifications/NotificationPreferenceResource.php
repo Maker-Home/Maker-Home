@@ -16,7 +16,7 @@ use App\Support\Notifications\PersonNotification;
 /**
  * A person's choice of one notification as the list of their choices gives it, built again under the lock every
  * write of their choices takes ({@see NotificationPreferenceRepository::lock()}), for the check of a write's
- * `If-Match` (docs/design.md API-26, NTF-3). It has no read of its own, so it is the list's row, registered under
+ * `If-Match` (API-26, NTF-3). It has no read of its own, so it is the list's row, registered under
  * its type, `notificationPreference`, and found by the person and the notification the path names: what
  * {@see ListPersonNotificationPreferences} answers for that notification, and nothing to a caller the list's
  * permission does not reach for that person ({@see ReadPermission}), who so drew no version.

@@ -25,7 +25,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * Puts a migration's deferred steps on their way as a one-off scheduled job that the scheduler's next
- * tick runs in the background (docs/design.md OPS-11, OPS-12, D162): the scheduling part's binding of
+ * tick runs in the background (OPS-11, OPS-12, D162): the scheduling part's binding of
  * {@see DeferredStepScheduler}, in place of the database part's own, which runs them at once.
  *
  * The scheduler's process knows only the application's own migrations folder. A migration whose file is

@@ -7,7 +7,7 @@ namespace App\Enums\Notifications;
 use App\Enums\Integrations\MessageChannel;
 
 /**
- * What a message travels on, as a notification names it (docs/design.md NTF-2): email to a person, a
+ * What a message travels on, as a notification names it (NTF-2): email to a person, a
  * direct message at a chat transport, a post to a destination at a chat transport, or a text to a
  * person's phone. The portal and the reader's display are channels the design names that have no
  * transport here yet; each is one more case when it has. A text goes only to a number its owner

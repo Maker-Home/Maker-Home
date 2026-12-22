@@ -13,7 +13,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The base of the tests of what an instructor sees of their own pay (docs/design.md INS-7): reading what a
+ * The base of the tests of what an instructor sees of their own pay (INS-7): reading what a
  * person is owed and was paid, and the classes they taught, through the API.
  */
 abstract class InstructorOwnPayTestCase extends PersonPaymentsTestCase

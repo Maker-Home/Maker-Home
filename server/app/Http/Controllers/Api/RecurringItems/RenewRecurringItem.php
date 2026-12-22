@@ -19,7 +19,7 @@ use App\Support\Items\RecurringItemView;
 use App\Support\Refusal;
 
 /**
- * Renew a holding of an extra item that is in grace or has expired (docs/design.md SVC-4, SVC-11,
+ * Renew a holding of an extra item that is in grace or has expired (SVC-4, SVC-11,
  * PAY-33), as when a unit included with a plan is no longer included and its member keeps it by paying:
  * its holder renews it, or the person who pays for it, and nobody else. Where the holder has room under
  * the item's included units today, it is covered again without charge. Otherwise its first part of a

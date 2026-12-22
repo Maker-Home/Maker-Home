@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The audit trail names a contact point by its type and what it is for, under its person, never by its address
- * (docs/design.md AUD-7, AUD-9).
+ * (AUD-7, AUD-9).
  */
 final class ContactPointNamesTest extends PeopleTestCase
 {

@@ -1,4 +1,4 @@
-// Package hooks is the server's hook as the camera barcode reader takes it (docs/design.md HW-7): the secret worked
+// Package hooks is the server's hook as the camera barcode reader takes it (HW-7): the secret worked
 // out from each camera's key, the check of a hook's signature and its time, and the listener that takes it
 // on one port for every camera. A hook carries no authority. One that passes only says that the cameras
 // should read their state, and everything a camera then does comes from that read. The body is never

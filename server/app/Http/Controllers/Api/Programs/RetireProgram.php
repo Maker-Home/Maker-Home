@@ -13,7 +13,7 @@ use App\Support\Programs\ProgramForAudience;
 use Illuminate\Http\Request;
 
 /**
- * Retire a program (docs/design.md EVT-1): it is listed no more and offered to no new session, and it is
+ * Retire a program (EVT-1): it is listed no more and offered to no new session, and it is
  * kept, with its lines, for the sessions that name it. A program retired already is answered as it is.
  */
 final readonly class RetireProgram

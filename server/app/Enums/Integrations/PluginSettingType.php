@@ -7,7 +7,7 @@ namespace App\Enums\Integrations;
 use App\Support\Integrations\SettingPicks;
 
 /**
- * The type of a setting a plugin's manifest declares (docs/design.md INT-6).
+ * The type of a setting a plugin's manifest declares (INT-6).
  */
 enum PluginSettingType: string
 {

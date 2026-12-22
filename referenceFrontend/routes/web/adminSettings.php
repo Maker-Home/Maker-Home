@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin screens for the system's settings (docs/design.md OPS-9, OPS-16, R133): the list, and one
+ * The admin screens for the system's settings (OPS-9, OPS-16, R133): the list, and one
  * setting's page, which is its form, saved at its own address and put back to its default there, and made a
  * secret one word under it. A setting's key is one segment of the path, matched by its shape, and no other
  * route stands beside it under /admin/settings, so no word of the path can be taken for a key. Under /admin, behind the sign-in door; the

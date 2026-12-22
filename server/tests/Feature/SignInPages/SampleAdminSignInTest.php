@@ -13,7 +13,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\SignInPages\SampleAdmins;
 
 /**
- * The short sign-in of a developer's machine (docs/design.md OPS-37), for each sample admin: where the
+ * The short sign-in of a developer's machine (OPS-37), for each sample admin: where the
  * environment is named as a developer's machine, the password form takes `admin` and `membership` for
  * their sample addresses, its field lets the browser send them, and the page says so in a line each. In a
  * test run as it normally is and in production the page and the field are as for anybody, and each short

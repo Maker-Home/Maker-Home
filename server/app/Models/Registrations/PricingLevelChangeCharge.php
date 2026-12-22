@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * The change of a registration to a dearer pricing level paid with the payer's saved method
- * (docs/design.md EVT-44): one row for each such change, written with the invoice of the difference, so
+ * (EVT-44): one row for each such change, written with the invoice of the difference, so
  * the seat of the new level it holds while its charge is not settled is counted when asked and never
  * stored, and the invoice, once paid, knows which registration takes which level. Written only through
  * {@see PricingLevelChanges}.

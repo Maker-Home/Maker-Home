@@ -10,7 +10,7 @@ use App\Support\Refusal;
 use Psr\Clock\ClockInterface;
 
 /**
- * The {@see RecordingTransport} placed where a test's transport carries text (docs/design.md MSG-9): a
+ * The {@see RecordingTransport} placed where a test's transport carries text (MSG-9): a
  * text to a number the test says opted out at the outside system is taken as a stop, through the core's
  * replies, from inside the send, and refused, as a text plugin does when its company says so. Only a
  * message transport that carries text is given the core's taker of replies, so this is the one placed

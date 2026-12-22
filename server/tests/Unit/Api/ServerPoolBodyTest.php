@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The API server's PHP reads no body into files and drops no field of a body the layer would take
- * (docs/design.md SEC-17, SEC-48): its pool turns uploads off and reads a body up to the layer's own
+ * (SEC-17, SEC-48): its pool turns uploads off and reads a body up to the layer's own
  * largest request by default.
  */
 final class ServerPoolBodyTest extends TestCase

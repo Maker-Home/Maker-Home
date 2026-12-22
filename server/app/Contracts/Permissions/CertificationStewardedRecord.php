@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Permissions;
 
 /**
- * A record its certifications' stewards write as well (docs/design.md CNT-7, PRM-5): a document that goes with
+ * A record its certifications' stewards write as well (CNT-7, PRM-5): a document that goes with
  * one certification or more and with no program, need not be signed and is not in the menu, such as a tool's
  * procedure, so that the people who know a tool keep it current. The permission function answers the relationship
  * `certificationSteward` for it: a caller who manages every one of those certifications reaches it.

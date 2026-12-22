@@ -26,7 +26,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\QueryException;
 
 /**
- * The releases hardware takes from the server (docs/design.md HW-15, SEC-17): each a program for one type
+ * The releases hardware takes from the server (HW-15, SEC-17): each a program for one type
  * at one version, kept through the stored files under the purpose {@see PURPOSE}, whose file belongs to its
  * {@see HardwareRelease} record and supplies its size and SHA-256. A program is an ELF file of at most
  * {@see MAX_BYTES} bytes, kept as it was sent, unencrypted: it is no person's and no secret, and the reader

@@ -11,7 +11,7 @@ use App\Services\Sessions\SessionTermsReader;
 use App\Support\Sessions\RegistrationTerms;
 
 /**
- * The terms that hold for each registration (docs/design.md EVT-7, EVT-8, P6): the session's own, except that
+ * The terms that hold for each registration (EVT-7, EVT-8, P6): the session's own, except that
  * a registration whose seat was taken before the session's last move after it was published gives back
  * everything to a cancel until the session, as moved, starts, and a registration of a canceled session gives
  * back everything to a cancel at any moment, whoever cancels it. A seat is taken when its registration is

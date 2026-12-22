@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\LegacySubscriptions;
 
 /**
- * Where a legacy subscription stands, worked out from its record and never stored (docs/design.md PAY-56,
+ * Where a legacy subscription stands, worked out from its record and never stored (PAY-56,
  * PAY-59, P6).
  */
 enum LegacySubscriptionStatus: string

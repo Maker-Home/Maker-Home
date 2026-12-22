@@ -17,7 +17,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Marks applied each change of plan scheduled for a billing day that has come, and announces it once
- * (docs/design.md MEM-7, PAY-41). It decides nothing the plan on a day waits for: the plan is worked out
+ * (MEM-7, PAY-41). It decides nothing the plan on a day waits for: the plan is worked out
  * from the change from its day whether or not this has run. Safe to run twice, and a run after days without
  * one applies what those days brought. The memberships part's service provider schedules it daily at
  * midnight in the organization's time zone; it takes no parameters, so a person may also schedule it. It is

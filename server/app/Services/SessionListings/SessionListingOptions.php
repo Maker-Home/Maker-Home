@@ -11,7 +11,7 @@ use App\Models\Sessions\Session;
 use App\Support\SessionListings\SessionListingDestination;
 
 /**
- * Whether a session is posted to a destination (docs/design.md EVT-13, EVT-38): the one answer to it. A repeat is
+ * Whether a session is posted to a destination (EVT-13, EVT-38): the one answer to it. A repeat is
  * posted as its run is, by the first session of the run. What whoever manages the session chose for the destination
  * stands where it is set; otherwise the destination's default for the session's type, a class or an event;
  * otherwise it is posted. Publishing writes what is in force then onto each listing of the run, so a later

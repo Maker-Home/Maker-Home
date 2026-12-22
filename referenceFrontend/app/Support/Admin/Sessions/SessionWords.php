@@ -28,7 +28,7 @@ use App\Support\Admin\Words;
 
 /**
  * The values the sessions operations answer, as the admins' session screens say them in plain words
- * (docs/design.md EVT-1, EVT-26, EVT-28, EVT-29): a state, an audience, how a person comes, a place,
+ * (EVT-1, EVT-26, EVT-28, EVT-29): a state, an audience, how a person comes, a place,
  * a type, how seats stand, a recurrence, which sessions a cancel or a move reaches, and an age line. Each says what the API answered and
  * works nothing out. A value a newer server sends that this frontend's client does not know reads as
  * its text ({@see Words}).

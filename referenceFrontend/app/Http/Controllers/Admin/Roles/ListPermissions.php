@@ -14,7 +14,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\HtmlString;
 
 /**
- * `GET /admin/roles/permissions`: the catalogue of permissions (docs/design.md PRM-1, PRM-8), whole, in the
+ * `GET /admin/roles/permissions`: the catalogue of permissions (PRM-1, PRM-8), whole, in the
  * permissions component read only: a neutral mark where a permission is, Advanced shown, and at the right
  * of each opened permission a link, "Who has it", to who holds it.
  */

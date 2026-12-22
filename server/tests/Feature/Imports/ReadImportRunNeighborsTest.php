@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Integrations\PluginListsTestCase;
 
 /**
- * readImportRunNeighbors (docs/design.md ADM-1, MIG-3): a run's place in the list of import runs, the newest
+ * readImportRunNeighbors (ADM-1, MIG-3): a run's place in the list of import runs, the newest
  * first, under the list's own filters: one source's runs, as its plugin's page lists them, or one state's. The
  * runs on either side are those beside it on the list's own pages, each named by when it started, or as not
  * started yet, and by nothing of the people it names; a run the filters leave out has no place and keeps its

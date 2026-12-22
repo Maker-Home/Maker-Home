@@ -14,7 +14,7 @@ use Laravel\Passkeys\Passkey as LibraryPasskey;
 use Laravel\Passkeys\Passkeys;
 
 /**
- * A person as the passkeys library sees the owner of a passkey (docs/design.md D170): the library's
+ * A person as the passkeys library sees the owner of a passkey (D170): the library's
  * actions ask their owner for its passkeys, a stable handle, and the names an authenticator shows. It
  * reads the person's row and is never written: a person is changed only as {@see Person}, through the
  * audit path, and every write of this class throws.

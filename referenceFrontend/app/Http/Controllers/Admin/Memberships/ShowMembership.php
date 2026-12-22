@@ -28,7 +28,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/memberships/{membershipId}`: one membership (docs/design.md MEM-6, MEM-11, readMembership):
+ * `GET /admin/memberships/{membershipId}`: one membership (MEM-6, MEM-11, readMembership):
  * its plan, its dates, its standing as the API derives it, why an admin assigned it where one did and
  * why one ended it early where one did. A membership that covers a household is answered as its payer's
  * (R207), so the page names the household and the person who pays for it. While the import source is in

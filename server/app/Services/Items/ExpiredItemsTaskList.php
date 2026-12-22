@@ -15,7 +15,7 @@ use App\Support\Tasks\UnitToClearDetails;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The tasks of the list of expired items (docs/design.md QUE-3, SVC-6, SVC-8, SVC-15, P13): each holding of
+ * The tasks of the list of expired items (QUE-3, SVC-6, SVC-8, SVC-15, P13): each holding of
  * an extra item with a unit past its clear-by day, the holding expired or ended and the unit not yet
  * confirmed empty, since something of the holder's may still be in the unit. It is about the holder, since
  * the day after the clear-by day, and says the unit, where it is and that day. It leaves the task list when an

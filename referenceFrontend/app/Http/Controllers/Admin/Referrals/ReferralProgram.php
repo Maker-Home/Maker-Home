@@ -17,7 +17,7 @@ use App\Support\Api\ShownRefusal;
 use Illuminate\Container\Attributes\Scoped;
 
 /**
- * The referral program (docs/design.md REF-1, REF-2, OPS-9): the settings `referralsOn`, `referralReward`,
+ * The referral program (REF-1, REF-2, OPS-9): the settings `referralsOn`, `referralReward`,
  * `referralFreeMonths` and `referralCreditAmount`, read together (readSetting) where the person may read the
  * settings. The Referrals page's card Referral program and its form draw them. For a person who may not read
  * the settings nothing is asked, and the card says so.

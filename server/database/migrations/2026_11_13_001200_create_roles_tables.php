@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The roles and who holds them (docs/design.md PRM-2 to PRM-7, D58, D141): a role is a level in each
+ * The roles and who holds them (PRM-2 to PRM-7, D58, D141): a role is a level in each
  * area and the permissions that stand apart which it carries; a given role is one person's holding of
  * one role, with an optional end, and who gave it. Every table is a record, audited, with a public id;
  * no column has a default and no foreign key acts by itself (R51).

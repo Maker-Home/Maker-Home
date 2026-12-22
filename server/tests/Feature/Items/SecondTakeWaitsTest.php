@@ -25,7 +25,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * A second take of the same item for the same person waits for the first one's charge (docs/design.md SVC-2,
+ * A second take of the same item for the same person waits for the first one's charge (SVC-2,
  * PAY-16): while the charge a take or an assignment ordered is not settled, a second takeItem or assignItem
  * of the same item for the same person, sent with another idempotency key, is refused as `paymentUnderWay`
  * with words to the caller, and raises no invoice, orders no charge and holds no unit. A first charge holds a

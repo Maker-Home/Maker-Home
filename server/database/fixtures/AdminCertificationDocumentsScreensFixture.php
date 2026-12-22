@@ -24,7 +24,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * What the browser spec of a steward writing their certification's documents builds with
- * (docs/codingStandards.md, Browser tests; docs/design.md CNT-7, PRM-5), through the production services as
+ * (docs/codingStandards.md, Browser tests; CNT-7, PRM-5), through the production services as
  * an operation would: an area's steward, who signs in with a password and an authenticator app and holds a
  * role of their own that manages certifications, given limited to an area of their own; and a certification
  * that belongs to an area, under the caller's own name.

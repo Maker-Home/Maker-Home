@@ -25,7 +25,7 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * Read where the system stands (docs/design.md ADM-17, OPS-4, OPS-11, OPS-12, INT-12): the admin's page of
+ * Read where the system stands (ADM-17, OPS-4, OPS-11, OPS-12, INT-12): the admin's page of
  * the system's status calls it when it opens, and again while it is open. It answers the commit the code
  * is on; whether the database is up to date with the code, the migrations that wait, the newest upgrade,
  * which migrations' deferred steps are running, have failed or wait, and the free disk the steps need;

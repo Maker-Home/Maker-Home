@@ -14,7 +14,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The profile's photo and the organization's own fields (docs/design.md MEM-13, DIR-1), with the client
+ * The profile's photo and the organization's own fields (MEM-13, DIR-1), with the client
  * faked: the profile, which is its form, holds the photo, which its one Save sends after the details, as the bytes
  * chosen or removed, and offers the device's camera, which fills the one field; Remove my photo is offered
  * wherever the person has a picture, and a removal that finds no photo they gave, their picture being their

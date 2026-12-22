@@ -30,7 +30,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Http\Request;
 
 /**
- * The step after the first factor, for a sign-in and for a set-up or reset link (docs/design.md SEC-2,
+ * The step after the first factor, for a sign-in and for a set-up or reset link (SEC-2,
  * SEC-20, SEC-61, API-13, D117, D199, R96, R128, R270): the one home of its rules, which the step's pages
  * and the first-party operations both call. Each answers a typed outcome, never a page: a {@see StepOffer}
  * where the step is to be shown, and a {@see StepOutcome} that carries the state an operation answers

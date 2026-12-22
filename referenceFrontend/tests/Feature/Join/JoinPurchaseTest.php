@@ -20,7 +20,7 @@ use Tests\Support\RefundStates;
 use Tests\Support\VersionPdfs;
 
 /**
- * The pages of one joining (docs/design.md MEM-4, MEM-5, D243), with the client faked: each agreement on
+ * The pages of one joining (MEM-4, MEM-5, D243), with the client faked: each agreement on
  * a page of its own, signed by a box ticked and a full name typed, on the purchase for a visitor and on their record for a
  * person signed in; the purchase's page in each state it can stand in; the press that hands over to the
  * checkout page and the one that finishes where nothing is to pay; and a joining another browser

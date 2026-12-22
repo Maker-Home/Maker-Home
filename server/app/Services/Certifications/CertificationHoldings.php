@@ -38,7 +38,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * Who holds each certification (docs/design.md CERT-4, CERT-6, CERT-7, CERT-9, CERT-13): the one place a
+ * Who holds each certification (CERT-4, CERT-6, CERT-7, CERT-9, CERT-13): the one place a
  * certification is granted to a person and revoked, and where holdings and their grants are found and
  * listed. Who may do so is the permission function's; each change is audited and announced.
  *

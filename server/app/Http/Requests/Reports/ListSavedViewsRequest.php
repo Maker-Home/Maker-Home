@@ -12,7 +12,7 @@ use App\Support\Contract\Filter;
 use App\Support\Contract\QueryBoolean;
 
 /**
- * The input of listing the saved views a caller is given (docs/design.md REP-3, ADM-1): the report and
+ * The input of listing the saved views a caller is given (REP-3, ADM-1): the report and
  * whether only the caller's own, each optional, and the page.
  */
 #[Describes('Only the views of the report of this key. A key of no report answers an empty page.', field: 'reportKey')]

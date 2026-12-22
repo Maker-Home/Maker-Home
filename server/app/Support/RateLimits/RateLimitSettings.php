@@ -12,7 +12,7 @@ use App\Support\SettingDeclaration;
 use App\Support\Settings\SettingChecks;
 
 /**
- * The settings of the rate limits part, by name, with their defaults (docs/design.md SEC-7, SEC-28,
+ * The settings of the rate limits part, by name, with their defaults (SEC-7, SEC-28,
  * SEC-54). The numbers of every limit are settings, never code: one setting a class for its sources, one
  * for the failures of its sources in a minute, and one more for a class that is also counted by target.
  * Each counts calls in its session's window, a minute but for a class that counts them a day. So are the numbers at

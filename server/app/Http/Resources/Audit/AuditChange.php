@@ -7,7 +7,7 @@ namespace App\Http\Resources\Audit;
 use App\Enums\AuditClass;
 
 /**
- * One field's change in an audit entry, as its audit class allows (docs/design.md AUD-9). Before and
+ * One field's change in an audit entry, as its audit class allows (AUD-9). Before and
  * after are always there, and null when there is none: for a secret field, for a sensitive one whose
  * values were removed or that the caller may not see, before a record was made and after it was removed.
  */

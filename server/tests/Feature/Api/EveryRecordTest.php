@@ -41,7 +41,7 @@ use Tests\Support\Api\ScriptedCallerIdentifier;
 use Tests\Support\FakeActorContext;
 
 /**
- * A path that names no record gives a relationship nothing to reach (docs/design.md SEC-10, PRM-15): the
+ * A path that names no record gives a relationship nothing to reach (SEC-10, PRM-15): the
  * API layer asks the permission function whether the caller holds the permission for every record, and
  * refuses as not permitted otherwise; an operation on the caller's own records alone declares so and is
  * not asked, for a permission that `own`, `taskListRole`, `audience` or `scopeSubject` gives, and its own code

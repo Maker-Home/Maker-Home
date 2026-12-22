@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The printed codes people carry (docs/design.md ACC-4, SEC-10, LOG-3, D195).
+ * The printed codes people carry (ACC-4, SEC-10, LOG-3, D195).
  *
  * A printed code is a long random value an admin made for one person, shown once and never kept: the row
  * holds the SHA-256 of the whole text and nothing else of it, under a unique index, so the one read that

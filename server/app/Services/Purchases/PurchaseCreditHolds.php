@@ -8,7 +8,7 @@ use App\Contracts\Ledger\CreditHolds;
 use App\Services\Memberships\MembershipDays;
 
 /**
- * What the purchases open now hold of a payer's credit (docs/design.md PAY-32, PAY-41): each purchase open now,
+ * What the purchases open now hold of a payer's credit (PAY-32, PAY-41): each purchase open now,
  * as {@see Purchases::openAt()} works it out, whose buyer is the payer, holds the least of what it kept at its
  * first checkout or its completion and its total as it is priced now. A purchase completed, canceled, run out
  * or ended unfulfilled holds nothing, so its credit is free again with no sweep. Nothing is stored beyond what

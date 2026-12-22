@@ -23,7 +23,7 @@ use Tests\TestCase;
 
 /**
  * A link's secret and a typed password pass through the pages of an emailed link and are kept nowhere
- * (docs/design.md LOG-3, SEC-18, SEC-19, D199): not in the session's entry as it is written to its
+ * (LOG-3, SEC-18, SEC-19, D199): not in the session's entry as it is written to its
  * store, not in the log, not in an exception as it is reported with its arguments ({@see ReportedFailures}),
  * and not in a page drawn after, whether the server answered, refused, or the call failed. A landing whose
  * call failed draws no page at the secret's address, for a person signed in or not; a new password whose

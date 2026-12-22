@@ -10,7 +10,7 @@ use App\ApiClient\FrontendSignInState;
 
 /**
  * The frontend's addresses of an emailed link's pages, and the page a sign-in step's answer leads to
- * from them (docs/design.md API-13, SEC-14, SEC-20, SEC-32, MEM-21, D199). Every link of the server's
+ * from them (API-13, SEC-14, SEC-20, SEC-32, MEM-21, D199). Every link of the server's
  * sign-in pages lands here, at {@see LANDING}, whatever its type: a sign-in, reset or set-up link, the
  * link that confirms a new sign-in address or undoes a change of it, and the link that confirms an
  * address for messages; the landing sends the browser on to the page of the link's type

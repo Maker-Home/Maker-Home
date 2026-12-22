@@ -1,6 +1,6 @@
 {{--
     A small link in the soft look, as <x-tour.start> is, that reads "?", named "Take the tour" for a
-    screen reader and on hover, on a page whose guided tour is on another page (docs/design.md POR-21),
+    screen reader and on hover, on a page whose guided tour is on another page (POR-21),
     kept once the notice that offers it (<x-tour.offer>) has ended: it names the tour by its declaration
     (`tour`, App\Support\Tours\Tour) and leads to that page (`href`). It loads public/assets/tour.js alone,
     never the library. It carries the version the person took, as the frontend keeps it with them, or `unknown`

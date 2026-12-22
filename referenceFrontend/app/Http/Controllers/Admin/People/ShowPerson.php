@@ -31,7 +31,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/people/{personId}`: the admin's page of one person (docs/design.md ADM-2, API-25, PAY-32),
+ * `GET /admin/people/{personId}`: the admin's page of one person (ADM-2, API-25, PAY-32),
  * one page in sections under the record head: Overview, Billing, Access, Events, Violations, Messages,
  * Details, Account and Activity ({@see PersonSections}), each with the cards it holds, and everything the page shows
  * is on it when it opens. A section the caller may not open stands with its heading and the kit's sentence,

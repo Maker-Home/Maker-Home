@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\IdentityChecks;
 
 /**
- * The type of identity document a check looked at (docs/design.md MEM-18): a government ID, or a
+ * The type of identity document a check looked at (MEM-18): a government ID, or a
  * proof of address where the ID does not show a local one. Only a check of a government ID is an ID check
  * ({@see self::isGovernmentId()}): a proof of address is recorded beside it, and is never, by itself, what a
  * certification asks (CERT-15).

@@ -20,7 +20,7 @@ use App\Support\Reports\ReportRowValues;
 use Carbon\CarbonImmutable;
 
 /**
- * The joins and the departures of each month of a period (docs/design.md REP-4, REP-1, REP-2, REP-9): a
+ * The joins and the departures of each month of a period (REP-4, REP-1, REP-2, REP-9): a
  * row for each calendar month the period touches, in the organization's days, cut to the period at its two
  * ends, with the members at its start, the joins, the departures, the net change and the members at its
  * end. Each figure is counted in the one place the reports count members ({@see MemberCounts}), so a

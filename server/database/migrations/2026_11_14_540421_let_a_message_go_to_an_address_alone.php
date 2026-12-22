@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A message to an address that is no person's (docs/design.md MSG-3, SEC-14): the email that asks the owner
+ * A message to an address that is no person's (MSG-3, SEC-14): the email that asks the owner
  * of an address a stranger typed to confirm a mailing list sign-up. Such a message names no person and no
  * shared place, only its email address, so the check that every message is a person's or a shared place's
  * now also takes an email to an address alone. A post to a shared place still names no person.

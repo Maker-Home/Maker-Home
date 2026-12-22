@@ -9,7 +9,7 @@ use App\Models\Certifications\Certification;
 use App\Support\Certifications\CertificationStatus;
 
 /**
- * The one place where a holding of a certification stands is worked out (docs/design.md CERT-6, CERT-7,
+ * The one place where a holding of a certification stands is worked out (CERT-6, CERT-7,
  * CERT-9, P6): from its last grant's period and the certification's figures, for any day, and never
  * stored. Everything that asks where a holding stands asks this class, and the list's filter by state is
  * the same rule written as SQL here beside it.

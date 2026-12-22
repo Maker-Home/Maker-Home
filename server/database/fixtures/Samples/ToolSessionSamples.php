@@ -22,7 +22,7 @@ use App\Support\Areas\AreaChain;
 use Database\Fixtures\AccessBenchFixture;
 
 /**
- * The sessions at the sample tools over the past {@see DAYS_BACK} days (docs/design.md ACC-9): for each
+ * The sessions at the sample tools over the past {@see DAYS_BACK} days (ACC-9): for each
  * sample person the one decider lets into a sample tool now, a few sessions at the sample tools it lets
  * them into, as the bench reader's key asked, each with the allowed record of the check that opened it. Each ended: by
  * Done, by a scan off at a tool that runs on and off, with the record of that scan, not allowed, or by the reader's

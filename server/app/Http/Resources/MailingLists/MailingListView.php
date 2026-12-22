@@ -13,7 +13,7 @@ use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
 
 /**
- * A mailing list, as the API gives it (docs/design.md MSG-3, MIG-25, API-25): one shape for its list, its read
+ * A mailing list, as the API gives it (MSG-3, MIG-25, API-25): one shape for its list, its read
  * and every write to it. Every caller is given what it is called, what it is for and whether it takes a sign-up
  * from the public. What it is, the set of people a computed list is, whether the public may ask to join it, who
  * is in charge of it, its size now and when it was made and retired are given only to a caller who holds the

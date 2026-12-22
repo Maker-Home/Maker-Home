@@ -9,7 +9,7 @@ use App\Models\Ledger\InvoiceLine;
 use App\Models\Ledger\InvoiceLineTax;
 
 /**
- * How much one payment paid of one line (docs/design.md PAY-5, PAY-13): the receipt's line, with the
+ * How much one payment paid of one line (PAY-5, PAY-13): the receipt's line, with the
  * line's invoice and taxes.
  */
 final readonly class PaidLineShare

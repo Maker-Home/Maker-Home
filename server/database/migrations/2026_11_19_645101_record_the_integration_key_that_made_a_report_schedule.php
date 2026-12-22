@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that made a report schedule (docs/design.md REP-5, API-22): a key given the
+ * The integration key that made a report schedule (REP-5, API-22): a key given the
  * permission to manage schedules makes one, and the schedule records the key. `made_by_person_id` may now
  * be null, beside `made_by_integration_key_id`. A schedule is always made by someone, so exactly one of
  * the two is set. Every row on file keeps its person and names no key. No foreign key acts (R51). Safe to

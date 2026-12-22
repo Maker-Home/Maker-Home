@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that made an adjustment of an invoice line (docs/design.md PAY-5, API-22): a key's
+ * The integration key that made an adjustment of an invoice line (PAY-5, API-22): a key's
  * cancel of a registration voids what was still owed for it as the key. The table gains
  * `made_by_integration_key_id`, null for an adjustment a person made or the system's own. A check holds
  * that at most one of the two is set; neither means the system. Every row on file keeps its person and

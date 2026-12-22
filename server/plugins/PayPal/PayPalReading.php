@@ -17,7 +17,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * What PayPal paid out over a period, read for the core (docs/design.md PAY-14, PAY-51, SEC-45) from
+ * What PayPal paid out over a period, read for the core (PAY-14, PAY-51, SEC-45) from
  * PayPal's transaction search ({@see PayPalApi::searchTransactions()}). It only reads.
  *
  * PayPal makes no payouts of its own: money taken stays in the account's balance, and leaves it by a

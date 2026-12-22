@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 /**
- * The lock on a browser's session (docs/design.md SEC-21, R128; config/session.php): it outlasts the
+ * The lock on a browser's session (SEC-21, R128; config/session.php): it outlasts the
  * longest a request may run, a request waits for it no longer than it lasts and less than the web
  * server's limit, every call a request makes ends by the request's deadline, inside the lock and before
  * that limit, and one that cannot get it is answered with a page that says to try again. The web

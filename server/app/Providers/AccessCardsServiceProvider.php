@@ -35,7 +35,7 @@ use App\Support\Settings\ReencryptableStores;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The access cards part (docs/design.md ACC-6, ACC-18, D195, D273, SEC-64, MEM-14): cards assigned to
+ * The access cards part (ACC-6, ACC-18, D195, D273, SEC-64, MEM-14): cards assigned to
  * people, of which the server keeps each number as a digest and encrypted.
  *
  * It resolves the path parameter `accessCardId`, adds the include `accessCards` to a person's read,

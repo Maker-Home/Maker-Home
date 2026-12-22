@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
- * A run's comparison for memberships this system bills (docs/design.md MIG-42, MIG-3, R493): the billing
+ * A run's comparison for memberships this system bills (MIG-42, MIG-3, R493): the billing
  * switch's roll decides. A record the source keeps switched off is a difference only where the roll
  * wants it in force there, and a record in force only where the roll wants it not in force there.
  */

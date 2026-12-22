@@ -24,7 +24,7 @@ use App\Support\Purchases\PurchaseReplacement;
 use App\Support\Refusal;
 
 /**
- * Start to join online on a plan (docs/design.md MEM-4, D224): the join form calls it once the person has
+ * Start to join online on a plan (MEM-4, D224): the join form calls it once the person has
  * chosen a plan and, where they are not on record, typed their details. It answers a purchase of the
  * plan's first term and its secret, given this once; the form then has each agreement the purchase asks
  * read and signed, with `signPurchaseAgreement`, and pays it with `startPurchaseCheckout`. The card entered

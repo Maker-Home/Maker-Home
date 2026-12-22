@@ -10,7 +10,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Foundation\Application;
 
 /**
- * Runs each built-in job of the tick in a process of its own, one after another (docs/design.md OPS-12,
+ * Runs each built-in job of the tick in a process of its own, one after another (OPS-12,
  * D163).
  *
  * Why a process of its own: the tick runs every job that is due in turn, and Laravel runs a job's event

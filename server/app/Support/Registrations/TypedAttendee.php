@@ -7,7 +7,7 @@ namespace App\Support\Registrations;
 use App\Models\People\Person;
 
 /**
- * Someone a buyer not on record would register, as typed (docs/design.md EVT-4, AGE-6): the buyer
+ * Someone a buyer not on record would register, as typed (EVT-4, AGE-6): the buyer
  * themselves or one of their children, by the name and the day of birth typed, with the field of the
  * input a refusal about them names. Nothing of it is kept on record until the purchase is completed.
  */

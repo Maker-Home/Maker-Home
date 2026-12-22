@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Violations;
 
 /**
- * What an admin writes about a violation (docs/design.md VIO-2, VIO-8): what happened, the words for the person,
+ * What an admin writes about a violation (VIO-2, VIO-8): what happened, the words for the person,
  * what follows, and the links. For a change, each is null where it is left as it is; an empty text clears an
  * optional one.
  */

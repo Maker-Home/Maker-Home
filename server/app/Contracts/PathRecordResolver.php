@@ -7,7 +7,7 @@ namespace App\Contracts;
 use App\Support\Api\PathRecords;
 
 /**
- * Turns one id in an operation's path into the record it names (docs/design.md SEC-10).
+ * Turns one id in an operation's path into the record it names (SEC-10).
  *
  * The part that owns a path parameter, such as `personId`, registers its resolver once
  * ({@see PathRecords}), and every operation with that parameter is given the record.

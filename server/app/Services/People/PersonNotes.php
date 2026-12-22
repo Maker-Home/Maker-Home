@@ -12,7 +12,7 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Admins' notes on people (docs/design.md ADM-2), the one place they are read and written. A person has one
+ * Admins' notes on people (ADM-2), the one place they are read and written. A person has one
  * note at most. A note is set whole under a lock on the person's row, the lock its If-Match check takes too,
  * and every change is audited through the record's path; a note set to the text it holds writes nothing.
  */

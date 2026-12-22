@@ -27,7 +27,7 @@ use App\Support\Registrations\MadeWalkInCode;
 /**
  * A chapter of the sample set, made at the real now through each part as a person would: the records of a
  * person's own that a member gathers over time, three of each, so the pages that list them show more than
- * one. The first sample member who signs in has set up the badge on three phones (docs/design.md ACC-5),
+ * one. The first sample member who signs in has set up the badge on three phones (ACC-5),
  * and has had their ID checked three times at the front desk by the sample admin, once with each type of
  * document a person shows (MEM-18), and has been written two messages by the sample admin from their page,
  * one sent as the organization's general sender and one under the admin's own name, which the Messages

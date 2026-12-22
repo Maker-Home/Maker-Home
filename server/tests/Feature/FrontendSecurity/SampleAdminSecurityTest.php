@@ -19,7 +19,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\SignInPages\SampleAdmins;
 
 /**
- * The sample admins' own password changed through the frontend (docs/design.md OPS-37, SEC-59, R99): on
+ * The sample admins' own password changed through the frontend (OPS-37, SEC-59, R99): on
  * a developer's machine the sample admin proves with the sample password, the password in use, and the
  * change goes through; anywhere else a sample password proves nothing, and the change is refused for want
  * of the reauthentication, which is pinned for each sample admin. The new password itself is held to the

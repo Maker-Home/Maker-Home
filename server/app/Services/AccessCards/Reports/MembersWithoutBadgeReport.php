@@ -26,7 +26,7 @@ use App\Support\Reports\ReportRowValues;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The members who have never used the badge, for a day (docs/design.md ACC-22, ACC-13, MEM-6, REP-4):
+ * The members who have never used the badge, for a day (ACC-22, ACC-13, MEM-6, REP-4):
  * each person in good standing or in grace at the day's end, as {@see MembershipStatuses} answers it,
  * with no allowed entry by badge up to then, and the day of their last allowed entry by access card, or
  * none. It shows the organization who would be shut out if the card were retired.

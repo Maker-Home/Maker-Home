@@ -7,7 +7,7 @@ namespace App\Support\Notifications;
 use Carbon\CarbonImmutable;
 
 /**
- * One code that confirms a phone number, as its working row holds it (docs/design.md SEC-14): never the
+ * One code that confirms a phone number, as its working row holds it (SEC-14): never the
  * code or the number, only their keyed fingerprints.
  */
 final readonly class StandingPhoneCode

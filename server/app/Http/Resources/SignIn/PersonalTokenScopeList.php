@@ -7,7 +7,7 @@ namespace App\Http\Resources\SignIn;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * The values a person may choose for a personal token (docs/design.md API-18, API-5): one page holds them all.
+ * The values a person may choose for a personal token (API-18, API-5): one page holds them all.
  */
 final readonly class PersonalTokenScopeList
 {

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Requirements;
 
 /**
- * Which credential meets a certification's requirement of a credential (docs/design.md CERT-15).
+ * Which credential meets a certification's requirement of a credential (CERT-15).
  */
 enum CredentialAccepts: string
 {

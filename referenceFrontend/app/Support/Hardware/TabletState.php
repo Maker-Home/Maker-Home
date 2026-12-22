@@ -13,7 +13,7 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 
 /**
- * The entrance station's own state, for its pages (docs/design.md HW-11, HW-13, HW-14, HW-7): the
+ * The entrance station's own state, for its pages (HW-11, HW-13, HW-14, HW-7): the
  * hardware's client, with the key this browser keeps, and the hardware's read of itself, which is also its
  * heartbeat. The station is a check-in tablet, or any piece whose record names Sign an agreement as its
  * layout, as a wall display's may. A browser with no key goes to the set-up page, and so does one whose key

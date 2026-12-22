@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Sessions;
 
 /**
- * Where a session stands, worked out from the moments it was published and canceled and from its audience (docs/design.md EVT-1, EVT-8, EVT-26). Whether it is over is a fact of its own, by the clock.
+ * Where a session stands, worked out from the moments it was published and canceled and from its audience (EVT-1, EVT-8, EVT-26). Whether it is over is a fact of its own, by the clock.
  */
 enum SessionState: string
 {

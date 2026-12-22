@@ -23,7 +23,7 @@ use Illuminate\Validation\Validator;
 use Psr\Clock\ClockInterface;
 
 /**
- * The input of declaring a closure (docs/design.md EVT-27): its period, why, its announcement, and for each
+ * The input of declaring a closure (EVT-27): its period, why, its announcement, and for each
  * session of the period the board names, whether it is canceled or its instructors are asked. The
  * announcement is posted with the closure as an announcement is posted, from the declaration until the
  * closure ends: it takes postAnnouncement's fields, but its start and its end, under `announcement`.

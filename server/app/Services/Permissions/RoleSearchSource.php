@@ -21,7 +21,7 @@ use App\Support\Search\SearchResult;
 use App\Support\Search\SearchWeight;
 
 /**
- * Roles, for search (docs/design.md ADM-13, PRM-3): found by name. A document holds the name alone, of a
+ * Roles, for search (ADM-13, PRM-3): found by name. A document holds the name alone, of a
  * role in use: a retired role is read by no operation, so it has no document and draws no line. Only a
  * caller who may view roles asks, as their list asks, and each line is the role as its list reads it now.
  */

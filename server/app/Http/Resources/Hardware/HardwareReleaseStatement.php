@@ -8,7 +8,7 @@ use App\Contracts\TextResource;
 use App\Support\HardwareReleases\ReleaseStatement;
 
 /**
- * The signed statement of a release (docs/design.md HW-15), as the piece ordered to run it reads it: a few
+ * The signed statement of a release (HW-15), as the piece ordered to run it reads it: a few
  * lines of UTF-8 text, each ended by a line feed, that name the release, its version, the program's size and
  * SHA-256, the version it goes back from where it goes back, and last the server's Ed25519 signature over
  * every byte before it ({@see ReleaseStatement}). The piece checks it byte for byte against the public key

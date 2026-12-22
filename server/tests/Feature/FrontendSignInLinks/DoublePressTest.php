@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * A double press is one press (docs/design.md SEC-20, R96): a second press of a link moments later, with
+ * A double press is one press (SEC-20, R96): a second press of a link moments later, with
  * the handle the first answered or with the one the first came with, which names nothing now, is
  * answered as the first, signed in to the session the first started and setting nothing again; a second
  * press that sets a password does so only with the password the first set, and another is counted as a

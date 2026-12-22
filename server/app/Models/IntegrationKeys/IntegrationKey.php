@@ -23,7 +23,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * An integration key (docs/design.md API-22, API-17, PRM-12): a named credential for something that is
+ * An integration key (API-22, API-17, PRM-12): a named credential for something that is
  * not a person. Made, changed, replaced, revoked, found and listed only through
  * {@see IntegrationKeyService}.
  *

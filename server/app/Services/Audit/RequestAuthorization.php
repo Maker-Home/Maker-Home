@@ -11,7 +11,7 @@ use Illuminate\Log\Context\Repository;
 
 /**
  * How a request reached the records its audit entries are about, where it reached them through a program
- * (docs/design.md AUD-1, PRM-5, EVT-1): each program through which the caller acted on or read a
+ * (AUD-1, PRM-5, EVT-1): each program through which the caller acted on or read a
  * person as their instructor, noted by the permission function as it answers (a yes through a holding
  * limited to a program, or a person read as the caller's student), and named on every change entry the
  * request then writes, as the one fact `throughPrograms`. So an act an instructor does through a program,

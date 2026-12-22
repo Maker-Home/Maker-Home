@@ -49,7 +49,7 @@ use Tests\Support\TableText;
 use Tests\TestCase;
 
 /**
- * The releases hardware takes and the key they are signed with (docs/design.md HW-15, SEC-4, SEC-17,
+ * The releases hardware takes and the key they are signed with (HW-15, SEC-4, SEC-17,
  * SEC-64). The command prints the public key a reader installs, and the server's statements are, byte for
  * byte, those the reader's own signing tool made from the same seed, forward and going back; a key in
  * place is kept unless replaced; a statement is made only for the release a piece is ordered to run and is

@@ -14,7 +14,7 @@ use App\Support\Notifications\Destination;
 use App\Support\Notifications\Recipient;
 
 /**
- * Where a message to a recipient goes on one channel (docs/design.md MSG-1, SLK-2, SEC-14): by email,
+ * Where a message to a recipient goes on one channel (MSG-1, SLK-2, SEC-14): by email,
  * the address the recipient names or else the one the person's messages go to; by direct message, the
  * person's account at the first transport in use that carries chat; to a destination, the destination at its
  * transport; by text, the number the person may be texted at now, which they confirmed and consented to

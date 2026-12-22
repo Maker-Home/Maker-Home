@@ -13,7 +13,7 @@ use App\Support\Memberships\CoverStart;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * Agreements hold a membership at pending until they are signed (docs/design.md MEM-6, MIG-24, R188, the
+ * Agreements hold a membership at pending until they are signed (MEM-6, MIG-24, R188, the
  * plan's decision 44).
  *
  * A cover is held only until each agreement it is held to ({@see AgreementHolds}, the one answer to

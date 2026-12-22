@@ -26,7 +26,7 @@ use Tests\Support\SecondFactor\ShortWaitLock;
 use Tests\Support\StaticSettings;
 
 /**
- * The operation disablePlugin (docs/design.md INT-12, INT-15, SEC-25, R213): a plugin is taken out of use,
+ * The operation disablePlugin (INT-12, INT-15, SEC-25, R213): a plugin is taken out of use,
  * and that is in the audit trail; one that does not fit is always disabled, whatever waits on it, since it
  * is handed to nothing, and so is one whose folder is gone, by its record, which no other operation reads; one that something still depends on is refused, in words that name what; two
  * changes of state go one after the other; it takes no body, and another person's plugin is answered as

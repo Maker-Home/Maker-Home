@@ -13,7 +13,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\PaymentFields;
 
 /**
- * A charge to order with what a payer's entry gave at a checkout (docs/design.md PAY-2, PAY-16, PAY-24):
+ * A charge to order with what a payer's entry gave at a checkout (PAY-2, PAY-16, PAY-24):
  * whose money, the plugin the checkout was begun at, the id the checkout was begun under, which the charge
  * takes, the lines it pays with the part of each fixed when the checkout was begun, what ordered it and
  * the admin who orders it for the payer. The payer is always there. {@see Charger} keeps every guard of an

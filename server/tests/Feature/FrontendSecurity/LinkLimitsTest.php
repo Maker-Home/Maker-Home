@@ -10,7 +10,7 @@ use App\Support\SignInPages\SignInPagesNotices;
 use Illuminate\Support\Str;
 
 /**
- * The numbers of links to one address, on the frontend's change of sign-in address (docs/design.md SEC-7,
+ * The numbers of links to one address, on the frontend's change of sign-in address (SEC-7,
  * SEC-14, SEC-63, R240): the link that asks a new address to confirm is counted by that address, as the
  * server's security page counts it, so nobody floods one inbox by asking from many signed-in browsers.
  * Past the number the answer is `overLimit` with the seconds to wait, nothing is sent, and the reauthentication the

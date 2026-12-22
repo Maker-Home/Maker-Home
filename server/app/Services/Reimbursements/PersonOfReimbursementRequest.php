@@ -20,7 +20,7 @@ use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
 
 /**
- * Who is told that their reimbursement request was approved, declined or voided (docs/design.md PAY-76,
+ * Who is told that their reimbursement request was approved, declined or voided (PAY-76,
  * PAY-77, NTF-1): the person of the request the hook names, by the channels they chose, with what it was for
  * and, for an approval, the amount approved, the way it reaches them and the link to their Billing, or, for a
  * decline or a void, the treasurer's reason. Nobody is told where the request no longer stands as the hook says.

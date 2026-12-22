@@ -19,7 +19,7 @@ use App\Support\Items\RecurringItemFilter;
 use App\Support\Refusal;
 
 /**
- * A person's holdings of extra items as an include of their read (docs/design.md API-25, R577, SVC-2, SVC-8):
+ * A person's holdings of extra items as an include of their read (API-25, R577, SVC-2, SVC-8):
  * the first page of the list of those they hold and those they are billed for, ended ones included, the
  * oldest first, at the list's own default size, which listPersonRecurringItems goes on from. Both build their
  * page here, so a page and its cursor are the same wherever they are read.

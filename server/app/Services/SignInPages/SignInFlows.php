@@ -40,7 +40,7 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * The flows of signing in with a password and of the links of the sign-in pages (docs/design.md API-13,
+ * The flows of signing in with a password and of the links of the sign-in pages (API-13,
  * SEC-2, SEC-14, SEC-16, SEC-20, SEC-32, SEC-63, MEM-21, R96, R99, R141, R270): each rule written once,
  * for the server's pages and for the operations by which a first-party frontend passes on what a person
  * typed or pressed. A page redirects

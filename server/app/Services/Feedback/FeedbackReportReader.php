@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Feedback reports as they stand (docs/design.md ADM-19): one by its id, the new ones, the pages of the list,
+ * Feedback reports as they stand (ADM-19): one by its id, the new ones, the pages of the list,
  * newest first, and a report's neighbors in that list. It writes nothing.
  */
 final readonly class FeedbackReportReader

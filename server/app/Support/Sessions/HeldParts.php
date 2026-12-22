@@ -9,7 +9,7 @@ use App\Services\Sessions\SessionUnlocks;
 use App\Support\Areas\AreaTreeSql;
 
 /**
- * The one rule of which part of a session holds a place (docs/design.md EVT-25, EVT-34, EVT-39, P5, P6),
+ * The one rule of which part of a session holds a place (EVT-25, EVT-34, EVT-39, P5, P6),
  * in a PHP form for the decider ({@see AccessDecision}) and a SQL form for the unlock ({@see SessionUnlocks}),
  * so both answer alike. A row of a session's areas holds a place when the row's area is in the place's
  * chain: the place itself, or an area it sits inside, a tool's chain being its area's. The spans a place is

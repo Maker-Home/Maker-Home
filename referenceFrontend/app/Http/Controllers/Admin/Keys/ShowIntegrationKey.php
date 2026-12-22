@@ -28,7 +28,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/keys/{integrationKeyId}`: one integration key's page, which is its form (docs/design.md API-22,
+ * `GET /admin/keys/{integrationKeyId}`: one integration key's page, which is its form (API-22,
  * INT-14, SEC-60, ADM-1, readIntegrationKey), under its head. Opened from the list of keys, whose address its
  * link carries ({@see IntegrationKeyList}), it steps through that list as it was filtered
  * (readIntegrationKeyNeighbors); opened from another page of the admin screens, Back alone leads there

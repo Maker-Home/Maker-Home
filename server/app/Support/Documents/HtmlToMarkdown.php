@@ -11,7 +11,7 @@ use Dom\Text;
 
 /**
  * HTML as Markdown of the subset a document's text is written in ({@see DocumentText::MARKDOWN}), and of
- * nothing beyond it (docs/design.md CNT-7, MIG-6): what an outside system keeps as HTML, such as an
+ * nothing beyond it (CNT-7, MIG-6): what an outside system keeps as HTML, such as an
  * session's description, read so that its headings, lists, emphasis and links stand.
  *
  * Paragraphs stand apart with a blank line between them, and a line break inside one is a backslash at

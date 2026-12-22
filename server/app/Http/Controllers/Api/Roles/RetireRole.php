@@ -13,7 +13,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Retire a role (docs/design.md PRM-3, PRM-7, R211): it gives nothing from then on. A role still given to
+ * Retire a role (PRM-3, PRM-7, R211): it gives nothing from then on. A role still given to
  * someone is not retired; each holding is ended first. The starting role the system sends notices to, the
  * board's, is never retired.
  */

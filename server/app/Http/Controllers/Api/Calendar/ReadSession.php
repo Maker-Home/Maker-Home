@@ -19,7 +19,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Read one session's page (docs/design.md EVT-2, EVT-12, EVT-16, ADM-1, API-25): the session as the
+ * Read one session's page (EVT-2, EVT-12, EVT-16, ADM-1, API-25): the session as the
  * calendar answers it. A draft and a private session are refused, naming the permission to read every session, to
  * every caller but one who reads every session and a person named to teach it, who reads it to see why they
  * take no attendance at it (`teachingClosedReason`, EVT-11); an id that names no session is not found. A

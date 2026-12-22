@@ -11,7 +11,7 @@ use App\Services\SessionChangeRequests\SessionChangeRequestResources;
 use App\Support\Refusal;
 
 /**
- * List every request to move or cancel a session (docs/design.md EVT-11), newest first, for the admins who
+ * List every request to move or cancel a session (EVT-11), newest first, for the admins who
  * run events: those waiting, or those of another state.
  */
 final readonly class ListChangeRequests

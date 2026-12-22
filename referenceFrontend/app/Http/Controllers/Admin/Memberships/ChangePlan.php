@@ -16,7 +16,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PATCH /admin/plans/{planId}`: the Save of a plan's page, which is its form (docs/design.md MEM-3, ACC-16,
+ * `PATCH /admin/plans/{planId}`: the Save of a plan's page, which is its form (MEM-3, ACC-16,
  * D317), in one changePlan call, sending only what was typed otherwise than the form was drawn with; a form
  * sent with nothing changed calls nothing. A plan's Save sets what its people are charged and where and when
  * they may go in. A person known not to be allowed to change a plan is refused before anything is read or sent

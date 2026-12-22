@@ -12,7 +12,7 @@ use App\Support\Backups\ChosenDestination;
 use App\Support\Refusal;
 
 /**
- * Finding a backup at the destination and taking it back (docs/design.md OPS-35, R84): what the restore
+ * Finding a backup at the destination and taking it back (OPS-35, R84): what the restore
  * test, a restore into a named database and a decryption share.
  *
  * A backup is found by the row this server recorded when it was made, which carries its SHA-256, or,

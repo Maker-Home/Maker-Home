@@ -25,7 +25,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Who completed a class, and what they earned (docs/design.md EVT-10, CERT-3, CERT-7): the one writer of a
+ * Who completed a class, and what they earned (EVT-10, CERT-3, CERT-7): the one writer of a
  * registration's mark of completion and of its {@see EarnedCertification} rows. The mark is set on a
  * registration confirmed and checked in, with the certifications its program grants that the
  * person earned, all of them where none is named, and it takes effect when attendance is submitted. A mark
@@ -52,7 +52,7 @@ final readonly class Completions
 
     /**
      * The refusal of a mark of completion of a person not checked in at the class: the one sentence,
-     * which the practice session answers too (docs/design.md EVT-48).
+     * which the practice session answers too (EVT-48).
      */
     public static function notCheckedIn(): Refusal
     {

@@ -26,7 +26,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\People\ChargedPeople;
 
 /**
- * The age saved on a person whose date of birth is not known (docs/design.md AGR-8, MEM-22, PRM-10):
+ * The age saved on a person whose date of birth is not known (AGR-8, MEM-22, PRM-10):
  * changePerson takes `statedAge` from a caller who may correct the record, as a date of birth is changed,
  * saves it, clears it, and announces it; refuses it beside a date of birth, on the caller's own record,
  * without the permission and while the import source is in charge. A person answers it to whoever sees

@@ -9,7 +9,7 @@ use App\Support\Integrations\PaymentFields;
 use App\Support\Memberships\Money;
 
 /**
- * One charge or refund a payment company made, as it lists them one by one (docs/design.md PAY-14, P4):
+ * One charge or refund a payment company made, as it lists them one by one (PAY-14, P4):
  * the company's own id for it, whether it took money or gave it back, the charge a refund gives back from
  * where the company names one, what moved, when, and the system's own id where it carries one. It carries
  * no name, email address, card digit or other part of a payment method.

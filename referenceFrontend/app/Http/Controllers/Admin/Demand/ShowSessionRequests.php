@@ -21,7 +21,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/demand/requests` and `GET /admin/demand/suggestions` (docs/design.md EVT-17,
+ * `GET /admin/demand/requests` and `GET /admin/demand/suggestions` (EVT-17,
  * EVT-20, ADM-1, listSessionRequests): the people interested in one program, and the Suggestions tab of Class
  * demand, each paged by the API's cursor. Each is drawn from what its list declares ({@see RequestsList}):
  * its address is read by the list's reader, and over the rows stands the list's bar ({@see ListBars}):

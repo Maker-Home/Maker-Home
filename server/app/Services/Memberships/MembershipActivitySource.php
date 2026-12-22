@@ -26,7 +26,7 @@ use App\Support\Memberships\MembershipDetails;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The membership lines of a person's activity (docs/design.md ADM-2, R525, MEM-2, MEM-6, MEM-7, MEM-10,
+ * The membership lines of a person's activity (ADM-2, R525, MEM-2, MEM-6, MEM-7, MEM-10,
  * MEM-17, P6): each membership that covers them starting, changing plan, being canceled, ending and
  * lapsing, and each suspension of the person and its end. Its memberships are those the list of the
  * person's memberships gives: held by them, or covering a household they are in.

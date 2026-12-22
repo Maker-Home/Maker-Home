@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/broadcasts/{broadcastId}/send`: the window that sends a broadcast (docs/design.md MSG-4, MSG-5, MSG-7,
+ * `GET /admin/broadcasts/{broadcastId}/send`: the window that sends a broadcast (MSG-4, MSG-5, MSG-7,
  * API-10), read fresh from `readBroadcast` each time it opens, since a broadcast is the one thing that can write
  * to every member at once. Before anything is sent it says how many each channel reaches now, from the
  * server's counts alone ({@see BroadcastWords::reach()}), or that they could not be counted, and asks when:

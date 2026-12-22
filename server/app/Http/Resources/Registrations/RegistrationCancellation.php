@@ -12,7 +12,7 @@ use App\Support\Contract\AlwaysPresent;
 use App\Support\PublicId;
 
 /**
- * A registration canceled, as the API gives it (docs/design.md EVT-7, PAY-10): the registration, and what
+ * A registration canceled, as the API gives it (EVT-7, PAY-10): the registration, and what
  * its cancel gives back under the session's terms, ordered at the payment company and on its way; nothing
  * where nothing was paid or the terms give nothing back. Where registrations of the person linked to it
  * were canceled with it (CERT-5), `canceled` names each registration canceled, the one asked

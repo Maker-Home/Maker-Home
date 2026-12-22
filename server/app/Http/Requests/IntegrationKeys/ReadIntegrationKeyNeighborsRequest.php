@@ -9,7 +9,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of an integration key's place in the list of keys (docs/design.md ADM-1, INT-14): the list's own
+ * The input of an integration key's place in the list of keys (ADM-1, INT-14): the list's own
  * filters, each optional, as {@see IntegrationKeyListFields} reads them for the list, and no page.
  */
 #[Describes('Only keys that have, or have not, gone quiet.', field: 'quiet')]

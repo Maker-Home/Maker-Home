@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operation of the backups part (docs/design.md OPS-36), under the system tag: the state of the
+ * The operation of the backups part (OPS-36), under the system tag: the state of the
  * backups. Loaded under /api/v1 in the api group.
  */
 

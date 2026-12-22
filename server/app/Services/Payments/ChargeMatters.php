@@ -13,7 +13,7 @@ use App\Support\Refusal;
 
 /**
  * Whose matter each type of invoice line is, for an admin who charges another person's saved payment
- * method for what the system priced (docs/design.md PAY-19, PRM-3). A membership's line, a service's and a
+ * method for what the system priced (PAY-19, PRM-3). A membership's line, a service's and a
  * change of plan's ask the permission that assigns a membership; a session's seat and its materials ask
  * the permission that registers a person for an event. A line that belongs to no
  * matter, a general fee or a donation, is the treasurer's, and asks the permission that bills an account

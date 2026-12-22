@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Accounting;
 
 /**
- * The types of record of money posted to the books (docs/design.md PAY-15, QBO-3, QBO-8): each is posted
+ * The types of record of money posted to the books (PAY-15, QBO-3, QBO-8): each is posted
  * once it is recorded, and a void takes back what its record posted.
  */
 enum AccountingRecordType: string

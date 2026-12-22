@@ -30,7 +30,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder;
 
 /**
- * The certifications a role needs (docs/design.md PRM-7, PRM-8, CERT-8, CERT-9), read when asked: what each
+ * The certifications a role needs (PRM-7, PRM-8, CERT-8, CERT-9), read when asked: what each
  * role needs, what each holding of a role lacks of it and when what it has stops, who would stop were a
  * role to need others, and which roles of a holder need a certification. Whether a holding counts is
  * {@see RoleGrantReader::current()}'s alone, one condition for every reader; this class decides nothing of

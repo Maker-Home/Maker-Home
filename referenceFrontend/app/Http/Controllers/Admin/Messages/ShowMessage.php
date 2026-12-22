@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/messages/{messageId}`: one message as it was sent (docs/design.md MSG-8, EVT-46, readMessage,
+ * `GET /admin/messages/{messageId}`: one message as it was sent (MSG-8, EVT-46, readMessage,
  * W-142), opened from a row of the Messages page or of a person's Messages card in the window, and a page of its
  * own with script off. It is read whole: who it is from, whom it went to, its channel, when it was sent, its
  * status, its notification and its broadcast, and its text as plain text, or "Not kept." for a message whose

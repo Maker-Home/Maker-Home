@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A unit's number orders by value where it is one (docs/design.md SVC-14, SVC-12).
+ * A unit's number orders by value where it is one (SVC-14, SVC-12).
  *
  * `item_units.number` is text, so a tote numbered 10 came before one numbered 2. The column takes a
  * collation of the database's own, `by_value`, an ICU collation with numeric ordering, under which runs

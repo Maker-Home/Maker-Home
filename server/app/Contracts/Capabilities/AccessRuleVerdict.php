@@ -8,7 +8,7 @@ use App\Enums\Integrations\AccessRuleDecision;
 use App\Support\Stubs\RuleCalls;
 
 /**
- * An access rule's answer (docs/design.md INT-10): allow, deny with a reason code of the rule's own, or no
+ * An access rule's answer (INT-10): allow, deny with a reason code of the rule's own, or no
  * opinion. A denial's code is 1 to {@see CODE_MAX_LENGTH} characters, a letter and then letters and
  * digits, and its words, for the log alone, are at most {@see WORDS_MAX_LENGTH} printable characters, with
  * no control character and no line break: a denial that

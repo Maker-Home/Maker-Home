@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Purchases;
 
 /**
- * Where the money of a purchase that could not be given is (docs/design.md PAY-24), worked out each time it
+ * Where the money of a purchase that could not be given is (PAY-24), worked out each time it
  * is asked and never stored.
  */
 enum PurchaseRefundState: string

@@ -7,7 +7,7 @@ namespace App\Support\Billing;
 use App\Models\Memberships\Membership;
 
 /**
- * Whose account a billing day is (docs/design.md PAY-33, R245): a household, where a membership covers
+ * Whose account a billing day is (PAY-33, R245): a household, where a membership covers
  * one, or the one person who pays. A membership that covers a household is on the household's account
  * whoever pays for it today; any other is on its payer's.
  */

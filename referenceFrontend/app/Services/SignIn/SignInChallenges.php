@@ -12,7 +12,7 @@ use App\Support\SignIn\SignInCheck;
 use Illuminate\Http\Request;
 
 /**
- * The check the frontend's sign-in forms draw (docs/design.md SEC-15): the sign-in form, wherever it is
+ * The check the frontend's sign-in forms draw (SEC-15): the sign-in form, wherever it is
  * drawn, the page that asks for a sign-in link, the reset page, the page that sets a new password and the
  * second factor's step. While the organization's answer says a check is asked of the visitor, the form
  * reads a challenge for the form `signIn` (`readSignInChallenge`) and draws it ({@see ChallengePages}), and

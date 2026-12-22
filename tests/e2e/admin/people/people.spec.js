@@ -1,4 +1,4 @@
-// The people screens (docs/design.md ADM-1, ADM-2, MEM-14, AGE-8), on a desktop: New person is a page of
+// The people screens (ADM-1, ADM-2, MEM-14, AGE-8), on a desktop: New person is a page of
 // its own whose Guardian group stands only while the date of birth makes the person under 18; and the
 // list's table fits its card.
 

@@ -14,7 +14,7 @@ use App\Support\Refusal;
 
 /**
  * Who may grant a certification by hand to a person who does not meet every requirement of its joined list
- * (docs/design.md CERT-15, PRM-5, PRM-7): a person whose roles alone give the permission to grant it, held
+ * (CERT-15, PRM-5, PRM-7): a person whose roles alone give the permission to grant it, held
  * everywhere or under a limit the certification is under, and a key that holds the permission itself, given
  * to it or through the global admin permission. Holding the permission through a certification never counts,
  * so an instructor who grants through their program's certification grants only to a person who meets every

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the certifications tag (docs/design.md CERT-1, CERT-4, CERT-6, CERT-7, CERT-9,
+ * The operations of the certifications tag (CERT-1, CERT-4, CERT-6, CERT-7, CERT-9,
  * CERT-13, PRM-5): the certifications as admins define them, who holds each and where each holding stands,
  * granting by hand and revoking. An area's steward keeps the certifications of their own area and
  * every area inside it, and an instructor for their own classes sees, grants and revokes those their

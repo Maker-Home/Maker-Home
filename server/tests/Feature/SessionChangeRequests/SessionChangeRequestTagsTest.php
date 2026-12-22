@@ -12,7 +12,7 @@ use Tests\Support\Api\GuardedWrites;
 
 /**
  * The approval, the decline and the withdrawal of a request to move or cancel a class take its tag
- * (docs/design.md API-26, EVT-11), the clock stopped: each is refused from a tag another's change moved past,
+ * (API-26, EVT-11), the clock stopped: each is refused from a tag another's change moved past,
  * with nothing written and no audit entry, and taken from the current one, answering the request with its new
  * tag. The instructor who asked withdraws it.
  *

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin screens for sessions (docs/design.md ADM-1, W-39, W-54, EVT-8, EVT-15): the list of every
+ * The admin screens for sessions (ADM-1, W-39, W-54, EVT-8, EVT-15): the list of every
  * session, drafts and private ones among them; one session's page, which is its form, led by what its state
  * takes, its times, place and how it repeats among its fields; and the page that makes a session, drawn by
  * the same view, after its first step, the pick of its program. Publishing and canceling are "are you sure" boxes on the session's page. Where a session is posted: the posting defaults, a page of its own over the list, and the

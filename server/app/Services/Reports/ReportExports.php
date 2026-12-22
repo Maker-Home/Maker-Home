@@ -27,7 +27,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Collection;
 
 /**
- * The one export path (docs/design.md REP-7, ADM-1): every way a report's rows leave the system is
+ * The one export path (REP-7, ADM-1): every way a report's rows leave the system is
  * recorded here, as an export record, with who, what, how many rows and people, and to whom, in the
  * transaction of the call that let them out.
  *

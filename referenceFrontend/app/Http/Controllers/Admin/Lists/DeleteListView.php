@@ -15,7 +15,7 @@ use Illuminate\Http\Response;
 
 /**
  * `DELETE /admin/list-views/{savedViewId}`: Delete, beside one of the person's own views in the Views menu
- * of a list's bar (docs/design.md ADM-1, REP-3), from behind the kit's confirm box, by `removeSavedView`.
+ * of a list's bar (ADM-1, REP-3), from behind the kit's confirm box, by `removeSavedView`.
  * A schedule made from it goes on sending what it copied. The browser goes back to the list at the
  * address the form carries, without the deleted view where that was the open one, so the list is drawn
  * at once with what was done; a refusal is shown on it.

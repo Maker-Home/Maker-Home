@@ -7,7 +7,7 @@ namespace App\Support\Portal;
 use App\Enums\DocumentBlockType;
 
 /**
- * One block of a document's text, as a page draws it (docs/design.md POR-15, SEC-19): its type, a heading's
+ * One block of a document's text, as a page draws it (POR-15, SEC-19): its type, a heading's
  * level, and its lines, each a list of pieces: a heading's one line, a list's items, a paragraph's lines.
  */
 final readonly class DocumentBlock

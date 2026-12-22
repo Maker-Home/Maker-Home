@@ -18,12 +18,12 @@ use App\ApiClient\SessionAccessUnlock;
 use Illuminate\Http\Request;
 
 /**
- * The fields of what a registration lets its holder into (docs/design.md EVT-34), as the one partial draws
+ * The fields of what a registration lets its holder into (EVT-34), as the one partial draws
  * them (resources/views/admin/shared/eventAccessFields.blade.php) for a session's page and for the
  * program form, all under the group {@see GROUP}: the areas ticked, each tool ticked with whether it waits
  * for an instructor, the window before its start and after its end typed in whole minutes and sent as
  * seconds, whether outside doors wait for an instructor, and each ticked door kept unlocked by itself
- * (docs/design.md EVT-39), its time typed in hours and minutes and sent as seconds. It is read whole and sent whole
+ * (EVT-39), its time typed in hours and minutes and sent as seconds. It is read whole and sent whole
  * (`access` of changeSession, createProgram and changeProgram). A list drawn disabled for an admin who
  * may not see it carries the places already set as hidden fields, so they are sent as they were. Nothing
  * here judges a place: whether one may be named is the server's to say.

@@ -10,7 +10,7 @@ use App\Support\Api\RecordShapes;
 use App\Support\Api\ResolvedPath;
 
 /**
- * The answer of a record given to clients in more than one shape (docs/design.md API-26): its read, and the
+ * The answer of a record given to clients in more than one shape (API-26): its read, and the
  * rows of the lists that give it in classes of their own. A write takes the `etag` of any shape the caller is
  * given. {@see IfMatchCheck} builds, under the one lock, the caller's shapes whose mark matches the tag sent,
  * in their fixed order, and stops at the first that is equal. A fingerprint carries its class's field names,

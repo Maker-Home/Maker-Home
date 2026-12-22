@@ -34,7 +34,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The lists kept to one standing (docs/design.md MEM-6, API-5, SEC-48): `listPeople` and `listMemberships`
+ * The lists kept to one standing (MEM-6, API-5, SEC-48): `listPeople` and `listMemberships`
  * asked for each standing give exactly the people and the memberships the one function that decides
  * standing keeps, in the list's order, on a roll larger than a page and larger than the thousand rows the
  * lists once read at most, and every page but the last is full. The roll holds a member in grace only by an

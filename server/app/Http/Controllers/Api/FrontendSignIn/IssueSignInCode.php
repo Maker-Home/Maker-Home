@@ -15,7 +15,7 @@ use App\Support\Refusal;
 use App\Support\SignIn\IssuedSignInCode;
 
 /**
- * Give a signed-in browser its one-time code (docs/design.md API-13, API-14, D167, D199): the code the
+ * Give a signed-in browser its one-time code (API-13, API-14, D167, D199): the code the
  * authorization address would send back to a client, which the first-party frontend exchanges at the token
  * address, with the verifier of its challenge, for the person's token, as any client does.
  *

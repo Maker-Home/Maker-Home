@@ -23,7 +23,7 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * What the import source taxes, declared as a report (docs/design.md MIG-40, REP-3): for the invoices an
+ * What the import source taxes, declared as a report (MIG-40, REP-3): for the invoices an
  * import brought that the source raised in a period, each type of line with each tax on it, by the tax's
  * name and rate, how many lines bore it and what it came to; and the lines of each type that bore none.
  * So whatever the source taxes is seen before any membership is switched, and nothing becomes taxed or

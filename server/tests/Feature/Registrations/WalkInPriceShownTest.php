@@ -22,7 +22,7 @@ use Tests\ApiTestCase;
 use Tests\Support\Stubs\FakePriceQuotes;
 
 /**
- * A saved method is charged only what the person was shown (docs/design.md EVT-40): a registration with an
+ * A saved method is charged only what the person was shown (EVT-40): a registration with an
  * walk-in code carries the amount the code's read gave, and where what the call would charge the
  * person registered is not that amount to the minor unit, it is refused `priceChanged`, nothing is charged
  * and the code stays open, the refusal saying and carrying what the call would charge. A guardian

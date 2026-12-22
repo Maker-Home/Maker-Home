@@ -11,7 +11,7 @@ use Tests\Support\Api\GuardedWrites;
 
 /**
  * A change and a withdrawal of a request for a class take the tag of its row in its person's requests
- * (docs/design.md API-26, EVT-17), the clock stopped: each is refused from a tag another's change moved past,
+ * (API-26, EVT-17), the clock stopped: each is refused from a tag another's change moved past,
  * with nothing written and no audit entry, and taken from the current one, answering the request with its new
  * version. Its person withdraws it.
  *

@@ -9,7 +9,7 @@ use Illuminate\Container\Attributes\Scoped;
 
 /**
  * The browser's handle for one request: the value that names this browser's session at the server's
- * sign-in part, opened through the frontend's key (docs/design.md API-16, SEC-18, D199).
+ * sign-in part, opened through the frontend's key (API-16, SEC-18, D199).
  *
  * It is kept apart from the transport, which reads it and is told the one an answer gives, so that a
  * middleware ({@see KeepBrowserHandle}) can read it from the browser's cookie before the request and

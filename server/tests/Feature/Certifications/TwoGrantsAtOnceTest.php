@@ -12,7 +12,7 @@ use Tests\Support\Certifications\ConcurrentGrant;
 
 /**
  * One certification granted to one person twice at the same moment, each in a process of its own,
- * released together from a gate (docs/design.md CERT-4, CERT-6, R228): one grant starts the holding and
+ * released together from a gate (CERT-4, CERT-6, R228): one grant starts the holding and
  * the other, which waits on the certification's row until the first commits, finds it held and is
  * refused, so the person holds one holding with one grant.
  *

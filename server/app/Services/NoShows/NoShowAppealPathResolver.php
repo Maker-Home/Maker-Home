@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Models\NoShows\NoShowAppeal;
 
 /**
- * Resolves `noShowAppealId` in a path to its appeal of a no-show (docs/design.md SEC-10): one the caller
+ * Resolves `noShowAppealId` in a path to its appeal of a no-show (SEC-10): one the caller
  * may not reach, its person's name among it, is then answered as one that names nothing, and every appeal
  * is, while the migration of the appeals is pending.
  */

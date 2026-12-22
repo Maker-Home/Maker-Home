@@ -12,7 +12,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * List a session's walk-in codes (docs/design.md EVT-40), newest first, each with where it stands, who made
+ * List a session's walk-in codes (EVT-40), newest first, each with where it stands, who made
  * it and the registrations made with it once used: to an instructor of the session and an admin who reads its
  * roster. The read of the session gives the first page as its include `walkInCodes`.
  */

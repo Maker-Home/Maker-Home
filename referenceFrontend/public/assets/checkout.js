@@ -1,4 +1,4 @@
-// The checkout page's own script (docs/design.md PAY-2, D228, SEC-18; decisions 23 and 58 of the phase 2
+// The checkout page's own script (PAY-2, D228, SEC-18; decisions 23 and 58 of the phase 2
 // plan). The page loads the payment plugin's own script first, served from this site, which sets
 // window.mhCheckoutPlugin with mount(element, settings) and submit(). This file mounts the plugin's fields
 // into the element marked data-mh-checkout-fields, with the settings the checkout's presentation carries,

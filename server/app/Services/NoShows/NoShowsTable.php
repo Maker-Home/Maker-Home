@@ -8,7 +8,7 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Asks the database whether the no-shows' records are there yet (docs/design.md EVT-21): the table of
+ * Asks the database whether the no-shows' records are there yet (EVT-21): the table of
  * blocks, which the migration that adds the registration's no-show columns makes, and keeps the answer
  * once it is yes: a migration is never taken back, so the table stays. Until that migration has run,
  * nobody has a no-show on the ladder, no block holds, nothing is settled and a merge moves nothing of

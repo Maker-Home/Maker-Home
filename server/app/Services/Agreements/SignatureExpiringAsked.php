@@ -16,7 +16,7 @@ use App\Support\Memberships\MembershipDetails;
 
 /**
  * Whom the hook `agreement.signatureExpiring` still tells, read again as each of its notices is sent
- * (docs/design.md AGR-10, AGR-8, NTF-4): by the one reading of whose signature runs out
+ * (AGR-10, AGR-8, NTF-4): by the one reading of whose signature runs out
  * ({@see AgreementSignatures::expiringOfEach()}), as things stand now, so nobody is told while the setting
  * `agreementsExpiringNoticesEnabled` is off, of a person no longer there or merged, of one who has signed
  * again since, one no longer current, or of a day other than the hook's, and nothing goes once the day has

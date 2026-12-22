@@ -10,7 +10,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * A member's mailing lists (docs/design.md MSG-3, MSG-5, POR-9), with the client faked: the page with
+ * A member's mailing lists (MSG-3, MSG-5, POR-9), with the client faked: the page with
  * each list, whether they get it and one button that joins or leaves it, from one call; a list the old
  * member system keeps offers no button; with no address known to be theirs no list is shown; and the
  * press, in place, with its refusal in the server's words inside the card.

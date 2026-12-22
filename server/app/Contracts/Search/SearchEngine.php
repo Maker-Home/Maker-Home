@@ -14,7 +14,7 @@ use App\Support\Search\SearchQuery;
 use App\Support\Search\SearchWriteResult;
 
 /**
- * The search engine (docs/design.md ADM-13, D261): a service of the system's own, as the database is, that
+ * The search engine (ADM-13, D261): a service of the system's own, as the database is, that
  * keeps a copy of what can be found and answers a search of it. The core declares each collection with its
  * fields, writes and removes the documents, lists what is held to bring the copy back in step, counts
  * what a collection holds for an admin, and asks; the engine finds. One implementation speaks to the engine the system runs, and a test binds a fake.

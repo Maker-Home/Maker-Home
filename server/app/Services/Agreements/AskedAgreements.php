@@ -10,7 +10,7 @@ use App\Support\Agreements\AgreementReaders;
 use App\Support\PeopleSets\PeopleSets;
 
 /**
- * Whether an agreement is asked of a person (docs/design.md AGR-4, CNT-7, P6): the one place the rule is
+ * Whether an agreement is asked of a person (AGR-4, CNT-7, P6): the one place the rule is
  * kept. An agreement is asked of a person while that person may read it as its audience: everyone, or the
  * people in its set, read as a document's audience is read ({@see PeopleSets::containsForDocument()}), the
  * holders of a certification while it can still be renewed included. A person not on record is asked only what

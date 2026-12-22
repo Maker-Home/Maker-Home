@@ -21,7 +21,7 @@ use App\Support\Reports\ReportRowValues;
 
 /**
  * What each class took in, what its instructors earned, what was reimbursed to them and what was left, over
- * a period (docs/design.md INS-8, INS-4, PAY-79, REP-1, REP-2): a row for each class whose attendance was submitted on the period's days.
+ * a period (INS-8, INS-4, PAY-79, REP-1, REP-2): a row for each class whose attendance was submitted on the period's days.
  * What it took in is read as the part works out the fees ({@see EarningFigures::feesCollected()}), its
  * materials fees counted, from the ledger's rows on file by the period's end, so a refund given after the
  * submission and by then moves it. What its instructors earned is every one of their lines of pay on file

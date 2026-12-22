@@ -87,7 +87,7 @@ use App\Support\Pricing\QuoteAsk;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The items part (docs/design.md SVC-1 to SVC-3): extra items, the terms each is offered on, and
+ * The items part (SVC-1 to SVC-3): extra items, the terms each is offered on, and
  * their numbered units.
  *
  * It declares the contract {@see UnitOccupancy}, which units are held, and binds its stub with

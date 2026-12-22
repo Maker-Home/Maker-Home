@@ -11,7 +11,7 @@ use App\Services\Hooks\WebhookDeliveries;
 use App\Support\Refusal;
 
 /**
- * Read the delivery log of outgoing webhooks (docs/design.md INT-8, ADM-5, OPS-4): each delivery with its
+ * Read the delivery log of outgoing webhooks (INT-8, ADM-5, OPS-4): each delivery with its
  * tries and where it stands, the newest first, without what was sent, behind a recent reauthentication.
  * Deliveries are kept for as long as a setting keeps them.
  */

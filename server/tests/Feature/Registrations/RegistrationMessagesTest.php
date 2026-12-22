@@ -33,7 +33,7 @@ use Tests\Support\Notifications\TransportOutbox;
 use Tests\Support\TableText;
 
 /**
- * Messaging the instructor (docs/design.md EVT-46, W-136): one thread on a registration between its person's
+ * Messaging the instructor (EVT-46, W-136): one thread on a registration between its person's
  * side and the instructors named on its class, kept by the system. A message from the person's side reaches
  * every instructor named, and an instructor's answer the person and their guardian, through the transports on
  * the channels each chose, with neither side given the other's address; a reply to a notice through a

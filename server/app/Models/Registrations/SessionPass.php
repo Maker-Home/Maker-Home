@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A session pass issued for one registration (docs/design.md EVT-33, SEC-36, D303): the fingerprint of its
+ * A session pass issued for one registration (EVT-33, SEC-36, D303): the fingerprint of its
  * text, when it was issued and, once a new pass was sent in its place, when it was replaced. Its text is
  * kept nowhere: the fingerprint is a secret to the audit trail, which records that it was set and never
  * its value (AUD-9). A replaced pass is never brought back. Whether it lets anyone in follows its

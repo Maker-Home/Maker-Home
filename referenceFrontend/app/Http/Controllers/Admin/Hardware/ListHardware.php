@@ -27,7 +27,7 @@ use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
- * `GET /admin/hardware`: the Hardware page (docs/design.md D38, R586, R576, INT-14, ADM-1): everything the
+ * `GET /admin/hardware`: the Hardware page (D38, R586, R576, INT-14, ADM-1): everything the
  * organization has attached or placed, by name, under the list's bar, which holds Deleted alone, shown from
  * the start, and its built-in view, so the retired pieces are left out unless it asks for them alone, each with its type, its location, its status and when
  * it was last seen, its version and its screen. The pieces are read from `listHardware` a page at a

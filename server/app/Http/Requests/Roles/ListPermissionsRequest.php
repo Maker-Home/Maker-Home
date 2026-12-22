@@ -9,7 +9,7 @@ use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
 
 /**
- * The input of listing the catalogue of permissions (docs/design.md PRM-1, API-5): the page alone. The catalogue
+ * The input of listing the catalogue of permissions (PRM-1, API-5): the page alone. The catalogue
  * caps the list, so its largest page is the catalogue's size, and one page holds every permission.
  */
 final class ListPermissionsRequest extends ApiRequest

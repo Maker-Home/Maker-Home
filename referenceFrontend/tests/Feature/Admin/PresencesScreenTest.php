@@ -14,7 +14,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The admin's Who's here page (docs/design.md HW-10, SEC-67), with the client faked: the entry of the
+ * The admin's Who's here page (HW-10, SEC-67), with the client faked: the entry of the
  * Access group, offered to a person who may read who is in the building and drawn disabled for anyone
  * else; each row's name, a link to the person's page only where the answer gives their id and the caller
  * may read people, plain text otherwise, its area and its last scan; the list drawn with no part that

@@ -10,7 +10,7 @@ use App\Models\Memberships\Plan;
 
 /**
  * The membership of their own that a person ends as they accept a place on another payer's plan
- * (docs/design.md MEM-2, PAY-38, PAY-41): the membership, its plan, what is left of its present term from
+ * (MEM-2, PAY-38, PAY-41): the membership, its plan, what is left of its present term from
  * today, and how much of that goes back to the payment method that paid the term; the rest is kept as the
  * person's credit. Before the accept it says what accepting would do, and after it what accepting did.
  */

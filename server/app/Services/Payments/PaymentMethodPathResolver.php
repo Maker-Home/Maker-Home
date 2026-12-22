@@ -10,7 +10,7 @@ use App\Models\People\Person;
 use App\Support\PublicId;
 
 /**
- * Resolves `paymentMethodId` in a path (docs/design.md SEC-10): a person's saved method, by its public id,
+ * Resolves `paymentMethodId` in a path (SEC-10): a person's saved method, by its public id,
  * under the person the path named before it. A method of another person, or one no longer saved, is
  * none. Whether the caller may reach it is the permission function's, asked next.
  */

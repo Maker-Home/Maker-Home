@@ -13,7 +13,7 @@ use App\Support\Contract\MayBeLeftOut;
 use App\Support\PublicId;
 
 /**
- * One price an item is offered at, as the API gives it (docs/design.md D307, SVC-1, SVC-3, PAY-18): how
+ * One price an item is offered at, as the API gives it (D307, SVC-1, SVC-3, PAY-18): how
  * it is paid and its amount, in the organization's currency, or none where the giver chooses it. Its id is
  * what a take names. A price offered, read in the Store's list or in an item's read, also says what the
  * checkout of a purchase at it will ask, for the caller of that read (PAY-4).

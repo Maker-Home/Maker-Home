@@ -15,7 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/affiliation-types`: name an affiliation type for a lower price (docs/design.md MEM-23, createAffiliationType),
+ * `POST /admin/affiliation-types`: name an affiliation type for a lower price (MEM-23, createAffiliationType),
  * and go back to the list, which shows it. The form carries the idempotency key its page drew, so a second press, or a press
  * again after an answer whose outcome is not known, makes no second type (API-4, R64). A refusal goes
  * back to the form with the API's words and the name as it was typed.

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Integrations;
 
 /**
- * The address a plugin's outside system calls (docs/design.md INT-9): the server's own address, then
+ * The address a plugin's outside system calls (INT-9): the server's own address, then
  * the operation's path for that plugin. A plugin that has no address now has none here.
  */
 final readonly class IncomingWebhookUrls

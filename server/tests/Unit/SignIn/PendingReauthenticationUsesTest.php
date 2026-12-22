@@ -8,7 +8,7 @@ use App\Support\SignIn\PendingReauthenticationUses;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The reauthentications a call is about to use (docs/design.md SEC-59, API-28): read by each claim and still
+ * The reauthentications a call is about to use (SEC-59, API-28): read by each claim and still
  * named after, and taken once, and gone after.
  */
 final class PendingReauthenticationUsesTest extends TestCase

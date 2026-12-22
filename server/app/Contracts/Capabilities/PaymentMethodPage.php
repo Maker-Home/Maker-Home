@@ -7,7 +7,7 @@ namespace App\Contracts\Capabilities;
 use App\Support\Integrations\PaymentFields;
 
 /**
- * One page of the saved methods in a payment company's account (docs/design.md MIG-12).
+ * One page of the saved methods in a payment company's account (MIG-12).
  */
 final readonly class PaymentMethodPage
 {

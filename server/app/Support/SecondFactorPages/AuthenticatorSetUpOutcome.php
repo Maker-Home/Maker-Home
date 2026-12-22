@@ -10,7 +10,7 @@ use App\Support\Refusal;
 use App\Support\SecondFactor\FactorSetUp;
 
 /**
- * Where confirming an authenticator app with its first code leaves a browser (docs/design.md SEC-2,
+ * Where confirming an authenticator app with its first code leaves a browser (SEC-2,
  * SEC-59, R128, R270), from {@see AuthenticatorSetUpFlows}: the app stored,
  * with the person's new recovery codes; the same confirm pressed again once it went through; or the
  * refusal that says why not; and beside it the address the server's page sends the browser to next. An

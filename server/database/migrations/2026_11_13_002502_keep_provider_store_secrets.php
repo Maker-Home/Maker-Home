@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A provider's own store gets a place for a secret (docs/design.md INT-6, SEC-4, AUD-9): a value it must
+ * A provider's own store gets a place for a secret (INT-6, SEC-4, AUD-9): a value it must
  * keep between calls that is a credential, such as a renewal value an outside service rotates.
  *
  * provider_store_entries.encrypted_value holds such a value, encrypted through the keyring, and the audit

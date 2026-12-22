@@ -8,7 +8,7 @@ use App\Contracts\NamedLock;
 use App\Jobs\Files\RemoveKeptFile;
 
 /**
- * One piece of backup work at a time (docs/design.md OPS-3, OPS-35): a backup, a restore test, a restore
+ * One piece of backup work at a time (OPS-3, OPS-35): a backup, a restore test, a restore
  * and a decryption each hold the session lock `backups.work` for their whole length. It is the
  * database's own lock, held by the process's connection, so it ends with the process however that ends,
  * and nothing of it is left to expire. Work that finds it taken does nothing and says so.

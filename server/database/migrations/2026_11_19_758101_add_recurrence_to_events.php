@@ -1,7 +1,7 @@
 <?php
 
 /*
- * An event recurs by a rule of the calendar standard (docs/design.md EVT-15): the run's first event keeps its
+ * An event recurs by a rule of the calendar standard (EVT-15): the run's first event keeps its
  * recurrence, `recurrence`, as the standard's own text, a DTSTART line and an RRULE line joined by CRLF. Only
  * a run's first event holds one.
  */

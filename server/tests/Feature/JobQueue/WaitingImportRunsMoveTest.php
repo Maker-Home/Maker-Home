@@ -16,7 +16,7 @@ use Tests\TestCase;
 
 /**
  * The migration that moves an import run waiting on another queue to the queue of import runs
- * (docs/design.md R86): a run pushed before runs had a connection of their own is then taken only by
+ * (R86): a run pushed before runs had a connection of their own is then taken only by
  * the import worker, and a run a worker holds and every other job stay where they are.
  */
 final class WaitingImportRunsMoveTest extends TestCase

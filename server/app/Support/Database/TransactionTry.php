@@ -12,7 +12,7 @@ use App\Services\Integrations\RollbackProofWrites;
 use App\Services\RateLimits\AfterTransactions;
 
 /**
- * The try of an API write that is open now (docs/design.md API-28): a write the database ends for a
+ * The try of an API write that is open now (API-28): a write the database ends for a
  * deadlock or a serialization failure is run again whole by the transaction step, up to {@see TRIES}
  * tries in all ({@see WrapInTransaction}).
  *

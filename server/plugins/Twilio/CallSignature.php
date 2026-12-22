@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\WebhookVerification;
 
 /**
- * Proves a call Twilio posted (docs/design.md SEC-26), as Twilio's page on its security documents it.
+ * Proves a call Twilio posted (SEC-26), as Twilio's page on its security documents it.
  * The string signed is the address as it was given to Twilio, with its port where it has one and without
  * its fragment, which Twilio does not sign, followed by every field of the form, sorted by name in byte
  * order, each name and its value joined with nothing between. The signature is the Base64 of the HMAC of

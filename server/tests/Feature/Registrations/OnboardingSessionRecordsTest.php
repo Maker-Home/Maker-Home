@@ -13,7 +13,7 @@ use Tests\ApiTestCase;
 use Tests\Feature\InstructorPay\EarningsTestCase;
 
 /**
- * A class of an Onboarding program runs as any class (docs/design.md EVT-1, EVT-9, EVT-21, INS-3): a person
+ * A class of an Onboarding program runs as any class (EVT-1, EVT-9, EVT-21, INS-3): a person
  * checked in, another marked a no-show, its attendance submitted and its instructor paid by the head leave
  * the same records as a class of a standard program. Only the page its instructors use differs.
  *

@@ -15,7 +15,7 @@ use Tests\Support\Audit\AuditedModelCensus;
 use Tests\TestCase;
 
 /**
- * The payment reports part's records pass the audit census (docs/design.md AUD-9, R51): every column and
+ * The payment reports part's records pass the audit census (AUD-9, R51): every column and
  * every reference declared, no column the database fills, no foreign key that acts; the reports that
  * matched no charge are a working table that holds no method; a dispute, its reports and its notes, and a
  * refund's lines, are kept as written; and only a failed refund says why it failed.

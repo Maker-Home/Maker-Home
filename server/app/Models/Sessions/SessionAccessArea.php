@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One area whose readers a registration for a session opens (docs/design.md EVT-34, D285). An area is
+ * One area whose readers a registration for a session opens (EVT-34, D285). An area is
  * named once on each. Written only through {@see SessionRepository}.
  *
  * @property int $id

@@ -18,7 +18,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Approve a request to move or cancel a session (docs/design.md EVT-8, EVT-11, EVT-25): the move or the
+ * Approve a request to move or cancel a session (EVT-8, EVT-11, EVT-25): the move or the
  * cancel is made as an admin's own is, everyone registered is told and refunds are made where owed, and the
  * instructor is told it is done. A move to a time its area is held is answered as a double booking, and
  * made only where the admin says to make it anyway. The admin may give the words everyone registered is

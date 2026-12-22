@@ -28,7 +28,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The waitlists of extra items (docs/design.md SVC-10, MSG-2): an entry for a person at an item, the
+ * The waitlists of extra items (SVC-10, MSG-2): an entry for a person at an item, the
  * offer of a unit that frees, and the take that ends it.
  *
  * It resolves the path parameter `itemWaitlistEntryId` and registers its record's answer, registers its holder of references to people for

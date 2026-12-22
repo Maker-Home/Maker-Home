@@ -7,7 +7,7 @@ namespace App\Support\Tasks;
 use App\Support\PublicId;
 
 /**
- * What a task of the list of offers to teach is for (docs/design.md EVT-18, QUE-2): the program's name,
+ * What a task of the list of offers to teach is for (EVT-18, QUE-2): the program's name,
  * the class with its day for an offer for a class, and how many starts an offer for a program gives. No
  * number of the demand and nobody who asked. Computed when the task is read.
  */

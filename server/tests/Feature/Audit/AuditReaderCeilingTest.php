@@ -22,7 +22,7 @@ use Tests\Support\MemoryLogger;
 use Tests\TestCase;
 
 /**
- * What one read of a person's history costs is bounded (docs/design.md AUD-7, SEC-48): once more of
+ * What one read of a person's history costs is bounded (AUD-7, SEC-48): once more of
  * their records are found than the ceiling, the records that refer to them are not searched, and a
  * warning names the person, and the page says how many records were not followed; under the ceiling
  * every step is followed.

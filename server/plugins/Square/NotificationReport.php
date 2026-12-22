@@ -13,7 +13,7 @@ use App\Support\Refusal;
 use Square\Types\Payment as SquarePayment;
 
 /**
- * What a proven notification of Square's reports, in the system's own terms (docs/design.md INT-16,
+ * What a proven notification of Square's reports, in the system's own terms (INT-16,
  * section 8.2). It reports only what is about a payment this plugin's own application made:
  * `payment.created` and `payment.updated` for such a payment are a charge, under the system's reference
  * it carries where Square kept it whole; `refund.created` and `refund.updated` a refund of one, and

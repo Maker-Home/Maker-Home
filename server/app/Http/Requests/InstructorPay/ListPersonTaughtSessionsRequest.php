@@ -12,7 +12,7 @@ use App\Support\Contract\Filter;
 use App\Support\Contract\ShownWith;
 
 /**
- * The input of listing the sessions one instructor taught (docs/design.md INS-7): the year, where asked,
+ * The input of listing the sessions one instructor taught (INS-7): the year, where asked,
  * and the page.
  */
 #[Describes('Only the sessions whose attendance was submitted in this calendar year, in the organization\'s time zone; this year when left out.', field: 'year')]

@@ -7,7 +7,7 @@ namespace App\Http\Resources\SessionListings;
 use App\Enums\Sessions\ProgramType;
 
 /**
- * Whether a place posts the sessions of each type of program by default (docs/design.md EVT-38, EVT-1):
+ * Whether a place posts the sessions of each type of program by default (EVT-38, EVT-1):
  * where whoever manages a session chose nothing for the place, a session of a class is posted there as
  * `class` says and one of an event as `event` says. A place an admin never set posts both.
  */

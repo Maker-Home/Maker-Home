@@ -16,7 +16,7 @@ use App\Support\PeopleSets\PeopleSetChoice;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of making a document (docs/design.md CNT-1, CNT-7): its title, its description, its body or, for a
+ * The input of making a document (CNT-1, CNT-7): its title, its description, its body or, for a
  * link, its web address, who it is for and whether it is listed in the menu.
  */
 #[Describes('What the document is called, one line.', field: 'title', checkedBeyondRules: true)]

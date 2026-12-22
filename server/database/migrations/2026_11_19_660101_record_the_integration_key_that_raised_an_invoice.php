@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that raised an invoice by hand (docs/design.md PAY-5, API-22): a key given the permission raises one, and the invoice records the key. `invoices` gains `raised_by_integration_key_id`, beside `raised_by_person_id`, which may already be null. An invoice the system raises sets neither column. At most one of the two is
+ * The integration key that raised an invoice by hand (PAY-5, API-22): a key given the permission raises one, and the invoice records the key. `invoices` gains `raised_by_integration_key_id`, beside `raised_by_person_id`, which may already be null. An invoice the system raises sets neither column. At most one of the two is
  * set. Every row on file keeps its person and names no key. No foreign key acts (R51). Safe to run again.
  */
 

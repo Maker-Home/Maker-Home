@@ -10,7 +10,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Payments\ConcurrentChargeOrder;
 
 /**
- * Two presses that charge one invoice, sent together (docs/design.md PAY-16, API-4): each runs in a
+ * Two presses that charge one invoice, sent together (PAY-16, API-4): each runs in a
  * process of its own, released together from a gate, so they truly meet; the payer's lock lets one order
  * the charge, and the other finds that charge paying the same lines and answers it, so one charge is
  * made.

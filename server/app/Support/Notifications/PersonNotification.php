@@ -8,7 +8,7 @@ use App\Contracts\Permissions\RecordOfPerson;
 use App\Models\People\Person;
 
 /**
- * A notification of the catalogue as one person has it (docs/design.md NTF-3): what a path that names a
+ * A notification of the catalogue as one person has it (NTF-3): what a path that names a
  * person and then a notification resolves the notification to, so the permission function finds the
  * caller's relationship to the person the choice belongs to, as it does for any record of a person.
  */

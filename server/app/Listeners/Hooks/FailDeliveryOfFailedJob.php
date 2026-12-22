@@ -9,7 +9,7 @@ use App\Services\Hooks\WebhookDeliveries;
 use Illuminate\Queue\Events\JobFailed;
 
 /**
- * Fails a delivery whose job failed for good without recording its last try (docs/design.md INT-8,
+ * Fails a delivery whose job failed for good without recording its last try (INT-8,
  * ADM-5): the job threw past its last try, or its worker was ended and the queue gave up on it. The
  * delivery is then failed, where a person sees it and can replay it, and never stays waiting with no job
  * to send it. Every other job that fails is left to the queue.

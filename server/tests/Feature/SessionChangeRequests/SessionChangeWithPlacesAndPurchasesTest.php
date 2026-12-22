@@ -17,7 +17,7 @@ use Tests\Feature\Registrations\WaitlistTestCase;
 use Tests\Support\Purchases\ShownPurchaseTotal;
 
 /**
- * Who is signed up for a class beyond its registrations (docs/design.md EVT-11, EVT-6, EVT-31): the
+ * Who is signed up for a class beyond its registrations (EVT-11, EVT-6, EVT-31): the
  * critical test set of who may cancel a class without an admin. A place on its waiting list that has not
  * ended, and a seat held by an open purchase, paid for yet or not, each make an instructor's request wait
  * for an admin: a purchase being typed, a checkout begun, a charge that failed with the seat still held, a

@@ -7,7 +7,7 @@ namespace App\Http\Resources\SignIn;
 use App\Enums\SignIn\SignInFactor;
 
 /**
- * When and how one factor was last proven in a sign-in session (docs/design.md API-15).
+ * When and how one factor was last proven in a sign-in session (API-15).
  */
 final readonly class FactorProof
 {

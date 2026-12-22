@@ -30,7 +30,7 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /sessions/{sessionId}/{words?}`: one session's own page (docs/design.md EVT-2, EVT-12, EVT-28, POR-24), from readSession,
+ * `GET /sessions/{sessionId}/{words?}`: one session's own page (EVT-2, EVT-12, EVT-28, POR-24), from readSession,
  * a page of its own, which a line of the calendar, on the home and on the member's home, and a coming
  * class of a program's page lead to. A visitor sees it in the public layout, a person signed in in the
  * member's.
@@ -66,7 +66,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * side: a refusal of a session walk-in code forgets the code, and the page is then drawn so.
  *
  * Where this browser keeps a session walk-in code for the session ({@see WalkInCodes}), the code is read
- * again with its secret (docs/design.md EVT-40). Where the read gives the session, which it does while the
+ * again with its secret (EVT-40). Where the read gives the session, which it does while the
  * code is open, or paying or used by this person, the page is drawn from that read alone: the session whole,
  * a session for members among them, and the price of its seat as the read gives it, on both sides
  * ({@see SessionPanel::forWalkIn()}); the member's side takes what the code is to them from the same read. A
@@ -236,7 +236,7 @@ final readonly class ShowSession
      *
      * Where the session offers several pricing levels, the code is read at the level the person's choice
      * starts on (the last press's, else the first not sold out), so its price is that level's
-     * (docs/design.md EVT-43, `readWalkInCode`'s `pricingLevelId`).
+     * (EVT-43, `readWalkInCode`'s `pricingLevelId`).
      *
      * @param  Request  $request  The page's request, for the level the last press chose.
      * @param  string  $sessionId  The session.

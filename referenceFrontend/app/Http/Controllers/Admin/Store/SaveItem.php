@@ -25,7 +25,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/store`: Create on the new item's page (docs/design.md SVC-1, SVC-3, POR-20, PAY-18,
+ * `POST /admin/store`: Create on the new item's page (SVC-1, SVC-3, POR-20, PAY-18,
  * createItem), from its form ({@see ItemInput}), with every amount in the organization's currency and the
  * page's idempotency key, so a second press makes the item once, and go to the new item's page. Where the form
  * drew the tax class and a class was chosen, it is set after (setItemTaxClass), with on whose advice, from

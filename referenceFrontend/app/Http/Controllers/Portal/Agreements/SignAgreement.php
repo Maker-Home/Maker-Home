@@ -21,7 +21,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/agreements/{documentId}/versions/{versionNumber}/signature`: the person signed in signs
- * an agreement for themselves on its own page (docs/design.md AGR-2, AGR-5, D282, `signAgreement`), with
+ * an agreement for themselves on its own page (AGR-2, AGR-5, D282, `signAgreement`), with
  * the full name they typed, the version the page drew and the form's idempotency key, so a second press
  * signs once. The box that says they agree must be ticked: without it nothing is sent, and the page says
  * so ({@see AgreementTick}).

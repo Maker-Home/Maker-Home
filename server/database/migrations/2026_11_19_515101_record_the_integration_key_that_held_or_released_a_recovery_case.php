@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that held or released a recovery case (docs/design.md PAY-26, API-22): a key given
+ * The integration key that held or released a recovery case (PAY-26, API-22): a key given
  * the permission to work recovery cases holds and releases them, and the hold records the key.
  * `held_by_person_id` may now be null, and the table gains `held_by_integration_key_id` and
  * `released_by_integration_key_id`. A hold is always made by someone, so exactly one of its holders is

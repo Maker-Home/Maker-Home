@@ -10,7 +10,7 @@ use App\Support\Ledger\LineTerm;
 use App\Support\Ledger\PricedLine;
 
 /**
- * What taking an item now would charge (docs/design.md SVC-2, SVC-3, PAY-18, PAY-33): the days of its
+ * What taking an item now would charge (SVC-2, SVC-3, PAY-18, PAY-33): the days of its
  * first part of a term, up to the day before the next billing day, or a whole term for a donation, priced;
  * for a price paid once, no days and its one line; who would pay; the day its terms are counted from;
  * how many units are free, for an item that hands out numbered units; and what it would be included with,

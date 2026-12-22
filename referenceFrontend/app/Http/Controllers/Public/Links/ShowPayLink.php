@@ -24,7 +24,7 @@ use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
- * `GET /pay/{recoveryCaseId}`: the page a pay link opens (docs/design.md PAY-24, SEC-32, D130). It shows
+ * `GET /pay/{recoveryCaseId}`: the page a pay link opens (PAY-24, SEC-32, D130). It shows
  * only what SEC-32 lets it: what is owed on that one case, and for what, read with the link's token
  * (`readRecoveryCase`), never with the token of whoever is signed in through this browser. Paying is one
  * press, which starts the checkout of what is owed; the card entered becomes the saved one. Before the

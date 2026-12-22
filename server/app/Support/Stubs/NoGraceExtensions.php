@@ -10,7 +10,7 @@ use App\Models\Memberships\Membership;
 use Illuminate\Database\Query\Builder;
 
 /**
- * Grace until the membership changes part binds its own (docs/design.md PAY-26): no membership's grace
+ * Grace until the membership changes part binds its own (PAY-26): no membership's grace
  * was moved, so each ends when its plan says.
  */
 final readonly class NoGraceExtensions implements GraceExtensions, StubBinding

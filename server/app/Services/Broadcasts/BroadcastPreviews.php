@@ -11,7 +11,7 @@ use App\Models\Broadcasts\Broadcast;
 use App\Support\Broadcasts\BroadcastLongVersion;
 
 /**
- * A broadcast as its recipients will get it (docs/design.md MSG-4, MSG-5, D201): for each channel it goes by,
+ * A broadcast as its recipients will get it (MSG-4, MSG-5, D201): for each channel it goes by,
  * the message made as the send makes it, from the saved versions or from versions not yet saved, and how
  * many it would go to now. Nothing is sent and nothing is kept, and no link is made: in an email's place of
  * the link each recipient is given of their own, a sentence says so.

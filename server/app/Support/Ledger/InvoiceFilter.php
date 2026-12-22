@@ -9,7 +9,7 @@ use App\Enums\Ledger\LedgerInvoiceType;
 use App\Models\People\Person;
 
 /**
- * What a list of invoices is kept to (docs/design.md ADM-1, PAY-5): a payer, a type, where they stand,
+ * What a list of invoices is kept to (ADM-1, PAY-5): a payer, a type, where they stand,
  * when they were raised, and whether something on them is past its due day. Each left null keeps nothing
  * out.
  */

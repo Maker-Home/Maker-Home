@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * The page of its own of Add picture on the page a review's link opens (docs/design.md EVT-47), which the
+ * The page of its own of Add picture on the page a review's link opens (EVT-47), which the
  * card's Add opens in the modal, or as a page of its own with script off: the form of one picture field, in the public layout. Its press finds the
  * link's token as the review's page does.
  */

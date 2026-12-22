@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 
 /**
- * The one place a write's `If-Match` is decided on (docs/design.md API-26, RFC 9110 section 13.1.1): the first
+ * The one place a write's `If-Match` is decided on (API-26, RFC 9110 section 13.1.1): the first
  * act inside the operation's transaction ({@see WrapInTransaction}), right after the reauthentication is
  * claimed, for a write that declares {@see RequireIfMatch::of()}.
  *

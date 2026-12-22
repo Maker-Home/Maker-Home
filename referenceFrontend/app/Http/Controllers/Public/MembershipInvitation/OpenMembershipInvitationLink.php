@@ -16,7 +16,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /membership-invitation?link=…`: where the link in an invitation to take a place on a plan lands
- * (docs/design.md MEM-2, D271, SEC-32). The link's secret is exchanged at once, in the body of a call that
+ * (MEM-2, D271, SEC-32). The link's secret is exchanged at once, in the body of a call that
  * carries no person's token, and the browser is sent on to the invitation's page, whose address holds no
  * secret; this address is never kept and sends no referrer (App\Support\SecretFields). The token the exchange
  * gives is kept in this browser's session, apart from a signed-in person's. Opening the link answers nothing:

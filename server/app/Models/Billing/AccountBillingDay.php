@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The day an account's billing day is counted from (docs/design.md PAY-33, PAY-29, PAY-44, D78, R186,
+ * The day an account's billing day is counted from (PAY-33, PAY-29, PAY-44, D78, R186,
  * R245). An account is a household where its membership covers one, and otherwise the person who pays:
  * exactly one of the two is named. A household's day is the household's, so a change of its payer moves
  * nothing here. Rows are only added: the first when the account's first paid membership term here begins,

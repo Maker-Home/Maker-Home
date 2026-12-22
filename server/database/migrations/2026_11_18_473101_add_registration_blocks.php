@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The no-shows' records (docs/design.md EVT-21, EVT-22). A registration that is a no-show keeps when its
+ * The no-shows' records (EVT-21, EVT-22). A registration that is a no-show keeps when its
  * person acknowledged it and who did, and when it was excused, by whom and why: each set together, and
  * empty on every registration there already is. A block from registering, `registration_blocks`, a record,
  * names the person, the no-show that called for it, its state, pending, approved, declined or withdrawn,

@@ -29,7 +29,7 @@ use Square\Exceptions\SquareException;
 use Square\SquareClient;
 
 /**
- * Square's official PHP SDK (`square/square`), made from the plugin's settings (docs/design.md D291):
+ * Square's official PHP SDK (`square/square`), made from the plugin's settings (D291):
  * the access token, the address of production or of the sandbox as the `sandbox` setting says, and
  * Laravel's HTTP client. The SDK builds every request, names the API version it was written to in the
  * `Square-Version` header, reads every answer into its own types and retries. The lock file fixes the

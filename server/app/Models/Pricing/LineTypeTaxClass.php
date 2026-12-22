@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The tax class a type of invoice line is in (docs/design.md PAY-65, PAY-66): one row a type at most. A
+ * The tax class a type of invoice line is in (PAY-65, PAY-66): one row a type at most. A
  * type with no row, or a row that names no class, is in no class and is not taxed, so every type starts
  * untaxed and is taxed only because the treasurer put it in a taxed class, on whose advice the row keeps.
  * Written only through {@see TaxTable}.

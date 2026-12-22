@@ -18,7 +18,7 @@ use Carbon\CarbonImmutable;
 use Psr\Clock\ClockInterface;
 
 /**
- * The first backup destination (docs/design.md OPS-34, D180, R85): a folder, set in its settings, on another
+ * The first backup destination (OPS-34, D180, R85): a folder, set in its settings, on another
  * disk or a network drive. Getting a copy off the premises is left to how that folder is set up. In the
  * containers it is the backups volume, at /var/lib/makerhome/backups in every server service.
  *

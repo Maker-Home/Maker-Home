@@ -8,7 +8,7 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Asks the database whether a person keeps the age they stated yet (docs/design.md AGR-8, MEM-22), by
+ * Asks the database whether a person keeps the age they stated yet (AGR-8, MEM-22), by
  * asking for `people.stated_age`, and keeps the answer once it is yes: a migration is never taken back, so
  * the column stays. Until the migration has run, nobody has a stated age, an age is not saved, and who is
  * under 18 is read as it was before, so a server whose code is newer than its database keeps reading and

@@ -25,7 +25,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/people`: make a record for a person (docs/design.md MEM-1, MEM-14, createPerson). The new
+ * `POST /admin/people`: make a record for a person (MEM-1, MEM-14, createPerson). The new
  * person's page then shows the people already on record whom the API says they look like, as a warning
  * with a way to review a merge: it is not a refusal. The form carries the idempotency key its page drew,
  * so a second press, or a press again after an answer whose outcome is not known, makes no second person

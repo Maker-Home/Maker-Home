@@ -24,7 +24,7 @@ use Tests\ApiTestCase;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
 /**
- * The step after the first factor as a flow (docs/design.md SEC-2, SEC-20, API-13, R96, R128, R270): what
+ * The step after the first factor as a flow (SEC-2, SEC-20, API-13, R96, R128, R270): what
  * the sign-in's step and a link's step answer, as the state an operation answers and the address a page
  * goes to, called on the browser's own session through the sign-in pages' group by a probe route this
  * test adds, as a page and an operation both call it. The pages' own tests prove the pages still behave

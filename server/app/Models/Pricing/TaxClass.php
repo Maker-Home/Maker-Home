@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A class of the tax table (docs/design.md PAY-66, PAY-72): named by a key the treasurer chooses, taxed
+ * A class of the tax table (PAY-66, PAY-72): named by a key the treasurer chooses, taxed
  * or not, and with the advice on which it was last set, which switching it to taxed requires. Its taxes
  * are {@see Tax} rows; who set it is the audit trail's. Made and changed only through {@see TaxTable}.
  *

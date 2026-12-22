@@ -8,7 +8,7 @@ use App\ApiClient\CountedBy;
 use App\ApiClient\RateLimitClass;
 
 /**
- * The words the rate limits screens show for the catalogues' values (docs/design.md SEC-28), for an admin
+ * The words the rate limits screens show for the catalogues' values (SEC-28), for an admin
  * who has never seen the code. A value this frontend's client does not know reads as words made from its
  * text, never as the code value.
  */

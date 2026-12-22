@@ -13,7 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Sessions\SetUpForSessions;
 
 /**
- * A wall display's screen and what its key holds (docs/design.md HW-9, HW-14, SEC-67, EVT-2), with the
+ * A wall display's screen and what its key holds (HW-9, HW-14, SEC-67, EVT-2), with the
  * clock stopped: its key reads who is in the building only while its screen is `whosHere`, and on
  * `upcomingSessions`, on no screen and once its screen is changed away it is refused exactly as a key
  * without the permission is, at the very next call; on every screen it reads the calendar as a visitor

@@ -13,7 +13,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Publish a session (docs/design.md EVT-1, EVT-2): it is then on the calendar, and `session.published` is
+ * Publish a session (EVT-1, EVT-2): it is then on the calendar, and `session.published` is
  * announced. It needs an end still to come, a place and, where a person registers here, a member's
  * price and, unless it is for members, a nonmember's. A private session is never published. One published
  * already is answered as it stands and announces nothing; a published session is never taken back, but

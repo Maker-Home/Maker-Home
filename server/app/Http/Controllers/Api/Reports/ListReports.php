@@ -12,7 +12,7 @@ use App\Support\Api\Caller;
 use Illuminate\Http\Request;
 
 /**
- * List the reports the caller may run (docs/design.md REP-1, REP-4, REP-6): each with the written
+ * List the reports the caller may run (REP-1, REP-4, REP-6): each with the written
  * definition of what it counts, its parameters and columns. A report whose own permission the caller
  * does not hold, or that holds personal data where a key lacks the permission to export it, is not
  * listed.

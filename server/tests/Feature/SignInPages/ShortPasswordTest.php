@@ -20,7 +20,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * A password shorter than the account asks now (docs/design.md SEC-20, R28, R99): with the least
+ * A password shorter than the account asks now (SEC-20, R28, R99): with the least
  * length alone set above the one beside a second factor, a password chosen beside a second factor that
  * is then reset or removed signs nobody in, proves nothing on the reauthentication's page or the security
  * page, and is not counted as a wrong password; the page says so and offers the reset link. An emailed

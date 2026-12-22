@@ -7,7 +7,7 @@ import { ID, idPattern } from '../helpers/ids.js';
 import { readTestData } from '../helpers/stage.js';
 import { expect, test } from '../helpers/watch.js';
 
-/** A public id: `ID_LENGTH` letters and digits (docs/design.md SEC-10). */
+/** A public id: `ID_LENGTH` letters and digits (SEC-10). */
 const PUBLIC_ID = idPattern('^', ID, '$');
 
 test('setup recorded the person it made, by public id', async () => {

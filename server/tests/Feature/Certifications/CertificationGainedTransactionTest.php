@@ -9,7 +9,7 @@ use App\Http\Requests\Audit\ListAuditTransactionsRequest;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A certification gained is one act on the trail (docs/design.md AUD-1, AUD-7, CERT-3): the holding and
+ * A certification gained is one act on the trail (AUD-1, AUD-7, CERT-3): the holding and
  * its grant are written in one transaction, so listAuditTransactions answers them as one transaction of
  * two entries, the holding first, and a filter on the grant's record finds that transaction whole, the
  * grant first, still read by the holding.

@@ -27,7 +27,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/store/recurring/{recurringItemId}/method-saves`: save a card, for a member with none saved,
- * before keeping a recurring item no longer included with their plan (docs/design.md SVC-11, PAY-36,
+ * before keeping a recurring item no longer included with their plan (SVC-11, PAY-36,
  * `savePaymentMethod`), by the path the page that buys an item saves one ({@see SaveCardToBuy}): a checkout
  * that charges nothing, at the plugin chosen of those offered for recurring
  * charges that save a method ({@see PaymentChoice}), on the checkout page, which comes

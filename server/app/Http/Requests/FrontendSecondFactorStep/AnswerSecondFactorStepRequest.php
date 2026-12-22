@@ -17,7 +17,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of answering the step after the first factor (docs/design.md SEC-2, API-13, LOG-3): which
+ * The input of answering the step after the first factor (SEC-2, API-13, LOG-3): which
  * step, the way the person answers with, which is one of the second factor's, and the answer, which is a
  * secret: the code as the person typed it, or the browser's answer to the passkey challenge the step
  * began with, as JSON.

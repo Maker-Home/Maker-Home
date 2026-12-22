@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One way to reach a person (docs/design.md MEM-13, MSG-6): its type, the address, whether messages
+ * One way to reach a person (MEM-13, MSG-6): its type, the address, whether messages
  * go to it, whether it is the person's sign-in address, when it was confirmed and why it stopped
  * working, if it did. Made and changed only through {@see PersonRecordService} and
  * {@see SignInAddressService}.

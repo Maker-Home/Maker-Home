@@ -7,7 +7,7 @@ namespace App\Contracts\Capabilities;
 use App\Enums\Accounting\AccountingRecordType;
 
 /**
- * One record of money as the core hands it to the books (docs/design.md PAY-15, QBO-3, QBO-8): what it is,
+ * One record of money as the core hands it to the books (PAY-15, QBO-3, QBO-8): what it is,
  * this system's reference for it, its day and currency, its lines by the plain file's accounts, how it was
  * paid, who it is of, and for a void what it takes back. The plugin finds an earlier try's object by the
  * record's reference (QBO-10); each attempt carries a request id of its own, which a retry of a lost answer

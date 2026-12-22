@@ -11,7 +11,7 @@ use App\Support\Sessions\PricingLevelDetails;
 
 /**
  * The tax class a type of invoice line is in, or the class one thing's own line of that type is set apart
- * in, as the API gives it (docs/design.md PAY-65, PAY-66, PAY-67).
+ * in, as the API gives it (PAY-65, PAY-66, PAY-67).
  */
 final readonly class LineTypeTaxClass
 {

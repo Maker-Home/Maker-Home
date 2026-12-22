@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One grant under a holding of a certification (docs/design.md CERT-3, CERT-4, CERT-7, CERT-13, CERT-15):
+ * One grant under a holding of a certification (CERT-3, CERT-4, CERT-7, CERT-13, CERT-15):
  * how it was made, who granted it, the class it came from, its note, when it was made, the first day of the
  * period it gives, and the requirements a grant by hand was made past. A renewal's period starts the day
  * after the period before it ends, early or late; a first grant's, and one after a lapse, the day it is

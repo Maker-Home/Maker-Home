@@ -15,7 +15,7 @@ use App\Support\Sessions\AgeLineSettings;
 
 /**
  * The one check of the age lines a program, a session, a tool or an area is given, and the one reading of
- * them for every band (docs/design.md AGE-2, AGE-4). A line is named by the age its band starts at. The bands are a
+ * them for every band (AGE-2, AGE-4). A line is named by the age its band starts at. The bands are a
  * setting, so they are read as they are set at the moment each question is asked, and never copied:
  * a line given for an age that starts no band now is refused, and a band added since a line was
  * recorded reads alone until it is given one.

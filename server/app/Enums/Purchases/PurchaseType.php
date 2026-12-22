@@ -8,7 +8,7 @@ use App\Contracts\Purchases\PurchaseType as PurchaseTypeInterface;
 use App\Support\Purchases\PurchaseTypes;
 
 /**
- * Which type of thing a purchase buys (docs/design.md PAY-2): each value is answered by one session of the
+ * Which type of thing a purchase buys (PAY-2): each value is answered by one session of the
  * part that sells it, added to {@see PurchaseTypes} from that part's service provider
  * ({@see PurchaseTypeInterface}).
  */

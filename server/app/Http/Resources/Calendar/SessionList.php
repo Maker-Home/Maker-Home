@@ -7,7 +7,7 @@ namespace App\Http\Resources\Calendar;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One page of the calendar (docs/design.md EVT-2, API-5): the published sessions that start on a day
+ * One page of the calendar (EVT-2, API-5): the published sessions that start on a day
  * of the span asked, each once, in the order of their starts.
  */
 final readonly class SessionList

@@ -27,7 +27,7 @@ use Laravel\Passport\AccessToken;
 use Laravel\Passport\Guards\TokenGuard;
 
 /**
- * Who is calling (docs/design.md SSO-14, API-15, API-17, API-24, R54): the one check of a credential.
+ * Who is calling (SSO-14, API-15, API-17, API-24, R54): the one check of a credential.
  *
  * A bearer token is checked by Passport's token guard, which verifies its signature and its end, asks
  * Passport's record whether it was revoked, refuses one whose client was removed, and finds the sign-in

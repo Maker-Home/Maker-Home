@@ -9,7 +9,7 @@ use App\Support\Kit\Repeater;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * A certification's Requirements on the admin's screens (docs/design.md CERT-15), with the client faked: the
+ * A certification's Requirements on the admin's screens (CERT-15), with the client faked: the
  * form's rows drawn from the certification, with the agreements that may be chosen; what the form sends for
  * each type; "+ Add requirement" and Remove with script off; the server's refusal of a row drawn on that
  * row, and of the whole list above the rows; the Requirements card on the certification's page, which an

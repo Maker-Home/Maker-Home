@@ -10,7 +10,7 @@ use App\ApiClient\Refusal;
 use App\Support\Admin\MembershipWords;
 
 /**
- * The side of a session for members that offers joining (docs/design.md POR-18, D299), for
+ * The side of a session for members that offers joining (POR-18, D299), for
  * public/sessions/joinSide.blade.php: headed "Not a member yet?", one sentence that is true of any
  * organization, then, for a person who is not signed in, the organization's own reasons to join, a setting
  * an admin writes (readOrganization's `reasonsToJoin`), drawn as plain text with each line break kept;

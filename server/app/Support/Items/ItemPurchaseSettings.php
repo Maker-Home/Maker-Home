@@ -8,7 +8,7 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The setting of buying an item with a card entered (docs/design.md POR-20, PAY-18): how long a purchase of
+ * The setting of buying an item with a card entered (POR-20, PAY-18): how long a purchase of
  * an item stays payable once it is started.
  */
 final readonly class ItemPurchaseSettings

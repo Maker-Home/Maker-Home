@@ -9,7 +9,7 @@ use App\Support\Api\InputIdNames;
 use App\Support\Contract\QueryBoolean;
 
 /**
- * The fields that say which documents a list of them keeps (docs/design.md CNT-1, CNT-2, CNT-7, ADM-1): only
+ * The fields that say which documents a list of them keeps (CNT-1, CNT-2, CNT-7, ADM-1): only
  * those listed in the menu, or only those not; only those that must be signed, or only those that need not; only
  * those a program or a certification carries, in its order; each optional, as a list of documents and a
  * document's place in it both read them.

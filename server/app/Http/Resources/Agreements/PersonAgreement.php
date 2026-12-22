@@ -13,7 +13,7 @@ use App\Support\Contract\Format;
 use App\Support\PublicId;
 
 /**
- * Where one person stands in one agreement (docs/design.md AGR-2, AGR-3, AGR-4, AGR-8, POR-9): whether it is
+ * Where one person stands in one agreement (AGR-2, AGR-3, AGR-4, AGR-8, POR-9): whether it is
  * asked of them now, whether they are current in it now, the parts it takes for them, who still signs it for them, its current version, the day by which they must sign
  * it again, and each of their signatures of it, the newest first. Being current is derived when asked: a
  * signature counts until it runs out, where the agreement's signatures run out; one of a version stops

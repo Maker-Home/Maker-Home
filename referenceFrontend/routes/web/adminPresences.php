@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin's Who's here page (docs/design.md HW-10, SEC-67): everyone in the building, as the server
+ * The admin's Who's here page (HW-10, SEC-67): everyone in the building, as the server
  * answers it. App\Providers\AdminPresenceServiceProvider adds the menu entry.
  */
 

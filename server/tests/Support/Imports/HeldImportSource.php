@@ -15,7 +15,7 @@ use App\Contracts\Capabilities\SelfTestResult;
 use App\Support\Refusal;
 
 /**
- * An import source a test places as a plugin folder of its own (docs/design.md INT-2), so the import
+ * An import source a test places as a plugin folder of its own (INT-2), so the import
  * reaches it through the registry and its guard as it reaches a real one: it reads what the test holds
  * for it by its name in {@see HeldRecords}, and writes its roll there, where its manifest declares it.
  */

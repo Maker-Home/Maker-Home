@@ -11,7 +11,7 @@ use App\Support\SecondFactorPages\SecondPress;
 use Illuminate\Contracts\Cache\Repository;
 
 /**
- * The right answer to the sign-in step pressed twice (docs/design.md SEC-2, R96, R98, R128): a press that
+ * The right answer to the sign-in step pressed twice (SEC-2, R96, R98, R128): a press that
  * finishes a sign-in leaves a note, in the cache every server process shares and for
  * {@see SecondPress::SECONDS}, under the SHA-256 of each pages' session id the browser held, the one the
  * press came with and the one the browser was given, never an id itself. The note holds the sign-in

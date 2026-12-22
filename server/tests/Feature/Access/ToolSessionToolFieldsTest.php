@@ -8,7 +8,7 @@ use App\Enums\Access\ToolSessionMode;
 use Carbon\CarbonImmutable;
 
 /**
- * How a tool's sessions run, set by `createTool` and `changeTool` (docs/design.md ACC-9, ACC-29): a new
+ * How a tool's sessions run, set by `createTool` and `changeTool` (ACC-9, ACC-29): a new
  * tool left without them runs on and off for four hours; each is set by either write and read back on the
  * tool, in its read and in every row of its list; a time outside 60 to 86400 seconds and a mode not in the
  * list are malformed, at each edge; and a change while a session is open changes neither its mode nor its

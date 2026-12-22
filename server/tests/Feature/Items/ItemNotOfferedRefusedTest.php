@@ -11,7 +11,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * An item that is not offered at its public read and its purchase (docs/design.md SEC-10, SVC-1, PAY-67): a
+ * An item that is not offered at its public read and its purchase (SEC-10, SVC-1, PAY-67): a
  * caller who may not manage items is refused naming `members.item.edit`, by the read and by buying it alike,
  * since buying asks the read's rule first. A caller who manages items reads it, and is answered that it is
  * not found where they buy it, as before. An id that names no item is not found to everyone. Who may be

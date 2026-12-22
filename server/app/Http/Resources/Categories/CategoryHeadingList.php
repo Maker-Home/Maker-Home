@@ -7,7 +7,7 @@ namespace App\Http\Resources\Categories;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One page of the categories of program not retired, by name (docs/design.md EVT-29, API-5).
+ * One page of the categories of program not retired, by name (EVT-29, API-5).
  */
 final readonly class CategoryHeadingList
 {

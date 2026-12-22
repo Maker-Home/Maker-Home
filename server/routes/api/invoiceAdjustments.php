@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the invoice adjustments tag (docs/design.md PAY-5, P7): a void or an amount waived of a line
+ * The operations of the invoice adjustments tag (PAY-5, P7): a void or an amount waived of a line
  * of an invoice, made as a record of its own beside the line. Loaded under /api/v1 in the api group.
  */
 

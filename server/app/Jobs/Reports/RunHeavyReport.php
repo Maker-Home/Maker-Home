@@ -18,7 +18,7 @@ use Illuminate\Queue\Attributes\Tries;
 use Psr\Log\LoggerInterface;
 
 /**
- * Works a heavy report's run (docs/design.md REP-8): pushed in the transaction that began the run, so a
+ * Works a heavy report's run (REP-8): pushed in the transaction that began the run, so a
  * call rolled back leaves no job, and run in the worker. It asks the definition for the rows and keeps
  * them, then pushes {@see TellReportRun}, which tells the person the run was for, and is tried again on
  * its own until the message is handed over; a key is told nothing and reads the run when it asks.

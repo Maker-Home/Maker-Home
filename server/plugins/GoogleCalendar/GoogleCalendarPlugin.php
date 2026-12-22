@@ -17,7 +17,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Event listings on one Google Calendar (docs/design.md EVT-13, EVT-38): the first event publisher that
+ * Event listings on one Google Calendar (EVT-13, EVT-38): the first event publisher that
  * reaches an outside place. It writes to the one calendar its settings name, as a Google Cloud service
  * account the calendar is shared with, through {@see GoogleCalendarApi}.
  *

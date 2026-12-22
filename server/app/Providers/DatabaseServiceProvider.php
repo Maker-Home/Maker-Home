@@ -47,7 +47,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The database part: database migrations with deferred steps (docs/design.md OPS-11, D162), the disk
+ * The database part: database migrations with deferred steps (OPS-11, D162), the disk
  * guard, the named lock, the try of an API write that is open now, and the `mh db` commands.
  *
  * Laravel's record of migrations is {@see MigrationRecord}, which keeps when each one applied. The

@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\DeliveryReport;
 use App\Enums\Integrations\DeliveryReportType;
 
 /**
- * What one of SES's notices says about a message it sent (docs/design.md MSG-6, R104), as Amazon
+ * What one of SES's notices says about a message it sent (MSG-6, R104), as Amazon
  * documents both forms: a configuration set's event (`eventType`) and an identity's feedback notice
  * (`notificationType`). A bounce or a complaint is one report for each address the message was sent to
  * (`mail.destination`), with the message's id as SES gave it when it took the message. The recipient a

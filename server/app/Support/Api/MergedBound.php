@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * Where one source's items of a merged list's page begin ({@see MergedPager}, docs/design.md API-5): the
+ * Where one source's items of a merged list's page begin ({@see MergedPager}, API-5): the
  * point a page goes on from, said in that source's own terms.
  *
  * A source's items come by their moment, newest first, and at one moment by their key, byte by byte, the

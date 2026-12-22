@@ -8,7 +8,7 @@ use App\Contracts\Sessions\SessionEnding;
 use App\Models\Sessions\Session;
 
 /**
- * Each instructor of a class gets their `pay` line as its attendance is submitted (docs/design.md INS-4):
+ * Each instructor of a class gets their `pay` line as its attendance is submitted (INS-4):
  * registered to come after every other part's ending, so it is worked from the arrangement and the
  * percents the class has just kept ({@see PayAtSubmission}) and from the stops the class times have just
  * recorded. It runs inside the submission's transaction, so a submission that fails after it keeps no

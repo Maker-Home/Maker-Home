@@ -8,7 +8,7 @@ use App\Enums\SecondFactor\SecondFactorType;
 use App\Support\PublicId;
 
 /**
- * A second factor just set up (docs/design.md SEC-2): which type, its record's id, and the recovery codes
+ * A second factor just set up (SEC-2): which type, its record's id, and the recovery codes
  * that came with it, which are shown this once and kept only as fingerprints.
  */
 final readonly class FactorSetUp

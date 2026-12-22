@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A directory sync (docs/design.md SLK-4, D96, D288): a channel at a chat transport, by the
+ * A directory sync (SLK-4, D96, D288): a channel at a chat transport, by the
  * transport's own id for it, with its name and whether it is private as the transport last gave them, and
  * the set of people it follows, with the plan or role the set names. Who is in the channel and who
  * qualifies are never kept here: each run asks the transport and the set (P6). Written only through

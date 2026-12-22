@@ -7,7 +7,7 @@ namespace Tests\Support\SignInPages;
 use App\Contracts\SignInPages\GuessHolds;
 
 /**
- * Keeps every password guess held unchecked, in place of the security events (docs/design.md SEC-28).
+ * Keeps every password guess held unchecked, in place of the security events (SEC-28).
  */
 final class RecordingGuessHolds implements GuessHolds
 {

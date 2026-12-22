@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One tax on a line (docs/design.md PAY-66, PAY-68, PAY-69): its name and rate as the tax table had
+ * One tax on a line (PAY-66, PAY-68, PAY-69): its name and rate as the tax table had
  * them on the day it was worked out, and its amount, rounded on its own. A refund gives the tax back
  * with the amount it belonged to. Written only through {@see Ledger}.
  *

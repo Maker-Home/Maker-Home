@@ -16,7 +16,7 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\InputBag;
 
 /**
- * The form request of an operation that takes a file as its body (docs/design.md SEC-17, API-1, decision
+ * The form request of an operation that takes a file as its body (SEC-17, API-1, decision
  * 51 of the plan): an upload is a PUT, or a POST, whose body is the file's bytes and nothing else. The
  * contract writes it as a binary body, and the generated client sends the bytes as they are.
  *

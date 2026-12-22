@@ -11,7 +11,7 @@ use Illuminate\Support\ServiceProvider;
 
 /**
  * The admin's Plugin interfaces pages: their menu entry, second in the Developer group, offered to everyone signed
- * in, since the one operation behind it, listPluginInterfaces, is public (docs/design.md INT-19, ADM-20). The
+ * in, since the one operation behind it, listPluginInterfaces, is public (INT-19, ADM-20). The
  * routes are routes/web/adminPluginInterfaces.php, which the application loads with every route file.
  */
 final class AdminPluginInterfacesServiceProvider extends ServiceProvider

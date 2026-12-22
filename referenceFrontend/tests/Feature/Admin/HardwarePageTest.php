@@ -23,7 +23,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * A piece of hardware's page, which is its form (docs/design.md HW-5, ACC-24, R519, INT-14, ADM-1, D317), with
+ * A piece of hardware's page, which is its form (HW-5, ACC-24, R519, INT-14, ADM-1, D317), with
  * the client faked: under the record head, with Save and the acts in More, stepping through the Hardware page
  * when opened from it, whose rows lead to it and hold no act; the groups Name, Location (the areas as their
  * tree with each area's tools beneath it), Reads and Screen, drawn from the piece; each group sent only where it changed, Location and Reads first,

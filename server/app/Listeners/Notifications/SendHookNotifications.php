@@ -15,7 +15,7 @@ use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Contracts\Container\Container;
 
 /**
- * Sends the notifications a hook causes (docs/design.md NTF-1, INT-7, NTF-9): the notifications part's
+ * Sends the notifications a hook causes (NTF-1, INT-7, NTF-9): the notifications part's
  * listener, registered for every hook a notification of the catalogue names. For each such notification
  * whose facts the hook carries, it asks who is told and with what values, and sends to each, naming the
  * hook as what caused it, so a hook delivered twice tells nobody twice. It runs in a worker as the

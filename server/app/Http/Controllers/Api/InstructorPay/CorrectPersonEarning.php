@@ -17,7 +17,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Set what an instructor is owed for a session (docs/design.md INS-5, P7): the figure given is what the
+ * Set what an instructor is owed for a session (INS-5, P7): the figure given is what the
  * instructor is to have for the session in all, with the treasurer's reason. The session is worked out
  * again first, then one correction line is written for the difference between the figure and what the
  * instructor's lines of the session total, of nothing where the figure is the total, naming the line the

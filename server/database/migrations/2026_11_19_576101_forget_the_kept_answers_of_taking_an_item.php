@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A recurring item's answer (docs/design.md SVC-11) says what it is included with, `includedWith`, and the
+ * A recurring item's answer (SVC-11) says what it is included with, `includedWith`, and the
  * last day before it expires, `graceEndsOn`, so the answers kept for a repeat of the operations that answer
  * one inside their own, which hold the shape of before, are forgotten: taking an item, assigning one, and
  * confirming a unit empty.

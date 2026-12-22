@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The member's own Billing page (docs/design.md POR-6, PAY-36, PAY-16, D222): what they owe and the next
+ * The member's own Billing page (POR-6, PAY-36, PAY-16, D222): what they owe and the next
  * charge, their invoices and payments, one invoice's own page (PAY-13), paying an invoice with the saved card or with a new one, the page
  * that says what came of a charge, saving, replacing and removing the saved card, and asking for a reimbursement
  * and withdrawing one that waits (PAY-74, PAY-78). Every route passes

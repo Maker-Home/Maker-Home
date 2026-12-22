@@ -7,7 +7,7 @@ namespace App\Http\Resources\Hardware;
 use App\Support\PublicId;
 
 /**
- * The open tool session a piece of hardware's working key opened (docs/design.md ACC-9, HW-7), naming
+ * The open tool session a piece of hardware's working key opened (ACC-9, HW-7), naming
  * nobody: by it a reader that restarted learns the session it holds, and ends it.
  */
 final readonly class HardwareSession

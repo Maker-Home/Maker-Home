@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Memberships;
 
 /**
- * When a change of a membership's plan takes effect (docs/design.md PAY-40, PAY-41, PAY-44, D306).
+ * When a change of a membership's plan takes effect (PAY-40, PAY-41, PAY-44, D306).
  */
 enum PlanChangeTimeframe: string
 {

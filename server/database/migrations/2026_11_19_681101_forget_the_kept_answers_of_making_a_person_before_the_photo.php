@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A person's answer says whether they have given a photo, `hasPhoto` (docs/design.md MEM-13, API-25), so
+ * A person's answer says whether they have given a photo, `hasPhoto` (MEM-13, API-25), so
  * the answers kept for a repeat of making a person, which hold the shape of before, are forgotten.
  */
 

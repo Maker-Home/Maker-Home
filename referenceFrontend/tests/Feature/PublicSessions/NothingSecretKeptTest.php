@@ -24,7 +24,7 @@ use Tests\TestCase;
 
 /**
  * What a person types into the sign-in form on a session's page passes through and is kept nowhere
- * (docs/design.md LOG-3, SEC-18, SEC-19, D199): the form is an ordinary one to /sign-in/password that
+ * (LOG-3, SEC-18, SEC-19, D199): the form is an ordinary one to /sign-in/password that
  * comes back to the session, and neither the address nor the password typed is in the session's entry as
  * it is written to its store, in the log, in a page drawn after, the session's page opened in the modal
  * included, or in the fields the session flashes, whether the server signed the person in, refused, or

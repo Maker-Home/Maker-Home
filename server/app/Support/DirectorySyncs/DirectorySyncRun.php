@@ -8,7 +8,7 @@ use App\Enums\DirectorySyncs\DirectorySyncProblem;
 use Carbon\CarbonImmutable;
 
 /**
- * How a directory sync's last run finished (docs/design.md SLK-4): when, and what stopped it.
+ * How a directory sync's last run finished (SLK-4): when, and what stopped it.
  */
 final readonly class DirectorySyncRun
 {

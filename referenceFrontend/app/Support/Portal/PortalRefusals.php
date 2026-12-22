@@ -14,7 +14,7 @@ use App\ApiClient\RefusalError;
  * among the signed-in person's children, so their page is not offered; and a person named in a path is not
  * on the signed-in person's family account, so their page there is not offered. The last two are refused as
  * the API refuses a record the caller does not reach, 403, in words that never tell whether the person
- * exists (docs/design.md SEC-10).
+ * exists (SEC-10).
  */
 final class PortalRefusals
 {

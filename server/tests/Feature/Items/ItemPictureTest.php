@@ -27,7 +27,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\People\PersonProfileTestCase;
 
 /**
- * An item's pictures through the operations (docs/design.md SVC-1, POR-20, SEC-17): added by an admin with
+ * An item's pictures through the operations (SVC-1, POR-20, SEC-17): added by an admin with
  * the type read from the bytes and the width and height from the header, at most six, in an order the
  * admin sets through the item's change; listed in that order on the item and on the list; read back byte
  * for byte by whoever may read the item and by nobody else; removed with the file before the record, the

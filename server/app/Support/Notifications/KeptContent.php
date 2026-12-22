@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Notifications;
 
 /**
- * What a message said, as its record keeps it (docs/design.md MSG-8, LOG-3, SEC-32): the subject and the
+ * What a message said, as its record keeps it (MSG-8, LOG-3, SEC-32): the subject and the
  * plain text of the version the channel carries, as they were handed to the transport, with each secret
  * parameter written as its name. It is made by filling the wording in a second time from masked values,
  * never by changing the text that went, so it holds no secret and may be kept.

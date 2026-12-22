@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration keys part (docs/design.md API-22, SEC-60): a key may be limited to the networks it is
+ * The integration keys part (API-22, SEC-60): a key may be limited to the networks it is
  * used from. integration_keys gains allowed_networks, the building's network by reference and ranges of
  * the key's own, null for a key used from anywhere. No default and no conversion of rows.
  */

@@ -16,7 +16,7 @@ use App\Support\Permissions\RoleGrantView;
 use App\Support\Refusal;
 
 /**
- * List every admin with their roles (docs/design.md PRM-7, PRM-8): every holding that counts now, oldest
+ * List every admin with their roles (PRM-7, PRM-8): every holding that counts now, oldest
  * first, or, where asked, every holding in date that a certification its role needs stops, of one role if
  * asked. Each says what it lacks of what its role needs and when a needed certification due for renewal
  * stops counting, so the board and the system admins see who would stop and who has, so that powers nobody uses can be taken back. A role that is not in use holds

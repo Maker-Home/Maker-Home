@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * The one place where it is worked out whether a program or a class needs a teacher (docs/design.md EVT-18,
+ * The one place where it is worked out whether a program or a class needs a teacher (EVT-18,
  * W-51, P6), so an offer, the lists' filters, the queue and the job that announces it all ask the same
  * rule, and nothing of it is stored.
  *

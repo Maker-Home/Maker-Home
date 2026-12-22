@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Models\Violations\Violation;
 
 /**
- * The violation a path's `violationId` names (docs/design.md VIO-7), judged by its own permission, limits and
+ * The violation a path's `violationId` names (VIO-7), judged by its own permission, limits and
  * relationships.
  */
 final readonly class ViolationPathResolver implements PathRecordResolver

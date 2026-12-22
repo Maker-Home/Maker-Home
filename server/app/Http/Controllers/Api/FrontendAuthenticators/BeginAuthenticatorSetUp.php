@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * Set up an authenticator app (docs/design.md SEC-2, SEC-59, D170): a person begins setting up one of
+ * Set up an authenticator app (SEC-2, SEC-59, D170): a person begins setting up one of
  * their own on a first-party frontend, and is answered the new secret, as text and as a QR code, this once. It asks a reauthentication each time, which is
  * what lets the set-up go on with no second reauthentication: the secret waits in the browser's session at the sign-in
  * part, for the sign-in session the call came in and for ten minutes, until confirmAuthenticatorSetUp

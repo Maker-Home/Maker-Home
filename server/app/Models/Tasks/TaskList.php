@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * What a person set on one task list (docs/design.md QUE-3, QUE-4, D155): whether it posts to an admin
+ * What a person set on one task list (QUE-3, QUE-4, D155): whether it posts to an admin
  * channel, and what. The roles it is given to are {@see TaskListRole} rows and the channels
  * {@see TaskListDestination} rows. Made and changed only through {@see TaskListSettings}.
  *

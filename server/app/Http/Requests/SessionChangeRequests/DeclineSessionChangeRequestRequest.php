@@ -9,7 +9,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of declining a request to move or cancel a session (docs/design.md EVT-11): why, which the
+ * The input of declining a request to move or cancel a session (EVT-11): why, which the
  * instructor is told.
  */
 #[Describes('Why it is declined, as the instructor who asked reads it.', field: 'reason')]

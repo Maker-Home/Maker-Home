@@ -8,7 +8,7 @@
     session closed to its instructors with its attendance not submitted ($line->closed) links to its card as
     any other, with the line that says so; the card says why it is read-only. With none, "No sessions to teach". A refusal of
     the list ($sessionsRefused) is shown in its place. The practice session ($practice, its line,
-    docs/design.md EVT-48, POR-21), where the server lists it, is the first row, in the primary color, and the
+    EVT-48, POR-21), where the server lists it, is the first row, in the primary color, and the
     only one where the person teaches nothing, so the empty state is then not drawn;
     public/assets/portal/practice.js moves it to the foot of the list and dims it once the person did it, as
     their app data says (data-mh-practice-taken) or the browser's own note does. Under it the instructor's card

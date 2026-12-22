@@ -10,7 +10,7 @@ use App\Support\People\PersonMerge;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Makes a record one that is kept as it was written: a ledger row (docs/design.md PAY-5, P7), whose
+ * Makes a record one that is kept as it was written: a ledger row (PAY-5, P7), whose
  * correction is a new row that names it, and an agreement's published version or a signature (AGR-1,
  * AGR-2), which is evidence, never altered and never removed, a person's other details deleted included.
  * An update and a delete are refused, but for the one change such a row is ever given: a merge of two

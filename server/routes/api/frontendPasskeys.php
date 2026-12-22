@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the frontendPasskeys tag (docs/design.md SEC-2, SEC-59, API-13, R274): a person's own
+ * The operations of the frontendPasskeys tag (SEC-2, SEC-59, API-13, R274): a person's own
  * passkeys and security keys, begun, registered and removed through a first-party frontend, each of the
  * address it was made at. Loaded under /api/v1 behind the first-party step, as every route file named
  * frontend… is: each takes the person's token beside the frontend's marked key and the browser's handle.

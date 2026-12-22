@@ -15,7 +15,7 @@ use App\Support\Tasks\TaskDetails;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The events role's task list of instructor applications (docs/design.md EVT-41, QUE-2, QUE-3): each open
+ * The events role's task list of instructor applications (EVT-41, QUE-2, QUE-3): each open
  * application, about its person, since it was made, oldest first, with the program's name. It leaves by
  * itself when it is accepted, declined or withdrawn; nothing is stored to say it is in the task list. A page
  * is read in three statements however many applications it holds: the applications, their people and

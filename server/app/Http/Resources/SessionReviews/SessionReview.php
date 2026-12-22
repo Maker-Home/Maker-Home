@@ -17,7 +17,7 @@ use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
 
 /**
- * A session review, as the API gives it (docs/design.md EVT-47): who wrote it, the session and its program, where
+ * A session review, as the API gives it (EVT-47): who wrote it, the session and its program, where
  * it stands, when it was asked, when it closes and when it was answered, its questions as they were asked
  * with the answers, whether the person lets the organization quote their words, and the pictures they added. It is read by the person
  * it is for, by the link that asks for it, and by an admin who views every review; an instructor reads no

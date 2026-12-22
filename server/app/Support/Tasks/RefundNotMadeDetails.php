@@ -10,7 +10,7 @@ use App\Support\PublicId;
 
 /**
  * What a task of the treasurer's task list of payments with no member holds for a payment whose refund for a
- * canceled session was not made (docs/design.md EVT-8, QUE-2): the registrations it paid for, what is still
+ * canceled session was not made (EVT-8, QUE-2): the registrations it paid for, what is still
  * owed back of them, why it was not given back, and what is owed on each of their lines. Computed when the task is read.
  */
 final readonly class RefundNotMadeDetails

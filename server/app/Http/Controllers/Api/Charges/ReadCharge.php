@@ -9,7 +9,7 @@ use App\Models\Payments\Charge;
 use App\Services\Payments\PaymentsReader;
 
 /**
- * Read a charge (docs/design.md PAY-16): where it stands, what it pays and, once it is settled, the
+ * Read a charge (PAY-16): where it stands, what it pays and, once it is settled, the
  * payment it made or why it failed. A client that ordered one reads it until it is settled. A payer reads
  * their own; who else may is the permission function's (PRM-15).
  */

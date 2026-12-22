@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PATCH /admin/clients/{clientId}`: the Save of an app's page, which is its form ({@see ShowClient};
- * docs/design.md API-14): its name and the addresses it may send people back to (`changeClient`), which asks
+ * API-14): its name and the addresses it may send people back to (`changeClient`), which asks
  * for a reauthentication each time, sent as typed where either differs from what the form was drawn with (the
  * hidden fields {@see DRAWN_NAME} and {@see DRAWN_ADDRESSES}, always the app's as it stood); a form sent with
  * nothing changed calls nothing and asks nothing.

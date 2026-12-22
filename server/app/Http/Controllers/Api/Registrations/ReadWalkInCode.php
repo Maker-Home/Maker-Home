@@ -15,7 +15,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Read a walk-in code (docs/design.md EVT-40): the session it lets a person into, when it runs out and
+ * Read a walk-in code (EVT-40): the session it lets a person into, when it runs out and
  * where it stands. The page a person opens by scanning the code reads it first.
  *
  * Anyone may read it with the code's secret, in the query: its id alone is answered as a code that does not

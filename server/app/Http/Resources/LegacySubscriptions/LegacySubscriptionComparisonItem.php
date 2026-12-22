@@ -7,7 +7,7 @@ namespace App\Http\Resources\LegacySubscriptions;
 use App\Support\PublicId;
 
 /**
- * The comparison for one payment plugin (docs/design.md MIG-35): the payments its company took over the time
+ * The comparison for one payment plugin (MIG-35): the payments its company took over the time
  * read, as counted lines set beside the subscriptions on record of that plugin, and each difference between
  * the two. A line names nobody and is given whole. A difference about a person is given only to a caller
  * who may see that person's name and money, and one about a subscription no record here has only to a

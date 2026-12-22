@@ -30,7 +30,7 @@ use Carbon\CarbonImmutable;
 use Tests\Support\FakeActorContext;
 
 /**
- * Units included with a role over their terms (docs/design.md SVC-11, PRM-5, CERT-2), with the clock
+ * Units included with a role over their terms (SVC-11, PRM-5, CERT-2), with the clock
  * stopped: a holding under a role keeps its row and never takes a household's plan unit from the member
  * who holds that; a role held twice runs to the later end; a role's row lowered keeps each holder's units
  * included earliest; a row taken off keeps its holdings' terms and gives no room; a paid holding whose

@@ -2,7 +2,7 @@
 
 /*
  * Adding a piece of hardware answers the piece alone, as its read gives it, with no set-up code and no
- * moment a code stops working (docs/design.md HW-4), so the answers kept for a repeat of addHardware, which
+ * moment a code stops working (HW-4), so the answers kept for a repeat of addHardware, which
  * hold the shape of before, are forgotten.
  */
 

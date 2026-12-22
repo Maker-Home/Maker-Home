@@ -14,7 +14,7 @@ use App\Support\Sessions\SessionLinkRows;
 use Illuminate\Http\Request;
 
 /**
- * The group Links of the session's page (docs/design.md EVT-11): the session's own links as rows
+ * The group Links of the session's page (EVT-11): the session's own links as rows
  * (events.linkRow, {@see SessionLinkRows}), beside the line of what the list was drawn with ({@see DRAWN}), so
  * that Save sends the list (`setSessionLinks`) only where it changed. A form that sent no such line drew no
  * group, or drew it disabled for a person who may not set the links, and sends nothing of it: a group

@@ -11,7 +11,7 @@ use Illuminate\Routing\Route;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The declaration that an operation keeps its own transactions (docs/design.md API-10, R97, SEC-20): an
+ * The declaration that an operation keeps its own transactions (API-10, R97, SEC-20): an
  * operation that checks a secret counts the guess before it checks it, outside any transaction, as a
  * count that must hold is written, and then opens its own. So the layer opens none for it: the
  * transaction step ({@see WrapInTransaction}) sets the actor and runs the operation as it is.

@@ -8,7 +8,7 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The settings of the billing switch (docs/design.md MIG-42, MIG-16): whether the hourly job writes the
+ * The settings of the billing switch (MIG-42, MIG-16): whether the hourly job writes the
  * import source's member roll, and whether the hourly job switches each ready membership on its own.
  */
 final readonly class BillingSwitchSettings

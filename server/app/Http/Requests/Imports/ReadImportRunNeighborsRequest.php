@@ -9,7 +9,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of a run's place in the list of import runs (docs/design.md ADM-1, MIG-3): the list's own filters,
+ * The input of a run's place in the list of import runs (ADM-1, MIG-3): the list's own filters,
  * each optional, as {@see ImportRunListFields} reads them for the list, and no page.
  */
 #[Describes('Only runs from this import source.', field: 'pluginId')]

@@ -10,7 +10,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The reports part's references to people, for a merge (docs/design.md MEM-14): the person each saved
+ * The reports part's references to people, for a merge (MEM-14): the person each saved
  * view, kept run and export is for, and who made each schedule, all move to the person kept. Nothing of
  * reports stands in a merge's way.
  */

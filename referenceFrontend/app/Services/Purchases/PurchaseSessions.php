@@ -9,7 +9,7 @@ use Illuminate\Contracts\Session\Session;
 
 /**
  * The purchases this browser's session started, kept in the session store on the frontend's own server
- * and encrypted (docs/design.md SEC-19), as the checkouts are ({@see CheckoutSessions}).
+ * and encrypted (SEC-19), as the checkouts are ({@see CheckoutSessions}).
  * A purchase is found here by its id and by nothing else: one another browser started is not here, so no
  * page of this frontend reaches it, whatever id the address names. The browser never holds its secret.
  */

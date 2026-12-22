@@ -26,7 +26,7 @@ use App\Support\Search\SearchWeight;
 use App\Support\Search\SearchWriteResult;
 
 /**
- * Search through Typesense (docs/design.md ADM-13, D212, D261), the search engine the system runs beside
+ * Search through Typesense (ADM-13, D212, D261), the search engine the system runs beside
  * the server on its own network, reached only through {@see OwnServiceHttp}, at the host and port of the
  * server's environment, with the key from there, which is the engine's own.
  *

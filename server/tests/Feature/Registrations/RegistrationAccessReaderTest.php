@@ -21,7 +21,7 @@ use Database\Fixtures\RegistrationFixture;
 use Illuminate\Support\Facades\DB;
 
 /**
- * What the access part reads of registrations (docs/design.md EVT-4, EVT-33 to EVT-37, P6): a pass's
+ * What the access part reads of registrations (EVT-4, EVT-33 to EVT-37, P6): a pass's
  * registration with its session's access and times; an address proven by the press, or by a purchase a
  * person signed in started, and never by an admin's act; a person's confirmed registrations whose widest window could hold a moment, with the
  * edges of that bound, and none canceled or of a canceled session; a replaced pass that is nobody's; and the

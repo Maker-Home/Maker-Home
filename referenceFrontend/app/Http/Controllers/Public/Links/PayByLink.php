@@ -28,7 +28,7 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * `POST /pay/{recoveryCaseId}/checkouts`: the press on a pay link's page (docs/design.md PAY-24, SEC-32,
+ * `POST /pay/{recoveryCaseId}/checkouts`: the press on a pay link's page (PAY-24, SEC-32,
  * D130). With the link's token, it reads the case's invoices again and starts the checkout of what is
  * owed on them, at the plugin chosen of those offered for recurring charges that save a card, since the
  * checkout saves the card entered ({@see PaymentChoice}), saving it, which then replaces the saved one with no

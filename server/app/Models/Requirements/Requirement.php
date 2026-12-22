@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One thing a person must have before something is theirs (docs/design.md CERT-15), at its place in its holder's
+ * One thing a person must have before something is theirs (CERT-15), at its place in its holder's
  * list: an agreement signed, an ID check on record, or a credential. Its holder is a certification, before it is
  * granted, or an area, before it is entered: exactly one of the two. A holder names each agreement once, and asks
  * an ID check and a credential once each. Whether a person meets it is worked out from their records and never

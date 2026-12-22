@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
- * When the import source last brought a person (docs/design.md MIG-29), as the person's answer carries
+ * When the import source last brought a person (MIG-29), as the person's answer carries
  * it: the end of the last run that wrote and read them, a whole run or one for them alone, and never a
  * dry run's or another person's refresh.
  */

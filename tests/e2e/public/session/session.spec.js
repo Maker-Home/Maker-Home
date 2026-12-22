@@ -1,5 +1,5 @@
 // One session's own page, /sessions/{sessionId}/{words}, opened by its id alone, which redirects to it
-// (docs/design.md EVT-2, EVT-12, EVT-28, SEC-16, SEC-19), on the sessions the publicSessionScreens fixture
+// (EVT-2, EVT-12, EVT-28, SEC-16, SEC-19), on the sessions the publicSessionScreens fixture
 // makes, on a desktop: for a visitor the registration panel stands under the facts, its two sides side by
 // side, each with its price, the nonmember's form on one and the sign-in on the other; a sign-in from the
 // member's side comes back to the session, which then shows the member's side alone, and a refused one

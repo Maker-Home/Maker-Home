@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /admin/demand/requests/{sessionRequestId}`: Close, from the confirm box of a row of the
- * people interested in a program or of the Suggestions tab (`withdrawSessionRequest`, docs/design.md EVT-17),
+ * people interested in a program or of the Suggestions tab (`withdrawSessionRequest`, EVT-17),
  * with the reason its person is told. The page it was sent from (`from`) then says "Request closed" once; a refusal is shown
  * at the top of that tab in the server's words. It goes with the version tag of the request's row as the list
  * drew it ({@see RecordTags}).

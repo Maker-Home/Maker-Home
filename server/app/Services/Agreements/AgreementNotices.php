@@ -14,7 +14,7 @@ use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\Wording;
 
 /**
- * The agreements part's notices (docs/design.md AGR-3, AGR-8, NTF-1, NTF-3): a person who signed an
+ * The agreements part's notices (AGR-3, AGR-8, NTF-1, NTF-3): a person who signed an
  * earlier version of an agreement is told, when a new version asks everyone to sign again by a day and
  * again 7 days before it, by email or a chat direct message, with a link to sign the current version. A
  * person under 18 is told with words of their own, that they and a parent or guardian sign it, while

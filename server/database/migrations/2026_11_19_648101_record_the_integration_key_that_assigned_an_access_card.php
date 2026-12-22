@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that assigned an access card (docs/design.md ACC-6, API-22): a key given the
+ * The integration key that assigned an access card (ACC-6, API-22): a key given the
  * permission to assign cards assigns one, and the card records the key. The table gains
  * `assigned_by_integration_key_id` beside `assigned_by_person_id`, which stays nullable since a card may
  * be assigned with nobody calling, so at most one of the two is set. Every row on file keeps its person

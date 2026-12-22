@@ -9,7 +9,7 @@ use App\Support\MailingLists\MailingListChoice;
 use App\Support\PublicId;
 
 /**
- * One mailing list as an address's owner sees it (docs/design.md MSG-5, MIG-25): the list, whether the
+ * One mailing list as an address's owner sees it (MSG-5, MIG-25): the list, whether the
  * address is sent it now, and whether it may be changed here.
  */
 final readonly class MailingListOption

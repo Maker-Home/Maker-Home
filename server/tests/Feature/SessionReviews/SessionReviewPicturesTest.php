@@ -18,7 +18,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Files\LocalStorageInTest;
 
 /**
- * The pictures of a session review through the operations (docs/design.md EVT-47, POR-8, SEC-17): added by the
+ * The pictures of a session review through the operations (EVT-47, POR-8, SEC-17): added by the
  * review's person or its link while it is open, five at most, each measured from its header and kept as it was
  * sent; removed by the person or an admin; approved by an admin for the program's page, where anyone reads the
  * approved ones and nothing else; seen by the program's instructors with each class, apart from the words.

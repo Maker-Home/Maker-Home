@@ -7,7 +7,7 @@ namespace App\Enums\Access;
 use App\Services\Access\CredentialResolvers;
 
 /**
- * The types of thing a person shows a reader to be let in (docs/design.md ACC-4): each type is one
+ * The types of thing a person shows a reader to be let in (ACC-4): each type is one
  * resolver in {@see CredentialResolvers}, which asks them in the order of these cases. Every type is
  * added. What a reader reads is a fact on its own record (ACC-24): a type it does not read is answered
  * there as a code that belongs to nobody, and {@see codes()} are the types a camera or a 2D scanner

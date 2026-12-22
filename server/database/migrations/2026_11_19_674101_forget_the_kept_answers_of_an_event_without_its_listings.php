@@ -1,7 +1,7 @@
 <?php
 
 /*
- * What an admin reads of an event answers its listings, `listings` (docs/design.md EVT-13, EVT-38), so the
+ * What an admin reads of an event answers its listings, `listings` (EVT-13, EVT-38), so the
  * answers kept for a repeat of making, publishing, canceling and repeating an event, which hold the shape
  * of before, are forgotten.
  */

@@ -18,7 +18,7 @@ use App\Support\Refusal;
 
 /**
  * Which filters a caller may use on the list of programs, and which programs it shows them
- * (docs/design.md ADM-1, EVT-17, EVT-18, REP-10, CERT-11, SEC-10, SEC-28): the one answer for the list
+ * (ADM-1, EVT-17, EVT-18, REP-10, CERT-11, SEC-10, SEC-28): the one answer for the list
  * itself and for a program's place in it.
  *
  * The filters on demand are taken only from a caller who reads the demand for every program, and a person
@@ -89,7 +89,7 @@ final readonly class ProgramListVisibility
     }
 
     /**
-     * The audiences whose programs the list of programs shows the caller (docs/design.md EVT-17, POR-8): null
+     * The audiences whose programs the list of programs shows the caller (EVT-17, POR-8): null
      * for every one, to a caller who holds the permission for every program; every audience to a caller
      * nobody signed in, a visitor, for the public Classes page; to anyone else, what {@see audiencesOf()}
      * answers.
@@ -105,7 +105,7 @@ final readonly class ProgramListVisibility
     }
 
     /**
-     * Whether a caller reads one program by its id (docs/design.md EVT-17, POR-8): anyone, a visitor too, reads
+     * Whether a caller reads one program by its id (EVT-17, POR-8): anyone, a visitor too, reads
      * a program not retired, whatever its audience, since nothing on it is secret; a retired program is read by a
      * caller who holds the permission to read or to manage every program alone, and answered to anyone else
      * as an id that names none.

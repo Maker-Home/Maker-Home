@@ -35,7 +35,7 @@ use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * Requests to move or cancel a class (docs/design.md EVT-11): an instructor's ask of a class they teach,
+ * Requests to move or cancel a class (EVT-11): an instructor's ask of a class they teach,
  * and an admin's approval or decline of it.
  *
  * It resolves the path parameter `sessionChangeRequestId`, registers its holder of references to people for

@@ -9,7 +9,7 @@ use App\Services\Sessions\SessionDays;
 use App\Support\NoShows\NoShowSettings;
 
 /**
- * How long a block from registering runs (docs/design.md EVT-21): the days the setting gives the step of
+ * How long a block from registering runs (EVT-21): the days the setting gives the step of
  * the no-show that called for it, and its end, the start of the organization's day that many days after
  * today. An approval writes them, and a block that waits shows what an approval would write now.
  */

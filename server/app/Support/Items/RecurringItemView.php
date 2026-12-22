@@ -15,7 +15,7 @@ use App\Models\People\Person;
 use App\Support\Memberships\Money;
 
 /**
- * A recurring item read whole (docs/design.md SVC-4, SVC-8, SVC-12, POR-20, PAY-18): the recurring item
+ * A recurring item read whole (SVC-4, SVC-8, SVC-12, POR-20, PAY-18): the recurring item
  * with its item, its price, its unit, its holder and its payer, the facts it stands on and, where its unit
  * was found empty, that confirming, as one answer reads them together. Its amount and its type of line are
  * derived here (P6).

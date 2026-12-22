@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\IntegrationKeys;
 
 /**
- * What a program that calls with an integration key says of itself (docs/design.md INT-14, API-22, D38):
+ * What a program that calls with an integration key says of itself (INT-14, API-22, D38):
  * the first product of its `User-Agent`, a name with a version or a name alone, as `name/1.4.0` writes
  * it, first in the header and ended by a space, a tab or the header's end.
  *

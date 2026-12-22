@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/disputes/{disputeId}`: one dispute (docs/design.md PAY-11, W-16, readDispute): who disputed
+ * `GET /admin/disputes/{disputeId}`: one dispute (PAY-11, W-16, readDispute): who disputed
  * it, where it stands, the charge and the payment it is about, every report of it from the payment
  * company with the amount each named, and the notes admins wrote, with Add note, which opens the form that
  * adds one in the modal ({@see ShowAddDisputeNote}), drawn disabled for a person who may not work disputes.

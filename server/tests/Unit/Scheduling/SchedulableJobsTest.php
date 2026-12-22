@@ -17,7 +17,7 @@ use Tests\Support\Scheduling\NotSchedulableJob;
 use Tests\Support\Scheduling\RecordingSchedulableJob;
 
 /**
- * The register of schedulable jobs (docs/design.md OPS-12, D134): only a class that declares itself
+ * The register of schedulable jobs (OPS-12, D134): only a class that declares itself
  * schedulable is registered, a key becomes only a registered class, and arguments are checked against
  * what the job declares, each fault named.
  */

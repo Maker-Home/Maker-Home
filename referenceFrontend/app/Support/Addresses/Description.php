@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Addresses;
 
 /**
- * The sentence a public page gives a search engine to show under its title (docs/design.md POR-24;
+ * The sentence a public page gives a search engine to show under its title (POR-24;
  * docs/codingStandards.md, Pages, the page shell): a record's description as plain text, cut at its first
  * sentence or at {@see LENGTH} characters, whichever comes first, a cut between two words ending in an
  * ellipsis; the given words where the description is empty.

@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 /**
  * `DELETE /admin/sessions/people/{personId}/personal-tokens/{personalTokenId}`: revoke one of another
  * person's personal tokens, which stops working at once and of which the person is told
- * (`revokePersonalToken`, docs/design.md API-18), behind an "are you sure" on its row of the person's
+ * (`revokePersonalToken`, API-18), behind an "are you sure" on its row of the person's
  * Sign-ins and tokens card, which the browser goes back to. A refusal is drawn at the top of the card in
  * the API's words.
  */

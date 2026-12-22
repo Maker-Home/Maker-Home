@@ -18,7 +18,7 @@ use App\Support\Settings\SettingView;
 use Illuminate\Database\ConnectionInterface;
 
 /**
- * A payment plugin given a yes in every column of the payment settings (docs/design.md PAY-4), for the
+ * A payment plugin given a yes in every column of the payment settings (PAY-4), for the
  * samples and the screens' fixtures that put the development payment plugin in use, through the one store
  * every setting is written by, with its check. The other plugins the matrix names keep their places, and a
  * plugin that has every yes already writes nothing, so a second load adds nothing. The browser stage's run

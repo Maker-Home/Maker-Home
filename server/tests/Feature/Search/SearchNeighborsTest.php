@@ -26,7 +26,7 @@ use Tests\ApiTestCase;
 use Tests\Support\Search\SessionsTestSource;
 
 /**
- * A result's neighbors among its group's lines of a search (docs/design.md ADM-1, ADM-14), through the
+ * A result's neighbors among its group's lines of a search (ADM-1, ADM-14), through the
  * whole API layer: the lines on either side of a result, none past either end, a document the final
  * check drops passed over so the neighbors are lines the caller is given, a result no longer among the
  * lines placed by the place its link carried, a record the caller may not be given and an id that names

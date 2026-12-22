@@ -8,7 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Metrics\MetricUnit;
 
 /**
- * What a metric is, as its source declares it (docs/design.md REP-1, P6): its key, its name for a person,
+ * What a metric is, as its source declares it (REP-1, P6): its key, its name for a person,
  * the written definition of what it counts, how its value is read, and the permission of what it counts,
  * which a caller holds for every record to be given it.
  */

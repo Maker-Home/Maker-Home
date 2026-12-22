@@ -27,7 +27,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/payments/invoices/{invoiceId}/checkouts`: pay one of the member's own invoices with a
- * card typed into the payment company's fields (docs/design.md POR-6, PAY-2, PAY-4, `startCheckout`). The
+ * card typed into the payment company's fields (POR-6, PAY-2, PAY-4, `startCheckout`). The
  * checkout starts at the plugin chosen of those offered for the invoice's `checkoutUse`, read again here, or
  * for recurring charges where the card is saved ({@see PaymentChoice}), the browser goes on to the checkout
  * page, and that page comes back here once it is done; a refusal, and the checkout's way back, lead to the page the

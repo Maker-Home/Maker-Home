@@ -13,7 +13,7 @@ use App\Support\Search\SearchSources;
 use Illuminate\Contracts\Bus\Dispatcher;
 
 /**
- * The search part's listener to changed records (docs/design.md ADM-13, AUD-1): just before a change
+ * The search part's listener to changed records (ADM-13, AUD-1): just before a change
  * commits, it asks each source that watches a changed record's type which of its documents the record
  * feeds, and pushes one job, {@see KeepSearchDocuments}, in that transaction, naming them. So the job
  * exists if and only if the change did, and a change rolled back pushes nothing. It reads and never calls

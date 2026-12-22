@@ -8,7 +8,7 @@ use App\Models\Payments\PaymentMethod;
 use App\Services\Payments\PaymentMethods;
 
 /**
- * What follows a method becoming a person's saved one (docs/design.md PAY-9, PAY-34): a part that waits on
+ * What follows a method becoming a person's saved one (PAY-9, PAY-34): a part that waits on
  * a saved method registers here, from its own service provider's `boot()`, under a name of its own, what
  * it does then, so everything overdue on the account is retried at once, each thing on its own case.
  * {@see PaymentMethods} tells every follow-up in the transaction that makes the method the saved one, a

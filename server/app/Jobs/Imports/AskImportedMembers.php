@@ -13,7 +13,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Every day, asks each member brought by the import for the agreements not on file and the ID check that
  * the areas at the top list, with reminders the setting `importedMembersReminderDays` apart, up to the setting
- * `importedMembersReminderCount` of each (docs/design.md MIG-24, MEM-18), once an admin turns the setting
+ * `importedMembersReminderCount` of each (MIG-24, MEM-18), once an admin turns the setting
  * `importedMembersAskingEnabled` on; until then it does nothing. It decides nothing derived: who
  * lacks what, and who is a member, is worked out at each run, and nobody is refused anything by it. Safe
  * to run twice. The imports part's service provider schedules it daily; it takes no parameters, so a

@@ -14,7 +14,7 @@ use Tests\Support\ProgramAnswers;
 
 /**
  * A holding of a role limited to one area, one program or one mailing list, and for a time
- * (docs/design.md PRM-5, PRM-6, PRM-7): what Give a role and a holding's Change offer as Limited to, each
+ * (PRM-5, PRM-6, PRM-7): what Give a role and a holding's Change offer as Limited to, each
  * from the API's answers, what each sends, the faults found before the API is asked and the API's refusals
  * drawn beside the field, and the line under each holding that says what it is limited to, on the person's
  * roles and on the report of who has which role.

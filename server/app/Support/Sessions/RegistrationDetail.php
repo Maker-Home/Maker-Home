@@ -11,7 +11,7 @@ use App\Support\Refusal;
 
 /**
  * What one session is to one person ({@see RegistrationDetails}): the registration they hold for it that was
- * not canceled, if any, as its own read gives it to them (docs/design.md EVT-3, API-26), which says where it
+ * not canceled, if any, as its own read gives it to them (EVT-3, API-26), which says where it
  * stands, whether they may cancel it themselves now (EVT-7) and until when a cancel gives back everything (EVT-8),
  * what it rests on and what rests on it (CERT-5), and where it is a no-show, where it stands on the no-show
  * policy's ladder and for an appeal (EVT-21, EVT-22); and whether they may register for it now. Where they may

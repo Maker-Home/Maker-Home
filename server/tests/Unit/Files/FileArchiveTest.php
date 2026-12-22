@@ -11,7 +11,7 @@ use Tests\Support\Files\FailingDiskStream;
 use Tests\TestCase;
 
 /**
- * The stream of a backup's stored files (docs/design.md OPS-3, OPS-30, OPS-35): each file is written with
+ * The stream of a backup's stored files (OPS-3, OPS-30, OPS-35): each file is written with
  * what was read of it, whole, not as recorded or not read, and reads back with its bytes proven against
  * its record; a file whose disk fails part way through is written as not as recorded and the stream goes
  * on, while a write of the stream that fails is not swallowed; and a stream that is not of the form, is

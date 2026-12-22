@@ -17,7 +17,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Read where a profile field stands in the list of profile fields (docs/design.md ADM-1, MEM-13): the fields
+ * Read where a profile field stands in the list of profile fields (ADM-1, MEM-13): the fields
  * before and after it in the list's own order, by key, its place and the total, so that a field's page can
  * step through the list. Each neighbor is named by its key, as the field's path names it, and by its name, as
  * the list's row gives it. The list takes no filter, so the read takes no field.

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The provider registry's tables (docs/design.md INT-2, INT-6, INT-11, INT-15, SEC-25).
+ * The provider registry's tables (INT-2, INT-6, INT-11, INT-15, SEC-25).
  *
  * providers: an installed provider's record, made the first time an admin changes it, with the state
  * the admin gave it. provider_settings: the value each declared setting was given, a secret's encrypted.

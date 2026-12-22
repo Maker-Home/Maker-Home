@@ -12,7 +12,7 @@ use PHPUnit\Framework\Attributes\Group;
 
 /**
  * A session's `yours` carries the registration its caller holds, as the registration's own read gives it to
- * them, with the read's tag (docs/design.md EVT-3, API-26): a client cancels from the session's page with no read
+ * them, with the read's tag (EVT-3, API-26): a client cancels from the session's page with no read
  * of the registration, and a page of the calendar builds the registrations it carries together, so a page of
  * one registration costs as much as a page of several.
  *

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Your pay, on the member's side (docs/design.md INS-7): the signed-in instructor's own pay, which the head
+ * Your pay, on the member's side (INS-7): the signed-in instructor's own pay, which the head
  * of Teaching links to, with the figures of a year, the lines they earned, the classes they taught and the
  * payments made to them. No address names a person: each read is of the person signed in. Every route passes the sign-in door, and the API says who may.
  */

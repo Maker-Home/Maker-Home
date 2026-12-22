@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * The migration that forgets every kept answer (docs/design.md API-26, API-4): each holds the shape of
+ * The migration that forgets every kept answer (API-26, API-4): each holds the shape of
  * before, without the version tag every record of an answer now carries, so a repeat is tried afresh.
  */
 final class KeptAnswersWithoutTagsMigrationTest extends TestCase

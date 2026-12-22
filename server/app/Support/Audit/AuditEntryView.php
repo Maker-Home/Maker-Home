@@ -11,7 +11,7 @@ use App\Services\Audit\AuditPath;
 /**
  * One entry of the trail as a reader is shown it. Its ids are public ids; no row key is here. The one
  * record that has none is a database migration's, which the trail names by the migration's name
- * (docs/design.md OPS-11): {@see self::recordPublicId()} and {@see self::recordName()} tell them apart.
+ * (OPS-11): {@see self::recordPublicId()} and {@see self::recordName()} tell them apart.
  */
 final readonly class AuditEntryView
 {

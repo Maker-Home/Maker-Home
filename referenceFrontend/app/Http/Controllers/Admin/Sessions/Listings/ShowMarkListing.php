@@ -15,7 +15,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /admin/sessions/{sessionId}/listings/{publisherId}/posting`: the form that marks a listing posted by
- * hand (markSessionListingPosted, docs/design.md EVT-38, QUE-3), a page of its own that opens in the modal
+ * hand (markSessionListingPosted, EVT-38, QUE-3), a page of its own that opens in the modal
  * over the session's page: one field, "Address of the listing", optional, and Save ({@see MarkListing}). Its
  * title is the press that opened it, by what is due at the place: Mark as posted, Mark as changed or Mark
  * as canceled. The session and its listing are read with readSession.

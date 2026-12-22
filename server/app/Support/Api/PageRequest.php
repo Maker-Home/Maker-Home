@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Api;
 
 /**
- * Which page of a list a caller asked for (docs/design.md API-5, SEC-48): the cursor of the page before,
+ * Which page of a list a caller asked for (API-5, SEC-48): the cursor of the page before,
  * how many items at most, and whether the list's total is wanted too.
  */
 final readonly class PageRequest

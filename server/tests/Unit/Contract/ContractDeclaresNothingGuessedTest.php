@@ -35,7 +35,7 @@ use Tests\Unit\Contract\Samples\SampleSketches;
 
 /**
  * The generator infers nothing: what the code does not declare stops it, with an error that names the
- * operation and the thing (docs/design.md API-1, D171).
+ * operation and the thing (API-1, D171).
  */
 final class ContractDeclaresNothingGuessedTest extends TestCase
 {

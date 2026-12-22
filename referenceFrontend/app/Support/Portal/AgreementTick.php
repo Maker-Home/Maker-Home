@@ -10,7 +10,7 @@ use App\ApiClient\RefusalError;
 use Illuminate\Http\Request;
 
 /**
- * The tick box above the full name on a page that signs an agreement for an adult (docs/design.md D282):
+ * The tick box above the full name on a page that signs an agreement for an adult (D282):
  * "I have read this and I agree." The page requires it, and so does the form's handling, for a browser
  * with script off or one that does not check a required box. No operation takes it and nothing of it is
  * kept: the call that signs is the signing, and it is not made until the box is ticked.

@@ -30,7 +30,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Sends one notification on one channel (docs/design.md MSG-1, MSG-8, NTF-6, NTF-7, SLK-11, R42): what
+ * Sends one notification on one channel (MSG-1, MSG-8, NTF-6, NTF-7, SLK-11, R42): what
  * every channel class does.
  *
  * The message is recorded first, waiting, with its plain parameters; its public id is the idempotency

@@ -9,7 +9,7 @@ use App\Support\People\ReachablePoint;
 use App\Support\People\UnlinkedChatAccountView;
 
 /**
- * The accounts people have tied at a chat transport (docs/design.md SLK-2, MSG-6), as the people part
+ * The accounts people have tied at a chat transport (SLK-2, MSG-6), as the people part
  * reads them for a person's record. The messages part keeps them and binds
  * this; until it does, nobody has one.
  */

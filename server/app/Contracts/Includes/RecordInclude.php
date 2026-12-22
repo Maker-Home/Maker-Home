@@ -13,7 +13,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * One include of a record's read (docs/design.md API-25, R577, R578, P12): a part of the record that a
+ * One include of a record's read (API-25, R577, R578, P12): a part of the record that a
  * client asks for by name and that is answered beside the record. It declares itself as an operation
  * does, and the part that keeps its records adds it to {@see RecordIncludes} from its own
  * service provider, so the read names no other part.

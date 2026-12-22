@@ -31,7 +31,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/settings/{settingKey}`: one system setting's page, which is its form (readSetting,
- * docs/design.md OPS-16, SEC-4, ADM-1, D317), under its head. Opened from the list of settings, whose address
+ * OPS-16, SEC-4, ADM-1, D317), under its head. Opened from the list of settings, whose address
  * its link carries ({@see SettingList}), it steps through that list (readSettingNeighbors); opened from another
  * page of the admin screens, Back alone leads there ({@see OpenedFrom}); opened any other way, Back alone leads
  * to Settings.

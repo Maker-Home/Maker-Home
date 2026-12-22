@@ -9,7 +9,7 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The settings of the challenge on public forms (docs/design.md SEC-15): which challenge plugin every
+ * The settings of the challenge on public forms (SEC-15): which challenge plugin every
  * public sign-in step and checkout is asked through.
  */
 final readonly class ChallengeSettings

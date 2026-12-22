@@ -9,7 +9,7 @@ use App\Support\SettingDeclaration;
 use App\Support\Settings\SettingChecks;
 
 /**
- * The settings the agreements part reads (docs/design.md MEM-6, MIG-24, AGR-10, the plan's decision 44).
+ * The settings the agreements part reads (MEM-6, MIG-24, AGR-10, the plan's decision 44).
  *
  * `agreementsHoldMembershipsFrom` is the day agreements took effect here: a membership whose cover began
  * on or after it is held at pending until each agreement required on that day is signed for the person

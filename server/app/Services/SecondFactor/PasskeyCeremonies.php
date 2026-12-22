@@ -14,7 +14,7 @@ use Webauthn\PublicKeyCredentialCreationOptions;
 use Webauthn\PublicKeyCredentialRequestOptions;
 
 /**
- * The passkey ceremonies this server began (docs/design.md SEC-2, D170): each one is noted in the cache
+ * The passkey ceremonies this server began (SEC-2, D170): each one is noted in the cache
  * shared by every server process when it begins, with its type (a registration or a check) and the
  * person it was begun for, and is taken back once, by that person, as that type. The note lasts as long
  * as the page that began it waits for its answer and the passkeys' timeout after that, apart from the

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A field the organization defines is no longer seen in the name class (docs/design.md MEM-13, SEC-10): the
+ * A field the organization defines is no longer seen in the name class (MEM-13, SEC-10): the
  * name class holds a person's id and display name alone, which every person signed in sees. A field marked
  * as seen with the name moves to the profile class, seen as contact details are, and `profile_fields`
  * holds only the two classes a field may be in. The answers kept for a repeat of the operations that take

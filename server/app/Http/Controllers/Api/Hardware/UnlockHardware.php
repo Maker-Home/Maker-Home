@@ -15,7 +15,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Unlock a piece of hardware by hand for a set time (docs/design.md HW-16, SEC-59): the door it is located
+ * Unlock a piece of hardware by hand for a set time (HW-16, SEC-59): the door it is located
  * at stays open, or the tool stays switched on, for anyone until then, and nobody who uses it is recorded.
  * An admin presses Unlock on the admin home or in More on the hardware's page. A second unlock replaces the
  * first. It asks a reauthentication, since it opens a door with nobody asked.

@@ -35,7 +35,7 @@ use App\Support\Refusal;
 use App\Support\Registrations\SessionPurchaseAsk;
 
 /**
- * Buy seats at a session (docs/design.md EVT-4, EVT-6, AGE-6, R419, R524): the page that registers a person
+ * Buy seats at a session (EVT-4, EVT-6, AGE-6, R419, R524): the page that registers a person
  * who is not signed in calls it, and so does a member's panel to pay with a card that is not saved. It
  * opens a purchase that holds the seats for a few minutes, with the secret that reaches it, and makes no
  * person, no registration and no invoice: paying the purchase at a checkout, or completing it where there

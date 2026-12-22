@@ -9,7 +9,7 @@ use App\ApiClient\SessionNamed;
 use App\Enums\CalendarSeats;
 
 /**
- * One program's card on the member's page of classes (docs/design.md EVT-17, POR-8), from the program as
+ * One program's card on the member's page of classes (EVT-17, POR-8), from the program as
  * listPrograms answers it to the person: its first category as the mark, or "Class"; its name; who can come
  * ({@see SessionRequestWords::whoCanCome()}); one line with its dot; and what its one button says; with its
  * categories and whether a class of it is coming, by which the catalog groups and keeps it

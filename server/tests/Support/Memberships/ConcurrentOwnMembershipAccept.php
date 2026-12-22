@@ -35,7 +35,7 @@ use Tests\Support\StaticSettings;
 /**
  * A process of its own that does one piece of the work about a person who pays for a membership of their own
  * and takes a place on another payer's plan, at the same moment as others, for the tests of work sent together
- * (docs/design.md MEM-2, PAY-16): several run together against the run's database, each booting the
+ * (MEM-2, PAY-16): several run together against the run's database, each booting the
  * application afresh, reading the test's own plugin folders and set to the test's moment, so their writes truly
  * meet. Started as `php -r`; once booted and once it has read the records it names, it says `ready` on a line
  * of its own and waits at the gate, a session lock the test holds, then works and prints its answer on one

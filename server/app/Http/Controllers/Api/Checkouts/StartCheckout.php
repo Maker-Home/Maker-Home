@@ -31,7 +31,7 @@ use App\Support\Ledger\LedgerReferences;
 use App\Support\Refusal;
 
 /**
- * Start a checkout of invoices through a payment plugin (docs/design.md PAY-2, PAY-24, PAY-25, D130,
+ * Start a checkout of invoices through a payment plugin (PAY-2, PAY-24, PAY-25, D130,
  * SEC-12; decisions 23 and 24 of the plan): the checkout is begun at the plugin, and the answer is how it
  * is shown and its secret, given this once, with which the client completes it, reads it and tries it
  * again. Nothing is charged until it is completed. It is begun only at a plugin the payment settings offer

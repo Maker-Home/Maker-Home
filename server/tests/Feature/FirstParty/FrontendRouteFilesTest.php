@@ -11,7 +11,7 @@ use Illuminate\Support\Str;
 use Tests\Support\FirstParty\FrontendSignIn\PassOnSample;
 
 /**
- * A route file named `frontend…` is loaded under the first-party step (docs/design.md API-10, API-13),
+ * A route file named `frontend…` is loaded under the first-party step (API-10, API-13),
  * so an operation written in one cannot lack it: such a route carries the step though it does not name
  * it, and a call with no key is refused there; a route of any other file does not carry it.
  */

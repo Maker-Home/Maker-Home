@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Search;
 
 /**
- * The words of a search, as both its operations take them (docs/design.md ADM-13, SEC-48): `search`, 2 to
+ * The words of a search, as both its operations take them (ADM-13, SEC-48): `search`, 2 to
  * 100 characters, of one to eight words with spaces between, so one search costs what its limits allow.
  * A form request of search adds {@see searchRules()} to its own rules and reads the words with
  * {@see words()}.

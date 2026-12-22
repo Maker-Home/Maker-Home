@@ -10,7 +10,7 @@ use App\Support\Contract\Example;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of signing an agreement (docs/design.md AGR-2, AGR-5, AGR-8): the agreement, the number of
+ * The input of signing an agreement (AGR-2, AGR-5, AGR-8): the agreement, the number of
  * the version read, which must be the current one, and the name as signed.
  */
 #[Describes('The id of the document that must be signed, the agreement signed.', field: 'documentId')]

@@ -22,7 +22,7 @@ use Illuminate\Testing\TestResponse;
 use Tests\Support\RateLimits\GuessesCountedOnce;
 
 /**
- * A person's private calendar feed (docs/design.md EVT-14, API-23, EVT-26, SEC-10, SEC-12, PRM-14): the
+ * A person's private calendar feed (EVT-14, API-23, EVT-26, SEC-10, SEC-12, PRM-14): the
  * person makes the secret address of their own feed behind a recent reauthentication, and is shown it once;
  * a calendar program reads it with no credential but the secret, and is given the events the person holds
  * a registration for that is not canceled or is named on as an instructor, each once, events for members

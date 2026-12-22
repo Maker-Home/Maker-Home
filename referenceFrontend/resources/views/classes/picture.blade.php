@@ -1,5 +1,5 @@
 {{--
-    A picture of the gallery Pictures from classes on a program's page (docs/design.md POR-8, EVT-47), its own
+    A picture of the gallery Pictures from classes on a program's page (POR-8, EVT-47), its own
     page, which the gallery's thumbnail opens in the kit's modal and, with script off, as a page: the picture at
     its width, at most the column's ($picture), the class it was taken at by its name and day ($caption), and
     Close back to the program's page ($back). In the public layout for a visitor, drawn at the public address

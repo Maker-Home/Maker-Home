@@ -22,7 +22,7 @@ use App\Support\Memberships\Money;
 use App\Support\Refusal;
 
 /**
- * The price rule of a discount for the holders of an affiliation (docs/design.md PAY-17, MEM-23): a discount that
+ * The price rule of a discount for the holders of an affiliation (PAY-17, MEM-23): a discount that
  * applies by itself comes off each line whose person holds its affiliation on the day, named with its words; a
  * typed code and such a discount never add up, the one that takes more off applies and a tie goes to the
  * typed code; a typed code limited to holders is refused in the one wording where no line's person holds

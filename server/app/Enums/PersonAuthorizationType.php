@@ -8,7 +8,7 @@ use App\Contracts\PersonAuthorization;
 use App\Services\Registrations\RosterAuthorization;
 
 /**
- * The rules that give a caller a person beside the visibility classes (docs/design.md API-4, SEC-10),
+ * The rules that give a caller a person beside the visibility classes (API-4, SEC-10),
  * each with the class that asks it again: the row kept for a repeat names a rule by its value.
  */
 enum PersonAuthorizationType: string

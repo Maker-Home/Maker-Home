@@ -17,7 +17,7 @@ use Tests\Support\Audit\AuditedModelCensus;
 use Tests\TestCase;
 
 /**
- * Which kept-apart values in the trail are a person's fields (docs/design.md AUD-7, AUD-9, SEC-10): each
+ * Which kept-apart values in the trail are a person's fields (AUD-7, AUD-9, SEC-10): each
  * is declared on its model beside its audit class, names the answer fields its visibility class is read
  * from, and every model that declares any is registered; a sensitive column of a record that refers to
  * a person is declared or named here as read by nobody, so none is left shown to nobody by mistake.

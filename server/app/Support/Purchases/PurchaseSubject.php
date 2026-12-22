@@ -7,7 +7,7 @@ namespace App\Support\Purchases;
 use App\Enums\Purchases\PurchaseSubjectType;
 
 /**
- * What a purchase buys from (docs/design.md PAY-2): a session or a plan, by its public id, with its name as
+ * What a purchase buys from (PAY-2): a session or a plan, by its public id, with its name as
  * it is when the purchase is made.
  */
 final readonly class PurchaseSubject

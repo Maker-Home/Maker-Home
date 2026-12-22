@@ -29,7 +29,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The one decider of the units of items included without charge (docs/design.md SVC-11, MEM-3, P5, P6):
+ * The one decider of the units of items included without charge (SVC-11, MEM-3, P5, P6):
  * which rows cover a person on a day, the room on each, how far a term given under one runs, and whether a
  * holding is included. Every other session asks it, and nothing it answers is stored. It writes nothing.
  *

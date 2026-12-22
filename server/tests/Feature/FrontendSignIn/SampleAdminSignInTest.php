@@ -12,7 +12,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\SignInPages\SampleAdmins;
 
 /**
- * Each sample admin of a developer's machine through a first-party frontend (docs/design.md OPS-37),
+ * Each sample admin of a developer's machine through a first-party frontend (OPS-37),
  * exactly as the sign-in page lets them: there, the short name with the sample password signs the sample
  * admin in, recorded as a development sign-in with no second factor asked, and a wrong password for the
  * short name is the ordinary refusal; in a test run as it normally is and in production the short name is

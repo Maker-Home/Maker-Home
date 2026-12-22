@@ -23,7 +23,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/onboarding/{personId}/identity-checks`: record a check of the person's ID at onboarding
- * (docs/design.md MEM-22, MEM-13, MEM-18, recordIdentityCheck): the document type, and the legal name as
+ * (MEM-22, MEM-13, MEM-18, recordIdentityCheck): the document type, and the legal name as
  * the ID shows it only where it was typed otherwise than the form was drawn with and the document is a
  * government ID; a locked legal name is drawn disabled and never sent. A form with no document type
  * chosen is sent back before anything is recorded. The check is sent with the idempotency key the form's

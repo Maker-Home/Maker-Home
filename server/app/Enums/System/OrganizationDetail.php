@@ -8,7 +8,7 @@ use App\Support\System\SystemSettings;
 
 /**
  * A detail of the organization that every frontend shows, and that starts as a placeholder until an admin
- * sets it (docs/design.md OPS-9, QUE-1): its name, its time zone and its currency.
+ * sets it (OPS-9, QUE-1): its name, its time zone and its currency.
  */
 enum OrganizationDetail: string
 {

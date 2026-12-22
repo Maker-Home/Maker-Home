@@ -54,7 +54,7 @@ use Tests\Support\Payments\GivenPaymentPluginUses;
 
 /**
  * The reconciliation of a payment company that lists its own charges and refunds one by one, with the
- * ledger, payment by payment (docs/design.md PAY-14, PAY-10, P3, P4, P6): each listed charge is set beside
+ * ledger, payment by payment (PAY-14, PAY-10, P3, P4, P6): each listed charge is set beside
  * the payment here of its id (a charge taken here, an imported payment with the company's id, a payment of
  * a subscription the company runs), each listed refund beside the refund order of its id, and each payment
  * and refund at the plugin beside the list. What is on one side and not the other, and what differs in its

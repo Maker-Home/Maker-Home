@@ -12,7 +12,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Read what an address is sent (docs/design.md MSG-5, SEC-32, R56): what the page a link to manage an
+ * Read what an address is sent (MSG-5, SEC-32, R56): what the page a link to manage an
  * address's subscriptions opens shows, with the token that link was exchanged for, which may name no
  * person: the address is the token's subject, and the answer holds no field of any person. Whether it left
  * every list, and each list that concerns it, with whether it is sent it now. Reading it changes nothing.

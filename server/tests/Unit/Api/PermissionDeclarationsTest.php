@@ -32,7 +32,7 @@ use Tests\Unit\Contract\Samples\People\ReadSketch;
 use Tests\Unit\Contract\Samples\People\RemoveSketch;
 
 /**
- * What a route declares by a form that names no key reads back whole (docs/design.md API-10, PRM-15): the key
+ * What a route declares by a form that names no key reads back whole (API-10, PRM-15): the key
  * worked out, the form's word, whom it is built in for, alone or as well, and the keys its code also asks. Every
  * way it can be declared badly is a problem of the route, by name, and the contract carries `x-permission`,
  * `x-builtIn` and `x-alsoAsks` where a route declares them and nothing new where it does not.

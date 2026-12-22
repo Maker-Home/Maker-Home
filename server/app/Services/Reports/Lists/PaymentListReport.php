@@ -26,7 +26,7 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * The list of payments, declared as a report (docs/design.md REP-3, ADM-1), so it can be saved as a view,
+ * The list of payments, declared as a report (REP-3, ADM-1), so it can be saved as a view,
  * exported and sent on a schedule: the payments the list `listPayments` gives, under its filter by the
  * same name, the newest first, walked through the ledger's own reader a page at a time. It needs the
  * permission that lists payments, and holds personal data. Every field of a payment is of the class

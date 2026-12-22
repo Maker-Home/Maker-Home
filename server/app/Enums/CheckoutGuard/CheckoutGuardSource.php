@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\CheckoutGuard;
 
 /**
- * What a checkout is counted by (docs/design.md SEC-12): each of the sources of one attempt, and every
+ * What a checkout is counted by (SEC-12): each of the sources of one attempt, and every
  * public form together.
  */
 enum CheckoutGuardSource: string

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Integrations;
 
 /**
- * The types of section a plugin's page is made of (docs/design.md INT-6, R575), in the order the page
+ * The types of section a plugin's page is made of (INT-6, R575), in the order the page
  * shows them. Each is answered only to a caller who holds its own permission.
  */
 enum PluginSectionType: string

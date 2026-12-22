@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
- * The job that works the webhook queue (docs/design.md OPS-13, INT-9, PAY-54, D164): the calls about one
+ * The job that works the webhook queue (OPS-13, INT-9, PAY-54, D164): the calls about one
  * record are processed in the order they arrived, and a failed one holds the later ones until it is
  * replayed; calls about two records do not wait for each other; a call proven only by asking back is
  * proven by the job first, and one its sender does not confirm is refused and holds nothing; and a second

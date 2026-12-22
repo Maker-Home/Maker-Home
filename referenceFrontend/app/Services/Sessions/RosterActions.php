@@ -30,7 +30,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * The marks of a roster (docs/design.md POR-12, EVT-9, EVT-10, EVT-24, AGR-6), for any page that takes
+ * The marks of a roster (POR-12, EVT-9, EVT-10, EVT-24, AGR-6), for any page that takes
  * attendance: each press calls its one operation and goes back to the page it names. A mark set goes back
  * with one sentence that says what was marked, with the person's name ({@see self::markedLine()}), which
  * a press made in place says as a notice where the person is looking; a refusal goes back with the server's words, kept under the

@@ -33,7 +33,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Plans (docs/design.md MEM-2, MEM-3, MEM-17): the one place a plan is made, changed, found and
+ * Plans (MEM-2, MEM-3, MEM-17): the one place a plan is made, changed, found and
  * listed. Who may make or change one is the permission function's (D175); each change is audited.
  *
  * A grace period is kept with the day it began to apply: a plan is made with today as that day, and a
@@ -251,7 +251,7 @@ final readonly class PlanService
     }
 
     /**
-     * A plan's neighbors in the list of plans as the caller is given it (docs/design.md ADM-1): the plans
+     * A plan's neighbors in the list of plans as the caller is given it (ADM-1): the plans
      * before and after it, its place and the total, from the one query a page of the list reads.
      *
      * @param  Plan  $plan  The plan.

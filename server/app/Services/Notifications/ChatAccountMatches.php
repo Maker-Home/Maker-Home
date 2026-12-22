@@ -30,7 +30,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Finds people's chat accounts by their email address (docs/design.md SLK-2, D149, R78, R103, R206,
+ * Finds people's chat accounts by their email address (SLK-2, D149, R78, R103, R206,
  * R242): the caller of the ability a message transport declares to find an account by an email address.
  *
  * The address asked about is the person's match address: their sign-in address, or, for a person whose

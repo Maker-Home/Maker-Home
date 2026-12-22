@@ -9,7 +9,7 @@ use App\Models\IntegrationKeys\IntegrationKey;
 use App\Support\PublicId;
 
 /**
- * Resolves `integrationKeyId` in a path (docs/design.md SEC-10): a key by its public id, revoked or not,
+ * Resolves `integrationKeyId` in a path (SEC-10): a key by its public id, revoked or not,
  * so a revoked key can still be read. An id that names no key is not found.
  */
 final readonly class IntegrationKeyPathResolver implements PathRecordResolver

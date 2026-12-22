@@ -7,7 +7,7 @@ namespace App\Support\DirectorySyncs;
 use App\Support\PeopleSets\PeopleSetChoice;
 
 /**
- * A directory sync asked for (docs/design.md SLK-4, D288): the chat transport, the set of people it
+ * A directory sync asked for (SLK-4, D288): the chat transport, the set of people it
  * follows, and either a channel that exists there, by its id, or the name of one to make, private or not.
  */
 final readonly class DirectorySyncWriting

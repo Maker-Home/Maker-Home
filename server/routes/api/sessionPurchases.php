@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the event purchases tag (docs/design.md EVT-3, EVT-4): seats at an event bought as a
+ * The operations of the event purchases tag (EVT-3, EVT-4): seats at an event bought as a
  * purchase, the purchases of an event listed, and one canceled. Loaded under /api/v1 in the api group.
  */
 

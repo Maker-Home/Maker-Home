@@ -24,7 +24,7 @@ use Tests\Support\Api\RecordingHookAnnouncer;
 use Tests\Support\FakeActorContext;
 
 /**
- * First-party frontends for tests (docs/design.md API-13, API-17, API-16), made through the parts' own
+ * First-party frontends for tests (API-13, API-17, API-16), made through the parts' own
  * services: a client registered with one return address on a host of its own, and a frontend's key that
  * holds the mark and names that client, made as the key service makes any key, past the rules a maker
  * answers to, as a test's own frontend. One made the only frontend on file at an origin a test names is
@@ -66,7 +66,7 @@ final readonly class MarkedFrontends
 
     /**
      * Make a frontend at an origin the one first-party frontend on file, whose origin a link in a message is
-     * made from (docs/design.md SLK-8): every other live frontend's key that names a client is revoked first,
+     * made from (SLK-8): every other live frontend's key that names a client is revoked first,
      * since the run's other tests share the database and keep theirs.
      *
      * @param  string  $origin  Its origin, such as `https://members.example.org`; a slash at its end is dropped.
@@ -81,7 +81,7 @@ final readonly class MarkedFrontends
     }
 
     /**
-     * Leave no first-party frontend on file, so a message carries no link (docs/design.md SLK-8): every live
+     * Leave no first-party frontend on file, so a message carries no link (SLK-8): every live
      * frontend's key that names a client is revoked, its hook announced to nobody, so the test's own queue
      * holds only what the test does; by the actor the test set, or as the command line where it set none.
      */

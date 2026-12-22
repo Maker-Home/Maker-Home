@@ -12,7 +12,7 @@ use App\Support\Access\Presence;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Who is present at a place, read from the access record (docs/design.md HW-10, AGE-5, EVT-34, ACC-13, P6):
+ * Who is present at a place, read from the access record (HW-10, AGE-5, EVT-34, ACC-13, P6):
  * a person is present at an area while an allowed check of theirs at it, or at an area or a tool inside it
  * however deep, is no older than the seconds asked; at a tool, while one at that tool is. A refused check
  * never counts. What is inside an area is read as the areas are nested when asked. Each question is one

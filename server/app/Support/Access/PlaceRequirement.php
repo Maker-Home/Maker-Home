@@ -8,7 +8,7 @@ use App\Models\Areas\Area;
 use App\Models\Certifications\Certification;
 
 /**
- * One certification a tool or an area requires, as its read shows it (docs/design.md CERT-2): its own,
+ * One certification a tool or an area requires, as its read shows it (CERT-2): its own,
  * which a tool always asks for and an area asks for only where it marks it as required, or one an area
  * above marks as required, naming that area.
  */

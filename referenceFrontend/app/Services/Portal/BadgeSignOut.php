@@ -13,7 +13,7 @@ use App\Support\Ids;
 use Illuminate\Http\Request;
 
 /**
- * Signing out on a phone revokes the phone's badge (docs/design.md ACC-28): the sign-out script deletes
+ * Signing out on a phone revokes the phone's badge (ACC-28): the sign-out script deletes
  * the phone's key and names its enrollment in the form, as the field {@see FIELD}, and each form that
  * signs this browser out asks this to revoke it, before the sign-in ends, while the person may still
  * revoke their own phone. A form that names none, a value that is no id, or nobody signed in here does

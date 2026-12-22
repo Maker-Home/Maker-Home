@@ -20,7 +20,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/tools/{toolId}/requirements/new` and the same for an area: Add, from the Requires card on
- * a tool's or an area's page (docs/design.md CERT-2): the place (readTool or readArea), and the
+ * a tool's or an area's page (CERT-2): the place (readTool or readArea), and the
  * certifications to choose from (listCertifications), those not deleted that it does not list already.
  * For an area, whether it marks the one added as required, so that nobody enters it or uses anything
  * inside it without it. Two calls. A form's own page: the place's page opens it in a modal.

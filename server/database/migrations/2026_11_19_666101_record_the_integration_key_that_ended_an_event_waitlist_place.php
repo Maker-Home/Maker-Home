@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that ended a place on an event's waitlist (docs/design.md EVT-31, API-22): a key that
+ * The integration key that ended a place on an event's waitlist (EVT-31, API-22): a key that
  * registers a person for an event takes the place they held waiting, and the place records the key.
  * `event_waitlist_entries` gains `ended_by_integration_key_id`, beside `ended_by_person_id`, which may
  * already be null. A place the system ends sets neither column. At most one of the two is set. Every row on

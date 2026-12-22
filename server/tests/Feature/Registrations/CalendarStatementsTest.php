@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * What the calendar costs as a page grows (docs/design.md EVT-2, EVT-3, EVT-12): what registering would
+ * What the calendar costs as a page grows (EVT-2, EVT-3, EVT-12): what registering would
  * answer for each event, told to a signed-in caller as `yours`, is asked of the whole page at once, so the
  * list of a month of classes runs as many statements for fifty classes as for ten, for an admin with All
  * permissions and for a member, the whole month, the classes the member teaches and their own. The month

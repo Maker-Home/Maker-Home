@@ -18,7 +18,7 @@ use Tests\Feature\Notifications\NotificationsTestCase;
 
 /**
  * A link that works for days is tried again when its transport cannot take it now, through the real
- * notifications part (docs/design.md MEM-21, NTF-7, R95, R249): the undo of a changed sign-in address
+ * notifications part (MEM-21, NTF-7, R95, R249): the undo of a changed sign-in address
  * and the link that confirms an address for messages. A link that works for minutes is still given up at
  * once.
  */

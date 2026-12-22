@@ -31,7 +31,7 @@ use App\Support\Refusal;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Setting a student's fields that their program lists (docs/design.md EVT-1, MEM-13, PRM-5): a guide who
+ * Setting a student's fields that their program lists (EVT-1, MEM-13, PRM-5): a guide who
  * holds members.programField.set within the program sets the private photo through setPersonPrivatePhoto and
  * the date of birth, the emergency contact and the organization's fields through setPersonProgramFields,
  * each change audited naming the program. A field the program does not list, a person who is not their

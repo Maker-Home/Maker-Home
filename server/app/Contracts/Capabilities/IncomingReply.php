@@ -6,7 +6,7 @@ namespace App\Contracts\Capabilities;
 
 /**
  * A reply a person sent to a message a transport carried, as the transport read it from its outside system
- * (docs/design.md EVT-46). The transport reads it and decides nothing: the core finds the message it answers
+ * (EVT-46). The transport reads it and decides nothing: the core finds the message it answers
  * and decides whether it is placed.
  */
 final readonly class IncomingReply

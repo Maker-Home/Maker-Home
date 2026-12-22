@@ -13,7 +13,7 @@ use App\Support\Refusal;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The backups' own keys (docs/design.md OPS-30, SEC-4, SEC-64): read from their environment form, the
+ * The backups' own keys (OPS-30, SEC-4, SEC-64): read from their environment form, the
  * retired ones beside the current one, refused plainly when missing or malformed without repeating what
  * was given, never shown by a dump or serialized; and the keys a server does not start with.
  */

@@ -8,7 +8,7 @@ use App\Enums\Catalogue\Permission;
 use Illuminate\Validation\Rule;
 
 /**
- * The rule of each item of a list of permissions a holder is given whole (docs/design.md PRM-1, PRM-5, API-22):
+ * The rule of each item of a list of permissions a holder is given whole (PRM-1, PRM-5, API-22):
  * a role's, a certification's carried permissions and an integration key's. Each is a key of the catalogue, and
  * the list is a set, so a key named twice is refused as invalidArgument, naming the field.
  */

@@ -20,7 +20,7 @@ use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\SignInPages\RecordingNotifier;
 
 /**
- * readMembershipInvitation and setMembershipInvitationResponse (docs/design.md MEM-2, D271, AGE-1, PRM-10,
+ * readMembershipInvitation and setMembershipInvitationResponse (MEM-2, D271, AGE-1, PRM-10,
  * SEC-32): the invitation's link reads it and answers it once. Accepting gives the place to the person who signs
  * in with the address, or to a new person made from the legal name with the address confirmed and their set-up link
  * asked for; declining frees the place. The date of birth given is held to the age group invited in and to the

@@ -6,7 +6,7 @@ namespace App\Enums\BillingSwitch;
 
 /**
  * What the import source should show of a membership this system bills, while the source's roll is still
- * read (docs/design.md MIG-42, MIG-26): in force there, not in force there, or added there, for a person
+ * read (MIG-42, MIG-26): in force there, not in force there, or added there, for a person
  * who has no record there yet.
  */
 enum SourceRollWanted: string

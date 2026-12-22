@@ -29,7 +29,7 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Lists\OrganizationDays;
 
 /**
- * Reading the access record (docs/design.md ACC-13, SEC-8, PRM-5, R608): every check made with
+ * Reading the access record (ACC-13, SEC-8, PRM-5, R608): every check made with
  * start, newest first, with what it names and never what was scanned; each filter keeps the matching
  * checks alone, and one that names nothing the caller may see keeps none; each check says whether it let in
  * a member the agreements were not asked of (MIG-24), and a filter keeps those or the others; an area's steward is given the

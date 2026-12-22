@@ -9,7 +9,7 @@ use App\Support\Sessions\SessionTermsSettings;
 use Carbon\CarbonImmutable;
 
 /**
- * The terms in force (docs/design.md EVT-7, EVT-44, EVT-47, P6): every whole answer of a session and of a
+ * The terms in force (EVT-7, EVT-44, EVT-47, P6): every whole answer of a session and of a
  * program carries `effectiveTerms`, what the record states or the organization's setting where it states
  * none, worked out at each answer, and a class's carries `effectiveReviewsAsked`; so a change of a setting
  * changes the next answer of a record that follows it.

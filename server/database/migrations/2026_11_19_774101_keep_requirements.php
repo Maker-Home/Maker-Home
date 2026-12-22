@@ -1,7 +1,7 @@
 <?php
 
 /*
- * What a person must have before something is theirs (docs/design.md CERT-15): `requirements`, one row for each
+ * What a person must have before something is theirs (CERT-15): `requirements`, one row for each
  * requirement, at its place in its holder's list, from 1. A holder is a certification, before it is granted, or
  * an area, before it is entered: each row names exactly one. A requirement is of one of three types: an agreement
  * signed (`agreement`, naming the document), an ID check on record (`identityCheck`), or a credential

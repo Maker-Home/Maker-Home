@@ -12,7 +12,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * An offer to teach, as the API gives it (docs/design.md EVT-18): the instructor who offers, the program,
+ * An offer to teach, as the API gives it (EVT-18): the instructor who offers, the program,
  * the session it is for or the session made when it was accepted, the starts offered for a program, the note,
  * where it stands, and when it was made and ended. Its status is worked out from how it ended. It names
  * nobody who asked for the program.

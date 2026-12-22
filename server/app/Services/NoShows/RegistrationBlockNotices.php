@@ -20,7 +20,7 @@ use App\Support\Notifications\Recipient;
 use App\Support\Notifications\Wording;
 
 /**
- * The notices of a block from registering (docs/design.md EVT-21, MSG-2): that an admin blocked the person
+ * The notices of a block from registering (EVT-21, MSG-2): that an admin blocked the person
  * until a day, the classes they are registered for staying theirs; and that they can register again,
  * because an admin ended the block early or it ran out. Each goes to the person and, while they are under
  * 18, to each of their guardians of today. Each is sent by a job pushed in the transaction that approved or

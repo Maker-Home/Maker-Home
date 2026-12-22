@@ -11,7 +11,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Session\Session;
 
 /**
- * A sign-in that its first factor has begun and a second factor must finish (docs/design.md SEC-2,
+ * A sign-in that its first factor has begun and a second factor must finish (SEC-2,
  * API-13): who proved it, with what, and when. It is kept in the browser's session on the sign-in pages
  * between the page that took the first factor and the one that takes the second, as plain values, and
  * is taken out when the sign-in is finished. It carries no password and no link's secret.

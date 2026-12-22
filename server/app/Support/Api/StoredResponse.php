@@ -7,7 +7,7 @@ namespace App\Support\Api;
 use Illuminate\Http\Response;
 
 /**
- * The first answer to an idempotency key, as it was kept (docs/design.md API-4), with the people whose
+ * The first answer to an idempotency key, as it was kept (API-4), with the people whose
  * records it held and what it showed of each (R129), and the people it named by a rule of their part.
  */
 final readonly class StoredResponse

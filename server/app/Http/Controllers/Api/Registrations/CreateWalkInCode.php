@@ -18,7 +18,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Add a walk-in: make a walk-in code for a session one teaches (docs/design.md EVT-40), good for one
+ * Add a walk-in: make a walk-in code for a session one teaches (EVT-40), good for one
  * registration until it runs out, a person and the people they register with them, which a person at
  * the door scans to register and pay on their own phone. The
  * answer carries the code's secret, this once. A new press ends the caller's earlier code for the session

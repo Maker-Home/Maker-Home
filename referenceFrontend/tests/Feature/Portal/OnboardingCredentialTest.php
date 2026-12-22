@@ -18,7 +18,7 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\RequirementAnswers as R;
 
 /**
- * The step of a credential a person's onboarding requires (docs/design.md MEM-22, CERT-15, ACC-6, ACC-18, ACC-28),
+ * The step of a credential a person's onboarding requires (MEM-22, CERT-15, ACC-6, ACC-18, ACC-28),
  * with the client faked: titled by what it accepts, an access card, a QR badge or either, with Assign card, Scan
  * badge or both, whatever the organization's hardware reads; done or not as the server says, with no card, with
  * one, with one unassigned, and for a caller who may not see cards; Assign card's form, its two fields and its

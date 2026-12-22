@@ -11,7 +11,7 @@ use App\Models\SignIn\Reauthentication;
 use App\Models\SignIn\SignInSession;
 
 /**
- * Who a sign-in address names (docs/design.md MEM-20, SEC-16): the one person who signs in with it,
+ * Who a sign-in address names (MEM-20, SEC-16): the one person who signs in with it,
  * compared ignoring case as the people part's sign-in address rule compares it, while they may sign in.
  * A person merged into another, or suspended, signs in with nothing, and the pages answer them exactly
  * as an address nobody has.

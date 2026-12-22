@@ -8,7 +8,7 @@ use App\Models\Scheduling\ScheduledJob;
 use App\Services\Scheduling\ScheduledJobs;
 
 /**
- * Remove a job a person scheduled (docs/design.md OPS-12): it is taken off the schedule at the next tick.
+ * Remove a job a person scheduled (OPS-12): it is taken off the schedule at the next tick.
  * A built-in job has no id and cannot be removed here.
  */
 final readonly class RemoveScheduledJob

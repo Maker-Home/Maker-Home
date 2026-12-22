@@ -14,7 +14,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * List the requests to move or cancel one session (docs/design.md EVT-11), newest first: every one to an
+ * List the requests to move or cancel one session (EVT-11), newest first: every one to an
  * admin who runs events, and to an instructor of the session only those they asked ({@see SessionChangeRequestVisibility}).
  */
 final readonly class ListSessionChangeRequests

@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/people/{personId}/admin-messages/new`: Message (docs/design.md ADM-2), opened from the Messages card
+ * `GET /admin/people/{personId}/admin-messages/new`: Message (ADM-2), opened from the Messages card
  * of the Messages section of the person's page in a modal, and a page of its own with script off: what to say
  * to the person, sent on the channels they chose ({@see SendAdminMessage}), and whom it is sent as: under the
  * admin's own name, which the choice shows, or as the organization's general sender, in the words the

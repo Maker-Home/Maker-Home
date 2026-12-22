@@ -21,7 +21,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/webhooks/new`: sends the new subscription's form ({@see ShowNewWebhookSubscription};
- * docs/design.md INT-8, SEC-59), by `addWebhookSubscription`, which asks for a reauthentication each time. The
+ * INT-8, SEC-59), by `addWebhookSubscription`, which asks for a reauthentication each time. The
  * form posts to its own address, so the dialog that confirms it is you sends it again there, and a refusal
  * comes back to the form with what was typed. Its answer carries the signing secret, shown on the page this
  * once and never kept: the page is drawn in answer to the form, and is not stored along the way. The call

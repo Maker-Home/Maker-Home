@@ -24,7 +24,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /portal/teaching/{sessionId}/change-requests/move`: Ask to move, the form an instructor asks for a
- * class they teach to be moved with (docs/design.md EVT-11, POR-12), a page of its own that opens in the
+ * class they teach to be moved with (EVT-11, POR-12), a page of its own that opens in the
  * modal. Its date, start time and end time, filled with what stands, in the organization's time zone.
  * Where the page knows the length its program states (`readSessionScheduling`), End time is not a field: the
  * end is shown, worked out from the start, as Schedule a class shows it, and none is sent. Where it cannot

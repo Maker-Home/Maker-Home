@@ -16,7 +16,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of changing an item (docs/design.md D307, SVC-1, SVC-3, PAY-67): only the fields sent are
+ * The input of changing an item (D307, SVC-1, SVC-3, PAY-67): only the fields sent are
  * changed, and a change that sends none is refused. The prices sent are the prices it is offered at from
  * then, whole, and so are its included units (SVC-11). Whether it hands out numbered units and whether it
  * is a donation are never changed, and its tax class is set by the tax table's own operation.

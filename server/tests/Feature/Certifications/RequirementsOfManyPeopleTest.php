@@ -26,7 +26,7 @@ use Tests\Support\Agreements\TestAgreements;
 
 /**
  * Which requirements of a certification each of several people does not meet, asked of them all at once
- * (docs/design.md CERT-15), as the grant paths will ask it: each person judged by their own records, in the same
+ * (CERT-15), as the grant paths will ask it: each person judged by their own records, in the same
  * number of statements as one person costs. A person loaded with only a few columns is judged by their whole
  * record, their date of birth included, never as an adult for want of it. The clock stands still.
  */

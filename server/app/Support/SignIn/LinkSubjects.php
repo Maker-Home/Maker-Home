@@ -8,7 +8,7 @@ use App\Enums\SignIn\SinglePurposeLinkSubject;
 use App\Support\Stubs\SinglePurposeLinkTypes;
 
 /**
- * The record behind each type of subject a single-purpose link is issued for (docs/design.md SEC-32,
+ * The record behind each type of subject a single-purpose link is issued for (SEC-32,
  * API-19, API-24): the part that owns the type of record registers, once, from its own service provider's
  * `boot()`, how a public id is found and to whom a link for it goes. A link's token reaches the record
  * found here and what is under it. Whether the record still stands is a question apart, answered in

@@ -13,7 +13,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * `mh backup run`: make a backup now, of the database and of the audit trail, and send it to the
- * destination (docs/design.md OPS-3, OPS-14). The nightly backup is the same run, made by the scheduler,
+ * destination (OPS-3, OPS-14). The nightly backup is the same run, made by the scheduler,
  * and like it names no person (OPS-31); `mh update` runs it first.
  *
  *     mh backup run

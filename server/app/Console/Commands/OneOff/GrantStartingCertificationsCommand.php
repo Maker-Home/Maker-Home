@@ -25,7 +25,7 @@ use Illuminate\Database\ConnectionInterface;
 
 /**
  * Grants every member the import brought the tour and orientation certifications a new member would have
- * had to earn, so on the day the doors change over no existing member is refused (docs/design.md MIG-24),
+ * had to earn, so on the day the doors change over no existing member is refused (MIG-24),
  * and announces it to nobody (MIG-22). It is run by a person, once, after the import.
  *
  * Who is granted: each person who is a member now, in good standing or in grace (MEM-6), as the people

@@ -27,7 +27,7 @@ use App\Support\Reports\ReportRowValues;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Who is registered for a coming session and has not signed what it asks, for a day (docs/design.md AGR-9,
+ * Who is registered for a coming session and has not signed what it asks, for a day (AGR-9,
  * AGR-4, AGR-5, AGR-8, REP-4): for each registration confirmed and not canceled at the run's moment, for an
  * session not canceled that starts after that moment and within the days chosen, a row for each
  * document the session asks of which its person still has a part to sign then, by the session's start, then

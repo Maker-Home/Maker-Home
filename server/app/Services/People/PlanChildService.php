@@ -12,7 +12,7 @@ use App\Models\People\Person;
 use App\Support\People\AgeBand;
 
 /**
- * The children a payer added to a plan (docs/design.md MEM-2, D273): read from the place they hold now, which
+ * The children a payer added to a plan (MEM-2, D273): read from the place they hold now, which
  * keeps the band they were added as, and from whether they have signed in, which the sign-in part answers.
  * Nothing is stored about it, so a first sign-in ends it by itself (P6).
  */

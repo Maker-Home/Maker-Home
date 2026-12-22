@@ -14,7 +14,7 @@ use Tests\Feature\Admin\AdminTestCase;
 use Tests\Support\MemoryLogger;
 
 /**
- * One browser goes the whole way through the frontend's own pages (docs/design.md LOG-3, SEC-19, D199,
+ * One browser goes the whole way through the frontend's own pages (LOG-3, SEC-19, D199,
  * D200): an admin signs in on the form, gives a second factor on the step page, confirms an action in
  * the dialog, and changes their password on the security page. Every value they typed, and the one-time
  * code the server gave, is then looked for in the session's entry as stored and in the log, and is in

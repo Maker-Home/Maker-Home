@@ -9,7 +9,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of marking a listing posted by hand (docs/design.md EVT-38): where the listing is at the
+ * The input of marking a listing posted by hand (EVT-38): where the listing is at the
  * place, when the person who posted it has its URL.
  */
 #[Describes('The URL of the listing at the place, where there is one; left out to keep the URL known.', field: 'url')]

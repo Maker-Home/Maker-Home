@@ -12,7 +12,7 @@ use Carbon\CarbonImmutable;
 use Carbon\Exceptions\InvalidFormatException;
 
 /**
- * A hook as it is delivered to an outside address (docs/design.md INT-7, INT-8): the one declaration of
+ * A hook as it is delivered to an outside address (INT-7, INT-8): the one declaration of
  * the body every outgoing webhook receives. The contract's `webhooks.hookDelivery` and its schema are
  * written from this session, and every delivery's body is written from it by the answer writer.
  *
@@ -77,7 +77,7 @@ final readonly class HookDelivery
      * The body as it was sent, or null where what is kept no longer reads as a body of this declaration:
      * not JSON, another shape (a field this class does not declare, such as a hook's facts, among them), or
      * a hook, an id or a time the code does not know, as a body kept from before its hook was renamed holds.
-     * Such a body is never sent again (docs/design.md INT-8).
+     * Such a body is never sent again (INT-8).
      *
      * @param  string  $body  The body, as the delivery keeps it.
      */

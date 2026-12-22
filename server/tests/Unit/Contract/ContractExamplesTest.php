@@ -14,7 +14,7 @@ use Tests\TestCase;
 use Tests\Unit\Contract\Samples\SampleSketches;
 
 /**
- * The samples the contract shows are bodies its schemas take (docs/design.md API-9, API-1): every
+ * The samples the contract shows are bodies its schemas take (API-9, API-1): every
  * example the code declares, on a form request, a resource class or the frame, passes the schema it is
  * written on, and holds placeholder values only.
  *

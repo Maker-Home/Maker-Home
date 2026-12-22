@@ -16,7 +16,7 @@ use App\Support\Programs\ProgramForAudience;
 use App\Support\Refusal;
 
 /**
- * Read a program (docs/design.md EVT-1, AGE-4, EVT-17): its prices, materials fee, length and seats, with a
+ * Read a program (EVT-1, AGE-4, EVT-17): its prices, materials fee, length and seats, with a
  * line for every age band as the bands are set now, a band with no line of its own reading alone, its next
  * session and what it is to the caller. Anyone reads a program not retired whole, whatever its audience, a
  * visitor too, who is given nothing that concerns its instructors (POR-8). A caller who holds the

@@ -8,7 +8,7 @@ use App\Support\Contract\Derived;
 use App\Support\PublicId;
 
 /**
- * An import source's section of its plugin's page (docs/design.md MIG-3, MIG-25, R575): what the page
+ * An import source's section of its plugin's page (MIG-3, MIG-25, R575): what the page
  * needs to begin, and of the runs themselves only how many records wait for a person, which the admin
  * home says too; the runs it reads by `listImportRuns`, `readImportRun` and `listUnplacedRecords`.
  * Answered only to a caller who may view imports.

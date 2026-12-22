@@ -1,5 +1,5 @@
 /*
- * The invoice document (resources/views/features/billing/invoice-document.blade.php, docs/design.md PAY-13), on
+ * The invoice document (resources/views/features/billing/invoice-document.blade.php, PAY-13), on
  * the admin's invoice page and the member's, and no other page: the document on screen, in the person's
  * theme, and the printed sheet. On paper the document alone is printed, black on white, on Letter with
  * 0.75in margins: the header, the menus, the page's head, the aside, the notices above the document, the

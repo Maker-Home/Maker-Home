@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\FrontendSignIn;
 
 /**
- * Where a sign-in stands after a step a first-party frontend passed on (docs/design.md API-13, SEC-2):
+ * Where a sign-in stands after a step a first-party frontend passed on (API-13, SEC-2):
  * the `state` of the one answer of a sign-in step. It says which page the frontend draws next.
  */
 enum FrontendSignInState: string

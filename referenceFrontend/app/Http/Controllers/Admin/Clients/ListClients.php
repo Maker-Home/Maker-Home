@@ -17,7 +17,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/clients`: the frontends and apps registered to send people to the sign-in pages
- * (docs/design.md API-14, ADM-1), a page at a time, drawn from what the list declares ({@see AppList}): its
+ * (API-14, ADM-1), a page at a time, drawn from what the list declares ({@see AppList}): its
  * address is read by the list's reader, which keeps its page and drops the rest. Each app's name leads to its
  * page with the list's address, so the page steps through the list. Registering one is drawn enabled where
  * the person may call registerClient.

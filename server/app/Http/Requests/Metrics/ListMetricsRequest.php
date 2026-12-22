@@ -10,7 +10,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of listing the metrics (docs/design.md REP-1): only the metrics of some keys, if wanted, and
+ * The input of listing the metrics (REP-1): only the metrics of some keys, if wanted, and
  * the page.
  */
 #[Describes('Only the metrics of these keys, with a comma between, as `membersInGoodStanding,membersInGrace`, each once: a key named twice is refused. A key that names no metric, or one the caller may not be given, matches nothing. Left out for every metric the caller may be given.', field: 'key')]

@@ -2,7 +2,7 @@
 
 /*
  * The reminders of what is still to sign, the organization's setting `sessionSignRemindersEnabled`, start on
- * (docs/design.md AGR-5). A setting with no row already answers its new default. A row that still holds the
+ * (AGR-5). A setting with no row already answers its new default. A row that still holds the
  * old default, false, is set to true, as though it had never been set; a row set to anything else is left.
  * It prints how many rows it changed. It names the setting as a plain string and uses no class of the code.
  */

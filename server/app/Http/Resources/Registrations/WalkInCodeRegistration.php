@@ -9,7 +9,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * A registration made with a walk-in code (docs/design.md EVT-40): its id, and the person on the
+ * A registration made with a walk-in code (EVT-40): its id, and the person on the
  * roster by it.
  */
 final readonly class WalkInCodeRegistration

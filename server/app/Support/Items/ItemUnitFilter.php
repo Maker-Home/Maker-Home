@@ -7,7 +7,7 @@ namespace App\Support\Items;
 use App\Enums\Items\UnitState;
 
 /**
- * What a list of an item's units is kept to (docs/design.md SVC-14): units in some states, units at one
+ * What a list of an item's units is kept to (SVC-14): units in some states, units at one
  * place, each left empty keeping every unit, and those not retired or the retired ones alone.
  */
 final readonly class ItemUnitFilter

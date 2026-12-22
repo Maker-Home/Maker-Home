@@ -21,7 +21,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Runs the deferred steps of one migration that are not yet done, in order, then its cleanup
- * (docs/design.md OPS-11, D162). The one place they run: the scheduled job, the command line and a
+ * (OPS-11, D162). The one place they run: the scheduled job, the command line and a
  * fresh install all come here.
  *
  * - One process at a time per migration: the run holds the session lock `database.deferredSteps:<name>`

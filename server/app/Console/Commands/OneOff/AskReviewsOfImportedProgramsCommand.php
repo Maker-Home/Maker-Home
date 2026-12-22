@@ -16,7 +16,7 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Contracts\Container\Container;
 
 /**
- * Has the sessiones of each program an import made ask their attendees for a review (docs/design.md EVT-47,
+ * Has the sessiones of each program an import made ask their attendees for a review (EVT-47,
  * MIG-6): a program asks from the day it is made, and one the import made before that does not, until this
  * is run. It is run by a person, once, after the import.
  *

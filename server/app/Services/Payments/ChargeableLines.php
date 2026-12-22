@@ -12,7 +12,7 @@ use App\Services\Ledger\LedgerReader;
 use App\Support\Payments\BilledElsewhere;
 
 /**
- * The lines a charge or credit may pay here now (docs/design.md PAY-29, MIG-14): above nothing, of an
+ * The lines a charge or credit may pay here now (PAY-29, MIG-14): above nothing, of an
  * invoice in the organization's currency, neither billed by another system nor billed at its import's
  * source, and for a term the one decider of ended terms says has not ended. It reads alone, and writes
  * nothing.

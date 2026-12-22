@@ -73,7 +73,7 @@ use App\Support\Sessions\TermsInForce;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The answers of the tags sessions and calendar (docs/design.md EVT-1, EVT-2, EVT-6, EVT-12, EVT-29), built
+ * The answers of the tags sessions and calendar (EVT-1, EVT-2, EVT-6, EVT-12, EVT-29), built
  * in one place from the records and what the areas, categories and programs parts answer. The calendar's
  * answer names no person but those who teach each session, and carries an online link, and the other facts
  * that manage a session, only to a caller who reads every session. A caller who may read a session's roster is also told how many are registered, when its
@@ -159,7 +159,7 @@ final readonly class SessionResources
 
     /**
      * Sessions as the calendar answers them, each whole to every caller, a session for members to a caller
-     * outside its audience among them (docs/design.md EVT-2, EVT-11): what that caller may not do there is said
+     * outside its audience among them (EVT-2, EVT-11): what that caller may not do there is said
      * by what each is to them (`yours`) and by the refusal of registering, never by leaving a fact out.
      *
      * @param  list<Session>  $sessions  The sessions.
@@ -810,7 +810,7 @@ final readonly class SessionResources
 
     /**
      * What a session asks to be signed, as one sentence that names each, in order; null where it asks none. The
-     * practice session says it the same way (docs/design.md EVT-48).
+     * practice session says it the same way (EVT-48).
      *
      * @param  list<SessionToSign>  $agreements  What it asks to be signed, in order.
      */

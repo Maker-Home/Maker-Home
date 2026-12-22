@@ -27,7 +27,7 @@ use Tests\Support\Search\PeopleTestSource;
 use Tests\Support\Search\SessionsTestSource;
 
 /**
- * The base of the search part's own tests (docs/design.md ADM-13), on the memberships part's base: real
+ * The base of the search part's own tests (ADM-13), on the memberships part's base: real
  * callers and the real permission function, the search engine bound as the fake in memory inside the
  * guard the server puts around the real one, and two sources of the test's own in place of the parts' real ones: people over real
  * records, and sessions in memory. The part's jobs go on a queue of the test's own, which the test drains.

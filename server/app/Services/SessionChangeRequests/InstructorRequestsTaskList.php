@@ -12,7 +12,7 @@ use App\Support\PublicId;
 use App\Support\Tasks\TaskDetails;
 
 /**
- * The events role's task list of requests from instructors (docs/design.md EVT-11, QUE-2, QUE-3): each request
+ * The events role's task list of requests from instructors (EVT-11, QUE-2, QUE-3): each request
  * to move or cancel a class while it waits, about the instructor who asked, since it was made. It leaves
  * by itself when it is approved, declined or withdrawn; nothing is stored to say it is in the task list.
  */

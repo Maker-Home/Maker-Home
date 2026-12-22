@@ -19,7 +19,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Lift a closure (docs/design.md EVT-27, MSG-12): its announcement is ended where it has not ended, and the
+ * Lift a closure (EVT-27, MSG-12): its announcement is ended where it has not ended, and the
  * reopening announcement is posted, as postAnnouncement posts one, shown from now until its end and sent
  * where it is ticked. No member is told by the closure itself: the announcement tells them. One whose
  * period has passed is lifted as any other; one lifted already is answered as it stands, with nothing

@@ -14,7 +14,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Households (docs/design.md MEM-2, AGE-9, PRM-15), run through the engine as a client runs it: each person
+ * Households (MEM-2, AGE-9, PRM-15), run through the engine as a client runs it: each person
  * of a household on the day, the payer first, with the household named by its payer, its plan and whether
  * a date of birth is on record; kept to the people with none on record; the date of birth's cells empty for
  * a reader who does not see ages, and the run kept to them refused to that reader; and the same statements

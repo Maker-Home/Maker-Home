@@ -7,7 +7,7 @@ namespace App\Support\IntegrationKeys;
 use App\Support\PublicId;
 
 /**
- * The text of an integration key (docs/design.md API-22): `mhk_<short id>_<secret>`.
+ * The text of an integration key (API-22): `mhk_<short id>_<secret>`.
  *
  * The fixed prefix lets a key pasted somewhere public be found by a search. The short id names the key
  * without showing it, and is how a presented key is found. The secret is {@see SECRET_LENGTH} base62

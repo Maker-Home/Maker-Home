@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/affiliation-types`: the affiliation types for a lower price (docs/design.md MEM-23, ADM-1,
+ * `GET /admin/affiliation-types`: the affiliation types for a lower price (MEM-23, ADM-1,
  * listAffiliationTypes), by name and paged by the API's cursor, as a table that stacks on a phone, under the
  * list's bar ({@see AffiliationTypeList}), with Deleted alone, shown from the start, and its built-in view:
  * the types offered, or the retired ones alone where it asks. A retired type is listed greyed, "Retired",

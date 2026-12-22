@@ -9,7 +9,7 @@ use App\Models\Documents\DocumentVersionFile as DocumentVersionFileRecord;
 use App\Support\PublicId;
 
 /**
- * A file a version of a document held, as the API gives it (docs/design.md CNT-4): the name it was put at, its
+ * A file a version of a document held, as the API gives it (CNT-4): the name it was put at, its
  * type and its size when the version was made. A version keeps its files whole: the bytes it held are read
  * through the version (readDocumentVersionFile), whatever the document holds now.
  */

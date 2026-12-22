@@ -17,7 +17,7 @@ use App\Support\Joining\VisitorDetails;
 use App\Support\Purchases\PurchaseReplacement;
 
 /**
- * The input of starting to join online (docs/design.md MEM-4): what a visitor with no record types, as a
+ * The input of starting to join online (MEM-4): what a visitor with no record types, as a
  * new person's record takes it, and the earlier purchase of the plan this one replaces, by its id and its
  * secret. A person on record, signed in or on a screen handed over to them, sends nothing and joins as
  * themselves, but for a date of birth where their record holds none.

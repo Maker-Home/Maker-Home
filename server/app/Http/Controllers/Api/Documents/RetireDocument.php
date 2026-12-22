@@ -15,7 +15,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Retire a document (docs/design.md CNT-1, CNT-4): it is shown to nobody from then on, its files are removed,
+ * Retire a document (CNT-1, CNT-4): it is shown to nobody from then on, its files are removed,
  * and it and every version of it are kept, for the admins who manage documents. Where it held files, taking
  * them off is a version of its own, with who retired it. A document retired already is answered as it is.
  */

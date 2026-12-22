@@ -32,7 +32,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\FakeActorContext;
 
 /**
- * The base of the tests of what people choose about notifications (docs/design.md NTF-3, NTF-4, MSG-9):
+ * The base of the tests of what people choose about notifications (NTF-3, NTF-4, MSG-9):
  * the notifications part's base, with the clock at noon of today in the organization's time zone, inside
  * the decent hours of texts; a person's phone confirmed as theirs; a consent given as the person gives
  * it; and a notification declared under the key of the one D94 notice phase 2 sends by text.

@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/documents/new`: a new document's page (docs/design.md CNT-1, CNT-7, D317, createDocument), the
+ * `GET /admin/documents/new`: a new document's page (CNT-1, CNT-7, D317, createDocument), the
  * document's page drawn with no document ({@see DocumentForm::drawNew()}), which the list's New document
  * leads to: "New document" under the record head, with Back alone to the list and Create, its text written
  * in the editor, empty, for members in good standing until another audience is chosen, and shown in the

@@ -30,7 +30,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Who is active for a program (docs/design.md CERT-11, SEC-2, SEC-10): a row for a person on its list. An
+ * Who is active for a program (CERT-11, SEC-2, SEC-10): a row for a person on its list. An
  * instructor marks themselves active or not active while their second factor is live, an admin who manages
  * sessions marks anyone on the list, and nobody else marks another person: another instructor of the program, a
  * member on no list, a person taken off it, an admin who may not see the person's name, a personal token and

@@ -13,7 +13,7 @@ use App\Support\Tasks\TaskListInPath;
 use App\Support\Tasks\TasksSummary;
 
 /**
- * A task list as a worker's list gives it (docs/design.md QUE-1, QUE-3): its key, how many of its tasks the
+ * A task list as a worker's list gives it (QUE-1, QUE-3): its key, how many of its tasks the
  * caller is given now, when the oldest of those began, and whether it is the caller's own, given to a role they hold; and to a caller who may read the task lists' settings, the
  * roles it is given to and where it posts, as readTaskList gives them, so a page of every task list's settings reads
  * the list once.

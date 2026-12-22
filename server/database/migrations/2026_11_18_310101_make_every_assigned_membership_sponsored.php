@@ -2,7 +2,7 @@
 
 /*
  * An admin assigns a membership in one of two ways: sponsored, which is without charge, or to be paid by
- * the person (docs/design.md MEM-11, D309). Scholarship and volunteer are no types of membership, so a
+ * the person (MEM-11, D309). Scholarship and volunteer are no types of membership, so a
  * membership no longer stores a type: a sponsored one is a row that holds its reason and who assigned it,
  * and one to be paid holds neither, as one joined online does.
  *

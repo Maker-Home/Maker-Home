@@ -14,7 +14,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Change a draft broadcast (docs/design.md MSG-4): its name, its versions, its channels, its lists and its
+ * Change a draft broadcast (MSG-4): its name, its versions, its channels, its lists and its
  * destinations, as its page saves them. Once a send is ordered the broadcast is not changed; a send that has
  * not started is canceled first, which makes the broadcast a draft again.
  */

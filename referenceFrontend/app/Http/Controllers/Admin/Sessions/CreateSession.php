@@ -23,7 +23,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/sessions`: make a session under its program (createSession, docs/design.md EVT-1, EVT-11, W-39,
+ * `POST /admin/sessions`: make a session under its program (createSession, EVT-1, EVT-11, W-39,
  * W-54), a draft or a private one, from New session's second step as {@see SessionInput} reads it, and go on
  * to its page. The program is known as the page is drawn, the pick having chosen or made it
  * ({@see PickSessionProgram}), and is sent as a hidden field. A refusal, or one of the form before anything is

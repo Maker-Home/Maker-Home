@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /sign-in/link`: press the sign-in link this browser opened (docs/design.md SEC-20, SEC-32, R96), by
+ * `POST /sign-in/link`: press the sign-in link this browser opened (SEC-20, SEC-32, R96), by
  * `pressSignInLink`, which names the opening the form carried: the server's session for this browser knows the
  * link, and refuses a press that names another opening than the one it holds (`anotherLinkOpened`), which
  * comes back to the press page in its words. Signed in, the browser goes on to the finish of a sign-in; with a

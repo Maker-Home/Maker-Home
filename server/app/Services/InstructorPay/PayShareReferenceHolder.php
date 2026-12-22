@@ -11,7 +11,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The references of a class's shares of pay to people, for a merge (docs/design.md MEM-14, INS-3): a
+ * The references of a class's shares of pay to people, for a merge (MEM-14, INS-3): a
  * share names its instructor, and moves to the person kept. Where the person kept has a share of the same
  * class already, the percent of the person merged is added to theirs and the share merged is removed, so
  * the class's shares still total 100. A share a class kept when its attendance was submitted is kept as

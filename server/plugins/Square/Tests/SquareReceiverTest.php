@@ -29,7 +29,7 @@ use Tests\Support\Integrations\Conformance\PaymentInterfaceConformance;
 use Tests\Support\Integrations\Conformance\WebhookReceiverConformance;
 
 /**
- * The notifications Square posts (docs/design.md SEC-26, INT-16) pass the `webhookReceiver` conformance
+ * The notifications Square posts (SEC-26, INT-16) pass the `webhookReceiver` conformance
  * suite, and are proven as Square documents: the base64 of the HMAC-SHA256 under the subscription's
  * signature key of its notification address and the body, that address the settings' own, and a body
  * made within Square's day of retries, each named by Square's own event id. Each is translated into the

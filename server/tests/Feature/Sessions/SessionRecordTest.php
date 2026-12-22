@@ -11,7 +11,7 @@ use App\Jobs\Sessions\RecordWhatSessionsRanAt;
 use Tests\Support\FakeActorContext;
 
 /**
- * A session keeps a record of what it ran at (docs/design.md EVT-1, P6, P7): a session follows its program until
+ * A session keeps a record of what it ran at (EVT-1, P6, P7): a session follows its program until
  * it is over or canceled, and then its program's name, text, who can attend and seats are written once onto
  * it, with the moment, and its pricing levels are copied onto it, and all are answered from then on whatever
  * the program becomes (EVT-43). A change of a program records its classes that are over first; a cancel

@@ -23,7 +23,7 @@ use Carbon\CarbonImmutable;
 
 /**
  * The one decider of the window a person has to register for another class when a prerequisite class was not
- * passed (docs/design.md CERT-5): for each later registration whose earlier session's attendance was submitted
+ * passed (CERT-5): for each later registration whose earlier session's attendance was submitted
  * without its person's completion ({@see CertificationsOnTheWay::notPassed()}), the window ends the setting
  * `prerequisiteRegisterWindowHours` after that submission. It stands while the later session starts after it
  * ends, it has not ended, and for each certification missed a class is open now that gives it in time: a

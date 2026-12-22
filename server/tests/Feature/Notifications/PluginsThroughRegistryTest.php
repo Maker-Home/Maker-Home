@@ -47,7 +47,7 @@ use Tests\Support\Hooks\TlsListener;
 use Tests\Support\Notifications\ChosenPreferences;
 
 /**
- * The email and chat plugins as the core is handed them (docs/design.md MSG-6, MSG-8, SEC-65, R101,
+ * The email and chat plugins as the core is handed them (MSG-6, MSG-8, SEC-65, R101,
  * R104): found in `server/plugins`, made and guarded by the real registry, with their real stores and
  * settings, sending through the real send path with no transaction open. The chat plugin calls a
  * listener of the test's own through the real HTTP client; the email plugin reaches Amazon recorded at

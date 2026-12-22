@@ -22,7 +22,7 @@ use App\Support\Api\Caller;
 use App\Support\Sessions\SessionRuleSet;
 
 /**
- * The answers of places on waitlists (docs/design.md EVT-31): each with its session's title and where it
+ * The answers of places on waitlists (EVT-31): each with its session's title and where it
  * stands, worked out now; whole, or the first fields alone for a caller nobody signed in who has just
  * joined; with its address and missed offers only for an admin who lists who is registered; and for a
  * place that took its seat by a purchase, where that purchase stands, by the purchases part's own reading.

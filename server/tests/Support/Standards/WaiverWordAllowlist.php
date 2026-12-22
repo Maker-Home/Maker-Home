@@ -6,7 +6,7 @@ namespace Tests\Support\Standards;
 
 /**
  * Where the word "waiver" may still stand, for the standards test's rule `waiverWord`
- * ({@see StandardsChecker}): nothing is named for one agreement (docs/design.md ACC-30). What a place
+ * ({@see StandardsChecker}): nothing is named for one agreement (ACC-30). What a place
  * requires is what its areas list, so no field, setting, column, operation, report, permission, refusal, notice,
  * hook, class, file, route, test id or word of a screen is named for a waiver. "Waive" and "waived", the
  * ledger's waiving of an amount, are other words and are not found.

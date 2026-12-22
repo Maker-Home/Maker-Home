@@ -13,7 +13,7 @@ use App\Support\Admin\Lists\ListRegistry;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The admin screens for plugins (docs/design.md ADM-4, R575): their menu entry, offered to a person the
+ * The admin screens for plugins (ADM-4, R575): their menu entry, offered to a person the
  * API says may be shown something of a plugin: its settings, or an import source's runs, and the two lists a
  * page steps through: the plugins, which a plugin's page steps through, and an import source's runs, which a
  * run's page steps through. Their routes are routes/web/adminPlugins.php and, for an import source's runs under its page, routes/web/adminImports.php,

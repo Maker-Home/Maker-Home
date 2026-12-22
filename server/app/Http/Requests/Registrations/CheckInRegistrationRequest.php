@@ -13,7 +13,7 @@ use App\Support\Contract\PresentedCredentialInput;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of checking a person in at a session (docs/design.md EVT-9, POR-12), one of two
+ * The input of checking a person in at a session (EVT-9, POR-12), one of two
  * ways: by a tap on a name, their registration and whether they came late; or by a scan, the code the
  * person showed as it was scanned, a secret taken exactly as sent. One of the two is sent, never both.
  * Either way, an early check-in is taken once it is sent with `allowEarly`.

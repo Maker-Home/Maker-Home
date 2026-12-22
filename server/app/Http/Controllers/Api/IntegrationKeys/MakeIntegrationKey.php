@@ -20,7 +20,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Make an integration key (docs/design.md API-22, API-17, PRM-12, PRM-14, D127), behind a reauthentication
+ * Make an integration key (API-22, API-17, PRM-12, PRM-14, D127), behind a reauthentication
  * each time. The answer carries the key, this once and never again; making it announces
  * `integrationKey.created`, which says whether it signs people in, so the board can be told.
  *

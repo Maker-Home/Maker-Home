@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Models\Access\ToolSession;
 
 /**
- * Resolves `toolSessionId` in a path (docs/design.md ACC-8, ACC-9): a tool session by its public id, open
+ * Resolves `toolSessionId` in a path (ACC-8, ACC-9): a tool session by its public id, open
  * or ended. An id that names no session is not found; whether the caller opened it is the operation's to
  * ask, which answers a session another key opened exactly as one that does not exist.
  */

@@ -8,7 +8,7 @@ use App\Enums\Search\SearchConditionType;
 use App\Support\Search\SearchCondition;
 
 /**
- * Writes the conditions of an ask in the engine's filter syntax (docs/design.md ADM-13): each condition
+ * Writes the conditions of an ask in the engine's filter syntax (ADM-13): each condition
  * `field:=value`, `field:=[value, value]`, `field:>number` or `field:<number`, joined by `&&`. The field's
  * name is the core's plain lowerCamelCase name. A text is written inside backticks, the engine's mark of a
  * literal, so a comma, a bracket, `&&` or `||` inside it is part of the value and says nothing; the

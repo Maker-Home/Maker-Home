@@ -27,7 +27,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /sessions/{sessionId}/waitlist-entries/{sessionWaitlistEntryId}/purchases`: "Take the seat" offered to
- * the person signed in on a session's waiting list (docs/design.md EVT-31, `acceptWaitlistOffer`). The
+ * the person signed in on a session's waiting list (EVT-31, `acceptWaitlistOffer`). The
  * server opens a purchase of the seat for them, which holds it, and from there it goes on as registering
  * with another card does ({@see RegisterForSession}): the purchase is kept in this browser's session
  * ({@see HeldPurchases}), and where there is something to pay the browser goes to the checkout page, which
@@ -36,7 +36,7 @@ use Illuminate\Http\Request;
  * sent again takes the seat once. A refusal, the offer run out among them, is drawn on the panel in the
  * server's words.
  *
- * Where the panel lists who is attending (the server's `yours.others`, docs/design.md EVT-3), the form
+ * Where the panel lists who is attending (the server's `yours.others`, EVT-3), the form
  * carries who was ticked: the person takes the seat themselves where they are ticked, and the others
  * ticked go as `attendeeIds`, each taking a seat at their own price in the same purchase; whom the person
  * may register is the server's to answer. Nobody ticked takes nothing, and the panel asks who is attending.

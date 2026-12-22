@@ -15,7 +15,7 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
 
 /**
- * What every press of a membership's page asks before it is sent (docs/design.md MEM-6, MEM-9, MEM-11, PAY-73,
+ * What every press of a membership's page asks before it is sent (MEM-6, MEM-9, MEM-11, PAY-73,
  * {@see ShowMembership}): the page it comes back to, as it was opened, so its way back and its sentence are
  * kept; and whether the person is known not to be allowed the press, so it is refused before anything is
  * sent, as the control the page drew disabled would not have sent it.

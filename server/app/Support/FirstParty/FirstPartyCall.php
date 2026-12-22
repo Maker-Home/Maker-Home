@@ -8,7 +8,7 @@ use Illuminate\Contracts\Session\Session;
 use Illuminate\Http\Request;
 
 /**
- * The names a call of a first-party frontend is read by (docs/design.md API-13, API-16, API-17, SEC-54),
+ * The names a call of a first-party frontend is read by (API-13, API-16, API-17, SEC-54),
  * the one place they are written: the three headers a marked key states, the request attributes the
  * first-party step keeps what it read under, and the mark a browser's session carries of the key it was
  * opened through. A part that stands on the step reads these by name.

@@ -21,7 +21,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The base of the tests of a plan's other people (docs/design.md MEM-2, D271, D273): a family membership in good
+ * The base of the tests of a plan's other people (MEM-2, D271, D273): a family membership in good
  * standing, the paths of its operations, the link of an invitation exchanged for its token, and the jobs its
  * operations push, read back from the queue.
  */

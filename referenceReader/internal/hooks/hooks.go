@@ -1,4 +1,4 @@
-// Package hooks is the server's hook as the reader takes it (docs/design.md HW-7): the secret worked out
+// Package hooks is the server's hook as the reader takes it (HW-7): the secret worked out
 // from the reader's key, the check of a hook's signature and its time, and the listener that takes it on
 // one port. A hook carries no authority. One that passes only says that the loop should read its state,
 // and everything the reader then does comes from that read.

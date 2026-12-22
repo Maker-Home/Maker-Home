@@ -9,7 +9,7 @@ use App\Services\Audit\WorkingStore;
 use Illuminate\Database\Query\Builder;
 
 /**
- * The moments of a case of a failed payment that were announced or asked, each once (docs/design.md PAY-9,
+ * The moments of a case of a failed payment that were announced or asked, each once (PAY-9,
  * PAY-23, PAY-26, D154), a retry day the schedule asked among them: the working table `recovery_announcements`, one row for each moment of each case, and
  * its one writer and reader. A moment is claimed in the transaction that announces its hook, so a claim
  * rolled back announced nothing and the next run announces it.

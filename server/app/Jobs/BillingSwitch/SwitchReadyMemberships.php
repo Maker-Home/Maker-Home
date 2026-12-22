@@ -17,7 +17,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Switches to this system every membership the import source bills that is ready, once an admin has
- * turned the automatic switch on (docs/design.md MIG-16): the work is {@see AutomaticBillerSwitches}'s,
+ * turned the automatic switch on (MIG-16): the work is {@see AutomaticBillerSwitches}'s,
  * which decides nothing itself and switches by the admin's own step, under its locks. Only production
  * reads the setting; everywhere else the job does nothing. Safe to run twice at once and to stop part way.
  * The billing switch part's service provider schedules it hourly at half past, and the scheduler runs it in the tick,

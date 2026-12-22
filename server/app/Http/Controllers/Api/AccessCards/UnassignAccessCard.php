@@ -10,7 +10,7 @@ use App\Models\People\Person;
 use App\Services\AccessCards\AccessCards;
 
 /**
- * Unassign an access card (docs/design.md ACC-6, ACC-18, NTF-9): a member does it from Sign-in and
+ * Unassign an access card (ACC-6, ACC-18, NTF-9): a member does it from Sign-in and
  * security for a lost card, at any hour, and an admin with the permission does it for anyone, behind a
  * recent reauthentication. The card stops being the person's now, and the row is never assigned again; a
  * second unassign answers as the first and changes nothing. A card of another person than the path's is

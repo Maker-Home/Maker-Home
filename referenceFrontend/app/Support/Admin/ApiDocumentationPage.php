@@ -8,7 +8,7 @@ use App\Http\Middleware\ContentSecurityHeaders;
 use Illuminate\Http\Request;
 
 /**
- * The content security policy of the admin's API documentation page (docs/design.md API-9, SEC-18): the
+ * The content security policy of the admin's API documentation page (API-9, SEC-18): the
  * strict policy every page carries, with one change, for this one path alone. Its viewer, the committed
  * Redoc file, writes `<style>` elements as it draws and takes no nonce for them, so `style-src` allows
  * inline styles here. Nothing else is opened: no other host, no inline script, no evaluated string. The

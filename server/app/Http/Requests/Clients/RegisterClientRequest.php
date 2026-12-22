@@ -9,7 +9,7 @@ use App\Support\Contract\Example;
 use App\Support\SignIn\RedirectUri;
 
 /**
- * The input of registering a client (docs/design.md API-14): its name and the exact addresses it may
+ * The input of registering a client (API-14): its name and the exact addresses it may
  * send people back to, each one {@see RedirectUri} allows (R62).
  */
 #[Example(['name' => 'Reference frontend', 'redirectUris' => ['https://frontend.example.org/signedIn']])]

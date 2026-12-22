@@ -14,7 +14,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Read where a holding stands in the list of holdings (docs/design.md ADM-1, SVC-7, SVC-12): the holdings before
+ * Read where a holding stands in the list of holdings (ADM-1, SVC-7, SVC-12): the holdings before
  * and after it under the list's own filters, the oldest first, its place and the total, so that a holding's page
  * can step through the list it was opened from, the people who hold one item among them. Each neighbor is named
  * by its holder's name, as the list's row names it. The list is worked out afresh and nothing is kept.

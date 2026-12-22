@@ -15,7 +15,7 @@ use Tests\Support\Hardware\PlainHttpSetting;
 
 /**
  * Two acts on one piece of hardware at the same moment, each in a process of its own, released together
- * from a gate (docs/design.md HW-4, AUD-1). Two makings of a key tied to one piece make one key:
+ * from a gate (HW-4, AUD-1). Two makings of a key tied to one piece make one key:
  * one is made and the other is refused as the piece holds a working key.
  * Two moves at once to a place with room for one more piece locate one of them (HW-5). Turning plain HTTP
  * for legacy hardware on as the last legacy piece is retired ends with it off, whichever goes first (SEC-68).

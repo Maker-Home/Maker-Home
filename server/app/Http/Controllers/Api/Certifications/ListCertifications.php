@@ -13,7 +13,7 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List the certifications (docs/design.md CERT-1, PRM-5): every one the caller may see, deleted ones
+ * List the certifications (CERT-1, PRM-5): every one the caller may see, deleted ones
  * included, by name, each with its figures, its programs and the area it belongs to. The
  * Certifications page reads it, and so does the form that grants one. An area's steward is given those
  * of their own area and every area inside it alone, and an instructor for their own classes

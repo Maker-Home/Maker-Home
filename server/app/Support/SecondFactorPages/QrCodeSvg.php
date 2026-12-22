@@ -8,7 +8,7 @@ use BaconQrCode\Common\ErrorCorrectionLevel;
 use BaconQrCode\Encoder\Encoder;
 
 /**
- * A QR code drawn by the server as an inline SVG image (docs/design.md SEC-2, SEC-18): what an
+ * A QR code drawn by the server as an inline SVG image (SEC-2, SEC-18): what an
  * authenticator app scans to read a new secret. The modules are one black path on a white square that
  * fills the image, the standard quiet zone of four modules inside it, so the code reads dark on light in
  * the pages' dark theme as in any other, as scanners need. Both colours are `fill` attributes: the image

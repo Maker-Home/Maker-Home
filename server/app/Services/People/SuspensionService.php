@@ -23,7 +23,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Clock\ClockInterface;
 
 /**
- * Suspensions (docs/design.md MEM-10): the one place a person is suspended or reinstated, and the one
+ * Suspensions (MEM-10): the one place a person is suspended or reinstated, and the one
  * answer to whether they are suspended now, derived from the rows and the clock.
  *
  * Every change first reads the person's row, and the row of the person who acts, under a lock: two

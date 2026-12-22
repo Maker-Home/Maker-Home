@@ -16,7 +16,7 @@ use App\Support\Contract\NamedInput;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of setting what an area requires (docs/design.md CERT-2, ACC-30): the certifications attached to it,
+ * The input of setting what an area requires (CERT-2, ACC-30): the certifications attached to it,
  * whole, each saying whether the area marks it as required, and, where it is sent, its list of requirements,
  * whole, checked by the rules every holder's list keeps, with no credential.
  */

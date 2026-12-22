@@ -20,7 +20,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/task-lists/{taskListKey}/tasks/{taskId}/assignee/find`, and the same by POST: Assign to…, from a
- * row's More (docs/design.md QUE-2): the kit's search of the roll by the words of a name or an email
+ * row's More (QUE-2): the kit's search of the roll by the words of a name or an email
  * address (listPeople), ten at a time by its own cursor, only once enough is typed. Each person found has
  * Assign, a form that assigns the task to them with the task's version tag ({@see SetTaskAssignee}) and
  * goes back to the task list's page; a person who does not work the task list is refused there, in the

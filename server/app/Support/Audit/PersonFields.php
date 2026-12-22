@@ -8,7 +8,7 @@ use App\Enums\Catalogue\VisibilityClass;
 use Illuminate\Support\Str;
 
 /**
- * Which of a record's sensitive fields are fields of a person, and whose (docs/design.md AUD-7, AUD-9):
+ * Which of a record's sensitive fields are fields of a person, and whose (AUD-7, AUD-9):
  * whoever may see such a field on that person today, by its visibility class, reads its before and after
  * in the trail. A record declares it on its model, beside its audit classes; a sensitive field it does
  * not name here shows its kept-apart values to nobody.

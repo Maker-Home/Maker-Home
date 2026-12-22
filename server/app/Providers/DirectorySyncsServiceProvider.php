@@ -41,7 +41,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The channels part (docs/design.md SLK-4, D96, D288, INT-15): directory syncs, each a channel at a
+ * The channels part (SLK-4, D96, D288, INT-15): directory syncs, each a channel at a
  * chat plugin that follows a set of people, and the run that keeps each to its set.
  *
  * It resolves the path parameter `directorySyncId`, and answers a directory sync as its read gives

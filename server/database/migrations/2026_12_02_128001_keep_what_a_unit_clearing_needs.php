@@ -1,7 +1,7 @@
 <?php
 
 /*
- * What clearing a unit of an extra item needs (docs/design.md SVC-14, SVC-15, NTF-4).
+ * What clearing a unit of an extra item needs (SVC-14, SVC-15, NTF-4).
  *
  * `items.clear_days`: how many days the holder of a unit has to clear it once the holding ends or expires.
  * Every item on file takes 30, the default a new one is given unless said; the default is dropped once they

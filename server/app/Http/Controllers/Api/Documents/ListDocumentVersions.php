@@ -13,7 +13,7 @@ use App\Support\Documents\DocumentForAudience;
 use App\Support\Refusal;
 
 /**
- * List a document's versions (docs/design.md CNT-4): every change to it, each the whole document as that change
+ * List a document's versions (CNT-4): every change to it, each the whole document as that change
  * left it, with who made it, the first first. They are read by whoever may read the document now. A retired
  * document's versions are kept and listed to a caller who reads every document.
  */

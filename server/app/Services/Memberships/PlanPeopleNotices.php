@@ -20,7 +20,7 @@ use App\Support\Notifications\Wording;
 use App\Support\System\SystemSettings;
 
 /**
- * The notices of a plan's other people (docs/design.md MEM-2, D271, MSG-2, SEC-14): the invitation, sent to
+ * The notices of a plan's other people (MEM-2, D271, MSG-2, SEC-14): the invitation, sent to
  * the address invited with its link; its answer, accepted or declined, told to the payer; and a person's
  * taking off, told to that person. The invitation goes to an address nobody has proven yet, so it carries
  * nothing a person typed, not even the name the payer gave: the page its link opens shows who invited them.

@@ -21,7 +21,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/reimbursements` and `GET /admin/reimbursements/all`: the Waiting and All tabs of the treasurer's
- * page Reimbursements (docs/design.md PAY-76 to PAY-78, ADM-1, listReimbursementRequests), the oldest request
+ * page Reimbursements (PAY-76 to PAY-78, ADM-1, listReimbursementRequests), the oldest request
  * first, a page at a time by the API's cursor. Each is drawn from what its list declares
  * ({@see ReimbursementLists}): its address is read by the list's reader, and over the requests stands the list's
  * bar ({@see ListBars}), sent by its Apply, then Clear all; an address the reader had to mend is answered with a

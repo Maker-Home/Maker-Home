@@ -16,7 +16,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Database\QueryException;
 
 /**
- * The second source of permissions, as the certifications part answers it (docs/design.md PRM-1, PRM-3,
+ * The second source of permissions, as the certifications part answers it (PRM-1, PRM-3,
  * PRM-5, CERT-2, CERT-6): the holdings that count now of certifications in use that carry anything, each
  * with what it gives. Whether a holding counts, current or due for renewal, is the certifications part's
  * one condition, and what a certification gives is written once ({@see listGrants()}), so the permissions

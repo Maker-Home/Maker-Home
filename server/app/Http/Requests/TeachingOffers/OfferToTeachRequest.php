@@ -18,7 +18,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of offering to teach (docs/design.md EVT-18): a program by its id with the starts the
+ * The input of offering to teach (EVT-18): a program by its id with the starts the
  * instructor can teach, or a session by its id, never both, with a note.
  */
 #[Describes('The program offered for, while it needs a teacher. Sent with starts and no sessionId.', field: 'programId', checkedBeyondRules: true)]

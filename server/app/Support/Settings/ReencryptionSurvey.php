@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Settings;
 
 /**
- * What one walk of the re-encryptable stores found under old keys (docs/design.md SEC-64), held as counts
+ * What one walk of the re-encryptable stores found under old keys (SEC-64), held as counts
  * and never as the values: how many each store keeps under each set of keys, split into the values a
  * store can encrypt again and those it can only count, and the first few of each by name, for a table an
  * operator can read; how many name a master key the walking process does not hold, by its version,

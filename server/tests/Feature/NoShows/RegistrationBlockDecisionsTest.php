@@ -19,7 +19,7 @@ use Carbon\CarbonImmutable;
 use Tests\ApiTestCase;
 
 /**
- * Deciding a block from registering, and excusing a no-show (docs/design.md EVT-21): an approval runs for
+ * Deciding a block from registering, and excusing a no-show (EVT-21): an approval runs for
  * the days its no-show's step gives to the start of a day, tells the person once and announces its hook,
  * and keeps the registrations held; a second approval, a decline after one, and an approval after its
  * no-show was excused are refused; a decline tells nobody and lets the next no-show wait; only a block

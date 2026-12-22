@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Hooks;
 
 /**
- * How an address answered a call out (docs/design.md SEC-65): the status it gave, or why there was none,
+ * How an address answered a call out (SEC-65): the status it gave, or why there was none,
  * and for a fetch the body of a whole answer.
  */
 final readonly class OutboundResponse

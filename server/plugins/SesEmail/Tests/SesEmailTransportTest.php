@@ -23,7 +23,7 @@ use Plugins\SesEmail\SesSettings;
 use Tests\Support\Integrations\Conformance\MessageTransportInterfaceConformance;
 
 /**
- * Email through Amazon SES (docs/design.md MSG-1, D157) passes the `messageTransportInterface` conformance suite
+ * Email through Amazon SES (MSG-1, D157) passes the `messageTransportInterface` conformance suite
  * with the abilities its manifest declares, and sends as SES's API reference documents SendEmail: one
  * raw message to one address, from the address and with the configuration set in the settings, signed
  * with the key in the settings for the region in the settings, and nothing taken from anywhere else.

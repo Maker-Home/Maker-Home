@@ -2,7 +2,7 @@
 
 /*
  * Import runs, the records a run could not place and its comparison lines become working state
- * (docs/design.md R88, D154, AUD-1): they say how a run went, are written without audit entries through
+ * (R88, D154, AUD-1): they say how a run went, are written without audit entries through
  * the imports part's working store, and a daily purge removes a run past a setting's age with its lists.
  * What a real run writes to people, households and memberships stays audited record by record.
  *

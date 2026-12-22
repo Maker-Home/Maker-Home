@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /pay?link=…`: where the link in a message about a failed payment lands (docs/design.md PAY-24, SEC-32,
+ * `GET /pay?link=…`: where the link in a message about a failed payment lands (PAY-24, SEC-32,
  * D130; decision 57 of the phase 2 plan). The link's secret is exchanged at once, in the body of a call that
  * carries no person's token, and the browser is sent on to the case's page, whose address holds no secret;
  * this address is never kept and sends no referrer (App\Support\SecretFields). The token the exchange gives is

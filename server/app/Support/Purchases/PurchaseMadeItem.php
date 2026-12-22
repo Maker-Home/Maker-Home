@@ -7,7 +7,7 @@ namespace App\Support\Purchases;
 use App\Enums\Purchases\PurchaseMadeType;
 
 /**
- * One thing completing a purchase made (docs/design.md PAY-2): its type and its public id.
+ * One thing completing a purchase made (PAY-2): its type and its public id.
  */
 final readonly class PurchaseMadeItem
 {

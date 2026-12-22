@@ -8,7 +8,7 @@ use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\WordingVersion;
 
 /**
- * One version of a notification's wording (docs/design.md NTF-1, D201): the long version, a subject and a
+ * One version of a notification's wording (NTF-1, D201): the long version, a subject and a
  * body, or the short version, a body alone. Never a channel's: each channel carries one of the two
  * ({@see Channel::carries()}). Each names the notification's parameters in
  * braces, `{name}`, and is filled in when the message is made ({@see WordingRenderer}).

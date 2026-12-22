@@ -8,7 +8,7 @@ use App\Enums\Catalogue\Permission;
 use Tests\Support\Integrations\ScriptedPlugin;
 
 /**
- * The operation listIncomingWebhooks (docs/design.md INT-9, OPS-13): every stored call, the newest first,
+ * The operation listIncomingWebhooks (INT-9, OPS-13): every stored call, the newest first,
  * by plugin and by state, without the bodies; a call that was not proven is listed as refused, with why; it asks for a recent
  * reauthentication.
  */

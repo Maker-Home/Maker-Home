@@ -29,7 +29,7 @@ use Carbon\CarbonImmutable;
 use Tests\Support\Memberships\ShownPlanChange;
 
 /**
- * On each due day an included holding is covered again or not (docs/design.md SVC-11, SVC-3, SVC-4): the
+ * On each due day an included holding is covered again or not (SVC-11, SVC-3, SVC-4): the
  * hourly job covers it again where there is room, once however often it runs, and picks up a day it
  * missed within the grace; a paid holding whose holder now has room is covered and never billed, whichever
  * of the job and the billing schedule runs first; a holding moved to a plan without the row is not

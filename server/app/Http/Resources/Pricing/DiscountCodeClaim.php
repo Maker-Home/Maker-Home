@@ -10,7 +10,7 @@ use App\Support\Contract\Derived;
 use App\Support\PublicId;
 
 /**
- * One use of a discount code claimed by an order, as the API gives it (docs/design.md PAY-17): the code,
+ * One use of a discount code claimed by an order, as the API gives it (PAY-17): the code,
  * the payer, the order by its type and its own reference, when it was claimed, whether it was released,
  * and whether it counts as a use now.
  */

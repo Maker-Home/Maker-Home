@@ -7,7 +7,7 @@ namespace App\Support\Audit;
 use App\Services\Audit\AuditRecordNames;
 
 /**
- * The record a row belongs to, given beside the row (docs/design.md AUD-7): an invoice's line is named by its
+ * The record a row belongs to, given beside the row (AUD-7): an invoice's line is named by its
  * invoice, and a message is given its person beside its own name. Read for a page of the trail at once ({@see AuditRecordNames}).
  */
 final readonly class RecordParent

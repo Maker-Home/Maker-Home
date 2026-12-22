@@ -14,7 +14,7 @@ use App\Support\Api\Caller;
 use App\Support\Sessions\CalendarFilter;
 
 /**
- * Where the practice session is listed (docs/design.md EVT-48): in the list of sessions filtered to the caller as
+ * Where the practice session is listed (EVT-48): in the list of sessions filtered to the caller as
  * instructor, on a span that holds today, for a caller it is given ({@see PracticeAuthorization}), and in no other list.
  * The one join point of the practice session in an operation: the list of sessions adds its row here, on its first
  * page, in its place by its start among the page's rows, and counts it in the total.

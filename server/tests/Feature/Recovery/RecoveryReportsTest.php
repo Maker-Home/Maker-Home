@@ -42,7 +42,7 @@ use Tests\ApiTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
- * The reports of failed payments (docs/design.md PAY-31, REP-1, REP-2, REP-4, REP-7), each figure worked
+ * The reports of failed payments (PAY-31, REP-1, REP-2, REP-4, REP-7), each figure worked
  * out by hand: the cases open at a past day's end with what they owed then, the results of the cases
  * opened in a period as they stood at its end, a case recovered after the end counting as open in it, the
  * median days to recover, the step that led to each payment, and where a case stood at a moment before an

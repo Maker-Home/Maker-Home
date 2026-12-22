@@ -15,7 +15,7 @@ use Illuminate\Http\Response;
 /**
  * `GET|POST /admin/picks/places`: the areas and the tools whose name holds the words searched for, in one list,
  * each saying which it is, for the line of pills of what a class's registrations also unlock (a program's
- * and a session's Access, docs/design.md EVT-34): one page of listAreas and one of listTools, the largest
+ * and a session's Access, EVT-34): one page of listAreas and one of listTools, the largest
  * the API gives, without the retired ones, searched by name here, since the lists take no words. The tools
  * are listed only to a person who may also see the areas, whose permission the server checks every place
  * named against, as the session's form always held ({@see PickSearch}).

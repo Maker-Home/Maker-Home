@@ -9,7 +9,7 @@ use App\ApiClient\MetricUnit;
 use App\Support\Admin\MoneyAmount;
 
 /**
- * A metric's number as the admin's home writes it (docs/design.md REP-1): a part of a whole as a whole
+ * A metric's number as the admin's home writes it (REP-1): a part of a whole as a whole
  * percent, money with its currency's sign, a count with a comma between thousands, and a count that
  * stopped at its ceiling as "More than" that number.
  */

@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * A guardian's tie to a child holds while the child is under 18 as the one place that decides it reads
- * them (docs/design.md AGE-7, AGE-8, AGR-8, PRM-15): by the date of birth, else the age saved on them,
+ * them (AGE-7, AGE-8, AGR-8, PRM-15): by the date of birth, else the age saved on them,
  * else the band a plan added them as. While it holds, the guardian is among the child's guardians, the
  * child among the guardian's children, the guardian reads the child's record and signs the guardian's part
  * in the portal, and is taken on paper as the guardian on record, and the child holds the child's side,

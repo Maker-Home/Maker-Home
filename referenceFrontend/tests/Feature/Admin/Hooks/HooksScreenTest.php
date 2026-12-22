@@ -19,7 +19,7 @@ use Tests\Support\InPlace;
 use Tests\Support\PluginAnswers;
 
 /**
- * The hooks and webhooks screens (docs/design.md ADM-5, INT-8, INT-9, OPS-13): outgoing subscriptions
+ * The hooks and webhooks screens (ADM-5, INT-8, INT-9, OPS-13): outgoing subscriptions
  * listed; the delivery log read under the list's bar, with the webhook a subscription sets said in a line, and
  * a delivery's page, resent; incoming webhooks listed under the bar, with the plugins read once, and a
  * message's page, retried and given up; the built-in views; the reauthentications these operations ask for;

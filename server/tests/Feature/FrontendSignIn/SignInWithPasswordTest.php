@@ -14,7 +14,7 @@ use Illuminate\Support\Str;
 use Tests\Support\Sessions\SessionTaught;
 
 /**
- * Signing a browser in with a password through a first-party frontend (docs/design.md API-13, API-14,
+ * Signing a browser in with a password through a first-party frontend (API-13, API-14,
  * SEC-2, SEC-16): a right password signs in the browser the handle names under a new handle, and the code
  * it is then given is exchanged for a token that names that sign-in; a person with a second factor is asked
  * for it and nothing is signed in; a field the operation does not declare is refused; nothing is answered

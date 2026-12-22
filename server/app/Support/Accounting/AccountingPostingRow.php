@@ -8,7 +8,7 @@ use App\Enums\Accounting\AccountingPostingState;
 use App\Enums\Accounting\AccountingRecordType;
 
 /**
- * One posting of a record of money to the books, as its working table keeps it (docs/design.md PAY-15).
+ * One posting of a record of money to the books, as its working table keeps it (PAY-15).
  */
 final readonly class AccountingPostingRow
 {

@@ -18,7 +18,7 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * The holdings of extra items expiring soon (docs/design.md SVC-7, REP-1 to REP-3): every holding on
+ * The holdings of extra items expiring soon (SVC-7, REP-1 to REP-3): every holding on
  * file on a day that was active or in grace at that day's end and whose last paid day falls before a
  * number of days on, as the list of holdings keeps to `expiringBefore`, the soonest first. It needs the
  * permission that lists the holdings, and holds personal data. A row tells that its holder holds a

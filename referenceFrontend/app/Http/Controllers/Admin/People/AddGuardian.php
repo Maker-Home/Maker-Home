@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/people/{personId}/guardians`: tie an adult on record to a person under 18 as their
- * guardian (docs/design.md AGE-8, addGuardian). The guardian is chosen from the roll on Add guardian
+ * guardian (AGE-8, addGuardian). The guardian is chosen from the roll on Add guardian
  * ({@see FindGuardian}). A guardian who is not an adult, or a person who is not under 18, is refused in the
  * API's words, back on that search with the words that were searched for. Added, the browser goes to the
  * person's page.

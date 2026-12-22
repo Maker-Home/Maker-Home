@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The record of deferred migration steps (docs/design.md OPS-11): a row for each deferred step of each
+ * The record of deferred migration steps (OPS-11): a row for each deferred step of each
  * migration that has them, and one for its cleanup, with where it stands, how many times its work was
  * started, its last error, and its start and end. It is a working table, written only by its store
  * (App\Services\Database\DeferredStepStore). It comes before every migration that could have steps, so

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that corrected an instructor's times at a meeting (docs/design.md INS-2, API-22): a
+ * The integration key that corrected an instructor's times at a meeting (INS-2, API-22): a
  * key given the permission to correct time entries corrects one, and the entry records the key as who
  * corrected it. The table gains `corrected_by_integration_key_id`, the key, null for a correction a person
  * made, or none. A check holds that at most one of the two is set. `event_time_entries_correction_whole` is

@@ -11,7 +11,7 @@ use App\Services\People\PersonNotes;
 use App\Support\Refusal;
 
 /**
- * Set an admin's note on a person whole (docs/design.md ADM-2), from the Save of the person's page in the admin
+ * Set an admin's note on a person whole (ADM-2), from the Save of the person's page in the admin
  * screens: the text in place of the one before, and null for none. Only a holder of the note's permission sets
  * it, and every change is in the audit trail; the same text sent again changes nothing.
  */

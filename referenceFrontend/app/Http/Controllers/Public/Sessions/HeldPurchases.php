@@ -9,7 +9,7 @@ use App\Support\Addresses\Addresses;
 use Illuminate\Contracts\Session\Session;
 
 /**
- * The seats this browser holds at a session, for the nonmember's side of its panel (docs/design.md EVT-4,
+ * The seats this browser holds at a session, for the nonmember's side of its panel (EVT-4,
  * EVT-6): the purchase that pressing "Continue" started, by its session, with the purchase's secret, how
  * many children it registers and the email address typed, kept in the session store on the frontend's own
  * server and encrypted, as a checkout's is (SEC-19). The browser never holds the secret. Of what the

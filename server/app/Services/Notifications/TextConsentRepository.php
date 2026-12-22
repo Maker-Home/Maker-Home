@@ -25,7 +25,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * People's consent to texts (docs/design.md MSG-9, NTF-2): the one writer of `text_consents` and the
+ * People's consent to texts (MSG-9, NTF-2): the one writer of `text_consents` and the
  * reader of whether a person may be texted now ({@see TextConsents}).
  *
  * A consent is given at the person's own number for messages, which must have been confirmed as theirs,
@@ -343,7 +343,7 @@ final readonly class TextConsentRepository implements TextConsents
 
     /**
      * Take the lock a person's consent is written under, until the caller's transaction ends: every write of it
-     * takes it, and so does the check of a write's `If-Match` (docs/design.md API-26) before it reads the consent.
+     * takes it, and so does the check of a write's `If-Match` (API-26) before it reads the consent.
      *
      * @param  Person  $person  The person.
      *

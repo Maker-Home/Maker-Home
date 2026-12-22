@@ -37,7 +37,7 @@ use Tests\Support\Activity\ReadsUnderMirrors;
 use Tests\Support\Badges\BadgeCodes;
 
 /**
- * The scans in a person's activity (docs/design.md ADM-2, ACC-13, SEC-8, SEC-59, MEM-14), through
+ * The scans in a person's activity (ADM-2, ACC-13, SEC-8, SEC-59, MEM-14), through
  * the whole API layer with the real source over real checks, the clock stopped: an allowed and a refused
  * line with their facts, a line at a tool and one at an area with their place and key, newest first; a
  * tool or an area the caller may not see left out; the scans held back without a reauthentication and

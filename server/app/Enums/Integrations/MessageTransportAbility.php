@@ -12,7 +12,7 @@ use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\PluginAbility;
 
 /**
- * The optional abilities of a {@see MessageTransportInterface} (docs/design.md INT-4, section 14.1). An
+ * The optional abilities of a {@see MessageTransportInterface} (INT-4, docs/design.md section 14.1). An
  * ability that adds calls is a PHP interface of its own, which a plugin that declares the ability also
  * implements ({@see interface()}); the others say what a call of the contract itself may be asked.
  */

@@ -15,7 +15,7 @@ use App\Support\Hooks\HookAnnouncement;
 
 /**
  * Who the hook `agreement.signAgainDue` still asks, read again as each of its notices is sent
- * (docs/design.md AGR-3, AGR-8, NTF-4): by the one reading of who is asked
+ * (AGR-3, AGR-8, NTF-4): by the one reading of who is asked
  * ({@see AgreementSignatures::askedToSignAgain()}), as things stand now, so nobody is told of a person no
  * longer there, of one who has signed the version since, one no longer current, or of a day other than
  * the hook's, and nothing goes once the day has come. It gives the notices of the hook what each fills

@@ -15,7 +15,7 @@ use App\Models\People\Person;
 use Closure;
 
 /**
- * The one registry of sets of people (docs/design.md MSG-3, CNT-1, SLK-4): each set registered once, by
+ * The one registry of sets of people (MSG-3, CNT-1, SLK-4): each set registered once, by
  * its key, from the service provider of the part that answers it. A computed mailing list, a page's
  * audience and a directory sync each name a set and ask here; nothing else decides who is in one. A
  * set nobody registered holds nobody.

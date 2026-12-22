@@ -17,7 +17,7 @@ use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The one spender of credit and the one figure of it (docs/design.md PAY-32, PAY-41): the credit a payer may
+ * The one spender of credit and the one figure of it (PAY-32, PAY-41): the credit a payer may
  * spend, `spendableTotal`, is what `creditsToSpend` leaves; `spendCredit` spends it oldest first, up to a most
  * where one is given; a credit awaiting a decision is spent only once it is released, and then like any other;
  * and what of it comes off a charge is the least of it and the charge, read under the payer's lock inside the

@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Money\PaymentSettings;
 use App\ApiClient\PaymentPluginUse;
 
 /**
- * The matrix of the payment settings as the page holds it (docs/design.md PAY-4, ADM-18): for each of the
+ * The matrix of the payment settings as the page holds it (PAY-4, ADM-18): for each of the
  * three uses, the payment plugins' ids that have a yes in it, in order. The two customer columns' order is
  * the order the checkout shows. It is read from the value the server answered, carried in each of the
  * card's forms as it was drawn, and given back with one change, to be sent whole (setSetting). The page

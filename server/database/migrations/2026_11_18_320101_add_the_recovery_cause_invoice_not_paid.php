@@ -1,7 +1,7 @@
 <?php
 
 /*
- * One more cause a case of a failed payment is opened with (docs/design.md PAY-22): a renewal by invoice
+ * One more cause a case of a failed payment is opened with (PAY-22): a renewal by invoice
  * that was still not paid the day after its due day, `invoiceNotPaid`. Nothing was charged for it, so a
  * case of it names no charge, as a case of a payer with no saved method does. Both checks of
  * `recovery_cases` are made again to take it.

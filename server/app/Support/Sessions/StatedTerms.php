@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Sessions;
 
 /**
- * Terms for registering and canceling as they are stated (docs/design.md EVT-1, EVT-7): the hours of the
+ * Terms for registering and canceling as they are stated (EVT-1, EVT-7): the hours of the
  * full refund, the cancellation fee after them and the hours before the start at which registration closes, each a
  * number or null for the organization's setting. A program states those its classes start with, and a
  * change states those sent, each with whether it was sent.

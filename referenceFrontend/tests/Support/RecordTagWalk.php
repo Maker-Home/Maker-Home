@@ -28,7 +28,7 @@ use PhpParser\ParserFactory;
 use PhpParser\PrettyPrinter\Standard;
 
 /**
- * The walk that holds every form to the version it was drawn from (docs/design.md API-26,
+ * The walk that holds every form to the version it was drawn from (API-26,
  * App\Support\Admin\RecordTags), read from the code as written, so that the check runs again on every
  * change and on samples of a fault alike:
  *

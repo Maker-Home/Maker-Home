@@ -8,7 +8,7 @@ use App\Support\Files\FileRefused;
 use App\Support\Refusal;
 
 /**
- * A release's program the stored files would not keep (docs/design.md HW-15, SEC-17): thrown inside the
+ * A release's program the stored files would not keep (HW-15, SEC-17): thrown inside the
  * change that keeps it, so the release's record and its audit entries are undone together, and caught by
  * the part that keeps it, which answers the refusal. It never leaves the hardware part.
  */

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the areas tag (docs/design.md ACC-29, ACC-12, R598, D284, D285): the areas that
+ * The operations of the areas tag (ACC-29, ACC-12, R598, D284, D285): the areas that
  * access is controlled to, each inside another or at the top, the mark that takes one out of service with
  * everything inside it, what each requires (CERT-2) and its line for each age band, which holds for
  * everything inside it too (AGE-4), and its weekly hours, which hold for everything inside it as well

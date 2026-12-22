@@ -13,7 +13,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * readIntegrationKeyNeighbors (docs/design.md ADM-1, INT-14): a key's place in the list of integration keys,
+ * readIntegrationKeyNeighbors (ADM-1, INT-14): a key's place in the list of integration keys,
  * the newest first, as listing the keys gives it under the same filters. The keys on either side are those
  * beside it on the list's own pages, with its place and the list's total, each named by its name and by
  * nothing of its value; a key the filter leaves out keeps its place between the keys it keeps and is not in

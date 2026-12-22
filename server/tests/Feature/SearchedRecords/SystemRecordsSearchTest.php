@@ -20,7 +20,7 @@ use App\Support\Search\SearchDocument;
 use Tests\ApiTestCase;
 
 /**
- * Searching plans, roles, registered clients and plugins (docs/design.md ADM-13, ADM-14), through the
+ * Searching plans, roles, registered clients and plugins (ADM-13, ADM-14), through the
  * whole API layer: each found by name by a caller who may view its type, a plugin with its state, past once
  * off; nothing for a caller who may not view the type, and nothing of a retired role or a removed client,
  * whatever the copy holds; an integration key found by no search, where a client of the same name is; and a

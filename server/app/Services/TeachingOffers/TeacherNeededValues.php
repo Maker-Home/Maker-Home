@@ -16,7 +16,7 @@ use App\Support\FrontendPaths;
 use App\Support\Hooks\HookAnnouncement;
 
 /**
- * What a notice of a teacher being needed says (docs/design.md EVT-18, SLK-5, SLK-8, SLK-9): the program's
+ * What a notice of a teacher being needed says (EVT-18, SLK-5, SLK-8, SLK-9): the program's
  * name, and how many people want it, or the session's title and day, and the address of the Teaching page,
  * where an instructor signs in and offers to teach. Both the notice to the program's instructors and the
  * post to the channels an admin chose read them here, so the two say the same. The hook is read as it

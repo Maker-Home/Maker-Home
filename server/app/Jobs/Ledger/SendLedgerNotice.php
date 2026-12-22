@@ -8,7 +8,7 @@ use App\Jobs\JobQueue\QueuedJob;
 use App\Services\Ledger\LedgerNotices;
 
 /**
- * Sends one of the ledger's notices about one record (docs/design.md PAY-13, MSG-2): pushed by the ledger
+ * Sends one of the ledger's notices about one record (PAY-13, MSG-2): pushed by the ledger
  * in the transaction that wrote the record, so a change rolled back leaves no job, and run in the worker,
  * outside any transaction, as the notifier needs. A notice whose transport cannot take it now throws, and
  * the job is tried again; the notifier sends nothing twice for one record.

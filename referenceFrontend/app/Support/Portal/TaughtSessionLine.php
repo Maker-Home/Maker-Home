@@ -6,7 +6,7 @@ namespace App\Support\Portal;
 
 /**
  * One class a person teaches, as their list of classes and the card on their home draw it
- * (docs/design.md POR-12): its title, the way to its roster, when it starts, where, how many are registered and checked in, where the server says, and the
+ * (POR-12): its title, the way to its roster, when it starts, where, how many are registered and checked in, where the server says, and the
  * mark of a request to move or cancel it that waits for an admin (EVT-11), and the line that says it
  * closed to its instructors with its attendance not submitted, whose roster is then not offered.
  */
@@ -22,7 +22,7 @@ final readonly class TaughtSessionLine
      * @param  bool  $today  Whether it is on today.
      * @param  ?string  $requested  "Move requested" or "Cancel requested"; null where no request waits.
      * @param  ?string  $closed  "This class closed 3 days after it ended. Ask an admin to submit its attendance."; null where it is open to them.
-     * @param  bool  $practice  Whether it is the practice class (docs/design.md EVT-48), by its id.
+     * @param  bool  $practice  Whether it is the practice class (EVT-48), by its id.
      */
     public function __construct(
         public string $sessionId,

@@ -23,7 +23,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * `POST /no-show-appeals/{registrationId}`: Send appeal on the page a no-show's appeal link opens
- * (docs/design.md EVT-22, SEC-32, `appealNoShow`), with the link's token, the reason and the form's
+ * (EVT-22, SEC-32, `appealNoShow`), with the link's token, the reason and the form's
  * idempotency key, so a second press appeals once. The appeal spends the link, so once it is sent the token is
  * forgotten and this browser's session keeps that it was sent, for the page. A refusal goes back to the page
  * in the server's words with the reason typed. A refusal after which the link does not work goes back to the

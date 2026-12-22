@@ -11,7 +11,7 @@ use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
 /**
- * Bills one payer for one day (docs/design.md PAY-6, PAY-7, PAY-33; decision 31 of the plan): raises the
+ * Bills one payer for one day (PAY-6, PAY-7, PAY-33; decision 31 of the plan): raises the
  * invoice for what fell due and orders its charge, through the billing schedule. Pushed by
  * {@see ChargeDueAccounts}; run twice, it raises one invoice and orders one charge.
  */

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\ConfirmLink;
 
 /**
- * What became of a reauthentication's emailed link when it landed on the frontend (docs/design.md SEC-59,
+ * What became of a reauthentication's emailed link when it landed on the frontend (SEC-59,
  * R91), which the page the browser is sent on to draws.
  */
 enum LandingOutcome: string

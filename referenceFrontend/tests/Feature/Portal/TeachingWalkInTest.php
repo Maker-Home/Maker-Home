@@ -22,7 +22,7 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * The session walk-in of the teaching card (docs/design.md EVT-40, POR-12, SEC-18, SEC-19), with the client
+ * The session walk-in of the teaching card (EVT-40, POR-12, SEC-18, SEC-19), with the client
  * faked: Walk-in drawn beside Scan, a link that opens the walk-in's page in the modal, where the person may
  * make a code and not where they may not; the offer under a scan answered that the person is not registered;
  * the page making a code as it opens, and drawing the code kept when opened again; New code and its call; the

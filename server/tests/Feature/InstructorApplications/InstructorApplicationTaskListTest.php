@@ -23,7 +23,7 @@ use App\Support\Tasks\TaskListDeclarations;
 use Tests\ApiTestCase;
 
 /**
- * The events role's task list of instructor applications (docs/design.md EVT-41, QUE-2, QUE-3, SEC-10): each
+ * The events role's task list of instructor applications (EVT-41, QUE-2, QUE-3, SEC-10): each
  * open application is an item about its person, since it was made, oldest first, naming the program; it
  * leaves when it is accepted, declined or withdrawn, with nothing stored to say it is there. A holder who
  * may not see the person's name is not given the item.

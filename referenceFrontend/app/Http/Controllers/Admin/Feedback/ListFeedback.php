@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/feedback/reports`: the feedback reports (docs/design.md ADM-19, ADM-1, `listFeedbackReports`),
+ * `GET /admin/feedback/reports`: the feedback reports (ADM-19, ADM-1, `listFeedbackReports`),
  * the newest first, a page of the API's list at a time: when each arrived, its type, its status, the start of
  * its message, leading to the report's page with the list's address so that page steps through the list, the
  * page it was sent from and who sent it. It is drawn from what the list declares ({@see FeedbackList}): its

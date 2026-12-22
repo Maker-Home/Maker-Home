@@ -21,7 +21,7 @@ use Tests\Feature\Joining\JoiningTestCase;
 use Tests\Support\MemoryLogger;
 
 /**
- * A join that carries a referral code (docs/design.md REF-1, MEM-4, SEC-10): the code is kept with the
+ * A join that carries a referral code (REF-1, MEM-4, SEC-10): the code is kept with the
  * purchase, answered nowhere and never refused, and once the join is paid it is recorded as a referral of
  * the member who holds it, with the day, where every rule holds: referrals are offered, the code is on file,
  * its holder is in good standing or grace and is not the joiner, the joiner is new, and the two are not of

@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Whether a write takes the version tag of the record it changes in `If-Match` (docs/design.md API-26, RFC
+ * Whether a write takes the version tag of the record it changes in `If-Match` (API-26, RFC
  * 9110 section 13.1.1): the one declaration of it, read by {@see OperationDeclarations}, written into the
  * contract, and held by the route walk, which fails a write that declares neither form.
  *

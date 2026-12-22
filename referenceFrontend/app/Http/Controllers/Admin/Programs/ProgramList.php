@@ -20,7 +20,7 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The list of programs as it declares itself (docs/design.md ADM-1, EVT-1, listPrograms, readProgramNeighbors): the search by
+ * The list of programs as it declares itself (ADM-1, EVT-1, listPrograms, readProgramNeighbors): the search by
  * name; its type, Class or Event, whether a program has a session coming and whether it needs a teacher,
  * shown from the start; whether it has unmet demand and whether it needs more instructors, each yes or
  * no, and its instructor, a person, under Add filter. The two of demand and the instructor are shown with the

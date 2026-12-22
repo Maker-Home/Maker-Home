@@ -14,7 +14,7 @@ use Illuminate\Contracts\Bus\Dispatcher;
 use Psr\Log\LoggerInterface;
 
 /**
- * A reminder an admin sends about a case of a failed payment (docs/design.md PAY-26, PAY-35): the payment
+ * A reminder an admin sends about a case of a failed payment (PAY-26, PAY-35): the payment
  * problem notice again, to the payer, with a new link to the case, through the notifier, with no words of
  * the admin's own. It is pushed as a job in the transaction that orders it and sent outside it, under the
  * reminder's own origin, so a job run twice sends once; and it asks as it is sent whether the case is

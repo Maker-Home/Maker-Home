@@ -11,7 +11,7 @@ use App\Support\Admin\Lists\RecordChoices;
 use Illuminate\Container\Attributes\Scoped;
 
 /**
- * The categories the list of sessions is filtered by (docs/design.md ADM-1, listCategories): the
+ * The categories the list of sessions is filtered by (ADM-1, listCategories): the
  * API's, which anyone may read, up to the largest page it gives.
  */
 #[Scoped]

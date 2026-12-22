@@ -10,7 +10,7 @@ use App\Support\Contract\MayBeLeftOut;
 use Carbon\CarbonImmutable;
 
 /**
- * One page of personal tokens (docs/design.md API-18, API-5): one person's, or every person's the caller
+ * One page of personal tokens (API-18, API-5): one person's, or every person's the caller
  * is shown.
  */
 final readonly class PersonalTokenList

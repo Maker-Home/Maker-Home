@@ -55,7 +55,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Changing the pricing level of a registration (docs/design.md EVT-44): the one rule of who may change it
+ * Changing the pricing level of a registration (EVT-44): the one rule of who may change it
  * and until when, what a change costs or gives back, and the change itself.
  *
  * A person changes their own registration, their child's, or one they registered and paid for, until the

@@ -7,7 +7,7 @@ namespace App\Support\Pricing;
 use App\Support\Ledger\DueItem;
 
 /**
- * One tax a charged line carried, by its name and rate (docs/design.md PAY-69): what a line that gives back
+ * One tax a charged line carried, by its name and rate (PAY-69): what a line that gives back
  * part of that charge carries on its {@see DueItem}, so the tax given back is the tax that was collected and
  * not the table's rate of the day the credit is priced.
  */

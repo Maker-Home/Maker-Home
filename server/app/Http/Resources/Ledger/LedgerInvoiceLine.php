@@ -16,7 +16,7 @@ use App\Support\Ledger\LineView;
 use App\Support\PublicId;
 
 /**
- * One line of an invoice, as the API gives it (docs/design.md PAY-5, PAY-42, PAY-68, PAY-70): what it is
+ * One line of an invoice, as the API gives it (PAY-5, PAY-42, PAY-68, PAY-70): what it is
  * for, its price before tax with how it was reached, each tax, the days it pays for, and what it comes to
  * now, worked out from the ledger's rows: its total, what voids and amounts waived took off it, what was paid of
  * it and given back, what is still owed and where it stands. A line below nothing gives back, and was

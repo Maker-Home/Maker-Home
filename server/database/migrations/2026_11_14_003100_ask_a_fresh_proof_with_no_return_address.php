@@ -2,7 +2,7 @@
 
 /*
  * A fresh proof can be asked with no address to send the browser back to and no client's state
- * (docs/design.md SEC-59, API-13, D199): a first-party frontend asks it for its own dialog, and it is
+ * (SEC-59, API-13, D199): a first-party frontend asks it for its own dialog, and it is
  * given only through the operations that frontend calls, never on the server's proof page. Both columns
  * are opened to null; every proof stored before keeps the address and the state it was asked with.
  */

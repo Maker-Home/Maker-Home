@@ -9,7 +9,7 @@ use App\Enums\Integrations\Capability;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Which capabilities only read (docs/design.md D289): the import source alone, whose contract is its read
+ * Which capabilities only read (D289): the import source alone, whose contract is its read
  * of a page and its own test. A plugin may say its dev mode only reads on the strength of this, so a call
  * added to that contract must be looked at again before the claim stands.
  */

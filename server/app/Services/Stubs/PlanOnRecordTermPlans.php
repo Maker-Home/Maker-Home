@@ -11,7 +11,7 @@ use App\Models\Memberships\Plan;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 /**
- * The plan of a term until the membership changes part binds its own (docs/design.md MEM-7): every term is
+ * The plan of a term until the membership changes part binds its own (MEM-7): every term is
  * billed at the plan on record, since no change of plan can wait for a day yet. It is a service and not a
  * value of the stubs' support, because it reads the plan's record.
  */

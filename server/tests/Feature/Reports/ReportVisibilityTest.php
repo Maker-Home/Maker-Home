@@ -17,7 +17,7 @@ use App\Support\Reports\ReportQuery;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * What a run tells beside its cells (docs/design.md SEC-10, API-5, REP-7): a parameter that filters on a
+ * What a run tells beside its cells (SEC-10, API-5, REP-7): a parameter that filters on a
  * person's field, a run for a day before today that tells the day each person came on file, and a row
  * that tells a fact by being there. Each is tested with a key that holds one permission less than the
  * answer needs, so that neither the rows, their count nor a total tells what the caller may not see.

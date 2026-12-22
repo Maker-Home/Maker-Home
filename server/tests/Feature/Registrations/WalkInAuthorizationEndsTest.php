@@ -10,7 +10,7 @@ use Carbon\CarbonImmutable;
 
 /**
  * A walk-in code made before its maker's reach over the session ends registers nobody after it
- * (docs/design.md EVT-40, EVT-11): the code ends with the relationship, as it ends once attendance is
+ * (EVT-40, EVT-11): the code ends with the relationship, as it ends once attendance is
  * submitted, and a person who registers with it is refused as with any code that no longer works.
  */
 final class WalkInAuthorizationEndsTest extends WalkInsTestCase

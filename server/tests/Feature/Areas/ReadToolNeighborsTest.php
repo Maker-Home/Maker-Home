@@ -21,7 +21,7 @@ use Tests\Support\IntegrationKeys\KeyActsTestCase;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * readToolNeighbors (docs/design.md ADM-1, ACC-29, PRM-5): a tool's place in the list of tools under the
+ * readToolNeighbors (ADM-1, ACC-29, PRM-5): a tool's place in the list of tools under the
  * list's own filters, by name. What every neighbors read shares (the pager's neighbors and the answer) is
  * proven once, elsewhere; this holds what is this read's own: the tools on either side are those the list
  * gives beside it under the same filters, and one a filter keeps out holds its place; a steward whose holding

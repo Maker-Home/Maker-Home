@@ -18,7 +18,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Cancel a membership (docs/design.md MEM-9, PAY-28): its payer, or an admin acting for them, cancels it at
+ * Cancel a membership (MEM-9, PAY-28): its payer, or an admin acting for them, cancels it at
  * once, and it runs to the later of its last paid day and today and then ends. Nothing more is charged and no
  * money moves: a refund is an act of its own. A membership whose first term waits for a program is the one case
  * where money moves: it ends at once, yesterday its last day, and the first term's payment goes back whole to

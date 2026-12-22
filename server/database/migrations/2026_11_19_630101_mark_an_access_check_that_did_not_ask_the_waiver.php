@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The record of an access check says whether the waiver was not asked (docs/design.md MIG-24, ACC-13):
+ * The record of an access check says whether the waiver was not asked (MIG-24, ACC-13):
  * a member who came from the import, in good standing, before the day such members are asked for it at
  * doors and tools. Every record there already asked it, as the column is added, and the column keeps no
  * default, since a check always says (R51). A record that did not ask names a person.

@@ -1,5 +1,5 @@
 {{--
-    The invoice document (docs/design.md PAY-13): one invoice laid out as a traditional invoice, the same on
+    The invoice document (PAY-13): one invoice laid out as a traditional invoice, the same on
     the admin's invoice page and the member's, and the one part of either page that prints. Its words and
     figures are App\Support\Payments\InvoiceDocument's, worked out from the invoice's read (`invoice`); the
     organization is the one the shell reads (App\Services\Admin\OrganizationTime), so it costs no call.

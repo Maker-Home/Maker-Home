@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Sessions;
 
 /**
- * How a session's waiting list gives out a seat that frees (docs/design.md EVT-31).
+ * How a session's waiting list gives out a seat that frees (EVT-31).
  */
 enum WaitlistMode: string
 {

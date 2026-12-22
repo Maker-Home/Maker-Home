@@ -10,7 +10,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 
 /**
- * The lookup of a picture at Gravatar over the checked call out (docs/design.md MEM-13, SEC-65), by the
+ * The lookup of a picture at Gravatar over the checked call out (MEM-13, SEC-65), by the
  * address the service documents: `https://gravatar.com/avatar/<hash>` with a size of 512 pixels, a 404 in
  * place of a default picture, and the rating suitable for every site. A 200 gives the picture, a 404 says
  * there is none, and anything else, or no answer, is refused, so the run that asked ends.

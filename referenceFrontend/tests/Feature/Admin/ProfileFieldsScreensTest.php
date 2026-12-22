@@ -11,7 +11,7 @@ use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The list of the organization's own profile fields and New profile field (docs/design.md MEM-13, D317): the
+ * The list of the organization's own profile fields and New profile field (MEM-13, D317): the
  * list, a table that stacks on a phone, with an empty state that says what to do, each field's name leading to
  * its page; New profile field, a page that is its form under the record head, sent to its own address with its
  * idempotency key and leading to the new field's page; the API's refusals in its words with what was typed; and

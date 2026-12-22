@@ -14,7 +14,7 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List the messages to a person (docs/design.md MSG-8, NTF-8, ADM-2): an admin's page of a person draws them
+ * List the messages to a person (MSG-8, NTF-8, ADM-2): an admin's page of a person draws them
  * in its Messages card, and a member reads their own. Every one, the newest first, with where it came from,
  * who it is from, its subject, its channel and its delivery state, kept to the sources, channels, states and
  * span of moments asked. A person reads their own; who else may is the permission function's. Its first ten,

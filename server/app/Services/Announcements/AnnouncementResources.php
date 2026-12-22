@@ -20,7 +20,7 @@ use Carbon\CarbonImmutable;
 use Psr\Clock\ClockInterface;
 
 /**
- * The answer for an announcement (docs/design.md MSG-12), and who may read which. A visitor reads a current
+ * The answer for an announcement (MSG-12), and who may read which. A visitor reads a current
  * announcement shown to everyone on the website; anyone signed in, a person or an integration key, reads
  * every current one; a caller who reads every broadcast reads every one, scheduled and ended among them, and is
  * given who posted it, its broadcast, when it was retired and its pinned destinations, each with where it stands

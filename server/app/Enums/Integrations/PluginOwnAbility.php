@@ -11,7 +11,7 @@ use App\Contracts\Capabilities\PluginInterface;
 use App\Contracts\Capabilities\PluginStatus;
 
 /**
- * The optional abilities any plugin may declare, whatever its capability (docs/design.md INT-4, R575).
+ * The optional abilities any plugin may declare, whatever its capability (INT-4, R575).
  */
 enum PluginOwnAbility: string implements PluginAbility
 {

@@ -9,7 +9,7 @@ use App\Support\Imports\ImportFields;
 
 /**
  * An event of the account as the import's fields of an event ({@see ImportFields}), as the vendor
- * documents an event, its registration types and its registrations (docs/design.md MIG-6, section 16.2).
+ * documents an event, its registration types and its registrations (MIG-6, docs/design.md section 16.2).
  *
  * An outline is the event as the account's list gives it, which holds past events as well as coming ones
  * and, for each, `AccessLevel`, `CheckedInAttendeesNumber`, `ConfirmedRegistrationsCount`, `EndDate`,

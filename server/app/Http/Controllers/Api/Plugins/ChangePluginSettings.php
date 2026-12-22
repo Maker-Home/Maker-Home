@@ -13,7 +13,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
- * Change a plugin's keys and settings (docs/design.md INT-6, SEC-4, SEC-65): only the settings its
+ * Change a plugin's keys and settings (INT-6, SEC-4, SEC-65): only the settings its
  * manifest declares, each of its declared type; a null takes a value away. A secret is stored encrypted
  * and never shown again. An address is checked as it is saved, and again at every call. A change that
  * gives, changes or takes away a secret is told to the board afterwards. The setting of a plugin's dev mode

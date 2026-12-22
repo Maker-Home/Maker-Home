@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\Api;
 
 /**
- * The fields of an operation's input that name a record by an id, read from the contract (docs/design.md API-1,
+ * The fields of an operation's input that name a record by an id, read from the contract (API-1,
  * PRM-15): at any depth of the body's schema, through its named shapes, joined and alternative shapes and lists,
  * each field whose key ends in `Id` or `Ids` or whose value has the pattern of an id, by its full path with `*` for
  * an item of a list. The rule tests over the ids an operation takes walk them from here.

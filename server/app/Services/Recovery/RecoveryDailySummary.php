@@ -24,7 +24,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * The daily summary of the task list Payments to recover (docs/design.md PAY-27, QUE-4, SLK-6, SLK-9, P6):
+ * The daily summary of the task list Payments to recover (PAY-27, QUE-4, SLK-6, SLK-9, P6):
  * for the organization's day before the post, how many cases of a failed payment opened, how many cases
  * need a personal contact now, and how many were recovered and the sum recovered on them. It is posted in
  * place of the task list's plain line, and not on a day all three are nothing.

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Violations (docs/design.md VIO-1 to VIO-12): the catalogue of violation types, and the violations recorded on
+ * Violations (VIO-1 to VIO-12): the catalogue of violation types, and the violations recorded on
  * people. A violation keeps the points, the days it counts and whether the person is told as its type had them
  * when it was recorded, so a later change to the type changes nothing recorded. Whether a violation counts, and
  * a person's points, are worked out when asked and never stored (P6). Both are records, audited, with a public

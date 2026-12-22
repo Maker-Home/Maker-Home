@@ -13,7 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * The first step of every request (bootstrap/app.php): in production, a request whose Host is not the
  * host of one of the frontend's own addresses, MH_FRONTEND_ORIGINS, is answered not found, before
- * anything reads it (docs/design.md API-17, SEC-55). Every absolute link, form action and redirect the
+ * anything reads it (API-17, SEC-55). Every absolute link, form action and redirect the
  * frontend draws names the Host of the request, and the web server takes any name on the connector's
  * listener, so without this a sender who made one up would be shown pages that name it. The answer is a
  * plain page that names no host and opens no session. Only the host is compared, in lower case, and

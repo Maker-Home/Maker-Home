@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A picture of an item of the Store (docs/design.md SVC-1, POR-20): the record the picture belongs to,
+ * A picture of an item of the Store (SVC-1, POR-20): the record the picture belongs to,
  * kept through the stored files under the purpose {@see ItemPictures::PURPOSE}. An item has at most six,
  * in an order; the first is the one the Store shows. Its bytes never change under its id: a picture is
  * added and removed, never replaced. The record is removed only after its file

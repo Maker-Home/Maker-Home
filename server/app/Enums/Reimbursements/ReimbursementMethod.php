@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Reimbursements;
 
 /**
- * How a reimbursement reaches its person (docs/design.md PAY-75): handed over outside the system and recorded,
+ * How a reimbursement reaches its person (PAY-75): handed over outside the system and recorded,
  * or given as credit on their account. The person chooses one when asking, and the treasurer may change it at
  * approval.
  */

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Backups;
 
 /**
- * The version of the code a server runs, as the commit its checkout is on (docs/design.md OPS-3, OPS-35),
+ * The version of the code a server runs, as the commit its checkout is on (OPS-3, OPS-35),
  * which a backup carries under its seal so that a restore knows the code its migrations and plugins
  * match. It is read from the checkout's own git files, which every service mounts with the code, and not
  * by running git, which no image that runs carries: `HEAD`, the branch it names, and the packed refs.

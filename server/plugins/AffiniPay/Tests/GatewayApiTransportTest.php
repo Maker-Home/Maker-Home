@@ -13,7 +13,7 @@ use Tests\Support\Hooks\TlsListener;
 use Tests\Support\MemoryLogger;
 
 /**
- * The gateway's API over a real connection, to a listener of the test's own (docs/design.md SEC-65): a
+ * The gateway's API over a real connection, to a listener of the test's own (SEC-65): a
  * call that writes is posted as JSON with the secret key as the HTTP Basic user and no password, a
  * redirect is answered as its status and not followed, an untrusted certificate is never spoken to, an
  * answer past the size limit is a failure, and a closed port is a time-out; a transfer that failed is

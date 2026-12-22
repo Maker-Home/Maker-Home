@@ -9,7 +9,7 @@ use App\Support\Tasks\TeachingOfferDetails;
 
 /**
  * What an offer to teach is for, as the API gives it on a task of the list of offers to teach
- * (docs/design.md EVT-18): the program's name, the session and its day for an offer for a session, and how many
+ * (EVT-18): the program's name, the session and its day for an offer for a session, and how many
  * starts an offer for a program gives. It tells no number of the demand and nobody who asked.
  */
 final readonly class TaskTeachingOffer

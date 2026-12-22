@@ -15,7 +15,7 @@ use App\Support\Refusal;
 use Psr\Clock\ClockInterface;
 
 /**
- * Take a call from a plugin's outside system (docs/design.md INT-9, SEC-26, OPS-13, D164): the one
+ * Take a call from a plugin's outside system (INT-9, SEC-26, OPS-13, D164): the one
  * address it calls, which only a plugin that receives calls, fits and is not off has. The plugin
  * proves the call; the server stores it, answers at once, and processes it from the webhook queue. The
  * answer has no body, but for a proven call whose plugin declares that it answers so and gave a short

@@ -9,7 +9,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Translation\PotentiallyTranslatedString;
 
 /**
- * One value of a plugin's setting of type `choice` or `choiceMap` in a request (docs/design.md INT-17): an
+ * One value of a plugin's setting of type `choice` or `choiceMap` in a request (INT-17): an
  * object. Its shape is the manifest's, checked once the plugin is known ({@see SettingPicks}).
  */
 final readonly class PickSettingValue implements DeclaresSchema, ValidationRule

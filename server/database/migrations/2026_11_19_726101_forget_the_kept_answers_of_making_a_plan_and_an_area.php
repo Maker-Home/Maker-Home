@@ -2,7 +2,7 @@
 
 /*
  * A plan's answer gains the areas it grants and its hours, and an area's its hours and the hours of the areas
- * above it (docs/design.md MEM-3, ACC-16), so the answers kept for a repeat of making a plan and of making an
+ * above it (MEM-3, ACC-16), so the answers kept for a repeat of making a plan and of making an
  * area, which hold the shape of before, are forgotten.
  */
 

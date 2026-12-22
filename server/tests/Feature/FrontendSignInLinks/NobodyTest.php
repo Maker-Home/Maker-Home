@@ -13,7 +13,7 @@ use App\Support\SignInPages\SignInPagesNotices;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A person suspended or merged away, with a link open in a browser (docs/design.md MEM-10, MEM-14,
+ * A person suspended or merged away, with a link open in a browser (MEM-10, MEM-14,
  * SEC-16): the link is answered as one that does not work, when it is opened and when it is pressed or
  * sets a password, and nobody is signed in and nothing changed; a link asked for the address is
  * answered as for anybody, and none goes.

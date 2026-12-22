@@ -30,7 +30,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PATCH /admin/people/{personId}`: the Save of the person's page, which is their form: the fields of its
- * Details section ({@see PersonDetailsReader}; docs/design.md ADM-2, MEM-1, MEM-13, MEM-18, AGE-1). None of its calls asks a reauthentication. It sends, in this order, each only where its
+ * Details section ({@see PersonDetailsReader}; ADM-2, MEM-1, MEM-13, MEM-18, AGE-1). None of its calls asks a reauthentication. It sends, in this order, each only where its
  * fields were typed otherwise than the form was drawn with, or a file was chosen: setPersonLegalName, with the
  * reason where one was typed (asked where an ID check accepted the legal name, MEM-13),
  * changePersonDateOfBirth (a date left empty is sent as none on record), and changePerson with the display

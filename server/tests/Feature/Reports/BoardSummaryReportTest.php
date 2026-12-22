@@ -32,7 +32,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Demand\DemandTestCase;
 
 /**
- * The board summary (docs/design.md REP-4, REP-1, REP-2, REP-9, REP-10), run through the engine as a client
+ * The board summary (REP-4, REP-1, REP-2, REP-9, REP-10), run through the engine as a client
  * runs it and worked by its job, since it is heavy: each section's lines for the period and the period
  * before, each figure the figure its own report gives for the same days; the joins, departures and net
  * change by the one decider of standing; a period before today read as it stood then; a figure of money or

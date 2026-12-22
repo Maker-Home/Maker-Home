@@ -18,7 +18,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The broadcast screens (docs/design.md MSG-4, MSG-5, MSG-7, MSG-8, ADM-1), with the client faked, so nothing is
+ * The broadcast screens (MSG-4, MSG-5, MSG-7, MSG-8, ADM-1), with the client faked, so nothing is
  * sent anywhere: the list with each status and its sums, filtered by status on the list's bar, its rows leading
  * to the pages with the list's address; a broadcast's page, which is its form while it is a draft, under the
  * record head, stepping through the list, with the acts of each status in More or where Save would stand, each

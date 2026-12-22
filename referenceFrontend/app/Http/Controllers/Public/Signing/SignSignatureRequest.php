@@ -23,7 +23,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /sign/{signatureRequestId}/signature`: the press of Sign on the page a code or a link to sign
- * opens (docs/design.md AGR-2, AGR-6, AGR-8, `signSignatureRequestAgreement`). With what this
+ * opens (AGR-2, AGR-6, AGR-8, `signSignatureRequestAgreement`). With what this
  * browser keeps for that request alone ({@see SigningCredentials}), the version the page drew, whose part
  * it signs (`signer`: the person's own, or for a person under 18 a parent or guardian's), the name typed
  * and the form's idempotency key, so a second press signs once. Each part is a form of its own on the

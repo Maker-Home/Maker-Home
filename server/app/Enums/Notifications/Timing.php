@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Notifications;
 
 /**
- * When a notification goes (docs/design.md NTF-1, NTF-7).
+ * When a notification goes (NTF-1, NTF-7).
  */
 enum Timing: string
 {

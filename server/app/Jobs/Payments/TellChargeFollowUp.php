@@ -8,7 +8,7 @@ use App\Jobs\JobQueue\QueuedJob;
 use App\Services\Payments\ChargeWorker;
 
 /**
- * Tell again what follows a charge that succeeded, where telling it failed (docs/design.md PAY-16, PAY-21):
+ * Tell again what follows a charge that succeeded, where telling it failed (PAY-16, PAY-21):
  * pushed in the transaction that recorded the payment, so it is there once that commits, and by the job
  * that settles charges for a charge settled long ago whose follow-up is not recorded as told. It is tried
  * five times, 60 seconds apart and then twice as long each time, each under the charge's lock and only

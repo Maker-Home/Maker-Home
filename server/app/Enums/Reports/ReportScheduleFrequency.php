@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Reports;
 
 /**
- * How often a report is sent on a schedule (docs/design.md REP-5).
+ * How often a report is sent on a schedule (REP-5).
  */
 enum ReportScheduleFrequency: string
 {

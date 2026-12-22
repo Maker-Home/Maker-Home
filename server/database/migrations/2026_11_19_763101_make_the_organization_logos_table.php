@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The organization's logo (docs/design.md OPS-9, SEC-17): `organization_logos`, the record the one logo
+ * The organization's logo (OPS-9, SEC-17): `organization_logos`, the record the one logo
  * belongs to in the stored files, with the width and height its header gave when it was kept. There is at
  * most one; a logo set in place of another may stand beside it until the earlier one is removed in the
  * same change, so the count is not held by a constraint but by the named lock every change takes. Like

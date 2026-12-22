@@ -10,7 +10,7 @@ use App\Models\Ledger\Invoice;
 use App\Models\People\Person;
 
 /**
- * An invoice as read (docs/design.md PAY-5, PAY-13, P6): the invoice, its payer, its lines with what each
+ * An invoice as read (PAY-5, PAY-13, P6): the invoice, its payer, its lines with what each
  * comes to, and what each payment paid of it. Its total, what is owed and where it stands are worked out
  * from the rows, never stored: where it stands is as the reader decided it, by the rule its lists use.
  */

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin screen for the stored log (docs/design.md LOG-4). Under /admin, behind the sign-in door;
+ * The admin screen for the stored log (LOG-4). Under /admin, behind the sign-in door;
  * the menu entry is App\Providers\AdminLogServiceProvider's.
  */
 

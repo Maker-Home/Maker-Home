@@ -8,7 +8,7 @@ use App\Enums\Pricing\ClaimingOrderType;
 
 /**
  * The order that claims a use of a discount code, or that asks a price it may claim one for
- * (docs/design.md PAY-17): its type and its own reference, such as its charge's public id. One type and
+ * (PAY-17): its type and its own reference, such as its charge's public id. One type and
  * one reference name one order.
  */
 final readonly class ClaimingOrder

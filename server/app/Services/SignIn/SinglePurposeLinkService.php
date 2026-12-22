@@ -31,7 +31,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Single-purpose links (docs/design.md SEC-32, API-19, API-24, R56): the one place a link is made and
+ * Single-purpose links (SEC-32, API-19, API-24, R56): the one place a link is made and
  * exchanged, the one reader of what a link's token was issued for, and the one decider of whether a link
  * still works.
  *

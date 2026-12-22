@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\ApiClient;
 
 /**
- * What the contract states of each operation's permission, by its id (docs/design.md PRM-1, API-10): the
+ * What the contract states of each operation's permission, by its id (PRM-1, API-10): the
  * permission it asks for every record (`x-permission`), or that it is public; who it is built in for
  * (`x-builtIn`), beside that permission or, where it names none, alone; and the permissions its own code
  * also asks (`x-alsoAsks`). A screen reads it to draw a control disabled for a person who lacks what the

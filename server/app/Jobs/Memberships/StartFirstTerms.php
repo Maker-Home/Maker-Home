@@ -17,7 +17,7 @@ use App\Support\Scheduling\JobParameter;
 use Psr\Log\LoggerInterface;
 
 /**
- * Starts the first terms that waited for a program and are due (docs/design.md MEM-24): each whose limit on the
+ * Starts the first terms that waited for a program and are due (MEM-24): each whose limit on the
  * first term's start has run, each whose plan names no program, and each whose holder completes the program and
  * whose start the listener missed, on the day it runs, never earlier ({@see FirstTermStarts::startDue()}), so a
  * limit set or lowered later starts no term in the past. Safe to run twice.

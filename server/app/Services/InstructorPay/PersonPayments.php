@@ -19,7 +19,7 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The one writer of the person payments and of their voids (docs/design.md INS-6, P6, P7). The
+ * The one writer of the person payments and of their voids (INS-6, P6, P7). The
  * treasurer pays an instructor outside the system and records the payment against the approved lines of
  * earnings it covers; those lines are then paid. Nothing is stored of its amount, which is its lines'
  * total, nor of a line's status.

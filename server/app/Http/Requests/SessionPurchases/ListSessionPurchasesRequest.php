@@ -12,7 +12,7 @@ use App\Support\Contract\Filter;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of listing the purchases of seats at a session (docs/design.md EVT-6, SEC-13): those in one
+ * The input of listing the purchases of seats at a session (EVT-6, SEC-13): those in one
  * state, the open ones where none is sent, a page at a time.
  */
 #[Describes('Only purchases in this state; the open ones, which hold seats now, where left out.', field: 'state')]

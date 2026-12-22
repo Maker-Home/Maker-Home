@@ -27,7 +27,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Sends notifications of the catalogue through Laravel's notification system (docs/design.md NTF-1,
+ * Sends notifications of the catalogue through Laravel's notification system (NTF-1,
  * NTF-6, MSG-2, R81): the {@see Notifier} every part uses, the send on the next channel when a message
  * bounced, and an admin's test send.
  *

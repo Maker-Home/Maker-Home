@@ -9,7 +9,7 @@ use App\Enums\SessionListings\SessionListingStatus;
 use App\Models\SessionListings\SessionListing;
 
 /**
- * One listing as it stands now (docs/design.md EVT-13, EVT-38, P6): its row, its destination, its run, what it
+ * One listing as it stands now (EVT-13, EVT-38, P6): its row, its destination, its run, what it
  * says now, what is due and its status, worked out together and never stored.
  */
 final readonly class SessionListingView

@@ -8,7 +8,7 @@ use App\Enums\Integrations\PluginInterfaceRole;
 use App\Enums\Integrations\ServerPart;
 
 /**
- * One of the server's plugin interfaces (docs/design.md INT-19): its version, the part of the server that
+ * One of the server's plugin interfaces (INT-19): its version, the part of the server that
  * calls it, its doc comment, its methods, its optional abilities, how a plugin says it implements it, and the
  * fake and the conformance suite a plugin starts from.
  */

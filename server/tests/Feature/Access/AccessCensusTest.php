@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Audit\AuditedModelCensus;
 
 /**
- * The access part's record and its tool sessions pass the audit census (docs/design.md AUD-9, R51, ACC-9), and a record of a check
+ * The access part's record and its tool sessions pass the audit census (AUD-9, R51, ACC-9), and a record of a check
  * is kept as it was written (ACC-13): never changed and never removed, but for a merge moving the person
  * it names, which another test of the part proves.
  */

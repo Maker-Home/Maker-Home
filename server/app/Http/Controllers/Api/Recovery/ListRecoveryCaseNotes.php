@@ -13,7 +13,7 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List the notes admins wrote on a case of a failed payment (docs/design.md PAY-26), the newest first: what
+ * List the notes admins wrote on a case of a failed payment (PAY-26), the newest first: what
  * each wrote, whether it records a personal contact with the payer, when, and who wrote it, a reference
  * given as every reference to a person is (SEC-10). An admin's page of the case shows the first page beside the case, and
  * this list goes on from its cursor.

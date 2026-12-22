@@ -8,7 +8,7 @@ use App\Models\People\AffiliationType as AffiliationTypeRecord;
 use App\Support\PublicId;
 
 /**
- * An affiliation type for a lower price, as the API gives it (docs/design.md MEM-23): its name and whether it
+ * An affiliation type for a lower price, as the API gives it (MEM-23): its name and whether it
  * is retired. A retired type is offered to no new affiliation or discount, and the affiliations and discounts that
  * name it go on showing its name.
  */

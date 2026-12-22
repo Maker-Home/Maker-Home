@@ -7,7 +7,7 @@ namespace App\Support\IntegrationKeys;
 use Carbon\CarbonImmutable;
 
 /**
- * A key's health at one moment (docs/design.md INT-14): when it last called, and whether it has gone
+ * A key's health at one moment (INT-14): when it last called, and whether it has gone
  * quiet, both derived from the stamps when asked, and what the program that last called with it said of
  * itself ({@see StatedClient}), kept with the stamp.
  */

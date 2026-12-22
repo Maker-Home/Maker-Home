@@ -1,4 +1,4 @@
-// The pay link in a message about a failed payment (docs/design.md PAY-24, SEC-32, D130; decision 57 of
+// The pay link in a message about a failed payment (PAY-24, SEC-32, D130; decision 57 of
 // the phase 2 plan), on a case the memberPaymentsScreens fixture opens with its link: opening the link
 // changes nothing and leaves an address with no secret; the page shows what is owed; one press pays it in
 // the development plugin's fields, the card becomes the saved one, and the Billing page, which reads the

@@ -45,7 +45,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Psr\Log\LoggerInterface;
 
 /**
- * Asks each member brought by the import for what they lack, with reminders (docs/design.md MIG-24,
+ * Asks each member brought by the import for what they lack, with reminders (MIG-24,
  * MEM-18, AGR-8, NTF-1, NTF-4, P6). Who is asked is worked out at each run, as things stand then: a
  * person whose record came from the import, by a live link ({@see ImportedAccessPeople}), not merged,
  * whose membership stands in good standing or in grace. They are asked for what a door at the top asks

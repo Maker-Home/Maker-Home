@@ -19,7 +19,7 @@ use App\Support\Refusal;
 
 /**
  * Make a signature request at the entrance station from the badge or the session pass a person scans there
- * (docs/design.md HW-11, HW-12, HW-14, AGR-6, ACC-30): the person is asked to sign, whole and on its own
+ * (HW-11, HW-12, HW-14, AGR-6, ACC-30): the person is asked to sign, whole and on its own
  * page, the first agreement the hardware's place requires that they are not current in, whether or not a
  * tablet is pointed at a session. The answer carries the code's secret, this once, and what the place still
  * asks.

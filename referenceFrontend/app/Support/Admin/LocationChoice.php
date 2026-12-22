@@ -8,7 +8,7 @@ use App\ApiClient\HardwareLocationType;
 use App\Support\Ids;
 
 /**
- * Where a form says hardware goes (docs/design.md HW-5): one choice of a list that holds the tools and the
+ * Where a form says hardware goes (HW-5): one choice of a list that holds the tools and the
  * areas, sent as the type and the id with a colon between, `tool:…` or `area:…`, and nothing for nowhere.
  */
 final readonly class LocationChoice

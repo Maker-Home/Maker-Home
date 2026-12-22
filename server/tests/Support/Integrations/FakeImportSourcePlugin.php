@@ -23,7 +23,7 @@ use App\Support\Imports\ImportFields;
 use App\Support\Refusal;
 
 /**
- * A working import source in memory (docs/design.md INT-5): it reads the records it was given, a page at a
+ * A working import source in memory (INT-5): it reads the records it was given, a page at a
  * time, in the order it was given them, only those changed since a moment when asked, only those of
  * the people named when asked, and only the records named by its ids when asked; a type a test leaves
  * unread it gives none of, saying why. Asked for outlines, it

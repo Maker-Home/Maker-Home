@@ -19,7 +19,7 @@ use App\Support\Programs\ProgramChange;
 use Carbon\CarbonImmutable;
 
 /**
- * Telling first the people who asked for a program (docs/design.md EVT-17, D150): a session of the program
+ * Telling first the people who asked for a program (EVT-17, D150): a session of the program
  * published ends every open request for it as scheduled and tells each person once, however often the
  * hook comes; a suggestion not put under the program, a request withdrawn and a request for another program
  * are left; a private class, a draft and a session of an event tell nobody; a class canceled opens again the

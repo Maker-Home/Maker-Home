@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * The storage reports (docs/design.md SVC-7, REP-1 to REP-3, REP-7): the holdings by state, those expired
+ * The storage reports (SVC-7, REP-1 to REP-3, REP-7): the holdings by state, those expired
  * or ended with their unit still occupied, those expiring soon and the units of each item, each for
  * today and for a past day, with each number as its definition says, and a row about a holder given only
  * to a caller who may see that holder's account. The units of an item count the entries standing on its

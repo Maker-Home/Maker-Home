@@ -1,5 +1,5 @@
 {{--
-    The page that asks for a sign-in link (docs/design.md SEC-16, SEC-20), the sign-in page's other way:
+    The page that asks for a sign-in link (SEC-16, SEC-20), the sign-in page's other way:
     the address, and Send me a sign-in link. What it answers is the same whether or not the address is on
     file. While a step of signing in asks a check of the caller (SEC-15), the form draws it and the button
     is switched off until it answers.

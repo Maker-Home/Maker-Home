@@ -27,7 +27,7 @@ use Tests\Support\Audit\Things;
 use Tests\Support\FakeActorContext;
 
 /**
- * The audit trail names the personal token a change was made with (docs/design.md AUD-1, API-18): an
+ * The audit trail names the personal token a change was made with (AUD-1, API-18): an
  * entry's credential gives the token's id and its name, a token revoked since as well, and null for every
  * other credential; `personalTokenId` lists one token's entries alone; and the names cost the page one
  * statement however many tokens it names.

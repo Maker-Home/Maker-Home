@@ -1,4 +1,4 @@
-// Signing in as a client that is not first-party, the whole redirect (docs/design.md API-8, API-13, API-14,
+// Signing in as a client that is not first-party, the whole redirect (API-8, API-13, API-14,
 // SEC-19, SEC-21): the spec plays that client. It builds the address for /oauth/authorize with PKCE, the
 // browser signs in on the server's own sign-in pages, arrives back at the client's return address with a
 // code and the state it was sent with, and the client exchanges the code at the token address with its own

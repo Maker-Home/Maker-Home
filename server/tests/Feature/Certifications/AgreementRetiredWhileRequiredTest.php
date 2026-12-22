@@ -14,7 +14,7 @@ use Tests\Support\Certifications\ConcurrentAgreementRequirement;
 
 /**
  * An agreement retired and named by a certification's list of requirements at the same moment, each in a process
- * of its own, released together from a gate (docs/design.md CERT-15): the list's write reads the agreement under a
+ * of its own, released together from a gate (CERT-15): the list's write reads the agreement under a
  * lock its retirement waits on, so one goes first and the other is refused, and no certification ever requires a
  * retired agreement.
  *

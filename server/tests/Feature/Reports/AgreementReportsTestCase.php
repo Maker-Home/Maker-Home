@@ -22,7 +22,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Agreements\TestAgreements;
 
 /**
- * The base of the agreement reports' tests (docs/design.md AGR-9), on the reports part's base: agreements of
+ * The base of the agreement reports' tests (AGR-9), on the reports part's base: agreements of
  * the test's own, the areas at the top listing those alone while a piece of work runs, signatures given now
  * or at a moment before, and the reports run through the operation and read back by row. Every report reads
  * everyone on file, so a test looks for the rows of the people it made, by their ids.

@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Models\LegacySubscriptions\LegacySubscription;
 
 /**
- * Resolves `legacySubscriptionId` in a path (docs/design.md SEC-10): a legacy subscription, by its public
+ * Resolves `legacySubscriptionId` in a path (SEC-10): a legacy subscription, by its public
  * id. Whether the caller may reach it, as the person it pays for or by a relationship to them (PRM-15), is
  * the permission function's, asked next.
  */

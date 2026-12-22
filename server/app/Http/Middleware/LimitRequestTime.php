@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Every request has a time limit (docs/design.md SEC-48): the setting `requestTimeLimitSeconds`. A
+ * Every request has a time limit (SEC-48): the setting `requestTimeLimitSeconds`. A
  * request that runs past it is stopped and answered as an unexpected failure. The setting stays below the
  * web server's limit on a request, at which PHP itself ends one (dev/phpFpm.conf), so the limit here is
  * the one that answers; a greater value is refused when it is set, and one stored before is read as the

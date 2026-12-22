@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that recorded an identity check (docs/design.md MEM-18, API-22): a key given the
+ * The integration key that recorded an identity check (MEM-18, API-22): a key given the
  * permission records a check, and the check names the key. `checked_by_person_id` may now be null,
  * beside `checked_by_integration_key_id`. A check is always recorded by someone, so exactly one of the two
  * is set. Every row on file keeps its person and names no key. No foreign key acts (R51). Safe to run

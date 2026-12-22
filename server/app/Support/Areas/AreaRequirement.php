@@ -7,7 +7,7 @@ namespace App\Support\Areas;
 use App\Models\Requirements\Requirement;
 
 /**
- * One requirement a place asks (docs/design.md ACC-30), with the area that lists it: the place's own area, or
+ * One requirement a place asks (ACC-30), with the area that lists it: the place's own area, or
  * an area above it, or for a place in no area an area at the top.
  */
 final readonly class AreaRequirement

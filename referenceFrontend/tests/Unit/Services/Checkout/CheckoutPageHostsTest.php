@@ -13,7 +13,7 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\FixedRandomSource;
 
 /**
- * The one place the content security policy is loosened (docs/design.md SEC-18, PAY-2; decision 58 of
+ * The one place the content security policy is loosened (SEC-18, PAY-2; decision 58 of
  * the phase 2 plan): a page under /checkout allows over HTTPS the hosts its checkout's answers named, as the
  * server names them, each under its own directive, and nothing else; any other page keeps the strict policy whatever its request carries.
  */

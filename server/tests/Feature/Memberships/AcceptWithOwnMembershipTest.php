@@ -62,7 +62,7 @@ use Tests\Feature\Billing\MembershipTermDays;
 use Tests\Support\FakeActorContext;
 
 /**
- * A person who pays for a membership of their own takes a place on another payer's plan (docs/design.md MEM-2,
+ * A person who pays for a membership of their own takes a place on another payer's plan (MEM-2,
  * PAY-38, PAY-41, PAY-5, PAY-16, PAY-69): the invitation's read says first which membership ends and what of
  * its present term is left and is refunded; the accept ends it yesterday, starts the place today, voids what is
  * left off the term's line as credit and refunds as much of that as the payment that paid the term can take, in

@@ -17,7 +17,7 @@ use Tests\Support\InPlace;
 use Tests\Support\PageCells;
 
 /**
- * The jobs screens (docs/design.md OPS-12, section 5.5, SEC-59) through the whole frontend, the API
+ * The jobs screens (OPS-12, docs/design.md section 5.5, SEC-59) through the whole frontend, the API
  * answering as the contract describes listScheduledJobs, listSchedulableJobs, scheduleJob,
  * removeScheduledJob, listScheduledJobRuns, listJobQueueItems and retryJobQueueItem. The runs and the
  * background jobs are drawn under the list's bar, from what each list declares: their filters shown

@@ -18,7 +18,7 @@ use Database\Fixtures\PricingFixture;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A holder of an affiliation registering for a class (docs/design.md PAY-17, MEM-23, EVT-3): the discount that
+ * A holder of an affiliation registering for a class (PAY-17, MEM-23, EVT-3): the discount that
  * applies by itself takes its share off the seat and the materials of the person registered; a typed code
  * that takes less leaves that price and is not claimed, and one that takes more applies and is claimed; a
  * walk-in code's read shows the holder's price; a parent's purchase for a child who holds the affiliation prices

@@ -12,7 +12,7 @@ use App\Services\Memberships\MembershipDays;
 use App\Support\Hooks\HookAnnouncement;
 
 /**
- * Starts the first terms that waited for a program its holder now completes (docs/design.md MEM-24): the
+ * Starts the first terms that waited for a program its holder now completes (MEM-24): the
  * memberships part's listener for `certification.granted`. The grant is committed before it runs, in a worker,
  * as the system, so nothing it does can fail the grant. It asks for the person's memberships whose first term
  * waits for a program they now complete, counting every certification it grants, and starts each on the day of

@@ -1,6 +1,6 @@
 # Tabler
 
-The built stylesheet of the Tabler dashboard kit, which is built on Bootstrap 5 (`docs/design.md` D168, D190), for the server's sign-in pages, so that they look like the reference frontend in the kit's dark theme. The server and the frontend share no code, so each has its own copy. The file is committed exactly as the kit publishes it and is never edited: what the sign-in pages change is set over it in `public/assets/signIn.css`.
+The built stylesheet of the Tabler dashboard kit, which is built on Bootstrap 5 (D168, D190), for the server's sign-in pages, so that they look like the reference frontend in the kit's dark theme. The server and the frontend share no code, so each has its own copy. The file is committed exactly as the kit publishes it and is never edited: what the sign-in pages change is set over it in `public/assets/signIn.css`.
 
 | | |
 |---|---|

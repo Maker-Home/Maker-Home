@@ -12,7 +12,7 @@ use App\Support\Access\ResolvedCredential;
  * Resolves and uses a credential as the resolver it stands in for does, and once, just after its first
  * resolve, runs an act given by a test: inside a check, after the key has been authenticated and before
  * anything is locked, the moment at which an act sent at the same time from elsewhere would commit, made
- * the same each time (docs/design.md ACC-9).
+ * the same each time (ACC-9).
  */
 final class ActsAfterResolving implements CredentialResolver
 {

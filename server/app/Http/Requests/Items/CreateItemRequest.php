@@ -15,7 +15,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of making an item of the Store (docs/design.md D307, POR-20, SVC-1, SVC-3, PAY-18, PAY-67):
+ * The input of making an item of the Store (D307, POR-20, SVC-1, SVC-3, PAY-18, PAY-67):
  * its name and description, whether it is a donation, the prices it is offered at, whether it hands out
  * numbered units, who may take it, its grace in seconds, the days to clear a unit (SVC-15), whether it is offered, whether the Store shows
  * it (SVC-13), and the units of it included

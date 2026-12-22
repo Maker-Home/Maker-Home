@@ -9,7 +9,7 @@ use Illuminate\Http\Response;
 
 /**
  * The page a code or a link to sign answers with, at its own address or the request's page, when it no longer
- * works (docs/design.md AGR-6): it ran out, it was signed through already, it was never one. It calls nothing.
+ * works (AGR-6): it ran out, it was signed through already, it was never one. It calls nothing.
  */
 final readonly class ShowSigningNotWorking
 {

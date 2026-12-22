@@ -9,7 +9,7 @@ use App\Services\SignInPages\LinkLandings;
 use App\Services\SignInPages\SignInAddressRequests;
 
 /**
- * Sends the link that confirms a new sign-in address, to that address (docs/design.md MEM-21): pushed in
+ * Sends the link that confirms a new sign-in address, to that address (MEM-21): pushed in
  * the transaction that asks for the change, so the link goes exactly when the request is kept, and sent
  * from the worker, where no transaction holds the message back. The link is made here, so its secret
  * is never in the queue. The origin of the first-party frontend whose call asked the change is kept in

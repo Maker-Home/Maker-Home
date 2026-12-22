@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Search;
 
 /**
- * One line of a search result (docs/design.md ADM-13): the record's public id, a title and a detail drawn
+ * One line of a search result (ADM-13): the record's public id, a title and a detail drawn
  * from the record as the caller may read it through the operation that owns it, with the places to mark,
  * and whether the record is past (canceled, over, retired, voided, refunded, revoked or off), so it is
  * drawn greyed and last.

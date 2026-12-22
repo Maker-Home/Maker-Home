@@ -15,7 +15,7 @@ use PHPUnit\Framework\Attributes\Group;
 
 /**
  * A registration is given to clients in several shapes, and each of its writes takes the tag of any shape its
- * caller is given (docs/design.md API-26, EVT-3, EVT-10, EVT-21): its read, its item of its person's
+ * caller is given (API-26, EVT-3, EVT-10, EVT-21): its read, its item of its person's
  * registrations, its item of its session's roster, its row of its person's no-shows, and its session's `yours`,
  * which carries the read. From each shape a write is refused without a tag and from a tag another's change
  * moved past, with nothing written, and taken from the shape's tag now, with no read of the registration

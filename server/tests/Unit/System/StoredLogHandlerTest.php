@@ -19,7 +19,7 @@ use Tests\Support\StaticSettings;
 use Tests\TestCase;
 
 /**
- * The stored log as a destination (docs/design.md LOG-4): it takes the lines at or above its level,
+ * The stored log as a destination (LOG-4): it takes the lines at or above its level,
  * always lets a line pass on, and when keeping one fails it stops trying for a minute rather than fail
  * the work that logged it, and says so once on the configured destination. A unit run has no database,
  * so every write here fails.

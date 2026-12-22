@@ -8,7 +8,7 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Asks the database whether a purchase keeps what of its buyer's credit it holds yet (docs/design.md PAY-32),
+ * Asks the database whether a purchase keeps what of its buyer's credit it holds yet (PAY-32),
  * and keeps the answer once it is yes: a migration is never taken back, so the column stays. Until the
  * migration that adds it has run, no purchase holds credit and none comes off a purchase: a checkout is for
  * the whole total, as before, so a server whose code is newer than its database keeps selling.

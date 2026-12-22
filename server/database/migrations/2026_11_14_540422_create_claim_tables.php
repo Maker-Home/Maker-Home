@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The claims part's table (docs/design.md MIG-4, W-72).
+ * The claims part's table (MIG-4, W-72).
  *
  * An invitation (`claim_invitations`) is one sending of the link that claims a record the move brought,
  * to one person: who it is for, and, once the worker has sent it, the link it sent, or why it held the

@@ -14,7 +14,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Message the class (docs/design.md EVT-11, EVT-46, NTF-3): a message to the people registered for a session,
+ * Message the class (EVT-11, EVT-46, NTF-3): a message to the people registered for a session,
  * each told on the channels they chose, a guardian of one under 18 among them, and written into each
  * registration's thread where it has one open, so a reply comes back there. The answer is how many people it
  * told; nobody is named in it. The idempotency key is required, so a message sent twice is sent once.

@@ -9,7 +9,7 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 
 /**
- * What a change of a task list's roles costs (docs/design.md API-1, SEC-11): each role a call names is looked up
+ * What a change of a task list's roles costs (API-1, SEC-11): each role a call names is looked up
  * once, by the step that resolves a call's ids, and the change takes the role it found from there and never
  * reads it again by its id.
  */

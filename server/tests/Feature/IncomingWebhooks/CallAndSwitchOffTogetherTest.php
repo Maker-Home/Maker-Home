@@ -11,7 +11,7 @@ use Tests\Support\Integrations\ConcurrentPluginWork;
 use Tests\Support\Integrations\ScriptedPlugin;
 
 /**
- * A proven call and the switch-off of its plugin released together (docs/design.md INT-15, OPS-13, R213):
+ * A proven call and the switch-off of its plugin released together (INT-15, OPS-13, R213):
  * each runs in a process of its own, released from one gate, so the door's lock on storing calls and the
  * change of state's meet. Whichever goes first, no call is left waiting for a plugin that is off: the call
  * stored first holds the switch-off back, and a switch-off first leaves the call nowhere to be stored.

@@ -11,7 +11,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The writes of an invitation to take a place on a plan take the invitation's tag (docs/design.md API-26,
+ * The writes of an invitation to take a place on a plan take the invitation's tag (API-26,
  * MEM-2), the clock stopped: its payer cancels it from the tag it carries among the membership's
  * invitations, and the person invited answers it from the tag its link's read gives. Each is refused without
  * it and from a tag the payer's sending it again moved past, with nothing written and no audit entry, and

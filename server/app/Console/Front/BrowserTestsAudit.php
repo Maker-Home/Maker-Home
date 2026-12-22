@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Front;
 
 /**
- * The npm half of `mh lint`'s check of the dependencies (docs/design.md SEC-27): the audit of the browser
+ * The npm half of `mh lint`'s check of the dependencies (SEC-27): the audit of the browser
  * tests' locked packages, made where npm is, for an artisan that runs where it is not.
  *
  * The server's container has no npm, and artisan runs there on a developer's machine without the

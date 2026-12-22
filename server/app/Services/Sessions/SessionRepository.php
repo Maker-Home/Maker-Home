@@ -52,7 +52,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The sessions (docs/design.md EVT-1, EVT-5, EVT-8, EVT-12, EVT-15, EVT-25, EVT-26,
+ * The sessions (EVT-1, EVT-5, EVT-8, EVT-12, EVT-15, EVT-25, EVT-26,
  * EVT-28, EVT-29, AGE-4, AGR-4): the one place a session is made, changed, given its times and place,
  * published and canceled, and found. Who may do so is the permission function's; each change is audited.
  *

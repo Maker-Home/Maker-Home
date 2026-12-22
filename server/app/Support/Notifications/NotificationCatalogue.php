@@ -7,7 +7,7 @@ namespace App\Support\Notifications;
 use App\Enums\Catalogue\HookName;
 
 /**
- * The one catalogue of notifications (docs/design.md NTF-1): each part declares its own from its
+ * The one catalogue of notifications (NTF-1): each part declares its own from its
  * service provider's `boot()`, and nowhere else.
  *
  *     $this->app->make(NotificationCatalogue::class)->declare(new NotificationEntry(...));

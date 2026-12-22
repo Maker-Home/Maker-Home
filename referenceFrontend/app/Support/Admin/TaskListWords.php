@@ -23,7 +23,7 @@ use App\ApiClient\TaskUnitToClear;
 use App\ApiClient\TaskViolationReview;
 
 /**
- * What each task list is called on a page (docs/design.md QUE-1, QUE-3): one table, which the admin's home
+ * What each task list is called on a page (QUE-1, QUE-3): one table, which the admin's home
  * and a task list's own page both read, with the words for one task and for several. A task list with no words
  * here, or a key a newer server sends that this frontend's client does not know, reads as its key in
  * words ({@see Words::of()}). A task about a program or a class is called by what its task list says of it.
@@ -104,7 +104,7 @@ final class TaskListWords
     }
 
     /**
-     * What a payment's task whose refund for a canceled session was not made says (docs/design.md EVT-8,
+     * What a payment's task whose refund for a canceled session was not made says (EVT-8,
      * QUE-3): why, with what is owed back, and what the treasurer does about it.
      *
      * @param  TaskRefundNotMade  $owed  The task's refund not made.
@@ -122,7 +122,7 @@ final class TaskListWords
     }
 
     /**
-     * What a task of the list of instructor pay says (docs/design.md INS-5, INS-6, QUE-3): the
+     * What a task of the list of instructor pay says (INS-5, INS-6, QUE-3): the
      * instructor, the line's amount and its class, and whether it waits for approval or is approved and
      * not paid yet.
      *
@@ -140,7 +140,7 @@ final class TaskListWords
     }
 
     /**
-     * What a task of Violations to review says first (docs/design.md VIO-5): the person's points and the
+     * What a task of Violations to review says first (VIO-5): the person's points and the
      * threshold they reach. The newest violation's type and day stand after it on the page.
      *
      * @param  TaskViolationReview  $review  The task's facts.
@@ -153,7 +153,7 @@ final class TaskListWords
     }
 
     /**
-     * What a reimbursement request's task of the list Reimbursements says (docs/design.md PAY-76, QUE-3): the person,
+     * What a reimbursement request's task of the list Reimbursements says (PAY-76, QUE-3): the person,
      * the amount, what it was for and its class where it names one, and whether it waits or is approved and not paid.
      *
      * @param  TaskReimbursementRequest  $asked  The task's request.
@@ -181,7 +181,7 @@ final class TaskListWords
     }
 
     /**
-     * What a task of the list Members without access yet says of its member (docs/design.md MEM-24, QUE-3):
+     * What a task of the list Members without access yet says of its member (MEM-24, QUE-3):
      * the plan, the day their first term started at the limit, and the program they have not completed.
      *
      * @param  TaskFirstTerm  $firstTerm  The task's membership.
@@ -193,7 +193,7 @@ final class TaskListWords
 
     /**
      * What a task of the list out of step with the source says the source should show of its person
-     * (docs/design.md MIG-42): their record there active, ended, or added where there is none.
+     * (MIG-42): their record there active, ended, or added where there is none.
      *
      * @param  TaskSourceRoll  $roll  The task's comparison.
      */
@@ -224,7 +224,7 @@ final class TaskListWords
 
     /**
      * Whose record at the source a task of the list out of step with the source is judged by
-     * (docs/design.md MIG-42); null where it is judged by none, as for a person not at the source.
+     * (MIG-42); null where it is judged by none, as for a person not at the source.
      *
      * @param  TaskSourceRoll  $roll  The task's comparison.
      */
@@ -240,7 +240,7 @@ final class TaskListWords
 
     /**
      * What the hourly write of the source's roll last did for a task's person, after the moment it did
-     * it (docs/design.md MIG-26, MIG-42), with the server's detail after it where given.
+     * it (MIG-26, MIG-42), with the server's detail after it where given.
      *
      * @param  TaskSourceRollWrite  $write  What it did.
      */
@@ -258,7 +258,7 @@ final class TaskListWords
     }
 
     /**
-     * What a task of the list "Listings to post" says (docs/design.md EVT-38, QUE-3): its session, and
+     * What a task of the list "Listings to post" says (EVT-38, QUE-3): its session, and
      * what is due at its place.
      *
      * @param  TaskSessionListing  $listing  The task's listing.
@@ -275,7 +275,7 @@ final class TaskListWords
     }
 
     /**
-     * What a task of the list "Expired services" says (docs/design.md SVC-15, QUE-3): its unit, where it
+     * What a task of the list "Expired services" says (SVC-15, QUE-3): its unit, where it
      * is, and the day it was to be cleared by.
      *
      * @param  TaskUnitToClear  $unit  The task's unit.

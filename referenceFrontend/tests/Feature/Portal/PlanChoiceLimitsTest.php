@@ -7,7 +7,7 @@ namespace Tests\Feature\Portal;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * What a limited plan grants, where a member chooses a plan to move up to (docs/design.md MEM-3, MEM-7,
+ * What a limited plan grants, where a member chooses a plan to move up to (MEM-3, MEM-7,
  * ACC-16): under its price, the areas it names and its hours put short; a plan that names neither says
  * neither.
  */

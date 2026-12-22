@@ -14,7 +14,7 @@ use App\Support\Refusal;
 
 /**
  * Whether a caller may order a renewal's charge on the saved method of the person who pays for the holding
- * (docs/design.md PAY-19, API-18): the one answer that both the press, `renewRecurringItem`, and the read,
+ * (PAY-19, API-18): the one answer that both the press, `renewRecurringItem`, and the read,
  * `yours.renewal`, ask, so the read offers a renewal that would charge only to a caller whose press would
  * charge. A renewal that charges nothing asks none of it.
  */

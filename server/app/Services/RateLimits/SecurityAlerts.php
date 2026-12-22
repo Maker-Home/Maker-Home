@@ -24,7 +24,7 @@ use Carbon\CarbonImmutable;
 use Psr\Clock\ClockInterface;
 
 /**
- * The items of the security events task list (docs/design.md SEC-28, QUE-2, QUE-4): the counts of the security
+ * The items of the security events task list (SEC-28, QUE-2, QUE-4): the counts of the security
  * events that reached the number its type's setting gives, in one window. A count has no fact that changes
  * afterwards, so an item leaves when a person resolves it, or by age, once its newest count is older than the
  * hours another setting gives; a person's step (blocking the address, revoking the key) is theirs, and the

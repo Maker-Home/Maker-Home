@@ -14,7 +14,7 @@ use App\Services\Badges\BadgeEnrollments;
 use App\Services\IdentityChecks\IdentityChecks;
 
 /**
- * Whether a person meets each of a list of requirements at a moment (docs/design.md CERT-15), whatever holds the
+ * Whether a person meets each of a list of requirements at a moment (CERT-15), whatever holds the
  * list: the one evaluator, worked out from the person's records at each asking and never kept. An agreement is met
  * while the person is current in it, a minor's two parts included, or while it is not asked of them (AGR-4); an ID check while one is on record; a credential
  * while a card is assigned to them for an access card, while an enrollment of theirs not revoked has been accepted

@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A role (docs/design.md PRM-1, PRM-3, D58): a name, and the permissions it holds one by one, each a
+ * A role (PRM-1, PRM-3, D58): a name, and the permissions it holds one by one, each a
  * {@see RolePermission} row. Roles are data: made, changed and
  * retired only through {@see RoleService}. A retired role keeps its row and gives nothing, and is found
  * by no lookup again. What a role gives is worked out from these facts when asked, never stored.

@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
- * The tool session lines of a person's activity (docs/design.md ADM-2, ACC-9, ACC-13, SEC-59): each
+ * The tool session lines of a person's activity (ADM-2, ACC-9, ACC-13, SEC-59): each
  * session of theirs at a tool, at the moment it started, open or ended, with how long it ran so far and,
  * for one ended, why. Where it stands is worked out at the read ({@see ToolSessionState}). Lines at one
  * moment come by their session's id, the greater first, compared byte by byte.

@@ -23,7 +23,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PATCH /admin/announcements/{announcementId}`: save an announcement from its page, which is its form, by the
- * head's Save (docs/design.md MSG-12, changeAnnouncement), with the version tag the form was drawn with, and
+ * head's Save (MSG-12, changeAnnouncement), with the version tag the form was drawn with, and
  * go back to its page, which the press redraws in place. A form sent as it was drawn (the hidden field
  * {@see self::DRAWN}, as {@see self::drawn()} writes it) calls nothing. Otherwise it sends the title, the
  * body, the website's choice and Ends, and Starts only where the form drew it to be changed and it was

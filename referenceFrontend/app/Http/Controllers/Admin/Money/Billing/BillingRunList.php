@@ -15,7 +15,7 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\PresetDays;
 
 /**
- * The billing runs as the list declares itself (docs/design.md ADM-1, PAY-6, R636, listBillingRuns): the
+ * The billing runs as the list declares itself (ADM-1, PAY-6, R636, listBillingRuns): the
  * days the runs were on, the last included ("Until"), shown from the start. The operation asks both days,
  * so a day the address does not set is asked as {@see DAYS_BACK} days before today, for the first, and
  * today, for the last. It has no search, no orders, no built-in views, no report and no stepping. The

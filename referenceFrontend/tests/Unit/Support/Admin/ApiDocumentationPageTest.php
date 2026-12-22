@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The API documentation page's policy (docs/design.md API-9, SEC-18): the strict policy with inline
+ * The API documentation page's policy (API-9, SEC-18): the strict policy with inline
  * styles allowed, for that one path alone, and nothing for any other path, whatever it looks like.
  */
 final class ApiDocumentationPageTest extends TestCase

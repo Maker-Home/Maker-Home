@@ -2,7 +2,7 @@
 
 /*
  * A plugin's record keeps, beside the version and the fingerprint of the manifest it runs with, the keys
- * of the abilities and the core services that manifest names (docs/design.md SEC-25), so the audit entry
+ * of the abilities and the core services that manifest names (SEC-25), so the audit entry
  * of an update that changes the manifest holds what it gained and lost. Both are null until the record
  * keeps a manifest.
  */

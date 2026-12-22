@@ -9,7 +9,7 @@ use Tests\Support\Audit\PersonFieldTrail;
 
 /**
  * A saved method's brand, last four digits and expiry are sensitive fields of the person who saved it
- * (docs/design.md AUD-7, AUD-9, PAY-3): each value is kept apart from the entry, read in the trail by
+ * (AUD-7, AUD-9, PAY-3): each value is kept apart from the entry, read in the trail by
  * whoever may see the person's money, and removed with the record's kept-apart values.
  */
 final class SavedMethodHintsTrailTest extends PaymentsTestCase

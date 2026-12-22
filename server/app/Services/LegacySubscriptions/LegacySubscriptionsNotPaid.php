@@ -31,7 +31,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * A payment of a subscription the payment company runs itself that failed, was skipped, or did not come
- * (docs/design.md PAY-56, PAY-58, INT-16). The system cannot charge such a subscription, so nothing here
+ * (PAY-56, PAY-58, INT-16). The system cannot charge such a subscription, so nothing here
  * retries anything.
  *
  * The membership's term is invoiced if it is not, telling nobody, and a case of a failed payment opens for

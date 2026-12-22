@@ -16,7 +16,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * What a session says of the checkout of a purchase of seats at it (docs/design.md PAY-4, EVT-6), the same
+ * What a session says of the checkout of a purchase of seats at it (PAY-4, EVT-6), the same
  * for every caller: where it is registered for here and a seat at it can cost anything (its member's price,
  * its nonmember's price or its materials fee above zero), the read and the list of sessions give the use the
  * checkout asks and that the purchase saves no card, and the purchase of seats then opened answers the

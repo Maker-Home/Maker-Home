@@ -9,7 +9,7 @@ use App\Models\Sessions\Session;
 use App\Support\Api\InputRecords;
 
 /**
- * What an instructor offers to teach (docs/design.md EVT-18): a program with the starts they can teach, or a
+ * What an instructor offers to teach (EVT-18): a program with the starts they can teach, or a
  * class, with a note. The program or the class is the record itself, as the step that resolves a call's ids
  * found it ({@see InputRecords}), so it is not looked up again and is never given by an id alone.
  */

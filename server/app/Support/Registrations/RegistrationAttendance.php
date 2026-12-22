@@ -7,7 +7,7 @@ namespace App\Support\Registrations;
 use App\Enums\Sessions\Attendance;
 
 /**
- * How a registration stands for attendance (docs/design.md EVT-9, EVT-10), as worked out from its check-ins
+ * How a registration stands for attendance (EVT-9, EVT-10), as worked out from its check-ins
  * and no-show marks.
  */
 final readonly class RegistrationAttendance

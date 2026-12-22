@@ -10,7 +10,7 @@ use App\Support\Contract\Example;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of setting a tax class (docs/design.md PAY-66, PAY-72): its name, whether it is taxed, and on
+ * The input of setting a tax class (PAY-66, PAY-72): its name, whether it is taxed, and on
  * whose advice. The class is set whole, so a field left out is not kept from before.
  */
 #[Describes('Whether the lines in the class are taxed, with the taxes the class holds.', field: 'taxed')]

@@ -15,7 +15,7 @@ use App\Support\PublicId;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The one test of what a personal token its person narrowed reaches (docs/design.md API-18, API-24): an
+ * The one test of what a personal token its person narrowed reaches (API-18, API-24): an
  * entry for reading or changing an area, changing including reading, the admin work beside it where only a
  * role gives the permission; every credential that is not a narrowed token held to the scopes declared.
  */

@@ -11,7 +11,7 @@ use App\Support\Refusal;
 use App\Support\Sessions\AreaDetails;
 
 /**
- * How the events part reads the area a session is held in (docs/design.md EVT-25, ACC-29, D305): by its
+ * How the events part reads the area a session is held in (EVT-25, ACC-29, D305): by its
  * public id, or by the row keys sessions hold, and the hold a save takes on an area while it checks for a
  * clash. Each read answers a retired area too, since a session that names one keeps it, except the list of
  * the areas a new session can be held in.

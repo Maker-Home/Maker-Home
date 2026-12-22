@@ -17,7 +17,7 @@ use App\Support\Recovery\RecoveryFollowUp;
 use App\Support\Recovery\RecoveryNextStep;
 
 /**
- * How admins follow each of some cases through (docs/design.md PAY-26, PAY-35, R172), read for them all at
+ * How admins follow each of some cases through (PAY-26, PAY-35, R172), read for them all at
  * once in a fixed number of statements and never stored (P6): when a link of the case was last opened,
  * when the newest message about it was made, when a personal contact was last logged, who holds it, and
  * what comes next.

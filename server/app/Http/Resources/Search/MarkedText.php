@@ -7,7 +7,7 @@ namespace App\Http\Resources\Search;
 use App\Support\Search\MarkedText as Marked;
 
 /**
- * A text of a search's line with the places to mark in it (docs/design.md ADM-13): the text as the record
+ * A text of a search's line with the places to mark in it (ADM-13): the text as the record
  * holds it, never the engine's copy, and the places where it holds the words that matched. A client draws
  * each piece escaped.
  */

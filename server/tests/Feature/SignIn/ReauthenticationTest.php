@@ -27,7 +27,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Reauthentications (docs/design.md SEC-59, API-13, API-24) and the operation requestReauthentication: a client
+ * Reauthentications (SEC-59, API-13, API-24) and the operation requestReauthentication: a client
  * asks for a reauthentication for one operation and its records, the person gives it on the sign-in pages, and it
  * is recorded on the token's sign-in session. One given for an operation that asks each time counts for
  * one call of it on those records, claimed at the start of that call's transaction, and never as a

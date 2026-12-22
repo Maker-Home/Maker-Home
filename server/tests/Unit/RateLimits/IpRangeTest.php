@@ -10,7 +10,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * A block's range: an address or a CIDR range, kept by its network, holding the addresses in it and no
- * others (docs/design.md SEC-7).
+ * others (SEC-7).
  */
 final class IpRangeTest extends TestCase
 {

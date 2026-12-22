@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The events part's records (docs/design.md EVT-1, EVT-2, EVT-5, EVT-6, EVT-8, EVT-12, EVT-15, EVT-25,
+ * The events part's records (EVT-1, EVT-2, EVT-5, EVT-6, EVT-8, EVT-12, EVT-15, EVT-25,
  * EVT-26, EVT-28, EVT-29, AGE-4, AGR-4).
  *
  * An event (`events`) is its title and description as plain text, the course it teaches or none, who it is

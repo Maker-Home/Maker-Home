@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * How much of one line one source paid (docs/design.md PAY-5, PAY-33, PAY-34): a payment, a credit of
+ * How much of one line one source paid (PAY-5, PAY-33, PAY-34): a payment, a credit of
  * the payer's, or a line of the same invoice that gives back. A payment pays lines and not invoices,
  * so each line of one charge can be put right by itself. Written only through {@see Ledger}.
  *

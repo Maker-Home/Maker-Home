@@ -26,7 +26,7 @@ use Tests\Support\Purchases\ShownPurchaseTotal;
 use Tests\Support\TableText;
 
 /**
- * Paid, or nothing (docs/design.md EVT-40, EVT-3, EVT-4, EVT-9, CERT-5): a seat taken with a walk-in
+ * Paid, or nothing (EVT-40, EVT-3, EVT-4, EVT-9, CERT-5): a seat taken with a walk-in
  * code is confirmed as any is, at once where it costs nothing and otherwise once paid, and until then is on
  * no roster and is not checked in. A purchase that runs out or a charge that fails leaves nothing owed, no
  * registration, and the code open again for what is left of its time. A payment that arrives after the

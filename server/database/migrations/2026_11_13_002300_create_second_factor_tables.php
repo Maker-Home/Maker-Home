@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The second factor part's tables (docs/design.md SEC-2, SEC-61, D117, D170). Records, audited, with a
+ * The second factor part's tables (SEC-2, SEC-61, D117, D170). Records, audited, with a
  * public id, no column default and no foreign key that acts by itself (R51).
  *
  * `authenticators`: one row for each authenticator app a person set up, its secret kept only encrypted

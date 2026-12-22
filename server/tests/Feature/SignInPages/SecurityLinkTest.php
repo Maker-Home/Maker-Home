@@ -12,7 +12,7 @@ use App\Support\SignInPages\SignInPagesSettings;
 use Illuminate\Support\Str;
 
 /**
- * The emailed link that proves a change on the security pages (docs/design.md SEC-59, SEC-16, API-13,
+ * The emailed link that proves a change on the security pages (SEC-59, SEC-16, API-13,
  * R91): a person with no second factor, with a password or without one, gets a link for one change; its
  * press in the browser of the session that asked lets that one change through without the password,
  * once; pressed anywhere else it allows nothing.

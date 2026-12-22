@@ -1,4 +1,4 @@
-// The calendar a visitor sees, on a phone 360 pixels wide (docs/design.md EVT-2, EVT-28): the visitor's
+// The calendar a visitor sees, on a phone 360 pixels wide (EVT-2, EVT-28): the visitor's
 // home drawn from the server's real list, on a calendar shaped like what the organization runs, which the
 // publicCalendarScreens fixture makes from tomorrow on. The chips keep to one row, the rest behind More.
 // The chip for what a person can just come to lists the open nights and leaves the classes out. The chips

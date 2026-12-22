@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A closure (docs/design.md EVT-27): a period the board declares the organization closed, as for a storm,
+ * A closure (EVT-27): a period the board declares the organization closed, as for a storm,
  * with its reason, the announcement posted with it (MSG-12) and who declared it, and, once lifted, when, by
  * whom and the reopening announcement posted then. Where it stands is worked out
  * ({@see ClosureRepository::stateOf()}). Written only through {@see ClosureRepository}.

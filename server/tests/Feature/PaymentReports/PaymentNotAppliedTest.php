@@ -44,7 +44,7 @@ use Tests\ApiTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
- * A charge pays what it can, and the payer is told once what it could not (docs/design.md PAY-24, PAY-10,
+ * A charge pays what it can, and the payer is told once what it could not (PAY-24, PAY-10,
  * PAY-16, QUE-2, QUE-3): each line is paid up to its part of the charge and what is left awaits a decision,
  * with the sentence the payer is told as its reason; a payment of which nothing was applied sends no
  * receipt; the payer is sent one `payment.unapplied`, whose outcome is worked out when it is sent; a charge

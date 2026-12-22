@@ -21,7 +21,7 @@ use App\Support\Refusal;
 use Database\Fixtures\ShadowBillingFixture;
 
 /**
- * A chapter of the sample set: shadow billing to look at (docs/design.md MIG-15, MIG-40). A few invented
+ * A chapter of the sample set: shadow billing to look at (MIG-15, MIG-40). A few invented
  * people whose monthly memberships the import source bills, and the last weeks of the walk, in which the
  * source renews each as its profile says and the shadow billing job runs every morning. So a development
  * site lists a charge that agrees, one whose amount differs, one taxed at the source, one the source

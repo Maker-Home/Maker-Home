@@ -7,7 +7,7 @@ namespace App\Support\Violations;
 use App\Enums\Violations\ViolationStatus;
 
 /**
- * Which violations the list of them keeps (docs/design.md VIO-10, ADM-1): each filter null or empty where it
+ * Which violations the list of them keeps (VIO-10, ADM-1): each filter null or empty where it
  * keeps every one, the records named by their row keys once the list has found them.
  */
 final readonly class ViolationFilters

@@ -7,7 +7,7 @@ namespace Tests\Feature\Agreements;
 use App\Enums\Catalogue\Permission;
 
 /**
- * Publishing a new version of an agreement, sent again with the same idempotency key (docs/design.md API-4,
+ * Publishing a new version of an agreement, sent again with the same idempotency key (API-4,
  * AGR-1, AGR-3): the same key with another body is refused and makes nothing; another key with the same text
  * writes nothing, the text being the one the agreement stands at; and a caller without the permission is
  * refused, key or no key.

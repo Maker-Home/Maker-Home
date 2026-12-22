@@ -12,7 +12,7 @@ use App\Services\Audit\AuditRecordNames;
 use Illuminate\Database\Query\Expression;
 
 /**
- * The names the audit trail gives the email addresses the mailing lists know (docs/design.md AUD-7): each is
+ * The names the audit trail gives the email addresses the mailing lists know (AUD-7): each is
  * named by the person whose email address it is, never by the address, which is a contact detail. An address
  * nobody holds as an email address has no name. Two statements for any number of addresses: the contact
  * points that hold them, and the people's names through their type's own registration.

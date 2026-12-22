@@ -12,7 +12,7 @@ use App\ApiClient\Weekday;
 use Illuminate\Http\Request;
 
 /**
- * The rows of the form that sets weekly hours (docs/design.md ACC-16, MEM-3;
+ * The rows of the form that sets weekly hours (ACC-16, MEM-3;
  * resources/views/admin/shared/hoursRows.blade.php), a plan's and an area's alike: one row for each
  * period, each with its day, when it opens and when it closes as typed, under `hours` by the row's place
  * on the form; a row removed is not sent. Saving sends every row not left blank, whole, as the server

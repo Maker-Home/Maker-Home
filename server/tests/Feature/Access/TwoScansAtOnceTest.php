@@ -13,7 +13,7 @@ use Tests\Support\Access\ConcurrentCredentialScan;
 
 /**
  * One badge's code scanned twice at the same moment by the scan alone, with no decider, each in a process
- * of its own and a transaction of its own, released together from a gate (docs/design.md ACC-5, R228):
+ * of its own and a transaction of its own, released together from a gate (ACC-5, R228):
  * one scan uses the code and the other answers that it was used, since the second claim waits on the
  * first and finds it taken once that commits. The code is used once.
  *

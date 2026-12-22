@@ -12,7 +12,7 @@ use App\Support\Pricing\TaxClassInPath;
 use App\Support\Refusal;
 
 /**
- * Add a rate of a tax to a class (docs/design.md PAY-66): the tax's name, its rate and the day it starts.
+ * Add a rate of a tax to a class (PAY-66): the tax's name, its rate and the day it starts.
  * A rate is never edited: a new rate of the same name takes over from its own day, which is today or
  * later, so a price already worked out never changes, and a rate for a day a rate of that tax already
  * starts on corrects it, the newest being the one in force. Two names on one class are two taxes on one

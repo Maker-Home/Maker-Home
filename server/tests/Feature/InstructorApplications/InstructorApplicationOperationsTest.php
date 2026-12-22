@@ -16,7 +16,7 @@ use App\Support\Notifications\RecordNames;
 use App\Support\Programs\ProgramSettings;
 
 /**
- * The operations of instructor applications (docs/design.md EVT-41, CERT-11, SEC-10): a member applies to
+ * The operations of instructor applications (EVT-41, CERT-11, SEC-10): a member applies to
  * teach a program that needs more instructors, with a few words on what they know; each refusal of the one
  * decision of who may apply is answered, and a program's `yours` says the same. The person lists their own
  * and an admin every one; the person withdraws theirs, and an admin declines one with a reason or accepts

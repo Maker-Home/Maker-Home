@@ -41,7 +41,7 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Step eleven of an operation (docs/design.md AUD-1, API-4, SEC-59): one database transaction around
+ * Step eleven of an operation (AUD-1, API-4, SEC-59): one database transaction around
  * the operation's code, with the caller set as the actor for the audit path.
  *
  * The transaction's first statement claims the reauthentication given each time that the reauthentication step named

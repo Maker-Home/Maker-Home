@@ -7,7 +7,7 @@ namespace App\Support\Integrations;
 use App\Enums\Integrations\PluginSettingType;
 
 /**
- * One of a plugin's settings as an admin may see it (docs/design.md INT-6): a secret's value is never
+ * One of a plugin's settings as an admin may see it (INT-6): a secret's value is never
  * here, only whether it is set.
  */
 final readonly class PluginSettingView

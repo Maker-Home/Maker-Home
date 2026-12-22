@@ -8,7 +8,7 @@ use App\Services\Admin\OrganizationTime;
 use Illuminate\Http\Request;
 
 /**
- * The referral code a join carries (docs/design.md REF-1): from a member's link (`/join?referral=CODE`),
+ * The referral code a join carries (REF-1): from a member's link (`/join?referral=CODE`),
  * kept on each plan's link to the details step, where the field "Referral code (optional)" holds it and it
  * may be typed by hand or changed. It is sent as `referralCode` of `startMembershipPurchase` where it is not
  * empty. Nothing here checks it: no page says whether a code is known or whose it is, and the join never

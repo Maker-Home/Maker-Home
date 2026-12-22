@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Api;
 
 /**
- * One call to the API as the development bar opens it (docs/design.md D275, R665): the request as it was
+ * One call to the API as the development bar opens it (D275, R665): the request as it was
  * sent and the response as it came back, each with its headers and its body, after masking, so that it
  * holds no credential ({@see ApiCallMasking}). It is kept on the frontend's own server for the session
  * that made the call (App\Services\Api\KeptApiCalls) and never reaches a page but the one that opens it.

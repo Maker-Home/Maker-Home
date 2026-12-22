@@ -9,7 +9,7 @@ use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\RenewalHoldReason;
 
 /**
- * One thing billed to a payer (docs/design.md PAY-32): a membership, a service, a recurring donation, with
+ * One thing billed to a payer (PAY-32): a membership, a service, a recurring donation, with
  * its present term, how it stands, the last day paid for, the day it next falls due and the day it is
  * next charged its price, and why its renewal is held, where it is.
  */

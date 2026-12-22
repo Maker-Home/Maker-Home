@@ -48,7 +48,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * Offers to teach (docs/design.md EVT-18, W-51): a program that people want and that has no class coming,
+ * Offers to teach (EVT-18, W-51): a program that people want and that has no class coming,
  * and a class that is coming with no instructor, need a teacher; the program's instructors are told, one
  * offers, and an admin who manages events accepts or declines.
  *

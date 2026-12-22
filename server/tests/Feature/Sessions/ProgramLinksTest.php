@@ -16,7 +16,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * The links a program lists of its own (docs/design.md EVT-11): whoever manages programs sets them whole, with no
+ * The links a program lists of its own (EVT-11): whoever manages programs sets them whole, with no
  * limit on their count, each change audited and nothing announced, and reads them on the program; nobody else is
  * given them there. No permission an instructor holds reaches them, and a key given the permission sets them. A
  * session answers them as `programLinks`, and a person's registration too, exactly to whom the session's own links

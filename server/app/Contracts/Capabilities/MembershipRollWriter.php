@@ -8,7 +8,7 @@ use App\Enums\Integrations\ImportSourceAbility;
 use App\Support\Refusal;
 
 /**
- * The call of {@see ImportSourceAbility::WritesMemberships} (docs/design.md MIG-42, INT-4): makes one
+ * The call of {@see ImportSourceAbility::WritesMemberships} (MIG-42, INT-4): makes one
  * person's record at the import source show what this system says it should, in production alone. The
  * core reaches it only through the guard, which refuses it everywhere else before the plugin is asked
  * (OPS-6).

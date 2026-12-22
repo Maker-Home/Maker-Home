@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\CheckoutGuard;
 
 /**
- * How public checkout stands (docs/design.md SEC-12): open or paused.
+ * How public checkout stands (SEC-12): open or paused.
  */
 enum CheckoutGuardState: string
 {

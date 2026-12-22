@@ -19,7 +19,7 @@ use App\Support\Sessions\PricingLevelChoices;
 use Illuminate\Support\HtmlString;
 
 /**
- * A session's Event markup (docs/design.md POR-24; docs/codingStandards.md, Pages, the page shell), the
+ * A session's Event markup (POR-24; docs/codingStandards.md, Pages, the page shell), the
  * schema.org Event that a search engine reads from the session's own page, built as Google's guidance for
  * events lists its properties (docs/design.md section 21).
  *

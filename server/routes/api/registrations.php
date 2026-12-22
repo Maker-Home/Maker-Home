@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the registrations tag (docs/design.md EVT-3, EVT-4, EVT-7, EVT-33, AGE-6, POR-8, ADM-1,
+ * The operations of the registrations tag (EVT-3, EVT-4, EVT-7, EVT-33, AGE-6, POR-8, ADM-1,
  * R524): registering for an event and canceling, sending a new session pass, the
  * holds of seats an admin sees and lets go, a person's own registrations, the press that proves a
  * registration's address, who is registered for an event, and taking a class's attendance: checking

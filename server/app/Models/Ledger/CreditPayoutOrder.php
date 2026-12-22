@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * An admin's order to pay a payer's credit out to them outside the system (docs/design.md PAY-41): the
+ * An admin's order to pay a payer's credit out to them outside the system (PAY-41): the
  * amount, how it is paid and a note. Nothing is written to the ledger by the order: the credit is
  * spent when the payout is confirmed, by a {@see CreditPayout} that names it. Written only through
  * {@see Ledger}.

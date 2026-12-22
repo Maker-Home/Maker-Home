@@ -11,7 +11,7 @@ use App\Support\Contract\Derived;
 use App\Support\Contract\References;
 
 /**
- * One membership on the list of the move off the import source (docs/design.md MIG-16, MIG-17, MIG-14):
+ * One membership on the list of the move off the import source (MIG-16, MIG-17, MIG-14):
  * who bills it, how the source says it renews, the day it is paid through, whether its payer has a card
  * saved, whether it is ready to switch and why not, what a switch would lead to, when it was switched
  * and why, its first charge here, and any payment the source took after the switch. Everything is derived, and nothing of it is stored

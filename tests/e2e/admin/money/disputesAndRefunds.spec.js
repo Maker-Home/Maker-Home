@@ -1,4 +1,4 @@
-// The admin's disputes and refunds (docs/design.md PAY-10, PAY-11, PAY-16, W-15, W-16), on a desktop: the
+// The admin's disputes and refunds (PAY-10, PAY-11, PAY-16, W-15, W-16), on a desktop: the
 // menu offers Disputes; the Disputes page, with the open ones as it opens and every one on its chip, the
 // payments list, and the stuck charges and stuck refunds it leads to, each passing the accessibility check.
 

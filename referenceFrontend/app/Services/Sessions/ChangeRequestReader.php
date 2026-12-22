@@ -11,7 +11,7 @@ use App\ApiClient\SessionChangeRequest;
 use App\ApiClient\SessionChangeRequestList;
 
 /**
- * One request to move or cancel a class, by its id (docs/design.md EVT-11). The server reads a request
+ * One request to move or cancel a class, by its id (EVT-11). The server reads a request
  * only among its class's (`listSessionChangeRequests`): every one to an admin who runs sessions, and to an
  * instructor only those they asked. One page is read, as large as a list gives, newest first, which holds
  * every request a class gets.

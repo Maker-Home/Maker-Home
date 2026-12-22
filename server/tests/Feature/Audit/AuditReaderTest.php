@@ -36,7 +36,7 @@ use Tests\TestCase;
 
 /**
  * The trail is read by record, by person and by time, a page at a time, and each caller is shown only
- * what the permission answer handed in allows (docs/design.md AUD-7, AUD-9).
+ * what the permission answer handed in allows (AUD-7, AUD-9).
  */
 final class AuditReaderTest extends TestCase
 {

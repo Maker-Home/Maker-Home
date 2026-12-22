@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One line of the ledger a case of a failed payment is about (docs/design.md PAY-22, PAY-34): the case is
+ * One line of the ledger a case of a failed payment is about (PAY-22, PAY-34): the case is
  * recovered once every one of its lines is paid, and its invoices and charges are under it for a link's
  * token (SEC-32). A later term of the same thing that fails while the case is open is added to it. Kept as
  * it was written. Written only through {@see RecoveryCaseService}.

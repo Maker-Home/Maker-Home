@@ -18,7 +18,7 @@ use App\Support\Memberships\GraceExtensionView;
 use App\Support\Recovery\RecoveryCaseView;
 
 /**
- * The answers of cases of failed payments (docs/design.md PAY-22, PAY-26, PAY-35): each case as it stands
+ * The answers of cases of failed payments (PAY-22, PAY-26, PAY-35): each case as it stands
  * with how admins follow it through, and for a case of a membership's term the last day of its grace and an
  * admin's extension of it (PAY-26), read for a whole page at once, so a page costs a fixed number of
  * statements but for whether what an open case is for has ended ({@see RecoveryReader::viewsOf()}).

@@ -19,7 +19,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * The list of announcements as a caller is given it (docs/design.md MSG-12, ADM-1, SEC-28): one page of it, and
+ * The list of announcements as a caller is given it (MSG-12, ADM-1, SEC-28): one page of it, and
  * an announcement's place in it, both read from one query ({@see AnnouncementRepository::page()},
  * {@see AnnouncementRepository::neighbors()}) under the one sight worked out in one place ({@see self::getVisibility()}).
  *

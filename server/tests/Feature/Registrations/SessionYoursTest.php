@@ -22,7 +22,7 @@ use Tests\ApiTestCase;
 use Tests\Support\Agreements\TestAgreements;
 
 /**
- * What the calendar answers about registering (docs/design.md EVT-3, EVT-7, EVT-12; proposals N3 and N5 of
+ * What the calendar answers about registering (EVT-3, EVT-7, EVT-12; proposals N3 and N5 of
  * the plan): every caller is given a session's terms; a signed-in caller is told whether they are registered,
  * whether they may register, and what is missing, in the very code and words registerForSession then refuses
  * with, so a screen never promises what registering refuses; apart from all three, the agreement they have

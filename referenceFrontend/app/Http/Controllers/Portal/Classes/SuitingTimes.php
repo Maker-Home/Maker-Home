@@ -10,7 +10,7 @@ use App\Support\Admin\FormInput;
 use Illuminate\Http\Request;
 
 /**
- * The days and the times of day ticked on a form that asks for a class (docs/design.md EVT-17): the boxes
+ * The days and the times of day ticked on a form that asks for a class (EVT-17): the boxes
  * `weekdays[]` and `timesOfDay[]`, as the server takes them, in the order of the week and of the day. A
  * value the server does not know is left out; none ticked is sent as an empty list, which means any.
  */

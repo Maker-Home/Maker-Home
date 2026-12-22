@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the frontendSecurity tag (docs/design.md API-13, SEC-20, SEC-59, MEM-21): a person's
+ * The operations of the frontendSecurity tag (API-13, SEC-20, SEC-59, MEM-21): a person's
  * own password and sign-in address, read and changed on a first-party frontend's security pages. Loaded
  * under /api/v1 in the api group and, by this file's name, behind the first-party step: each takes the
  * frontend's marked key beside the person's token, and the browser the handle names must be signed in to

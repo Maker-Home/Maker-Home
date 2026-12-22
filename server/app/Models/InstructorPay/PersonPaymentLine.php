@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One approved line of earnings a person payment covers (docs/design.md INS-6, P7). A line of
+ * One approved line of earnings a person payment covers (INS-6, P7). A line of
  * earnings is on one payment that stands at most: its first payment line names no line before it, and a
  * line of a later payment, made after the one before was voided, names that line, so its lines are one
  * chain and the database holds each link to one. Kept as written, and names no person. Written only

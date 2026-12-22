@@ -11,7 +11,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The list of sessions and a session's page (docs/design.md ADM-1, W-39, W-54, EVT-8, EVT-15): what each
+ * The list of sessions and a session's page (ADM-1, W-39, W-54, EVT-8, EVT-15): what each
  * asks the API, what it shows of the answer, and what it offers for each state the server answers; and
  * every admin page of a session asks for the role that reads every session before it reads anything.
  */

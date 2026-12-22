@@ -46,7 +46,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
 
 /**
- * The one engine that runs a report (docs/design.md REP-2, REP-6, REP-7, REP-8, REP-9), whatever
+ * The one engine that runs a report (REP-2, REP-6, REP-7, REP-8, REP-9), whatever
  * part defined it.
  *
  * Who may run one: a caller who holds the report's own permission, and, for a report that holds personal

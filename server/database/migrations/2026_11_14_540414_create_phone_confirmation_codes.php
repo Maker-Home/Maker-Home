@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The code that confirms a person's phone number (docs/design.md SEC-14, MSG-9), a working table:
+ * The code that confirms a person's phone number (SEC-14, MSG-9), a working table:
  * `phone_confirmation_codes` holds at most one row for a person, the code standing for them now, so a
  * new code ends the one before by taking its place.
  *

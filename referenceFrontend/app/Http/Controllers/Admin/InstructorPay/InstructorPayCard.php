@@ -10,7 +10,7 @@ use App\ApiClient\ProgramType;
 use App\ApiClient\Session;
 
 /**
- * What the Instructor pay card of a program's page and of a class's page draws (docs/design.md INS-3):
+ * What the Instructor pay card of a program's page and of a class's page draws (INS-3):
  * the arrangement in one line ({@see PayArrangementWords}), whether a class follows its program, and, for
  * a class taught by more than one, each instructor's percent and whether they are equal parts. It is drawn
  * only where the answer the page already read carries the arrangement, which the API gives only to a person

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Nothing names one agreement for events to ask (docs/design.md ACC-30, AGR-4): what a place requires is
+ * Nothing names one agreement for events to ask (ACC-30, AGR-4): what a place requires is
  * what its areas list, so the registrations part's setting that named one agreement goes, and the notice of
  * a birthday into another age band names its last part signAgain.
  *

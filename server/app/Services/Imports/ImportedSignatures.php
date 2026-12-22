@@ -24,7 +24,7 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Records the signatures a source holds for its people (docs/design.md MIG-2, AGR-2, MIG-22), through the
+ * Records the signatures a source holds for its people (MIG-2, AGR-2, MIG-22), through the
  * agreements part, once every person and membership of the run is placed.
  *
  * Which agreement here a source's field stands for is the source's own setting, which names the agreement

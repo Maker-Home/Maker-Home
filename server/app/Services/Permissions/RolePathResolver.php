@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Models\Permissions\Role;
 
 /**
- * Resolves `roleId` in a path (docs/design.md SEC-10): a role in use, by its public id. A retired role,
+ * Resolves `roleId` in a path (SEC-10): a role in use, by its public id. A retired role,
  * like one that never was, is not found.
  */
 final readonly class RolePathResolver implements PathRecordResolver

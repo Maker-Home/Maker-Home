@@ -11,7 +11,7 @@ use App\Support\Settings\StoredSecret;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The operation removeWebhookSubscription (docs/design.md INT-8): a subscription ends now, audited and
+ * The operation removeWebhookSubscription (INT-8): a subscription ends now, audited and
  * announced, and nothing more is delivered to its address.
  */
 final class RemoveWebhookSubscriptionTest extends HooksTestCase

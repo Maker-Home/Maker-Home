@@ -14,7 +14,7 @@ use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\FirstParty\OnlyFrontends;
 
 /**
- * Where a link of the sign-in pages lands (docs/design.md API-13, SEC-20): where it was asked from, first,
+ * Where a link of the sign-in pages lands (API-13, SEC-20): where it was asked from, first,
  * while that is still a live first-party frontend, as a job sent later asks again: the frontend whose
  * marked key made the call, or the one that sent the browser to the server's pages, at the origin of the
  * return address the browser came with; else on the first-party frontend on file, the earliest registered

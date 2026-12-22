@@ -14,7 +14,7 @@ use App\Support\SecondFactorPages\AgainOutcome;
 use App\Support\SecondFactorPages\KeptInBrowser;
 
 /**
- * Give the second factor again on a first-party frontend (docs/design.md SEC-21, SEC-2, R127, R128): a
+ * Give the second factor again on a first-party frontend (SEC-21, SEC-2, R127, R128): a
  * code from an authenticator app, a recovery code, or the browser's answer to the passkey challenge that
  * beginning the step made, which brings a role's powers that have paused back on the sign-in session the
  * browser is signed in to. On a development machine every person gives their password instead, which

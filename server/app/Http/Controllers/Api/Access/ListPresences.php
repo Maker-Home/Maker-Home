@@ -17,7 +17,7 @@ use App\Support\Refusal;
 use Psr\Clock\ClockInterface;
 
 /**
- * Read who is in the building (docs/design.md HW-10, SEC-67, R592): everyone with an allowed scan at a
+ * Read who is in the building (HW-10, SEC-67, R592): everyone with an allowed scan at a
  * door or a tool in an area at the top within the setting `buildingPresenceSeconds`, by display name, each
  * named as a reader names them and with the area they are in, the moment of their latest scan and the photo shown of them. It is
  * read from the access record when asked, and nothing is stored. A wall display showing who's here reads it, and so does

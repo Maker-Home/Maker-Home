@@ -14,7 +14,7 @@ use App\Support\SignInPages\KeyAttemptSettings;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The flows of signing in and of links (docs/design.md API-13, SEC-63, R270): the rules a sign-in page
+ * The flows of signing in and of links (API-13, SEC-63, R270): the rules a sign-in page
  * and an operation of a first-party frontend both run, in {@see SignInFlows}, with the counts by target
  * of a link ({@see SignInLinkLimits}) and the numbers a frontend's key is held to ({@see
  * KeyAttemptLimits}).

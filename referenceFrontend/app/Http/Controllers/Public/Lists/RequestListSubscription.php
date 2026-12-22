@@ -17,7 +17,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /lists/join`: Subscribe on the card a visitor joins a mailing list from (docs/design.md MSG-3,
+ * `POST /lists/join`: Subscribe on the card a visitor joins a mailing list from (MSG-3,
  * SEC-14, SEC-16, `requestListSubscription`), sent once under the form's idempotency key. Nothing is added:
  * the server sends the address's owner the email that confirms. The browser goes back to the page the
  * card was pressed on, the visitor's home or the page of its own ({@see JoinCard::FROM}), where the card

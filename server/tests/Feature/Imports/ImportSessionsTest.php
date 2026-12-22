@@ -71,7 +71,7 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Assert;
 
 /**
- * The import of a source's events (docs/design.md MIG-6, MIG-22, MIG-23, EVT-1, EVT-6, EVT-28, EVT-29): each
+ * The import of a source's events (MIG-6, MIG-22, MIG-23, EVT-1, EVT-6, EVT-28, EVT-29): each
  * session is made a live event of type Event, a place elsewhere with the source's words, its start and end, its seat
  * limit, its two prices and its categories, published, or a draft where the source shows it to its admins
  * alone; a tag finds its category by name in any case or makes one, and a retired category's brings none;

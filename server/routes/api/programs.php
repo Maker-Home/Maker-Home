@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the programs tag (docs/design.md EVT-1, EVT-5, AGE-4, PRM-13, CERT-11, EVT-17): the
+ * The operations of the programs tag (EVT-1, EVT-5, AGE-4, PRM-13, CERT-11, EVT-17): the
  * programs, the reusable definitions of classes, which the admins who schedule events read, make, change and
  * retire, with their defaults and their lines for the age bands, each program's list of instructors and the links
  * it lists of its own. A

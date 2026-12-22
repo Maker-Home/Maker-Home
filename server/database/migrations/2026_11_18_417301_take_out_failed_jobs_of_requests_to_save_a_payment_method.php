@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Nobody is sent a request to save a payment method (docs/design.md PAY-9), and the two job classes that
+ * Nobody is sent a request to save a payment method (PAY-9), and the two job classes that
  * reminded of a request and told that a method was saved are gone. A job of either class that failed
  * stays in the failed jobs, where trying it again would hand a worker a class that no longer exists: each
  * goes. A failed job of any other class stays. A database with none changes nothing.

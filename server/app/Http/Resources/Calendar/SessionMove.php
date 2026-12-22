@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Calendar;
 
 /**
- * The last time a published session was moved, and why (docs/design.md EVT-8).
+ * The last time a published session was moved, and why (EVT-8).
  */
 final readonly class SessionMove
 {

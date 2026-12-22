@@ -20,7 +20,7 @@ use App\Support\Api\Caller;
 use App\Support\Hardware\SessionHardware;
 
 /**
- * The check-in tablets a session's page may point at it, as an include of its read (docs/design.md API-25, R577,
+ * The check-in tablets a session's page may point at it, as an include of its read (API-25, R577,
  * HW-11): every one, as listSessionCheckInTablets answers it, which is not paged, under its permission, and its mine
  * twin, which an instructor of the session holds. A caller who does not reach the session's tablets, as the list asks
  * them, is not given it.

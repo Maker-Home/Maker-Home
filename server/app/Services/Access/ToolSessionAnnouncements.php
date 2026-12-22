@@ -18,7 +18,7 @@ use Illuminate\Database\Query\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
- * The hooks of a tool session (docs/design.md ACC-9, section 6.3, P6): `toolSession.started` when an allowed
+ * The hooks of a tool session (ACC-9, docs/design.md section 6.3, P6): `toolSession.started` when an allowed
  * check opens one, and `toolSession.ended` once for each session, whatever ended it. A hook is told after the
  * fact and changes nothing of it: no session starts, stops or lasts longer because one was announced.
  *

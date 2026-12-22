@@ -12,7 +12,7 @@ use App\Support\Documents\PlainDocumentText;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The documents part's values (docs/design.md CNT-1, CNT-4): a body is kept as written with its lines ended
+ * The documents part's values (CNT-1, CNT-4): a body is kept as written with its lines ended
  * by a line feed; a control character is refused by the body's rule but a tab and a line's end, and by a
  * title's rule wherever it stands; neither takes a line separator or a control of the direction of text,
  * and both keep the two marks of direction, as the contract states them too; a file's name is one plain

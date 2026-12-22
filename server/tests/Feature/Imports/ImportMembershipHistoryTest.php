@@ -21,7 +21,7 @@ use App\Support\System\SystemSettings;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A membership's history (docs/design.md MIG-2, MIG-23, R208, and the rulings on a membership's history
+ * A membership's history (MIG-2, MIG-23, R208, and the rulings on a membership's history
  * and automatic renewal): a source that gives the last paid day and no first day of the present term is
  * brought as what the import itself saw, from the day of the run that first brings it, never from the
  * first day the person ever joined, so no paid day before the first run is claimed and no lapse is filled

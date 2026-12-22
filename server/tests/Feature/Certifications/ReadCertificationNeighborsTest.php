@@ -13,7 +13,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * readCertificationNeighbors (docs/design.md ADM-1, CERT-1, PRM-5, SEC-28): a certification's place in the list
+ * readCertificationNeighbors (ADM-1, CERT-1, PRM-5, SEC-28): a certification's place in the list
  * of certifications under the list's own search and filters, by name. The certifications on either side are
  * those beside it on the list's own pages, each named by its name as the list's row names it; every type of
  * caller the list answers steps through it, across a page; one the filters keep out holds its place; a caller

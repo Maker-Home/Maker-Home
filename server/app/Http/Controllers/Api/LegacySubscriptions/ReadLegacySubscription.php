@@ -10,7 +10,7 @@ use App\Services\LegacySubscriptions\LegacySubscriptionResources;
 use Illuminate\Http\Request;
 
 /**
- * Read a subscription that a payment company runs itself for a membership (docs/design.md PAY-53, PAY-58,
+ * Read a subscription that a payment company runs itself for a membership (PAY-53, PAY-58,
  * PAY-59): the admin's page of the subscription reads it when it opens, and the member's Billing page reads
  * the one their move is about. It answers what the company reports of it, whether its payment is late,
  * how a payer cancels it at the company, and where the member's move to a saved method stands, in its

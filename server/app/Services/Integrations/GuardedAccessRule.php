@@ -12,7 +12,7 @@ use App\Support\Refusal;
 use App\Support\Stubs\RuleCalls;
 
 /**
- * A plugin's access rule as the core is handed it (docs/design.md INT-10, INT-11): every check is asked
+ * A plugin's access rule as the core is handed it (INT-10, INT-11): every check is asked
  * through {@see RuleCalls::access()}, which makes the rule inside the call, so whatever the rule wrote is
  * rolled back and a rule that fails, cannot be made or whose plugin does not fit answers
  * {@see AccessRuleVerdict::failed()}.

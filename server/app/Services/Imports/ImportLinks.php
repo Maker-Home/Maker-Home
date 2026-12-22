@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
- * The links from a source's records to the local records they became (docs/design.md MIG-3): the one
+ * The links from a source's records to the local records they became (MIG-3): the one
  * place a link is made, moved or looked up. A link is made inside the transaction that makes or finds its
  * local record, so a record and its link are written together or not at all. It is changed afterwards in
  * two ways only, each audited: a merge moves it to the person kept, and {@see repoint()} moves a

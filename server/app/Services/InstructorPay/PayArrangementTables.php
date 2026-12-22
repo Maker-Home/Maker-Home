@@ -8,7 +8,7 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Asks the database whether the pay arrangements' tables are there yet (docs/design.md INS-3), and keeps
+ * Asks the database whether the pay arrangements' tables are there yet (INS-3), and keeps
  * the answer once it is yes: a migration is never taken back, so the tables stay. The three are made by
  * one migration, so the last of them made answers for all. Until it has run, a program and a class are
  * read as before, with no arrangement set and equal shares, so a server whose code is newer than its

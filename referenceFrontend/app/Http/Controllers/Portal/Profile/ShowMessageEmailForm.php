@@ -19,7 +19,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /portal/profile/message-email`: the form that sends one's own messages to an address other than the
- * one they sign in with (docs/design.md POR-9, MEM-21, `readPerson`), a form's own page, which the profile
+ * one they sign in with (POR-9, MEM-21, `readPerson`), a form's own page, which the profile
  * opens in a modal over itself and which is a page of its own with script off. It says which address they
  * still sign in with, and starts from the separate address they set, or empty where there is none. After a
  * refusal it starts from what was typed. It is saved by {@see SetMessageEmail}.

@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * The operation readBackupStatus (docs/design.md OPS-36): the last good backup, when, its size and where it
+ * The operation readBackupStatus (OPS-36): the last good backup, when, its size and where it
  * went; the last tested restore, when and how it ended; and whether the backup is stale. Its answer is never
  * stored along the way. It takes no id, so no other person's record can be named to it.
  */

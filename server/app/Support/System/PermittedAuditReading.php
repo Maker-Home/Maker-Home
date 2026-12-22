@@ -12,7 +12,7 @@ use App\Support\Api\Caller;
 use App\Support\PublicId;
 
 /**
- * What one caller may see of the trail (docs/design.md AUD-7, AUD-9, PRM-11, SEC-6, SEC-10): a person's
+ * What one caller may see of the trail (AUD-7, AUD-9, PRM-11, SEC-6, SEC-10): a person's
  * field's kept-apart values where the caller may see that field on that person today, by the same
  * visibility class an answer would carry it under, and nothing more. No permission of its own exists
  * for it: holding `system.auditEntry.view` lets a caller read the trail, and the permission function's

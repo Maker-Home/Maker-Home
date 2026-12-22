@@ -7,7 +7,7 @@ namespace App\Support\Search;
 use App\Enums\Search\SearchFieldType;
 
 /**
- * One field of a search collection, as the core declares it (docs/design.md ADM-13): its name, its type,
+ * One field of a search collection, as the core declares it (ADM-13): its name, its type,
  * whether the words typed are matched against it, whether a typing mistake in them is forgiven there, and
  * whether an ask may hold a condition on it. A field that is neither searched nor a condition is kept for
  * nothing, and is refused.

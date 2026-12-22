@@ -15,7 +15,7 @@ use App\Support\Violations\ViolationSettings;
 use App\Support\Violations\ViolationTypeFields;
 
 /**
- * A person's points and the threshold they reach (docs/design.md VIO-3, VIO-4), worked out when asked: the
+ * A person's points and the threshold they reach (VIO-3, VIO-4), worked out when asked: the
  * window of each violation, a withdrawal, a retired type, and the edges of each threshold.
  */
 final class ViolationTallyTest extends ViolationsTestCase

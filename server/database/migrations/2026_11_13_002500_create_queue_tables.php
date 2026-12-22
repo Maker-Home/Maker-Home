@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The queues' own records (docs/design.md QUE-1 to QUE-4, D155): what a person sets on a queue and what
+ * The queues' own records (QUE-1 to QUE-4, D155): what a person sets on a queue and what
  * people leave on its items. No item is stored: an item is in a queue because of a fact its part
  * records, worked out when asked (QUE-2, P6).
  *

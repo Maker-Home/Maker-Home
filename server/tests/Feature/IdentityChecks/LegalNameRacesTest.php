@@ -10,7 +10,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\People\ConcurrentLegalNameWrite;
 
 /**
- * A change of a legal name sent while an ID check of the person is being recorded (docs/design.md MEM-13,
+ * A change of a legal name sent while an ID check of the person is being recorded (MEM-13,
  * MEM-18): each runs in a process of its own. The check holds the person's row first, with a name or
  * without, and stays open at a gate the test holds; the change then waits on the row, and once the check
  * commits it reads the lock, so it is refused. A person's own change is refused as locked, and an admin's

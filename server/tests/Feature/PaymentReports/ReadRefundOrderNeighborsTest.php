@@ -10,7 +10,7 @@ use App\Models\PaymentReports\RefundOrder;
 use App\Models\People\Person;
 
 /**
- * readRefundOrderNeighbors (docs/design.md ADM-1, PAY-10, PAY-16, R129, SEC-10, SEC-28): an order's place in
+ * readRefundOrderNeighbors (ADM-1, PAY-10, PAY-16, R129, SEC-10, SEC-28): an order's place in
  * the list of orders to give money back under the list's own filters, the newest first. The orders on either
  * side are those beside it on the list's own pages, each named by what the list's row shows of it, its payer's
  * name and its amount; every type of caller the list answers steps through it; an order the filters keep out

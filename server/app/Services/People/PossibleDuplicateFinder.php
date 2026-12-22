@@ -13,7 +13,7 @@ use App\Support\People\PossibleDuplicate;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Likely duplicates (docs/design.md MEM-14): a read that answers candidates and decides nothing.
+ * Likely duplicates (MEM-14): a read that answers candidates and decides nothing.
  *
  * Names compare trimmed and ignoring case, either name of one person with either of the other (MEM-13),
  * and only with a date of birth on both, since a shared name alone is common. Email addresses compare ignoring case, but an address nobody confirmed never matches

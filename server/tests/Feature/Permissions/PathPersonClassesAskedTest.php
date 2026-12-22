@@ -16,7 +16,7 @@ use Tests\Unit\Api\PathPersonClassesDeclaredTest;
 
 /**
  * An operation about a person asks no class of that person it does not declare, wherever its code asks it
- * (docs/design.md SEC-10, R129): the step that resolves the path judges an id of none by the keys the operation
+ * (SEC-10, R129): the step that resolves the path judges an id of none by the keys the operation
  * declares and the key that shows each class it declares (`x-namesPerson`), so a class asked anywhere else, by the
  * controller or through a service, is asked of a person who exists and not of an id of none, and a caller who does
  * not hold it tells the two apart. {@see PathPersonClassesDeclaredTest} reads the controllers' text; this test asks

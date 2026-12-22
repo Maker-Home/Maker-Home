@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Metrics;
 
 /**
- * How a metric's value is read (docs/design.md REP-1).
+ * How a metric's value is read (REP-1).
  */
 enum MetricUnit: string
 {

@@ -20,7 +20,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Mark a person who came completed or Did not complete (docs/design.md EVT-10, CERT-3), the mark set whole
+ * Mark a person who came completed or Did not complete (EVT-10, CERT-3), the mark set whole
  * on the roster by an instructor of the session or an admin who takes attendance: a registration confirmed
  * and checked in. Did not complete carries a note for whoever teaches them next, and grants
  * nothing; it asks nothing of the certifications. Completed carries the

@@ -7,7 +7,7 @@ namespace Tests\Feature\Purchases;
 use App\Support\Payments\PaymentsSettings;
 
 /**
- * What a purchase's checkout offers (docs/design.md PAY-4): a purchase is reached by its secret and is always
+ * What a purchase's checkout offers (PAY-4): a purchase is reached by its secret and is always
  * the buyer's own, so one that saves the card entered asks the recurring column and any other the column of
  * single payments, which its read says as `checkoutUse`; a checkout at a plugin the column does not name is
  * refused in the customer's words and nothing is begun. Money moves, so each rule has its test.

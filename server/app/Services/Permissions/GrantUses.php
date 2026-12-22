@@ -17,7 +17,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * When each holding was last used (docs/design.md PRM-8, D154): the stamp the permission function writes
+ * When each holding was last used (PRM-8, D154): the stamp the permission function writes
  * when it answers yes because of a role or a certification, kept in the working table of the holding's
  * type, `role_grant_uses` for a role given and `certification_holding_uses` for a certification held, and
  * the one reader of it for the answers that carry `lastUsedAt`.

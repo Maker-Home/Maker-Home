@@ -7,7 +7,7 @@ namespace App\Http\Requests\SignInPages\SecondFactor;
 use App\Http\Requests\SignInPages\PageRequest;
 
 /**
- * The form that confirms a new authenticator app (docs/design.md SEC-2): what the person calls it, and
+ * The form that confirms a new authenticator app (SEC-2): what the person calls it, and
  * the first code the app made from the new secret.
  */
 final class NewAuthenticatorRequest extends PageRequest

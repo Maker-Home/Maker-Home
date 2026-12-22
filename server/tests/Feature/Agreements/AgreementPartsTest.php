@@ -15,7 +15,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * What a person's agreement says of its parts (docs/design.md AGR-3, AGR-8): `signers`, the parts it
+ * What a person's agreement says of its parts (AGR-3, AGR-8): `signers`, the parts it
  * takes for the person now, whatever is signed, beside `stillToSign`; and on each signature `counts`,
  * whether it counts toward the person being current now, by the one rule of current. Both are derived
  * when read.

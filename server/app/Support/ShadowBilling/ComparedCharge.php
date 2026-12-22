@@ -7,7 +7,7 @@ namespace App\Support\ShadowBilling;
 use App\Enums\ShadowBilling\ShadowChargeDifference;
 
 /**
- * A shadow charge set beside what the import source charged (docs/design.md MIG-15, MIG-40): the charge
+ * A shadow charge set beside what the import source charged (MIG-15, MIG-40): the charge
  * and the source's renewal invoice paired with it, either alone where the other is missing, and how they
  * differ. Worked out when asked and never stored (P6).
  */

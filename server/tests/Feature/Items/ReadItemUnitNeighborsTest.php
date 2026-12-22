@@ -13,7 +13,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * readItemUnitNeighbors (docs/design.md ADM-1, SVC-12): a unit's place in the list of its item's units, the
+ * readItemUnitNeighbors (ADM-1, SVC-12): a unit's place in the list of its item's units, the
  * oldest first, those not retired unless the retired ones alone are asked, as listing them gives it. The units on either side are those beside it
  * on the list's own pages, each named by its number, with its place and the list's total; every caller the list
  * answers steps through it, a personal token and an integration key as a person; every caller the list refuses

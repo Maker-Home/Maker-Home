@@ -16,7 +16,7 @@ use App\Models\Violations\Violation;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 
 /**
- * The answers for violations (docs/design.md VIO-7), each with its type, its person, its place, who recorded,
+ * The answers for violations (VIO-7), each with its type, its person, its place, who recorded,
  * withdrew and reviewed it, and, for a read of one, its files, read together for a page in a fixed number of
  * statements. The admins' fields are cut by the answer writer for each caller ({@see ViolationResource}).
  */

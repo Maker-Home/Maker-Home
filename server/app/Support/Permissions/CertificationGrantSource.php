@@ -9,7 +9,7 @@ use App\Models\Certifications\Certification;
 
 /**
  * One certification that gives a person a permission now, as a source beside their roles
- * (docs/design.md PRM-3, PRM-5, PRM-8): the certification, the holding that gives it, and where it gives it.
+ * (PRM-3, PRM-5, PRM-8): the certification, the holding that gives it, and where it gives it.
  */
 final readonly class CertificationGrantSource
 {

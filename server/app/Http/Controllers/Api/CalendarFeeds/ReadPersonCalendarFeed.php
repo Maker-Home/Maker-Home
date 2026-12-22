@@ -12,7 +12,7 @@ use App\Services\CalendarFeeds\CalendarFeedFiles;
 use App\Support\Refusal;
 
 /**
- * Read a person's private calendar feed (docs/design.md EVT-14, API-23): the sessions they are registered
+ * Read a person's private calendar feed (EVT-14, API-23): the sessions they are registered
  * for or teach, as an iCalendar file that their calendar program subscribes to and fetches again every hour, at the
  * secret address the person made.
  *

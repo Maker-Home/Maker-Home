@@ -7,7 +7,7 @@ namespace App\Http\Resources\IntegrationKeys;
 use App\Enums\IntegrationKeys\UnusualKeyUse;
 
 /**
- * One unusual use of an integration key (docs/design.md SEC-28, PRM-12): what was counted, where or on
+ * One unusual use of an integration key (SEC-28, PRM-12): what was counted, where or on
  * which day, and when, as the security event about the key recorded it.
  */
 final readonly class KeyUnusualUse

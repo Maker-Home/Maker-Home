@@ -26,7 +26,7 @@ use App\Support\Notifications\Wording;
 use App\Support\Sessions\SessionMessageTold;
 
 /**
- * The notice of Message the class (docs/design.md EVT-11, NTF-1, NTF-3, MSG-8), `session.messageFromInstructor`:
+ * The notice of Message the class (EVT-11, NTF-1, NTF-3, MSG-8), `session.messageFromInstructor`:
  * one to each person told of each registration, the person registered and, while they are under 18, each of
  * their guardians of today, on the channels they chose, email or a chat direct message. It cannot be switched
  * off entirely, as it is about their registration, and it is sent each time it is written (NTF-7).

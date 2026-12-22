@@ -11,7 +11,7 @@ use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 
 /**
- * Every one of a person's choices of their notifications (docs/design.md NTF-3, POR-9), as
+ * Every one of a person's choices of their notifications (NTF-3, POR-9), as
  * `listPersonNotificationPreferences` gives them: the first page asked for in the request's pool beside the
  * page's other reads, at the list's largest size, which holds every notification there is today, and any
  * later page asked for alone after it.

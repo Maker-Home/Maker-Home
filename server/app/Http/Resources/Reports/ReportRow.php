@@ -7,7 +7,7 @@ namespace App\Http\Resources\Reports;
 use App\Support\PublicId;
 
 /**
- * One row of a report's result (docs/design.md REP-3, REP-7).
+ * One row of a report's result (REP-3, REP-7).
  */
 final readonly class ReportRow
 {

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration keys part (docs/design.md R576, D240): a key can be put in a demonstration.
+ * The integration keys part (R576, D240): a key can be put in a demonstration.
  * integration_keys gains demonstration_name, the name of what the thing behind the key plays by itself,
  * and demonstration_ends_at, the moment it ends by itself. Both are null while the key is in none, and
  * the database holds that they are set or cleared together. A demonstration past its end is none: that

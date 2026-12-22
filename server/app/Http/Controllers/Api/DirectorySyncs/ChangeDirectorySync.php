@@ -12,7 +12,7 @@ use App\Services\DirectorySyncs\DirectorySyncs;
 use App\Support\Refusal;
 
 /**
- * Change the set of people a directory sync follows (docs/design.md SLK-4): an admin presses Save on the
+ * Change the set of people a directory sync follows (SLK-4): an admin presses Save on the
  * directory sync's page. The channel stays; another channel is another directory sync. The next run, within
  * ten minutes, adds the new set's people and, where the set removes people, removes and tells those in the
  * channel who are not in it, so it asks a recent reauthentication. It answers the directory sync as reading it

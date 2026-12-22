@@ -25,7 +25,7 @@ use App\Support\Sessions\GuestRule;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of buying seats at a session (docs/design.md EVT-4, AGE-6, R419, R524). A caller nobody signed
+ * The input of buying seats at a session (EVT-4, AGE-6, R419, R524). A caller nobody signed
  * in types who they are: a name, an email, and a date of birth where the session asks it, with each child they register along with themselves. A caller signed in types none of it,
  * since it is on record, and names the other people on record they register by id. Which of these the session asks, and
  * whether the caller may send them, is the operation's to answer.

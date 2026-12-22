@@ -9,7 +9,7 @@ use App\Enums\DocumentPieceType;
 
 /**
  * A document's text read into blocks and pieces by the fixed set of marks the server defines for it
- * (docs/design.md POR-15, SEC-19; the contract's description of a document's body): a line that begins with
+ * (POR-15, SEC-19; the contract's description of a document's body): a line that begins with
  * one to three # and a space is a heading; a line that begins with "- " is an item of a list; *text* is
  * emphasis; [text](address) is a link, made only of an address that begins http:, https: or mailto:;
  * [text](file:<id>) is a file of the document, and ![text](file:<id>) a picture, each only for an id among the

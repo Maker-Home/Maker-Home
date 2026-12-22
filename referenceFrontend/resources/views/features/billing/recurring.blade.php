@@ -1,5 +1,5 @@
 {{--
-    The card Recurring (docs/design.md POR-20): everything of the signed-in person's that recurs and has not
+    The card Recurring (POR-20): everything of the signed-in person's that recurs and has not
     ended, as App\Services\Portal\PortalRecurring reads it once a request: Item, Unit, Amount, Term, Status,
     Paid through, Next charge, and End, or Stop for a donation, each behind an "are you sure". With nothing,
     one sentence. A list the API refused says so in its place, and a refusal of End or Stop is drawn above

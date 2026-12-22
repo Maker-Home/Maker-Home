@@ -11,7 +11,7 @@ use App\Support\Refusal;
 use App\Support\SignIn\CurrentAccessToken;
 
 /**
- * Ask for a reauthentication for one operation (docs/design.md SEC-59, API-13, API-15): the client names the
+ * Ask for a reauthentication for one operation (SEC-59, API-13, API-15): the client names the
  * operation and the record, and is answered with the page on the sign-in pages to send the person to.
  * The reauthentication is recorded on the sign-in session of the token in use. A personal token needs none,
  * since it stands for one (API-18), and one asked with it can never be given: no browser signs in to its

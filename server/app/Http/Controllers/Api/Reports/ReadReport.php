@@ -12,7 +12,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Read one report of the catalogue (docs/design.md REP-1, REP-4): the written definition of every thing
+ * Read one report of the catalogue (REP-1, REP-4): the written definition of every thing
  * it counts, its parameters, its columns and what running it needs.
  */
 final readonly class ReadReport

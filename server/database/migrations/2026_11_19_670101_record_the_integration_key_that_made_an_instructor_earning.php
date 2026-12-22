@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that made a line of what an instructor earned by hand (docs/design.md INS-5,
+ * The integration key that made a line of what an instructor earned by hand (INS-5,
  * API-22): a key given the permission to manage instructor pay sets an instructor's figure for a class, and
  * the correction it writes records the key. The table gains `made_by_integration_key_id` beside
  * `made_by_person_id`. A line the system worked out names nobody, so at most one of the two is set, and

@@ -19,7 +19,7 @@ use Tests\Feature\Sessions\SessionsTestCase;
 use Tests\Support\Lists\OrganizationDays;
 
 /**
- * The admins' list of sessions as a report (docs/design.md REP-3, ADM-1, EVT-26): it gives the sessions the list
+ * The admins' list of sessions as a report (REP-3, ADM-1, EVT-26): it gives the sessions the list
  * gives under the same filters, by the same names, in the list's order, and each cell as the list answers
  * that session: its title, type, program, start, place, state, audience, registration and who teaches
  * it, for a draft, a private session, a canceled one and a series alike. A preset of days gives what its two

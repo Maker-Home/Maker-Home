@@ -12,7 +12,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
- * A session publisher as the core is handed it (docs/design.md INT-11, EVT-13): every call goes through the
+ * A session publisher as the core is handed it (INT-11, EVT-13): every call goes through the
  * guard. A listing the publisher posted is answered as posted even when the call ran past its time, since it would be posted
  * twice if it were posted again and the place's id for the first would be lost. A change or a cancellation
  * asked again does no harm, so a late one is asked again.

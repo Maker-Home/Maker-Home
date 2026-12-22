@@ -23,7 +23,7 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The one writer of what instructors earned and of the treasurer's approvals (docs/design.md INS-4,
+ * The one writer of what instructors earned and of the treasurer's approvals (INS-4,
  * INS-5, P7). Lines are only ever added.
  *
  * - When a session's attendance is submitted, each instructor it kept gets one `pay` line, worked out by

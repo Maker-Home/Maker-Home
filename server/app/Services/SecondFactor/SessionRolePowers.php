@@ -12,7 +12,7 @@ use App\Services\SignInPages\DevelopmentSignIns;
 use App\Support\Api\Caller;
 
 /**
- * Whether a role's powers are live for a caller (docs/design.md SEC-2, SEC-21), the permissions held through
+ * Whether a role's powers are live for a caller (SEC-2, SEC-21), the permissions held through
  * a role or a certification alike: the one real answer to {@see RolePowers}, read from the caller's own
  * sign-in session, and never live otherwise.
  *

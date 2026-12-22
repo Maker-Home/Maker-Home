@@ -20,7 +20,7 @@ use Illuminate\Support\Str;
 use Tests\ApiTestCase;
 
 /**
- * The operation openSignInLink (docs/design.md API-13, SEC-14, SEC-20, SEC-32, MEM-21, R96, R191, R242):
+ * The operation openSignInLink (API-13, SEC-14, SEC-20, SEC-32, MEM-21, R96, R191, R242):
  * every link of the sign-in pages that landed on the frontend is opened and kept for the browser, and the
  * answer says what its page says, as the server's page says it, with nothing used: whose it is, whose
  * sign-in a press replaces, for a set-up or reset link how long the password must be, and for a

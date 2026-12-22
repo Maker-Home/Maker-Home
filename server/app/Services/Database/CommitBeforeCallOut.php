@@ -10,7 +10,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * Commits an API write's transaction from inside the operation, for a call out that must find what the
- * operation wrote already saved (docs/design.md HW-4): the send of a key to a piece of hardware, which checks
+ * operation wrote already saved (HW-4): the send of a key to a piece of hardware, which checks
  * the key at once by calling the server back on a connection of its own, where a key still inside an open
  * transaction is not there to find. Whatever the operation does after it runs outside any transaction, and a
  * write it makes then opens a transaction of its own.

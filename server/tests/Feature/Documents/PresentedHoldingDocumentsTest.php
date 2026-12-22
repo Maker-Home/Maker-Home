@@ -18,7 +18,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * What a holding presents of its certification's documents (docs/design.md CNT-7, CERT-6): the documents the
+ * What a holding presents of its certification's documents (CNT-7, CERT-6): the documents the
  * certification carries that the caller may read, the holder's to keep while the holding is current, due for
  * renewal, or expired and still renewable, and none once it has lapsed or been revoked; given to the holder and to
  * whoever reads the holding, each of them what they may read. A holding names the area its certification belongs to,

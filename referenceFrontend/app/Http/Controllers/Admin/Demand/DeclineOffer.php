@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/demand/offers/{teachingOfferId}/decline`: Decline, from the confirm box of a row of
- * the Offers tab (`declineTeachingOffer`, docs/design.md EVT-18), with the reason the instructor is told
+ * the Offers tab (`declineTeachingOffer`, EVT-18), with the reason the instructor is told
  * and the key the row drew. The tab then says "Offer declined" once; a refusal is shown at its top in
  * the server's words.
  */

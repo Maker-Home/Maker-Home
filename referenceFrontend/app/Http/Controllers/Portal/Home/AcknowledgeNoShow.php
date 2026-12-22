@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PUT /portal/no-shows/{registrationId}/acknowledgment`: acknowledge the warning for a missed class
- * (docs/design.md EVT-21, acknowledgeNoShow), from the home's card of what is left to finish. Once taken,
+ * (EVT-21, acknowledgeNoShow), from the home's card of what is left to finish. Once taken,
  * the warning is gone from the home, which says that it was acknowledged. Acknowledging twice changes nothing, so the
  * form carries no idempotency key. A refusal goes back to the warning's item in the API's own words. It goes
  * with the registration's version tag as the home page read it ({@see RecordTags}).

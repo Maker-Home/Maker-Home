@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Models\Closures\Closure;
 
 /**
- * Resolves `closureId` in a path to its closure (docs/design.md EVT-27, SEC-10).
+ * Resolves `closureId` in a path to its closure (EVT-27, SEC-10).
  */
 final readonly class ClosurePathResolver implements PathRecordResolver
 {

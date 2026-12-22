@@ -8,7 +8,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The models of the agreements' old tables, `Agreement` and `AgreementVersion`, are kept only because committed
- * migrations call them (docs/design.md CNT-7, OPS-11): an agreement is a document that must be signed now, so
+ * migrations call them (CNT-7, OPS-11): an agreement is a document that must be signed now, so
  * nothing outside `database/migrations` names either, and a use anywhere else fails here.
  */
 final class OldAgreementModelsTest extends TestCase

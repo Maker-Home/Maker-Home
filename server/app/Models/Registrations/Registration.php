@@ -30,7 +30,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A person's registration for a session (docs/design.md EVT-3, EVT-6, EVT-7, AGE-6; proposals N1 and N4 of
+ * A person's registration for a session (EVT-3, EVT-6, EVT-7, AGE-6; proposals N1 and N4 of
  * the plan): the session, the person, who registered them, the price they were given for the seat, the
  * invoice the seat is on, and, for one an admin made, why and whether it was given at no charge. Its
  * moments are details: made, confirmed, and canceled, with who canceled it, why, and the refund the cancel

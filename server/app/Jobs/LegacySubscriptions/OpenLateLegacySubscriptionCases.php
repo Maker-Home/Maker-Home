@@ -17,7 +17,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Opens a case for each subscription a payment company runs itself whose payment is late past the
- * setting's days with no word from the company, once for each term (docs/design.md PAY-58). It retries
+ * setting's days with no word from the company, once for each term (PAY-58). It retries
  * nothing, since the system cannot charge such a subscription, and standing follows the dates whether or
  * not it has run. Safe to run twice. The legacy subscriptions part's service provider schedules it daily;
  * it takes no parameters, so a person may also schedule it.

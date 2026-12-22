@@ -8,7 +8,7 @@ use App\Enums\Integrations\ChoiceMapEntries;
 use App\Enums\Integrations\PluginSettingType;
 
 /**
- * One setting a plugin's manifest declares (docs/design.md INT-6, INT-17). One marked as needed must be set
+ * One setting a plugin's manifest declares (INT-6, INT-17). One marked as needed must be set
  * before the plugin is put in use. A setting of type `choice` names the plugin's list it is picked from; one
  * of type `choiceMap` names the core's list it is keyed by and the fields each entry holds, each itself a
  * `choice` or a `boolean`.

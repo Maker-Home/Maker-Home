@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * How the instructors of one class were paid when its attendance was submitted (docs/design.md INS-3,
+ * How the instructors of one class were paid when its attendance was submitted (INS-3,
  * INS-4): the terms in force at that moment, none where none was set, whether they were its program's, and
  * whether its shares were equal parts. One for a class at most, written by {@see PayAtSubmission} and kept
  * as written (P7): the class answers it from then on, whatever its program or its instructors later say. One

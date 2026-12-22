@@ -20,7 +20,7 @@ use Tests\Feature\Memberships\MembershipsTestCase;
 use Tests\Support\Activity\ReadsUnderMirrors;
 
 /**
- * The changes to a person's record in their activity (docs/design.md ADM-2, AUD-1, AUD-7, MEM-14), through
+ * The changes to a person's record in their activity (ADM-2, AUD-1, AUD-7, MEM-14), through
  * the whole API layer with the real source over the real audit trail: a line for the record's making and
  * for each change, naming its fields and who made it and never a value, a timestamp or an id; a write of
  * those alone a change that names no field; a reading of the record gives no

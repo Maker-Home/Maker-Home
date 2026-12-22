@@ -14,7 +14,7 @@ use App\Support\Documents\DocumentForAudience;
 use App\Support\Refusal;
 
 /**
- * Make a document one that must be signed, or set the terms of one that must be already (docs/design.md CNT-7,
+ * Make a document one that must be signed, or set the terms of one that must be already (CNT-7,
  * AGR-1, AGR-4, MEM-6): a document that must be signed is an agreement, signed by whoever may read it, whoever it is for
  * and whatever files it holds. A link is never one. It belongs to the document, so no version is written. Terms that are the stored ones again
  * change nothing. Signing is turned on over the version the caller read, and is refused where the document has

@@ -8,7 +8,7 @@ use App\Models\Areas\Area;
 use App\Models\People\Person;
 
 /**
- * One person on the roster of who is in the building (docs/design.md HW-10): the area at the top they are
+ * One person on the roster of who is in the building (HW-10): the area at the top they are
  * in, which their latest allowed check names, and that check's moment. Worked out when asked, never stored.
  */
 final readonly class RosterEntry

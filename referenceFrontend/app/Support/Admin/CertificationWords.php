@@ -15,7 +15,7 @@ use App\Enums\CertificationState;
 use App\Enums\Tone;
 
 /**
- * A certification and a holding of one in the words the admin screens show (docs/design.md CERT-1,
+ * A certification and a holding of one in the words the admin screens show (CERT-1,
  * CERT-4, CERT-6, CERT-9): how long a period lasts, its area, how it renews, and a
  * holding's state, last grant and note as a row of holdings shows them. Every figure and
  * every state is the server's (P6): these only say it. A value a newer server sends that this frontend's

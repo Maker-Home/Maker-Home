@@ -13,7 +13,7 @@ use Tests\TestCase;
 
 /**
  * The frontend's page for the step after the first factor (App\Http\Controllers\SignIn\SecondFactor,
- * docs/design.md SEC-2, SEC-59, SEC-61, D199): the ways the step offers drawn in its order, the
+ * SEC-2, SEC-59, SEC-61, D199): the ways the step offers drawn in its order, the
  * sentence for passkeys made at another address, the answer passed on as typed under the browser's
  * handle, and the browser sent on only on the state the answer gives.
  */

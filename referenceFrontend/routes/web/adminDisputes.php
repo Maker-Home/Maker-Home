@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin's disputes (docs/design.md PAY-11, W-16): the list, open ones first, and one dispute with its
+ * The admin's disputes (PAY-11, W-16): the list, open ones first, and one dispute with its
  * reports and notes, and the form that adds a note.
  */
 

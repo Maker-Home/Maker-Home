@@ -15,7 +15,7 @@ use App\Services\Admin\CurrentPerson;
 use Illuminate\Contracts\Routing\UrlGenerator;
 
 /**
- * What the Instructors card of a session's page draws (docs/design.md EVT-11, CERT-11): the people who
+ * What the Instructors card of a session's page draws (EVT-11, CERT-11): the people who
  * teach it, in the order the server answers them, and which of the card's controls the admin may use.
  * The controls are never drawn on a canceled session (`open`), and the page draws each disabled for an admin
  * who may not call `setSessionInstructors`. Add instructor stands in the card's head while fewer than eight
@@ -103,7 +103,7 @@ final readonly class SessionInstructorCard
 
     /**
      * Whether the session's instructors are found on the whole roll, as the hosts of a session of an Event
-     * program are, and not chosen among its program's instructors, as a class's are (docs/design.md EVT-11, CERT-11).
+     * program are, and not chosen among its program's instructors, as a class's are (EVT-11, CERT-11).
      *
      * @param  Session  $session  The session, as readSession answered it.
      */

@@ -16,7 +16,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
 
 /**
- * The admins' operations on mailing lists (docs/design.md MSG-3, MIG-25, SEC-10): a list is made once under
+ * The admins' operations on mailing lists (MSG-3, MIG-25, SEC-10): a list is made once under
  * one key, with its set checked; read with its size now and who is in charge of it; a list in the import
  * source's charge is read-only here until it is taken into this system's charge, once and for good, and
  * never handed back; a retired list is changed no more; its members show a person only to a caller who

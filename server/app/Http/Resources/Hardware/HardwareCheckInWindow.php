@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Hardware;
 
 /**
- * When a check-in tablet checks people in at its session (docs/design.md HW-11, EVT-9): the moment check-in is
+ * When a check-in tablet checks people in at its session (HW-11, EVT-9): the moment check-in is
  * taken without a word, which is the session's start less the organization's minutes, and the moment the
  * tablet stops checking in, which is its end and the time after it that access lasts, as a pass reads it
  * (EVT-35). After that it reaches nothing. Given only to the tablet's own read of itself.

@@ -18,7 +18,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Change an announcement (docs/design.md MSG-12): its page's Edit. Its title, body, website choice and end
+ * Change an announcement (MSG-12): its page's Edit. Its title, body, website choice and end
  * change on the homes, and, while it is scheduled and its broadcast has not started, its start. A change while
  * its broadcast's send has not started is carried into the broadcast not yet sent: a new title, body or start
  * rewrites the broadcast and orders its send again for the start, by the caller, who must still hold the

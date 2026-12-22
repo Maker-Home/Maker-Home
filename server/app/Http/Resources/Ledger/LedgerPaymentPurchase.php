@@ -12,7 +12,7 @@ use App\Support\PublicId;
 use App\Support\Purchases\PaidPurchase;
 
 /**
- * The purchase a payment paid for, as a payment's answer names it (docs/design.md PAY-2, PAY-41): what it
+ * The purchase a payment paid for, as a payment's answer names it (PAY-2, PAY-41): what it
  * buys and from what, where it stands, and why it was not given, so the treasurer deciding on a payment
  * that could not be applied reads what it was for.
  */

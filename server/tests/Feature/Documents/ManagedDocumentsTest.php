@@ -11,7 +11,7 @@ use App\Support\ActedBy;
 use App\Support\PeopleSets\PeopleSetChoice;
 
 /**
- * The admins who read every document read any document and its files at the one read (docs/design.md CNT-1,
+ * The admins who read every document read any document and its files at the one read (CNT-1,
  * CNT-2, CNT-3): a document as it stands with its files, and a file's bytes, whoever the document is for and
  * whether or not the admin is in its audience; a retired document with no files; and the list says which
  * documents are shown to nobody since the role their audience names was retired.

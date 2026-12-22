@@ -27,7 +27,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Opens the cases of failed payments (docs/design.md PAY-21, PAY-22, PAY-30, PAY-34, D106): the one
+ * Opens the cases of failed payments (PAY-21, PAY-22, PAY-30, PAY-34, D106): the one
  * writer of a case and its lines, and the recovery part's answer to the contract {@see RecoveryCaseRepository}.
  *
  * A case is opened for one thing's unpaid lines by the follow-up of the charge that failed, or for a

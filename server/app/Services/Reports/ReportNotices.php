@@ -24,7 +24,7 @@ use App\Support\Reports\KeptReportRun;
 use App\Support\System\SystemSettings;
 
 /**
- * The reports part's notices (docs/design.md REP-5, REP-8, SLK-8, SLK-10, MSG-2): a run is ready, to the
+ * The reports part's notices (REP-5, REP-8, SLK-8, SLK-10, MSG-2): a run is ready, to the
  * person it was run for, once a heavy one is done or a schedule ran it for them; a heavy run could not be
  * made, to its person, so nobody waits for one that never comes; and a schedule's post
  * to a destination. None carries a row: the person opens the run, which shows them only what they may

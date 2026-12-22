@@ -13,7 +13,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Whether a caller may read a list of people as asked (docs/design.md ADM-1, API-5, SEC-10): the one
+ * Whether a caller may read a list of people as asked (ADM-1, API-5, SEC-10): the one
  * answer for the list itself and for a person's place in it. A list names no one record, so it is read
  * only by a caller who holds the permission to view people, and it is filtered and sorted only on fields whose
  * visibility class the caller may see for everyone, as the permission function says, and on what no

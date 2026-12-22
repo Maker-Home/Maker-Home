@@ -13,7 +13,7 @@ use Tests\Support\Admin\ViolationAnswers as V;
 use Tests\Support\InPlace;
 
 /**
- * The Violation types page (docs/design.md VIO-1, VIO-10), with the client faked: the card Thresholds with the
+ * The Violation types page (VIO-1, VIO-10), with the client faked: the card Thresholds with the
  * two settings and its form, which sends the ending threshold first where the suspension one rises above it;
  * the types by name, a retired one greyed with no Delete; New violation type's page and its Create; a type's
  * page, which is its form, and its Save, which sends only what changed; and each control drawn disabled for a

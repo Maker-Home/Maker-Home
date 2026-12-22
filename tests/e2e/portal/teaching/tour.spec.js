@@ -1,4 +1,4 @@
-// The instructor's card (docs/design.md POR-21, POR-12), at 360 pixels, for a person
+// The instructor's card (POR-21, POR-12), at 360 pixels, for a person
 // who teaches: an admin named instructor of a class that takes registrations here, since a session nobody
 // registers for has no roster and makes nobody its teacher. The bar's Scan, which the tour's step of the
 // scan lights, opens the scan page in the kit's modal over the card, and its Close brings the card back.

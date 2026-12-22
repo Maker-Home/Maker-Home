@@ -7,7 +7,7 @@ namespace App\Enums\Catalogue;
 use App\Support\Permissions\StartingRoles;
 
 /**
- * The task lists of work that needs a person (docs/design.md QUE-1, QUE-3): the catalogue
+ * The task lists of work that needs a person (QUE-1, QUE-3): the catalogue
  * `x-catalogues.taskLists`. Which roles work a task list is data on the task list; the role it starts with is here,
  * and what its tasks tell of a person.
  */

@@ -8,7 +8,7 @@ use App\Support\Programs\StudentSet;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * Whom a program's instructors see, as the programs part answers it (docs/design.md EVT-1, PRM-15): the one
+ * Whom a program's instructors see, as the programs part answers it (EVT-1, PRM-15): the one
  * place that says who a student is. A person is a student of an instructor through a program when they are
  * registered for a session of it that the instructor teaches now, as the session's roster gives them; or when
  * the program's roster scope is `notCompleted`, the instructor is on its list of instructors, and the person

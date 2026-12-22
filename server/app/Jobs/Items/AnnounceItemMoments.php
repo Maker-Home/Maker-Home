@@ -9,7 +9,7 @@ use App\Services\Memberships\MembershipDays;
 use Psr\Log\LoggerInterface;
 
 /**
- * Announces the moments of holdings of extra items that today brings (docs/design.md SVC-6, SVC-8),
+ * Announces the moments of holdings of extra items that today brings (SVC-6, SVC-8),
  * once a day: a holding that will expire soon and will not renew, one that expired, and one with no unit
  * that ended as its member asked; each once, so a run started again by hand announces nothing twice. It
  * decides no state: where a holding stands is derived whether or not it has run.

@@ -20,7 +20,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PUT /admin/billing-switch/memberships/{membershipId}/biller`: switch one membership to billing here, or
- * hand it back to the source (docs/design.md MIG-14, W-78 step 5, W-86, switchMembershipBiller), from its
+ * hand it back to the source (MIG-14, W-78 step 5, W-86, switchMembershipBiller), from its
  * row's "are you sure" on the Billing switch page. The form says which (`billedBy`: `here` or
  * `importSource`) and carries the reason as typed, which is sent where it is not empty, its own
  * idempotency key ({@see IdempotencyKeys}), which comes back after an answer whose outcome is not known,

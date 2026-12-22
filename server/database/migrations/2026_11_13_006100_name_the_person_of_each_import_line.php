@@ -4,7 +4,7 @@
  * Each line of what an import run could not place now says whether it is a record not placed or a
  * difference beside one placed, and names the person here it is about where there is one, by row key,
  * so the list can say who a line is about while their name stays where its visibility class keeps it
- * (docs/design.md MIG-3, MEM-14, SEC-10). It is working state, as the run's person is, so it is a plain
+ * (MIG-3, MEM-14, SEC-10). It is working state, as the run's person is, so it is a plain
  * key with no foreign key, and a merge moves it to the person kept. Lines written
  * before this were each a record not placed unless their reason says otherwise: the earlier runs wrote
  * a difference only for a household whose payer stays and for a chat account, and those are marked so.

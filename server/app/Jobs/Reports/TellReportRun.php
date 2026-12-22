@@ -12,7 +12,7 @@ use App\Services\Reports\ReportNotices;
 use App\Services\Reports\ReportRuns;
 
 /**
- * Tells the person a heavy report's run was for how it ended (docs/design.md REP-8): ready, or that it
+ * Tells the person a heavy report's run was for how it ended (REP-8): ready, or that it
  * could not be made. It is a job of its own, kept apart from the long work that is tried once, so a
  * message a transport cannot take now is handed over by a later try of this job, the notifier sending
  * nothing twice for one run. A run for a key, a run still waiting or gone, and a person merged away are

@@ -22,7 +22,7 @@ use Illuminate\Http\Response;
 
 /**
  * `PUT /join/purchases/{purchaseId}/donation`: a choice of the donation line under what a joining pays
- * (docs/design.md PAY-18, `setPurchaseDonation`): a donation item's price with an amount of its own, or
+ * (PAY-18, `setPurchaseDonation`): a donation item's price with an amount of its own, or
  * "Other amount" with the amount typed, sent once with the purchase's secret from the joining this browser
  * keeps, never from the request. The server prices every line again, and the join page then draws its
  * lines and the total it answered. It acts in place, redrawing what is paid and the button that pays

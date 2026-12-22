@@ -19,7 +19,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * `POST /registrations/{registrationId}/address-confirmation`: the press on the page the button in a
- * registration's confirmation opens (docs/design.md EVT-4, SEC-32, `confirmRegistrationAddress`). With the
+ * registration's confirmation opens (EVT-4, SEC-32, `confirmRegistrationAddress`). With the
  * link's token, the server marks the address proven on every registration of the same purchase, and says
  * what it did with the account: gave the address as a sign-in address, moved the registrations to the
  * account already on file, or neither. It signs nobody in. It goes back to the page with that answer

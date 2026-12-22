@@ -6,7 +6,7 @@ namespace App\Support\Admin\Sessions;
 
 /**
  * When a repeat ends, the three choices of the repeat form's "Ends" as the usual calendars offer them
- * (docs/design.md EVT-15): never, on a day, or after a number of occurrences, sent as a recurrence with
+ * (EVT-15): never, on a day, or after a number of occurrences, sent as a recurrence with
  * neither end, with `until`, or with `count`.
  */
 enum RepeatEnd: string

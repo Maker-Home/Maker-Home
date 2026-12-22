@@ -12,7 +12,7 @@ use App\Support\Contract\Example;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of making a document one that must be signed, or of setting its terms (docs/design.md CNT-7,
+ * The input of making a document one that must be signed, or of setting its terms (CNT-7,
  * AGR-1, AGR-4, MEM-6): what it is required for and how long a signature counts, both sent, since the call sets
  * the whole. Signing is turned on over the text the caller read, by the document's version tag the call takes in
  * If-Match (API-26).

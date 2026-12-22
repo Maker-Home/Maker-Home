@@ -9,7 +9,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of renaming a category of program (docs/design.md EVT-29): its new name, and nothing else.
+ * The input of renaming a category of program (EVT-29): its new name, and nothing else.
  */
 #[Describes('Its new name. The sessions that name the category show it from now on, a retired category\'s included.', field: 'name')]
 #[Example(['name' => 'Another category'])]

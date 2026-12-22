@@ -8,7 +8,7 @@ use App\Models\People\Person;
 
 /**
  * The set-up link a new person is sent, with which they choose a first password and sign in
- * (docs/design.md MEM-4, W-4, API-13): what joining calls for a new member, adding a person to a family
+ * (MEM-4, W-4, API-13): what joining calls for a new member, adding a person to a family
  * plan for the person added, and a visitor's recurring purchase for its buyer; and whether it still works,
  * which a recurring item's messages say.
  *

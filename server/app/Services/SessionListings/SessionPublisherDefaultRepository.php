@@ -11,7 +11,7 @@ use App\Support\SessionListings\SessionListingDestination;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The default of each destination a session is posted to, by type of session (docs/design.md EVT-38, P6): the one
+ * The default of each destination a session is posted to, by type of session (EVT-38, P6): the one
  * writer of `session_publisher_defaults` and the one reader of it. A destination with no row for a type posts it.
  * While the migration that adds the table is pending ({@see SessionPublisherDefaultsTable}), every destination posts
  * every type and nothing is read.

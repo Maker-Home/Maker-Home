@@ -2,7 +2,7 @@
 
 /*
  * An area's answer and a tool's name the certifications attached to them `certifications`, and an area's
- * answers its own list of requirements as `requirements` (docs/design.md CERT-2, ACC-30), so the answers kept
+ * answers its own list of requirements as `requirements` (CERT-2, ACC-30), so the answers kept
  * for a repeat of making an area and of making a tool, which hold the shape of before, are forgotten.
  */
 

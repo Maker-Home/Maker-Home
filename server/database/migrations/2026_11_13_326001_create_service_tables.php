@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The services part's records (docs/design.md SVC-1 to SVC-3): an extra service, the terms it is offered
+ * The services part's records (SVC-1 to SVC-3): an extra service, the terms it is offered
  * on, and its numbered units.
  *
  * A service (`services`) has a name, who may take it, its grace past a paid term, the tax class its lines

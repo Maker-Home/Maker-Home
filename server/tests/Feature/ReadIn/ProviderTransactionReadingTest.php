@@ -37,7 +37,7 @@ use Tests\Support\Integrations\FakePaymentPlugin;
 use Tests\Support\MemoryLogger;
 
 /**
- * The charges and refunds read one by one from the payment plugins that list them (docs/design.md PAY-14,
+ * The charges and refunds read one by one from the payment plugins that list them (PAY-14,
  * SEC-45, INT-15, P7, P8): the daily job writes each transaction once however often it runs, a transaction
  * listed on two pages or in two periods once, and keeps a row reported again with other values as it was,
  * with one warning; it reads a plugin that is on whatever the payment settings say, and not one that is off, starts a first read

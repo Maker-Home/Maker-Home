@@ -7,7 +7,7 @@ namespace App\Contracts\Memberships;
 use App\Models\Memberships\Membership;
 
 /**
- * When the import source last brought a membership it bills (docs/design.md MIG-25, MIG-29), so a screen
+ * When the import source last brought a membership it bills (MIG-25, MIG-29), so a screen
  * can say how fresh its dates and standing are while they are read-only here. The imports part knows its
  * runs and binds this; until it does, none was ever brought.
  */

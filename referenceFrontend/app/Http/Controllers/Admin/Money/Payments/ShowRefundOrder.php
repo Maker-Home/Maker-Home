@@ -21,7 +21,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/refund-orders/{refundOrderId}`: one order to give money back (docs/design.md PAY-10, PAY-16,
+ * `GET /admin/refund-orders/{refundOrderId}`: one order to give money back (PAY-10, PAY-16,
  * SEC-59, W-15 step 2, readRefundOrder), the second step of a refund and the page that follows it until
  * it settles. While it waits for its confirmation it names the amount, the person it goes back to and
  * what goes back of each line, and offers the press that confirms it ({@see ConfirmRefundOrder}), which

@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/documents`: the Documents screen (docs/design.md CNT-1, CNT-4, CNT-7, listDocuments): every
+ * `GET /admin/documents`: the Documents screen (CNT-1, CNT-4, CNT-7, listDocuments): every
  * document, by title, deleted ones included, a page of the API's list at a time. Each row names the
  * document, with a link to it, who can read it, whether it is in the menu, whether it must be signed, the
  * version it stands at and when that was saved, and whether it is shown, shown to nobody because the plan,

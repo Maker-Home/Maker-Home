@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Integrations;
 
 /**
- * The part of the server that calls a plugin interface (docs/design.md INT-19), in plain words.
+ * The part of the server that calls a plugin interface (INT-19), in plain words.
  */
 enum ServerPart: string
 {

@@ -11,7 +11,7 @@ use App\Services\Sessions\SessionScheduling;
 use App\Support\Sessions\ProgramDetails;
 
 /**
- * Read what the form that schedules a session needs, in one read (docs/design.md EVT-11, POR-12, EVT-25): the
+ * Read what the form that schedules a session needs, in one read (EVT-11, POR-12, EVT-25): the
  * programs the person is an instructor of and may schedule, not retired, each with its id, its name and
  * its length where it states one, and the areas a session may be held in, not retired.
  * A person on no program's list is given neither. A person reads their own alone: another person's id is

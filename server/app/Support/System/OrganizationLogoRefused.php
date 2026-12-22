@@ -8,7 +8,7 @@ use App\Support\Files\FileRefused;
 use App\Support\Refusal;
 
 /**
- * The organization's logo the stored files would not keep (docs/design.md OPS-9, SEC-17): thrown inside the
+ * The organization's logo the stored files would not keep (OPS-9, SEC-17): thrown inside the
  * change that keeps it, so the logo's record and its audit entries are undone together, and caught by the
  * part that keeps it, which answers the refusal. It never leaves the system part.
  */

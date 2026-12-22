@@ -7,7 +7,7 @@ namespace App\Support\Imports;
 use App\Contracts\Sessions\ProgramRepository;
 
 /**
- * Which program an imported session is a class of, worked out from its title alone (docs/design.md MIG-6,
+ * Which program an imported session is a class of, worked out from its title alone (MIG-6,
  * EVT-1): no map is drawn by anyone and none is kept. The rule is taken where the design is silent, for a
  * source whose events are each one occurrence under a title of its own that commonly carries the program's
  * name with a qualifier beside it, such as a date, a session or an audience.

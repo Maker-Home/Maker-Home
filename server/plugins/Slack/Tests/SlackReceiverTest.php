@@ -19,7 +19,7 @@ use Tests\Support\Integrations\Conformance\WebhookReceiverConformance;
 use Tests\Support\Integrations\RecordingMessageReplies;
 
 /**
- * The events Slack posts to the app (docs/design.md SEC-26, SLK-11) pass the `webhookReceiver`
+ * The events Slack posts to the app (SEC-26, SLK-11) pass the `webhookReceiver`
  * conformance suite, and are proven as Slack documents: the HMAC-SHA256 under the signing secret of
  * `v0:<timestamp>:<body>`, a timestamp within five minutes of arrival, and nothing fetched. The address
  * check is answered with its challenge once it is proven. It receives replies (EVT-46): a person's message

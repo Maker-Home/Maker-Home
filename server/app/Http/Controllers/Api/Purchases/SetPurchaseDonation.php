@@ -12,7 +12,7 @@ use App\Services\Purchases\PurchasePrices;
 use App\Support\Refusal;
 
 /**
- * Add a donation to a purchase (docs/design.md PAY-18, POR-20): the purchase's own page calls it when the
+ * Add a donation to a purchase (PAY-18, POR-20): the purchase's own page calls it when the
  * buyer types an amount under Add a donation, chooses what it goes toward, and presses Add, where a
  * membership or a seat is bought. It goes toward a donation item that anyone may give, named by its price
  * paid once, at that price's amount or, where the price has none, at the amount typed. The donation is one

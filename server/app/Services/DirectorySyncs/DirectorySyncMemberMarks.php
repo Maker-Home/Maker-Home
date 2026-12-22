@@ -13,7 +13,7 @@ use Illuminate\Database\Query\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
- * What a directory sync's runs know of its members (docs/design.md SLK-4, D154): the working tables
+ * What a directory sync's runs know of its members (SLK-4, D154): the working tables
  * `directory_sync_additions` and `directory_sync_refusals`, and the one way each is read and
  * written. Every row names the channel and the person by their row keys, and nothing is inferred from a
  * time.

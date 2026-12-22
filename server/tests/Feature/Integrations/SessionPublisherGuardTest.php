@@ -21,7 +21,7 @@ use Psr\Clock\ClockInterface;
 use Tests\Support\Integrations\ScriptedSessionPublisher;
 
 /**
- * The guard of the session publisher's contract (docs/design.md INT-11, INT-12, INT-15, EVT-13, P8): the
+ * The guard of the session publisher's contract (INT-11, INT-12, INT-15, EVT-13, P8): the
  * registry hands a publisher only inside its guard; a publisher that throws, answers nonsense or runs past
  * its time is a fault recorded with what it was asked, answered as `unavailable`; a refusal of its own
  * passes through; a post that ran past its time is still answered as posted, and a change that did is asked

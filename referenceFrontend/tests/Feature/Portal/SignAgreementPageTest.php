@@ -15,7 +15,7 @@ use Tests\Support\InPlace;
 use Tests\Support\VersionPdfs;
 
 /**
- * The page of its own that signs an agreement, the liability waiver among them (docs/design.md AGR-1,
+ * The page of its own that signs an agreement, the liability waiver among them (AGR-1,
  * AGR-2, AGR-5, CNT-7), and its form: the whole text of the version the address names, drawn as that
  * version is drawn, as typed or with the marks, the line that says it is signed once and kept on
  * the profile, and the box ticked and the full name typed to sign it, the box required by the page and by

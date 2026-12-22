@@ -11,7 +11,7 @@ use App\Support\Refusal;
 use App\Support\Violations\ViolationFileInPath;
 
 /**
- * Read a file kept as evidence of a violation, as the file (docs/design.md VIO-2, SEC-62), from the Evidence card
+ * Read a file kept as evidence of a violation, as the file (VIO-2, SEC-62), from the Evidence card
  * of the violation's page: an attachment that nothing along the way may keep, given to a caller who reads the
  * violation.
  */

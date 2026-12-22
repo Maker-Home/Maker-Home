@@ -31,7 +31,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Reads the holdings of extra items (docs/design.md SVC-4, SVC-7, SVC-8, SVC-12): one by its id, a
+ * Reads the holdings of extra items (SVC-4, SVC-7, SVC-8, SVC-12): one by its id, a
  * page of them, and each read whole with the facts it stands on, a page read together, one query for each
  * type of fact. It writes nothing.
  *

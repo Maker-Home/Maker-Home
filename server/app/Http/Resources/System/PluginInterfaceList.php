@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\System;
 
 /**
- * The server's plugin interfaces (docs/design.md INT-19), read from the code: what every plugin implements,
+ * The server's plugin interfaces (INT-19), read from the code: what every plugin implements,
  * each capability's interface, the interfaces a plugin implements beside its capability, what the core hands
  * a plugin, the typed objects their methods take and answer, the fields of a plugin's manifest, the services
  * a manifest may name and what adding a plugin looks like. The set is small and fixed by the code, so it is

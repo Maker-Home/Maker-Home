@@ -10,7 +10,7 @@ use App\Support\Contract\Format;
 use App\Support\Recovery\RecoveryNextStep;
 
 /**
- * What comes next for an open case of a failed payment, and on which day (docs/design.md PAY-26), as the
+ * What comes next for an open case of a failed payment, and on which day (PAY-26), as the
  * API gives it: worked out when the case is read.
  */
 final readonly class RecoveryCaseNextStep

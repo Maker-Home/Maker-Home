@@ -27,7 +27,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/people/{personId}/violations`: Record of the page Record violation (docs/design.md VIO-2,
+ * `POST /admin/people/{personId}/violations`: Record of the page Record violation (VIO-2,
  * recordViolation, addViolationFile), sent as a page with the idempotency key the page drew: the type, when it
  * happened, typed in the organization's time zone, what happened, the words for the person, what follows (left
  * empty, the type's usual consequence), where, and the links. A file chosen goes after, as it came, through

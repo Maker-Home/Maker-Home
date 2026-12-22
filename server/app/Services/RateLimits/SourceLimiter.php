@@ -32,7 +32,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The named limiter of every rate limit class (docs/design.md SEC-7, SEC-55, SEC-63): what one call is
+ * The named limiter of every rate limit class (SEC-7, SEC-55, SEC-63): what one call is
  * counted against, counted under the keys of Laravel's own limiter in the cache store the server is
  * configured with, so the limits hold across every server process, and on the database each count is
  * counted and checked in one statement ({@see RateLimitCounts}).

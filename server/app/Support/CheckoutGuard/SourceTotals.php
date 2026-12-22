@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\CheckoutGuard;
 
 /**
- * What one source has counted in some minutes (docs/design.md SEC-12): the checkouts it started that the
+ * What one source has counted in some minutes (SEC-12): the checkouts it started that the
  * guard let begin, and the declines among the outcomes noted.
  */
 final readonly class SourceTotals

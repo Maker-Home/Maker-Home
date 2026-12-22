@@ -7,7 +7,7 @@ namespace App\Http\Resources\Roles;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One page of the roles in use (docs/design.md PRM-3, API-5).
+ * One page of the roles in use (PRM-3, API-5).
  */
 final readonly class RoleList
 {

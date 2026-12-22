@@ -17,7 +17,7 @@ use PHPUnit\Framework\TestCase;
 use Plugins\PayPal\PayPalTranslation;
 
 /**
- * A capture the card's bank turned down (docs/design.md PAY-21, R183): PayPal answers the order
+ * A capture the card's bank turned down (PAY-21, R183): PayPal answers the order
  * `COMPLETED` with its capture `DECLINED` and the bank's code in the capture's processor response, and the
  * reason is read from that code, so a card that is expired, stolen or closed asks the member for another
  * method at once and only a card that may say yes later is tried again. A code PayPal does not document,

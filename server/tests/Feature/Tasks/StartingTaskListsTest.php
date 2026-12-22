@@ -26,7 +26,7 @@ use Tests\Support\Tasks\ListedDetails;
 use Tests\TestCase;
 
 /**
- * The starting task lists (docs/design.md QUE-3, D155): the install makes a record for every declared task list,
+ * The starting task lists (QUE-3, D155): the install makes a record for every declared task list,
  * given to the starting role its part names, as the system's doing; making them again makes nothing, and
  * a task list someone changed is left as they set it.
  */

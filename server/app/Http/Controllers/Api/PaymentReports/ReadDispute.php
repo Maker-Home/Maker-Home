@@ -9,7 +9,7 @@ use App\Models\PaymentReports\Dispute;
 use App\Services\PaymentReports\Disputes;
 
 /**
- * Read one dispute (docs/design.md PAY-11): the charge and payment it is about, where it stands, every
+ * Read one dispute (PAY-11): the charge and payment it is about, where it stands, every
  * report of it and the notes. It names its payer whole, so a payer the caller may not be given is refused,
  * as an id that names nothing is (R129), and the notes, which name admins, only to a caller who sees the admin
  * class of that payer.

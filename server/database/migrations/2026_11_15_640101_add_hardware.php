@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Hardware (docs/design.md D38, R586, R519, R576): what the organization attaches or places, one record
+ * Hardware (D38, R586, R519, R576): what the organization attaches or places, one record
  * with a kind, of which the reader is the first. The thing is the record, and its key is one fact about
  * it, so what it shows and its demonstration move from the key to the hardware.
  *

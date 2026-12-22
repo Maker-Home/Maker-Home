@@ -7,7 +7,7 @@ namespace App\Http\Resources\InstructorPay;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * A page of the sessions an instructor taught (docs/design.md INS-7), the latest submitted first.
+ * A page of the sessions an instructor taught (INS-7), the latest submitted first.
  */
 final readonly class TaughtSessionList
 {

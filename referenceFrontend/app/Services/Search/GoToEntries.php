@@ -15,7 +15,7 @@ use App\Support\Search\GoToLine;
 use Illuminate\Contracts\Routing\UrlGenerator;
 
 /**
- * The group "Go to" of a search (docs/design.md D212): the entries of the area's own menu that the
+ * The group "Go to" of a search (D212): the entries of the area's own menu that the
  * person is offered, as the menu itself decides it, whose words match the words typed. It asks the
  * server nothing of its own, beyond what the area's menu already reads for its frame, so it works when
  * the server's search does not.

@@ -13,7 +13,7 @@ use App\Support\Refusal;
 use App\Support\SignIn\PersonClient;
 
 /**
- * Change what an app keeps about a person (docs/design.md API-27), by a JSON Merge Patch (RFC 7396) of
+ * Change what an app keeps about a person (API-27), by a JSON Merge Patch (RFC 7396) of
  * the object: each property named is set, a property set to null is removed, a property that is an object
  * changes the one kept the same way inside, and every property not named stays. An object left with no
  * properties is removed. The change depends on nothing the app was shown, so two sent at once both land,

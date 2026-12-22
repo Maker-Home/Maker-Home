@@ -12,7 +12,7 @@ use App\Support\PublicId;
 
 /**
  * A pinned destination an announcement is kept in from its start to its end, as the API gives it
- * (docs/design.md MSG-12): the messaging plugin that keeps it, the plugin's own id for it, the name the
+ * (MSG-12): the messaging plugin that keeps it, the plugin's own id for it, the name the
  * plugin listed for it when the announcement was posted, and where the announcement stands there, worked
  * out at each read. What the destination held before and what it holds are other people's text, and never given.
  */

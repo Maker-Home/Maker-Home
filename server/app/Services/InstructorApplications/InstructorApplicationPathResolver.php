@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Models\InstructorApplications\InstructorApplication;
 
 /**
- * Resolves `instructorApplicationId` in a path to its instructor application (docs/design.md SEC-10): one
+ * Resolves `instructorApplicationId` in a path to its instructor application (SEC-10): one
  * the caller may not reach is then answered as one that names nothing.
  */
 final readonly class InstructorApplicationPathResolver implements PathRecordResolver

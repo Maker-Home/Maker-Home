@@ -19,7 +19,7 @@ use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
 /**
- * What follows a membership's term paid in full (docs/design.md PAY-7, PAY-24, PAY-29, PAY-33, MEM-24; decisions
+ * What follows a membership's term paid in full (PAY-7, PAY-24, PAY-29, PAY-33, MEM-24; decisions
  * 11 and 29 of the plan): the one writer of a membership's paid span, the first one included. In the
  * transaction that leaves the line paid in full it first begins the account's billing day for the term,
  * before anything locks the membership ({@see BillingDays::begin()}), which writes a day only at a first

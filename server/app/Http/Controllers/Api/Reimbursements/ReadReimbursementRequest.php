@@ -9,7 +9,7 @@ use App\Models\Reimbursements\ReimbursementRequest as ReimbursementRequestRecord
 use App\Services\Reimbursements\ReimbursementRequestResources;
 
 /**
- * Read one reimbursement request (docs/design.md PAY-78), as the lists answer it: to a role that reads
+ * Read one reimbursement request (PAY-78), as the lists answer it: to a role that reads
  * reimbursements, and to the person who asked. Anyone else is refused exactly as an id that names nothing
  * is refused them (SEC-10).
  */

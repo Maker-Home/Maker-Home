@@ -12,7 +12,7 @@ use Tests\Support\Api\RecordingRefusedPermissions;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * readAnnouncementNeighbors (docs/design.md ADM-1, MSG-12): an announcement's place in the list of announcements,
+ * readAnnouncementNeighbors (ADM-1, MSG-12): an announcement's place in the list of announcements,
  * the newest start first, as listing them gives the caller it. The announcements on either side are those beside
  * it on the caller's own list, under its status filter, with its place and the list's total, each named by its
  * title, and one the filter does not keep holds its place outside the list. Each caller steps through what its

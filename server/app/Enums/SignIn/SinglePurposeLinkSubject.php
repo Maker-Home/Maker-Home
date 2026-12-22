@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\SignIn;
 
 /**
- * The types of record a single-purpose link is issued for (docs/design.md SEC-32): the subject its token
+ * The types of record a single-purpose link is issued for (SEC-32): the subject its token
  * reaches, with what answers that it is under it (API-24).
  */
 enum SinglePurposeLinkSubject: string

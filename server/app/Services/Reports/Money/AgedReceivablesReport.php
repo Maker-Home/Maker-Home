@@ -21,7 +21,7 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * Invoices outstanding by age (docs/design.md REP-4, REP-1, REP-2, PAY-5): for each payer, what they owed
+ * Invoices outstanding by age (REP-4, REP-1, REP-2, PAY-5): for each payer, what they owed
  * at the end of a day, by how many days past its invoice's due day, as the ledger's reader states each
  * line's figures from the rows on file by then ({@see LedgerPeriods::owedAt()}). It needs the permission
  * that lists the invoices and names each payer, so it holds personal data. A row tells what its payer

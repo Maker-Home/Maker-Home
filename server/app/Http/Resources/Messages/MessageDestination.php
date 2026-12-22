@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\MessageDestination as ListedDestination;
 use App\Support\Contract\Example;
 
 /**
- * A destination a post may go to, as its message transport names it now (docs/design.md MSG-12): its
+ * A destination a post may go to, as its message transport names it now (MSG-12): its
  * id, the `destination` of a broadcast's destination, its name, whether it is private, and the most
  * characters its pin holds where the transport keeps an announcement there.
  */

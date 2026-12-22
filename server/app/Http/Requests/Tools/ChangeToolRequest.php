@@ -15,7 +15,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of changing a tool (docs/design.md ACC-29, D284, ACC-9): any of its name, its area, how its
+ * The input of changing a tool (ACC-29, D284, ACC-9): any of its name, its area, how its
  * sessions run and for how long.
  */
 #[MinimumFields(1)]

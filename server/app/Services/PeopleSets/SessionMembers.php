@@ -10,7 +10,7 @@ use App\Models\People\Person;
 use App\Support\Memberships\PersonStatus;
 
 /**
- * The members as events and classes count them (docs/design.md EVT-1, EVT-3, MEM-24): everyone in good standing
+ * The members as events and classes count them (EVT-1, EVT-3, MEM-24): everyone in good standing
  * or in grace, and anyone pending only because their paid first term waits for a program
  * ({@see PersonStatus::isSessionMember()}). They register at the member price and for sessions for members. Sessions
  * alone follow it: every other member set is unchanged, and no record names this one ({@see PeopleSetKey::sessionsAlone()}).

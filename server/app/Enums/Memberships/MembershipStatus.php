@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Memberships;
 
 /**
- * Where a membership stands on a day (docs/design.md MEM-6): always derived from its spans, its
+ * Where a membership stands on a day (MEM-6): always derived from its spans, its
  * plan's grace period and the holder's suspensions, never stored (P6).
  */
 enum MembershipStatus: string

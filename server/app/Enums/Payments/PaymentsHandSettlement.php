@@ -6,7 +6,7 @@ namespace App\Enums\Payments;
 
 /**
  * What an admin settling a stuck charge by hand states that the payment company's own records show of it
- * (docs/design.md PAY-16).
+ * (PAY-16).
  */
 enum PaymentsHandSettlement: string
 {

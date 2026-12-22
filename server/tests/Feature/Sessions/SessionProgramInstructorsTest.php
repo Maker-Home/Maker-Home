@@ -15,7 +15,7 @@ use App\Services\Sessions\SessionInstructors;
 use App\Support\Sessions\ProgramDetails;
 
 /**
- * A session's instructors are always from its program's list (docs/design.md CERT-11, EVT-11, SEC-10): a
+ * A session's instructors are always from its program's list (CERT-11, EVT-11, SEC-10): a
  * draft given a class, or another class, is refused while anyone named on it is not on that program's
  * list, in words that name them only to a caller who may see their names; and a person whose holding has
  * expired is not on the list a class is set from.

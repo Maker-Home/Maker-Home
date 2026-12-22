@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * A record of people that gives the payment company's id for a subscription the company runs itself has
  * it recorded for the person's membership in force, linked by the import, under the one payment plugin in
- * use that reports subscriptions (docs/design.md MIG-36, PAY-53, R498). Nothing is announced, and a run
+ * use that reports subscriptions (MIG-36, PAY-53, R498). Nothing is announced, and a run
  * brought again writes nothing (MIG-22). An id two records give, one recorded for another person, and a
  * source with no such plugin or two are listed, and nothing is recorded for them.
  */

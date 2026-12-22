@@ -19,7 +19,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * Add picture on the person's page of their review (docs/design.md EVT-47), from its form
+ * Add picture on the person's page of their review (EVT-47), from its form
  * ({@see ShowAddSessionReviewPicture}), opened in the modal: the picture chosen or taken, sent to the API with the
  * form's idempotency key, so a second press adds it once. The card is drawn again; a refusal goes back to the
  * form in the server's words, the key kept.

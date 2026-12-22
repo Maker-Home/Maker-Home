@@ -12,7 +12,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * List a person's sign-in sessions (docs/design.md SEC-21, POR-16): where they are signed in, the
+ * List a person's sign-in sessions (SEC-21, POR-16): where they are signed in, the
  * device, and when each was first seen and last used. Their personal tokens are listed apart.
  */
 final readonly class ListSignInSessions

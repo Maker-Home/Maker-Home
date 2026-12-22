@@ -24,7 +24,7 @@ use Carbon\CarbonImmutable;
 use Database\Fixtures\MembershipFixture;
 
 /**
- * The access check at a tool with its sessions (docs/design.md ACC-9, ACC-2 step 3, ACC-3, ACC-8), end to
+ * The access check at a tool with its sessions (ACC-9, ACC-2 step 3, ACC-3, ACC-8), end to
  * end through `POST /access/check`, the clock stopped. Opening: an allowed check from hardware at a tool
  * opens a session in the tool's mode for its time and answers its id and seconds; at an area, from a key
  * with no hardware and from a person's token none opens and the answer is as before; a refused check opens

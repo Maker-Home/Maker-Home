@@ -13,7 +13,7 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List every referral (docs/design.md REF-4), the newest first: the admin's memberships page draws them, each
+ * List every referral (REF-4), the newest first: the admin's memberships page draws them, each
  * with who referred whom, the day the new member joined, where it stands now, why one earned nothing and the
  * reward one gave. Kept to one member's referrals, to one new member's, or to some statuses, where asked. A
  * person is named only to a caller signed in or an integration key.

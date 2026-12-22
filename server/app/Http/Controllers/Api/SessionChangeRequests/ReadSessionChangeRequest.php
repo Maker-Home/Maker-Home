@@ -13,7 +13,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Read one request to move or cancel a session (docs/design.md EVT-11), as the lists answer it: to an admin
+ * Read one request to move or cancel a session (EVT-11), as the lists answer it: to an admin
  * who reads every request, and to the instructor who asked it. Anyone else, another instructor of the
  * session among them, is refused exactly as an id that names nothing is refused them (SEC-10): no permission
  * they lack is told apart from a request that is not there.

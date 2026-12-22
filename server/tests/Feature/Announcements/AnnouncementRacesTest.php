@@ -12,7 +12,7 @@ use Tests\Support\Announcements\ConcurrentAnnouncementPost;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Two calls of the announcements at once (docs/design.md MSG-12, API-4). One press of Post sent twice at once
+ * Two calls of the announcements at once (MSG-12, API-4). One press of Post sent twice at once
  * posts one announcement and orders one send: the two calls carry the form's one key, so one runs and the
  * other answers its result or is told the key is still in flight, and never a second announcement, a second
  * broadcast or a second send. A change of a scheduled one beside the send of the broadcasts due at its start either

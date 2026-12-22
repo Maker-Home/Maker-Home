@@ -2,7 +2,7 @@
 
 /*
  * A queue item's assignee, and a person's resolution of an item of the two queues that count repeats
- * (docs/design.md QUE-2, LOG-5, SEC-28).
+ * (QUE-2, LOG-5, SEC-28).
  *
  * queue_item_takes becomes queue_item_assignments, a record: who an item is assigned to, one row an item
  * at most, kept by the queue, the type of record and the record's reference, which on a queue that counts

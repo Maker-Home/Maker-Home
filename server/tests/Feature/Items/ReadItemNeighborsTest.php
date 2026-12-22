@@ -11,7 +11,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * readItemNeighbors (docs/design.md ADM-1, SVC-1, SVC-13): an item's place in the list of the Store, the oldest
+ * readItemNeighbors (ADM-1, SVC-1, SVC-13): an item's place in the list of the Store, the oldest
  * first, as listing the items gives it. The items on either side are those beside it on the list's own pages,
  * each named by its name, with its place and the list's total: every item to a caller who may manage items, a
  * personal token and an integration key as a person, and to anyone else the items offered that the Store shows

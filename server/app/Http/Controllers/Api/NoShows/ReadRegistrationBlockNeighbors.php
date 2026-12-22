@@ -14,7 +14,7 @@ use App\Services\NoShows\RegistrationBlockTerms;
 use App\Support\Api\Caller;
 
 /**
- * Read where a block from registering stands in the list of blocks (docs/design.md ADM-1, EVT-21): the blocks
+ * Read where a block from registering stands in the list of blocks (ADM-1, EVT-21): the blocks
  * before and after it under the list's own filters, the newest made first, its place and the total, so that a
  * block's page can step through the list it was opened from. Each neighbor is named by what the list's row
  * shows of it: its person's name and the missed session that called for it, as `<their name>, Laser basics`.

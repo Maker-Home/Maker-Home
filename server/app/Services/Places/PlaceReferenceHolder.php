@@ -11,7 +11,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The references of tools and areas to people, for a merge (docs/design.md MEM-14): an out-of-service
+ * The references of tools and areas to people, for a merge (MEM-14): an out-of-service
  * mark names who made it, which moves to the person kept. Nothing is removed, so a merge refuses nothing.
  */
 final readonly class PlaceReferenceHolder implements PersonReferenceHolder

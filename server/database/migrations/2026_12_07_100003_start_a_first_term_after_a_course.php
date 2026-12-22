@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A plan whose first term starts after a course (docs/design.md MEM-24): a plan may name the course its
+ * A plan whose first term starts after a course (MEM-24): a plan may name the course its
  * first term starts after (`plans.first_term_course_id`), and a membership's first term on such a plan has no
  * last day on its line until it starts. So a membership term's line on an invoice or a purchase may carry its
  * first day with no last day, and a span's correction may be recorded by the start, `courseCompleted` or

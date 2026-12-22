@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/registrations/{registrationId}/passes`: the person sends themself, or their child, a
- * new session pass for one of their registrations from their page of registrations (docs/design.md EVT-33,
+ * new session pass for one of their registrations from their page of registrations (EVT-33,
  * `reissueRegistrationPass`), and goes back to it. The server sends it to the address the confirmation
  * went to, and the pass sent before stops working. The row it was pressed on then says so
  * ({@see self::sentTo()}). Each row's box is a form of its own ({@see self::form()}), so its refusal, and

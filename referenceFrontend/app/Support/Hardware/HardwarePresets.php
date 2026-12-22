@@ -13,7 +13,7 @@ use App\ApiClient\Omitted;
 use App\ApiClient\UnexpectedAnswer;
 
 /**
- * The key a piece of hardware is set up with (docs/design.md HW-3, HW-4): `makeIntegrationKey` with the
+ * The key a piece of hardware is set up with (HW-3, HW-4): `makeIntegrationKey` with the
  * piece's name as the key's name, its id, and its type's preset, the permissions, the pace and the
  * allowed networks the catalogue of hardware types gives each type (`x-catalogues.hardwareTypes`), as the
  * generated client carries it ({@see HardwareType::preset()}). No call reads the contract.

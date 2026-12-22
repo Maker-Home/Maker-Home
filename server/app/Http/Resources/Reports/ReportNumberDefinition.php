@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Reports;
 
 /**
- * The written definition of one thing a report counts or shows (docs/design.md REP-1).
+ * The written definition of one thing a report counts or shows (REP-1).
  */
 final readonly class ReportNumberDefinition
 {

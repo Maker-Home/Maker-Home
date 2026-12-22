@@ -13,7 +13,7 @@ use Tests\Support\Certifications\GrantWhileSetting;
 
 /**
  * A grant by hand sent while what the certification carries is being set, in a process of its own
- * (docs/design.md PRM-7, CERT-4): the grant takes the certification's row for share, so it waits until the
+ * (PRM-7, CERT-4): the grant takes the certification's row for share, so it waits until the
  * set commits and is judged by what it carries then. A set that makes it carry a permission the granter
  * holds by no role refuses the grant, so nobody becomes a holder the guard never vetted.
  *

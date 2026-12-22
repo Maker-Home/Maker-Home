@@ -9,7 +9,7 @@ use App\Support\Contract\Describes;
 
 /**
  * The input of reading a walk-in code: its secret, in the query, and the pricing level its price is
- * for (docs/design.md EVT-40, EVT-43).
+ * for (EVT-40, EVT-43).
  */
 #[Describes('The secret the code was made with, which with its id is the credential: its id alone is none.', field: 'secret')]
 #[Describes('The pricing level whose seat the price is for, by its id, where the session offers several (EVT-43). Left out, the price is for its first level offered. An id that is not one of the session\'s levels offered is the same as one left out.', field: 'pricingLevelId')]

@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/onboarding/{personId}/signature-requests`: Show code to sign and New code on step 1 of a
- * person's onboarding, and Send of Email the link (docs/design.md MEM-22, AGR-6,
+ * person's onboarding, and Send of Email the link (MEM-22, AGR-6,
  * createPersonSignatureRequest): makes a signature request for the agreement the form names, and goes back
  * to the person's page, or to the modal with a refusal of the email
  * ({@see OnboardingSignatureRequests::make()}).

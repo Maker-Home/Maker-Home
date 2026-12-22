@@ -10,7 +10,7 @@ use App\Services\Hardware\HardwareChanges;
 use Illuminate\Contracts\Bus\Dispatcher;
 
 /**
- * What the access part does when a session's unlocks change at some places (docs/design.md HW-7, EVT-39): it
+ * What the access part does when a session's unlocks change at some places (HW-7, EVT-39): it
  * announces `hardware.changed` at once to the hardware there, in the change's own transaction, and queues a
  * job that asks the one decider for the moments up to the clock's next window there
  * ({@see UnlockMoments::queuePlaces()}), so none waits for the scheduler. The decider is asked in that job and

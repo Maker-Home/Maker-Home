@@ -10,7 +10,7 @@ use App\Services\SecondFactor\SecondFactorService;
 use App\Support\SignInPages\SignInPagesNotices;
 
 /**
- * A press of the dialog that arrives twice (docs/design.md R96, R128): the same right answer within
+ * A press of the dialog that arrives twice (R96, R128): the same right answer within
  * seconds is one answer, given once and answered as the first. A real second press carries the handle the
  * first was sent with, so each second press here is sent with the handle from before the first: a reauthentication
  * through a first-party frontend gives the browser no new handle, and the browser stays signed in to its

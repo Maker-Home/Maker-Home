@@ -7,7 +7,7 @@ namespace App\Support\Ledger;
 use App\Support\Memberships\Money;
 
 /**
- * One change a price rule made to a line's price, before tax (docs/design.md PAY-17, INT-10): a discount
+ * One change a price rule made to a line's price, before tax (PAY-17, INT-10): a discount
  * is below nothing, a surcharge above. It names the rule and says why, so the line shows how its price was
  * reached.
  */

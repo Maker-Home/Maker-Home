@@ -20,7 +20,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PUT /admin/broadcasts/{broadcastId}/send`: Send now or Schedule, from the window that sends a broadcast
- * (docs/design.md MSG-4, MSG-5, MSG-7, API-10, sendBroadcast). When is Now, sent as no time, or At a set time,
+ * (MSG-4, MSG-5, MSG-7, API-10, sendBroadcast). When is Now, sent as no time, or At a set time,
  * the date and time typed read in the organization's time. The press must be the one When asks for, so
  * with script off, where both presses are drawn, Schedule never sends at once and Send now never waits.
  * The API asks for a recent reauthentication: the browser then goes to the dialog that confirms it is

@@ -18,7 +18,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * Who used a tool, for the Sessions card of the tool's page (docs/design.md ACC-9, ACC-13,
+ * Who used a tool, for the Sessions card of the tool's page (ACC-9, ACC-13,
  * `listToolSessions`): its sessions, newest first, {@see PAGE} a page, paged by the API's cursor in
  * {@see CURSOR}. They are read only for a person who holds the permission to read the access record;
  * for any other the card says they cannot see who used the tool, and nothing is read. A steward limited

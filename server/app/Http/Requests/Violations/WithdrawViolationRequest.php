@@ -9,7 +9,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of withdrawing a violation (docs/design.md VIO-8): why, in the admins' words.
+ * The input of withdrawing a violation (VIO-8): why, in the admins' words.
  */
 #[Describes('Why it is withdrawn, in the admins\' words. The person is never given it.', field: 'reason')]
 #[Example(['reason' => 'Recorded on the wrong person.'])]

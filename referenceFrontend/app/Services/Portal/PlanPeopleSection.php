@@ -14,7 +14,7 @@ use App\Support\Portal\PlanPeoplePages;
 use Illuminate\Http\Request;
 
 /**
- * What the section of a plan's other people draws (docs/design.md MEM-2, D271), on the member's Billing page
+ * What the section of a plan's other people draws (MEM-2, D271), on the member's Billing page
  * and the admin's membership page: drawn only where the API gave the membership's people, which it gives to the
  * payer and to an admin who may add people, and then with how many people the plan covers (`readPlan`), the
  * organization's age groups (`readOrganization`, read once a request), and the key each of its forms sends, each

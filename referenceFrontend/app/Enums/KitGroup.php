@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums;
 
 /**
- * The groups of the kit's components on the component pages (docs/design.md ADM-20), in the order the
+ * The groups of the kit's components on the component pages (ADM-20), in the order the
  * overview and the menu of Frontend components show them (/components, App\Http\Controllers\Kit\ShowComponents,
  * App\Support\Kit\ReferenceMenu). Each group but one has a page of its own, /components/{group}
  * (App\Http\Controllers\Kit\ShowComponentGroup, resources/views/kit/groups/); Acting in place is the kit's page of the parts that act in place

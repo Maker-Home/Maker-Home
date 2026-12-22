@@ -10,7 +10,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of an appeal of a no-show (docs/design.md EVT-22): why, in the person's words, which the admin
+ * The input of an appeal of a no-show (EVT-22): why, in the person's words, which the admin
  * who decides it reads.
  */
 #[Describes('Why, in the person\'s words, as the admin who decides the appeal reads it.', field: 'reason')]

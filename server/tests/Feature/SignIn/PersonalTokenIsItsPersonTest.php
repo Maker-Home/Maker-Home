@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Laravel\Passport\Passport;
 
 /**
- * A personal token is an extension of its person's own sign-in (docs/design.md API-18, PRM-14, SEC-59): it
+ * A personal token is an extension of its person's own sign-in (API-18, PRM-14, SEC-59): it
  * carries the scope everything and stands for a reauthentication, and the one closure shuts it out of the
  * twelve operations that change how its person signs in or make a token or a key, each of which changes
  * nothing for it. Revoked, it is refused at the next call, and its person's sign-in is as it was. The upgrade

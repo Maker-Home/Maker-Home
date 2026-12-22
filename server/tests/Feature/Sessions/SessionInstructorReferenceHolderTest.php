@@ -12,7 +12,7 @@ use App\Support\People\PersonMerge;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Who teaches each event as a holder of references to people, on its own (docs/design.md MEM-14, EVT-11):
+ * Who teaches each event as a holder of references to people, on its own (MEM-14, EVT-11):
  * nothing of it stands in a merge's way; a merge moves each class the person merged teaches to the
  * person kept and removes the row where the person kept teaches it already; and another person's rows
  * stay.

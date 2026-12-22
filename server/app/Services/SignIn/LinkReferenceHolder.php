@@ -10,7 +10,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The single-purpose links' references to people, for a merge (docs/design.md MEM-14): each link sent to
+ * The single-purpose links' references to people, for a merge (MEM-14): each link sent to
  * the person merged is moved to the person kept, through the audit path, so it still goes to whoever it
  * was sent to. The sessions its exchanges made are the sign-in part's, and move with every other session.
  */

@@ -16,7 +16,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT /portal/memberships/{membershipId}/cancellation`: cancel the membership (docs/design.md MEM-9,
+ * `PUT /portal/memberships/{membershipId}/cancellation`: cancel the membership (MEM-9,
  * `cancelMembership`). The payer is asked no reauthentication. Back to Billing, whose membership card says the
  * day it ends, as the API answers it, or which shows the API's refusal at the top. A membership canceled already is
  * answered as it stands, so the same press made twice is one.

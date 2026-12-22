@@ -12,7 +12,7 @@ use App\Support\Hooks\HookNames;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of changing an outgoing webhook subscription (docs/design.md INT-8): only the fields sent
+ * The input of changing an outgoing webhook subscription (INT-8): only the fields sent
  * are changed, and at least one is sent.
  */
 #[MinimumFields(1)]

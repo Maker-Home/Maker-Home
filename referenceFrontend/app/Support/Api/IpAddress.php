@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Api;
 
 /**
- * One network address, IPv4 or IPv6, in its canonical text (docs/design.md SEC-54).
+ * One network address, IPv4 or IPv6, in its canonical text (SEC-54).
  *
  * An IPv4 address written inside IPv6 (`::ffff:203.0.113.9`) is the IPv4 address, so one person has one
  * text however their address arrived. IPv6 is written as PHP writes it, lower case and compressed. A

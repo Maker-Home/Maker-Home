@@ -15,7 +15,7 @@ use App\Support\Payments\HandOverOrdered;
 use Psr\Clock\ClockInterface;
 
 /**
- * Saved methods handed over between payment companies (docs/design.md PAY-9, PAY-46, PAY-48): a pair
+ * Saved methods handed over between payment companies (PAY-9, PAY-46, PAY-48): a pair
  * becomes the saved method only where the receiving company holds the same card, so a mapping shifted
  * by a row charges nobody's renewal to another's card; a new token given twice in a call, or already kept
  * at the receiving plugin, is answered as unmatched; a pair given again with another token takes the

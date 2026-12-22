@@ -17,7 +17,7 @@ use App\Support\Permissions\RoleGrantView;
 use App\Support\Violations\ViolationTally;
 
 /**
- * What a person's own read says of them beyond what a row of a list says (docs/design.md R581, R585), read
+ * What a person's own read says of them beyond what a row of a list says (R581, R585), read
  * for one caller and never stored: their values of the fields the organization defines, their household
  * with its people, the memberships that cover them and have not ended, the roles they hold now, and what
  * they owe and have in credit, and their warning for a missed session. Each is worked out only where the caller sees its visibility class of the

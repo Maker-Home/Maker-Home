@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\SessionRequests;
 
 /**
- * How a session request ended (docs/design.md EVT-17), kept once when it ends.
+ * How a session request ended (EVT-17), kept once when it ends.
  */
 enum SessionRequestEnd: string
 {

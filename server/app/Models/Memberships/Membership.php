@@ -27,7 +27,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * One person's holding of a plan over time (docs/design.md MEM-6, MEM-11, MIG-14): who holds it, who
+ * One person's holding of a plan over time (MEM-6, MEM-11, MIG-14): who holds it, who
  * pays, the household it covers where the plan is a family plan, and who bills it. Its paid spans are
  * {@see MembershipPeriod} rows; its start, its paid-through
  * day and its standing are derived from them when asked and are never stored (P6). A sponsored
@@ -185,7 +185,7 @@ final class Membership extends Model implements AuditedRecord, RecordOfPerson
 
     /**
      * The person it belongs to now, whose relationship to the caller the permission function reads
-     * (docs/design.md PRM-15): its holder for a membership of one person, and for one that covers a
+     * (PRM-15): its holder for a membership of one person, and for one that covers a
      * household the person who pays for the household now, since a household's membership belongs to
      * the household and not to whoever held it first (R207). So its payer reads it as their own and
      * another adult of the household as the payer's account, and one who has left the household reaches

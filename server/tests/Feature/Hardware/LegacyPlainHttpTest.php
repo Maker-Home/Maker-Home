@@ -32,7 +32,7 @@ use Tests\Support\Hardware\DeviceKeys;
 use Tests\Support\Hardware\PlainHttpSetting;
 
 /**
- * Plain HTTP for legacy hardware (docs/design.md SEC-68, SEC-54, SEC-60, SEC-28, HW-2, P6). Not secure,
+ * Plain HTTP for legacy hardware (SEC-68, SEC-54, SEC-60, SEC-28, HW-2, P6). Not secure,
  * known, and kept only until the legacy hardware is removed.
  *
  * A request with no TLS on a listener not named `direct`, or on none, is held to the rule: only the access

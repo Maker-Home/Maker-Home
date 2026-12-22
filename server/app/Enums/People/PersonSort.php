@@ -7,7 +7,7 @@ namespace App\Enums\People;
 use App\Enums\Catalogue\VisibilityClass;
 
 /**
- * The orders a list of people can be asked for in (docs/design.md API-5, MEM-13): by display name, by
+ * The orders a list of people can be asked for in (API-5, MEM-13): by display name, by
  * legal name or by when the record was made, a leading minus from last to first. Each is a field of a
  * person, and a list is sorted only on a field the caller may see.
  */

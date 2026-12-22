@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that closed a case of a failed payment (docs/design.md PAY-22, API-22): a key given
+ * The integration key that closed a case of a failed payment (PAY-22, API-22): a key given
  * the permission to work recovery cases closes them, and the closing records the key as who closed it.
  * `closed_by_person_id` may now be null, and the table gains `closed_by_integration_key_id`. A case is
  * always closed by someone, so a check holds that exactly one of the two is set. Every row on file keeps

@@ -8,7 +8,7 @@ use App\Enums\Items\RecurringItemState;
 use App\Support\Memberships\MembershipDetails;
 
 /**
- * The facts a holding of an extra item stands on (docs/design.md SVC-4, SVC-5, SVC-8), and the one
+ * The facts a holding of an extra item stands on (SVC-4, SVC-5, SVC-8), and the one
  * rule that turns them into where it stands on a day, as standing is derived (P6): whether its take was
  * undone, whether ending it was asked for, whether its unit was found empty, its last paid day and its
  * item's grace in whole days, whether it is a donation, and the row of included units its latest span was

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Agreements;
 
 /**
- * Why a signature no longer counts (docs/design.md AGR-2, MEM-14). It stays on record as it was written.
+ * Why a signature no longer counts (AGR-2, MEM-14). It stays on record as it was written.
  */
 enum AgreementSignatureVoidReason: string
 {

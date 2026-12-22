@@ -6,7 +6,7 @@ namespace App\Contracts\Capabilities;
 
 /**
  * What an outside system sent back to the address a person was returned to after granting access
- * (docs/design.md INT-17): the code of one use, and its other fields as it sent them, such as the
+ * (INT-17): the code of one use, and its other fields as it sent them, such as the
  * company's id. The state was checked by the core before the plugin is handed this.
  */
 final readonly class OAuthCallback

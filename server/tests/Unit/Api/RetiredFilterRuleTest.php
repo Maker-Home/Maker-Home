@@ -26,7 +26,7 @@ use Tests\Support\Audit\AuditedModelCensus;
 use Tests\TestCase;
 
 /**
- * Every list of a record that retires keeps its retired records apart by the one filter (docs/design.md ADM-1,
+ * Every list of a record that retires keeps its retired records apart by the one filter (ADM-1,
  * API-5; codingStandards.md, a filter is one query field): `retired`, a yes or no that is false where it is left
  * out. Every model with `retired_at` is named here, with the lists and the neighbors reads of it, each of which
  * the committed contract shows taking the filter, or with the reason it has none; a model added later with

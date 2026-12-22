@@ -29,7 +29,7 @@ use App\Support\Sessions\SessionEndings;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * When each instructor really started and stopped a class (docs/design.md INS-1, INS-2,
+ * When each instructor really started and stopped a class (INS-1, INS-2,
  * POR-12): Start session, End session, the stops that submitting a session's attendance records, an admin's correction and a
  * class's list of them.
  *

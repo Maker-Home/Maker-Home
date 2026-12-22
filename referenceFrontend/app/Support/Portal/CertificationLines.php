@@ -14,7 +14,7 @@ use App\Support\Addresses\Addresses;
 use App\Support\Admin\MembershipWords;
 
 /**
- * A person's certifications as the profile's card draws them (docs/design.md POR-9, CERT-6, CERT-7), one
+ * A person's certifications as the profile's card draws them (POR-9, CERT-6, CERT-7), one
  * line for each holding `listPersonCertificationHoldings` gives: those that count now first, then those
  * that have stopped counting, each group in the server's order, by the certification's name. Every state
  * and day is the answer's own: where a holding stands is its `state`, the day it ends its `validUntil`,

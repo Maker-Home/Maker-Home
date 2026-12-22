@@ -14,7 +14,7 @@ use Tests\Support\FakeActorContext;
 use Tests\TestCase;
 
 /**
- * The entry a database migration writes for what it renamed (docs/design.md OPS-11, AUD-1): the audit
+ * The entry a database migration writes for what it renamed (OPS-11, AUD-1): the audit
  * path records it only while a migration runs and only as the system's doing, so no caller can write an
  * entry that says names were changed.
  */

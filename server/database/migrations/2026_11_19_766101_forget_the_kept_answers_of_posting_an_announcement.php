@@ -2,7 +2,7 @@
 
 /*
  * An announcement is answered with its start, its end and its website choice in place of the website tick
- * (docs/design.md MSG-12), so the answers kept for a repeat of posting one, which hold the shape of before,
+ * (MSG-12), so the answers kept for a repeat of posting one, which hold the shape of before,
  * are forgotten.
  */
 

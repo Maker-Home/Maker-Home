@@ -8,7 +8,7 @@ use App\Enums\Catalogue\HardwareLayout;
 use App\Support\IntegrationKeys\KeyText;
 
 /**
- * What a piece of hardware is told to show while it waits (docs/design.md INT-14, R519, D38): the name of
+ * What a piece of hardware is told to show while it waits (INT-14, R519, D38): the name of
  * a layout and a few named lines of words, which an admin types for it. It is the one place their shape
  * is checked, and it is for any type of hardware that has something to show.
  *

@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * The numbers a first-party frontend's sign-in is held to (docs/design.md SEC-7, SEC-28, SEC-63), one test
+ * The numbers a first-party frontend's sign-in is held to (SEC-7, SEC-28, SEC-63), one test
  * for each: the sign-in class's calls a minute from one stated source; the key's password checks a minute
  * for browsers not known to the address typed, past which a known browser goes on; and the browsers one
  * key opens a minute, past which a call with no handle is refused. Each past its number is `overLimit`

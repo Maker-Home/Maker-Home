@@ -1,4 +1,4 @@
-// Links on the frontend, driven as a person does (docs/design.md API-13, SEC-16, SEC-20, SEC-32, D199):
+// Links on the frontend, driven as a person does (API-13, SEC-16, SEC-20, SEC-32, D199):
 // asking for a sign-in link is answered the same for an address on file and one that is not; the link,
 // landing on the frontend, is opened, says whose sign-in it is and what a press would replace, and signs
 // the browser in once; the address the browser is left at carries no secret, the landing sends no

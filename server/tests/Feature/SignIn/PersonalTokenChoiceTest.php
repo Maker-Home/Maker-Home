@@ -24,7 +24,7 @@ use Tests\ApiTestCase;
 use Tests\Feature\Registrations\RegistrationsTestCase;
 
 /**
- * A personal token its person narrowed as they made it (docs/design.md API-18, API-24, PRM-11): each entry
+ * A personal token its person narrowed as they made it (API-18, API-24, PRM-11): each entry
  * of the choice reaches the operations of its area that read, or read and change, and nothing beside; an
  * operation only a role gives asks the admin work as well; and the choice is only a ceiling, so the token
  * still does nothing its person cannot do at that call. Everything is the person whole. A neighbour reached

@@ -8,7 +8,7 @@ use App\Enums\Pricing\PriceDenialReason;
 use App\Support\Ledger\LineTax;
 
 /**
- * A tax rule's answer for one line (docs/design.md INT-10, PAY-68, PAY-69): the taxes it puts on the line,
+ * A tax rule's answer for one line (INT-10, PAY-68, PAY-69): the taxes it puts on the line,
  * none included, with the key of the tax class it priced the line in where it reads classes, or a denial
  * with its reason, a case of {@see PriceDenialReason} beside its words. A denial stops the charge: the rule
  * is never skipped.

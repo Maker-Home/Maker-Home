@@ -18,7 +18,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Record an identity check (docs/design.md MEM-18): an admin's page of a person, or the onboarding tool,
+ * Record an identity check (MEM-18): an admin's page of a person, or the onboarding tool,
  * calls it, by a role alone, once the person's identity document has been looked at in person, before an
  * access card is handed over. It records the type of document, that the caller looked at it, and when; nothing
  * the document says, and no image. Recording a check is a permission of its own. Nobody records a check

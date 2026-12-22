@@ -14,7 +14,7 @@ use App\Support\Memberships\Money;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of raising an invoice by hand (docs/design.md PAY-19): the person who pays, its lines, the
+ * The input of raising an invoice by hand (PAY-19): the person who pays, its lines, the
  * reason and the day it is due. A line raised by hand is a fee or a materials fee, with its words and its
  * amount before tax: what a line pays for a term, a seat or a donation is raised by the part that owns it,
  * never by hand.

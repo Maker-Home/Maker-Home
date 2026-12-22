@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A person's password, as Laravel's hasher keeps it (docs/design.md SEC-20): one a person, set and
+ * A person's password, as Laravel's hasher keeps it (SEC-20): one a person, set and
  * checked only through {@see Passwords}. The hash is of the secret class, so an audit entry says only
  * that it changed; when it was last set is `updated_at`. A temporary password an admin set keeps the moment
  * it ends (SEC-69).

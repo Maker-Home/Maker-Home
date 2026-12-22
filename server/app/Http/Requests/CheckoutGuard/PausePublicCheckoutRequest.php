@@ -9,7 +9,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of pausing public checkout (docs/design.md SEC-12, SEC-29): why.
+ * The input of pausing public checkout (SEC-12, SEC-29): why.
  */
 #[Describes('Why checkout is paused, as the admin writes it. It is kept with the pause and is not shown to the public.', field: 'reason')]
 #[Example(['reason' => 'Declines from many addresses at once.'])]

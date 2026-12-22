@@ -13,7 +13,7 @@ use App\Support\PublicId;
 use App\Support\Refusal;
 
 /**
- * Single-purpose links until the sign-in part binds its own (docs/design.md SEC-32): none is issued, so a
+ * Single-purpose links until the sign-in part binds its own (SEC-32): none is issued, so a
  * message that would carry one is not sent with a link that could not be exchanged.
  */
 final readonly class RefusingSinglePurposeLinkRepository implements SinglePurposeLinkRepository, StubBinding

@@ -23,7 +23,7 @@ use App\Support\Integrations\MissingPlugin;
 use App\Support\Refusal;
 
 /**
- * Makes the answer for installed plugins (docs/design.md INT-2, INT-6, INT-9, R575, SEC-6): each plugin's
+ * Makes the answer for installed plugins (INT-2, INT-6, INT-9, R575, SEC-6): each plugin's
  * page as one caller may be shown it. The problems with its settings the plugin reports, first, the
  * settings section, the lines the plugin says of itself, and a message transport's section of the destinations a post may go to, which the page reads
  * by their own operation, are shown to a caller who may view plugins; what the part that owns its capability adds ({@see PluginPageSources})

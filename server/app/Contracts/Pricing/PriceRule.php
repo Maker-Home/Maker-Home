@@ -8,7 +8,7 @@ use App\Support\Ledger\DueItem;
 use App\Support\Stubs\RuleCalls;
 
 /**
- * A rule inside the price quote that changes a line's price before tax (docs/design.md INT-10, PAY-17): a
+ * A rule inside the price quote that changes a line's price before tax (INT-10, PAY-17): a
  * discount code, an offer. It reads and answers and never writes: claiming a code's use is the ordering's
  * work, not the rule's. A rule that throws is a denial, and a denial stops the charge
  * ({@see RuleCalls}).

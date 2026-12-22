@@ -11,7 +11,7 @@ use Tests\Support\Integrations\Conformance\AccessRuleConformance;
 use Tests\Support\Integrations\PluginScript;
 
 /**
- * The fake access rule plugin passes the access rule contract's conformance suite (docs/design.md INT-5,
+ * The fake access rule plugin passes the access rule contract's conformance suite (INT-5,
  * INT-10), told to write to its store before it answers, so the suite sees the write undone.
  */
 final class FakeAccessRulePluginTest extends AccessRuleConformance

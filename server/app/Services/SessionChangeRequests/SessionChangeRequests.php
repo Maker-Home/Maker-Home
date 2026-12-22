@@ -40,7 +40,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Psr\Log\LoggerInterface;
 
 /**
- * Requests to move or cancel a class (docs/design.md EVT-11): the one place a request is made, withdrawn,
+ * Requests to move or cancel a class (EVT-11): the one place a request is made, withdrawn,
  * approved and declined. An instructor asks, saying what is wanted and why; one request of a class waits
  * at a time. While nobody is signed up for the class, the instructor's move or cancel is made at once and
  * no admin decides it, unless the session has started; each made at once counts toward the classes the person schedules in a day. Otherwise an admin approves it, and the move or the cancel is then made by the same code an admin's own
@@ -451,7 +451,7 @@ final readonly class SessionChangeRequests
 
     /**
      * The refusal of a second request while one waits, carrying the one waiting by its id and type: the one
-     * sentence, which the practice session answers too (docs/design.md EVT-48).
+     * sentence, which the practice session answers too (EVT-48).
      *
      * @param  string  $id  The id of the request waiting.
      * @param  SessionChangeRequestType  $type  What it asks.

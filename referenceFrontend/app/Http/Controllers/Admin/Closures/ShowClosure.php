@@ -23,7 +23,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/closures/{closureId}`: one closure (readClosure, docs/design.md EVT-27, ADM-1), a record's page
+ * `GET /admin/closures/{closureId}`: one closure (readClosure, EVT-27, ADM-1), a record's page
  * with no field of its own under the record head: its facts, who declared it where the answer gives a name, a
  * link to its announcement, and, once lifted, when, by whom and a link to the reopening announcement, each
  * link drawn disabled where the person may not read announcements; the sessions of its period as they now

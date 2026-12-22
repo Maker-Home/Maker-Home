@@ -16,7 +16,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * What a bounce or a complaint means (docs/design.md MSG-6, NTF-6): the core's taker of the delivery
+ * What a bounce or a complaint means (MSG-6, NTF-6): the core's taker of the delivery
  * reports a transport hears of, in one transaction.
  *
  * The message the report names is marked bounced or complained, and `message.bounced` or

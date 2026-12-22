@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Onboarding, on the member's side (docs/design.md MEM-22, POR-12): the first page, which finds a person by
+ * Onboarding, on the member's side (MEM-22, POR-12): the first page, which finds a person by
  * a name typed or a code scanned and lists the people waiting, and a person's page, which lists the steps
  * of onboarding with what each step's record says. Each step's form is a page of its own, which the
  * person's page opens in a modal: Record paper signature, Email the link, Check ID, the private photo,

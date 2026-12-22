@@ -14,7 +14,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The certifications' references to people, for a merge (docs/design.md MEM-14, CERT-6): a holding names
+ * The certifications' references to people, for a merge (MEM-14, CERT-6): a holding names
  * its holder and who revoked it, and a grant who granted it. Each moves to the person kept. Where both
  * people hold one certification, the holding that counts longer stays and the other is revoked, so the
  * person kept holds one. A merge removes nothing.

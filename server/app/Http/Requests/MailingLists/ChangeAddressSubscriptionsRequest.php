@@ -11,7 +11,7 @@ use App\Support\Contract\InputDefault;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of choosing what an address is sent (docs/design.md MSG-5): the lists it is to be sent, of
+ * The input of choosing what an address is sent (MSG-5): the lists it is to be sent, of
  * those shown to it, every other shown list left; or that it leaves every list.
  */
 #[Describes('The ids of the lists the address is to be sent, each one of the lists shown to it; each other list shown to it is left. A list not shown to it is refused with unknownReference.', field: 'subscribed')]

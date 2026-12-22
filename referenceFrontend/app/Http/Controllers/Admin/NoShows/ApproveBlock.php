@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/no-shows/{registrationBlockId}/approval`: Approve, from the confirm box of a block that
- * waits (`approveRegistrationBlock`, docs/design.md EVT-21), with the key the page drew. The block's page
+ * waits (`approveRegistrationBlock`, EVT-21), with the key the page drew. The block's page
  * then says "Block approved" once; a refusal is shown at its top in the server's words. It goes with the
  * block's version tag as the page drew it ({@see RecordTags}).
  */

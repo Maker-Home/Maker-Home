@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The first rule for plain HTTP from legacy hardware (docs/design.md SEC-68, SEC-54), for every request,
+ * The first rule for plain HTTP from legacy hardware (SEC-68, SEC-54), for every request,
  * once the request has its id and its log line and before anything of it is read: after the steps that
  * only shape every answer (the origin rule, the time limit, no-store), so its refusal is answered as every
  * answer is. This is not secure, it is known not to be, and

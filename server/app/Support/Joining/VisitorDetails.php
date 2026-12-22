@@ -8,7 +8,7 @@ use App\Support\People\EmergencyContact;
 use App\Support\People\PostalAddress;
 
 /**
- * What a visitor with no record typed to join online (docs/design.md MEM-4, MEM-13): their legal name,
+ * What a visitor with no record typed to join online (MEM-4, MEM-13): their legal name,
  * email and date of birth, and where given a display name, a phone, a postal address and an emergency
  * contact, as a new person's record takes them. It is kept with the purchase as working state until the payment makes the person.
  */

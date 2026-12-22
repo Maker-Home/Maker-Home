@@ -14,7 +14,7 @@ use App\Support\Api\ResolvedPath;
 
 /**
  * A payment problem as its read gives it to the caller, built again under the case's lock, for the check of a
- * hold's, a release's or a closing's `If-Match` (docs/design.md API-26, PAY-9): the lock each of those takes
+ * hold's, a release's or a closing's `If-Match` (API-26, PAY-9): the lock each of those takes
  * first, and what {@see ReadRecoveryCase} answers without an include. A caller without the read's permission
  * drew no version, and is asked no tag.
  */

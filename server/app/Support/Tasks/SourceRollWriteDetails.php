@@ -8,7 +8,7 @@ use App\Enums\BillingSwitch\SourceRollWanted;
 use App\Enums\BillingSwitch\SourceRollWriteOutcome;
 
 /**
- * What the hourly write of the import source's roll last did for one person (docs/design.md MIG-42): what
+ * What the hourly write of the import source's roll last did for one person (MIG-42): what
  * came of it, what it was to make their record show, the last day paid it carried, why where it was
  * refused or left, and when. It names no address and no name.
  */

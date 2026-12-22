@@ -10,7 +10,7 @@ use Illuminate\Http\Client\Response;
 
 /**
  * Passes every call on unchanged, and notes in the request's {@see OverLimitWait} each answer that refuses for a rate
- * limit (429, docs/design.md SEC-48) with the wait its `Retry-After` gives, so the page shell can say once how long
+ * limit (429, SEC-48) with the wait its `Retry-After` gives, so the page shell can say once how long
  * to wait. Nothing else of the answer is read.
  */
 final readonly class OverLimitTransport implements ApiTransport

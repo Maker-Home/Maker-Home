@@ -7,7 +7,7 @@ namespace App\Support\CheckoutGuard;
 use App\Enums\CheckoutGuard\CheckoutGuardSource;
 
 /**
- * One source a checkout's outcome is counted by, as the counts keep it (docs/design.md SEC-12): its type
+ * One source a checkout's outcome is counted by, as the counts keep it (SEC-12): its type
  * and the key it is counted under, which is the value itself for an address, a link or an event, and a
  * fingerprint under a key of the server's own for an email address or a payment method.
  */

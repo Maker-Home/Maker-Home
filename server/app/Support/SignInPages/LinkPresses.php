@@ -8,7 +8,7 @@ use Illuminate\Contracts\Session\Session;
 use Illuminate\Http\Request;
 
 /**
- * The fingerprint a browser's presses of links are known by (docs/design.md SEC-20, R96): the SHA-256 of
+ * The fingerprint a browser's presses of links are known by (SEC-20, R96): the SHA-256 of
  * the pages' session id a press came with, never the id. Each press that uses a link records the
  * fingerprint of the id it came with, and keeps it in the browser's session in place of any before. So a
  * second press is known as the same browser's whether it comes with the session id the first press gave

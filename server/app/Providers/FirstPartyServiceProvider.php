@@ -15,7 +15,7 @@ use App\Support\Settings\SettingChecks;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The first-party step (docs/design.md API-13, API-16, API-17, SEC-54): the door every operation only a
+ * The first-party step (API-13, API-16, API-17, SEC-54): the door every operation only a
  * first-party frontend may call stands behind ({@see FirstPartyOnly}), the session
  * of the browser such a call is made for ({@see BrowserSessions}) and the
  * number of browsers one key may open ({@see KeyBrowserLimit}), and the frontend a link a call causes

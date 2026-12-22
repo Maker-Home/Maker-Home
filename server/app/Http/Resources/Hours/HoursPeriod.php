@@ -9,7 +9,7 @@ use App\Support\Hours\WeeklyHours;
 use App\Support\Hours\WeeklyPeriod;
 
 /**
- * One period of a plan's or an area's weekly hours, as the API gives it (docs/design.md ACC-16): the day, and
+ * One period of a plan's or an area's weekly hours, as the API gives it (ACC-16): the day, and
  * the times it opens and closes, in wall-clock time in the organization's time zone, as `HH:MM` in 24-hour
  * time. `24:00` is the end of the day, and a period past midnight is two, one on each day.
  */

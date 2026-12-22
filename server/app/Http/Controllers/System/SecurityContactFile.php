@@ -12,7 +12,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * The security contact, published at the address the standard for it names, `/.well-known/security.txt`
- * (docs/design.md SEC-31, RFC 9116): where a person who finds a problem with the system's security
+ * (SEC-31, RFC 9116): where a person who finds a problem with the system's security
  * reports it, from the setting `securityContact`. Not an operation of the API.
  *
  * The file is made from the setting each time it is asked for, so it says `Expires` a fixed time ahead

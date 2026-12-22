@@ -19,7 +19,7 @@ use Illuminate\Queue\Events\JobReleasedAfterException;
 use Psr\Log\LoggerInterface;
 
 /**
- * Sets the actor of a job as a worker starts it, and forgets it as the job ends (docs/design.md AUD-4,
+ * Sets the actor of a job as a worker starts it, and forgets it as the job ends (AUD-4,
  * LOG-2): what a job writes is the system's doing, caused by the job, for the person who caused the job,
  * under the request id it was pushed with, through the first-party frontend that request came through,
  * so a link the job causes lands there (API-13). One job's actor never carries into the next.

@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Audit\AuditedModelCensus;
 
 /**
- * The rest of what requests to move or cancel a class do (docs/design.md EVT-11, QUE-2, QUE-3, MEM-14): one
+ * The rest of what requests to move or cancel a class do (EVT-11, QUE-2, QUE-3, MEM-14): one
  * request of a class waits at a time, and a second is refused carrying the first; a move that changes nothing
  * is refused; a request is an item of the events role's task list while it waits and leaves when it is decided or
  * withdrawn; the class's answer names the request waiting to its instructor and to an admin who runs events,

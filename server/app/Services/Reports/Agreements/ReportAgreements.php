@@ -21,7 +21,7 @@ use App\Support\Reports\ReportParameter;
 use App\Support\Reports\ReportQuery;
 
 /**
- * What the agreement reports share (docs/design.md AGR-9, AGR-4): the agreements a run reads, one named by its
+ * What the agreement reports share (AGR-9, AGR-4): the agreements a run reads, one named by its
  * document's id or, left out, each agreement required for membership, for classes and events or for entering
  * the building and using tools, and each the areas at the top list, as the ticks and the lists stand when the
  * report is run ({@see PlaceAgreementsReader::agreementsAt()}, the one read of what a place requires); the column that

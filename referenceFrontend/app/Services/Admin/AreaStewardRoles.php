@@ -15,7 +15,7 @@ use App\Support\Admin\Roles\PowerWords;
 use Illuminate\Container\Attributes\Scoped;
 
 /**
- * An area's stewards as holdings of roles (docs/design.md ACC-29, PRM-5): every holding that counts now of a
+ * An area's stewards as holdings of roles (ACC-29, PRM-5): every holding that counts now of a
  * role given limited to the area, read from the list of holdings (listRoleGrants, a page of the largest size
  * at a time, up to {@see MOST_PAGES}), with what each role held there lets its holder do in the area, in the
  * words the Roles page gives a role ({@see PowerWords::of()}), counted over the permissions a holding limited to

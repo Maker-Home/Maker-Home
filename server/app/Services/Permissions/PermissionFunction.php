@@ -88,7 +88,7 @@ use Illuminate\Database\Eloquent\Model;
 use Psr\Clock\ClockInterface;
 
 /**
- * The one permission function (docs/design.md PRM-11, PRM-14, PRM-15, SEC-10, SEC-11, API-24): "may this
+ * The one permission function (PRM-11, PRM-14, PRM-15, SEC-10, SEC-11, API-24): "may this
  * caller do this, to this record?", answered from the person's roles and the certifications of theirs that
  * count now, their relationship to the record, and the credential they came with. Laravel's gate hands every question to it (see the permissions
  * part's service provider); nothing else answers one.

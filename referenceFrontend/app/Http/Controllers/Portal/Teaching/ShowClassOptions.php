@@ -25,7 +25,7 @@ use Illuminate\Http\Response;
 use Illuminate\Session\Store;
 
 /**
- * `GET /portal/teaching/{sessionId}/options`: the class's options (docs/design.md POR-12, EVT-11, HW-11, PAY-74),
+ * `GET /portal/teaching/{sessionId}/options`: the class's options (POR-12, EVT-11, HW-11, PAY-74),
  * which Class options in the head of the teaching card ({@see ShowTeachingCard}) opens in the kit's modal, a page
  * of its own with script off: everything about the class that is not check-in, in sections. People: Message the
  * class ({@see ShowSessionMessage}), drawn disabled where the class's own answer says the person may not message

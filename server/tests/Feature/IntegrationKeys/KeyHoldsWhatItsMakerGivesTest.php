@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * An integration key holds what its maker gives it (docs/design.md PRM-12, PRM-14, API-22): no permission is
+ * An integration key holds what its maker gives it (PRM-12, PRM-14, API-22): no permission is
  * for a person only, so a maker gives a key any permission a role gives that they hold for every record, money
  * and the system's own settings included, and a key given the global admin permission passes every check its
  * maker would (PRM-3). A key alone stands for a reauthentication. What does not change: a maker gives nothing

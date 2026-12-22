@@ -14,7 +14,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Remove a program's picture (docs/design.md EVT-1, EVT-38): its file, then its record, so no session of it
+ * Remove a program's picture (EVT-1, EVT-38): its file, then its record, so no session of it
  * shows one. Its address is not found from then on. A retired program's is removed too. Each session of it
  * still shown is announced as changed. The answer is the program as its read gives it to the caller, with its
  * new tag.

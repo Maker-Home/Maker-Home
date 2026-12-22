@@ -7,7 +7,7 @@ namespace App\Support\Api;
 use App\Enums\AddressVoucher;
 
 /**
- * Where a request to the frontend came from (docs/design.md SEC-54): the connection's own address, the
+ * Where a request to the frontend came from (SEC-54): the connection's own address, the
  * front's address for the person when the front's header was believed, and what vouched for it. The
  * caller's address is the stated one when there is one and the connection's otherwise. It is what the
  * frontend states to the API for the person, when it is a network address: on the connector's own

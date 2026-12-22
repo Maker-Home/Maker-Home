@@ -12,7 +12,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Search every group at once (docs/design.md ADM-13, D212): a client's search box calls it as a person
+ * Search every group at once (ADM-13, D212): a client's search box calls it as a person
  * types, and its results page calls it when a search is sent. It answers the groups that have lines, in
  * the fixed order of the groups, each with its first page of lines in the type `listSearchResults` answers,
  * best first, so no client calls once for each group. Each group's `nextCursor` goes on in

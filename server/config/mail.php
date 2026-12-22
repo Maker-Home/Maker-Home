@@ -3,7 +3,7 @@
 /*
  * Laravel's mailer. Messages leave through a message transport plugin, which builds its own mailer
  * from its own settings; this default sends nothing anywhere (array), so no environment can send real
- * mail by accident (docs/design.md OPS-6).
+ * mail by accident (OPS-6).
  */
 
 declare(strict_types=1);

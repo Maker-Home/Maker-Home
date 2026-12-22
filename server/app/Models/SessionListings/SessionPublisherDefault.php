@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Whether a place a session is posted to posts one type of session by default (docs/design.md EVT-38): the
+ * Whether a place a session is posted to posts one type of session by default (EVT-38): the
  * place is a plugin, the type a class or an event. A place with no row for a type posts it. Written
  * only through {@see SessionPublisherDefaultRepository}, when an admin sets the place's defaults.
  *

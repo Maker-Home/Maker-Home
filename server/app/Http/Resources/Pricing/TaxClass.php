@@ -8,7 +8,7 @@ use App\Models\Pricing\Tax;
 use App\Models\Pricing\TaxClass as TaxClassRecord;
 
 /**
- * A class of the tax table, as the API gives it (docs/design.md PAY-66, PAY-72): whether its lines are
+ * A class of the tax table, as the API gives it (PAY-66, PAY-72): whether its lines are
  * taxed, on whose advice it was set, and every rate of its taxes. Who set it is in the audit trail.
  */
 final readonly class TaxClass

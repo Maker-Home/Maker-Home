@@ -10,7 +10,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * Asks the database whether a document keeps its own audience and whether it is listed in the menu yet
- * (docs/design.md CNT-7), by asking for `documents.in_menu`, which the same migration adds, and keeps the
+ * (CNT-7), by asking for `documents.in_menu`, which the same migration adds, and keeps the
  * answer once it is yes: a migration is never taken back, so the column stays. Until the migration has run,
  * the audience is still each version's: it is read from a document's newest version, a new version carries
  * the audience of the one before, every document answers that it is listed, and its audience and its place

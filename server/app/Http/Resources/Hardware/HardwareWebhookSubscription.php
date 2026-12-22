@@ -7,7 +7,7 @@ namespace App\Http\Resources\Hardware;
 use App\Support\PublicId;
 
 /**
- * A piece of hardware's own subscription, by which the server tells it of a change (docs/design.md HW-7,
+ * A piece of hardware's own subscription, by which the server tells it of a change (HW-7,
  * INT-8): where its hooks are delivered and when one was last taken. Its deliveries are in the one delivery
  * log, by its id. It is made with the piece's key and removed when that key is revoked; no admin changes
  * it.

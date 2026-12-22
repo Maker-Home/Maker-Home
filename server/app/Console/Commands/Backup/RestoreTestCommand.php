@@ -15,7 +15,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * `mh backup restore-test`: take a backup back from the destination, decrypt it, restore it into a
- * scratch database, check it there and drop it (docs/design.md OPS-35, OPS-30). The newest good backup
+ * scratch database, check it there and drop it (OPS-35, OPS-30). The newest good backup
  * of the database, or the one named. The weekly test is the same, made by the scheduler, and like it names
  * no person (OPS-31).
  *

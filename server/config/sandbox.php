@@ -4,7 +4,7 @@
  * What the tests of the sandbox group (mh test sandbox) call the outside systems' own test systems with: for each
  * plugin, by its name, one JSON object holding its settings and what its test sends to, or null when
  * none is given, and that plugin's sandbox tests are skipped. Never set in a running server, which reads
- * no plugin's settings from here (docs/design.md INT-6); only for a person running those tests on
+ * no plugin's settings from here (INT-6); only for a person running those tests on
  * purpose, with an account of the outside system's own test system.
  */
 

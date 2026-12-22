@@ -23,7 +23,7 @@ use Plugins\GoogleCalendar\GoogleCalendarSettings;
 use Tests\Support\Integrations\Conformance\SessionPublisherInterfaceConformance;
 
 /**
- * Event listings on Google Calendar (docs/design.md EVT-13, EVT-38) pass the `sessionPublisherInterface`
+ * Event listings on Google Calendar (EVT-13, EVT-38) pass the `sessionPublisherInterface`
  * conformance suite, and post, change and cancel as Google's reference documents the Event resource and
  * its insert, update, delete and list: one event for each date under ids made from the post's key, the
  * text escaped as HTML with a last line that says how a person comes, under one token for each call whose

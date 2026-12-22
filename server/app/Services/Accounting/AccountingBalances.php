@@ -17,7 +17,7 @@ use App\Support\Refusal;
 use Illuminate\Database\Query\Builder;
 
 /**
- * Each clearing account's balance, here and in the books (docs/design.md QBO-8, QBO-7): for each payment
+ * Each clearing account's balance, here and in the books (QBO-8, QBO-7): for each payment
  * company whose sales the accounting plugin posts, what the company holds and has not paid out, worked out
  * when asked from what was posted (P6): its posted payments, less its posted refunds, less what its posted
  * payouts took out of the clearing account, which is every payment and refund they carried. Beside it, the

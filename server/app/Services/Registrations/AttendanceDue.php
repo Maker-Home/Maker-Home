@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * Which sessions have their attendance due (docs/design.md EVT-24, P6): a session that takes registrations
+ * Which sessions have their attendance due (EVT-24, P6): a session that takes registrations
  * here, is published and not canceled, has at least one confirmed registration not canceled, which ended
  * at least the organization's number of days ago, and whose attendance is not submitted.
  * It is due from the moment that number of days after it ended, on the organization's

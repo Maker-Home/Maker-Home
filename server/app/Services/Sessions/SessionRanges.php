@@ -27,7 +27,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
  * A cancel, a move, a change of facts or a setting of instructors or links of several sessions of a run as one act
- * (docs/design.md EVT-15, EVT-8, EVT-1, EVT-11), each session changed by the rules of one session: this session, this
+ * (EVT-15, EVT-8, EVT-1, EVT-11), each session changed by the rules of one session: this session, this
  * and following sessions, or all sessions, the usual calendars' three choices. The run is the sessions that name
  * its first session, and that session. A session that keeps a recurrence is a run though no other session is made
  * yet, as one that never ends may be, so a cancel of this and following sessions can end its rule.

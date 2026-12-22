@@ -15,7 +15,7 @@ use Illuminate\Support\Carbon;
 use Tests\Support\InPlace;
 
 /**
- * The System status page (docs/design.md ADM-17, OPS-12, SEC-59) through the whole frontend, the API
+ * The System status page (ADM-17, OPS-12, SEC-59) through the whole frontend, the API
  * answering as the contract describes readSystemStatus, listMigrations, readSearchState,
  * readBackupStatus and scheduleJob: the calls it makes on opening, each line of the Database and Server
  * cards in each state, the migrations under the list's bar with their deferred steps, Try again sent as

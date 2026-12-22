@@ -15,7 +15,7 @@ use App\Support\Memberships\NewMembership;
 use App\Support\Refusal;
 
 /**
- * The list of people for an instructor (docs/design.md EVT-1, API-5, PRM-15): their students alone,
+ * The list of people for an instructor (EVT-1, API-5, PRM-15): their students alone,
  * searched by the display name and kept to one program, each row with the id, the display name and whether
  * they gave a photo and nothing else; any other filter refused. Who completed a program is asked only by a
  * caller who may view the holdings of what it grants, a holding limited to the program counting. A caller

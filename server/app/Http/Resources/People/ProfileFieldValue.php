@@ -9,7 +9,7 @@ use App\Models\People\ProfileField as ProfileFieldRecord;
 use App\Models\People\ProfileFieldValue as ProfileFieldValueRecord;
 
 /**
- * One of a person's values of a field the organization defines (docs/design.md MEM-13): the field's key,
+ * One of a person's values of a field the organization defines (MEM-13): the field's key,
  * name and type, and the value in its type's form. Whether the person chose to show it in the website
  * directory is not here: only the person reads their choices, in their own listing (DIR-1), and others who
  * see the value do not.

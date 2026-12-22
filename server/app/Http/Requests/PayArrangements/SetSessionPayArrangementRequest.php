@@ -14,7 +14,7 @@ use Illuminate\Validation\Validator;
 
 /**
  * The input of setting how the instructors of one session are paid, in place of what its program says
- * (docs/design.md INS-3): the type and what it needs, and the shares, all sent whole in place of what the
+ * (INS-3): the type and what it needs, and the shares, all sent whole in place of what the
  * session had. Shares left out are equal parts.
  */
 #[Describes(PayArrangementFields::TYPE_WORDS, field: 'type', checkedBeyondRules: true)]

@@ -10,7 +10,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The hardware's references to people, for a merge (docs/design.md MEM-14): each piece names who added
+ * The hardware's references to people, for a merge (MEM-14): each piece names who added
  * it, who pointed it at a session and who ordered its release, and each release who uploaded it (HW-15),
  * and each moves to the person kept. Nothing is removed, so a merge refuses nothing and removes nothing.
  */

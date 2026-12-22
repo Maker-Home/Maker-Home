@@ -18,7 +18,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /portal/teaching`: the Teaching page (docs/design.md POR-12, EVT-18, EVT-41, CERT-11, INS-7), for every
+ * `GET /portal/teaching`: the Teaching page (POR-12, EVT-18, EVT-41, CERT-11, INS-7), for every
  * person signed in, an entry of the member's menu after Classes.
  *
  * An instructor is a person to whom the read of who is calling offers teaching

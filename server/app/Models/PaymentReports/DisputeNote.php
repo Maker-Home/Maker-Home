@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A note an admin wrote of a dispute (docs/design.md PAY-11): what was sent to the payment company, what
+ * A note an admin wrote of a dispute (PAY-11): what was sent to the payment company, what
  * the payer said. Kept as written; written only through {@see Disputes}.
  *
  * @property int $id

@@ -11,7 +11,7 @@ use App\Services\Agreements\PersonAgreementsInclude;
 use App\Support\Refusal;
 
 /**
- * List where a person stands in each agreement (docs/design.md AGR-2, AGR-3, AGR-8, POR-9, ADM-2): whether
+ * List where a person stands in each agreement (AGR-2, AGR-3, AGR-8, POR-9, ADM-2): whether
  * they are current now, the version they would sign, and each of their signatures with the version it
  * signed, by the agreements' keys. The person, a guardian of a child, and an admin who may view agreements
  * read it; a person the caller may not see is not found. Its first page is also an include of the

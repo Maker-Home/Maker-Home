@@ -11,7 +11,7 @@ use App\Services\SignInPages\ReauthenticationWords;
 use App\Support\Api\Caller;
 
 /**
- * The words the dialog of a reauthentication gives one of a person's own second factors (docs/design.md SEC-59,
+ * The words the dialog of a reauthentication gives one of a person's own second factors (SEC-59,
  * SEC-10, R129, D200): an authenticator app or a passkey by the name its owner gave it, so a person who
  * confirms the removal of one reads which, and never a random id. Only the person a factor belongs to is
  * given its name, since only they may remove it; for anyone else, and for an id that names no factor of

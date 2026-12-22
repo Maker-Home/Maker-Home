@@ -28,7 +28,7 @@ use Tests\Support\Agreements\TestAgreements;
 use Tests\Support\Registrations\ProgramAgreementsAsked;
 
 /**
- * Who is registered for a coming session and has not signed what it asks (docs/design.md AGR-9, AGR-4, AGR-5,
+ * Who is registered for a coming session and has not signed what it asks (AGR-9, AGR-4, AGR-5,
  * AGR-8, REP-7): an unsigned registrant of an event that asks its area's agreement within the days chosen
  * is listed, and a signed one, a canceled registration, a canceled session's registrant, a registration not
  * confirmed, an event that asks nothing and an event past the window are not; a class that asks its area's

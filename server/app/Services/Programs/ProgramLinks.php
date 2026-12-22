@@ -11,7 +11,7 @@ use App\Support\Programs\ProgramLinkInput;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The links a program lists of its own (docs/design.md EVT-11): the one writer and reader of {@see ProgramLink}
+ * The links a program lists of its own (EVT-11): the one writer and reader of {@see ProgramLink}
  * rows.
  *
  * A program lists links of its own, each a title, a description and a web address, with no limit on their count, set whole by

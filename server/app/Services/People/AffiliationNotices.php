@@ -28,7 +28,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 
 /**
- * The notice before an affiliation for a lower price expires (docs/design.md MEM-23, NTF-3, NTF-4): the setting
+ * The notice before an affiliation for a lower price expires (MEM-23, NTF-3, NTF-4): the setting
  * `affiliationExpiringNoticeDays` before the day, the person who holds it is told the type and the day, so they
  * show it again in time to keep their lower price. A person may switch it off.
  *

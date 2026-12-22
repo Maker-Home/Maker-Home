@@ -12,7 +12,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\Admin\MoneyAnswers as M;
 
 /**
- * An admin changes a member's plan for them (docs/design.md MEM-7, PAY-39, PAY-41), with the client faked: the
+ * An admin changes a member's plan for them (MEM-7, PAY-39, PAY-41), with the client faked: the
  * membership's page offers Change plan to whoever may change memberships; the plans, every plan, the one it is
  * on left out; the review of a move up with what the payer is charged today; the review of a move down with its
  * two ways, the chosen one sent with its day and the refund the review showed, each way back to the payment

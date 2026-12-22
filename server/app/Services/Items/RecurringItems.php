@@ -72,7 +72,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The takes of items and the recurring items they make (docs/design.md SVC-2 to SVC-6, SVC-8, MIG-28,
+ * The takes of items and the recurring items they make (SVC-2 to SVC-6, SVC-8, MIG-28,
  * POR-20, PAY-18; decisions 11, 36 and 63 of the plan): the one place an item is taken or given, a
  * recurring item assigned, paid for, ended, undone, brought by an import and switched to this system's
  * billing, and a unit found empty. Who may do each is the permission function's and the operation's; each

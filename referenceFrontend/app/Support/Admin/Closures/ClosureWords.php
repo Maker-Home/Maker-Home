@@ -11,7 +11,7 @@ use App\Support\Admin\Words;
 
 /**
  * The words the closures' pages draw for a closure's status and for each session's choice
- * (docs/design.md EVT-27), the counted lines of the check before a closure is declared, the titles its
+ * (EVT-27), the counted lines of the check before a closure is declared, the titles its
  * announcements are filled with, and what a button says for a person who may declare a closure and may
  * not post announcements.
  */

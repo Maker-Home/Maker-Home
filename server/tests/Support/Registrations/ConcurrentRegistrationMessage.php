@@ -23,7 +23,7 @@ use Tests\Support\StaticSettings;
 
 /**
  * A process of its own that writes a message about a registration at the same moment as others, as two people
- * pressing Send at once do (docs/design.md EVT-46): several run together against the run's database, each
+ * pressing Send at once do (EVT-46): several run together against the run's database, each
  * booting the application afresh, so their messages truly meet. Started as `php -r` with the run's
  * environment; once booted it says `ready` on a line of its own and waits at the gate, a session lock the test
  * holds, then writes as the registration's person and prints `written`, or the refusal's code.

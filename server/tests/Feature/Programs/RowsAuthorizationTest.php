@@ -22,7 +22,7 @@ use App\Support\Permissions\GrantLimit;
 use App\Support\Permissions\RoleDefinition;
 
 /**
- * The rows of a list a caller reaches (docs/design.md PRM-5, PRM-15, API-5), the list form of a record
+ * The rows of a list a caller reaches (PRM-5, PRM-15, API-5), the list form of a record
  * type's read rule, through the list of certification holdings: a role limited to a program reaches a
  * holding of a certification the program grants or refreshes only where its holder is the program's student,
  * both together, and only while the holder is on the program's list of instructors; the rows are cut in the

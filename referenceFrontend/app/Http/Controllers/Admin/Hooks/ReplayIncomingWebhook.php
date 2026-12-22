@@ -14,7 +14,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * Replays a stored incoming webhook (docs/design.md OPS-13, INT-9), by `replayIncomingWebhook`: the same
+ * Replays a stored incoming webhook (OPS-13, INT-9), by `replayIncomingWebhook`: the same
  * job that processes a call is pushed again. Processing the same call twice has no further effect. It acts in
  * place, and keeps where the call's page was opened from.
  */

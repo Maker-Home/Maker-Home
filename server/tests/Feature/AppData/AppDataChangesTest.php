@@ -13,7 +13,7 @@ use Psr\Log\LoggerInterface;
 use Tests\Support\MemoryLogger;
 
 /**
- * Changing what an app keeps (docs/design.md API-27, API-26): a change is a JSON Merge Patch of the
+ * Changing what an app keeps (API-27, API-26): a change is a JSON Merge Patch of the
  * object, so a property named is set, a null removes it, an object merges inside, and every property not
  * named stays; an object left empty is no row at all. The object once changed is at most
  * {@see ChangeAppDataRequest::MOST_BYTES} bytes of compact JSON, and a change past it is refused and

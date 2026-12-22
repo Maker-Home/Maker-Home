@@ -9,7 +9,7 @@ use App\Enums\Catalogue\HardwareType;
 use Illuminate\Validation\Rule;
 
 /**
- * The bounds of a piece of hardware's fields (docs/design.md D38, ACC-24), held by its input and by its
+ * The bounds of a piece of hardware's fields (D38, ACC-24), held by its input and by its
  * table.
  */
 final readonly class HardwareFields

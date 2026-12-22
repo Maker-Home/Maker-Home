@@ -13,7 +13,7 @@ use Tests\ApiTestCase;
 use Tests\Support\Metrics\SampleMetricSource;
 
 /**
- * The operation listMetrics (docs/design.md REP-1, REP-6, P6, P12): who may call it, which metrics each
+ * The operation listMetrics (REP-1, REP-6, P6, P12): who may call it, which metrics each
  * caller is given, the keys it is kept to, its pages, and the fields of a metric as its source gives them.
  */
 final class ListMetricsTest extends MetricsTestCase

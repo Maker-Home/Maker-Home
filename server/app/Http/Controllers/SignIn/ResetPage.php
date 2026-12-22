@@ -19,7 +19,7 @@ use Illuminate\Http\Response;
 use Illuminate\Routing\Redirector;
 
 /**
- * The page that asks for a link to set a new password (docs/design.md SEC-16, SEC-20): it answers at
+ * The page that asks for a link to set a new password (SEC-16, SEC-20): it answers at
  * once, and the same for every address, and leaves whether to send the link to a job, so the page does
  * the same work whether or not the address is on file. A new link leaves any older one working, and lands
  * on the first-party frontend that sent the browser here, where one did ({@see LinkLandings}). The ask

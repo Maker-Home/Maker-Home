@@ -14,7 +14,7 @@ use App\Support\Notifications\Recipient;
 use App\Support\Notifications\TransportDestination;
 
 /**
- * Who a post to destinations tells (docs/design.md NTF-1, NTF-5, SLK-5, SLK-9): each destination an
+ * Who a post to destinations tells (NTF-1, NTF-5, SLK-5, SLK-9): each destination an
  * admin set for the notification, filled with the organization's name, when it happened, and each fact
  * of the hook that the notification names as a parameter. Nothing about a person is read: a post never
  * carries what is personal, and the catalogue refuses a notice to people on a destination.

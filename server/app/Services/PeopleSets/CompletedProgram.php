@@ -12,7 +12,7 @@ use App\Services\Registrations\ProgramCompletionReader;
 use Psr\Clock\ClockInterface;
 
 /**
- * The people who completed one program (docs/design.md SLK-12, EVT-10, MSG-3): a person whose completion of a
+ * The people who completed one program (SLK-12, EVT-10, MSG-3): a person whose completion of a
  * class of it took effect and whose mark of completion stands, as the registrations part records it. The
  * person registered is in it, never whoever paid, and no guardian: the set says who completed. An admin who
  * clears the mark after the attendance was submitted takes the person off it, and a channel that follows the

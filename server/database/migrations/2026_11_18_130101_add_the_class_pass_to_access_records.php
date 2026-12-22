@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The class pass on the access record (docs/design.md EVT-37, ACC-13): access_records gains
+ * The class pass on the access record (EVT-37, ACC-13): access_records gains
  * class_pass_id, the class pass shown at that check, which names its registration and so its class. It
  * is set only where the credential's type is a class pass, and never for another type. Rows written
  * before this change name none. A row is never changed, so a pass replaced later changes no row.

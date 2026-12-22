@@ -12,7 +12,7 @@ use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The copy of the audit trail that leaves the server (docs/design.md AUD-6, OPS-3): every entry, in
+ * The copy of the audit trail that leaves the server (AUD-6, OPS-3): every entry, in
  * order, as one line of JSON each, its fingerprints included, encrypted as a backup is and sent where
  * the backups go.
  *

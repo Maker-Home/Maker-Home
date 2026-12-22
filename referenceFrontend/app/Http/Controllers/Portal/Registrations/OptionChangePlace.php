@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Registrations;
 
 /**
- * The page a change of a registration's option, its pricing level, was opened from (docs/design.md EVT-44,
+ * The page a change of a registration's option, its pricing level, was opened from (EVT-44,
  * W-134), which it goes back to: a person's registrations, an admin's list of who is registered for an
  * session, or an instructor's card of a class. It is carried in the query of the form's page and in the form.
  */

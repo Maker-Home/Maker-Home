@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/violations/{violationId}/review`: record the board's review of a violation that counts
- * (docs/design.md VIO-5, reviewViolation), its words, as "warned, no further act": a review on the person's
+ * (VIO-5, reviewViolation), its words, as "warned, no further act": a review on the person's
  * newest counting violation takes them off the board's list. It goes with the version tag of the violation as
  * its form drew it ({@see RecordTags}). A refusal, a violation reviewed already or no longer counting among
  * them, goes back to the form in the server's words; a save redraws the page it was opened from

@@ -19,7 +19,7 @@ use Illuminate\Log\Context\Repository;
 use Psr\Clock\ClockInterface;
 
 /**
- * The pauses of public checkout (docs/design.md SEC-12, SEC-29): the one place one is made, found and
+ * The pauses of public checkout (SEC-12, SEC-29): the one place one is made, found and
  * resumed.
  *
  * At most one pause holds at a time; the database holds that with a unique index, so a second pause

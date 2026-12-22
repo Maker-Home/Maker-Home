@@ -10,7 +10,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of writing a message about a registration (docs/design.md EVT-46): its words, as plain text.
+ * The input of writing a message about a registration (EVT-46): its words, as plain text.
  */
 #[Describes('What to say, as plain text, from 1 to 4,000 characters. It is sent as written: nothing in it is read as markup.', field: 'text')]
 #[Example(['text' => 'Do I need to bring my own safety glasses?'])]

@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/memberships/{membershipId}/free-month-grants/{freeMonthGrantId}/take-back`: Take back, on a
- * grant of free months none of whose months is used (docs/design.md PAY-73, revokeFreeMonthGrant). The
+ * grant of free months none of whose months is used (PAY-73, revokeFreeMonthGrant). The
  * press goes with the grant's version tag as the page read it ({@see RecordTags}); a grant changed since,
  * or one a renewal has used a month of by then, is refused in the server's words, drawn in the grant's
  * row. One taken back already is answered as it stands, so the same press made twice is one.

@@ -11,7 +11,7 @@ use Dom\HTMLDocument;
 use Tests\Support\InPlace;
 
 /**
- * The Messages page under Communications (docs/design.md MSG-8, ADM-1, W-142): the list of every message sent to
+ * The Messages page under Communications (MSG-8, ADM-1, W-142): the list of every message sent to
  * a person with its bar, each row naming who it is from and whom it went to; a filter redraws the list in place
  * and is sent to the API; a row opens the message in the window with its text, or "Not kept.", and a class
  * message with its whole conversation; the menu's entry is drawn disabled for a person who may not list them.

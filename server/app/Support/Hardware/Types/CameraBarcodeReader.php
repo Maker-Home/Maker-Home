@@ -15,7 +15,7 @@ use App\Support\Hardware\HardwareSetting;
 use App\Support\HardwareReleases\ReleaseDetails;
 
 /**
- * A program on the server host that watches a camera at a door (docs/design.md HW-18, HW-17): a person shows
+ * A program on the server host that watches a camera at a door (HW-18, HW-17): a person shows
  * the camera a badge or a session pass, and it asks the access check as a reader does, opens the door it is set
  * to by the unlock any admin uses (HW-16), and speaks the answer through the camera. It reads no card. It is
  * located at an area alone, since at a tool the check opens a session that a camera cannot end. It draws

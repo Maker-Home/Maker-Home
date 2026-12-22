@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Payments;
 
 /**
- * What one item of a payout is (docs/design.md INT-18): a payment it carried, a refund it took back, a
+ * What one item of a payout is (INT-18): a payment it carried, a refund it took back, a
  * dispute it took back or gave back, a fee the company took apart from any one item, or any other change.
  */
 enum PaymentSettlementItemType: string

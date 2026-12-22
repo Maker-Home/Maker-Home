@@ -7,7 +7,7 @@ namespace Tests\Feature\Admin\Sessions;
 use App\ApiClient\PermissionKey;
 
 /**
- * A double booking on the admin's session forms (docs/design.md EVT-25): where the save is answered
+ * A double booking on the admin's session forms (EVT-25): where the save is answered
  * `areaClash`, the form comes back with what was typed, the server's words as a warning, and Save anyway
  * beside Save, which sends the same again with the double booking allowed. Nothing of it is drawn before.
  */

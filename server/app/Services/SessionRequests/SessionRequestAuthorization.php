@@ -12,7 +12,7 @@ use App\Services\Areas\Areas;
 use App\Support\Api\Caller;
 
 /**
- * Which session requests a caller reaches by a permission that may be limited to an area (docs/design.md EVT-17,
+ * Which session requests a caller reaches by a permission that may be limited to an area (EVT-17,
  * PRM-5): every one for a caller who holds it for every record, and otherwise the suggestions that name an area
  * under the areas their limited holdings name, every area inside each included. A request that names no area is
  * reached only by a holder for every record.

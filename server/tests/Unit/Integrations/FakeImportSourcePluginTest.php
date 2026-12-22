@@ -16,7 +16,7 @@ use Tests\Support\Integrations\Conformance\ImportSourceInterfaceConformance;
 use Tests\Support\Integrations\FakeImportSourcePlugin;
 
 /**
- * The fake import source passes its contract's conformance suite (docs/design.md INT-5).
+ * The fake import source passes its contract's conformance suite (INT-5).
  */
 final class FakeImportSourcePluginTest extends ImportSourceInterfaceConformance
 {

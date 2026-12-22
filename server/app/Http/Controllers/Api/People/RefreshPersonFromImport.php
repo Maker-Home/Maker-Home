@@ -18,7 +18,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Bring one person up to date from the import source they came from (docs/design.md MIG-29): a run of
+ * Bring one person up to date from the import source they came from (MIG-29): a run of
  * that source kept to the person and their memberships, started now and handed to a worker, which
  * writes what it finds. A person who came from no source is answered as not found.
  *

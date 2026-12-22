@@ -9,7 +9,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\PresentedCredentialInput;
 
 /**
- * The input of finding a person by a scan of their badge (docs/design.md MEM-22, ACC-5): the text a
+ * The input of finding a person by a scan of their badge (MEM-22, ACC-5): the text a
  * scanner read, a secret taken exactly as sent.
  */
 #[Describes('The text a scanner read from the person\'s badge, on their phone. It is used once.', field: 'code')]

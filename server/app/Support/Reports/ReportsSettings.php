@@ -8,7 +8,7 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The settings the reports part reads (docs/design.md REP-8, API-5).
+ * The settings the reports part reads (REP-8, API-5).
  *
  * `reportRunKeepHours` is how long a run's kept result, and the file of an export made from it, stand
  * before they are purged; `reportRowLimit` is the most rows one run keeps, so no run costs more than

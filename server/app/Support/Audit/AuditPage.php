@@ -6,7 +6,7 @@ namespace App\Support\Audit;
 
 /**
  * One page of the trail, newest first, the cursor of the next page and, for a person's history, whether
- * it was cut short at the ceiling of the records one read follows (docs/design.md AUD-7).
+ * it was cut short at the ceiling of the records one read follows (AUD-7).
  */
 final readonly class AuditPage
 {

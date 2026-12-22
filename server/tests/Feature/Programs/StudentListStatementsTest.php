@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * What an instructor's list of people costs (docs/design.md EVT-1, API-5): the same number of statements
+ * What an instructor's list of people costs (EVT-1, API-5): the same number of statements
  * for one student as for thirty, since who is a student, what each row says and the classes of their fields
  * are each read once for the page.
  *

@@ -10,7 +10,7 @@ use App\Support\Contract\MinimumFields;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of changing a unit of an extra item (docs/design.md SVC-1): its number or where it is. Only
+ * The input of changing a unit of an extra item (SVC-1): its number or where it is. Only
  * the fields sent are changed, and a change that sends none is refused.
  */
 #[MinimumFields(1)]

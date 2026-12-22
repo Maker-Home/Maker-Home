@@ -17,7 +17,7 @@ use App\Support\Hardware\HardwareAtSession;
 use App\Support\Refusal;
 
 /**
- * Point a check-in tablet at a session (docs/design.md HW-11): from then until the session's window ends, the
+ * Point a check-in tablet at a session (HW-11): from then until the session's window ends, the
  * tablet's key checks people in there, by a scan or a name typed, and makes a signature request at check-in,
  * and reaches nothing else. An instructor of the session points an idle tablet at it from the session's page or
  * the teacher card, and an admin who checks people in to every session at any session; an integration key given

@@ -2,7 +2,7 @@
 
 /*
  * What each instructor earned, for a class whose attendance was submitted while the tables of earnings
- * were not there yet (docs/design.md INS-4): the class kept its arrangement and got no line. A deferred
+ * were not there yet (INS-4): the class kept its arrangement and got no line. A deferred
  * step pushes the job that works a class out, for each submitted class that kept an arrangement and has
  * no line, so it gets its `pay` lines as any class does. Run again it pushes the job again for a class
  * still without a line, and the job, under the class's lock, writes a class's lines once.

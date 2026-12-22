@@ -7,7 +7,7 @@ namespace App\Support\Secrets;
 use App\Contracts\RandomSource;
 
 /**
- * Encrypts and decrypts the system's stored secrets (docs/design.md SEC-4, SEC-64).
+ * Encrypts and decrypts the system's stored secrets (SEC-4, SEC-64).
  *
  * The master key comes from `MH_ENCRYPTION_KEY` and from nowhere else (read in `config/app.php`); the
  * keyring is made when the process starts and refuses to exist without it. Nothing is encrypted under the master key itself:

@@ -20,7 +20,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Payments\ConcurrentPaymentsWork;
 
 /**
- * The charger's work sent together (docs/design.md PAY-16, MEM-14, R335): each piece runs in a process of
+ * The charger's work sent together (PAY-16, MEM-14, R335): each piece runs in a process of
  * its own, released together from a gate, so they truly meet. Two workers of one charge in sending that
  * its company never had hold its lock in turn, so it is sent once and taken once; the payment of a charge
  * whose line was voided, recorded twice at once, is one payment, one credit and one message; and an order

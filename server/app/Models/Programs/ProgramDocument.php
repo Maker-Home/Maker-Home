@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One document a program carries (docs/design.md CNT-7), at its place in the program's list: a document about
+ * One document a program carries (CNT-7), at its place in the program's list: a document about
  * taking the class, such as a handout, which a person finds on the session's page and on their registration. A
  * program carries a document once. Written only through {@see AttachedDocuments}.
  *

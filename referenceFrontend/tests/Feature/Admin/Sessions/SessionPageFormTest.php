@@ -11,7 +11,7 @@ use Dom\HTMLDocument;
 use Tests\Support\InPlace;
 
 /**
- * A session's page is its form (docs/design.md D317): the head names the form and takes the session's new
+ * A session's page is its form (D317): the head names the form and takes the session's new
  * tag after a press on an attached record, the form holds what is no field before its first section, a
  * group is open only to who may change it and is not read where it is posted anyway, and a double
  * booking is drawn at the place with Book anyway beside its words.

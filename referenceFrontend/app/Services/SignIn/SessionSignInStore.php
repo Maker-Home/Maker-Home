@@ -17,7 +17,7 @@ use Illuminate\Log\Context\Repository;
 
 /**
  * The sign-in kept in Laravel's session store: the frontend's own, encrypted, on its own server
- * (docs/design.md SEC-19). Signing in and signing out each give the browser a new session id and a new
+ * (SEC-19). Signing in and signing out each give the browser a new session id and a new
  * forgery secret, so a cookie or a secret seen before either is worth nothing after it.
  *
  * That a request has served a signed-in person, and that it has asked for a renewal, are noted in

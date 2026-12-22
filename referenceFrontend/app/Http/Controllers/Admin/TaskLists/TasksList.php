@@ -15,7 +15,7 @@ use App\Support\Admin\Lists\ListOrder;
 use App\Support\Admin\Lists\ListQuery;
 
 /**
- * The list of a task list's tasks as it declares itself (docs/design.md ADM-1, QUE-2, listTasks): its one
+ * The list of a task list's tasks as it declares itself (ADM-1, QUE-2, listTasks): its one
  * filter, the assignee, a person's pill shown from the start that offers Me, Unassigned and the kit's search
  * of the roll; its two orders, the oldest first, which is the API's own, and the newest first; and the task list,
  * whose key the page's path names, so the bar draws nothing for it and every address it builds carries it. It

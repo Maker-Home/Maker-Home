@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Audit;
 
 /**
- * One transaction of the audit trail, as the API gives it (docs/design.md AUD-1, AUD-7): every entry one
+ * One transaction of the audit trail, as the API gives it (AUD-1, AUD-7): every entry one
  * commit wrote, so one act that changed several records is read as one. Who acted, through what and from
  * where are its first entry's, which every entry of one commit shares.
  */

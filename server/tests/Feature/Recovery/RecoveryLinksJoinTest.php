@@ -11,7 +11,7 @@ use App\Services\Contract\ContractFiles;
 use App\Support\Refusal;
 
 /**
- * Where recovery meets single-purpose links (docs/design.md PAY-24, SEC-32, R338): a case's pay link and
+ * Where recovery meets single-purpose links (PAY-24, SEC-32, R338): a case's pay link and
  * its token stop the moment the case no longer stands; and what the pay link's scope says it reads is
  * what the operations that take the scope read: its case and that case's invoices, and no charge.
  */

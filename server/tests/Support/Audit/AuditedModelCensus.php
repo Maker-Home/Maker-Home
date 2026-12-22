@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Compares each record model's declared audit classes with its table's columns in the run's database
- * (docs/design.md AUD-9, SEC-10): every column but the row key is declared, nothing declared is
+ * (AUD-9, SEC-10): every column but the row key is declared, nothing declared is
  * missing, and every column that refers to another row declares what it refers to.
  *
  * And it reads every record table for what would change a record with no entry, or leave an entry short
@@ -32,7 +32,7 @@ final class AuditedModelCensus
     private const array QUIET_ACTIONS = ['no action', 'restrict'];
 
     /**
-     * Each record model the audit trail cannot name (docs/design.md AUD-7): one registered with the name reader
+     * Each record model the audit trail cannot name (AUD-7): one registered with the name reader
      * in none of its three ways, and one named through its parent whose parent column is not one of its
      * references to a record or not an ordinary field, or whose parent's type has no name of its own.
      *

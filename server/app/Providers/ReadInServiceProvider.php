@@ -38,7 +38,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The read-in part (docs/design.md PAY-14, PAY-51, PAY-61 to PAY-63, SEC-45): what the payment companies
+ * The read-in part (PAY-14, PAY-51, PAY-61 to PAY-63, SEC-45): what the payment companies
  * report, read in by the system. The payouts each payment plugin that reports them paid out, with the
  * charges each carried, and the reconciliation that sets them beside the ledger; and the sales taken at
  * each payment company that reports them outside this system, such as at its own register, with what was

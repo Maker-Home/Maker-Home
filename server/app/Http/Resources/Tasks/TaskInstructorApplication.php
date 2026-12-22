@@ -8,7 +8,7 @@ use App\Support\Tasks\InstructorApplicationDetails;
 
 /**
  * What an instructor application is for, as the API gives it on a task of the list of instructor
- * applications (docs/design.md EVT-41): the program's name.
+ * applications (EVT-41): the program's name.
  */
 final readonly class TaskInstructorApplication
 {

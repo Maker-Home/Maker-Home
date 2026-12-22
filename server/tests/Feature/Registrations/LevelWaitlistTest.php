@@ -17,7 +17,7 @@ use App\Support\Sessions\WaitlistSettings;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Waiting for a pricing level (docs/design.md EVT-31, EVT-43, EVT-6): a session limits its seats by its own
+ * Waiting for a pricing level (EVT-31, EVT-43, EVT-6): a session limits its seats by its own
  * number or by numbers on its levels, never both, and with numbers on its levels its seats are their sum, or
  * no limit where a level has none. Such a session has a waiting list for each level with a number and none of
  * its own: a person, or a visitor by their address, joins a level's list once that level is sold out, also

@@ -10,7 +10,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of listing holdings of extra items (docs/design.md SVC-7, SVC-11, API-5, ADM-1): words to find
+ * The input of listing holdings of extra items (SVC-7, SVC-11, API-5, ADM-1): words to find
  * in the holder's name, the item, the state today, a last paid day, whether it is included and who bills it
  * to keep to, each optional, as {@see RecurringItemListFields} reads them, and the page.
  */

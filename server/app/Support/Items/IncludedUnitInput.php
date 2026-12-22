@@ -7,7 +7,7 @@ namespace App\Support\Items;
 use App\Enums\Items\IncludedUnitType;
 
 /**
- * One row of an item's included units, as it is to be set (docs/design.md SVC-11, MEM-3): what it is
+ * One row of an item's included units, as it is to be set (SVC-11, MEM-3): what it is
  * included with, that record's id as it arrived, and how many units.
  */
 final readonly class IncludedUnitInput

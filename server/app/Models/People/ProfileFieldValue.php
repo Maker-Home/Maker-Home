@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A person's value of a field the organization defines (docs/design.md MEM-13), and whether they chose to
+ * A person's value of a field the organization defines (MEM-13), and whether they chose to
  * show it in the website directory (DIR-1). A person has at most one value of a field; a value cleared is
  * removed. Written only through {@see ProfileFields}, but for a merge, which moves it through the
  * person profile part's holder of references.

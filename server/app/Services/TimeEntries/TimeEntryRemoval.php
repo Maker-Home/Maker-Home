@@ -8,7 +8,7 @@ use App\Contracts\Sessions\RecordedTimesRemoval;
 use App\Models\TimeEntries\TimeEntry;
 
 /**
- * The time entries of a class given another start (docs/design.md INS-2, EVT-11): each is removed through
+ * The time entries of a class given another start (INS-2, EVT-11): each is removed through
  * the audit path, inside the transaction that moves the class, so the trail keeps the times it had. A class
  * whose start stays, or that is canceled, keeps its entries.
  */

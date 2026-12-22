@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\SignIn;
 
 /**
- * The two halves of the key pair that signs people's tokens (docs/design.md API-15), in PEM. The
+ * The two halves of the key pair that signs people's tokens (API-15), in PEM. The
  * private half is a secret: it is never logged, put in an audit entry or answered.
  */
 final readonly class SigningKeyPair

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin screens for reports (docs/design.md REP-1 to REP-9, ADM-1): the catalogue; a report's page,
+ * The admin screens for reports (REP-1 to REP-9, ADM-1): the catalogue; a report's page,
  * for a run of it, for one of the caller's saved views of it and for a run asked from a view; running it,
  * and the file of a run of a report given as one (the voting roll and the accounting export); saving,
  * updating and deleting a view; and the schedules, made and deleted. The forms that

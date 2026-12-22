@@ -8,7 +8,7 @@ use App\Enums\People\ProfileFieldType;
 use App\Support\WebsiteDirectory\ShownField;
 
 /**
- * One value a website directory entry shows (docs/design.md DIR-1, DIR-3): a field's key, name and type, and
+ * One value a website directory entry shows (DIR-1, DIR-3): a field's key, name and type, and
  * the value its person chose to show, in its type's form.
  */
 final readonly class WebsiteDirectoryEntryField

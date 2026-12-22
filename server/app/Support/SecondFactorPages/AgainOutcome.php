@@ -10,7 +10,7 @@ use App\Services\SecondFactorPages\AgainFlows;
 use App\Support\Refusal;
 
 /**
- * What a step of giving the second factor again answers (docs/design.md SEC-21, R127, R270), from
+ * What a step of giving the second factor again answers (SEC-21, R127, R270), from
  * {@see AgainFlows}: what is asked, that it was given, that nothing is asked, or the refusal that says why
  * not; and beside it the address the server's page sends the browser to next. The page goes to the
  * address, back to its own form with the refusal's words where the outcome says so; an operation answers

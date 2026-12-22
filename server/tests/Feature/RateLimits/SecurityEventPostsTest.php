@@ -35,7 +35,7 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\StaticSettings;
 
 /**
- * Security events reach a person as posts (docs/design.md SEC-28, QUE-4): with the security events task list
+ * Security events reach a person as posts (SEC-28, QUE-4): with the security events task list
  * set to post each item, one count past its number is posted once however often the job runs; a key's
  * second new address is posted again; and one source over its limit window after window is posted once,
  * not once a window.

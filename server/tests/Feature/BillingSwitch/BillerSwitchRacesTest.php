@@ -22,7 +22,7 @@ use Tests\Feature\Billing\MembershipTermDays;
 use Tests\Support\BillingSwitch\ConcurrentSwitch;
 
 /**
- * A switch beside another write of the same payer or membership (docs/design.md MIG-14, PAY-16, PAY-33),
+ * A switch beside another write of the same payer or membership (MIG-14, PAY-16, PAY-33),
  * each other write in this process and each switch in a process of its own. A billing run of the payer
  * holds their billing lock: a hand-back waits for it and then sees the run's invoice, unpaid, and is
  * refused; a switch to here waits for it, and the membership's first term here is billed by the next run,

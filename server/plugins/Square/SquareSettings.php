@@ -10,7 +10,7 @@ use App\Support\Integrations\PaymentFields;
 use App\Support\Refusal;
 
 /**
- * The plugin's settings as saved, read and checked once for each call (docs/design.md INT-6): the
+ * The plugin's settings as saved, read and checked once for each call (INT-6): the
  * seller's access token, the application's id that the payment form is loaded under, the location its
  * payments are taken at, whether it is Square's sandbox, the webhook subscription's signature key and
  * notification address, the locations whose register payments are read in, and the catalogue items or

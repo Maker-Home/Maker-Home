@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Integrations;
 
 /**
- * How a plugin failed at the boundary of its contract (docs/design.md INT-11).
+ * How a plugin failed at the boundary of its contract (INT-11).
  */
 enum PluginFaultType: string
 {

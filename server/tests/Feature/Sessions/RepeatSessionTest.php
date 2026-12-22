@@ -17,7 +17,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 
 /**
- * Repeating a session by a recurrence in the calendar standard's terms (docs/design.md EVT-15): each repeat
+ * Repeating a session by a recurrence in the calendar standard's terms (EVT-15): each repeat
  * is a session of its own in the state of the one repeated, naming the first session of its run, at the same
  * time of day on the organization's calendar across a change of the clocks; daily, weekly on chosen
  * weekdays, monthly by date or by numbered weekday, and yearly, ending after a count or on a day; the rule

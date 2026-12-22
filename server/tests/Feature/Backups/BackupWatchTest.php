@@ -12,7 +12,7 @@ use App\Support\Backups\BackupSettings;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The watch on stale backups (docs/design.md OPS-36): a last good backup older than the setting allows
+ * The watch on stale backups (OPS-36): a last good backup older than the setting allows
  * is reported once, at error, where the system faults task list reads it; a fresh one is not reported; a
  * newer good backup that goes stale in its turn is a new report; and a report the stored log no longer
  * holds is made again. The watch makes no backup itself.

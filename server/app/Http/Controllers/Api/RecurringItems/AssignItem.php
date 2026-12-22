@@ -19,7 +19,7 @@ use App\Support\Items\ItemTake;
 use App\Support\Refusal;
 
 /**
- * Assign an extra item to a person (docs/design.md SVC-2, SVC-3, D197): an admin gives it, an item
+ * Assign an extra item to a person (SVC-2, SVC-3, D197): an admin gives it, an item
  * only admins give among them, to anyone, in good standing or not. Where the item has numbered units
  * the first free one is held at once. Charged, the days up to the day before the next billing day are
  * charged to the saved method of the person who pays for the holder, the charge recorded under the admin

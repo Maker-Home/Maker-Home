@@ -22,7 +22,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/accounting-postings`: the page Accounting postings, the posting log, reached from the accounting plugin's page and from a task of the list Accounting postings (docs/design.md PAY-15, QBO-6,
+ * `GET /admin/accounting-postings`: the page Accounting postings, the posting log, reached from the accounting plugin's page and from a task of the list Accounting postings (PAY-15, QBO-6,
  * W-150, listAccountingPostings), each record of money's posting to the books, the newest first, a page of
  * the API's list at a time, drawn from what the list declares ({@see AccountingPostingList}), under the
  * list's bar: Views, with Failed and Waits for a person, the Status and Type filters and Clear all. An

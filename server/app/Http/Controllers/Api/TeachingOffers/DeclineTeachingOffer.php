@@ -16,7 +16,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Decline an offer to teach (docs/design.md EVT-18): an admin who decides offers declines one from the
+ * Decline an offer to teach (EVT-18): an admin who decides offers declines one from the
  * admins' list with a reason, and the instructor is told why. An integration key given the permission
  * declines one, and the offer records the key as who ended it (API-22); until the migration that keeps it
  * has run, a key is refused as unavailable.

@@ -28,7 +28,7 @@ use App\Support\RateLimits\RateLimitTarget;
 use App\Support\Refusal;
 
 /**
- * Start to buy an item with a card entered (docs/design.md POR-20, PAY-18, PAY-24): the Store and the donate
+ * Start to buy an item with a card entered (POR-20, PAY-18, PAY-24): the Store and the donate
  * page call it for an item that anyone may take, for a visitor, or for a person signed in who has no saved
  * method or would rather enter a card. It answers a purchase of one price of the item and its secret, given
  * this once; the page then pays it with `startPurchaseCheckout`, where the card is entered at the payment

@@ -28,7 +28,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The plugin folders (docs/design.md INT-2, INT-12, SEC-25): every folder under the plugin roots that
+ * The plugin folders (INT-2, INT-12, SEC-25): every folder under the plugin roots that
  * holds a `manifest.json`, read once a process and again when asked, in name order.
  *
  * A folder whose manifest cannot be read is not listed, and the log says why at warning. One whose
@@ -144,7 +144,7 @@ final class PluginFolders
 
     /**
      * The text of a file in a plugin's own folder, from the first root that holds the plugin, as a
-     * payment plugin's checkout script is served (docs/design.md SEC-18, decision 23 of the plan); null
+     * payment plugin's checkout script is served (SEC-18, decision 23 of the plan); null
      * where there is no such file. The name is a bare file name, so nothing outside the folder is read.
      *
      * @param  string  $plugin  The plugin's folder name, as its manifest names it.

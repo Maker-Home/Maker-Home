@@ -6,7 +6,7 @@ namespace App\Enums\Integrations;
 
 /**
  * What one of a payment company's own transactions was, as a plugin that lists them one by one reports it
- * (docs/design.md PAY-14): money taken, or money given back.
+ * (PAY-14): money taken, or money given back.
  */
 enum PaymentTransactionType: string
 {

@@ -9,7 +9,7 @@ use App\Contracts\PathRecordResolver;
 use App\Models\Memberships\Membership;
 
 /**
- * Resolves `membershipId` in a path (docs/design.md SEC-10): a membership, by its public id. Whether the
+ * Resolves `membershipId` in a path (SEC-10): a membership, by its public id. Whether the
  * caller may reach it, as its holder or by a relationship (PRM-15), is the permission function's, asked
  * next.
  */

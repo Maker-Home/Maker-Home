@@ -29,7 +29,7 @@ use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Whether each person on the roster of a class has completed its program (docs/design.md EVT-1, MEM-22,
+ * Whether each person on the roster of a class has completed its program (EVT-1, MEM-22,
  * CERT-3): holds, counting now, every certification the program grants. It is given to a caller who may view
  * the holdings of each of them, a holding limited to the program counting, an instructor whose program's
  * instructor certification carries that within the program among them, and left out for anyone else: a

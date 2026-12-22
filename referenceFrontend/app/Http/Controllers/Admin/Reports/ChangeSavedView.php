@@ -15,7 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PATCH /admin/reports/{reportKey}/saved-views/{savedViewId}`: updates a saved view (docs/design.md ADM-1,
+ * `PATCH /admin/reports/{reportKey}/saved-views/{savedViewId}`: updates a saved view (ADM-1,
  * REP-3), by `changeSavedView`: its name, its group, none where the form gives none, and its parameters,
  * sent whole. The browser goes to the report opened with the view.
  */

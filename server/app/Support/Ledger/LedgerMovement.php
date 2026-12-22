@@ -11,7 +11,7 @@ use App\Services\Ledger\LedgerPeriods;
 use App\Support\Memberships\Money;
 
 /**
- * One amount moved into or out of one account of the money reports on one day (docs/design.md REP-1,
+ * One amount moved into or out of one account of the money reports on one day (REP-1,
  * D310), as {@see LedgerPeriods} reads it: the accounts are a type of line (its price), a tax by name
  * (with the rate the line carries) and Credit. What came in is received, what went back is given back;
  * an amount that moves between accounts is received under the one and taken from what was received

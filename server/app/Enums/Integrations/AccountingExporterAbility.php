@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\AccountingExporterInterface;
 use App\Contracts\Capabilities\PluginAbility;
 
 /**
- * The optional abilities of an {@see AccountingExporterInterface} (docs/design.md INT-4, QBO-8, QBO-9).
+ * The optional abilities of an {@see AccountingExporterInterface} (INT-4, QBO-8, QBO-9).
  */
 enum AccountingExporterAbility: string implements PluginAbility
 {

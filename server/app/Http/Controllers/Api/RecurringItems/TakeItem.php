@@ -23,7 +23,7 @@ use App\Support\Items\ItemTake;
 use App\Support\Refusal;
 
 /**
- * Take an item for a person, or give one (docs/design.md SVC-2, SVC-3, PAY-18, PAY-33, POR-20): a member
+ * Take an item for a person, or give one (SVC-2, SVC-3, PAY-18, PAY-33, POR-20): a member
  * in good standing takes it for themselves, or the person who pays for them does, and anyone signed in
  * takes an item anyone may take. A price paid once raises one line whose record is the item, charged to
  * the saved method, and makes no recurring item, so the answer's recurring item is null. A recurring

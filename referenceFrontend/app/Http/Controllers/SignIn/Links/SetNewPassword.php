@@ -20,7 +20,7 @@ use Illuminate\Http\Response;
 
 /**
  * `POST /sign-in/new-password`: set the password typed from the set-up link or the reset link this browser
- * opened (docs/design.md SEC-20, MEM-4, OPS-31, R141), by `setPasswordFromLink`, which names the opening the
+ * opened (SEC-20, MEM-4, OPS-31, R141), by `setPasswordFromLink`, which names the opening the
  * server gave that link. The password is passed on in the body of that one call and kept nowhere: it is never
  * flashed back, and the page is drawn again empty after a refusal. Signed in, the browser goes on to the
  * finish of a sign-in; with the second factor to give for the link first, to its step. A password the account

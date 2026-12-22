@@ -5,7 +5,7 @@
     calendar the agreement's page opens in the panel's own modal and signing comes back to the panel there; on the session's own page
     it opens in the modal over it, and signing closes the modal and redraws the member's side
     (App\Http\Controllers\Public\Sessions\ShowSession::YOURS, public/assets/parts.js). It is never a tick, and the side's button that registers does not
-    depend on it (docs/design.md AGR-5). `href` is the agreement's page; `sentence` and `after` are the words
+    depend on it (AGR-5). `href` is the agreement's page; `sentence` and `after` are the words
     the page passes; `button` is false for a reminder that offers the link alone.
 --}}
 @props(['href', 'sentence', 'after' => null, 'button' => true])

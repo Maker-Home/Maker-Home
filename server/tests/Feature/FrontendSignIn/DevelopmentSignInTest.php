@@ -13,7 +13,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\SignInPages\SampleAdmins;
 
 /**
- * The development sign-in through a first-party frontend (docs/design.md OPS-37, SEC-21), as on the
+ * The development sign-in through a first-party frontend (OPS-37, SEC-21), as on the
  * server's page: on a development machine the token the frontend gets for a sign-in by password has the
  * role's powers live at once, with no second factor asked and none recorded, for a sample admin and for
  * anyone else, with a second factor set up or none, and no one is led to set one up; in a test run as it

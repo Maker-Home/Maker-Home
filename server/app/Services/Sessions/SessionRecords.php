@@ -12,7 +12,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The record of what a session ran at (docs/design.md EVT-1, P6, P7): the one writer of it. A session follows
+ * The record of what a session ran at (EVT-1, P6, P7): the one writer of it. A session follows
  * its program until it is over, when it has ended, or until it is canceled. Then its program's name,
  * description, who it is for and seats are written once onto the session, each as the program gives it at
  * that moment, with the moment they were recorded. From then on they never change, and {@see SessionRules}

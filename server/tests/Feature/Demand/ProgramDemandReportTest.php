@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * The report of the demand for each program over a span of days (docs/design.md REP-10, REP-1, REP-2):
+ * The report of the demand for each program over a span of days (REP-10, REP-1, REP-2):
  * for a program, the classes that started in the span, how many were full when they started, the median
  * hours from publishing to full, the places still waiting at the start, the offers that ran out, and the
  * requests made while no class was coming, a class brought in by an import left out of the hours, and whether it had unmet demand at the moment the run is

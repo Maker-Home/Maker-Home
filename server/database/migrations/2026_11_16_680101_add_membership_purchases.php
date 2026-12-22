@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Joining online (docs/design.md MEM-4): a purchase of a membership names the plan it joins, in a record
+ * Joining online (MEM-4): a purchase of a membership names the plan it joins, in a record
  * of its own, `membership_purchases`, written once when the purchase is opened. It holds nothing a person
  * typed: that is the purchase's working state. No column has a default and no foreign key acts (R51).
  */

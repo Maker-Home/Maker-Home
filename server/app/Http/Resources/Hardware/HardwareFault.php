@@ -7,7 +7,7 @@ namespace App\Http\Resources\Hardware;
 use App\Support\Hardware\ReportedFault;
 
 /**
- * One fault a piece of hardware reported about one of its parts (docs/design.md HW-15, R520), as it sent
+ * One fault a piece of hardware reported about one of its parts (HW-15, R520), as it sent
  * it: text the hardware chose, to be shown as text and never as markup.
  */
 final readonly class HardwareFault

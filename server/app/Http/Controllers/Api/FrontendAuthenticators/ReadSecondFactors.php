@@ -14,7 +14,7 @@ use App\Models\SecondFactor\Passkey;
 use App\Services\SecondFactor\SecondFactorService;
 
 /**
- * Read a person's own second factors on a first-party frontend (docs/design.md SEC-2, SEC-21, R274,
+ * Read a person's own second factors on a first-party frontend (SEC-2, SEC-21, R274,
  * API-13): their authenticator apps and their passkeys and security keys, each by id and name, each
  * passkey with the address it belongs to and whether it works at the frontend's address; how many
  * recovery codes they have left unused; and whether they are to set a factor up now, because they hold a

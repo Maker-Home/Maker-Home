@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Every record an answer holds carries its version tag, `etag` (docs/design.md API-26), a field every
+ * Every record an answer holds carries its version tag, `etag` (API-26), a field every
  * answer now requires, so every answer kept for a repeat, which holds the shape of before, is forgotten.
  */
 

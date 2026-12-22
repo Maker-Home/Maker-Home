@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /admin/areas/{placeId}/stewards/{personId}/{roleGrantId}`: end a steward's holding of a role limited
- * to an area (docs/design.md ACC-29, PRM-5, PRM-7), from the "are you sure" of Remove on their row of the
+ * to an area (ACC-29, PRM-5, PRM-7), from the "are you sure" of Remove on their row of the
  * area's Stewards card, through the operation that ends any holding (`endRoleGrant`), which asks for a
  * reauthentication each time. The API refuses one's own and the last system admin's. A refusal is shown in
  * the server's words, inside the card; done, the card is drawn again.

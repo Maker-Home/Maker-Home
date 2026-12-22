@@ -25,7 +25,7 @@ use Tests\Support\RefundStates;
 use Tests\Support\VersionPdfs;
 
 /**
- * The nonmember's side of a session's panel (docs/design.md EVT-4, EVT-6, D214, D243, D287), for a visitor,
+ * The nonmember's side of a session's panel (EVT-4, EVT-6, D214, D243, D287), for a visitor,
  * with the client faked: the form for exactly what the session asks, the date of birth only where asked,
  * nothing of children at a session that takes no one under 18 and, where it takes a child, one line until
  * "Add a child" is pressed, and never an emergency contact; the press that holds the seats, sending what

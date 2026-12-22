@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The security events (docs/design.md SEC-28, AUD-1): refusals counted as they happen, over a limit, a
+ * The security events (SEC-28, AUD-1): refusals counted as they happen, over a limit, a
  * bad credential, a blocked address. A working table, written only by
  * App\Services\RateLimits\SecurityEvents. One row counts one subject's refusals of one kind within one
  * window: for a limit the wait the limiter gave, otherwise the hour. The window's end is fixed for the

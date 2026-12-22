@@ -10,7 +10,7 @@ use App\ApiClient\Registration;
 use App\ApiClient\RegistrationNoShow;
 
 /**
- * How a person's own registration says they came (docs/design.md POR-8, EVT-9, EVT-10, EVT-21): "Checked
+ * How a person's own registration says they came (POR-8, EVT-9, EVT-10, EVT-21): "Checked
  * in 6:02 PM", "Completed" or "Did not complete", and "No-show", each only where the registration answers it; a no-show an admin
  * excused reads "Excused" in its place. The admin's list of
  * a session's registrations says the same words of each ({@see self::ofRegistrant()}).

@@ -17,7 +17,7 @@ use App\Support\ShadowBilling\ShadowChargeFilter;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of listing shadow billing's comparison (docs/design.md MIG-15): a range of days, or a preset
+ * The input of listing shadow billing's comparison (MIG-15): a range of days, or a preset
  * of them, the differences a row shows, one payer, each if wanted, and the page.
  */
 #[Describes('The first day listed, `Y-m-d` in the organization\'s time zone. Left out for no first day.', field: 'from')]

@@ -12,7 +12,7 @@ use App\ApiClient\WhoCanCome;
 use App\ApiClient\WhoCanComeLine;
 
 /**
- * The words of the member's pages of classes (docs/design.md EVT-17): the days and the times of day that
+ * The words of the member's pages of classes (EVT-17): the days and the times of day that
  * suit a person, as their boxes and as the one short line a request is shown with, and who can come to a
  * program, in the words the calendar uses for a session. Every value is the server's; this writes the
  * words for each and decides nothing.

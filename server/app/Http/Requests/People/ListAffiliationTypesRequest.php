@@ -12,7 +12,7 @@ use App\Support\Contract\Filter;
 use App\Support\Contract\InputDefault;
 
 /**
- * The input of listing the affiliation types for a lower price (docs/design.md MEM-23, ADM-1): the
+ * The input of listing the affiliation types for a lower price (MEM-23, ADM-1): the
  * offered ones, or the retired ones alone, and the page.
  */
 #[Describes(RetiredFilter::WORDS, field: RetiredFilter::FIELD)]

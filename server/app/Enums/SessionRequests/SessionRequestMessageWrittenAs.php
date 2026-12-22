@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\SessionRequests;
 
 /**
- * What the writer of a message about a program suggestion was to it when they wrote (docs/design.md EVT-17,
+ * What the writer of a message about a program suggestion was to it when they wrote (EVT-17,
  * EVT-46), kept as a fact: the person who suggested it, a steward of its area, or an admin who manages every
  * session request.
  */

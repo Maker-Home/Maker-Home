@@ -7,7 +7,7 @@ namespace App\Support\Registrations;
 use App\Enums\Registrations\RegistrationSort;
 
 /**
- * Which registrations a list holds and in what order (docs/design.md POR-8, ADM-1, ADM-2): one person's,
+ * Which registrations a list holds and in what order (POR-8, ADM-1, ADM-2): one person's,
  * or one session's, every one, canceled ones included.
  */
 final readonly class RegistrationFilter

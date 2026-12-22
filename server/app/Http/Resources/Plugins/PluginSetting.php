@@ -10,7 +10,7 @@ use App\Support\Integrations\ManifestSetting;
 use App\Support\Integrations\PluginSettingView;
 
 /**
- * One setting a plugin's manifest declares, as the API gives it (docs/design.md INT-6): its type and
+ * One setting a plugin's manifest declares, as the API gives it (INT-6): its type and
  * what it is, as the manifest says, so a screen can draw the field from them; a secret's value is always
  * null.
  */

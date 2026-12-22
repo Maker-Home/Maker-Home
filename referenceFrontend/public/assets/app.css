@@ -1,5 +1,5 @@
 /*
- * The frontend's own stylesheet, over the Tabler kit's (docs/design.md D168, D190, section 5.4).
+ * The frontend's own stylesheet, over the Tabler kit's (D168, D190, docs/design.md section 5.4).
  *
  * Every page runs under a content security policy with no style attribute and no <style> element, so
  * whatever a page needs that the kit's classes do not give is a class here.
@@ -680,7 +680,7 @@ body:has(.mh-menu:target) .mh-menu-button--close {
     color: var(--tblr-body-color);
 }
 
-/* An entry its group marks as one most come for (docs/design.md ADM-22): the primary blended into the text
+/* An entry its group marks as one most come for (ADM-22): the primary blended into the text
    colour, a little heavier, with no fill, so it reads as a main entry and not as the page shown, whose fill
    and weight follow and win. A disabled one stays greyed. */
 .mh-menu .nav-link.mh-menu__entry--marked {
@@ -7306,7 +7306,7 @@ body.mh-devbar-on .mh-feedback-button {
 }
 
 /*
- * The Feedback button (docs/design.md ADM-19, <x-feature::shell.feedback-widget>): very small, in the kit's primary blue,
+ * The Feedback button (ADM-19, <x-feature::shell.feedback-widget>): very small, in the kit's primary blue,
  * floating at the bottom right of every page for a signed-in person, above the page and below a dialog. The
  * widget's panel takes the same blue as its accent, in both themes. A report's message keeps its lines, and
  * an error's stack scrolls within its cell.

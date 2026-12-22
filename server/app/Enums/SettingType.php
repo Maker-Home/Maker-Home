@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums;
 
 /**
- * The type a setting is declared with (docs/design.md OPS-16), which decides what a value sent for it
+ * The type a setting is declared with (OPS-16), which decides what a value sent for it
  * must be.
  */
 enum SettingType: string

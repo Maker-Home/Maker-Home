@@ -1,7 +1,7 @@
 <?php
 
 /*
- * An event's registration is `here` or `none` (docs/design.md EVT-28): an event stored as `elsewhere` becomes
+ * An event's registration is `here` or `none` (EVT-28): an event stored as `elsewhere` becomes
  * one nobody registers for, and the check of the column takes the two values alone.
  */
 

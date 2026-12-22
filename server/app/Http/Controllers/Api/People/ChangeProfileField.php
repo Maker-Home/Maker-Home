@@ -11,7 +11,7 @@ use App\Services\People\ProfileFields;
 use App\Support\Refusal;
 
 /**
- * Change a field the organization defines (docs/design.md MEM-13, DIR-1): its name, who sees a value of
+ * Change a field the organization defines (MEM-13, DIR-1): its name, who sees a value of
  * it and whether a member may show their value in the website directory. Who sees a value changes for the values
  * set before as well, so a class wider than the field's is refused while it has values: the people who
  * wrote them chose fewer readers, and the field is retired and a new one made instead. A narrower class

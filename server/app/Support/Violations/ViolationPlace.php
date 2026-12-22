@@ -8,7 +8,7 @@ use App\Models\Areas\Area;
 use App\Models\Tools\Tool;
 
 /**
- * Where a violation happened (docs/design.md VIO-2, VIO-9, ACC-29): one area, one tool, or nowhere named.
+ * Where a violation happened (VIO-2, VIO-9, ACC-29): one area, one tool, or nowhere named.
  */
 final readonly class ViolationPlace
 {

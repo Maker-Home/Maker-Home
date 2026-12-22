@@ -7,7 +7,7 @@ namespace App\Support\Portal;
 use App\Services\Admin\CurrentPerson;
 
 /**
- * The calls the steps of onboarding make (docs/design.md MEM-22): recording an ID check, setting the
+ * The calls the steps of onboarding make (MEM-22): recording an ID check, setting the
  * private photo, setting a student's fields their program lists, assigning an access card and granting a
  * certification. Orientation in the home's Utilities card (POR-22), the tool's first page and the Onboard
  * of a class of an Onboarding program are open to a person who may make any of them, however limited, as

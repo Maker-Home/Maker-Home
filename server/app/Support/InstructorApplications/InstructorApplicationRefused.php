@@ -7,7 +7,7 @@ namespace App\Support\InstructorApplications;
 use App\Support\Refusal;
 
 /**
- * A refusal part way through accepting an instructor application (docs/design.md EVT-41), thrown so the
+ * A refusal part way through accepting an instructor application (EVT-41), thrown so the
  * whole transaction is undone, the certification made for the program among it, and caught to answer the
  * refusal.
  */

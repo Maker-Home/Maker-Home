@@ -19,7 +19,7 @@ use App\Support\Refusal;
 use Illuminate\Routing\Router;
 
 /**
- * What a person may choose for a personal token as they make it (docs/design.md API-18, API-24): everything
+ * What a person may choose for a personal token as they make it (API-18, API-24): everything
  * they can do, or entries of the choice, each offered only where the person could use it now.
  *
  * An entry for an area is usable where some operation that falls into it ({@see TokenChoice}) asks a

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A removed outgoing webhook subscription keeps no signing secret (docs/design.md INT-8, R65): the change
+ * A removed outgoing webhook subscription keeps no signing secret (INT-8, R65): the change
  * that removes it erases the secret, so webhook_subscriptions.encrypted_signing_secret may now be null,
  * and is null exactly where the subscription was removed by that change. A row removed before keeps the
  * secret it had; nothing signs with it, and the re-encryption of secrets reads only live subscriptions.

@@ -17,7 +17,7 @@ use App\Support\Api\AddressDetails;
 use App\Support\Refusal;
 
 /**
- * A mail application's one-click unsubscribe (docs/design.md MSG-5, SEC-32; decision 47 of the plan): the
+ * A mail application's one-click unsubscribe (MSG-5, SEC-32; decision 47 of the plan): the
  * address the message went to leaves every list at once, with no page and no press, since that is what
  * the request means, kept by the address for ever. It is the one request that acts on a link's secret
  * without a press.

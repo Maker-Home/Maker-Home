@@ -27,7 +27,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/memberships/{membershipId}/plan-changes`: Confirm a change of a member's plan as its review showed
- * it (docs/design.md MEM-7, PAY-40, PAY-41, `changeMembershipPlan`), with the way a move down takes effect as the
+ * it (MEM-7, PAY-40, PAY-41, `changeMembershipPlan`), with the way a move down takes effect as the
  * admin chose it: at the end of the paid term, sent with that day, or now, sent with the refund the review
  * showed, which the API refuses where it has moved. The API asks an admin for a recent reauthentication, so the
  * first answer may draw the dialog that confirms it is you over the page, and its one answer sends the kept form

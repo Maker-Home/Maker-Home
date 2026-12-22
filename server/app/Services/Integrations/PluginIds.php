@@ -9,7 +9,7 @@ use App\Support\Secrets\KeyPurpose;
 use App\Support\Secrets\Keyring;
 
 /**
- * The id a plugin is listed under before it has a record (docs/design.md SEC-10, INT-2).
+ * The id a plugin is listed under before it has a record (SEC-10, INT-2).
  *
  * A plugin is installed by placing its folder, so it is listed, and can be read and changed by its id,
  * before anything has written a record for it. Its id is made from its name under a key derived from the

@@ -11,7 +11,7 @@ use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 
 /**
- * Whether a yearly renewal that was announced still falls on its day (docs/design.md PAY-20, NTF-4): the
+ * Whether a yearly renewal that was announced still falls on its day (PAY-20, NTF-4): the
  * membership is still next charged its price then, as things stand when the notice is sent, past any free
  * months it has left (PAY-73). One canceled, ended, moved to another biller, paid for or given a free month
  * meanwhile tells nothing.

@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One change a price rule made to a line's price before tax (docs/design.md PAY-17, INT-10): its
+ * One change a price rule made to a line's price before tax (PAY-17, INT-10): its
  * amount, below nothing for a discount, why, and the rule that made it, so the line shows how its
  * price was reached. Written only through {@see Ledger}.
  *

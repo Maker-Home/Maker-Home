@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The class pass on the access record, both ways (docs/design.md EVT-37, ACC-13): a record of a class
+ * The class pass on the access record, both ways (EVT-37, ACC-13): a record of a class
  * pass names the pass shown, and a record of any other type, or of nobody's credential, names none. The
  * check that held only the second way is replaced by one that holds both.
  */

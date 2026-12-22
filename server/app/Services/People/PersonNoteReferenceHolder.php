@@ -9,7 +9,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The admins' notes' references to people, for a merge (docs/design.md MEM-14, ADM-2): a note names the person
+ * The admins' notes' references to people, for a merge (MEM-14, ADM-2): a note names the person
  * it is about. The merged person's note moves to the person kept, or is added under the kept person's own
  * where they have one, through the audit path. Nothing refuses a merge.
  */

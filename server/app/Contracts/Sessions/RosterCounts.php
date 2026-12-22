@@ -8,7 +8,7 @@ use App\Models\Sessions\Session;
 use App\Support\Sessions\RosterCount;
 
 /**
- * How a session's roster stands in numbers (docs/design.md EVT-9, POR-12), as the registrations part answers
+ * How a session's roster stands in numbers (EVT-9, POR-12), as the registrations part answers
  * it to the events part: how many are registered, how many are checked in and how many are marked
  * no-shows, each a count of people registered by name, and how many guests are among those
  * registered and those checked in. Worked out when asked, never stored.

@@ -13,7 +13,7 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List the disputes payment companies reported (docs/design.md PAY-11, ADM-1): every one, or only those
+ * List the disputes payment companies reported (PAY-11, ADM-1): every one, or only those
  * opened and not decided, the newest first. A dispute is its payer's money and names them whole, so the
  * list is refused to a caller who may not see the money of everyone or does not hold the permission to view people, naming the permission
  * that would show the first it lacks (R129), and the refusal is counted as a security event once the

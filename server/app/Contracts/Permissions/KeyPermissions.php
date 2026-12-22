@@ -9,7 +9,7 @@ use App\Support\Permissions\KeyGrant;
 use App\Support\PublicId;
 
 /**
- * The permissions an integration key was given from the catalogue (docs/design.md PRM-12, API-22): the
+ * The permissions an integration key was given from the catalogue (PRM-12, API-22): the
  * key's own facts, which the permission function reads when a key calls alone. It decides nothing: the
  * permission function says what they allow, a key given the global admin permission holding every
  * permission a role can give (PRM-3). A key tied to hardware of a type that is pointed at a session holds

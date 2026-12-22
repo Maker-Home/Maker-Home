@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A request to join a subscribed mailing list from an address (docs/design.md MSG-3, SEC-14): what the
+ * A request to join a subscribed mailing list from an address (MSG-3, SEC-14): what the
  * link that confirms it is issued for. It stands until it runs out or is confirmed; confirming it is the
  * address's owner's own act, and only then is the address on the list. Written only through
  * {@see ListSubscriptions}.

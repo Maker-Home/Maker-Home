@@ -35,7 +35,7 @@ use Illuminate\Database\Eloquent\Model;
 use Psr\Log\LoggerInterface;
 
 /**
- * The disputes payment companies report (docs/design.md PAY-11, INT-16): each recorded once, the first
+ * The disputes payment companies report (PAY-11, INT-16): each recorded once, the first
  * time any report of it arrives, announced as `payment.disputed`, and in the treasurer's list while it is
  * opened and not decided. Every report of where it stands is kept, once, and the newest by the payment
  * company's own time is where it stands, so a late report never undoes a newer one. A dispute lost is money
@@ -313,7 +313,7 @@ final readonly class Disputes
     }
 
     /**
-     * Where a dispute stands in the list of disputes (docs/design.md ADM-1, PAY-11): the disputes on either
+     * Where a dispute stands in the list of disputes (ADM-1, PAY-11): the disputes on either
      * side, its place and the total, placed by its own row whether or not the filter keeps it now.
      *
      * @param  bool  $openOnly  Whether the list holds only those opened and not decided.

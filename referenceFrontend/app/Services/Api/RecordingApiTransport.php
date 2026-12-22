@@ -15,7 +15,7 @@ use App\Support\Api\ServerTiming;
 use Illuminate\Http\Client\Response;
 
 /**
- * The one recorder of the development bar (docs/design.md D236, R571): it stands between the generated
+ * The one recorder of the development bar (D236, R571): it stands between the generated
  * client and the transport, passes every call on unchanged, and writes what
  * the bar shows of it to the request's {@see ApiCallLog}.
  *

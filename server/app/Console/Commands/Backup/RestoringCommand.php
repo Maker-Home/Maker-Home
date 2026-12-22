@@ -8,7 +8,7 @@ use App\Support\PublicId;
 use App\Support\Refusal;
 
 /**
- * What the two restores share (docs/design.md OPS-31, OPS-35): a restore made from the command line puts
+ * What the two restores share (OPS-31, OPS-35): a restore made from the command line puts
  * records back, so it names the person it is made for, with `--for=<person id>`, asked for on a terminal
  * and refused off one.
  */

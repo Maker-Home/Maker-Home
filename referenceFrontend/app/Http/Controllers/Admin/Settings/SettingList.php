@@ -15,7 +15,7 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The list of settings as it declares itself (docs/design.md ADM-1, OPS-16, listSettings, readSettingNeighbors):
+ * The list of settings as it declares itself (ADM-1, OPS-16, listSettings, readSettingNeighbors):
  * no filter, no search and no order of its own, by name, its page alone in its address. It draws no bar. A
  * setting's page opened from it steps through it, its neighbors read from the server with nothing but the
  * setting's key.

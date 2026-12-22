@@ -8,7 +8,7 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The settings of the no-show policy (docs/design.md EVT-21): the days back a no-show's step counts the
+ * The settings of the no-show policy (EVT-21): the days back a no-show's step counts the
  * others, the days of the block each step calls for, and whether a no-show at an event with no seat limit
  * counts, and the days after a session's attendance is submitted that its no-shows may be appealed.
  */

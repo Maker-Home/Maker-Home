@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * Who reads a program (docs/design.md EVT-17, EVT-1, EVT-2, PRM-15): an admin who holds the permission for
+ * Who reads a program (EVT-17, EVT-1, EVT-2, PRM-15): an admin who holds the permission for
  * every program reads each, retired ones too, every field; a person signed in reads, by the list and by the
  * list, the programs they can come to, a program for everyone always and a program for members as a member,
  * without what a session's registrations open or the certification its instructors hold, and reads any

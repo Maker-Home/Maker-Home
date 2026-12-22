@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/organization/logo`: set the organization's logo in place of the one before
- * (docs/design.md OPS-9, `setOrganizationLogo`), from the card The organization on the Settings page. Its
+ * (OPS-9, `setOrganizationLogo`), from the card The organization on the Settings page. Its
  * bytes go to the API as they came, never redrawn, so a logo's clear background stays clear; the API reads
  * their type from them and refuses a file that is no picture it takes, an SVG or one too large, in its
  * own words, and the frontend keeps nothing of it. A whole file replaces a whole file, so the form

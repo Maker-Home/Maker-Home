@@ -7,7 +7,7 @@ namespace App\Http\Resources\SessionRequests;
 use App\Support\PublicId;
 
 /**
- * Enough of a session to name it (docs/design.md EVT-1): its id, its title, which is its program's name, and
+ * Enough of a session to name it (EVT-1): its id, its title, which is its program's name, and
  * when it starts.
  */
 final readonly class SessionSummary

@@ -15,7 +15,7 @@ use App\Support\Refusal;
 use App\Support\Requirements\RequirementToSet;
 
 /**
- * Lists of requirements, whatever holds them (docs/design.md CERT-15): what a person must have before something is
+ * Lists of requirements, whatever holds them (CERT-15): what a person must have before something is
  * theirs. A list is in the order it is shown, at most {@see MOST}, of three types: an agreement the person is
  * current in, an ID check on record, and a credential (an access card assigned, a badge enrolled and used, or
  * either). It names each agreement once, and asks an ID check and a credential once each. Here a list sent is

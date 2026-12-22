@@ -29,7 +29,7 @@ use Tests\Feature\Permissions\CertificationSourcesTestCase;
 use Tests\Support\Certifications\CarriedPermissions;
 
 /**
- * The one-off grant-starting-certifications (docs/design.md MIG-24, MIG-22, CERT-11, CERT-15, PRM-7):
+ * The one-off grant-starting-certifications (MIG-24, MIG-22, CERT-11, CERT-15, PRM-7):
  * every member the import brought, in good standing or in grace, is granted the tour and the orientation
  * as an import grants one, once and silently. A lapsed member and one who joined here are not, a holding
  * revoked is not given back, and a dry run writes nothing. A program's instructor certification and one

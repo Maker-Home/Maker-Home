@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the event waitlist entries tag (docs/design.md EVT-6, EVT-31): joining the waitlist of an
+ * The operations of the event waitlist entries tag (EVT-6, EVT-31): joining the waitlist of an
  * event and leaving it, the waitlist of an event and a person's own entries listed, and an entry read. Loaded
  * under /api/v1 in the api group.
  */

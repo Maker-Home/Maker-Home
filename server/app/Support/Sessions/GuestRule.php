@@ -10,7 +10,7 @@ use App\Models\Sessions\Session;
 use App\Support\Memberships\Money;
 
 /**
- * When an event takes guests (docs/design.md R569): only where a guest can never be billed or held to a
+ * When an event takes guests (R569): only where a guest can never be billed or held to a
  * rule, so where a person registers here, no pricing level has a price or a materials fee above zero, the agreements
  * of its place are not asked, every age line is alone, and a class's program requires no certification before registering
  * (CERT-5), since nobody judges a guest's holdings.

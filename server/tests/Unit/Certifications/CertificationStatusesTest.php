@@ -11,7 +11,7 @@ use Tests\TestCase;
 
 /**
  * Where a holding of a certification stands, worked out from its last grant's period and the
- * certification's figures (docs/design.md CERT-6, CERT-7, CERT-9, CERT-12, P6), at each boundary day. A
+ * certification's figures (CERT-6, CERT-7, CERT-9, CERT-12, P6), at each boundary day. A
  * period of ten days that opens renewal three days before its end and can be renewed five days after it:
  * current through its seventh day, due for renewal from its eighth through its tenth, expired from its
  * eleventh through its fifteenth, lapsed from its sixteenth. A day before its first is current, as after

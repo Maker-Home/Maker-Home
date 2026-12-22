@@ -22,7 +22,7 @@ use Tests\TestCase;
 
 /**
  * The pages of an emailed link, through the frontend's whole layer with the API scripted as the contract
- * answers (docs/design.md API-13, SEC-14, SEC-16, SEC-20, SEC-32, MEM-21, D199): the landing that opens every
+ * answers (API-13, SEC-14, SEC-16, SEC-20, SEC-32, MEM-21, D199): the landing that opens every
  * type of link and goes on at once to its page, the press, the password a set-up or reset link sets, the press
  * of a link that confirms a new sign-in address, undoes a change of it or confirms an address for messages
  * with what each page says once it is done, the request for a reset link or a sign-in link with the one

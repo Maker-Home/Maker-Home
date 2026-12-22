@@ -25,7 +25,7 @@ use Illuminate\Container\Attributes\Scoped;
 use Psr\Log\LoggerInterface;
 
 /**
- * The catalogue of permissions, whole, as `listPermissions` answers it (docs/design.md PRM-1, PRM-8), and
+ * The catalogue of permissions, whole, as `listPermissions` answers it (PRM-1, PRM-8), and
  * the grid every screen that shows or sets permissions draws it in: the permissions read from the API, and
  * the rows, the tags, the areas and the holders of built-in permissions as the generated client carries
  * them. No call reads the contract. The catalogue caps the list, so its largest page holds every permission and it is

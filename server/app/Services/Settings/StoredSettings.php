@@ -14,7 +14,7 @@ use App\Support\Settings\SettingValues;
 use Illuminate\Database\QueryException;
 
 /**
- * The settings reader (docs/design.md OPS-16): every declared setting, with the value stored for it or,
+ * The settings reader (OPS-16): every declared setting, with the value stored for it or,
  * where none is, its declared default. A secret comes back decrypted.
  *
  * A process reads the table once, at the first setting it asks for, and keeps that snapshot for the rest

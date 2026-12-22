@@ -17,7 +17,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * `GET /lists/addresses/{addressId}`: the page the link in a mailing list's email opens to choose what an
- * address is sent (docs/design.md MSG-5, SEC-32), for a person who need not be signed in. It reads, with
+ * address is sent (MSG-5, SEC-32), for a person who need not be signed in. It reads, with
  * the link's token and never a signed-in person's, the address, whether it left every list, and each list
  * that concerns it with whether it is sent it (`listAddressSubscriptions`), one call. It shows the
  * address and nothing of any person: a box for each list, ticked for the ones it gets, saved by one

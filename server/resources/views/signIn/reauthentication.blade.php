@@ -1,5 +1,5 @@
 {{--
-    The page where a reauthentication is given (docs/design.md SEC-59): it says in the server's own words what
+    The page where a reauthentication is given (SEC-59): it says in the server's own words what
     is about to be done, and takes the person's password, where they have one, or sends them a new link,
     the ways Reauthenticating::waysFor() offers.
 --}}

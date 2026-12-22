@@ -7,7 +7,7 @@ namespace App\Support\Admin;
 use App\ApiClient\PostalAddress;
 
 /**
- * The areas drawn as their tree (docs/design.md D285): each area under the area it is inside, by name at
+ * The areas drawn as their tree (D285): each area under the area it is inside, by name at
  * each level, the way the Areas page and every list of areas to choose from draw them. An area whose
  * parent is not among those given, such as the area of a steward whose building they may not see, is
  * drawn at the top.

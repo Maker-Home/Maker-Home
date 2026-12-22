@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /join/purchases/{purchaseId}/checkouts`: the press that pays for joining (docs/design.md MEM-4,
+ * `POST /join/purchases/{purchaseId}/checkouts`: the press that pays for joining (MEM-4,
  * PAY-2). It reads the purchase again, for whether it saves the card entered, starts its checkout
  * ({@see PurchaseCheckouts}) and sends the browser to the checkout page, which comes back to the
  * purchase's own page once it is paid. A refusal goes back to the purchase's page in the server's words.

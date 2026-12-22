@@ -16,7 +16,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Take a person off a plan (docs/design.md MEM-2, MEM-17, R166): a client calls it when the payer, or an
+ * Take a person off a plan (MEM-2, MEM-17, R166): a client calls it when the payer, or an
  * admin acting for them, presses Remove beside a person on Manage membership. Today is the last day of the
  * person's place, which is kept, so who was on the plan on any day is still answered, and the person is told.
  * No money moves. The payer stays on their own plan. A person not on it is answered as one not on file. The

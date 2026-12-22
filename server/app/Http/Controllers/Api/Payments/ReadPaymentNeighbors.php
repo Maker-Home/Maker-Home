@@ -17,7 +17,7 @@ use App\Support\Ledger\LedgerReferences;
 use App\Support\Refusal;
 
 /**
- * Read where a payment stands in the list of payments (docs/design.md ADM-1, PAY-5): the payments before and
+ * Read where a payment stands in the list of payments (ADM-1, PAY-5): the payments before and
  * after it under the list's own filter, the newest first, its place and the total, so that a payment's page
  * can step through the list it was opened from. Each neighbor is named by its short reference, as the list's
  * row names it. The list is worked out afresh and nothing is kept.

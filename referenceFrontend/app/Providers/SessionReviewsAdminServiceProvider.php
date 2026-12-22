@@ -12,7 +12,7 @@ use App\Support\Admin\Lists\ListRegistry;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The admin's session reviews (docs/design.md EVT-47), in routes/web/adminReviews.php. Its entry stands
+ * The admin's session reviews (EVT-47), in routes/web/adminReviews.php. Its entry stands
  * in the Programs group as Reviews, drawn disabled for a person who may not read reviews, and the list of
  * reviews registers its declaration ({@see SessionReviewList}).
  */

@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Api\ScriptedReauthentications;
 
 /**
- * Listing the tool sessions, `GET /toolSessions` (docs/design.md ACC-9, ACC-13, SEC-59), the clock
+ * Listing the tool sessions, `GET /toolSessions` (ACC-9, ACC-13, SEC-59), the clock
  * stopped: newest first by the start, with what each names and where it stands; each filter keeps its own
  * sessions; an area's steward is given their area's tools' sessions alone; a tool filter for a tool the
  * caller may not see is refused naming the permission that shows it, and one for a tool that is not there

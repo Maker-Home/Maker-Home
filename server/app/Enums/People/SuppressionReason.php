@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\People;
 
 /**
- * Why a contact point no longer works, as a message transport reported it (docs/design.md MSG-6). A
+ * Why a contact point no longer works, as a message transport reported it (MSG-6). A
  * point with no reason works; every later send obeys it.
  */
 enum SuppressionReason: string

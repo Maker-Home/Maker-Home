@@ -15,7 +15,7 @@ use App\Support\Portal\OnItsWayWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
 
 /**
- * What a task of the list "Attendance due" says (docs/design.md QUE-3, EVT-24): the class by its title
+ * What a task of the list "Attendance due" says (QUE-3, EVT-24): the class by its title
  * and first day and who teaches it, "Router Table, Saturday, March 14. Taught by Sample Teacher."; and
  * where it opens: the class's attendance page on the admin's side, for an admin who may read every session.
  * The task names only the session, so each is read (`readSession`). A class of another task list, one that needs

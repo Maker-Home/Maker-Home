@@ -24,7 +24,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/invoices/{invoiceId}/charge`: charge what the invoice still owes to its payer's saved
- * card (docs/design.md PAY-19, PAY-16, D197, D268, payInvoiceWithSavedMethod), the second step after an
+ * card (PAY-19, PAY-16, D197, D268, payInvoiceWithSavedMethod), the second step after an
  * invoice is raised by hand, from the "are you sure" box on its page, which names the amount and the
  * person. The payer's credit is spent first (PAY-32): the box names what the card is charged, the invoice's
  * `amountDue`, and the press carries it back as `expectedTotal` ({@see AmountShown}), so the card is charged

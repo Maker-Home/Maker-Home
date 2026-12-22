@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * One exchange of a single-purpose link for a token (docs/design.md API-19, SEC-32, PAY-26): the link,
+ * One exchange of a single-purpose link for a token (API-19, SEC-32, PAY-26): the link,
  * and the sign-in session the token names, made with it. It is how a screen says a link was opened,
  * and how a once-only link is known to have been used. Made only through
  * {@see SinglePurposeLinkService}, and never changed.

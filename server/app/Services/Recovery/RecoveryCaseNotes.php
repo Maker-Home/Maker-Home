@@ -23,7 +23,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The notes admins write on a case of a failed payment (docs/design.md PAY-26): the one writer and reader
+ * The notes admins write on a case of a failed payment (PAY-26): the one writer and reader
  * of a note. A note is one record for what an admin wants kept and for a personal contact with the payer,
  * so the last contact is the newest note that records one, and nothing else stores it (P6).
  *

@@ -7,7 +7,7 @@ namespace App\Enums\Items;
 use App\Contracts\Includes\RecordIncludeName;
 
 /**
- * The includes of the read of an extra item (docs/design.md API-25, R577, SVC-10, SVC-12): what a caller may ask
+ * The includes of the read of an extra item (API-25, R577, SVC-10, SVC-12): what a caller may ask
  * for by name in `include`, answered beside the item under `included`. Each is the first page of a list of the
  * item's that has an operation of its own, which goes on from the page's `nextCursor`.
  */

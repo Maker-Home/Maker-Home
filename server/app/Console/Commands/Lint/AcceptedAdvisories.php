@@ -6,7 +6,7 @@ namespace App\Console\Commands\Lint;
 
 /**
  * The known vulnerabilities in the dependencies that the project has accepted, each with its reason
- * (docs/design.md SEC-27): the one place an advisory is set aside, so `mh lint dependencies` passes while
+ * (SEC-27): the one place an advisory is set aside, so `mh lint dependencies` passes while
  * it is reported. An advisory is named by the id its database gives it on GitHub (`GHSA-...`), which the
  * PHP and the JavaScript advisory databases both carry, or by its CVE. An acceptance is for one package,
  * and no other package's advisory of that id passes.

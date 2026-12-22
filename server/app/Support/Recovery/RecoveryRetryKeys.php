@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Recovery;
 
 /**
- * The origin keys of the retries of a case's charge (docs/design.md PAY-16, PAY-21, PAY-9): every retry is
+ * The origin keys of the retries of a case's charge (PAY-16, PAY-21, PAY-9): every retry is
  * ordered under a key made from the case and what the retry is for, so the same retry ordered twice, by a
  * job run twice, a double press or two admins at once, is one charge. A key begins with the part's word,
  * since a charge's origin key is unique across every part.

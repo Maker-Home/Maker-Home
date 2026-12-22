@@ -32,7 +32,7 @@ use Tests\Support\Integrations\ScriptedPlugin;
 use Tests\Support\StaticSettings;
 
 /**
- * The door of the webhook queue against a caller who proves nothing (docs/design.md SEC-26, OPS-13, INT-9,
+ * The door of the webhook queue against a caller who proves nothing (SEC-26, OPS-13, INT-9,
  * API-3): what it keeps of a refused call, how large a call it takes, what it tells the caller when the
  * plugin cannot tell, the arrival lock that numbers a record's calls in the order they commit, a call
  * never stored for a plugin switched off around it, the plugin's lock on storing calls that a call and a

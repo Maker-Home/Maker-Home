@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Accounting;
 
 /**
- * What a person is in the books (docs/design.md QBO-3, QBO-4): a customer, who paid, or a vendor, who was paid.
+ * What a person is in the books (QBO-3, QBO-4): a customer, who paid, or a vendor, who was paid.
  */
 enum AccountingPayeeType: string
 {

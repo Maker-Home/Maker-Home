@@ -20,11 +20,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * The list of cases of failed payments across people (docs/design.md PAY-35, ADM-12, P6): every case, the
+ * The list of cases of failed payments across people (PAY-35, ADM-12, P6): every case, the
  * oldest first, kept to what the filter asks, paged by a sealed cursor; and the list of the cases one person
  * pays for, the newest first, kept to standings the same way (PAY-22, POR-6).
  *
- * Every filter is applied before the page is cut (docs/design.md API-5). Every filter but standing is a
+ * Every filter is applied before the page is cut (API-5). Every filter but standing is a
  * condition of the query: the type, the day the case's first line was due, whether a personal contact was
  * logged, and whether a hold is in force today, each read from the records when asked. Where a case stands
  * is decided by one function ({@see RecoveryReader::standingsOf()}), so a list kept to standings asks it of
@@ -72,7 +72,7 @@ final readonly class RecoveryCaseListing
     }
 
     /**
-     * Where a case stands in the list of cases across people (docs/design.md ADM-1, PAY-35): the cases on
+     * Where a case stands in the list of cases across people (ADM-1, PAY-35): the cases on
      * either side, its place and the total, placed by its own row whether or not the filter keeps it now.
      *
      * @param  RecoveryCaseFilter  $filter  What the list is kept to.

@@ -19,7 +19,7 @@ use Illuminate\Database\Query\Builder;
 use Psr\Log\LoggerInterface;
 
 /**
- * What was typed for each purchase not yet completed (docs/design.md PAY-2, SEC-64, LOG-3): one row for an
+ * What was typed for each purchase not yet completed (PAY-2, SEC-64, LOG-3): one row for an
  * open purchase in the working table `purchase_details`, holding under the keyring the name and email a
  * buyer not on record typed, the type's own typed details, the code as typed and each signature with its
  * moment. It is written only here, is deleted when the purchase is completed or ends unfulfilled, and is

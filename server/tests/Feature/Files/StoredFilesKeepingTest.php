@@ -23,7 +23,7 @@ use Plugins\LocalDisk\LocalDiskStorage;
 use Tests\Support\Files\WatchingStoragePlugin;
 
 /**
- * Where a file is kept and put back (docs/design.md SEC-17, INT-15, OPS-3): a file is never kept for a
+ * Where a file is kept and put back (SEC-17, INT-15, OPS-3): a file is never kept for a
  * record deleted or merged before its change, a record holding a file is not deleted however quietly,
  * what the file passes through on its way to the plugin has no name a killed process could leave
  * behind, a copy a killed put left at the plugin is named by the comparison with the records, and a

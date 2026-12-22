@@ -31,7 +31,7 @@ use Tests\Feature\SecondFactorPages\FlowsTestCase;
 
 /**
  * Giving a reauthentication, the one flow of the server's reauthentication pages and of a first-party frontend's
- * operations (docs/design.md SEC-59, API-13, D199). The pages' own tests hold the pages' path unchanged;
+ * operations (SEC-59, API-13, D199). The pages' own tests hold the pages' path unchanged;
  * these hold what the pages never reach: a reauthentication asked with no address to come back to, given only on a
  * call through a first-party frontend, by password, by a second factor and by an emailed link, with the
  * password in use beside the factor for a change that asks it, and the development sign-in recorded

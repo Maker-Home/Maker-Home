@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
 /**
- * A passkey belongs to the address it was made at (docs/design.md SEC-2, R274): a first-party frontend's,
+ * A passkey belongs to the address it was made at (SEC-2, R274): a first-party frontend's,
  * which the first-party step keeps on the request, or the server's own. A check offers, challenges and
  * accepts only the passkeys of the request's address; whether a person has a second factor counts them
  * all, so a person whose passkeys belong elsewhere is offered a recovery code and never let through on one

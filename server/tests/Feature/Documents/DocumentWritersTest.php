@@ -24,7 +24,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Who writes a document (docs/design.md CNT-7, AGR-1, PRM-2, PRM-11, PRM-15): a document that must be signed is
+ * Who writes a document (CNT-7, AGR-1, PRM-2, PRM-11, PRM-15): a document that must be signed is
  * written by whoever manages agreements, and by nobody else, and any other document by whoever manages
  * documents. Each of the five writes of a document, and setting and clearing its signing, is called by each
  * type of caller on a document that must be signed and on one that need not: the starting role that manages the

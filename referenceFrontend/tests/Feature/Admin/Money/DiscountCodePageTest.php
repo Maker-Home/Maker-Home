@@ -18,7 +18,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * A discount code's page as its form (docs/design.md PAY-17, ADM-1, D317), with the client faked: opened
+ * A discount code's page as its form (PAY-17, ADM-1, D317), with the client faked: opened
  * from the list it steps through it, its neighbors read in the round after the code; its own fields stand
  * open under the head, and Save sends only what was typed otherwise than the code stands, in one call with
  * the tag the form was drawn with; a refusal stands at its field with what was typed and that tag kept; a

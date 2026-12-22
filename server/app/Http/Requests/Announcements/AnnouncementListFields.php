@@ -9,7 +9,7 @@ use App\Http\Requests\RetiredFilter;
 use Illuminate\Validation\Rule;
 
 /**
- * The field that says which announcements the list keeps (docs/design.md MSG-12, ADM-1): only those that stand
+ * The field that says which announcements the list keeps (MSG-12, ADM-1): only those that stand
  * one way, if wanted, as the list and an announcement's place in it both read it.
  */
 trait AnnouncementListFields

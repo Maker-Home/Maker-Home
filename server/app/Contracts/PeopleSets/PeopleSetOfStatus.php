@@ -8,7 +8,7 @@ use App\Models\People\Person;
 use App\Support\Memberships\PersonStatus;
 
 /**
- * A set of people decided by where a person stands as a member (docs/design.md MSG-3, CNT-7, AGR-4): whoever asks
+ * A set of people decided by where a person stands as a member (MSG-3, CNT-7, AGR-4): whoever asks
  * several such sets of one person at one moment reads the person's standing once, from any of them, and hands it
  * to each. Nothing keeps the standing past the one call.
  */

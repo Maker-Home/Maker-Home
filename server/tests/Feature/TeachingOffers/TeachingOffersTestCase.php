@@ -29,7 +29,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Demand\DemandTestCase;
 
 /**
- * What the tests of offers to teach share (docs/design.md EVT-18): a program over the threshold with no
+ * What the tests of offers to teach share (EVT-18): a program over the threshold with no
  * class coming, a class coming with no instructor, a person on a program's list of instructors with a
  * second factor live, offering through the operation, an admin who runs events, and a hook as the
  * notifications part is given it.

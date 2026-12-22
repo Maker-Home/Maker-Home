@@ -22,7 +22,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/payments/{paymentId}/external-refunds`: record money given back outside the system
- * (docs/design.md PAY-10, W-15 step 4, recordExternalRefund), from its form, and go back to the payment.
+ * (PAY-10, W-15 step 4, recordExternalRefund), from its form, and go back to the payment.
  * The dispute it answers is sent only where one was chosen. An amount or a day that cannot be read is
  * marked on its field and nothing is sent. The API asks a recent reauthentication, so the dialog may be
  * drawn over the form's page.

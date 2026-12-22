@@ -20,7 +20,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Events\Dispatcher;
 
 /**
- * Runs one built-in job now, by hand, with the row every run gets (docs/design.md OPS-12, D163): what
+ * Runs one built-in job now, by hand, with the row every run gets (OPS-12, D163): what
  * `mh cron run-job` runs. Laravel's own `schedule:test` runs an event without the scheduled-task events
  * the run rows are written from ({@see RecordSchedulerRuns}); this fires them around the run, as a tick
  * does. The tick runs every built-in job through it, each in a process of its own

@@ -28,7 +28,7 @@ use Illuminate\Database\Eloquent\Model;
 use Psr\Clock\ClockInterface;
 
 /**
- * The mailing lists (docs/design.md MSG-3, MIG-25): the one place a list is made, changed, retired, taken
+ * The mailing lists (MSG-3, MIG-25): the one place a list is made, changed, retired, taken
  * into this system's charge, found and listed. Who may do so is the permission function's; each change is
  * audited.
  *

@@ -11,7 +11,7 @@ use App\Support\PublicId;
 use App\Support\Refusal;
 
 /**
- * A plugin whose folder is in place (docs/design.md INT-2, INT-12, INT-15): its manifest, its id, the
+ * A plugin whose folder is in place (INT-2, INT-12, INT-15): its manifest, its id, the
  * state an admin gave it, and whether it fits the contracts this server has. A plugin that does not
  * fit is still listed, so an admin sees why it is refused, and the registry hands it to nobody. So is one
  * that may reach an outside system, on a developer's machine (OPS-6): it fits nowhere there,

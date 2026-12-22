@@ -20,7 +20,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/violation-types/thresholds`: Save of the form of the two thresholds (docs/design.md VIO-1, OPS-9,
+ * `POST /admin/violation-types/thresholds`: Save of the form of the two thresholds (VIO-1, OPS-9,
  * setSetting), each a setting of its own sent only where it was typed otherwise than the form was drawn with,
  * with that setting's version tag, each asking a reauthentication as every setting does. The ending threshold
  * is never below the suspension one as stored, so where the new suspension threshold is above the ending one

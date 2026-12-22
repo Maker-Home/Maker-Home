@@ -42,7 +42,7 @@ use Tests\Feature\Billing\MembershipTermDays;
 
 /**
  * A person who pays for a membership of their own, its first term paid here as a test asks, invited to another
- * payer's family plan at the address they sign in with (docs/design.md MEM-2, PAY-38): what the tests of
+ * payer's family plan at the address they sign in with (MEM-2, PAY-38): what the tests of
  * ending it as they accept start from, with the unused part worked out as PAY-38 says, and the invitation's
  * read and answer by its link.
  *

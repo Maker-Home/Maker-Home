@@ -15,7 +15,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * What a session's time entries do when the session is moved (docs/design.md INS-2, EVT-11): a class given
+ * What a session's time entries do when the session is moved (INS-2, EVT-11): a class given
  * another start loses its entries, each removal kept in the audit trail with the times it had, by an admin
  * or by an approved request to move, so Start session is pressed again on the new day and counts from there;
  * a class whose start stays keeps its entries.

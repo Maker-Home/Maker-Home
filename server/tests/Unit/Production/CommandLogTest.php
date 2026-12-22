@@ -9,7 +9,7 @@ use Symfony\Component\Process\Process;
 
 /**
  * A process's log goes to standard error, and a command's standard output is its answer and nothing
- * else (docs/design.md LOG-7, R209, OPS-35): on a production host every command runs through docker
+ * else (LOG-7, R209, OPS-35): on a production host every command runs through docker
  * compose exec with the log set to the container's output, and what a command such as mh backup decrypt
  * prints is the data a person sends to a file. A request is a process like any other.
  */

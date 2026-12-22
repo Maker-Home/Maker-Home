@@ -68,7 +68,7 @@ use Tests\Support\Roles\GrantsPermissions;
 use Tests\Support\SignInPages\RecordingNotifier;
 
 /**
- * The programs the import makes from a source's events (docs/design.md MIG-2, MIG-6, CERT-3, CERT-11): an
+ * The programs the import makes from a source's events (MIG-2, MIG-6, CERT-3, CERT-11): an
  * event with a tag, none of which marks an event of type Event, whose whole title names no program gets a program made
  * from it, linked to the title as compared, and is a session of it in the same run; its hosts here are the
  * program's instructors, holding its certification for teachers, which carries no permissions; later events

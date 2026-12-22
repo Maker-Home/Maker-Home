@@ -9,7 +9,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of the board's review of a violation (docs/design.md VIO-5): its words.
+ * The input of the board's review of a violation (VIO-5): its words.
  */
 #[Describes('The board\'s decision, in its words, such as "Spoke with the person; no further act". The person is never given it.', field: 'words')]
 #[Example(['words' => 'Spoke with the person; no further act.'])]

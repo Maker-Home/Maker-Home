@@ -15,7 +15,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The Directory sync page (docs/design.md SLK-4), with the client faked: each directory sync with the part
+ * The Directory sync page (SLK-4), with the client faked: each directory sync with the part
  * of the directory it follows, its channel named with its chat service, whether it removes people, when it
  * last synced and its status; the empty list and a refused one; Add drawn disabled where no chat plugin
  * syncs channels; Add a directory sync, a page that is its form under the record head, with one chat service

@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * An adult invited to take a place on a plan that covers more than one person (docs/design.md MEM-2, D271):
+ * An adult invited to take a place on a plan that covers more than one person (MEM-2, D271):
  * the legal name, the address and the age band the payer gave, who invited them, when it runs out, and when it was
  * accepted, declined or canceled, with the person who took the place, and the membership of their own that
  * the accept ended, where it ended one. It holds a place on the plan while it

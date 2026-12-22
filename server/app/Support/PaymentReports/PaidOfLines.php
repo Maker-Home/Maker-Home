@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\PaymentReports;
 
 /**
- * What each payment paid of each line, as a refund reads it (docs/design.md PAY-10, PAY-42): the sum of
+ * What each payment paid of each line, as a refund reads it (PAY-10, PAY-42): the sum of
  * the payment's allocations to the line, less once what a void of the line gave back of the payment as
  * credit, however many allocations make up the sum.
  *

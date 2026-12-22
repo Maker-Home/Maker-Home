@@ -13,7 +13,7 @@ use App\Support\Access\AgreementNotCurrent;
 use App\Support\Contract\References;
 
 /**
- * What a tool is to the caller now (docs/design.md CERT-10, ACC-1, ACC-3, P11): the one decider's answer
+ * What a tool is to the caller now (CERT-10, ACC-1, ACC-3, P11): the one decider's answer
  * for them at it, with every reason it found, what lacks of each certification and each agreement the place
  * requires that they are not current in, so a member sees what it would take to use it.
  */

@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The permissions an operation's own code asks a second time, and those no path names because only a field, a
- * report or a page reads them (docs/design.md API-10, PRM-11): declared on its route so the contract carries
+ * report or a page reads them (API-10, PRM-11): declared on its route so the contract carries
  * them and the catalogue holds each. Declared as `AlsoAsks::using('events.session.create')`.
  *
  * It enforces nothing and passes the request on: the operation's own code asks each of the permission function

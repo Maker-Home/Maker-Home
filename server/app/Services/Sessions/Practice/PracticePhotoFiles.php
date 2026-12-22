@@ -12,7 +12,7 @@ use App\Support\Refusal;
 
 /**
  * The people's photos as the answer writer reads them beside a mention in an answer of the practice session
- * (docs/design.md EVT-48): a made-up person of the class, whose row key is below one, gave none, and a person on
+ * (EVT-48): a made-up person of the class, whose row key is below one, gave none, and a person on
  * record is read as the people's own files read them. The roster photo of the class's person who has one is
  * served by the practice session itself, never from here.
  */

@@ -16,7 +16,7 @@ use App\Support\Scheduling\JobParameter;
 use Psr\Log\LoggerInterface;
 
 /**
- * Sends each step of a sequence that is due, where its reason still holds (docs/design.md NTF-4, PAY-23,
+ * Sends each step of a sequence that is due, where its reason still holds (NTF-4, PAY-23,
  * decision 31): a bounded number of steps each run, with what one run does not reach left to the next
  * ({@see Sequences}). It decides nothing derived: whether a step's reason holds is asked of the part the
  * step belongs to as it sends. Safe to run twice: a step is claimed before it is sent, and the notifier

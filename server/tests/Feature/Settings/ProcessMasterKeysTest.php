@@ -28,7 +28,7 @@ use Tests\Support\Settings\RunningProcesses;
 use Tests\TestCase;
 
 /**
- * Which master key each running worker and scheduler says it encrypts under (docs/design.md SEC-64,
+ * Which master key each running worker and scheduler says it encrypts under (SEC-64,
  * R214): a worker on each turn of its loop, naming its queue connection, and the scheduler at each tick
  * write one row for their machine and type, at most once a minute. A row is counted for as long as its
  * own connection could still hand a claimed job on, a report's interval beyond, whether its process

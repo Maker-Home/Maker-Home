@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Access;
 
 /**
- * Why the access check refused, as a fixed code (docs/design.md ACC-3): empty when it allowed. A reader
+ * Why the access check refused, as a fixed code (ACC-3): empty when it allowed. A reader
  * branches on whether it was allowed alone and shows the two lines of any reason, one it does not know
  * among them, since more reasons are added as more checks are built.
  */

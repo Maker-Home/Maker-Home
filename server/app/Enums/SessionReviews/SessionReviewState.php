@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\SessionReviews;
 
 /**
- * Where a session review stands (docs/design.md EVT-47): worked out from when it was asked, when it was
+ * Where a session review stands (EVT-47): worked out from when it was asked, when it was
  * answered and the days a review stays open, never stored apart (P6).
  */
 enum SessionReviewState: string

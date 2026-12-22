@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Admin\Lists;
 
 /**
- * The words a list's pager says of its total (docs/design.md ADM-1, <x-pager>): "142 total", "1
+ * The words a list's pager says of its total (ADM-1, <x-pager>): "142 total", "1
  * total", "1,204 total", and the number and a plus where the count stopped at its ceiling, "10,000+
  * total". The number is the one the server counted for the page drawn; nothing here works one out.
  */

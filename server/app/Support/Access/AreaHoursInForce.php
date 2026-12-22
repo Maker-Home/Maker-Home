@@ -8,7 +8,7 @@ use App\Models\Areas\Area;
 use App\Support\Hours\WeeklyHours;
 
 /**
- * The hours of one area of a place's chain that has hours (docs/design.md ACC-16): an area's hours hold
+ * The hours of one area of a place's chain that has hours (ACC-16): an area's hours hold
  * for everything inside it, so a member at a place is held to those of the place's own area and of every
  * area above it.
  */

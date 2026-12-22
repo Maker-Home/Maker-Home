@@ -9,7 +9,7 @@ use App\Models\Payments\Charge;
 use App\Support\PublicId;
 
 /**
- * Resolves `chargeId` in a path (docs/design.md SEC-10): a charge, by its public id. Whether the caller may
+ * Resolves `chargeId` in a path (SEC-10): a charge, by its public id. Whether the caller may
  * reach it, as its payer or by a relationship to the payer (PRM-15), is the permission function's, asked
  * next. A purchase's charge names no payer until its buyer is on record, so it is nobody's own, and only a
  * caller who holds the permission for every record reaches it: an admin reads it and settles it by hand.

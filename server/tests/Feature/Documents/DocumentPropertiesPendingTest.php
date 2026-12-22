@@ -21,7 +21,7 @@ use PHPUnit\Framework\Attributes\Group;
 
 /**
  * The documents on a database whose migration that keeps the audience on the document is pending
- * (docs/design.md CNT-7; docs/codingStandards.md, Code survives a pending migration): the columns are put back
+ * (CNT-7; docs/codingStandards.md, Code survives a pending migration): the columns are put back
  * as they were, on the versions, inside the migration window, and the documents part is asked again, as a
  * server just started would ask. A member of the audience reads the document and one outside it does not; a
  * published version, and a new document's first, carries the audience, so no document becomes readable by

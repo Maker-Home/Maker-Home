@@ -7,7 +7,7 @@ namespace App\Http\Resources\Search;
 use App\Support\Search\SearchMark;
 
 /**
- * One place to mark in a text of a search's line (docs/design.md ADM-13), counted in characters.
+ * One place to mark in a text of a search's line (ADM-13), counted in characters.
  */
 final readonly class TextMark
 {

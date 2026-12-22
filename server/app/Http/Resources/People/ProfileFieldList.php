@@ -7,7 +7,7 @@ namespace App\Http\Resources\People;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One page of the fields in use, by their keys (docs/design.md MEM-13, API-5).
+ * One page of the fields in use, by their keys (MEM-13, API-5).
  */
 final readonly class ProfileFieldList
 {

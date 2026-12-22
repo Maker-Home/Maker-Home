@@ -19,7 +19,7 @@ use Tests\TestCase;
 /**
  * The registration panel (<x-feature::sessions.register>, <x-feature::sessions.register.side>, <x-feature::sessions.register.sign-in>), as its sample page
  * draws it with sample words, and its member's side, which is the frontend's own sign-in coming back to
- * the page the panel is on (docs/design.md API-13, D199): two sides with the line between them, the
+ * the page the panel is on (API-13, D199): two sides with the line between them, the
  * member's side alone for a person signed in, a sign-in that comes back to the page, through the second
  * factor's step too, and a refusal that comes back to the page with the server's words above an empty
  * form, nothing typed kept.

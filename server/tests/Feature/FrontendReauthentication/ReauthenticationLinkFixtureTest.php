@@ -9,7 +9,7 @@ use Database\Fixtures\SignInPagesFixture;
 
 /**
  * The sign-in pages' fixture's link for a reauthentication, which the browser specs of the dialog open as a
- * person's mailbox would hold it (docs/design.md SEC-59): it is for the reauthentication the person's browser asked
+ * person's mailbox would hold it (SEC-59): it is for the reauthentication the person's browser asked
  * last and that still waits, it lands at the frontend's path for a reauthentication's link, its secret opens that
  * reauthentication, and with no reauthentication waiting none is made.
  */

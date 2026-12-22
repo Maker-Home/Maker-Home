@@ -7,7 +7,7 @@ namespace App\Enums\SignIn;
 use App\Support\SignIn\SignInSessionTypes;
 
 /**
- * What a sign-in session is (docs/design.md SEC-21, API-18, API-19, API-20, D167, R56): a browser signed
+ * What a sign-in session is (SEC-21, API-18, API-19, API-20, D167, R56): a browser signed
  * in at the sign-in pages, or a record of the same type for a token that was issued and not signed in
  * for, where no factor is ever proven. What each type's tokens carry, how long a session of it lives and
  * whether it is listed as where its person is signed in are its rule in {@see SignInSessionTypes}.

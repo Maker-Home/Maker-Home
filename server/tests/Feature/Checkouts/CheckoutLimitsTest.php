@@ -11,7 +11,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * What holds a checkout begun (docs/design.md PAY-2, SEC-12, D218): one completed a second past the time
+ * What holds a checkout begun (PAY-2, SEC-12, D218): one completed a second past the time
  * the payment company gave it is refused as `checkoutExpired` and reads `expired`, and a retry neither
  * passes that time nor moves it; checkouts begun in a row and completed one by one try no more cards than
  * one source may, the sixth after five declines refused as `overLimit`; and one whose invoice has another

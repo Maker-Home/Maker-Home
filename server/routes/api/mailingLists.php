@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the mailingLists tag (docs/design.md MSG-3, MSG-5, MSG-11, MIG-25, SEC-14, API-25): the
+ * The operations of the mailingLists tag (MSG-3, MSG-5, MSG-11, MIG-25, SEC-14, API-25): the
  * one list of the lists, which answers each caller what they may see, and the public's asking to join one;
  * confirming a sign-up and managing an address's subscriptions,
  * each from a link sent to the address, whose token may name no person; a mail application's one-click

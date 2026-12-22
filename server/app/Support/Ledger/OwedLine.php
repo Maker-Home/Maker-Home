@@ -7,7 +7,7 @@ namespace App\Support\Ledger;
 use App\Services\Ledger\LedgerPeriods;
 
 /**
- * What was owed of one line at the end of a day (docs/design.md REP-2, PAY-5), as {@see LedgerPeriods}
+ * What was owed of one line at the end of a day (REP-2, PAY-5), as {@see LedgerPeriods}
  * reads it: who pays its invoice now, the invoice's due day and what was owed.
  */
 final readonly class OwedLine

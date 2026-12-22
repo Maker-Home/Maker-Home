@@ -6,7 +6,7 @@ namespace Tests\Support\Sessions;
 
 /**
  * The ids one class is called by, so that one call is made the same way on a real class and on the practice
- * class (docs/design.md EVT-48): the class's path, its program, its instructor, and three of its
+ * class (EVT-48): the class's path, its program, its instructor, and three of its
  * registrations by the practice session's names for them.
  */
 final readonly class PracticeCalls

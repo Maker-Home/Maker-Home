@@ -16,7 +16,7 @@ use Tests\TestCase;
 
 /**
  * A call from the pages a registration's confirmation opens carries the link's token and never the token
- * of a person signed in through the same browser (docs/design.md SEC-32), the exchange of the link and the
+ * of a person signed in through the same browser (SEC-32), the exchange of the link and the
  * public read of the session carry neither. The frontend's own transport is used whole, over a faked HTTP
  * client, so the test reads the Authorization header each call really sent.
  */

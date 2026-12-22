@@ -9,7 +9,7 @@ use App\Models\Sessions\Session;
 use Carbon\CarbonImmutable;
 
 /**
- * Who completed a program (docs/design.md EVT-10, SLK-12): a person a registration of whose, for a class of
+ * Who completed a program (EVT-10, SLK-12): a person a registration of whose, for a class of
  * the program, had its completion take effect by a moment, at the submission of its attendance or by an
  * admin's mark after it, and is marked completed now. That moment is set once and never cleared, so a
  * completion is announced once; clearing the mark takes the person off, and marking it again puts them

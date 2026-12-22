@@ -8,7 +8,7 @@ use App\Enums\Integrations\PaymentAbility;
 use App\Support\Refusal;
 
 /**
- * The call of {@see PaymentAbility::ImportsSavedMethods} (docs/design.md PAY-48): another
+ * The call of {@see PaymentAbility::ImportsSavedMethods} (PAY-48): another
  * payment company handed saved methods over to this one, and each member's method now has a new token
  * here. The core reads a method by its new token to prove it is here, and to take its hints, before it
  * records the new token in place of the old. It only reads.

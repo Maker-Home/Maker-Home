@@ -19,7 +19,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * Whom a program's instructors see (docs/design.md EVT-1, PRM-15), the one rule of {@see ProgramStudents}:
+ * Whom a program's instructors see (EVT-1, PRM-15), the one rule of {@see ProgramStudents}:
  * the people registered for the classes an instructor teaches now, by a registration that holds a seat
  * (awaiting payment or confirmed), never one canceled, which the roster may still list for its own facts;
  * and, for a program not retired whose roster scope is `notCompleted` and that grants a certification not

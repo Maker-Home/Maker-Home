@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Admin\Lists;
 
 /**
- * One radio of a menu of the list's bar (docs/design.md ADM-1): a filter's choice or an order, the value
+ * One radio of a menu of the list's bar (ADM-1): a filter's choice or an order, the value
  * the bar's form sends for it (empty for Any and for the list's own order), what it says, whether the
  * address holds it now, and whether it is drawn disabled: an order whose field the person is not shown.
  */

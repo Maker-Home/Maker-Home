@@ -36,7 +36,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * Feedback (docs/design.md ADM-19): the reports a signed-in person sends with the Feedback button, and the
+ * Feedback (ADM-19): the reports a signed-in person sends with the Feedback button, and the
  * admins who read and close them.
  *
  * It resolves the path parameter `feedbackReportId`, declares the two purposes of a report's files, registers

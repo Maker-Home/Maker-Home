@@ -19,7 +19,7 @@ use App\Support\PublicId;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The record a transaction is read by (docs/design.md AUD-7): the first of its records that belongs to no
+ * The record a transaction is read by (AUD-7): the first of its records that belongs to no
  * other record of it, so an act that writes a child and then updates its parent is read by the parent.
  */
 final class AuditTransactionHeadlineTest extends TestCase

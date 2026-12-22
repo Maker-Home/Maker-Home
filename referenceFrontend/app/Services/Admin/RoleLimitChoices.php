@@ -20,7 +20,7 @@ use App\Support\Admin\PlaceShown;
 use App\Support\Admin\Roles\LimitChoices;
 
 /**
- * The records a holding of a role can be limited to, read from the API (docs/design.md PRM-5): the areas
+ * The records a holding of a role can be limited to, read from the API (PRM-5): the areas
  * the person may see ({@see Places}), drawn as their tree; the programs `listPrograms` answers; and the
  * mailing lists `listMailingLists` answers, one page of the largest size each. Which of them the API
  * answers is the API's: a read that is refused, or whose answer cannot be read, is null, and the form says

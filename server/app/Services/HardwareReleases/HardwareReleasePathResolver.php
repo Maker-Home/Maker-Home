@@ -9,7 +9,7 @@ use App\Models\HardwareReleases\HardwareRelease;
 use App\Support\PublicId;
 
 /**
- * Resolves `hardwareReleaseId` in a path (docs/design.md HW-15): a release by its public id. An id that
+ * Resolves `hardwareReleaseId` in a path (HW-15): a release by its public id. An id that
  * names no release, or is of the wrong shape, is not found.
  */
 final readonly class HardwareReleasePathResolver implements PathRecordResolver

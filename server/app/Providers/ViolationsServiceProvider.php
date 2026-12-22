@@ -56,7 +56,7 @@ use App\Support\Violations\ViolationSettings;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The violations part (docs/design.md VIO-1 to VIO-12): the violation types and the violations recorded on
+ * The violations part (VIO-1 to VIO-12): the violation types and the violations recorded on
  * people, their path parameters, their files, the two thresholds, the board's task list Violations to review,
  * the notices to the person, the person's activity, the report, and the merge of a person's violations.
  */

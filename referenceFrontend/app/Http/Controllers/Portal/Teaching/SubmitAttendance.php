@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/teaching/{sessionId}/attendance-submission`: Submit attendance, under a class's
- * roster (docs/design.md POR-12, EVT-10, EVT-24), with the form's idempotency key. Submitted or refused,
+ * roster (POR-12, EVT-10, EVT-24), with the form's idempotency key. Submitted or refused,
  * the browser goes back to the roster, whose summary then says "Attendance submitted",
  * with the sentence that says so ({@see RosterActions::SUBMITTED}), or which shows the refusal beside
  * Submit attendance.

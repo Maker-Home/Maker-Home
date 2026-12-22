@@ -1,4 +1,4 @@
-// Signing in on the frontend's own form, driven as a person does (docs/design.md API-13, API-16, SEC-7,
+// Signing in on the frontend's own form, driven as a person does (API-13, API-16, SEC-7,
 // SEC-16, SEC-18, SEC-19, D199): a password signs the browser in and it comes back to the page it asked
 // for; a wrong password and an address nobody signs in with are told the same, in one sentence drawn
 // once, and the password typed is never drawn back; after the free wrong guesses the next one waits, and the right password goes through

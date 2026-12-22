@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * Remove on a picture of the page a review's link opens (docs/design.md EVT-47, SEC-32), behind the kit's
+ * Remove on a picture of the page a review's link opens (EVT-47, SEC-32), behind the kit's
  * "are you sure" box, with the link's token, while the review is open and unsent. The card is drawn again in
  * place; a refusal is drawn in it. A link that no longer works goes back to the review's page, which says so.
  */

@@ -26,7 +26,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A release (docs/design.md HW-15): the program a type of hardware runs at one version, kept through the
+ * A release (HW-15): the program a type of hardware runs at one version, kept through the
  * stored files under the purpose {@see HardwareReleases::PURPOSE}, whose record supplies its size and its
  * SHA-256. Who uploaded it and when are its own. It is never changed once made, but for a merge moving who
  * uploaded it to the person kept: a corrected program is a new release at a new version. It can be

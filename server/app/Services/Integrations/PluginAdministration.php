@@ -20,7 +20,7 @@ use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
 /**
- * What an admin changes about a plugin (docs/design.md ADM-4, INT-6, INT-12, INT-15, SEC-25): its
+ * What an admin changes about a plugin (ADM-4, INT-6, INT-12, INT-15, SEC-25): its
  * settings, its state and running its test. Each is made inside the operation's transaction, with the
  * admin as the actor, and the first of them makes the plugin's record, so installing a plugin is in
  * the audit trail. Enabling a plugin lets the work that waited for it go on

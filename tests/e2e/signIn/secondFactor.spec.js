@@ -1,4 +1,4 @@
-// The second factor on the server's sign-in pages, driven as a person does (docs/design.md SEC-2, SEC-21,
+// The second factor on the server's sign-in pages, driven as a person does (SEC-2, SEC-21,
 // SEC-59, API-13, OPS-31, D117): signing in with a code from an authenticator app, with a recovery code,
 // and with a passkey on the browser's virtual authenticator, registered on a page that says a passkey made
 // there works only there; setting up an authenticator app from its QR code's secret; and a system admin's

@@ -1,5 +1,5 @@
 // Rows of a list ticked and put in order, such as the documents a program or a certification carries
-// (docs/design.md CNT-7; resources/views/admin/documents/carriedFields.blade.php, the group Documents of
+// (CNT-7; resources/views/admin/documents/carriedFields.blade.php, the group Documents of
 // their Edit). A list marked data-mh-order holds rows marked data-mh-order-row, each with its tick
 // (data-mh-order-tick), its field of position (inside data-mh-order-position) and its title
 // (data-mh-order-title). The server draws the ticked rows first, each with its place among them, and sends

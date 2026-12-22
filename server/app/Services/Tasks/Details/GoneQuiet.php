@@ -13,7 +13,7 @@ use App\Support\Tasks\TaskDetails;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The tasks of the gone quiet task list (docs/design.md QUE-3, INT-14): each integration key that is
+ * The tasks of the gone quiet task list (QUE-3, INT-14): each integration key that is
  * expected to call at least every so often and has not, as {@see KeyHealth} answers it from the keys'
  * stamps. A key leaves the task list when it calls again, when it is no longer expected to call, and when
  * it is revoked or has ended. The hook `integration.quiet` announces the same fact; the task does not

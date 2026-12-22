@@ -19,7 +19,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 
 /**
- * A person's sign-in sessions as an include of their read (docs/design.md API-25, R577, SEC-21, POR-16): the
+ * A person's sign-in sessions as an include of their read (API-25, R577, SEC-21, POR-16): the
  * first page of the list of where they are signed in, at the list's own default size, which listSignInSessions
  * goes on from. Both build their page here, so a page and its cursor are the same wherever they are read. It
  * names the private class of the person as its list does, so a caller not shown that class is not given it.

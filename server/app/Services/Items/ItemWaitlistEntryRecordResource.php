@@ -15,7 +15,7 @@ use App\Support\Api\ResolvedPath;
 
 /**
  * A place on an item's waiting list as its read gives it to the caller, built again under its row's lock,
- * for the check of a write's `If-Match` (docs/design.md API-26, SVC-10): its item's row locked
+ * for the check of a write's `If-Match` (API-26, SVC-10): its item's row locked
  * `FOR UPDATE` and then its own, the order leaving the list takes them in, and what
  * {@see ReadItemWaitlistEntry} answers. A caller without the permission the read declares for it
  * ({@see ReadPermission}) drew no version, and is asked no tag.

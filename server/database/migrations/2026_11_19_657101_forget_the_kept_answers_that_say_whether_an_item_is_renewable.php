@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A recurring item's answer (docs/design.md SVC-4, SVC-11) says whether it may be renewed, `renewable`,
+ * A recurring item's answer (SVC-4, SVC-11) says whether it may be renewed, `renewable`,
  * and what renewing it would charge the caller, `yours.renewal`, so the answers kept for a repeat of the
  * operations that answer one inside their own, which hold the shape of before, are forgotten: taking an
  * item, assigning one, and confirming a unit empty.

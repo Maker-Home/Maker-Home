@@ -16,7 +16,7 @@ use Psr\Clock\ClockInterface;
 use Tests\Support\LegacySubscriptions\ConcurrentSubscriptionReports;
 
 /**
- * Reports of one subscription a payment company runs itself, sent together (docs/design.md INT-16,
+ * Reports of one subscription a payment company runs itself, sent together (INT-16,
  * PAY-55, PAY-56): each runs in a process of its own, released together from a gate, so they truly meet.
  * The same report taken twice at once is kept once and records one payment; two payments of one
  * subscription reported at once link it once and are each recorded, one after the other, each paying a

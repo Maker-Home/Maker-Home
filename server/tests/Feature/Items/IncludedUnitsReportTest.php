@@ -20,7 +20,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The units included by plan, role and certification (docs/design.md SVC-11, REP-1, REP-2, REP-4): one
+ * The units included by plan, role and certification (SVC-11, REP-1, REP-2, REP-4): one
  * row for each row of an item's included units, by type and then name, each with its units and the
  * holdings held under it on the day, as they stood at that day's end, a holding whose unit was found empty
  * no more; a row taken off is listed only for a day something was held under it, and a row only from the

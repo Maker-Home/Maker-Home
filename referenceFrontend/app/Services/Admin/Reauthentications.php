@@ -46,7 +46,7 @@ use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * Confirming it is you, in one dialog asked once (docs/design.md SEC-59, SEC-21, D200), for the two
+ * Confirming it is you, in one dialog asked once (SEC-59, SEC-21, D200), for the two
  * refusals a person answers: `reauthenticationNeeded`, a reauthentication for one operation and one record, and
  * `secondFactorNeeded`, the second factor again once a role's powers have lapsed. {@see roundTrip()} is
  * the one place that decides, for every screen, whether a refused call asks the dialog or is shown as

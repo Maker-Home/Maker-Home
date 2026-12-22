@@ -18,7 +18,7 @@ use Tests\Support\Sessions\ConcurrentSessionChange;
 use Tests\Support\TestClock;
 
 /**
- * Two writes that take two sessions of one run, sent at once (docs/design.md EVT-15, API-28): each takes the
+ * Two writes that take two sessions of one run, sent at once (EVT-15, API-28): each takes the
  * run's first session before any other session of the run, so neither waits on the other reversed and neither
  * is run again. Each call runs in a process of its own, and the test holds the run's first session until both
  * wait for a lock, so the two meet holding what each took before it. Two moves of all sessions named from two

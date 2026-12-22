@@ -13,7 +13,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * The one reader and writer of what an import keeps of each invoice, payment and session it read in full from
- * a source that gives outlines (docs/design.md MIG-2, MIG-3, MIG-6): the moment the source said it last
+ * a source that gives outlines (MIG-2, MIG-3, MIG-6): the moment the source said it last
  * changed, or for a session the last moment the source gives it, and whether it was brought. A run sets each
  * outline beside it to find the payers whose documents are new here or changed at the source, and the
  * sessions that need a read in full, and reads only those in full. Nothing else about a document is kept

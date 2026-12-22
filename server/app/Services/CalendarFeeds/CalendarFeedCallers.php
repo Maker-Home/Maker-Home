@@ -12,7 +12,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Who reads a person's private calendar feed (docs/design.md EVT-14, API-23, SEC-12): whoever holds the
+ * Who reads a person's private calendar feed (EVT-14, API-23, SEC-12): whoever holds the
  * secret of its address, which is the credential. A wrong secret is written as a refused credential
  * against the caller's address, and answered exactly as a person who does not exist; the rate limit step
  * counts that answer once, as a failure of the operation's class.

@@ -32,7 +32,7 @@ use App\Support\Search\SearchWeight;
 use Psr\Clock\ClockInterface;
 
 /**
- * What the people part offers search (docs/design.md ADM-13, D212): the group People, found by an admin
+ * What the people part offers search (ADM-13, D212): the group People, found by an admin
  * who may list everyone, as the list of people decides.
  *
  * A document holds the person's two names and, where recorded, the email address and the phone number

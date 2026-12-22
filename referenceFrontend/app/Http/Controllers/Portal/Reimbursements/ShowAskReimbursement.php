@@ -21,7 +21,7 @@ use Illuminate\Http\Response;
 /**
  * `GET /portal/payments/reimbursements/new`, from Billing, and `GET /portal/teaching/{sessionId}/reimbursements/new`,
  * from a class's card: Ask for a reimbursement, the one form a person asks to be paid back for something they
- * bought for the organization with (docs/design.md PAY-74, PAY-78, POR-12), a page of its own made for a phone
+ * bought for the organization with (PAY-74, PAY-78, POR-12), a page of its own made for a phone
  * that opens in the modal: Amount, in the organization's currency, What for, Paid out or Credit, and the receipt,
  * a picture of it and up to two more, and Send request ({@see AskReimbursement}). From a class's card the form
  * names the class, read for its title, and sends it; from Billing it names none. A refusal comes back in the

@@ -13,7 +13,7 @@ use Illuminate\Database\Query\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
- * When each directory sync's last run finished, and what stopped it, if anything (docs/design.md SLK-4,
+ * When each directory sync's last run finished, and what stopped it, if anything (SLK-4,
  * SLK-11, D154): the working table `directory_sync_marks`, and the one way it is read and written. A
  * channel no run has finished for has no row.
  */

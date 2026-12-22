@@ -61,7 +61,7 @@ use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Invitations to take a place on a plan that covers more than one person (docs/design.md MEM-2, D271,
+ * Invitations to take a place on a plan that covers more than one person (MEM-2, D271,
  * AGE-1, PRM-10, SEC-16): the one place one is made, sent again, canceled and answered.
  *
  * An adult the payer adds is sent an invitation, which holds a place until it runs out, after the setting
@@ -447,7 +447,7 @@ final readonly class MembershipInvitations
      * accept takes them; then each of those and the person who acts, held as a person written about is held, in
      * the order of their keys; then the membership's row, under which every write of its invitations is made
      * ({@see MembershipService::heldForPeople()}). An accept, a decline and a cancellation then take these again at no cost. What
-     * the check of their `If-Match` takes first (docs/design.md API-26).
+     * the check of their `If-Match` takes first (API-26).
      *
      * @param  MembershipInvitation  $invitation  The invitation.
      * @param  ?Person  $by  The person who acts; null for none.

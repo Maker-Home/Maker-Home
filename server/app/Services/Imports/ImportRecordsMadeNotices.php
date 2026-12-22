@@ -27,7 +27,7 @@ use App\Support\System\SystemSettings;
 use Psr\Log\LoggerInterface;
 
 /**
- * The notice that tells the Membership role what an import run made from its source (docs/design.md MIG-2,
+ * The notice that tells the Membership role what an import run made from its source (MIG-2,
  * MIG-22, CERT-12, NTF-1): how many plans, how many certifications and how many programs, with a link to the run's page, so an
  * admin tidies them. A run that wrote, and made at least one, tells each holder of the role once, by the part
  * itself and by no hook, under the run's id as the origin, so a run tried again tells nobody twice; a dry run

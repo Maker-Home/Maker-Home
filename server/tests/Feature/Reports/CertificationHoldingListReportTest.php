@@ -27,7 +27,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\FakeActorContext;
 
 /**
- * The list of certification holdings as a report (docs/design.md REP-3, ADM-1, CERT-6, CERT-13): it gives
+ * The list of certification holdings as a report (REP-3, ADM-1, CERT-6, CERT-13): it gives
  * the holdings the list gives under the same filters, by the same names, in the list's order, each
  * standing as the list says it; a run for a past day holds the holdings on file by its end, each standing
  * on that day; a filter the list refuses finds none; and a run costs the same statements for one holding

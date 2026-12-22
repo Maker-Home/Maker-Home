@@ -31,7 +31,7 @@ use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The other people on a plan that covers more than one person (docs/design.md MEM-2, D124, D271, D273,
+ * The other people on a plan that covers more than one person (MEM-2, D124, D271, D273,
  * AGE-1, AGE-8, R166, SEC-16): the payer, or an admin acting for them, adds a child or invites an adult, asks
  * for a child's link to set up their sign-in again, and takes a person off. No money moves for any of it.
  *

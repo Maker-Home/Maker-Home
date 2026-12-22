@@ -9,7 +9,7 @@ use App\Support\Backups\BackupState;
 use Psr\Log\LoggerInterface;
 
 /**
- * The watch on stale backups (docs/design.md OPS-36; docs/codingStandards.md, Watchdogs alert and
+ * The watch on stale backups (OPS-36; docs/codingStandards.md, Watchdogs alert and
  * reclaim): when there is no good backup, or the last good one is older than the setting allows, it is
  * reported, and nothing more. The watch never makes a backup itself.
  *

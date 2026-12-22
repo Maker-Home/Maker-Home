@@ -31,7 +31,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * What is set on each task list (docs/design.md QUE-3, QUE-4, D155): the roles it is given to and where it
+ * What is set on each task list (QUE-3, QUE-4, D155): the roles it is given to and where it
  * posts. The one place those records are read and written.
  *
  * Which roles work a task list is data on the task list, never on the role: a role says nothing about task lists

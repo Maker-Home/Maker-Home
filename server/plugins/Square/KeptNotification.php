@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\IncomingWebhook;
 use App\Support\IncomingWebhooks\KeptFields;
 
 /**
- * What is kept of a notification Square posted (docs/design.md PAY-1, PAY-3, LOG-3): only what this
+ * What is kept of a notification Square posted (PAY-1, PAY-3, LOG-3): only what this
  * plugin's processing reads ({@see SquareNotification}, {@see NotificationReport}). That is the
  * notification's type, its event's id and when it was made; its object's type and id; and of the object,
  * where it stands, its amount, the system's reference and the application that took it, the payment a

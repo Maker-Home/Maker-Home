@@ -8,7 +8,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Contract\QueryBoolean;
 
 /**
- * The paging fields of a list's form request (docs/design.md API-5, SEC-48): `cursor`, the `nextCursor`
+ * The paging fields of a list's form request (API-5, SEC-48): `cursor`, the `nextCursor`
  * of the page before, `limit`, from 1 to 200, 50 when not given, and `returnTotalSize`, true for the
  * list's total beside the page. A list's request adds {@see pageRules()} to its own rules and reads the
  * page with {@see page()}. A list whose rows a catalogue caps declares that cap as its largest page

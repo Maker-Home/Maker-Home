@@ -12,7 +12,7 @@ use App\Services\Payments\PaymentsReader;
 use App\Support\Refusal;
 
 /**
- * Settle by hand a charge that could not be settled (docs/design.md PAY-16): an admin who has looked at
+ * Settle by hand a charge that could not be settled (PAY-16): an admin who has looked at
  * the payment company's own records states what they show. Taken, with the company's id for the charge
  * and the day, records the payment exactly as the worker would have; not taken records the charge as
  * failed and frees its lines to be paid again. Only a charge sent or pending for longer than the setting

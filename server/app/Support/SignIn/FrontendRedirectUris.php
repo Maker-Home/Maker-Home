@@ -7,7 +7,7 @@ namespace App\Support\SignIn;
 use App\Support\FrontendPaths;
 
 /**
- * The addresses a frontend registers as a client (docs/design.md API-14, SEC-59, R62; decision 23 of the
+ * The addresses a frontend registers as a client (API-14, SEC-59, R62; decision 23 of the
  * plan): the one its sign-in comes back to, and, on the same host, the two a checkout that sends the payer
  * away brings them back to, which the server checks exactly as it checks the first. A frontend registered
  * with only the first cannot send a payer to a payment company's own page. The sample data's frontend and a

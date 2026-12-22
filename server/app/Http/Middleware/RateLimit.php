@@ -18,7 +18,7 @@ use Illuminate\Routing\Route;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Step three, and one of the four declarations (docs/design.md SEC-7, API-10): the operation's rate
+ * Step three, and one of the four declarations (SEC-7, API-10): the operation's rate
  * limit class, counted by Laravel's own limiter, the named limiter of the class's value. Over the limit,
  * or past the class's failure limit, the answer is `overLimit` with `Retry-After`, given before anything
  * the caller sent is looked at.

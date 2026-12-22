@@ -9,7 +9,7 @@ use App\Support\Sessions\PracticeIds;
 use Illuminate\Http\Request;
 
 /**
- * The mark of a call on the practice session (docs/design.md EVT-48): an id of the practice session arrived in its
+ * The mark of a call on the practice session (EVT-48): an id of the practice session arrived in its
  * path, its input or its list's filter, and the caller is given the practice session. The steps that resolve ids
  * keep it on the request in place of the records, the step for a path that names no record passes it by, and
  * the step that answers the practice session answers it ({@see RespondToPracticeSession}): the

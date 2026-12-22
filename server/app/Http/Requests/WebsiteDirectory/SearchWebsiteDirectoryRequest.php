@@ -12,7 +12,7 @@ use App\Support\Contract\InputDefault;
 use App\Support\Contract\QueryBoolean;
 
 /**
- * The input of searching the website directory (docs/design.md DIR-2, DIR-3): the words, and a small page.
+ * The input of searching the website directory (DIR-2, DIR-3): the words, and a small page.
  */
 #[Describes('Words to find, separated by spaces, of which the first five are searched for: a person is found whose name, or a value they show, holds every one, ignoring case. Left out, everyone the website directory shows is found.', field: 'words')]
 #[Describes('The nextCursor of the page before; left out for the first page.', field: 'cursor')]

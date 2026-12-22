@@ -21,7 +21,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The base of the tool sessions' tests (docs/design.md ACC-9), on the access part's base, every step
+ * The base of the tool sessions' tests (ACC-9), on the access part's base, every step
  * real: an admin who manages access makes tools and readers through the operations, and locates each
  * reader at its tool; a person's scan is a real badge's code checked by the real check; the clock is
  * stopped, and a test moves it.

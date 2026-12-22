@@ -16,7 +16,7 @@ use App\Models\People\Person;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Who could stand so, in SQL (docs/design.md MEM-6, API-5, SEC-48): the people, and the memberships, that
+ * Who could stand so, in SQL (MEM-6, API-5, SEC-48): the people, and the memberships, that
  * a standing could hold for now, so that a list kept to a standing asks the one function that decides it
  * ({@see MembershipStatuses}) of these alone, {@see BATCH} at a time, before its page is cut. Each query
  * is a superset of those who stand so and never decides: standing is still derived when asked (P6).

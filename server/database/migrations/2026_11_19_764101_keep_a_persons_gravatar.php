@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A person's Gravatar (docs/design.md MEM-13): the person's own switch, `people.use_gravatar`, on for
+ * A person's Gravatar (MEM-13): the person's own switch, `people.use_gravatar`, on for
  * everyone, and the last lookup of each person's picture, `person_gravatars`, one row at most a person: the
  * SHA-256 of the address that was asked, the SHA-256 of the picture kept, null where the service had none,
  * and when it was asked. The picture itself is a stored file the row owns.

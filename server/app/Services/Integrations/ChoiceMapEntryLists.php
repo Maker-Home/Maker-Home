@@ -12,7 +12,7 @@ use App\Services\Ledger\LedgerPeriods;
 use App\Services\Reports\Money\MoneyReportWords;
 
 /**
- * The entries of the core's lists a choice map is keyed by (docs/design.md INT-17): each entry's key, which
+ * The entries of the core's lists a choice map is keyed by (INT-17): each entry's key, which
  * the map keeps, and the name a page shows. They are read when asked, from what the system holds now.
  */
 final readonly class ChoiceMapEntryLists

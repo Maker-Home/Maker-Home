@@ -8,7 +8,7 @@ use App\Enums\ListFilterType;
 use App\Support\Ids;
 
 /**
- * The one reader of an admin list's address (docs/design.md ADM-1): it reads a query by the list's
+ * The one reader of an admin list's address (ADM-1): it reads a query by the list's
  * declaration, keeps each field the list declares whose value the operation allows, and drops the rest,
  * so an address built from text nobody trusts asks the API only what the list itself would. A range of
  * days whose preset is kept keeps neither of its days, since the operation takes one or the other: so

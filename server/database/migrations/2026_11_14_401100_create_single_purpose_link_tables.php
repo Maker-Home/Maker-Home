@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Single-purpose links (docs/design.md SEC-32, API-19, R56).
+ * Single-purpose links (SEC-32, API-19, R56).
  *
  * A link (`single_purpose_links`) is of one kind, for one record of that kind's subject (by the record's
  * public id), sent to a person or to an address that belongs to no person on record, and never to both.

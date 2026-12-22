@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The session of the server's sign-in pages (docs/design.md API-13, SEC-18): the database driver, a
+ * The session of the server's sign-in pages (API-13, SEC-18): the database driver, a
  * cookie under the __Host- prefix, set Secure and HttpOnly with no Domain, its payload encrypted. The API
  * never reads a cookie. The test runs use the array driver (phpunit.xml). How long a browser's session
  * lives without a visit is the setting `signInPagesSessionSeconds`, never less than a sign-in session's

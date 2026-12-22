@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /sessions/{sessionId}/waitlist-entries/{sessionWaitlistEntryId}`: the person signed in leaves an
- * session's waiting list (docs/design.md EVT-31, `leaveSessionWaitlist`), from the session's panel or from their
+ * session's waiting list (EVT-31, `leaveSessionWaitlist`), from the session's panel or from their
  * page of registrations, behind an "are you sure" box. With a seat offered this declines it, and the
  * server passes it on at once. The browser goes back to the page the press was made on: the page of
  * registrations where the request's Referer from this frontend names it, and otherwise the session's page,

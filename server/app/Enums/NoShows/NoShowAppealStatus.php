@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\NoShows;
 
 /**
- * Where an appeal of a no-show stands (docs/design.md EVT-22): worked out from the appeal, its no-show and
+ * Where an appeal of a no-show stands (EVT-22): worked out from the appeal, its no-show and
  * the block that no-show called for, never stored apart (P6).
  */
 enum NoShowAppealStatus: string

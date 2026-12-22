@@ -7,7 +7,7 @@ namespace App\Support\Closures;
 use App\Support\Announcements\AnnouncementWriting;
 
 /**
- * A closure as it is declared (docs/design.md EVT-27): its period, why, its announcement, and what is done
+ * A closure as it is declared (EVT-27): its period, why, its announcement, and what is done
  * to each session of the period that is named.
  */
 final readonly class NewClosure

@@ -8,7 +8,7 @@ use App\Support\Ledger\PricedLine;
 use App\Support\Refusal;
 
 /**
- * The price quote (docs/design.md INT-10, PAY-70, D103): the one place a thing to bill is
+ * The price quote (INT-10, PAY-70, D103): the one place a thing to bill is
  * priced. It runs every price rule in a fixed order and then every tax rule, and nothing is invoiced that
  * it did not price. It reads and writes nothing: a code's use is claimed by whoever orders the charge.
  *

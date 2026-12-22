@@ -11,7 +11,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * The deferred steps that build the audit trail's two indexes (docs/design.md AUD-7, OPS-11): the one on
+ * The deferred steps that build the audit trail's two indexes (AUD-7, OPS-11): the one on
  * what each entry changed and the one on the entry of each kept-apart value. The run's database is
  * migrated without deferred steps, so each is run here, twice, as `mh db redefer` may run it, and leaves
  * one valid index.

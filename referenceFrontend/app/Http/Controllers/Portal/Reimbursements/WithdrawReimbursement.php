@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 /**
  * `DELETE /portal/payments/reimbursements/{reimbursementRequestId}`, on Billing, and
  * `DELETE /portal/teaching/{sessionId}/reimbursements/{reimbursementRequestId}`, on a class's card: Withdraw,
- * beside a reimbursement request that waits (`withdrawReimbursementRequest`, docs/design.md PAY-74), behind the
+ * beside a reimbursement request that waits (`withdrawReimbursementRequest`, PAY-74), behind the
  * kit's "are you sure". The person's requests are drawn again where they were pressed, the one withdrawn reading
  * Withdrawn; a refusal is shown in that part, in the server's words. It goes with the request's version tag as
  * the page drew it ({@see RecordTags}).

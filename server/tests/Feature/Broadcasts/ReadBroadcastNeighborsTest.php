@@ -13,7 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * readBroadcastNeighbors (docs/design.md ADM-1, MSG-4): a broadcast's place in the list of broadcasts, the
+ * readBroadcastNeighbors (ADM-1, MSG-4): a broadcast's place in the list of broadcasts, the
  * newest first, as listing the broadcasts gives it. The broadcasts on either side are those beside it on the
  * list's own pages, under the list's status filter, with its place and the list's total, each named by its
  * name, and one the filter does not keep holds its place outside the list. Every caller the list answers steps

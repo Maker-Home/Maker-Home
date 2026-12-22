@@ -11,7 +11,7 @@ use Tests\Support\InPlace;
 
 /**
  * The join page's forms send back the version tag of the purchase as the page read it, in If-Match
- * (docs/design.md API-26, App\Support\Admin\RecordTags), so a payer completes what they were shown. A code
+ * (API-26, App\Support\Admin\RecordTags), so a payer completes what they were shown. A code
  * applied in place redraws every form that carries the tag, so the next press sends the tag of the purchase
  * as it now stands; a completion over a version changed since is drawn in the server's words on the page,
  * drawn again from the purchase as it stands.

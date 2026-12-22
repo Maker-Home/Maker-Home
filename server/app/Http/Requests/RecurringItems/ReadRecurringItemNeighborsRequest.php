@@ -9,7 +9,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of a holding's place in the list of holdings (docs/design.md ADM-1, SVC-7): the list's own
+ * The input of a holding's place in the list of holdings (ADM-1, SVC-7): the list's own
  * filters, each optional, as {@see RecurringItemListFields} reads them for the list, and no page.
  */
 #[Describes('Words each found in the holder\'s display name, and in their legal name or email address for a caller who sees those of everyone.', field: 'search')]

@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One area a session books (docs/design.md EVT-25): the area, its place in the order the session names them, and
+ * One area a session books (EVT-25): the area, its place in the order the session names them, and
  * the part of the session it is held for, or the whole session where it names none. An area may be named on one
  * session more than once. A session's rows are written again whole when they change. Written only through
  * {@see SessionRepository}.

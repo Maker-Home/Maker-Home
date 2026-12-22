@@ -9,7 +9,7 @@ use App\Models\Categories\Category as CategoryRecord;
 use App\Services\Categories\Categories;
 
 /**
- * Retire a category of program (docs/design.md EVT-29): from now on it is listed nowhere and offered to no
+ * Retire a category of program (EVT-29): from now on it is listed nowhere and offered to no
  * new session. It is kept, and the sessions that name it go on showing its name, so retiring is never refused
  * for them. A category retired already is answered as it is, as the first call answered it.
  */

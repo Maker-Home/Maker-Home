@@ -12,7 +12,7 @@ use App\Support\Api\Caller;
 use Illuminate\Http\Request;
 
 /**
- * Revoke an integration key (docs/design.md API-22, SEC-29): it stops working at once, in one step, and
+ * Revoke an integration key (API-22, SEC-29): it stops working at once, in one step, and
  * its record stays, marked as revoked. Revoking it announces `integrationKey.revoked`, naming the key's
  * maker; revoking a key already revoked, or revoked by another call meanwhile, changes nothing and
  * announces nothing. The key is answered as its read now gives it, with its new tag (API-26).

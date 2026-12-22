@@ -20,7 +20,7 @@ use App\Support\Permissions\RoleDefinition;
 use App\Support\SignIn\SignInSettings;
 
 /**
- * A role's powers and their two timers (docs/design.md SEC-2, SEC-21, PRM-11), through the whole API
+ * A role's powers and their two timers (SEC-2, SEC-21, PRM-11), through the whole API
  * layer and the real permission function: a role counts in a browser's session where a second factor was
  * proven, for a set time after it and a shorter time idle, and for a personal token while its person has a
  * second factor set up, with no timer, read at each call. Where only a role would give the

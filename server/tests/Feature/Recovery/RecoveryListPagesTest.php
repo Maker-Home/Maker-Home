@@ -29,7 +29,7 @@ use Illuminate\Testing\TestResponse;
 use Tests\Support\FakeActorContext;
 
 /**
- * The lists of cases and of a case's messages are kept before their pages are cut (docs/design.md API-5,
+ * The lists of cases and of a case's messages are kept before their pages are cut (API-5,
  * PAY-35, PAY-22, PAY-26): the board and a person's list kept to standings give full pages, every case
  * that stands so and none that does not; a case's messages leave out one that went to no person by their
  * query; a page kept to standings costs the same statements however many cases a person has; a case in

@@ -11,7 +11,7 @@ use App\Support\Secrets\Keyring;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The plugins' own stores (docs/design.md INT-6): the one place their entries are read and written. A
+ * The plugins' own stores (INT-6): the one place their entries are read and written. A
  * plugin is handed {@see for()} its own record, and reaches no other's. A write is a change to a record,
  * made inside the caller's transaction with its actor set, or in a transaction of its own inside the
  * caller's. Where no transaction is open, as when a payment plugin is called (PAY-16), a write is made in a

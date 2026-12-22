@@ -21,7 +21,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Sends a new key to a piece of hardware whose type says its key is sent, since it has no scanner
- * (docs/design.md HW-4, SEC-65, SEC-68): one call, by the checked call into the building that hooks use, to
+ * (HW-4, SEC-65, SEC-68): one call, by the checked call into the building that hooks use, to
  * the piece's IPv4 address an admin typed, at the fixed port and path a piece listens on before it has any
  * setting, given 15 seconds, since the piece checks the key with the server before it answers. The body is
  * the key, the address at which legacy hardware reaches this server, and the piece's settings as its read

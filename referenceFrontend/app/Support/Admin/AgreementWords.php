@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Admin;
 
 /**
- * What a document's Signing card says of an agreement (docs/design.md AGR-1, AGR-3, CNT-7): whether it
+ * What a document's Signing card says of an agreement (AGR-1, AGR-3, CNT-7): whether it
  * holds memberships and how long a signature counts, each one sentence; and the paragraphs a version of
  * an agreement kept as typed is drawn in. Every word is worked out from what the API answered, and
  * decides nothing.

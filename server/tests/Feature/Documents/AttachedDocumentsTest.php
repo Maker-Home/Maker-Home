@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * The documents a program and a certification carry (docs/design.md CNT-7): each given when its record is made, and each
+ * The documents a program and a certification carry (CNT-7): each given when its record is made, and each
  * list set whole by its record's change, in its order, twenty at most, none twice, none retired and none the caller neither reads nor writes;
  * answered by the program and the certification to each reader as far as they may read each, and whole to whoever
  * manages the record; the programs and certifications a document goes with answered by its read; the

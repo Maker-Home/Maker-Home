@@ -11,7 +11,7 @@ use App\Support\Programs\EditableFieldItem;
 
 /**
  * Which of the fields a program lists the caller may set for the person now, as the person's read answers
- * it for the program it names (docs/design.md EVT-1, MEM-13): the one decider's answer
+ * it for the program it names (EVT-1, MEM-13): the one decider's answer
  * ({@see ProgramFieldDecider::getSettableAccess()}), which the set through the program
  * asks again. It names fields and never their values.
  */

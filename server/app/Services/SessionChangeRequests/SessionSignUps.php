@@ -9,7 +9,7 @@ use App\Services\Registrations\SessionPurchases;
 use App\Services\Registrations\WaitlistReader;
 
 /**
- * Whether anybody is signed up for a class (docs/design.md EVT-11): the one rule of when an instructor
+ * Whether anybody is signed up for a class (EVT-11): the one rule of when an instructor
  * moves or cancels it themselves and when they ask. Somebody is signed up while the class has a
  * registration that is not canceled, confirmed or awaiting payment; a place on its waiting list that has
  * not ended; or a seat at it held by a purchase that is open, paid for yet or not: a purchase being typed,

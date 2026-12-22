@@ -24,7 +24,7 @@ use Tests\Support\FirstParty\LockProbingSessions;
 use Tests\Support\MemoryLogger;
 
 /**
- * The browser's handle (docs/design.md API-16, SEC-21, R96, R128): a call with no handle opens a
+ * The browser's handle (API-16, SEC-21, R96, R128): a call with no handle opens a
  * session through its key and is answered its handle; the handle names that session on the next call,
  * and nothing else does: a handle stated under another key, one with no row, and a session born at the
  * server's pages are each replaced by a new session, the old fingerprint kept for a second press. No

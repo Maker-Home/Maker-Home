@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Sessions\Listings;
 use App\Support\Api\ShownRefusal;
 
 /**
- * What the session's form's "Post to" draws (docs/design.md EVT-38): for a person who may not read the
+ * What the session's form's "Post to" draws (EVT-38): for a person who may not read the
  * places, a line that says so; for a repeat, the line that leads to the first session of its run; where the
  * places could not be read, the refusal; where none is set up, a line that says so; and otherwise a tick
  * for each place, for each type of session the form may be sent as.

@@ -22,7 +22,7 @@ use Tests\Support\InPlace;
 use Tests\Support\ItemAnswers as S;
 
 /**
- * The admin's Store (docs/design.md SVC-1 to SVC-12, POR-20, PAY-18, W-20 to W-24), with the client faked:
+ * The admin's Store (SVC-1 to SVC-12, POR-20, PAY-18, W-20 to W-24), with the client faked:
  * the list with each item's type, prices, units and status, the form that adds and edits an item (bought
  * once, recurring with numbered units, a donation of any amount) with its tax class, one item's page with
  * its units, its recurring items and its waitlist, a unit's form and page with retiring it and confirming it

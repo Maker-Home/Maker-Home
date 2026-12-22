@@ -10,7 +10,7 @@ use App\Services\Integrations\PluginRegistry;
 use App\Support\Accounting\AccountingPostingRow;
 
 /**
- * The answers for postings to the books (docs/design.md PAY-15, QBO-3, QBO-6): each with its person and the
+ * The answers for postings to the books (PAY-15, QBO-3, QBO-6): each with its person and the
  * customer or vendor it posts to, read together for all of them.
  */
 final readonly class AccountingPostingAnswers

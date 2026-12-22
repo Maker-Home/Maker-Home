@@ -29,7 +29,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The access cards (docs/design.md ACC-6, ACC-18, D195, D273, NTF-9, MEM-14): the one place a card is
+ * The access cards (ACC-6, ACC-18, D195, D273, NTF-9, MEM-14): the one place a card is
  * assigned, replaced, unassigned, listed and found.
  *
  * Assigning takes one lock for every assignment until its transaction ends, so the check that a card is
@@ -311,7 +311,7 @@ final readonly class AccessCards
     }
 
     /**
-     * Of some people, those with a card assigned to them now, in one statement (docs/design.md CERT-15): a card
+     * Of some people, those with a card assigned to them now, in one statement (CERT-15): a card
      * unassigned or replaced is not.
      *
      * @param  list<int>  $personKeys  The people's row keys.

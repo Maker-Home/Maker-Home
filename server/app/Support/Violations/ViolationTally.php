@@ -7,7 +7,7 @@ namespace App\Support\Violations;
 use App\Enums\Violations\ViolationThreshold;
 
 /**
- * A person's tally of violations now (docs/design.md VIO-3): how many of their violations count, the sum of
+ * A person's tally of violations now (VIO-3): how many of their violations count, the sum of
  * their points, the thresholds as set now and the threshold reached. Worked out when asked, never stored (P6).
  */
 final readonly class ViolationTally

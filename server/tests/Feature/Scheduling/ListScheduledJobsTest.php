@@ -17,7 +17,7 @@ use App\Services\Scheduling\SchedulerRuns;
 use Illuminate\Console\Scheduling\Schedule;
 
 /**
- * The operation listScheduledJobs (docs/design.md OPS-12, OPS-4): every built-in job by key, with when
+ * The operation listScheduledJobs (OPS-12, OPS-4): every built-in job by key, with when
  * it runs as it is declared, then the jobs people scheduled, each with when its last run and its last
  * success started.
  */

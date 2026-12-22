@@ -10,7 +10,7 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Reports\ReportColumnType;
 
 /**
- * One column of a report (docs/design.md REP-1, REP-3, REP-7): its key, its title, what it holds, the
+ * One column of a report (REP-1, REP-3, REP-7): its key, its title, what it holds, the
  * visibility class of a person's field it shows, whether it is totaled, and the permission its cells
  * ask. A cell of a column with a class is shown only to a caller who sees that class on the row's person,
  * and is empty otherwise, as a field of that class is on any answer (SEC-10). A cell of a column with a

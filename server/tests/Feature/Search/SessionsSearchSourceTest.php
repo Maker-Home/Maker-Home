@@ -18,7 +18,7 @@ use Database\Fixtures\SessionFixture;
 use Tests\ApiTestCase;
 
 /**
- * The events part's search source (docs/design.md ADM-13, D212, EVT-2), through the whole API layer and
+ * The events part's search source (ADM-13, D212, EVT-2), through the whole API layer and
  * the real records: that only an admin who may see every session finds one, by its title and what it is
  * about, what a line says, that no line carries a fact that manages a session, and that the copy follows
  * each change.

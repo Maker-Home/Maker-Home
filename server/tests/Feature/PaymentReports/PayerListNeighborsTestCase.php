@@ -20,7 +20,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * What the tests of a record's place in a list of every payer's records share (docs/design.md ADM-1, PAY-5,
+ * What the tests of a record's place in a list of every payer's records share (ADM-1, PAY-5,
  * PAY-11, PAY-16, PAY-35, R129, SEC-10, SEC-28): the payments, the charges, the orders to give money back,
  * the disputes and the cases of failed payments. Each list is
  * given only to a caller who sees the money and the name of every payer, and its neighbors read is held to

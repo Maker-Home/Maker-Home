@@ -2,7 +2,7 @@
 
 /*
  * The membership of their own that accepting an invitation to take a place on another payer's plan ended
- * (docs/design.md MEM-2, PAY-38): `membership_invitations` gains `ended_membership_id`, null on every row on
+ * (MEM-2, PAY-38): `membership_invitations` gains `ended_membership_id`, null on every row on
  * file and on an accept that ended nothing. What the accept gave back is read from the ledger. No foreign key
  * acts. Safe to run again.
  */

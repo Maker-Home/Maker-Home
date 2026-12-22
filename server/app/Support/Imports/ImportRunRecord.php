@@ -10,7 +10,7 @@ use App\Services\Imports\ImportRuns;
 use App\Support\PublicId;
 
 /**
- * One run of an import as its working row holds it (docs/design.md MIG-3, MIG-6, MIG-29, R88): which source it
+ * One run of an import as its working row holds it (MIG-3, MIG-6, MIG-29, R88): which source it
  * read, whether it was a dry run, its type and, for an incremental run, the moment it read changes since, the one person it brought up to date where it was a refresh, who
  * started it, where it is, what it did with the records it read, why it failed where it did, and when it
  * was made, started and ended. Read and written only through {@see ImportRuns}.

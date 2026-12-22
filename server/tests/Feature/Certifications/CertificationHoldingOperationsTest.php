@@ -11,7 +11,7 @@ use App\Models\Certifications\CertificationHolding;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Granting by hand, renewing and revoking a certification (docs/design.md CERT-4, CERT-6, CERT-7, CERT-9,
+ * Granting by hand, renewing and revoking a certification (CERT-4, CERT-6, CERT-7, CERT-9,
  * CERT-13, SEC-59): a grant behind a recent reauthentication starts a holding whose period starts today,
  * with the note, who granted it, a hook and a line in the trail; a second grant while it is current is
  * refused, and once it is due or expired renews it from the day after the old period ends; after a lapse

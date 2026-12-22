@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Items;
 
 /**
- * Where an entry on the waitlist of an extra item stands (docs/design.md SVC-10), worked out when asked
+ * Where an entry on the waitlist of an extra item stands (SVC-10), worked out when asked
  * and never stored, by the first that fits.
  */
 enum ItemWaitlistEntryState: string

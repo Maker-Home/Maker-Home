@@ -31,7 +31,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PATCH /admin/store/{itemId}`: the head's Save on an item's page, which is its form ({@see ShowItem};
- * docs/design.md SVC-1, SVC-3, SVC-11, SVC-13, POR-20, PAY-18, PAY-65), sending each call only where what was
+ * SVC-1, SVC-3, SVC-11, SVC-13, POR-20, PAY-18, PAY-65), sending each call only where what was
  * typed differs from what the form was drawn with (the hidden fields {@see DRAWN_ITEM} and
  * {@see DRAWN_TAX_CLASS}); a form sent with nothing changed calls nothing. Its calls go in this one order,
  * each with the version tag the call before it answered ({@see SeveralCallSave}):

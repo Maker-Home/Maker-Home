@@ -8,7 +8,7 @@ use App\Jobs\JobQueue\QueuedJob;
 use App\Services\Registrations\RegistrationNotices;
 
 /**
- * Sends one of the notices of a registration for a session (docs/design.md MSG-2, EVT-3): pushed in the
+ * Sends one of the notices of a registration for a session (MSG-2, EVT-3): pushed in the
  * transaction that caused it, so a change rolled back leaves no job, and run in the worker, outside any
  * transaction, as the notifier needs. A notice whose transport cannot take it now throws, and the job is
  * tried again; the notifier sends nothing twice for one cause.

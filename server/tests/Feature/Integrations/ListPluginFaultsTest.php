@@ -7,7 +7,7 @@ namespace Tests\Feature\Integrations;
 use App\Enums\Catalogue\Permission;
 
 /**
- * The operation listPluginFaults (docs/design.md INT-11, ADM-4): each time a plugin threw, timed out
+ * The operation listPluginFaults (INT-11, ADM-4): each time a plugin threw, timed out
  * or answered nonsense, the newest first, with the request it happened in; another person's plugin is
  * answered as one that does not exist.
  */

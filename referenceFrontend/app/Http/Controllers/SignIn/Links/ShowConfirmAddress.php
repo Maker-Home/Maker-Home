@@ -12,7 +12,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /sign-in/confirm-address`: the page the link sent to a new sign-in address leads to once it has landed
- * (docs/design.md MEM-21, SEC-16, SEC-32, API-13). It says which address is about to become the sign-in
+ * (MEM-21, SEC-16, SEC-32, API-13). It says which address is about to become the sign-in
  * address, and that messages go there too only where the server said confirming moves them, and has the one
  * button that confirms it, which carries the opening's id. Opening it does nothing, and it signs nobody in.
  * Straight after its press it says the address is confirmed, which the press kept for this one request. With

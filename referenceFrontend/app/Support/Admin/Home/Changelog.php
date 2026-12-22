@@ -8,7 +8,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The admin home's What's new band, read from its one file (docs/design.md QUE-1): the changes of the
+ * The admin home's What's new band, read from its one file (QUE-1): the changes of the
  * last days whose commit carries a Changelog trailer or note, as `mh changelog` and `mh update` write
  * them from git. The page runs no git and makes no call for it.
  *

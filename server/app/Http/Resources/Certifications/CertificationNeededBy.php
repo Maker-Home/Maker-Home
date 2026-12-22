@@ -9,7 +9,7 @@ use App\Support\Contract\Derived;
 use App\Support\PublicId;
 
 /**
- * A role of a holding's holder that needs its certification (docs/design.md PRM-7, CERT-8): the role
+ * A role of a holding's holder that needs its certification (PRM-7, CERT-8): the role
  * counts for them only while the holding does, unless it carries the global admin permission, which keeps
  * working.
  */

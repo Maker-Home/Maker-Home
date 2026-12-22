@@ -12,7 +12,7 @@ use App\Support\Audit\RecordGone;
 use App\Support\Refusal;
 
 /**
- * Households (docs/design.md MEM-2, MEM-17): people paid for together by one payer, who is one of them.
+ * Households (MEM-2, MEM-17): people paid for together by one payer, who is one of them.
  * A person is in at most one at a time. Each place is kept with its first and last day, so who was in a
  * household on any day is answered, the organization's days. A household's size limit is its plan's, and adding a person to a plan is
  * the memberships part's, which calls this. A change about a person merged into another writes nothing

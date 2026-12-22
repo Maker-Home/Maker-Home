@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * A stored file as an answer (docs/design.md SEC-17, SEC-62, decision 51 of the plan): sent as an
+ * A stored file as an answer (SEC-17, SEC-62, decision 51 of the plan): sent as an
  * attachment, never shown as a page, and marked as something nothing along the way may keep. It carries
  * its type as its bytes decided it, tells the browser not to guess another (`nosniff`), and puts it in a
  * sandbox with no source of its own, so a file opened in place anyway runs nothing. Its bytes are

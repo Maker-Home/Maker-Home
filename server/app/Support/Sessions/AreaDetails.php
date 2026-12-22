@@ -7,7 +7,7 @@ namespace App\Support\Sessions;
 use App\Support\People\PostalAddress;
 
 /**
- * What the events part knows of the area a session is held in (docs/design.md EVT-25, ACC-29): its name,
+ * What the events part knows of the area a session is held in (EVT-25, ACC-29): its name,
  * whatever the organization calls the place, whether it is retired, and the address in force there. A
  * retired area stays on the sessions that name it and is offered to no new session.
  */

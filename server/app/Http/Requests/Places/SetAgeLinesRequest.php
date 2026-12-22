@@ -12,7 +12,7 @@ use App\Support\Contract\Example;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of setting a tool's or an area's age lines (docs/design.md AGE-4, PRM-13): the line for each
+ * The input of setting a tool's or an area's age lines (AGE-4, PRM-13): the line for each
  * age band, sent whole.
  */
 #[Describes('The line for each age band, at most one for a band and twenty at most, sent whole: a band left out is given no line and reads alone. A line for an age that starts no band as the bands are set now is refused with ageBandUnknown, and a band given two lines as invalidArgument.', field: 'ageLines')]

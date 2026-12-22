@@ -1,5 +1,5 @@
 {{--
-    The fact of the session's panel that names who teaches it (docs/design.md EVT-11, MEM-13), drawn with the
+    The fact of the session's panel that names who teaches it (EVT-11, MEM-13), drawn with the
     classes of <x-facts.fact>: $label, then each of $instructors on a line of its own, in the order answered,
     with the photo they gave beside their name where they gave one (`photoUrl`), small and round, from the
     frontend's address for pictures (App\Support\Kit\PictureUrl), loaded only as it comes into view. The

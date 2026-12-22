@@ -16,7 +16,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\FirstParty\MarkedFrontend;
 
 /**
- * The key's own number of link requests an hour, through the operation (docs/design.md SEC-28, SEC-63,
+ * The key's own number of link requests an hour, through the operation (SEC-28, SEC-63,
  * R296). Every browser of a site comes through its one key, so from the frontend's own server, where the
  * key is established, a stranger who spends the key's hour stops nobody: the key's total past its number
  * writes one error line for the key and the link goes. From a connection address new to the key, the key

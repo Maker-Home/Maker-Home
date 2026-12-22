@@ -9,7 +9,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The words of a title in an address (docs/design.md POR-24): lowercase letters and digits with a hyphen
+ * The words of a title in an address (POR-24): lowercase letters and digits with a hyphen
  * between the words, an accent written as its plain letter, nothing where nothing is left, and a long title
  * cut between two words at 80 characters.
  */

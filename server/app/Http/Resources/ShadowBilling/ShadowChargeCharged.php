@@ -8,7 +8,7 @@ use App\Http\Resources\Memberships\Money;
 use App\Support\PublicId;
 
 /**
- * The renewal invoice the import source raised, as an import brought it (docs/design.md MIG-15, MIG-40):
+ * The renewal invoice the import source raised, as an import brought it (MIG-15, MIG-40):
  * the day it was raised, what it came to before tax, its tax as its own amount, its total and what was
  * paid of it.
  */

@@ -22,7 +22,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * A person's violations, as an include of their read (docs/design.md API-25, R577, VIO-7, VIO-9): the first page of
+ * A person's violations, as an include of their read (API-25, R577, VIO-7, VIO-9): the first page of
  * the list of them, the newest that happened first, twenty-five to a page, which listPersonViolations goes on from. Both
  * build their page here, so a page and its cursor are the same wherever they are read: a steward limited to an area
  * is given those whose place is under it, and the person and a guardian only those whose type told the person. A

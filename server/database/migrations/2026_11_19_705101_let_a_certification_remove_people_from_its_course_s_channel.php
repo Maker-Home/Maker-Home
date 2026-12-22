@@ -2,7 +2,7 @@
 
 /*
  * Whether a certification removes a person from the channel of the course that grants it once their holding
- * of it expires or is revoked (docs/design.md SLK-12, CERT-6). Every certification made before does not;
+ * of it expires or is revoked (SLK-12, CERT-6). Every certification made before does not;
  * the column then keeps no default, since a certification's is set where it is made. Who is in the channel
  * is worked out at each run from who holds the certification then, and kept nowhere.
  */

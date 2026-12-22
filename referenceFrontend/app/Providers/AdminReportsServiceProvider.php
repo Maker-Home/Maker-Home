@@ -14,7 +14,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * The Reports screens' part of the admin screens (docs/design.md REP-4): the menu entry, under
+ * The Reports screens' part of the admin screens (REP-4): the menu entry, under
  * Reports and offered to a person who may run reports, and what the last form left for the
  * pages. Its routes are routes/web/adminReports.php; the schedules stand under the same entry.
  */

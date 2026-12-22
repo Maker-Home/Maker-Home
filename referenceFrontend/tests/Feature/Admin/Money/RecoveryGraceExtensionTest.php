@@ -12,7 +12,7 @@ use Tests\Support\Admin\BillingAnswers as B;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * An admin's extension of the grace of the membership a recovery case is for (docs/design.md PAY-26),
+ * An admin's extension of the grace of the membership a recovery case is for (PAY-26),
  * with the client faked: Extend grace on a membership's case and not on another, drawn disabled without
  * the permission and where the case gives no last day of grace, its form filled from the extension that
  * stands, sent and redrawn in place, a refusal beside its field, Remove extension, and the Grace ends row.

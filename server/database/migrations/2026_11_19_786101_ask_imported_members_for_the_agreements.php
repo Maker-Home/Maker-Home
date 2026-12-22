@@ -2,7 +2,7 @@
 
 /*
  * A member who came from the import is asked for the agreements the areas at the top list, not for one
- * waiver (docs/design.md MIG-24, ACC-30), so nothing of it is named for a waiver. The record of an access
+ * waiver (MIG-24, ACC-30), so nothing of it is named for a waiver. The record of an access
  * check says whether the agreements were not asked: `access_records.waiver_not_asked` becomes
  * `agreements_not_asked`, with its check.
  *

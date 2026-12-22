@@ -21,7 +21,7 @@ use App\Support\InstructorPay\PayTerms;
 
 /**
  * How the instructors of programs and classes are paid, worked out when asked and never stored
- * (docs/design.md INS-3, P6). The arrangement in force for a class is its own, or else its program's; with
+ * (INS-3, P6). The arrangement in force for a class is its own, or else its program's; with
  * neither it is none set. The shares in force are those stored while they name exactly the people who
  * teach the class now, and otherwise equal parts. A class whose attendance was submitted answers what it
  * kept at that moment ({@see PayAtSubmission}), whatever its program or its instructors say since: kept

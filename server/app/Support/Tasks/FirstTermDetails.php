@@ -8,7 +8,7 @@ use App\Http\Resources\Reference;
 use App\Support\PublicId;
 
 /**
- * What a task of the list Members without access yet is about (docs/design.md MEM-24, QUE-3): the membership
+ * What a task of the list Members without access yet is about (MEM-24, QUE-3): the membership
  * whose first term started at the limit on its start, its plan, the program its holder has not completed, and
  * the day the term started. Computed when the task is read.
  */

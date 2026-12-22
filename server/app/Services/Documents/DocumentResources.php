@@ -25,7 +25,7 @@ use App\Support\PeopleSets\PeopleSets;
 use App\Support\PublicId;
 
 /**
- * The answers of the documents tag (docs/design.md CNT-1, CNT-4, CNT-7, API-25), built in one place from the
+ * The answers of the documents tag (CNT-1, CNT-4, CNT-7, API-25), built in one place from the
  * records: the title and the body of the version a document stands at, who may read it and whether it is listed
  * from the document, whether it must be signed and on what terms, and what the document is to the caller. A document has one shape for every caller, its
  * read, a row of its list and every write to it.

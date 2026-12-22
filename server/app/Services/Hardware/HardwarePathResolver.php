@@ -11,7 +11,7 @@ use App\Support\Hardware\HardwareAtSession;
 use App\Support\PublicId;
 
 /**
- * Resolves `hardwareId` in a path (docs/design.md SEC-10, D38, HW-11): a piece of hardware by its public id,
+ * Resolves `hardwareId` in a path (SEC-10, D38, HW-11): a piece of hardware by its public id,
  * retired or not, so a retired piece can still be read. An id that names no piece is not found. Under an
  * session the path named before it, the piece is resolved as a record of that session ({@see HardwareAtSession}),
  * and only a piece that is not retired and of a type that is pointed at a session is found there: any other

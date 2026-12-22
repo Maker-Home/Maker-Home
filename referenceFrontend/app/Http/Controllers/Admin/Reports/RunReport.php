@@ -16,7 +16,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/reports/{reportKey}/runs`: runs a report for a day or a period (docs/design.md REP-2,
+ * `POST /admin/reports/{reportKey}/runs`: runs a report for a day or a period (REP-2,
  * REP-8, REP-9), by `runReport`, with what its form sent ({@see ReportChoices}). The browser goes to the
  * run's page, which reads it: done there for a light report, or still being worked for a heavy one. A run
  * asked from a saved view goes to the run's page under that view, so the view can be updated from it. A

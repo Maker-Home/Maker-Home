@@ -19,7 +19,7 @@ use App\Support\Notifications\MessageFilter;
 use App\Support\Refusal;
 
 /**
- * A person's messages as an include of their read (docs/design.md API-25, R577, MSG-8, NTF-8): the first
+ * A person's messages as an include of their read (API-25, R577, MSG-8, NTF-8): the first
  * page of the list of their messages, newest first, ten to a page, with no filter, which listPersonMessages
  * goes on from. Both build their page here, through the one query of the lists of messages
  * ({@see MessageQuery}) and the one maker of their answers ({@see MessageResources}), so a page and its cursor

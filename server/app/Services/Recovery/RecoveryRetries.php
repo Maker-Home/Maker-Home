@@ -24,7 +24,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The retries of a case's charge (docs/design.md PAY-9, PAY-21, PAY-26, PAY-34, D63): the one place the
+ * The retries of a case's charge (PAY-9, PAY-21, PAY-26, PAY-34, D63): the one place the
  * recovery part orders a charge, always of the payer's own saved method, through {@see Charger}, under an
  * origin key made from the case and what the retry is for ({@see RecoveryRetryKeys}), so a retry ordered
  * twice is one charge, and a retry of lines that a charge not yet settled already pays answers that

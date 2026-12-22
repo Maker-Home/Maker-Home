@@ -8,7 +8,7 @@ use App\Enums\Catalogue\HoldingLimitType;
 use App\Support\Permissions\GrantLimit;
 
 /**
- * The one record a holding of a role is limited to (docs/design.md PRM-5): its type and its id. The
+ * The one record a holding of a role is limited to (PRM-5): its type and its id. The
  * permissions of the role that may be limited to that type are given on that record and what is under it,
  * and nowhere else.
  */

@@ -24,7 +24,7 @@ use Tests\Feature\People\PersonProfileTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
- * The files kept as evidence of a violation (docs/design.md VIO-2, VIO-8, SEC-17): a picture or a PDF added with
+ * The files kept as evidence of a violation (VIO-2, VIO-8, SEC-17): a picture or a PDF added with
  * the violation's edit, read with its view as a download nothing may keep, removed with its edit, and none added
  * to or removed from a withdrawn one.
  */

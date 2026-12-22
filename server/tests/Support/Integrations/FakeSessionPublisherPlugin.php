@@ -16,7 +16,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * A working session publisher in memory (docs/design.md INT-5, EVT-13): it keeps each listing it posted by
+ * A working session publisher in memory (INT-5, EVT-13): it keeps each listing it posted by
  * its own id, with what the listing says now and whether it is canceled. A post asked again with the same
  * idempotency key answers the listing the first one posted, as a place that takes a key does. A listing it
  * never posted is not found. Made for a place posted by hand, it refuses every call, as a place that gives a

@@ -7,7 +7,7 @@ namespace App\Support\Documents;
 use App\Support\WebUrl;
 
 /**
- * What one version of a document says (docs/design.md CNT-4, CNT-7): its title and its body as kept
+ * What one version of a document says (CNT-4, CNT-7): its title and its body as kept
  * ({@see DocumentText}); or, for a link, its title and its web address, with an empty body. Who may read the document and where it is listed are the document's, in no version.
  */
 final readonly class DocumentWriting

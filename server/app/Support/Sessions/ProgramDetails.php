@@ -8,7 +8,7 @@ use App\Enums\Sessions\ProgramType;
 use App\Enums\Sessions\SessionRegistration;
 
 /**
- * What the events part knows of a program, what is taught (docs/design.md EVT-1, R570): its name, its
+ * What the events part knows of a program, what is taught (EVT-1, R570): its name, its
  * description and its categories, its rules, how a person comes to its sessions, its pricing levels with their prices and the tax class each of
  * their lines is set apart in, the length of a class and its seats, which every session of it reads from here,
  * and what a session's registrations open, which a class takes when it is made. A value left out is null, and null is not zero: a session of a program with a

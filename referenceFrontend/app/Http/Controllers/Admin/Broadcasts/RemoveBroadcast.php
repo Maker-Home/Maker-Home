@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /admin/broadcasts/{broadcastId}`: Delete a draft, from the box in More on its page that asks first
- * (docs/design.md MSG-4, removeBroadcast), and go back to the list: to the list as the page was opened from it,
+ * (MSG-4, removeBroadcast), and go back to the list: to the list as the page was opened from it,
  * its filter kept, where it was, or else to Broadcasts, never to the page of the broadcast deleted. A broadcast
  * with a message on record, a test among them, is kept: the API's refusal is said under the page's head, in
  * its words, the page keeping the place it was opened from.

@@ -13,7 +13,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Purges what was typed for purchases that were left (docs/design.md PAY-2, AUD-1): once a purchase has
+ * Purges what was typed for purchases that were left (PAY-2, AUD-1): once a purchase has
  * stopped being payable for the setting's time and no charge for it is still not settled, its details are
  * deleted. It decides no state: a purchase's state is worked out from the record alone.
  */

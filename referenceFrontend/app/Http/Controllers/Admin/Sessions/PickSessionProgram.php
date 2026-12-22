@@ -20,7 +20,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/sessions/new`: Next on New session's first step, the pick (docs/design.md EVT-1, W-39 step 1;
+ * `POST /admin/sessions/new`: Next on New session's first step, the pick (EVT-1, W-39 step 1;
  * admin/sessions/pick.blade.php). With a program chosen, the browser goes on to the second step for it
  * (`GET /admin/sessions/new?program=`), which draws what is the program's and asks what is the session's own.
  * With New program… ({@see SessionInput::NEW_PROGRAM}), the program is made first (createProgram, of type

@@ -8,7 +8,7 @@ use App\Jobs\JobQueue\QueuedJob;
 use App\Services\Payments\MethodWorker;
 
 /**
- * Remove a saved method's token at its payment company (docs/design.md PAY-9, PAY-47): pushed in the transaction
+ * Remove a saved method's token at its payment company (PAY-9, PAY-47): pushed in the transaction
  * that ended the method, onto the queue of calls to a payment company, and pushed again by the job that
  * settles charges for one not yet done. It carries the removal's id and never the token.
  */

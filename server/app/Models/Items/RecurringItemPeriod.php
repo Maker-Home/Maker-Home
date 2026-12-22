@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The days one payment of a holding of an extra item paid for (docs/design.md SVC-3, SVC-4, SVC-11): from
+ * The days one payment of a holding of an extra item paid for (SVC-3, SVC-4, SVC-11): from
  * its first day to its last, both included, and the line of the ledger that paid for them; or the units
  * included with a plan it was given under, with the membership it was given under; or neither, for a term
  * given without charge or brought by an import. A line and an included unit are never both named. A

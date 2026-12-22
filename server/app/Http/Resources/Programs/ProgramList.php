@@ -7,7 +7,7 @@ namespace App\Http\Resources\Programs;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One page of the programs not retired, by name (docs/design.md EVT-1, API-5).
+ * One page of the programs not retired, by name (EVT-1, API-5).
  */
 final readonly class ProgramList
 {

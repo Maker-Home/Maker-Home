@@ -12,7 +12,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of listing invoices (docs/design.md ADM-1, PAY-5): the filters, each optional, and the page, as
+ * The input of listing invoices (ADM-1, PAY-5): the filters, each optional, and the page, as
  * {@see InvoiceListFields} reads them.
  */
 #[Describes('Only invoices this person pays.', field: 'personId')]

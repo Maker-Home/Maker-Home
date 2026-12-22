@@ -23,7 +23,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Api\DeclarationSamples\FrontendDeclared\SignInWithSample;
 
 /**
- * The origin rule on an operation that only a first-party frontend may call (docs/design.md SEC-49,
+ * The origin rule on an operation that only a first-party frontend may call (SEC-49,
  * API-13): never answered as readable by any origin, whatever its permission, where a public operation
  * that is not first-party is.
  */

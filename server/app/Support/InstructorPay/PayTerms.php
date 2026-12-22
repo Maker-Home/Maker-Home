@@ -9,7 +9,7 @@ use App\Enums\InstructorPay\PayArrangementType;
 use App\Support\Memberships\Money;
 
 /**
- * What a pay arrangement says (docs/design.md INS-3): its type and what that type needs, and nothing it
+ * What a pay arrangement says (INS-3): its type and what that type needs, and nothing it
  * does not. An amount for `flat`, which is for the class, `hourly` and `perAttendee`; for `hourly`, which hours are counted; for `feePercent`, the percent and whether the materials fee counts.
  * Every other value is null. The form requests hold the shape to this before a service is given it.
  */

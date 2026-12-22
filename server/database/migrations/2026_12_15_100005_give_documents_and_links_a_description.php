@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A short description on a document and on each link of a program and of a session (docs/design.md CNT-7,
+ * A short description on a document and on each link of a program and of a session (CNT-7,
  * EVT-11): one line saying what it is, empty for none. A document's belongs to the document and to no version. The
  * rows on file take an empty one from the column's default, which then goes, since a record table has no default
  * but its key and public id: the models write it.

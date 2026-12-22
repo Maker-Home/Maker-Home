@@ -15,7 +15,7 @@ use App\Support\Memberships\Money;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of approving a reimbursement request (docs/design.md PAY-75, PAY-76): the amount approved where it
+ * The input of approving a reimbursement request (PAY-75, PAY-76): the amount approved where it
  * differs from what was asked, and why, the way it is paid back where it is not the way asked, and the receipt's expense account in the books.
  */
 #[Describes('What is approved, any amount not below nothing, in the request\'s currency. Left out for the amount asked.', field: 'amount')]

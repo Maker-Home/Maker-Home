@@ -25,7 +25,7 @@ use Tests\ApiTestCase;
 use Tests\Feature\Areas\AreasTestCase;
 
 /**
- * Reading who is in the building, `GET /presences` (docs/design.md HW-10, SEC-67, AUD-1, API-18, PRM-12):
+ * Reading who is in the building, `GET /presences` (HW-10, SEC-67, AUD-1, API-18, PRM-12):
  * a holder through a role, their personal token, a key given the permission and the key of a wall display
  * showing who's here are each answered; a member without it, their personal token, a key without it, a reader's key and a
  * frontend's key alone are each refused as for an operation that is not theirs; the person's id goes only

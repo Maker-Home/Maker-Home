@@ -22,7 +22,7 @@ use App\Support\ActedBy;
 use Illuminate\Support\Facades\DB;
 
 /**
- * makeIntegrationKey for a first-party frontend (docs/design.md API-17, API-13, PRM-12): the mark,
+ * makeIntegrationKey for a first-party frontend (API-17, API-13, PRM-12): the mark,
  * `system.signIn.pass`, is given to a frontend's key beside stating the caller's address and nothing
  * else, by a maker who holds it, as the starting system admin role does; such a key names the registered
  * client it serves in `clientId`, which no other key may name; a client not on file, or removed, is an

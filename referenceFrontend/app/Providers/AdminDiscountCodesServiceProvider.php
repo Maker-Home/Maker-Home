@@ -17,7 +17,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * The admin's discount codes (docs/design.md PAY-17), in routes/web/adminDiscountCodes.php: the list,
+ * The admin's discount codes (PAY-17), in routes/web/adminDiscountCodes.php: the list,
  * a code's page, which is its form, with its claims, a claim released, a new code's page, and a code saved
  * or ended. The menu offers Discount codes in the Ops Settings group, to a person who
  * may view them. The list of codes registers its declaration ({@see DiscountCodeList}), so a code's page

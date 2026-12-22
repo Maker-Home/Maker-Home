@@ -7,7 +7,7 @@ namespace Tests\Feature\FrontendReauthentication;
 use App\Models\SignIn\Reauthentication;
 
 /**
- * A reauthentication's path parameters hold only what an id or a key can hold (docs/design.md SEC-59, R334): the
+ * A reauthentication's path parameters hold only what an id or a key can hold (SEC-59, R334): the
  * dialog, and the page an emailed link opens, show a value no part describes as it was sent, so a value
  * with a sentence in it is refused before any reauthentication is asked, on the dialog's operation and on the one
  * every other client asks a reauthentication by. An id, a key with dots and a value with hyphens and underscores pass.

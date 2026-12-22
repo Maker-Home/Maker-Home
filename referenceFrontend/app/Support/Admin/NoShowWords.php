@@ -13,7 +13,7 @@ use App\Enums\Tone;
 
 /**
  * A block from registering for missed classes, and the no-shows behind it, in the words the admin's pages
- * use (docs/design.md EVT-21): a block's status as a short label with the kit's colour for it, a day as
+ * use (EVT-21): a block's status as a short label with the kit's colour for it, a day as
  * the organization writes it (`Friday, December 18`), and a no-show's step and whether an excuse stands
  * on it. A value a newer server sends that this frontend's client does not know reads as its own words
  * ({@see Words}).

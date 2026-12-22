@@ -13,7 +13,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /hardware/tablet/{sessionId}/agreements`: "Sign an agreement" at a check-in tablet pointed at a
- * class (docs/design.md HW-11, HW-12, AGR-5), for a person who is not there for the class: the tablet's
+ * class (HW-11, HW-12, AGR-5), for a person who is not there for the class: the tablet's
  * own screen ({@see ShowTablet::signScreen()}), with "Back to {class}" under the scan, which goes to the
  * class's screen, and which the page sends by itself after {@see IDLE_SECONDS} with nothing typed,
  * pressed or touched, so the tablet goes back to its class. Once the tablet is no longer pointed at

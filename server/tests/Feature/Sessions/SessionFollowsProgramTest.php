@@ -21,7 +21,7 @@ use Database\Fixtures\SessionFixture;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A class follows its program's prices, materials fee, length and seats (docs/design.md EVT-1, EVT-2,
+ * A class follows its program's prices, materials fee, length and seats (EVT-1, EVT-2,
  * EVT-5, EVT-6, EVT-15, P6): a class is sent none of them, and each sent, null included, is refused as a
  * field the session does not take; a program's change is read on a published session at once, and none of the five is kept on
  * a class; a class sent with no end takes the program's length at that moment; a draft given another program

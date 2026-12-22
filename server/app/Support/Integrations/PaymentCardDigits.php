@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Integrations;
 
 /**
- * The check that keeps card numbers out of the payment contract (docs/design.md PAY-1): no value a
+ * The check that keeps card numbers out of the payment contract (PAY-1): no value a
  * payment plugin answers or is handed holds what could be a card's number. It reads two types of text
  * in two ways, and every caller names which.
  *

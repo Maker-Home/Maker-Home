@@ -9,7 +9,7 @@ use App\Support\Api\Caller;
 
 /**
  * Which records of a list a caller may act on now by a permission an instructor holds over their own class
- * (docs/design.md EVT-11, PRM-8, PRM-15): the permission function's own answer, for a list that shows on
+ * (EVT-11, PRM-8, PRM-15): the permission function's own answer, for a list that shows on
  * each record whether the action is offered, as the calendar shows whether its caller may take a class's
  * attendance.
  */

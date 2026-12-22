@@ -27,7 +27,7 @@ use Database\Fixtures\SignedAgreementFixture;
  * tail, so a test reads a name from the facts it was given and never types one.
  *
  * A test whose sessions ask agreements takes a copy that lists them ({@see listing()}): every area it makes sits
- * inside an area of the copy's own that lists them, so a session held there asks them (docs/design.md ACC-30,
+ * inside an area of the copy's own that lists them, so a session held there asks them (ACC-30,
  * AGR-4), and {@see relist()} changes what they all ask at once. That area sits inside one at the top that
  * lists nothing, so what the areas at the top list, which a session held elsewhere asks, does not grow with them.
  * A plain copy is made of nothing of the agreements part, which is handed in only to {@see listing()}: making

@@ -8,7 +8,7 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The settings of the plugin registry (docs/design.md INT-11, OPS-16): how long one plugin call may
+ * The settings of the plugin registry (INT-11, OPS-16): how long one plugin call may
  * take, how long the access rules of one check may take together, and how long a fault is kept.
  */
 final readonly class IntegrationSettings
@@ -18,7 +18,7 @@ final readonly class IntegrationSettings
 
     /**
      * The seconds all the rules plugins add to one access check may take together, from the first rule
-     * asked (docs/design.md ACC-2 step 8). It should stay below the seconds a reader waits for its answer,
+     * asked (ACC-2 step 8). It should stay below the seconds a reader waits for its answer,
      * so the rest of the check and the way back fit in what is left.
      */
     public const string ACCESS_RULES_SECONDS = 'accessRulesSeconds';

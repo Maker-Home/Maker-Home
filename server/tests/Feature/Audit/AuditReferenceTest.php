@@ -19,7 +19,7 @@ use Tests\TestCase;
 
 /**
  * A column that refers to another row enters the trail as the referred record's public id, under its
- * API-side name, and never as a row key (docs/design.md SEC-10, AUD-9).
+ * API-side name, and never as a row key (SEC-10, AUD-9).
  *
  * Its test that takes seconds is in the group slow, which the default run leaves out and a landing runs:
  * `mh test phpunit integration --group slow`.

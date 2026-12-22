@@ -16,7 +16,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Submit a session's attendance (docs/design.md EVT-10, CERT-3, POR-12), the last act of the teacher card,
+ * Submit a session's attendance (EVT-10, CERT-3, POR-12), the last act of the teacher card,
  * by an instructor of the session or an admin who takes attendance, from its start. It
  * closes its attendance: each person marked completed completes it, `registration.completed` is
  * announced, and each certification they earned is granted with the session as its source, and what the

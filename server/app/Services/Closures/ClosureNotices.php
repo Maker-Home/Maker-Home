@@ -26,7 +26,7 @@ use App\Support\Notifications\Wording;
 use App\Support\System\SystemSettings;
 
 /**
- * The notice of a closure to instructors (docs/design.md EVT-27, NTF-1, D107). A closure tells no member by
+ * The notice of a closure to instructors (EVT-27, NTF-1, D107). A closure tells no member by
  * a notice of its own: the announcement posted with it does (MSG-12).
  *
  * The instructors of each event the board asked are told by a job pushed in the transaction that declared

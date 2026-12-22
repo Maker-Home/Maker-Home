@@ -10,7 +10,7 @@ use App\Http\Resources\Memberships\Money;
 use App\Support\InstructorPay\PayTerms;
 
 /**
- * How the instructors of every session of a program are paid, as the API gives it (docs/design.md INS-3):
+ * How the instructors of every session of a program are paid, as the API gives it (INS-3):
  * its type and what that type needs, every other field null. A program with no arrangement has none set,
  * its type null, which is not the same as `none`: `none` says its sessions are taught unpaid, and none set
  * says nobody has said.

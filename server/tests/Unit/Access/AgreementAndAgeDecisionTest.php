@@ -37,7 +37,7 @@ use Tests\Support\Access\ScriptedStatuses;
 use Tests\Support\Access\ScriptedStepsFiveAndSix;
 
 /**
- * The decider's steps 5 and 6 (docs/design.md ACC-2, ACC-3, ACC-30, AGR-4, AGE-1, AGE-4, AGE-5, AGE-10, EVT-34):
+ * The decider's steps 5 and 6 (ACC-2, ACC-3, ACC-30, AGR-4, AGE-1, AGE-4, AGE-5, AGE-10, EVT-34):
  * the agreements the place requires, current in all, not current in some and named in the place's order, or
  * none required, asked at every place with the chain the asker read and at none with an empty chain; the line in force for
  * the person's band, at a tool or an area and never at no place, nothing asked where every line is alone,

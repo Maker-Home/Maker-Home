@@ -22,7 +22,7 @@ use App\Support\Admin\Sessions\SessionStates;
 use App\Support\Admin\Sessions\SessionWords;
 
 /**
- * The list of sessions as it declares itself (docs/design.md ADM-1, W-39, W-54, listSessions,
+ * The list of sessions as it declares itself (ADM-1, W-39, W-54, listSessions,
  * readSessionNeighbors), every state asked where its Status is not set, since the list without a state is
  * the calendar's: the search by the session's name, first on its bar; where a session stands, its category and
  * the days it meets, shown from the start; who it is for, how a person comes (Registration), its program,

@@ -8,7 +8,7 @@ use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\People\ShowPerson;
 
 /**
- * A person's affiliations for a lower price on their admin page (docs/design.md MEM-23): the Affiliations card, read
+ * A person's affiliations for a lower price on their admin page (MEM-23): the Affiliations card, read
  * with the person, lists each affiliation with its type, the day it expires and who recorded it, an ended one
  * greyed with its day and reason; Record an affiliation opens its form in a modal, which offers the types not
  * retired and the day it expires, and sends both with its key; End opens a form that asks the reason and

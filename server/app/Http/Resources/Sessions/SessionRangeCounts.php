@@ -6,7 +6,7 @@ namespace App\Http\Resources\Sessions;
 
 /**
  * What a cancel or a move of a session would change for each of the three choices of the usual calendars
- * (docs/design.md EVT-15): this session, this and following sessions, or all sessions of its run.
+ * (EVT-15): this session, this and following sessions, or all sessions of its run.
  */
 final readonly class SessionRangeCounts
 {

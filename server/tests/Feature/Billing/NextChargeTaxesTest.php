@@ -21,7 +21,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 
 /**
- * The next charge's taxes by name (docs/design.md PAY-32, PAY-68): each line of it names its taxes, in
+ * The next charge's taxes by name (PAY-32, PAY-68): each line of it names its taxes, in
  * the order the line keeps them, and the charge names each tax of its lines once with its amounts added
  * up. Both are read from the figures the one tax amount of a line and of the charge are, so they add up to
  * them, for a charge with no tax, one and two, and for one tax name at two rates on two lines. They are given to whoever is given the account, the payer

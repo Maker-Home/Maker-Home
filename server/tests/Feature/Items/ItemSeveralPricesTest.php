@@ -9,7 +9,7 @@ use App\Models\Items\ItemPrice;
 use Illuminate\Support\Facades\DB;
 
 /**
- * An item with several prices on one term (docs/design.md SVC-1, PAY-18): made with several amounts on a
+ * An item with several prices on one term (SVC-1, PAY-18): made with several amounts on a
  * term, answered once before monthly before yearly and the smaller amount first, refused the same price
  * twice, and changed whole, each price kept by its term and its amount.
  */

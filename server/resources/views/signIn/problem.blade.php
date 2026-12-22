@@ -1,5 +1,5 @@
 {{--
-    Every refusal or failure on the sign-in pages, as a plain page (docs/design.md SEC-7, SEC-18): over a
+    Every refusal or failure on the sign-in pages, as a plain page (SEC-7, SEC-18): over a
     limit, a forged or stale form, a page that does not exist, anything unexpected.
 --}}
 @extends('signIn.layout')

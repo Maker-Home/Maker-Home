@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * settleChargeByHand for a caller who holds its permission and not the sight of the payer's money
- * (docs/design.md PAY-16, API-26, SEC-28), on a charge with no payer on record yet, as a purchase's is: the
+ * (PAY-16, API-26, SEC-28), on a charge with no payer on record yet, as a purchase's is: the
  * charge's fields are all of the money class, so the caller is given no version of it to send, is asked no tag,
  * and is refused naming the permission that shows it, as its read refuses them; nothing is settled.
  */

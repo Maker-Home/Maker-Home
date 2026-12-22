@@ -37,7 +37,7 @@ use Tests\Feature\Billing\MembershipTermDays;
 
 /**
  * A member whose present term a saved card paid through the fake payment plugin, ten days into it, with a
- * cheaper plan to move down to now (docs/design.md PAY-41): what the tests of the refund of a move down made
+ * cheaper plan to move down to now (PAY-41): what the tests of the refund of a move down made
  * now start from.
  *
  * @phpstan-require-extends BillingTestCase

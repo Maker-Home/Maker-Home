@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Admin\Sessions;
 
 /**
- * How a monthly repeat falls, the session forms' custom choices for months (docs/design.md EVT-15): on the
+ * How a monthly repeat falls, the session forms' custom choices for months (EVT-15): on the
  * session's day of the month, on its numbered weekday, or on the last such weekday of the month.
  * Each is drawn, and those that do not fit the start are hidden ({@see RepeatStart::takes()}), as
  * {@see RepeatPreset}'s are.

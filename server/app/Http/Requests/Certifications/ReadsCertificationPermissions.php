@@ -14,7 +14,7 @@ use Illuminate\Validation\Validator;
 
 /**
  * What the input of setting a certification's permissions, or of asking what a set would do, reads
- * (docs/design.md PRM-1, PRM-3, PRM-5): the permissions and where they reach, both sent whole, by the rules of
+ * (PRM-1, PRM-3, PRM-5): the permissions and where they reach, both sent whole, by the rules of
  * every set of permissions ({@see PermissionSetRules}). A permission sent twice is held once.
  */
 trait ReadsCertificationPermissions

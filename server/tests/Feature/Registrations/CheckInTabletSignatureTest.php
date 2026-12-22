@@ -32,7 +32,7 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\TableText;
 
 /**
- * A signature made at a check-in tablet (docs/design.md AGR-2, HW-11, EVT-9, SEC-17): it signs at the place
+ * A signature made at a check-in tablet (AGR-2, HW-11, EVT-9, SEC-17): it signs at the place
  * `checkInTablet`, keeps the type of credential the person's check-in was made by (a badge, a session pass, or
  * none for a tapped name) and the person who had pointed the tablet at the class, each copied once at
  * signing, so a release or a pointing afterwards changes nothing; a link a tablet's key emailed signs at the

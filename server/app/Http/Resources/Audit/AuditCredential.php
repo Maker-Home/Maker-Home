@@ -10,7 +10,7 @@ use App\Http\Resources\Reference;
 use App\Support\Contract\References;
 
 /**
- * Through which credential, and with what scopes, an audited change was made (docs/design.md AUD-1, API-18):
+ * Through which credential, and with what scopes, an audited change was made (AUD-1, API-18):
  * a personal token's scopes say what its person chose for it.
  */
 final readonly class AuditCredential

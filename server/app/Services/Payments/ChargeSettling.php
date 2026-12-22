@@ -25,7 +25,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * What waits on a payment company, handed back to the worker (docs/design.md PAY-16): the work of
+ * What waits on a payment company, handed back to the worker (PAY-16): the work of
  * {@see SettlePendingCharges}. A charge that is pending is pushed each run; one sent, or ordered, longer
  * ago than the setting is pushed too, as is a removal not done and a hand-over not read in that time. One
  * still within the setting is left alone, so a worker waiting on its plugin is never overtaken. Each type

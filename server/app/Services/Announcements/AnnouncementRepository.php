@@ -50,7 +50,7 @@ use Illuminate\Database\Eloquent\Model;
 use Psr\Clock\ClockInterface;
 
 /**
- * The announcements (docs/design.md MSG-12): the one place an announcement is posted, changed, retired, found
+ * The announcements (MSG-12): the one place an announcement is posted, changed, retired, found
  * and listed. Each write is audited, in one transaction, with the announcement's row locked for a change or
  * a retire.
  *

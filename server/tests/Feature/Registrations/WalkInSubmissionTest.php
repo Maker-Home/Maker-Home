@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Purchases\ShownPurchaseTotal;
 
 /**
- * A walk-in's payment never holds the instructor up (docs/design.md EVT-40, EVT-10, EVT-9): attendance is
+ * A walk-in's payment never holds the instructor up (EVT-40, EVT-10, EVT-9): attendance is
  * submitted while a person is paying with a walk-in code. A checkout still open then is not
  * finished afterwards and charges nothing. A charge ordered before the submission that settles afterwards
  * confirms its registration, which is no no-show, since it was on no roster while attendance was taken,

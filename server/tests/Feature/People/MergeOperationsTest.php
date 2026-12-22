@@ -15,7 +15,7 @@ use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
 /**
- * mergePeople and mergePeopleWithSignIn (docs/design.md MEM-14, PRM-2, SEC-59): a merge of two records
+ * mergePeople and mergePeopleWithSignIn (MEM-14, PRM-2, SEC-59): a merge of two records
  * where neither has a sign-in is a members manager's; one where either has a sign-in belongs to the
  * other operation, a system admin's, with a reauthentication each time, and keeps exactly the sign-in chosen.
  * Both keep both histories, and two people in different households, or with different dates of birth,

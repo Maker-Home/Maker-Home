@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Files\LocalStorageInTest;
 
 /**
- * A session's picture is its program's (docs/design.md EVT-1, EVT-38, P6): every answer of a session that
+ * A session's picture is its program's (EVT-1, EVT-38, P6): every answer of a session that
  * carries a picture carries its program's, under the program picture's id and at the program's address, read
  * through its program at each answer, for a session of a class and of an event alike, and gone once the
  * program's is removed; and a list of sessions reads their programs' pictures with no statement more,

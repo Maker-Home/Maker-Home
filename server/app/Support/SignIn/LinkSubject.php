@@ -8,7 +8,7 @@ use App\Models\People\Person;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The record a single-purpose link is for, as the part that owns it answers it (docs/design.md SEC-32,
+ * The record a single-purpose link is for, as the part that owns it answers it (SEC-32,
  * API-19, R56): the record, and whom a link for it goes to, the person, or an address that belongs to no
  * person on record.
  */

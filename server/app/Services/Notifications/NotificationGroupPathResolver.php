@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Enums\Notifications\NotificationGroup;
 
 /**
- * Resolves `notificationGroupKey` in a path (docs/design.md NTF-1, NTF-3): a group of notifications, by its
+ * Resolves `notificationGroupKey` in a path (NTF-1, NTF-3): a group of notifications, by its
  * key. A key that names no group is not found. A group is the same for every caller and no record.
  */
 final readonly class NotificationGroupPathResolver implements PathRecordResolver

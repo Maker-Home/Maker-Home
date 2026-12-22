@@ -18,7 +18,7 @@ use PHPUnit\Framework\Assert;
 use Tests\Support\Agreements\TestAgreements;
 
 /**
- * A class whose program asks an agreement to be signed (docs/design.md CNT-7): the program given one agreement
+ * A class whose program asks an agreement to be signed (CNT-7): the program given one agreement
  * nobody has signed, past the operations; and a document signed for a person, or for
  * them by a guardian, as the portal records it.
  */

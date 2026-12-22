@@ -11,7 +11,7 @@ use App\Services\Joining\ChatInvitations;
 use App\Support\Hooks\HookAnnouncement;
 
 /**
- * Invites a new member to chat (docs/design.md SLK-3, P8): the joining part's listener for
+ * Invites a new member to chat (SLK-3, P8): the joining part's listener for
  * `membership.joined`, which goes at joining, a first term that waits for a program included (MEM-24). Joining is committed before it runs, in a worker, as the system, so nothing it
  * does can fail the joining. It looks the person's chat account up by their email address, and where a
  * chat transport is in use and they still have none there, asks the membership role to invite them

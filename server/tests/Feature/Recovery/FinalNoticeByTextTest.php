@@ -46,7 +46,7 @@ use Tests\Support\Notifications\RecordingTransport;
 use Tests\Support\Notifications\TransportOutbox;
 
 /**
- * The final notice before a membership's grace ends, by text (docs/design.md PAY-23, PAY-28, MSG-9, NTF-7,
+ * The final notice before a membership's grace ends, by text (PAY-23, PAY-28, MSG-9, NTF-7,
  * D94), sent through the real notifier to transports that keep what they carry, the scripted text plugin
  * among them, the clock stopped at noon in the organization's time zone: while the setting is off, as it
  * starts, the notice goes by email and direct message and never by text; while it is on, it also goes by

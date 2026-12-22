@@ -22,7 +22,7 @@ use Illuminate\Support\Collection;
 use Psr\Clock\ClockInterface;
 
 /**
- * The kept runs of reports (docs/design.md REP-5, REP-8, the working table `report_runs`): written
+ * The kept runs of reports (REP-5, REP-8, the working table `report_runs`): written
  * through the working store and no other way. A run is begun waiting, then done with what it found or
  * failed with nothing. A run of a schedule names the schedule and its day, and the table holds one such
  * run for each holder and day, so a schedule sent twice in one day makes no second run.

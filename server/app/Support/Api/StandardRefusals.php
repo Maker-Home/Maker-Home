@@ -12,7 +12,7 @@ use App\Http\Middleware\RequireIfMatch;
 use App\Support\Refusal;
 
 /**
- * The refusals the API layer itself gives, worded once (docs/design.md API-3).
+ * The refusals the API layer itself gives, worded once (API-3).
  *
  * A devMessage leaves the server, so none of these says whether another record exists, and none
  * carries a query, a path or a secret.
@@ -76,7 +76,7 @@ final class StandardRefusals
 
     /**
      * The caller lacks the permission, which a certification of theirs would give were it not run out:
-     * expired or lapsed (docs/design.md CERT-6, PRM-8).
+     * expired or lapsed (CERT-6, PRM-8).
      *
      * @param  Permission  $permission  The permission missing.
      * @param  string  $certification  The certification's name.
@@ -93,7 +93,7 @@ final class StandardRefusals
 
     /**
      * The caller lacks the permission, which a certification of theirs would give were it not revoked
-     * (docs/design.md CERT-9, PRM-8).
+     * (CERT-9, PRM-8).
      *
      * @param  Permission  $permission  The permission missing.
      * @param  string  $certification  The certification's name.
@@ -110,7 +110,7 @@ final class StandardRefusals
 
     /**
      * The caller lacks the permission, which a role of theirs would give were a certification it needs
-     * counting for them (docs/design.md PRM-7, PRM-8): its words say that it was revoked, that they do not
+     * counting for them (PRM-7, PRM-8): its words say that it was revoked, that they do not
      * hold it, or that it has expired.
      *
      * @param  Permission  $permission  The permission missing.
@@ -133,7 +133,7 @@ final class StandardRefusals
     }
 
     /**
-     * The one refusal at the records (docs/design.md SEC-10, PRM-8): the caller does not hold the permission for
+     * The one refusal at the records (SEC-10, PRM-8): the caller does not hold the permission for
      * what the request names, which is answered alike whether the record is not theirs or does not exist, so the
      * two bodies are equal but for the request id. The key it names is worked out from what the operation
      * declares and what the caller holds, never from a record, and is never one the caller holds.

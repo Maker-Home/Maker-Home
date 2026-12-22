@@ -33,7 +33,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/roles/holdings`: the report of every admin with their roles, when each holding ends and
- * when it was last used, so powers nobody uses can be taken back (docs/design.md PRM-8), a page at a time.
+ * when it was last used, so powers nobody uses can be taken back (PRM-8), a page at a time.
  * An answer the page cannot read is shown as the refusal `unexpected`, never as an error page. The holdings
  * are drawn from what their list declares ({@see RoleGrantsList}): its address is read by the list's reader,
  * and over the cards stands the list's bar ({@see ListBars}) with Role and Status, sent by its Apply, then

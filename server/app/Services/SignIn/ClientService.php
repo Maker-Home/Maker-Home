@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The registered clients (docs/design.md API-14, API-17): the one place a client is registered, found,
+ * The registered clients (API-14, API-17): the one place a client is registered, found,
  * changed and removed, and where the client personal tokens are issued through is kept.
  *
  * A client is confidential: its secret is made from the system's random source, shown once, and kept

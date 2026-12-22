@@ -16,7 +16,7 @@ use App\Support\Integrations\InstalledPlugin;
 /**
  * A destination a session can be posted to, with its defaults, as {@see ListSessionPublishers} gives its row to the caller,
  * built again under the lock a change of its defaults takes, for the check of that change's `If-Match`
- * (docs/design.md API-26, EVT-38): the plugin's row locked `FOR UPDATE` ({@see SessionPublisherDefaultRepository::set()}).
+ * (API-26, EVT-38): the plugin's row locked `FOR UPDATE` ({@see SessionPublisherDefaultRepository::set()}).
  * It has no read of one, so its tag is its row's. A caller without the list's permission drew no version, and is
  * asked no tag, and a plugin that is no destination a session can be posted to now is given to nobody.
  */

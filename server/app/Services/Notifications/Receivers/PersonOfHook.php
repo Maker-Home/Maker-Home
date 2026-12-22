@@ -15,7 +15,7 @@ use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
 
 /**
- * The person a hook is about, as its `personId` names them (docs/design.md MSG-2, NTF-9, SEC-14): at
+ * The person a hook is about, as its `personId` names them (MSG-2, NTF-9, SEC-14): at
  * every address they have, and at the address they sign in with as well, by email, where that is not
  * the address their messages go to. The address messages go to can be changed by a session with no
  * reauthentication and no confirmation, so the sign-in address, which only a confirmed change moves, is told of

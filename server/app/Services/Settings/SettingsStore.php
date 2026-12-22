@@ -26,7 +26,7 @@ use App\Support\Settings\SettingView;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The one place a setting is stored, and where an admin reads what is stored now (docs/design.md OPS-9,
+ * The one place a setting is stored, and where an admin reads what is stored now (OPS-9,
  * OPS-16, SEC-4, SEC-64).
  *
  * Every write goes through the audit path ({@see Setting}) in the caller's transaction, under a named
@@ -87,7 +87,7 @@ final readonly class SettingsStore
 
     /**
      * One setting as stored now, read under the locks a writer of it takes, in their order, held until the
-     * caller's transaction ends: what a write's `If-Match` is compared with (docs/design.md API-26).
+     * caller's transaction ends: what a write's `If-Match` is compared with (API-26).
      *
      * @param  SettingDeclaration  $declaration  The setting.
      *
@@ -278,7 +278,7 @@ final readonly class SettingsStore
     }
 
     /**
-     * Put a setting back to its default (docs/design.md OPS-16, R133): its stored value is removed through
+     * Put a setting back to its default (OPS-16, R133): its stored value is removed through
      * the audit path, read under the lock in the caller's transaction, so it then reads its declared
      * default and is a secret only where its declaration makes it one. The default is held to the
      * setting's check first, under the same lock, as {@see set()} holds a value sent, and refused with the

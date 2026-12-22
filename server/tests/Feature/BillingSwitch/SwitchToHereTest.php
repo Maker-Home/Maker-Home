@@ -27,7 +27,7 @@ use Tests\Feature\Billing\MembershipTermDays;
 use Tests\Support\FakeActorContext;
 
 /**
- * Switching a membership the import source bills to this system (docs/design.md MIG-14, MIG-7, PAY-33),
+ * Switching a membership the import source bills to this system (MIG-14, MIG-7, PAY-33),
  * with the clock stopped: it is billed here from the day after the last day the source was paid through
  * and never before, a day already passed is billed by the next run, and a short month keeps the day the
  * source billed on. Each refusal of the one decider stops it, with its words, and nothing is written; a

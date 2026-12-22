@@ -18,7 +18,7 @@ use App\Support\System\SystemSettings;
 
 /**
  * The one place a session's title, text, categories, who can come, whether agreements are asked, its pricing
- * levels with their prices and tax classes and its seats are read (docs/design.md EVT-1, EVT-2, EVT-6,
+ * levels with their prices and tax classes and its seats are read (EVT-1, EVT-2, EVT-6,
  * EVT-43, PAY-67, R570, P6): from its program at this moment, so that a change to the program holds for every
  * session of it at once. A session that is over or canceled is answered from what it ran at, recorded on it
  * as its program gave it then ({@see SessionRecords}): its title, its text, who it was for, its seats and its

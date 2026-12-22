@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/access-records`: the access record (listAccessRecords, docs/design.md ACC-13, SEC-8, ADM-1),
+ * `GET /admin/access-records`: the access record (listAccessRecords, ACC-13, SEC-8, ADM-1),
  * newest first, drawn from what the list declares ({@see AccessRecordList}): its address is read by the
  * list's reader, and the API is asked with that, each day as the moment it begins in the organization's
  * time zone, paged by its cursor. Over the checks stands the list's bar ({@see ListBars}): Views, with the

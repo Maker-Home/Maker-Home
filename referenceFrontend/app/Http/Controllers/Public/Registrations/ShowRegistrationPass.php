@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /registrations/pass`: the page the session pass's link opens (docs/design.md EVT-33, EVT-35). The
+ * `GET /registrations/pass`: the page the session pass's link opens (EVT-33, EVT-35). The
  * link is `/registrations/pass?session=<eventId>#mhp_…`, and the pass is the part after `#`, which a browser
  * sends to no server: this controller never sees it, and the page draws it as a QR code in the browser
  * (public/assets/pass.js), sending it nowhere. The page asks no sign-in and is the same for anyone.

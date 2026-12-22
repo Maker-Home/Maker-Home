@@ -25,7 +25,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * `POST /membership-invitation/{membershipInvitationId}/response`: Accept or Decline on the invitation's page
- * (docs/design.md MEM-2, D271): Accept sends `acceptMembershipInvitation` with the date of birth typed, and,
+ * (MEM-2, D271): Accept sends `acceptMembershipInvitation` with the date of birth typed, and,
  * where the page said a membership of the person's own ends, the refund the page showed, sent as it is: the
  * server refunds that or refuses it with the refund it would make now, and the page is drawn again from a
  * fresh read with those words at its top. Decline sends `declineMembershipInvitation`, with nothing. With the

@@ -9,7 +9,7 @@ use App\Models\Violations\Violation;
 use App\Support\Violations\ViolationFileInPath;
 
 /**
- * The file of a violation a path's `violationFileId` names (docs/design.md VIO-2): one of the violation the
+ * The file of a violation a path's `violationFileId` names (VIO-2): one of the violation the
  * path names before it, and none of another's.
  */
 final readonly class ViolationFilePathResolver implements PathRecordResolver

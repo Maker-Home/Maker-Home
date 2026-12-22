@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/directory-syncs`: the Directory sync page (docs/design.md SLK-4): a page of the directory
+ * `GET /admin/directory-syncs`: the Directory sync page (SLK-4): a page of the directory
  * syncs as listDirectorySyncs answers them ({@see DirectorySyncList}), each with the part of the directory it
  * follows, its channel named with its chat service, a link to the directory sync's page that carries the
  * list's address, so the page steps through the list, whether it removes people, when it last synced and

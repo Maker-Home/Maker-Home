@@ -2,7 +2,7 @@
 
 /*
  * An access card's number is matched whatever zeros lead it and whatever case its letters have
- * (docs/design.md ACC-4, ACC-6): its digest is made of the number's one form, its leading zeros dropped and
+ * (ACC-4, ACC-6): its digest is made of the number's one form, its leading zeros dropped and
  * its letters read as capitals. The cards assigned before were digested as their numbers were typed, so
  * each card's digest is made again from its number, read back from the encrypted column, which stays as
  * it was typed. Nothing else of a card changes, when it was last changed included, and a card whose digest

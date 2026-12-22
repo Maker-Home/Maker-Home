@@ -11,7 +11,7 @@ use App\Support\IntegrationKeys\IntegrationKeyFields;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of changing an integration key (docs/design.md INT-14): its name, or how often it is expected
+ * The input of changing an integration key (INT-14): its name, or how often it is expected
  * to call, null for no expectation. Only the fields sent are changed, and at least one is sent. A key's
  * permissions are not changed: a key with other permissions is a new key.
  *

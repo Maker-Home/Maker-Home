@@ -8,7 +8,7 @@ use App\Models\ReadIn\Payout;
 use App\Support\Memberships\Money;
 
 /**
- * One payout set beside the ledger (docs/design.md PAY-14): the payout as its payment company reported
+ * One payout set beside the ledger (PAY-14): the payout as its payment company reported
  * it, the name of the plugin that reported it, how many charges it carried, which of those are payments
  * here, and what those payments came to. A charge that is a sale read in from the company's own register
  * (PAY-61) is a payment here for this, with the sale's amount. Worked out when asked, never kept.

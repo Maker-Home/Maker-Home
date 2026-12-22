@@ -13,7 +13,7 @@ use Tests\ApiTestCase;
 
 /**
  * The reauthentication for a change of a person's own password or sign-in address also asks the password in use
- * (docs/design.md SEC-59): a signed-in browser and one recovery code never move a person's sign-in
+ * (SEC-59): a signed-in browser and one recovery code never move a person's sign-in
  * address, and each change the list in {@see Reauthenticating} names is an operation that asks a reauthentication each
  * time, so a name dropped from the list or an operation renamed is found here.
  */

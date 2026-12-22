@@ -12,7 +12,7 @@ use Tests\Support\Api\GuardedWrites;
 
 /**
  * The writes of a block from registering, of a no-show's appeal, and of a no-show's excuse and acknowledgment
- * take their record's tag (docs/design.md API-26, EVT-21, EVT-22), the clock stopped: a block's, an appeal's,
+ * take their record's tag (API-26, EVT-21, EVT-22), the clock stopped: a block's, an appeal's,
  * and the registration's for its excuse and its acknowledgment. Each is refused from a tag another's change
  * moved past, with nothing written and no audit entry, and taken from the current one, answering the record
  * with its new tag. A no-show's step on its person's ladder, worked out from their other no-shows, leaves the

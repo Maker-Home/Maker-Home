@@ -9,7 +9,7 @@ use App\Models\Pricing\Tax;
 use App\Support\Contract\Format;
 
 /**
- * One rate of one tax of a tax class, as the API gives it (docs/design.md PAY-66): never edited; a later
+ * One rate of one tax of a tax class, as the API gives it (PAY-66): never edited; a later
  * rate of the same name takes over from its own day.
  */
 final readonly class TaxRate

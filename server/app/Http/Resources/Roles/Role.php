@@ -10,7 +10,7 @@ use App\Models\Permissions\Role as RoleRecord;
 use App\Support\PublicId;
 
 /**
- * A role, as the API gives it (docs/design.md PRM-3, PRM-7): a named set of permissions given to an admin,
+ * A role, as the API gives it (PRM-3, PRM-7): a named set of permissions given to an admin,
  * with the certifications it needs.
  */
 final readonly class Role

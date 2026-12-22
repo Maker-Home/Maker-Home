@@ -15,7 +15,7 @@ use Database\Fixtures\ProgramFixture;
 use PragmaRX\Google2FA\Google2FA;
 
 /**
- * Who may see what of the certification reports (docs/design.md REP-7, REP-4, CERT-6): each needs the
+ * Who may see what of the certification reports (REP-7, REP-4, CERT-6): each needs the
  * permission that views holdings for every record, so a caller without it, and an area's steward or a
  * program's instructor who holds it for those alone, is refused the run, a saved view and a schedule; the
  * grants name a granter only to a caller who may see their name, the rows that name nobody given to

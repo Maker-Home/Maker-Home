@@ -43,7 +43,7 @@ use Illuminate\Database\Eloquent\Model;
 use Psr\Log\LoggerInterface;
 
 /**
- * Session walk-in codes (docs/design.md EVT-40): the one place a code is made, and where each code stands,
+ * Session walk-in codes (EVT-40): the one place a code is made, and where each code stands,
  * worked out each time and never stored ({@see statusesOf()}).
  *
  * An instructor's press makes a code for a session they teach, good for one registration until it runs

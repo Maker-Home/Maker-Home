@@ -38,7 +38,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * What the browser specs of a member registering build on (docs/codingStandards.md, Browser tests;
- * docs/design.md EVT-3, EVT-7, EVT-12): a free class, a priced class that asks the agreement, and a class
+ * EVT-3, EVT-7, EVT-12): a free class, a priced class that asks the agreement, and a class
  * whose one seat is taken, each made through the events part's services from the clock, under placeholder
  * names, with an agreement of their own named as the one events ask; a class whose program carries an
  * agreement to sign and a handout, named with the caller's word (CNT-7, AGR-5); and a member in good

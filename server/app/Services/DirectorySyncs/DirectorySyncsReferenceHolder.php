@@ -9,7 +9,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The channels part's references to people, for a merge (docs/design.md MEM-14): the additions and the
+ * The channels part's references to people, for a merge (MEM-14): the additions and the
  * refusals of directory syncs, working rows that name a person, move to the person kept. A channel
  * both people have a row of the same type for keeps the kept person's. The next run of each channel
  * works out again who qualifies, by the kept person's account.

@@ -31,7 +31,7 @@ use Tests\Feature\NoShows\NoShowsTestCase;
 use Tests\Support\Activity\ReadsUnderMirrors;
 
 /**
- * The registration lines of a person's activity (docs/design.md ADM-2, R525, EVT-7, EVT-9, EVT-10,
+ * The registration lines of a person's activity (ADM-2, R525, EVT-7, EVT-9, EVT-10,
  * EVT-21, MEM-14): a registration made, canceled and completed, each check-in, and each
  * no-show as the ladder works it out from the submitted attendance, newest first, each with its session; a registration of a canceled session; a guest, who has no line of their own;
  * a child's lines under the child and not the guardian who registered them; two pages that neither repeat

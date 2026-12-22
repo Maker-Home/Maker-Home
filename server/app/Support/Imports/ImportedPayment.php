@@ -9,7 +9,7 @@ use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Support\Integrations\PaymentFields;
 
 /**
- * A payment as a source gives it (docs/design.md MIG-2, PAY-1, PAY-5), read from a record by
+ * A payment as a source gives it (MIG-2, PAY-1, PAY-5), read from a record by
  * {@see ImportFields}: who paid, how much, when and how, the payment company's own id for it and the
  * card's last four digits where the source has them, whether it is a donation's, and the source's ids of
  * the invoices it pays, in order, each with the amount the source allocated to it where it gives one; and

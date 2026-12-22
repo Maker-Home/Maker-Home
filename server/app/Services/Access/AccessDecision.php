@@ -55,7 +55,7 @@ use App\Support\Sessions\HeldParts;
 use App\Support\Sessions\TimeSpan;
 
 /**
- * The one decider of access (docs/design.md ACC-1, ACC-2, EVT-34, EVT-35, EVT-36, P5): whether a person
+ * The one decider of access (ACC-1, ACC-2, EVT-34, EVT-35, EVT-36, P5): whether a person
  * may come in at a moment, with every reason it finds, in the order of ACC-2's steps. Nothing else
  * decides: not the check that asks it, not the resolver of a credential, not the words a reader shows,
  * not the record of a check. It reads and never writes.

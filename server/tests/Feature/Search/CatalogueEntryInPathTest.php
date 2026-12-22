@@ -29,7 +29,7 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Search\RecordsAskedAbout;
 
 /**
- * An entry of a fixed catalogue that a path names (docs/design.md SEC-10, ADM-13): the step that asks
+ * An entry of a fixed catalogue that a path names (SEC-10, ADM-13): the step that asks
  * about a path's records passes it over, and still asks about a record the same path names beside it, so
  * a record that is not the caller's is answered as not found. A search's result, which its operation reads
  * for the caller, is passed over the same way, and an operation on the caller's own records alone still

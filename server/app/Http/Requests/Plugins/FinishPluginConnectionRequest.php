@@ -9,7 +9,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\NotARecord;
 
 /**
- * The input of finishing a plugin's connection by OAuth (docs/design.md INT-17): what the company sent
+ * The input of finishing a plugin's connection by OAuth (INT-17): what the company sent
  * back to the return address, as it came.
  */
 #[Describes('The state the company sent back, as it came.', field: 'state')]

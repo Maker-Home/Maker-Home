@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Files;
 
 /**
- * Writes one stored file encrypted as its bytes arrive (docs/design.md SEC-4, SEC-17), so nothing of a
+ * Writes one stored file encrypted as its bytes arrive (SEC-4, SEC-17), so nothing of a
  * file kept encrypted reaches a disk unencrypted; the request that carried it was held in memory by the
  * web server and PHP before it got here ({@see FileIntake}). Each file has a key of its own, which the
  * core keeps under the keyring beside the file's record, so a replaced master key encrypts again only

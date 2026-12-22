@@ -9,7 +9,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * Asks the database whether a purchase of seats and a registration keep the walk-in code they were
- * made with yet (docs/design.md EVT-40), and keeps the answer once it is yes: a migration is never taken
+ * made with yet (EVT-40), and keeps the answer once it is yes: a migration is never taken
  * back, so the columns stay. Until the migration that adds them has run, no code exists, so a registration
  * and a purchase are written without the column and read as made without a code, and a server whose code
  * is newer than its database keeps registering people.

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * What each instructor earned for a class (docs/design.md INS-4, INS-5, P7): `instructor_earnings`, a line
+ * What each instructor earned for a class (INS-4, INS-5, P7): `instructor_earnings`, a line
  * for one instructor and one class, its type `pay` or `correction`, its amount with its sign, the line a
  * correction corrects, the reason, who made it (null for the system) and the facts it was worked from;
  * and `instructor_earning_approvals`, one for an earning at most, by the person who approved it. Both are

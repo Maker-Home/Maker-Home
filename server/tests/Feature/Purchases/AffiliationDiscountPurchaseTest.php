@@ -24,7 +24,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * A purchase by a holder of an affiliation (docs/design.md PAY-17, MEM-23): the discount that applies by itself
+ * A purchase by a holder of an affiliation (PAY-17, MEM-23): the discount that applies by itself
  * prices the buyer's lines when the purchase opens; a typed code that takes less leaves that price and is
  * not claimed when the checkout begins, and one that takes more applies and is; a held claim is released
  * once the discount that applies by itself takes more; and an affiliation ended before the charge prices the kept

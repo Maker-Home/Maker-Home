@@ -14,7 +14,7 @@ use Tests\Support\Referrals\ConcurrentReferralWrite;
 
 /**
  * Referrals settled at the same moment, each run in a process of its own, released together from a gate
- * (docs/design.md REF-4): two runs of the daily job at once give a referral's free months or its credit
+ * (REF-4): two runs of the daily job at once give a referral's free months or its credit
  * once, under the referral's row.
  *
  * Races, so out of the default run: `mh test phpunit integration --group races`.

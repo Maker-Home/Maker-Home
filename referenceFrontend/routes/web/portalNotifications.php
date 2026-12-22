@@ -1,7 +1,7 @@
 <?php
 
 /*
- * How a member is told (docs/design.md NTF-3, POR-9, MSG-9, D94): the Notifications page, with the notices
+ * How a member is told (NTF-3, POR-9, MSG-9, D94): the Notifications page, with the notices
  * in their groups and the channels each group goes on, the press that sets a group at once, and the consent
  * to texts, given on a form of its own after the phone number is confirmed by a code texted to it, and
  * withdrawn from the page. Every route passes the sign-in door.

@@ -12,7 +12,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Post again a record whose object was deleted in the books (docs/design.md QBO-5): the plugin first reads
+ * Post again a record whose object was deleted in the books (QBO-5): the plugin first reads
  * the object, and it is posted again only once the books show it gone. It answers the posting as it then stands.
  */
 final readonly class RepostAccountingPosting

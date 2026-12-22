@@ -15,7 +15,7 @@ use App\Support\Admin\MoneyAmount;
 use App\Support\Admin\Words;
 
 /**
- * The words the Reports screens show for what the report operations answer (docs/design.md REP-1 to
+ * The words the Reports screens show for what the report operations answer (REP-1 to
  * REP-9): a cell as its column's type writes it, the area a report stands under, how often a schedule
  * sends, and what a run was asked for. Nothing here is written for one report: every report of the
  * catalogue is shown by what it says of itself.

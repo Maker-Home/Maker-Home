@@ -30,7 +30,7 @@ use Illuminate\Http\Request;
 use Psr\Log\LoggerInterface;
 
 /**
- * The frontend's half of signing a person in and out, on its own pages (docs/design.md API-13, API-14,
+ * The frontend's half of signing a person in and out, on its own pages (API-13, API-14,
  * SEC-19, D199).
  *
  * The frontend decides nothing about a sign-in. What a person typed is passed on to the server's

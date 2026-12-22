@@ -17,7 +17,7 @@ use App\Support\Files\FileRefused;
 use App\Support\Refusal;
 
 /**
- * Put a file on a document at a name (docs/design.md CNT-1, CNT-3; decision 51 of the plan): a picture, a
+ * Put a file on a document at a name (CNT-1, CNT-3; decision 51 of the plan): a picture, a
  * document or plain text, its bytes the body of the call. Its type is decided from its bytes and it is
  * held to the size a document's file may have. A file put at a name the document has already replaces that file
  * and keeps its id, so the document's body still names it. It is kept for the document, outside the web root, and

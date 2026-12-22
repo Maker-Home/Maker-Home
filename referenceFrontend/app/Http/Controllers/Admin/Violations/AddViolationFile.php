@@ -20,7 +20,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/violations/{violationId}/files`: add a file to a violation (docs/design.md VIO-2, VIO-8,
+ * `POST /admin/violations/{violationId}/files`: add a file to a violation (VIO-2, VIO-8,
  * addViolationFile), a picture or a PDF, from the file chooser Add file in the head of the violation's card
  * Files opens, which sends the file as soon as it is chosen, or, with script off, from its form
  * ({@see ShowAddViolationFile}). Its bytes go to the API as they came, and the API reads their type from them

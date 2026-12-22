@@ -7,7 +7,7 @@ namespace App\Support\Permissions;
 use App\Enums\Permissions\GrantType;
 
 /**
- * One holding through which a person holds permissions (docs/design.md PRM-4, PRM-8): its type, a role
+ * One holding through which a person holds permissions (PRM-4, PRM-8): its type, a role
  * given or a certification held, and its row key. A use of a permission stamps the holdings that gave it
  * by these.
  */

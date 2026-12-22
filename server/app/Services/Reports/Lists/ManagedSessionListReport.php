@@ -32,7 +32,7 @@ use App\Support\Sessions\CalendarFilter;
 use App\Support\Sessions\CalendarViewer;
 
 /**
- * The admins' list of sessions, declared as a report (docs/design.md REP-3, ADM-1, EVT-26), so it can be
+ * The admins' list of sessions, declared as a report (REP-3, ADM-1, EVT-26), so it can be
  * saved as a view, exported and sent on a schedule: every session on file by the end of a day, drafts,
  * private and canceled ones included, by its start, under the search and
  * the filters of the list `listSessions` by the same names, read as the admins' list of sessions reads it:

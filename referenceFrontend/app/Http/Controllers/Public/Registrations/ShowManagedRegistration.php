@@ -29,7 +29,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * `GET /registrations/{registrationId}`: the page the link that manages a registration opens
- * (docs/design.md EVT-4, EVT-7, SEC-32). It shows only what SEC-32 lets it: that one registration, read
+ * (EVT-4, EVT-7, SEC-32). It shows only what SEC-32 lets it: that one registration, read
  * with the link's token (`readRegistration`), never with the token of whoever is signed in through
  * this browser: the session, who is registered, how it stands and what was paid; and when and where, from
  * the session as anyone may read it (`readSession`). Until the address the confirmation went to is confirmed,

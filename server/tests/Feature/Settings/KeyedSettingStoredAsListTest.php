@@ -24,7 +24,7 @@ use Tests\Support\FakeActorContext;
 use Tests\TestCase;
 
 /**
- * A setting that became one kept by key with an empty list stored before (docs/design.md R291, R244):
+ * A setting that became one kept by key with an empty list stored before (R291, R244):
  * the import's two maps took a list until they were kept by key, so one may be stored as `[]`. It is
  * answered as the empty object it is, so a screen offers it the change in place, and a change in place
  * stores the object. Nothing is rewritten to make it so.

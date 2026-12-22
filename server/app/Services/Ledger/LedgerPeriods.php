@@ -34,7 +34,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * The ledger read over a period, for the money reports (docs/design.md REP-1, REP-2, PAY-69, D310): what
+ * The ledger read over a period, for the money reports (REP-1, REP-2, PAY-69, D310): what
  * moved into and out of each account on each day, and what was owed of each line at a day's end. It is the
  * one place these are worked out, so every money report counts the same thing the same way. Nothing is
  * stored (P6) and nothing is written (P7): each answer is read from the ledger's rows when asked.

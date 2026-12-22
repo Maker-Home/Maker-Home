@@ -31,7 +31,7 @@ use App\Support\Notifications\Wording;
 use App\Support\System\SystemSettings;
 
 /**
- * The ledger's five notices to a payer (docs/design.md PAY-13, PAY-19, PAY-24, PAY-32, MSG-2, MIG-27), each
+ * The ledger's five notices to a payer (PAY-13, PAY-19, PAY-24, PAY-32, MSG-2, MIG-27), each
  * sent by a job the ledger pushes in the transaction that wrote its row, so a change rolled back tells
  * nobody: a payment received, with the receipt's reference and what the part that owns each line it paid
  * says about it ({@see ReceiptSentences}); an invoice its payer's credit paid in full with

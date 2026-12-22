@@ -13,7 +13,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Payments\PaymentsSettings;
 
 /**
- * The one decider of what each payment plugin is used for (docs/design.md PAY-4, PAY-49, PAY-50, ADM-18,
+ * The one decider of what each payment plugin is used for (PAY-4, PAY-49, PAY-50, ADM-18,
  * INT-15): the matrix of the payment settings, a yes or a no for each payment plugin in each of the three
  * columns ({@see PaymentPluginUse}). Nothing else reads the setting ({@see PaymentsSettings::PLUGIN_USES}).
  *

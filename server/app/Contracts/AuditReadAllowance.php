@@ -7,7 +7,7 @@ namespace App\Contracts;
 use App\Enums\Catalogue\VisibilityClass;
 
 /**
- * What one caller may see of the trail, as the permission answer gives it (docs/design.md PRM-11, AUD-7,
+ * What one caller may see of the trail, as the permission answer gives it (PRM-11, AUD-7,
  * AUD-9). The audit reader is handed one with every read and decides nothing about permission itself.
  *
  * An entry's ordinary values are shown to anyone the operation lets read the trail; a secret field's

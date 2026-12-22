@@ -20,7 +20,7 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\FakeApiTransport;
 
 /**
- * The nonmember's side in words (docs/design.md EVT-4, D214, D243): its title by state and the seats
+ * The nonmember's side in words (EVT-4, D214, D243): its title by state and the seats
  * held, whether an agreement still to sign holds the button back, for whom each agreement is signed; and
  * the seats a browser holds, kept by session with their secret, found only by the id kept, and forgotten.
  */

@@ -8,7 +8,7 @@ use App\Http\Resources\Memberships\Money;
 use App\Support\InstructorPay\EarningDetails as DetailsValue;
 
 /**
- * What a line of earnings was worked out from, as the API gives it (docs/design.md INS-4), enough for a
+ * What a line of earnings was worked out from, as the API gives it (INS-4), enough for a
  * person to check the figure.
  */
 final readonly class EarningDetails

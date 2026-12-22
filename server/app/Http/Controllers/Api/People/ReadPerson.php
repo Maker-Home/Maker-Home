@@ -16,7 +16,7 @@ use App\Support\Api\Caller;
 use App\Support\Permissions\ProgramFieldAccess;
 
 /**
- * Read one person (docs/design.md SEC-10, PRM-15, ADM-2): one operation for every caller. Who
+ * Read one person (SEC-10, PRM-15, ADM-2): one operation for every caller. Who
  * reaches the record is the permission function's, by the caller's roles or their relationship to the
  * person; the answer carries only the fields whose visibility class the caller may see.
  *

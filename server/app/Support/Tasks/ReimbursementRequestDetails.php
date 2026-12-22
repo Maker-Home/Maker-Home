@@ -9,7 +9,7 @@ use App\Support\Memberships\Money;
 use App\Support\PublicId;
 
 /**
- * What a task of the list Reimbursements is about (docs/design.md PAY-76, QUE-2, QUE-3): a request that waits, or
+ * What a task of the list Reimbursements is about (PAY-76, QUE-2, QUE-3): a request that waits, or
  * one approved paid out whose line is not paid yet, with the class it names, the amount and what it was for.
  * Computed when the task is read.
  */

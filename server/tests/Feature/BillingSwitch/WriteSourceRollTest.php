@@ -47,7 +47,7 @@ use Tests\Support\Integrations\FakeImportSourcePlugin;
 use Tests\Support\Settings\HeldByAnotherRunLock;
 
 /**
- * The hourly write of the import source's roll in production (docs/design.md MIG-42, MIG-29, QUE-2),
+ * The hourly write of the import source's roll in production (MIG-42, MIG-29, QUE-2),
  * through the registry and the guard to the fake source, with the clock stopped: each item of the task list
  * Out of step with the source is written as the roll says, its person linked where they had no link and
  * refreshed at once, and it leaves the task list; what is left for the membership role is not written; a

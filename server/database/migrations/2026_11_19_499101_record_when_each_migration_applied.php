@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The record of migrations keeps the moment each one applied (docs/design.md ADM-17, OPS-11). Laravel's
+ * The record of migrations keeps the moment each one applied (ADM-17, OPS-11). Laravel's
  * record, `migrations`, a working table, gains `applied_at`, in UTC, written with a migration's row by the
  * code that records it ({@see \App\Services\Database\MigrationRecord}). It is left empty for every
  * migration applied before this one, since no moment was ever recorded for them, and has no default.

@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A note an admin wrote on a case of a failed payment (docs/design.md PAY-26): its words, and whether it
+ * A note an admin wrote on a case of a failed payment (PAY-26): its words, and whether it
  * records a personal contact with the payer. A note is one record for both, so the last contact is the
  * newest note that records one. Kept as it was written. Written only through {@see RecoveryCaseNotes}.
  *

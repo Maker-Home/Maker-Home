@@ -9,7 +9,7 @@ use App\Models\Ledger\Invoice;
 use App\Models\Payments\Charge;
 
 /**
- * What the billing schedule did for one payer on one day (docs/design.md PAY-6, PAY-7, PAY-33): what it
+ * What the billing schedule did for one payer on one day (PAY-6, PAY-7, PAY-33): what it
  * came to, the invoice it raised, and the charge it ordered, where it ordered one. Asked again for the same
  * payer and day, it answers the same invoice and charge.
  */

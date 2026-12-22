@@ -24,7 +24,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/store/units`: the units board (docs/design.md SVC-14, ADM-1, listItems, listItemUnits): every
+ * `GET /admin/store/units`: the units board (SVC-14, ADM-1, listItems, listItemUnits): every
  * item with numbered units, each a card of its units as tiles, so where each unit stands is seen at a glance.
  * Under the page's head stands its bar ({@see UnitsBoardList}): Item, State and Location, Apply and Clear all,
  * the address holding the three. The page reads the items once ({@see ItemChoices}), keeps those with numbered

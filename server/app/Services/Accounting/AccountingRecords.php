@@ -49,7 +49,7 @@ use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
 
 /**
- * The records of money the books are given, and what waits (docs/design.md PAY-15, QBO-3, QBO-8, P6).
+ * The records of money the books are given, and what waits (PAY-15, QBO-3, QBO-8, P6).
  *
  * What waits is worked out from the records at each run, and never kept: a record recorded on or after the
  * first day posted, of a type the export posts, that has no posting at the plugin yet. A payment or refund in

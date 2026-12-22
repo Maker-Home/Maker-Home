@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Models\People\AffiliationType;
 
 /**
- * Resolves `affiliationTypeId` in a path, and in an input (docs/design.md SEC-10, MEM-23): an affiliation type by
+ * Resolves `affiliationTypeId` in a path, and in an input (SEC-10, MEM-23): an affiliation type by
  * its public id, retired or not, since a retired type is still read and renamed. An operation that takes
  * a type for a new affiliation or a discount refuses a retired one itself. Whether the caller may reach it is
  * the permission function's, asked next.

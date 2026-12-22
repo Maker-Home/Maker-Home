@@ -16,7 +16,7 @@ use App\Support\Admin\Lists\ListQuery;
 
 /**
  * The holders of one certification, as the list on the certification's page declares itself
- * (docs/design.md ADM-1, CERT-6, listCertificationHoldings): the certification, by its id in the page's
+ * (ADM-1, CERT-6, listCertificationHoldings): the certification, by its id in the page's
  * path, the filter of the record set elsewhere; then where a holding stands today, shown from the start.
  * The contract names no permission on either. Its report, `certificationHoldingList`, takes the same
  * filters by the same names, so its Views menu holds the saved views of that report made on this

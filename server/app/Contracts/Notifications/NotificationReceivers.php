@@ -9,7 +9,7 @@ use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 
 /**
- * Who a hook's notification tells, and with what values (docs/design.md NTF-1): named by a
+ * Who a hook's notification tells, and with what values (NTF-1): named by a
  * {@see NotificationEntry} that a hook causes, made by the container when the hook is worked, so it takes
  * its collaborators by its constructor. It reads what the hook is about as it stands now and writes
  * nothing.

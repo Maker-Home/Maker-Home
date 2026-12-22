@@ -23,7 +23,7 @@ use Illuminate\Http\Response;
 use Illuminate\Routing\Redirector;
 
 /**
- * The second factor in a sign-in (docs/design.md SEC-2, API-13, API-14, D117): the page a browser is sent
+ * The second factor in a sign-in (SEC-2, API-13, API-14, D117): the page a browser is sent
  * to once a password or an emailed link has proven a person who has a second factor.
  *
  * Until the second factor is given the browser is not signed in: no sign-in session exists for it, and

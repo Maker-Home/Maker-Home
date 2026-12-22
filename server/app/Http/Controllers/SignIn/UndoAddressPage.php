@@ -18,7 +18,7 @@ use Illuminate\Routing\Redirector;
 
 /**
  * The page the link sent to an old sign-in address opens, where no first-party frontend is registered
- * (docs/design.md MEM-21, SEC-32, API-13, R95): it says that pressing puts this address back as the
+ * (MEM-21, SEC-32, API-13, R95): it says that pressing puts this address back as the
  * sign-in address and signs the person out everywhere, and the press does it, in any browser. It signs
  * nobody in. The page that says it is done offers the reset link, since whoever moved the address may
  * also have changed the password. The press is the flow's ({@see SignInFlows::undoSignInAddress()}),

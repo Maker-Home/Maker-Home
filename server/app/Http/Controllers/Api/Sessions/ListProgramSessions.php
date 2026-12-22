@@ -13,7 +13,7 @@ use App\Support\Programs\ProgramForAudience;
 use App\Support\Refusal;
 
 /**
- * List a program's coming sessions (docs/design.md EVT-1, API-25): its sessions from today on, in every state, the
+ * List a program's coming sessions (EVT-1, API-25): its sessions from today on, in every state, the
  * soonest first, each answered as the calendar answers it to a caller who reads every session. The read of the
  * program gives its first page as an include, and this list goes on from that page's cursor. Its pages are read as
  * the include reads its first ({@see ProgramSessionsInclude::page()}).

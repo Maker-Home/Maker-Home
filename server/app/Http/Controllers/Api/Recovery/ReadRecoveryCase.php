@@ -12,7 +12,7 @@ use App\Services\Recovery\RecoveryCaseResources;
 use App\Support\Api\Caller;
 
 /**
- * Read a case of a failed payment (docs/design.md PAY-22, PAY-24, PAY-26, R172): what it is for, why it
+ * Read a case of a failed payment (PAY-22, PAY-24, PAY-26, R172): what it is for, why it
  * opened, where it stands now, what it still owes and on which invoices, the charges that tried to pay
  * them and the day its next retry is due. The payer reads their own, and the adults on their household's
  * account read it too; the page a case's link opens reads it with the link's token, which reaches this

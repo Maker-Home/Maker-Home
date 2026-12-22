@@ -18,7 +18,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Feature\Programs\StudentsTestCase;
 
 /**
- * What the list of people costs kept to a coming registration beside a program (docs/design.md ADM-1,
+ * What the list of people costs kept to a coming registration beside a program (ADM-1,
  * API-5, REP-3): a page of the list, a person's place in it and a run of the people's report each read
  * the same number of statements for one person as for thirty, since the filter is one condition of the
  * list's own query and the program's rule is read once for a page or a batch.

@@ -24,7 +24,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /checkout/{checkoutId}/completions`: the press that pays (decisions 23 and 58 of the phase 2
- * plan, docs/design.md PAY-2, D222). The checkout page's script puts what the payment company's fields gave
+ * plan, PAY-2, D222). The checkout page's script puts what the payment company's fields gave
  * into the form's one field, `entry`, as the plugin's own script answered it, and this passes it on to
  * `completeCheckout` unread, with the checkout's secret from this browser's session. The browser goes back
  * to the checkout page, which waits for the payment and says what came of it. The entry is kept nowhere and

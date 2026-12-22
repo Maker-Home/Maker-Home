@@ -9,7 +9,7 @@ use App\Services\People\ProfileFieldPathResolver;
 use App\Support\People\ProfileFieldValueToSet;
 
 /**
- * The rules the profile fields' form requests share (docs/design.md MEM-13, DIR-1, DIR-3): the shape of a
+ * The rules the profile fields' form requests share (MEM-13, DIR-1, DIR-3): the shape of a
  * field's key, the length of a field's name, how many values one call sets, and how the values sent are
  * read.
  */

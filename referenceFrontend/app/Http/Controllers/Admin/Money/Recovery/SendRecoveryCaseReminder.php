@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/recovery-cases/{recoveryCaseId}/reminders`: send the payer of an open case the payment
- * problem notice again, with a new link to pay what it owes (docs/design.md PAY-26, PAY-35,
+ * problem notice again, with a new link to pay what it owes (PAY-26, PAY-35,
  * sendRecoveryCaseReminder), from the case's page or a row of the payments board ({@see CaseForms}). The
  * press carries its idempotency key, so a second press sends nothing more. A refusal, as for a held
  * case, is drawn on the page it came from in the API's words.

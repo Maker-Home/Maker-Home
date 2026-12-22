@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The messages sent to the holder about one holding of an extra item (docs/design.md SVC-14, SVC-15, MSG-8):
+ * The messages sent to the holder about one holding of an extra item (SVC-14, SVC-15, MSG-8):
  * the notices of its take, its expiry and its ending, and the steps of the sequence that tells them to clear
  * its unit. Every one of them keeps the holding's id among its plain parameters, and they are read by it,
  * through an index kept to those notices. What is known of a message is its record: whether it was read is

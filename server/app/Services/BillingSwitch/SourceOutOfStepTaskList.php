@@ -17,7 +17,7 @@ use App\Support\Tasks\TaskDetails;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The tasks of the list Out of step with the source (docs/design.md MIG-42, QUE-2, QUE-3): each person a
+ * The tasks of the list Out of step with the source (MIG-42, QUE-2, QUE-3): each person a
  * membership this system bills covers whose record at the import source, as its last run brought it,
  * shows otherwise than {@see SourceRoll} decides it should. The doors there open person by person, so a
  * household gives an item for each of its people out of step. An item is the person, and says which

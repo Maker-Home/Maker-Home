@@ -16,7 +16,7 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key sets a person's private photo (docs/design.md MEM-13, API-22, AUD-1): a key given
+ * An integration key sets a person's private photo (MEM-13, API-22, AUD-1): a key given
  * the permission keeps the photo, and the record names the key as who took it and no person, with the key
  * as its audit entry's actor; a photo set again by a person names the person alone. The key is given only
  * to a reader who may see integration keys. A key acts within its maker's authority, so it never sets its

@@ -1,5 +1,5 @@
 {{--
-    The page an emailed link for a reauthentication opens (docs/design.md SEC-59, SEC-32): the press gives the
+    The page an emailed link for a reauthentication opens (SEC-59, SEC-32): the press gives the
     reauthentication.
 --}}
 @extends('signIn.layout')

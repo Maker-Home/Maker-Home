@@ -12,7 +12,7 @@ use App\Services\RateLimits\SecurityEvents;
 use Carbon\CarbonImmutable;
 
 /**
- * The recent unusual uses of integration keys (docs/design.md SEC-28, PRM-12, R144): the security events
+ * The recent unusual uses of integration keys (SEC-28, PRM-12, R144): the security events
  * counted about each key, a call from a new address ({@see KeyAddresses}) and a day far above its norm
  * ({@see KeyVolumes}), read back for the key's answer, so a system admin given the key in the security
  * events list can see what happened, where or on which day, and when, before revoking it. They are the

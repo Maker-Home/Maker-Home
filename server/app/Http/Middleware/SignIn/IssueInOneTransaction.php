@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The token address runs in one transaction (docs/design.md API-14, API-15, R60): the claim on a code
+ * The token address runs in one transaction (API-14, API-15, R60): the claim on a code
  * or a renewal value and the tokens issued for it commit together, and any answer but tokens issued, an
  * OAuth refusal or a server fault alike, rolls both back, so the client can present the value again.
  *

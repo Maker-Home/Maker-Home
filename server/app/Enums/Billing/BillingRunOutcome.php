@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Billing;
 
 /**
- * What the billing schedule did for one payer on one day (docs/design.md PAY-6, PAY-7, PAY-33, MIG-27):
+ * What the billing schedule did for one payer on one day (PAY-6, PAY-7, PAY-33, MIG-27):
  * what fell due was invoiced and its charge ordered, invoiced and told to the payer, paid in full from
  * credit, invoiced with nothing it could charge, left out, or not invoiced at all. What an ordered charge
  * came to is the charge's own state, read when asked.

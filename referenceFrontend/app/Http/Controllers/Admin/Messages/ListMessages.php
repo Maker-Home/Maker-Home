@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/messages`: the Messages page under Communications (docs/design.md MSG-8, ADM-1, listMessages,
+ * `GET /admin/messages`: the Messages page under Communications (MSG-8, ADM-1, listMessages,
  * W-142): a page of the API's list of every message sent to a person, the newest first, fifty at a time, each
  * with who it is from, whom it went to, its subject or its notification, its channel, when it was sent and its
  * status. It is drawn from what the list declares ({@see MessagesList}): its address is read by the list's

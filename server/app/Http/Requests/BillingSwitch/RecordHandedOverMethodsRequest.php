@@ -11,7 +11,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\ExternalTokenInput;
 
 /**
- * The input of recording saved methods handed over between payment companies (docs/design.md PAY-48): the
+ * The input of recording saved methods handed over between payment companies (PAY-48): the
  * pairs the two companies gave, each a saved method's old token and its new token at the receiving
  * payment company. Both tokens are credentials at their payment companies, so each is declared a token an outside
  * system gave: the contract marks it a secret, and it is never logged, kept or repeated back.

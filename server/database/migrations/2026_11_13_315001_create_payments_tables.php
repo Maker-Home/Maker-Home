@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Payments (docs/design.md PAY-1, PAY-3, PAY-9, PAY-16, PAY-46 to PAY-48, INT-13, MIG-14): the saved
+ * Payments (PAY-1, PAY-3, PAY-9, PAY-16, PAY-46 to PAY-48, INT-13, MIG-14): the saved
  * payment methods, each a provider's token kept encrypted with the hints the provider gave; the charges,
  * each ordered in the transaction of whatever wanted the money and carried out afterwards by a worker,
  * with the lines of the ledger each pays; and the removals of a saved method at its provider, ordered and

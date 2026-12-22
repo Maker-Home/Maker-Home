@@ -1,4 +1,4 @@
-// The settings screens (docs/design.md OPS-9, OPS-16, SEC-59, R133), driven as an admin does: saving a
+// The settings screens (OPS-9, OPS-16, SEC-59, R133), driven as an admin does: saving a
 // value hidden asks first, and going back keeps it visible; a whole number is offered no hidden value; the
 // list's search keeps what matches as it is typed; and a list of text is edited as rows.
 

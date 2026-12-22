@@ -9,7 +9,7 @@ use App\Models\InstructorPay\PersonPayment;
 use App\Services\InstructorPay\PersonPaymentResources;
 
 /**
- * Read one person payment (docs/design.md INS-6): how and when it was paid, the lines it covers in
+ * Read one person payment (INS-6): how and when it was paid, the lines it covers in
  * full, its amount, who recorded it, and its void where it was voided. A role that sees money reads any; a
  * person reads their own. One the caller may not reach is refused exactly as one that does not exist is
  * refused them (SEC-10).

@@ -10,7 +10,7 @@ use App\Support\Access\AgreementNotCurrent;
 use App\Support\Areas\AreaChain;
 
 /**
- * What the access decision reads of agreements (docs/design.md ACC-30, ACC-2 step 5, AGR-4, AGR-8, P5): the
+ * What the access decision reads of agreements (ACC-30, ACC-2 step 5, AGR-4, AGR-8, P5): the
  * agreements a place requires that a person is not current in at a moment. A place requires what its area
  * and every area above it lists, and a place in no area what every area at the top lists. The agreements
  * part implements it. It answers facts as they stand and decides nothing: whether they let anyone in is

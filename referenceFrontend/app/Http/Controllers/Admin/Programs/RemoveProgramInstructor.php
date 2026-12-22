@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /admin/programs/{programId}/instructors/{personId}`: take a person off a program's instructors
- * (docs/design.md CERT-11, removeProgramInstructor), from the "are you sure" of Remove on their row of the
+ * (CERT-11, removeProgramInstructor), from the "are you sure" of Remove on their row of the
  * Instructors card. The API revokes their certification for the program's teachers; they stay on the classes
  * they are named on. A refusal is shown in the server's words, inside the card. Back to the program's page.
  */

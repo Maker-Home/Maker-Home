@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration keys part (docs/design.md API-22, SEC-28, SEC-7, AUD-1, D154): the addresses each key
+ * The integration keys part (API-22, SEC-28, SEC-7, AUD-1, D154): the addresses each key
  * has called from, so a call from an address the key has not called from before counts a security event,
  * and how many calls it made from each, each day, for the alert on a volume far from a key's norm.
  *

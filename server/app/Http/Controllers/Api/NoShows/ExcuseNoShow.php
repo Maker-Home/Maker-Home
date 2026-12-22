@@ -16,7 +16,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Excuse a no-show (docs/design.md EVT-21), with the admin's words, so it counts for nothing on its
+ * Excuse a no-show (EVT-21), with the admin's words, so it counts for nothing on its
  * person's ladder: a block that waits for it is withdrawn. A repeat replaces the excuse. A block already
  * approved stays. The answer is the registration, as its read gives it. An integration key given the permission
  * does it too, and the registration records the key as who excused it (API-22); until the migration that keeps

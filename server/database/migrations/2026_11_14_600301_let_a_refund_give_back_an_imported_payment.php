@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Two more facts of an order to give money back (docs/design.md PAY-10, D217, D223, R567).
+ * Two more facts of an order to give money back (PAY-10, D217, D223, R567).
  *
  * A payment that the import brought and that carries the payment company's own id for its charge is given
  * back through that company's plugin. Such a payment has no charge here, so an order of it names none,

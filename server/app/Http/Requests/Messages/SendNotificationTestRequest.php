@@ -13,7 +13,7 @@ use App\Support\PublicId;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of sending an admin a notification as a test (docs/design.md NTF-1, D201): the version, which
+ * The input of sending an admin a notification as a test (NTF-1, D201): the version, which
  * goes by the first of the notification's channels that carries it and reaches the admin.
  */
 #[AsksBeforeAnotherPerson('toPersonId', Permission::MessagesNotificationEdit)]

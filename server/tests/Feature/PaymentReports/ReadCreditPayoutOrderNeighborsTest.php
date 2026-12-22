@@ -12,7 +12,7 @@ use App\Support\ActedBy;
 use App\Support\Refusal;
 
 /**
- * readCreditPayoutOrderNeighbors (docs/design.md ADM-1, PAY-41, R129, SEC-10, SEC-28): an order to pay credit
+ * readCreditPayoutOrderNeighbors (ADM-1, PAY-41, R129, SEC-10, SEC-28): an order to pay credit
  * out, placed in the list of its payer's orders, the newest first. The orders on either side are those beside
  * it on the list's own pages, each named by its amount; every type of caller the list answers steps through
  * it, confirmed orders and waiting ones alike, and never meets another person's; every caller the list

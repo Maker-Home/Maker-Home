@@ -12,7 +12,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * What a billing run did for one payer on one day (docs/design.md PAY-33): charged, invoiced, left out
+ * What a billing run did for one payer on one day (PAY-33): charged, invoiced, left out
  * and why, with the invoice and the charge, and where the charge stands now.
  */
 final readonly class BillingRunEntry

@@ -10,7 +10,7 @@ use App\Support\Contract\Describes;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of listing the payment plugins offered for a checkout (docs/design.md PAY-4): which column of
+ * The input of listing the payment plugins offered for a checkout (PAY-4): which column of
  * the payment settings the checkout asks.
  */
 #[Describes('What the checkout is for, the column of the payment settings it offers: the checkoutUse of the invoice or the purchase it pays; recurringCharges for a checkout that saves a payment method; adminCharges for a caller who pays or saves a method for someone else.', field: 'use')]

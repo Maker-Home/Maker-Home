@@ -21,7 +21,7 @@ use Illuminate\Routing\Redirector;
 
 /**
  * The page a set-up link or a reset link opens, and a sign-in with a temporary password leads to
- * (docs/design.md SEC-20, SEC-21, SEC-69, OPS-31): the person chooses a password, of the least length their
+ * (SEC-20, SEC-21, SEC-69, OPS-31): the person chooses a password, of the least length their
  * account asks and with no rule about types of character.
  *
  * Setting it is the flow's ({@see SignInFlows::setPassword()}), which a first-party frontend's operation

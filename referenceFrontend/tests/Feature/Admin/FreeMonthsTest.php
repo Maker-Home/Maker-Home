@@ -11,7 +11,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\InPlace;
 
 /**
- * A membership's free months on its admin page (docs/design.md PAY-73), with the client faked: Give free
+ * A membership's free months on its admin page (PAY-73), with the client faked: Give free
  * months sends how many and the reason once, under the key the page drew, through a recent
  * reauthentication; it is drawn disabled for who may not give them and where the server would refuse; a
  * refusal is drawn in its box; the grants are drawn with who gave them only where the answer names them;

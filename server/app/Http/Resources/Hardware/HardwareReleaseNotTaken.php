@@ -6,7 +6,7 @@ namespace App\Http\Resources\Hardware;
 
 /**
  * An order for a piece of hardware to run a release that ended by its 24 hours with the piece stating
- * another version (docs/design.md HW-15): the release's version, exactly as it was uploaded, when the order
+ * another version (HW-15): the release's version, exactly as it was uploaded, when the order
  * was made, and the last fault of the update the piece reported while it stood.
  */
 final readonly class HardwareReleaseNotTaken

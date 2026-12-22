@@ -12,7 +12,7 @@ use App\Support\Refusal;
 use Tests\TestCase;
 
 /**
- * A list merged from sources pages forward and back (docs/design.md API-5): each source in memory keeps to
+ * A list merged from sources pages forward and back (API-5): each source in memory keeps to
  * the bound it is given, as a source of a person's activity does.
  */
 final class MergedPagerTest extends TestCase

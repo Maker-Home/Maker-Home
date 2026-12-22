@@ -22,7 +22,7 @@ use Tests\ApiTestCase;
 use Tests\Support\Activity\ReadsUnderMirrors;
 
 /**
- * The agreement lines of a person's activity (docs/design.md ADM-2, R525, AGR-3, AGR-8, MEM-14), through
+ * The agreement lines of a person's activity (ADM-2, R525, AGR-3, AGR-8, MEM-14), through
  * the real permission function: each signature for the person, newest first, with the agreement, the
  * version, who signed, where, and whether it was voided; never the name as signed; a guardian's
  * signature reads as the guardian's; two pages neither repeat nor skip; a caller without the permission

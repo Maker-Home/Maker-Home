@@ -9,7 +9,7 @@ use App\ApiClient\OrganizationSessionTerms;
 
 /**
  * The terms for registering and canceling in force, as a record's answer gives them, `effectiveTerms`, or
- * the organization's, `sessionTerms` (docs/design.md EVT-7, EVT-44): what the group Registration and
+ * the organization's, `sessionTerms` (EVT-7, EVT-44): what the group Registration and
  * cancellation (admin/shared/termsFields.blade.php) draws in a row the record does not state, and in every
  * row while it follows the organization's settings. No page reads a setting to draw them.
  */

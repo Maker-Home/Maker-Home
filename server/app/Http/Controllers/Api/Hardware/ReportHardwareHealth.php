@@ -12,7 +12,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Report the calling hardware's health (docs/design.md HW-15, R520): every fault it has now, each a code, a
+ * Report the calling hardware's health (HW-15, R520): every fault it has now, each a code, a
  * part and one line of text, which replaces its last report whole; an empty list says it is well. A wall
  * display also says what its browser shows and since when (HW-14), kept with the report. The
  * reference reader sends it with each heartbeat and at once when a fault begins or clears. The Hardware page

@@ -13,7 +13,7 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List and search memberships (docs/design.md ADM-1, API-5, MEM-6): every membership, by plan, standing
+ * List and search memberships (ADM-1, API-5, MEM-6): every membership, by plan, standing
  * and household. Standing is derived as the list is read; a list kept to one standing may give a page
  * shorter than asked, with a cursor to read on from. Every field of a membership, and so every field a
  * filter or the order reads, is of the visibility class `account`, so the list is refused, filtered or

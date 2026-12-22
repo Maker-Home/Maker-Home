@@ -8,7 +8,7 @@ use App\Models\Payments\Charge;
 use App\Models\Registrations\Registration;
 
 /**
- * What a call to register made (docs/design.md EVT-3, PAY-16): a registration for each person, the person
+ * What a call to register made (EVT-3, PAY-16): a registration for each person, the person
  * the call named first, and the charge ordered for their seats, not yet settled; none where nothing was to
  * be paid, or an admin left an invoice to pay.
  */

@@ -14,7 +14,7 @@ use App\Support\Recovery\RecoveryCaseFilter;
 use Illuminate\Validation\Validator;
 
 /**
- * The fields that say which cases the list of cases across people keeps (docs/design.md ADM-1, PAY-35):
+ * The fields that say which cases the list of cases across people keeps (ADM-1, PAY-35):
  * the statuses, the types, the days the first line was due or a preset of them, whether a contact was
  * logged and whether a hold is in force, each optional, as the list and a case's place in it both read them.
  */

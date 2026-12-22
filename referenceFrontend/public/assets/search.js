@@ -1,4 +1,4 @@
-// The key "/" for the system's search (docs/design.md D212), on every page of the admin's and the
+// The key "/" for the system's search (D212), on every page of the admin's and the
 // member's areas. Pressed outside a field, it puts the focus in the header's box (<x-search-box>, marked
 // data-mh-search) where it is drawn, or else in the results page's own box (marked data-mh-search-page),
 // or else opens the header's search bar (components/search-bar.blade.php), which holds the same box

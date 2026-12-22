@@ -12,7 +12,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The screens of a tool's sessions (docs/design.md ACC-9, ACC-13), with the client faked: the tool's form
+ * The screens of a tool's sessions (ACC-9, ACC-13), with the client faked: the tool's form
  * with its Session and Time limit, sent as the operation takes them, and an area's form without them;
  * the tool's Facts with In use or Free and how its sessions run; its Sessions card, its pages, its wait
  * for the person to confirm it is them, and the card for a person who may not read the access record;

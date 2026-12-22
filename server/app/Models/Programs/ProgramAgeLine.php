@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A program's line for one age band (docs/design.md AGE-4, PRM-13): the band, named by the age it starts
+ * A program's line for one age band (AGE-4, PRM-13): the band, named by the age it starts
  * at, and what a person of it may do at a session of the program. A program has at most one for a band, and a
  * band with none reads alone. A change of a line is a change of a record, in the audit trail. Written only
  * through {@see Programs}.

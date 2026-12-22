@@ -32,7 +32,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Makes a backup (docs/design.md OPS-3, OPS-30, OPS-34, AUD-6, D156): the database, dumped by `pg_dump`
+ * Makes a backup (OPS-3, OPS-30, OPS-34, AUD-6, D156): the database, dumped by `pg_dump`
  * in its custom format, the copy of the audit trail, and the stored files the database records, each
  * encrypted as a stream with the backups' own key and handed to the destination.
  *

@@ -20,7 +20,7 @@ use App\Support\Refusal;
 
 /**
  * The one decider of whether a membership the import source bills can be switched to this system now
- * (docs/design.md MIG-14, MIG-7, MIG-16): the list of the move and the switch both ask it, and nothing
+ * (MIG-14, MIG-7, MIG-16): the list of the move and the switch both ask it, and nothing
  * else decides it. For a set of memberships it reads, in a fixed number of statements however many there
  * are, what each switch is decided from ({@see getDetails()}), and from those it answers the refusals a switch
  * would meet, in this order ({@see refusals()}):

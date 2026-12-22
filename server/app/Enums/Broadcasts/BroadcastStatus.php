@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Broadcasts;
 
 /**
- * Where a broadcast stands (docs/design.md MSG-4): worked out from when its send was ordered, started,
+ * Where a broadcast stands (MSG-4): worked out from when its send was ordered, started,
  * finished or canceled, and never kept.
  */
 enum BroadcastStatus: string

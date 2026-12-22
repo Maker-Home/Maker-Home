@@ -13,7 +13,7 @@ use App\Support\Refusal;
 
 /**
  * Record that a subscription a payment company runs itself ended there, where no report of the company
- * said so (docs/design.md PAY-56, PAY-59): the subscription's page records it once the admin has seen the
+ * said so (PAY-56, PAY-59): the subscription's page records it once the admin has seen the
  * end at the company. It does what the company's own report of an end does: it is marked ended, its hold on
  * the membership's renewal lifts, and the membership is billed here from its next term. The day and the admin's note are kept. While the import
  * source bills the membership, only a shadow row says it would have ended. One ended already is answered as

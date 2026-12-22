@@ -21,7 +21,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/sessions/{sessionId}/registrations/new/{personId}`: the form by which an admin registers a
- * person for a session (docs/design.md ADM-1, `registerPersonForSession`): the reason, and whether at no
+ * person for a session (ADM-1, `registerPersonForSession`): the reason, and whether at no
  * charge or with an invoice left for the person to pay. No saved method of anyone's is charged. It is a
  * form's own page, which the list of people found opens in a modal, and a page of its own with script
  * off. The person's name is read where the admin may read it; a person the API does not find is not

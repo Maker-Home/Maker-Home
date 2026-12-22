@@ -13,7 +13,7 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List the messages sent to the holder about one holding of an extra item (docs/design.md SVC-14, SVC-15,
+ * List the messages sent to the holder about one holding of an extra item (SVC-14, SVC-15,
  * MSG-8), the newest first: the notices of its take, its expiry and its ending, and each step of the sequence
  * that tells them to clear its unit, each with its channel, when it was sent and its delivery state. Whether a
  * message was read is not known. A unit's page shows the first page beside the unit, and this list goes on

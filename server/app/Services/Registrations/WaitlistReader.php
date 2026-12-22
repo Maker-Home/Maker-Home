@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The places on sessions' waitlists as they stand (docs/design.md EVT-31): where each stands and its place
+ * The places on sessions' waitlists as they stand (EVT-31): where each stands and its place
  * in line, worked out when asked and never stored; the seats the places waiting or offered ask, which an
  * session counts as taken; the offer a person holds; and the pages of a list. It writes nothing.
  */

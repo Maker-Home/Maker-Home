@@ -8,7 +8,7 @@ use App\Models\People\Person;
 use App\Support\ActedBy;
 
 /**
- * The person answerable for an act (docs/design.md API-22, PRM-12): the person who did it, or the maker of
+ * The person answerable for an act (API-22, PRM-12): the person who did it, or the maker of
  * the integration key that did it, read where they were merged into another record (MEM-14), since a key
  * acts within its maker's authority. Where a person is refused an act on their own record (their own
  * roles, their own second factor, their own sign-in address, their own identity check), a key is refused

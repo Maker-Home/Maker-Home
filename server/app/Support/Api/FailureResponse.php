@@ -9,7 +9,7 @@ use Illuminate\Http\JsonResponse;
 
 /**
  * What the server answers when something it did not expect went wrong: the same envelope as a refusal,
- * so no answer leaves in another shape (docs/design.md API-3), with the catalogue's code for it,
+ * so no answer leaves in another shape (API-3), with the catalogue's code for it,
  * `unexpected`, or `unavailable` while the server is down for maintenance, and the status that code's
  * type gives. It says nothing of what went wrong: that is in the log, under the request id.
  */

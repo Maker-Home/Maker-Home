@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The files each version of a page lists (docs/design.md CNT-4): putting, replacing or removing a page's
+ * The files each version of a page lists (CNT-4): putting, replacing or removing a page's
  * file is a change to the page, so it writes a version of the page with who made it, and every version
  * lists the files the page held when it was made.
  *

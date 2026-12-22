@@ -1,4 +1,4 @@
-// The development bar with script (docs/design.md D236, R571; resources/views/features/shell/dev-bar.blade.php),
+// The development bar with script (D236, R571; resources/views/features/shell/dev-bar.blade.php),
 // loaded on a page that draws the bar. It makes the plain table at the foot of the page a strip fixed to the foot of the window,
 // closed until it is opened: the strip's words become a button that opens and closes the list, and the
 // page is given room for the strip so it covers nothing. It does so as the page loads and again each time

@@ -11,7 +11,7 @@ use App\Support\Contract\Derived;
 use App\Support\Contract\References;
 
 /**
- * The line for one age band at a tool or an area, as the API gives it (docs/design.md AGE-2, AGE-4,
+ * The line for one age band at a tool or an area, as the API gives it (AGE-2, AGE-4,
  * PRM-13): the band as the bands are set now, from the age it starts at up to, but not including, the age
  * it ends at; the place's own line; and the line in force, the strictest of its own and of each area above
  * it, since a line on an area holds for everything inside it.

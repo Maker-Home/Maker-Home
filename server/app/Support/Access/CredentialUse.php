@@ -8,7 +8,7 @@ use App\Enums\Access\AccessNotice;
 use App\Enums\Access\AccessReason;
 
 /**
- * What using a credential once came to (docs/design.md ACC-5, ACC-26): used, with what an allowed answer
+ * What using a credential once came to (ACC-5, ACC-26): used, with what an allowed answer
  * then also tells the person, or refused for a reason of the credential alone, which the one decider
  * answers at the first step of ACC-2. A use that refuses carries no notice.
  */

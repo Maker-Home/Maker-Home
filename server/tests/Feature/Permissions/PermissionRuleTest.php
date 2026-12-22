@@ -18,7 +18,7 @@ use Tests\Support\Standards\PathRule;
 use Tests\TestCase;
 
 /**
- * The rule every permission and every path keeps (docs/design.md API-10, PRM-1): a path the rule refuses fails
+ * The rule every permission and every path keeps (API-10, PRM-1): a path the rule refuses fails
  * for its reason beside the API's own routes; every key is a resource and an action but three; every action is a
  * standard one or a verb of the catalogue; every custom method asks its path's verb, but the small verbs that ask a
  * permission that already exists; and a mine key is held by its relationships alone, never by a role, a

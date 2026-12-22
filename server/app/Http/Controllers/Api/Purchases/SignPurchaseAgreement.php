@@ -12,7 +12,7 @@ use App\Services\Purchases\Purchases;
 use App\Support\Refusal;
 
 /**
- * Sign an agreement a purchase asks (docs/design.md AGR-2, D243): the page that shows the agreement's whole
+ * Sign an agreement a purchase asks (AGR-2, D243): the page that shows the agreement's whole
  * text, on a page of its own, calls it once the person has read it and typed their name. The signature is
  * kept with the purchase, with the moment it was signed, and becomes the person's own when completing the
  * purchase puts them on record. It is for a person the purchase will put on record: a buyer on record signs

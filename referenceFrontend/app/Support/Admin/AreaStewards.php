@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Admin;
 
 /**
- * Who looks after each area (docs/design.md D126, D284, D285): the people who hold a role limited to it,
+ * Who looks after each area (D126, D284, D285): the people who hold a role limited to it,
  * as the API lists the holders of the permission to manage areas. Nothing is kept on the area itself. An
  * area with none of its own is looked after by the stewards of the nearest area above that has some, and
  * one with none anywhere above by a system admin alone.

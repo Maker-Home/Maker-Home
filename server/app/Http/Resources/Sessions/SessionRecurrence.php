@@ -9,7 +9,7 @@ use App\Support\Sessions\Recurrence;
 use App\Support\Sessions\RecurrenceRule;
 
 /**
- * How a session's run recurs (docs/design.md EVT-15), in the calendar standard's terms, as kept on the run's
+ * How a session's run recurs (EVT-15), in the calendar standard's terms, as kept on the run's
  * first session: how often, every so many of them, on which days, and when it ends. It is read from the rule
  * the run's first session keeps, from the start of the session last repeated.
  */

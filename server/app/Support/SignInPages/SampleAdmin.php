@@ -8,7 +8,7 @@ use App\Enums\EnvironmentName;
 use App\Support\Database\RuntimeEnvironment;
 
 /**
- * The sample admins of a development machine (docs/design.md OPS-37): the system admin the sample data
+ * The sample admins of a development machine (OPS-37): the system admin the sample data
  * makes, and a second sample sign-in who holds the Membership role alone, so that a developer sees the
  * controls such a person may not use drawn disabled. Each signs in with a sample address and a sample
  * password, and the password form offers a short sign-in for each. The one home of their addresses,

@@ -18,7 +18,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/sessions`: every session, drafts and private ones among them, by its start, a page at
- * a time (listSessions, docs/design.md ADM-1, W-39, W-54), drawn from what the list declares
+ * a time (listSessions, ADM-1, W-39, W-54), drawn from what the list declares
  * ({@see ManagedSessionList}): its address is read by the list's reader, which keeps what the operation allows and
  * drops the rest, and the API is asked with that, paged by its cursor. Over the list stands the list's bar
  * ({@see ListBars}): Views, with the built-in views and the saved views of the report `managedEventList`;

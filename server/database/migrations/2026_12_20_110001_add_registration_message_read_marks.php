@@ -1,7 +1,7 @@
 <?php
 
 /*
- * How far each person has read each registration's thread (docs/design.md EVT-46):
+ * How far each person has read each registration's thread (EVT-46):
  * `registration_message_read_marks`, a working table, one row for a person and a thread, written when they open
  * the thread or reply, holding the moment up to which they read it. How many messages are unread to them is
  * worked out from it and the messages at each read, and never stored (P6). It names a person, so a merge moves

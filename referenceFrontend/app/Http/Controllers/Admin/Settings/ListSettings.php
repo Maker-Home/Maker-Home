@@ -27,7 +27,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/settings`: every setting of the system on one page (listSettings, read page after page,
- * docs/design.md OPS-9, OPS-16), under what the organization calls itself and how it counts time and
+ * OPS-9, OPS-16), under what the organization calls itself and how it counts time and
  * money (readOrganization), with its logo and the form that sets or removes it (OPS-9,
  * {@see SetOrganizationLogo}), drawn disabled for a person who may not change the settings.
  *

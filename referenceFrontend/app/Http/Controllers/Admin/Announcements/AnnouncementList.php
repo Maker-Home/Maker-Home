@@ -18,7 +18,7 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The list of announcements as it declares itself (docs/design.md ADM-1, MSG-12, listAnnouncements): its
+ * The list of announcements as it declares itself (ADM-1, MSG-12, listAnnouncements): its
  * one filter, the status, shown from the start, and drawn disabled for a person without
  * `messages.broadcast.view`, which `listAnnouncements` also asks of any status but the current one and no
  * operation asks as its own. It has no search, no orders and no report, since the API has none of them for

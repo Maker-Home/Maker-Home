@@ -19,7 +19,7 @@ use Illuminate\Contracts\Cache\Repository as Cache;
 use Psr\Log\LoggerInterface;
 
 /**
- * Keeps the engine's copy of what can be searched in step with the records (docs/design.md ADM-13,
+ * Keeps the engine's copy of what can be searched in step with the records (ADM-13,
  * D212): the copy is never the record, and every document is asked of its source as it should be now.
  *
  * Three ways in. {@see keep()} writes the documents of some records and removes those that should have

@@ -7,7 +7,7 @@ namespace App\Http\Resources\Purchases;
 use App\Support\Purchases\StartedPurchase;
 
 /**
- * A purchase just made (docs/design.md PAY-2): the purchase and its secret, given this once. The secret is
+ * A purchase just made (PAY-2): the purchase and its secret, given this once. The secret is
  * the credential with which it is read, signed for, paid and completed, and is kept by the client that
  * made it: the server keeps only its fingerprint.
  */

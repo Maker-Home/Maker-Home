@@ -17,7 +17,7 @@ use App\Support\Scheduling\JobParameter;
 use Psr\Log\LoggerInterface;
 
 /**
- * The mirror (docs/design.md MIG-6, MIG-29, OPS-12): one full import run of a source, on the schedule a
+ * The mirror (MIG-6, MIG-29, OPS-12): one full import run of a source, on the schedule a
  * person gives it, so the import runs at a known rate and how fresh the mirror is can be stated. It reads
  * the whole source and ends with the comparison, and is a dry run unless the row says otherwise (MIG-3).
  * It stands beside the built-in job that starts the due run ({@see StartDueImportRuns}): that job starts

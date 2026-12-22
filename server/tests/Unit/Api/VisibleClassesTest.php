@@ -11,7 +11,7 @@ use App\Support\PublicId;
 use PHPUnit\Framework\TestCase;
 
 /**
- * What a caller sees of each person, kept for that caller (docs/design.md SEC-10, R129): asked once for
+ * What a caller sees of each person, kept for that caller (SEC-10, R129): asked once for
  * each person, kept apart by person and by caller, so one caller's sight of a person never serves another,
  * and asked again once it is forgotten.
  */

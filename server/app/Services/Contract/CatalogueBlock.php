@@ -27,7 +27,7 @@ use App\Support\Contract\ContractError;
 use App\Support\Hardware\HardwareSetting;
 
 /**
- * The catalogues as the contract carries them (docs/design.md API-10): the root block `x-catalogues`,
+ * The catalogues as the contract carries them (API-10): the root block `x-catalogues`,
  * written from the catalogue enums, and how a field typed by one of those enums is written.
  *
  * A value's meaning is its case's doc comment, and a case with none stops the generator: no meaning is

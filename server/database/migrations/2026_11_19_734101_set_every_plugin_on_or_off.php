@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A plugin is on or off, and nothing else is its state (docs/design.md INT-15). Every record that holds one of
+ * A plugin is on or off, and nothing else is its state (INT-15). Every record that holds one of
  * the two states that are gone is set to on: such a plugin was still serving the records it holds (refunds,
  * renewals of saved methods, transactions read and compared, stored files opened), so it stays on and goes on
  * serving them. Which plugin takes a new payment is the payment settings, which this does not touch.

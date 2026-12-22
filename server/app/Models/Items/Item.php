@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * An item of the Store (docs/design.md D307, POR-20, SVC-1, SVC-3, PAY-18, PAY-67): its name and
+ * An item of the Store (D307, POR-20, SVC-1, SVC-3, PAY-18, PAY-67): its name and
  * description, who may take it, its grace past a paid term, the tax class its lines are set apart in where
  * it differs from the class of its type of line, whether it is offered, whether the Store shows it, whether it hands out numbered units
  * and whether it is a donation, both fixed when it is made. Each price it is offered at is a

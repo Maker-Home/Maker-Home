@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the people tag (docs/design.md MEM-1, MEM-2, MEM-10, MEM-13, MEM-14, AGE-8, PRM-15,
+ * The operations of the people tag (MEM-1, MEM-2, MEM-10, MEM-13, MEM-14, AGE-8, PRM-15,
  * SEC-10, API-5): the roll, one person's record, corrections under a role, likely duplicates and merges,
  * suspension and the household; a person brought up to date from the old member system and how
  * that went (MIG-6), what a person still needs before a certification is granted to them (CERT-15), and the

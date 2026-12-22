@@ -16,7 +16,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * A discount code, as the API gives it (docs/design.md PAY-17): what it takes off, which never changes, its
+ * A discount code, as the API gives it (PAY-17): what it takes off, which never changes, its
  * limits, the affiliation type it is limited to and whether it applies by itself, whether it
  * was ended at once, and how many times it is used, counted from its claims that count.
  */

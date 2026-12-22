@@ -22,7 +22,7 @@ use Database\Fixtures\Samples\CertificationSamples;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The conformance suite of the search engine's interface (docs/design.md ADM-13, D261): the test of each
+ * The conformance suite of the search engine's interface (ADM-13, D261): the test of each
  * engine's code extends it, and so does the fake's. Fitting a collection twice changes nothing the second time, and fitting it
  * to changed fields makes it again, empty; a document written twice is one document, the later; a document
  * whose value is not of its field's type is refused and named, and the others are written; removing an id

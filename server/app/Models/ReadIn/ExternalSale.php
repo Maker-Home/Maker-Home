@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * One sale a payment plugin reported as taken at its payment company outside this system, such as at its
- * own register (docs/design.md PAY-61, PAY-18): the company's own id for it, when and where it was taken,
+ * own register (PAY-61, PAY-18): the company's own id for it, when and where it was taken,
  * its amount, tax and donation as the plugin reported them when it was first read, and the member it
  * belongs to where exactly one matched the company's customer, and where it was taken, at the company's
  * register or on one of its own invoices (PAY-64), as the plugin reported it. What was given back of it later is its

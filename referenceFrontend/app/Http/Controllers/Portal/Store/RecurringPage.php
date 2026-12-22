@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Portal\Store;
 use App\Http\Controllers\Portal\Payments\PaymentForms;
 
 /**
- * The pages that draw the card Recurring (docs/design.md POR-20), so that ending a recurring item from
+ * The pages that draw the card Recurring (POR-20), so that ending a recurring item from
  * one goes back to it: the Store and the Billing page. The form that ends it sends
  * the page's value in {@see self::FIELD}, and a value that is none of these goes back to the Store.
  */

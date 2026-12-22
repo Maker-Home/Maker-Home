@@ -17,7 +17,7 @@ use Tests\Support\MemoryLogger;
  * through a reauthentication, answered by the one step with its name filled in from the browser, and the
  * server's options handed to passkey.js untouched; what the browser made registered and the new recovery
  * codes shown once, with one Done; a refused registration, whose name the next press carries; and a
- * passkey removed through a reauthentication (docs/design.md POR-16, SEC-2, D199). The browser's answer is a
+ * passkey removed through a reauthentication (POR-16, SEC-2, D199). The browser's answer is a
  * secret: no test finds it in the session, the log or a page, and none finds the codes after their page.
  */
 final class PasskeysTest extends PortalTestCase

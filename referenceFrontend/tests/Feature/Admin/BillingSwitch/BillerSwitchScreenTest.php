@@ -21,7 +21,7 @@ use Tests\Support\Admin\MoneyAnswers as M;
 use Tests\Support\InPlace;
 
 /**
- * The Billing switch page, its Memberships tab (docs/design.md MIG-14, MIG-16, MIG-17), with the client
+ * The Billing switch page, its Memberships tab (MIG-14, MIG-16, MIG-17), with the client
  * faked: the menu's entry before Shadow billing, each column of a row, each filter and the order sent as
  * the operation takes them, a row's status in the server's own words, the warning where the source
  * charged after the switch, the empty list; Refresh and Reload; Switch, offered on a row the source

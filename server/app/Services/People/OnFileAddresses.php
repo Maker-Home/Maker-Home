@@ -14,7 +14,7 @@ use App\Services\Imports\ImportLinkColumns;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 
 /**
- * Whether an email address is on file, and for whom (docs/design.md D224, MEM-4, MIG-4): the person who
+ * Whether an email address is on file, and for whom (D224, MEM-4, MIG-4): the person who
  * signs in with it, by the sign-in address rule; where nobody does, each person the move brought from the
  * old system who signs in with no address yet and holds this one confirmed. A record whose address nobody
  * confirmed, as one a purchase made from what a buyer typed, is on file for nobody.

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that made a signature request (docs/design.md AGR-6, API-22): a key given the
+ * The integration key that made a signature request (AGR-6, API-22): a key given the
  * permission to record paper forms makes a request for a person to sign, and the request records the key
  * as who made it. `made_by_person_id` may now be null, and the table gains `made_by_integration_key_id`. A
  * request is always made by someone, so a check holds that exactly one of the two is set. Every row on

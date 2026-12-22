@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Integrations;
 
 /**
- * How a typed object of the plugin interfaces is used (docs/design.md INT-19).
+ * How a typed object of the plugin interfaces is used (INT-19).
  */
 enum PluginObjectType: string
 {

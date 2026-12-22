@@ -13,7 +13,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * A broadcast, as the API gives it (docs/design.md MSG-4, MSG-7, MSG-8): one shape for its read, a row of its
+ * A broadcast, as the API gives it (MSG-4, MSG-7, MSG-8): one shape for its read, a row of its
  * list and every write to it. Its words are an admin's, plain text, to be shown as written. A row of the
  * list leaves out its lists and its destinations.
  */

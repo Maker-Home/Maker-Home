@@ -11,7 +11,7 @@ use App\Support\Files\StoredFileDamaged;
 use PHPUnit\Framework\TestCase;
 
 /**
- * An opened file gives its bytes only as the file its record holds (docs/design.md SEC-17): kept as it is
+ * An opened file gives its bytes only as the file its record holds (SEC-17): kept as it is
  * or encrypted, it reads back whole; one whose bytes were changed where they are kept, or that is longer
  * or shorter than its record says, is damaged, and its last part is never given. Read from a byte part
  * way, it gives the rest and is still held to its record from its first byte (HW-15).

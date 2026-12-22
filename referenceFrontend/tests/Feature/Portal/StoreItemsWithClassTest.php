@@ -9,7 +9,7 @@ use Tests\Support\ItemAnswers as S;
 use Tests\Support\ProgramAnswers;
 
 /**
- * The Store kept to the items a program lists for every session of it (docs/design.md EVT-45, SVC-13, W-135),
+ * The Store kept to the items a program lists for every session of it (EVT-45, SVC-13, W-135),
  * with the client faked: the address names the program, the list is asked kept to it, an item the whole Store
  * does not show is drawn there, the page names the program, and a link goes back to the whole Store, which
  * leaves that item out.

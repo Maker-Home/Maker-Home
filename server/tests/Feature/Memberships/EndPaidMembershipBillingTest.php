@@ -22,7 +22,7 @@ use Tests\Feature\Billing\BillingTestCase;
 use Tests\Feature\Billing\MembershipTermDays;
 
 /**
- * A paid membership an admin ends, as the billing schedule meets it (docs/design.md MEM-9, MEM-11,
+ * A paid membership an admin ends, as the billing schedule meets it (MEM-9, MEM-11,
  * PAY-10, R197): ending moves no money and writes nothing on the ledger, nothing renews after the end,
  * and a hold on renewal for a term refunded whole ends with the membership, so it is not left waiting
  * for an admin to resume it.

@@ -10,7 +10,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * The check every writer of the people part makes first, inside its transaction: that the people it
- * was handed still stand (docs/design.md MEM-14).
+ * was handed still stand (MEM-14).
  *
  * A request may have loaded a person before a merge of that person committed. Each writer therefore
  * reads the person's row again under a lock and refuses to write about a record that was merged, so

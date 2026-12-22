@@ -15,7 +15,7 @@ use App\Enums\Tone;
 use App\Support\Admin\Words;
 
 /**
- * The words the announcement screens say (docs/design.md MSG-12): a status and its badge, who sees it on
+ * The words the announcement screens say (MSG-12): a status and its badge, who sees it on
  * the website, each destination it may be sent to or kept in as the form's ticks name it, each as the confirm
  * says it, where each pinned destination stands with its badge, and who posted it. A value this client does
  * not know is said in words made from it.

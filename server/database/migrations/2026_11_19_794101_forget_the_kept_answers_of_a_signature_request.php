@@ -2,7 +2,7 @@
 
 /*
  * A signature request answers `place`, what the place of the check-in tablet it was made at still asks the
- * person to sign (docs/design.md HW-12), so the answers kept for a repeat of making a request and of
+ * person to sign (HW-12), so the answers kept for a repeat of making a request and of
  * signing through one, which hold the shape of before, are forgotten.
  */
 

@@ -12,7 +12,7 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RequirementType;
 
 /**
- * What onboarding asks of a person before it grants (docs/design.md MEM-22, CERT-15, ACC-30): the joined list
+ * What onboarding asks of a person before it grants (MEM-22, CERT-15, ACC-30): the joined list
  * of each certification the step Grant is for, as the server answers it (`listPersonRequirements`), what the
  * areas that mark it as required require first and then its own, each list in its order. A requirement two
  * certifications share, such as an agreement the area above both requires, is one step: an agreement by its

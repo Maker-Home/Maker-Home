@@ -21,7 +21,7 @@ use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
- * `GET /portal/teaching/pay`: Your pay, the signed-in instructor's own pay (docs/design.md INS-7), linked
+ * `GET /portal/teaching/pay`: Your pay, the signed-in instructor's own pay (INS-7), linked
  * from the head of Teaching. Every read names the person signed in, and no address names another, so an
  * instructor reads their own pay alone. At the top, three figures from `readPersonInstructorPay`: what
  * waits for approval, what is approved and not paid, and what was paid in the year chosen, each the

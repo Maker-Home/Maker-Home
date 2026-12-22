@@ -8,7 +8,7 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Asks the database whether `time_entries` is there yet (docs/design.md INS-2), and keeps the answer
+ * Asks the database whether `time_entries` is there yet (INS-2), and keeps the answer
  * once it is yes: a migration is never taken back, so the table stays. Until the migration that adds it has
  * run, every time is the scheduled one, so a server whose code is newer than its database still works out
  * what a session's instructors earn.

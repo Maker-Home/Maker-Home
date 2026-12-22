@@ -12,7 +12,7 @@ use App\Support\PublicId;
 
 /**
  * The people part resolves `personId`, `guardianPersonId` and `householdId` in a path, answering
- * nothing for an unknown id, an id of the wrong shape or a person merged away (docs/design.md SEC-10).
+ * nothing for an unknown id, an id of the wrong shape or a person merged away (SEC-10).
  */
 final class PeoplePathsTest extends PeopleTestCase
 {

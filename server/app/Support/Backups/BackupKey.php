@@ -7,7 +7,7 @@ namespace App\Support\Backups;
 use App\Support\Secrets\MasterKey;
 
 /**
- * The backups' own key (docs/design.md OPS-3, OPS-30, SEC-64), as `MH_BACKUP_KEY` carries it:
+ * The backups' own key (OPS-3, OPS-30, SEC-64), as `MH_BACKUP_KEY` carries it:
  * `<version>:<hex>`, a whole number from 1 up, a colon, and 64 hexadecimal digits (32 bytes), the form
  * of the master key. It is not the master key, and nothing else is encrypted with it.
  *

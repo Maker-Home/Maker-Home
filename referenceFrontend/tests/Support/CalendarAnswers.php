@@ -60,7 +60,7 @@ final class CalendarAnswers
     }
 
     /**
-     * The practice class as listSessions and readSession answer it to its instructor (docs/design.md EVT-48): a class
+     * The practice class as listSessions and readSession answer it to its instructor (EVT-48): a class
      * like any other, under the practice class's own id, today, started minutes ago, which the instructor may
      * take the attendance of.
      *

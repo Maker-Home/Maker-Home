@@ -45,7 +45,7 @@ use Tests\Support\Hardware\DeviceKeys;
 use Tests\Support\Reports\WithheldForEveryRecord;
 
 /**
- * The access record as a report (docs/design.md REP-3, ADM-1, ACC-13, SEC-10): it gives the checks the list
+ * The access record as a report (REP-3, ADM-1, ACC-13, SEC-10): it gives the checks the list
  * gives under each of its filters, by the same names, newest first, a preset of days resolved on the run's
  * day; a run for a past day holds the checks on file by its end; a value the list refuses finds nothing; a
  * filter on a tool, an area or hardware asks what the list asks for it, on a run, a saved view and a

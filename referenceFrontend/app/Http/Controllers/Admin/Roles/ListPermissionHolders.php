@@ -18,7 +18,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/roles/permissions/{permissionKey}`: who holds one permission, and through which roles
- * (docs/design.md PRM-8), a page at a time, with the permission named by its meaning in the catalogue,
+ * (PRM-8), a page at a time, with the permission named by its meaning in the catalogue,
  * or by its key where the catalogue cannot be read. An answer the page cannot read is shown as the refusal
  * `unexpected`, never as an error page.
  */

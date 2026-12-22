@@ -8,7 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Support\Reports\ReportParameter;
 
 /**
- * The one filter by area of the reports of the access record (docs/design.md REP-3, ACC-13, D285): the
+ * The one filter by area of the reports of the access record (REP-3, ACC-13, D285): the
  * checks made at an area, at an area inside it, or at a tool of either, with the tree read as it stands
  * now. A check keeps where its hardware was located then, a tool or an area, and the tool's area is read
  * now. It is worked out inside the report's own statement, so it costs no statement of its own however

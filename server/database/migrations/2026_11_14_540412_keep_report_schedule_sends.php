@@ -1,7 +1,7 @@
 <?php
 
 /*
- * What a report schedule sends, and the claim that it was sent (docs/design.md REP-5, REP-7).
+ * What a report schedule sends, and the claim that it was sent (REP-5, REP-7).
  *
  * A schedule now holds the parameters and the group of the saved view it was made with, copied when it
  * was made with a proof, and names that view by its public id alone: a later change or removal of the

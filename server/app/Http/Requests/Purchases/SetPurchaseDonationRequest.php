@@ -13,7 +13,7 @@ use App\Support\Contract\PartOf;
 use App\Support\Memberships\Money;
 
 /**
- * The input of adding a donation to a purchase (docs/design.md PAY-18, POR-20): the purchase's secret, the
+ * The input of adding a donation to a purchase (PAY-18, POR-20): the purchase's secret, the
  * donation item's price paid once that it goes toward, and the amount given where that price has none.
  * Whether the price fits, and whether an amount belongs with it, are the operation's to answer, with
  * `unknownReference` and `invalidArgument`.

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Violations;
 
 /**
- * The threshold of points a person has reached now (docs/design.md VIO-3, VIO-4), worked out when asked and
+ * The threshold of points a person has reached now (VIO-3, VIO-4), worked out when asked and
  * never stored (P6). Reaching one applies nothing by itself.
  */
 enum ViolationThreshold: string

@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/reviews`: the Reviews page (docs/design.md EVT-47, ADM-1, listSessionReviews), every
+ * `GET /admin/reviews`: the Reviews page (EVT-47, ADM-1, listSessionReviews), every
  * review asked, the newest first, drawn from what the list declares ({@see SessionReviewList}): its address is
  * read by the list's reader, and the API is asked with that, paged by its cursor. Over the list stands the
  * list's bar ({@see ListBars}): Views, with Answered and May be quoted, the filters Program, Status, May be

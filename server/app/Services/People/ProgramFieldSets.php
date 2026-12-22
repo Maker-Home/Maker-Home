@@ -15,7 +15,7 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * A student's fields set by their instructor through a program (docs/design.md EVT-1, MEM-13, AGE-1): the
+ * A student's fields set by their instructor through a program (EVT-1, MEM-13, AGE-1): the
  * date of birth, the emergency contact and values of the organization's fields, each through the one
  * service its own set uses, so there is no second way to write any of them, in one transaction. Who may
  * set which is decided before this is asked. A set whose value equals the one stored is taken and written

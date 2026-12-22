@@ -8,7 +8,7 @@ use App\Support\PublicId;
 use App\Support\Purchases\PurchaseAgreementState;
 
 /**
- * An agreement a purchase asks, as the API gives it (docs/design.md AGR-2): the version to read and sign,
+ * An agreement a purchase asks, as the API gives it (AGR-2): the version to read and sign,
  * for whom, whether paying waits for it, whether a parent or guardian signs it, and whether it is signed.
  */
 final readonly class PurchaseAgreement

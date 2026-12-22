@@ -19,7 +19,7 @@ use App\Support\ActedBy;
 use Database\Fixtures\AccessCardFixture;
 
 /**
- * What the sample set gives a person before a certification is granted to them (docs/design.md CERT-15, ACC-30):
+ * What the sample set gives a person before a certification is granted to them (CERT-15, ACC-30):
  * each requirement of the certifications' joined lists the person does not meet now, given as a person would
  * get it. An agreement is signed now, by a person under 18 beside their guardian; the ID check is recorded by
  * the sample admin, and nobody records their own; an access card is assigned. A requirement met already is left

@@ -12,7 +12,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The eight schedule names and when each fires, a run's stored status as the API gives it, and the
- * types of a job's parameters (docs/design.md OPS-12).
+ * types of a job's parameters (OPS-12).
  */
 final class ScheduleNamesTest extends TestCase
 {

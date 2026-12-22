@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the badge enrollments tag (docs/design.md ACC-5, ACC-26, ACC-28, POR-5): a person's
+ * The operations of the badge enrollments tag (ACC-5, ACC-26, ACC-28, POR-5): a person's
  * phones enrolled for the badge, enrolled by the person alone, listed without their keys, and revoked one
  * by one. Loaded under /api/v1 in the api group.
  */

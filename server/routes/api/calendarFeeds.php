@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the calendar feeds tag (docs/design.md EVT-14, API-23): the public feed of the events,
+ * The operations of the calendar feeds tag (EVT-14, API-23): the public feed of the events,
  * a person's private feed of what they are registered for, and the secret address of that feed, made by the
  * person alone. Loaded under /api/v1 in the api group.
  *

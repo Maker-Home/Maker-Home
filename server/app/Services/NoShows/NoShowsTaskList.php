@@ -17,7 +17,7 @@ use App\Support\Tasks\TaskDetails;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * The board's task list of no-shows to confirm (docs/design.md EVT-21, EVT-22, QUE-2, QUE-3): each block from
+ * The board's task list of no-shows to confirm (EVT-21, EVT-22, QUE-2, QUE-3): each block from
  * registering while it waits, and each appeal of a no-show while it waits, about its person, since it was
  * made. Each leaves by itself when it is decided or withdrawn, an appeal also when it is granted; nothing
  * is stored to say it is in the task list. Nothing waits while the migration of the no-shows' records is

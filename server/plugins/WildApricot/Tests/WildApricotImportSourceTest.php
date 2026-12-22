@@ -29,7 +29,7 @@ use Tests\Support\Integrations\MemoryPluginStore;
 
 /**
  * The mirror's source passes the `importSourceInterface` conformance suite against the account's API faked
- * in the shapes the account gives ({@see RecordedAccount}; docs/design.md INT-5, MIG-2): it reads a
+ * in the shapes the account gives ({@see RecordedAccount}; INT-5, MIG-2): it reads a
  * contact as a person and the membership it holds as a membership by the field map, whether or not that
  * membership is switched on; it reads every invoice and payment from the account's paged lists, held to
  * the account's own counts, in outline or in full; it takes nothing of a card but four digits of the one

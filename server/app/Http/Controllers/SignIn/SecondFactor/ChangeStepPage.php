@@ -23,7 +23,7 @@ use Illuminate\Routing\Redirector;
 use Psr\Clock\ClockInterface;
 
 /**
- * The second factor before a change on the security page (docs/design.md SEC-59, SEC-2): a person who
+ * The second factor before a change on the security page (SEC-59, SEC-2): a person who
  * has a second factor gives it before they change their password, their sign-in address or their second
  * factors, each time.
  *

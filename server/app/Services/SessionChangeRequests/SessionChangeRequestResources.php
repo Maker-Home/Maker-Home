@@ -20,7 +20,7 @@ use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 
 /**
- * The answers of requests to move or cancel a class (docs/design.md EVT-11): each with its session's title,
+ * The answers of requests to move or cancel a class (EVT-11): each with its session's title,
  * who asked and who decided, and what a move asks, for a page in a fixed number of statements.
  */
 final readonly class SessionChangeRequestResources

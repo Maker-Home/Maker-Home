@@ -27,11 +27,11 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The lists of legacy subscriptions (docs/design.md PAY-53, PAY-58, R129): every subscription on record,
+ * The lists of legacy subscriptions (PAY-53, PAY-58, R129): every subscription on record,
  * by the name of the person it pays for, kept to a filter; and one subscription's history of reports,
  * newest first.
  *
- * Every filter and the cut to the caller are applied before the page is cut (docs/design.md API-5). A row
+ * Every filter and the cut to the caller are applied before the page is cut (API-5). A row
  * names its person whole with their money, so it is given only to a caller who may see both: for a caller
  * who does not see them of everyone, the permission function is asked of the person of every subscription
  * the filters keep, {@see BATCH} people at a time, and the people shown are a condition of the query.

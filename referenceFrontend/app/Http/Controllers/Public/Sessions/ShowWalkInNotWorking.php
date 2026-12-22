@@ -9,7 +9,7 @@ use Illuminate\Http\Response;
 
 /**
  * The page a session walk-in code answers with, at its own address, when it no longer works
- * (docs/design.md EVT-40): it ran out, another person used it, it was never one. It calls nothing.
+ * (EVT-40): it ran out, another person used it, it was never one. It calls nothing.
  */
 final readonly class ShowWalkInNotWorking
 {

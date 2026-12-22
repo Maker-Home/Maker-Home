@@ -20,7 +20,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * Demand on the admin's side (docs/design.md EVT-17, EVT-18, EVT-20), in
+ * Demand on the admin's side (EVT-17, EVT-18, EVT-20), in
  * routes/web/adminDemand.php. Its entry stands in the Programs group, offered to a
  * person who may list the requests, the offers or the applications. The Demand tab, the people
  * interested in a program, Suggestions, Offers and Applications register their lists' declarations

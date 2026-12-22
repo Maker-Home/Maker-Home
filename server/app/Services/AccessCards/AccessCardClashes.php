@@ -8,7 +8,7 @@ use App\Models\AccessCards\AccessCard;
 
 /**
  * The access cards assigned now whose numbers are one number once leading zeros and the case of letters
- * are ignored (docs/design.md ACC-4, ACC-6): what stops the upgrade that brings each card's digest to the
+ * are ignored (ACC-4, ACC-6): what stops the upgrade that brings each card's digest to the
  * number's one form. Each card's number is read back from its encrypted column and brought to the form in
  * memory, as that upgrade does, so the cards are found whether or not their digests are in the form yet.
  * Only the cards' ids leave it: never a number, a digest or whose a card is.

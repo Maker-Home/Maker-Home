@@ -20,7 +20,7 @@ use Tests\TestCase;
 
 /**
  * No statement reaches a record table around the audit path, whichever way it is sent, and the trail's
- * own tables are only ever added to (docs/design.md AUD-1, AUD-6, D154).
+ * own tables are only ever added to (AUD-1, AUD-6, D154).
  */
 final class WriteGuardTest extends TestCase
 {

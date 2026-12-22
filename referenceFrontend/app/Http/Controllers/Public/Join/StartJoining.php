@@ -23,7 +23,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /join/plans/{planId}/purchases`: the press that starts joining on a plan (docs/design.md MEM-4,
+ * `POST /join/plans/{planId}/purchases`: the press that starts joining on a plan (MEM-4,
  * D224, `startMembershipPurchase`), sent once under the form's idempotency key. A visitor's details go as
  * typed ({@see JoinInput}), the email address once, as typed first. A visitor types the address twice,
  * and two that differ, compared after trimming and without regard to letter case after the @, are

@@ -12,7 +12,7 @@ use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\Wording;
 
 /**
- * The mailing lists part's notice (docs/design.md MSG-3, SEC-14): the email that asks the owner of an
+ * The mailing lists part's notice (MSG-3, SEC-14): the email that asks the owner of an
  * address to confirm a sign-up to a list, with the link that does it.
  *
  * It goes to the address alone, which a stranger may have typed, so by email and nothing else, held to

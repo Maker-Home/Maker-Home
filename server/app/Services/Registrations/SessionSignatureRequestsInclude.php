@@ -17,7 +17,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 
 /**
- * A session's signature requests as an include of its read (docs/design.md API-25, R577, AGR-6, POR-12): the
+ * A session's signature requests as an include of its read (API-25, R577, AGR-6, POR-12): the
  * first page of the requests made at its check-ins, newest first, fifty to a page, each with where it stands,
  * whom it is for and who made it, which listSessionSignatureRequests goes on from. Both build their page here,
  * so a page and its cursor are the same wherever they are read. Never a code's secret.

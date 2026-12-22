@@ -21,7 +21,7 @@ use Tests\Support\Registrations\ConcurrentRegistrationCancel;
 use Tests\Support\TestClock;
 
 /**
- * A person's own cancel of a seat paid in cash, sent twice at once (docs/design.md EVT-7, PAY-16): each
+ * A person's own cancel of a seat paid in cash, sent twice at once (EVT-7, PAY-16): each
  * runs in a process of its own, released together from a gate, so they truly meet. The registration's row
  * lets one cancel it and give its money back as credit, and the other waits, finds it canceled and is
  * answered as it stands: one credit, one void.

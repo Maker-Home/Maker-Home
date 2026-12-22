@@ -12,7 +12,7 @@ use Tests\Support\Integrations\Conformance\Broken\BrokenReceiverSuite;
 
 /**
  * The webhook receiver's conformance suite tells a receiver that keeps its rules from one broken on
- * purpose (docs/design.md INT-5, SEC-26, PAY-54, R204, R205, R354): every case passes for the faithful
+ * purpose (INT-5, SEC-26, PAY-54, R204, R205, R354): every case passes for the faithful
  * receiver, and each case that holds a rule fails for a receiver that breaks it, by what it asks of its
  * sender, how it names a call, what it says of a signature, how it answers while its sender is down,
  * what its reasons and its sender's ids hold, whether it judges a call's age when asked back and how it

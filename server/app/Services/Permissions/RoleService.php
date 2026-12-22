@@ -31,7 +31,7 @@ use Illuminate\Database\Eloquent\Model;
 use Psr\Clock\ClockInterface;
 
 /**
- * The roles (docs/design.md PRM-2, PRM-3, PRM-7, D58, R58): the one place a role is made, changed,
+ * The roles (PRM-2, PRM-3, PRM-7, D58, R58): the one place a role is made, changed,
  * retired, found and listed. Whether the caller may use the operation is the permission function's,
  * asked before.
  *

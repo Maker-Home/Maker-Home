@@ -6,7 +6,7 @@ namespace App\Enums\BillingSwitch;
 
 /**
  * How the first term billed here of a membership the import source bills now would be paid once it is
- * switched (docs/design.md MIG-17, PAY-8, PAY-13, MIG-27), decided in the order the billing schedule
+ * switched (MIG-17, PAY-8, PAY-13, MIG-27), decided in the order the billing schedule
  * decides it.
  */
 enum BillerSwitchPaidBy: string

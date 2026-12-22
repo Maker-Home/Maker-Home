@@ -15,7 +15,7 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Integrations\TestPluginFolders;
 
 /**
- * The operation enablePlugin (docs/design.md INT-12, INT-15, SEC-25, R213): a plugin is put in use, and
+ * The operation enablePlugin (INT-12, INT-15, SEC-25, R213): a plugin is put in use, and
  * enabling it is in the audit trail; one that does not fit is refused; one whose manifest marks a setting
  * as needed while it is unset is refused, naming each; it takes no body, and another person's plugin is
  * answered as one that is not there.

@@ -13,7 +13,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * readFeedbackReportNeighbors (docs/design.md ADM-1, ADM-19): a feedback report's place in the list of
+ * readFeedbackReportNeighbors (ADM-1, ADM-19): a feedback report's place in the list of
  * feedback reports, the newest first, as listing the reports gives it under the same filters. The reports on
  * either side are those beside it on the list's own pages, with its place and the list's total, each named
  * by the start of its message; a report the filters do not keep is answered as not in the list, and a

@@ -8,7 +8,7 @@ use App\Enums\Registrations\WalkInCodeStatus;
 use App\Models\Registrations\Registration;
 
 /**
- * Where a walk-in code stands now (docs/design.md EVT-40), with the registrations made with it once
+ * Where a walk-in code stands now (EVT-40), with the registrations made with it once
  * it is used, and who is paying for its seats while they are being paid for.
  */
 final readonly class WalkInCodeState

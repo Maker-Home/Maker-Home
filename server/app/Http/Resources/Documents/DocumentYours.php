@@ -7,7 +7,7 @@ namespace App\Http\Resources\Documents;
 use App\Support\Contract\Derived;
 
 /**
- * What a document is to the caller (docs/design.md CNT-1, CNT-7): which of its acts they may take, one flag for
+ * What a document is to the caller (CNT-1, CNT-7): which of its acts they may take, one flag for
  * each act's permission, as the permission function answers for this document. Each is false for a retired
  * document, which is changed no more. A document that must be signed is written by whoever manages agreements,
  * and by nobody else; any other, by whoever holds the act's permission, and by a steward of a certification it

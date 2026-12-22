@@ -19,7 +19,7 @@ use App\Support\Sessions\ProgramDetails;
 use App\Support\System\SystemSettings;
 
 /**
- * How the sample programs pay their instructors (docs/design.md INS-2, INS-3): every program a flat fee for
+ * How the sample programs pay their instructors (INS-2, INS-3): every program a flat fee for
  * the class, as the organization pays today, set through the part's own service as an admin sets it. The
  * program of the past session whose attendance the attendance chapter submits ({@see AttendanceSamples}),
  * which the time entries chapter gives its instructor's times ({@see TimeEntrySamples}), is paid by the

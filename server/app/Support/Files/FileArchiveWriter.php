@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Files;
 
 /**
- * Writes the stored files of a backup as one stream (docs/design.md OPS-3, OPS-30, SEC-17), each file in
+ * Writes the stored files of a backup as one stream (OPS-3, OPS-30, SEC-17), each file in
  * the form its storage plugin keeps it, so a file kept encrypted stays under its own key and the whole
  * stream is then sealed with the backups' key by the writer it is handed to.
  *

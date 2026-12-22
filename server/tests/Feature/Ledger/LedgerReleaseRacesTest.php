@@ -18,7 +18,7 @@ use Tests\Feature\Payments\PaymentsTestCase;
 use Tests\Support\Ledger\ConcurrentLedgerWrite;
 
 /**
- * A release of credit that meets an order of a charge of the same line (docs/design.md PAY-41, PAY-16;
+ * A release of credit that meets an order of a charge of the same line (PAY-41, PAY-16;
  * the one order of locks in the Ledger's class comment): the release takes the payer's payment-methods
  * lock before their ledger lock, as every order of a charge does, so it waits for an order not yet
  * committed and then finds that charge on its way and leaves the line to it. The release runs in a process

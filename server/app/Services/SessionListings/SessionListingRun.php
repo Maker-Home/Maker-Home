@@ -21,7 +21,7 @@ use App\Support\SessionListings\SessionListingDestination;
 use App\Support\SessionListings\SessionListingView;
 
 /**
- * Sends what one listing of a session needs to its destination, once (docs/design.md EVT-13, EVT-38, SLK-5,
+ * Sends what one listing of a session needs to its destination, once (EVT-13, EVT-38, SLK-5,
  * INT-11, INT-15, P8): the work of a listing's job.
  *
  * Under the lock the listing is worked under, held for the session, what is due is worked out afresh

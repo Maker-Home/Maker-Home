@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Registrations;
 
 /**
- * The free seats one address is given at one session (docs/design.md SEC-13, R623): an IPv6 caller is counted
+ * The free seats one address is given at one session (SEC-13, R623): an IPv6 caller is counted
  * by its /64, as every limit counts it, so two addresses of one network share the four free seats.
  */
 final class FreeSeatsByNetworkTest extends SessionPurchasesTestCase

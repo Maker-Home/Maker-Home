@@ -8,7 +8,7 @@ use App\Http\Resources\Reference;
 use App\Support\Contract\References;
 
 /**
- * A session a person suggested that does not exist yet (docs/design.md EVT-17), as they typed it, with the area
+ * A session a person suggested that does not exist yet (EVT-17), as they typed it, with the area
  * it belongs to.
  */
 final readonly class ProgramSuggestion

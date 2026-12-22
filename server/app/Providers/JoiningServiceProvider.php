@@ -22,7 +22,7 @@ use App\Support\Settings\SettingChecks;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The joining part (docs/design.md MEM-4, MEM-5, D224): a membership as a type of purchase, for a visitor
+ * The joining part (MEM-4, MEM-5, D224): a membership as a type of purchase, for a visitor
  * with no record and for a person on record who joins as themselves.
  *
  * It adds the membership's class to the registry of purchase types, declares its settings and the notices

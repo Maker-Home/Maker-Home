@@ -18,7 +18,7 @@ use App\Support\Contract\NotARecord;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of changing a certification (docs/design.md CERT-1, CERT-6, CERT-7, CERT-12, CERT-15, CNT-7): any of
+ * The input of changing a certification (CERT-1, CERT-6, CERT-7, CERT-12, CERT-15, CNT-7): any of
  * its fields, and the documents it carries.
  */
 #[MinimumFields(1)]

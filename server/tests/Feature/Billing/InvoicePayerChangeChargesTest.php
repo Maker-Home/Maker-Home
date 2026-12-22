@@ -21,7 +21,7 @@ use App\Services\Ledger\PaidLineHandlers;
 use App\Support\Payments\PaymentsSettings;
 
 /**
- * A charge of a household's invoice under way when the household's payer changes (docs/design.md MEM-2,
+ * A charge of a household's invoice under way when the household's payer changes (MEM-2,
  * PAY-16, PAY-19, PAY-22), with the clock stopped: one not yet sent is dropped with the reason
  * `payerChanged` and ordered again on the new payer's saved method, or a case opened for the new payer
  * where they hold none, and the former payer's method is never charged for it; one already sent and taken

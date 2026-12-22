@@ -21,7 +21,7 @@ const hookTimeout = 3 * time.Second
 var hookClient = &http.Client{Timeout: hookTimeout, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 
 // tell posts a signed hardware.changed to every reader that reported a port, as the server does when what
-// a reader's state read says changes (docs/design.md HW-7): to the address it called from and the port it
+// a reader's state read says changes (HW-7): to the address it called from and the port it
 // reported, signed with the secret worked out from the key it calls with. Nothing is sent where the
 // stand-in's options hold hooks back, which shows a change arriving by the heartbeat alone. Each is posted
 // once, apart from the caller, and a reader that does not take it is logged and no more.

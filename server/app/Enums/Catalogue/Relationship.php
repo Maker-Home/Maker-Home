@@ -8,7 +8,7 @@ use App\Contracts\Programs\ProgramStudents;
 
 /**
  * A caller's relationship to a record, through which a permission is held for that record
- * (docs/design.md PRM-15, SEC-10): the catalogue `x-catalogues.relationships`.
+ * (PRM-15, SEC-10): the catalogue `x-catalogues.relationships`.
  */
 enum Relationship: string
 {

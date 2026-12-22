@@ -9,7 +9,7 @@ use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
 
 /**
- * Resolves `roleGrantId` in a path (docs/design.md SEC-10): a holding that counts now, of the person the
+ * Resolves `roleGrantId` in a path (SEC-10): a holding that counts now, of the person the
  * path named before it. A holding that has ended, one of another person, and one that never was are
  * all not found.
  */

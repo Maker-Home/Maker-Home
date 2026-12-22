@@ -9,7 +9,7 @@ use App\Http\Requests\Memberships\PlanFields;
 use Illuminate\Validation\Validator;
 
 /**
- * A date of birth as a form request takes it (docs/design.md AGE-1): `dateOfBirth`, a day in `Y-m-d`
+ * A date of birth as a form request takes it (AGE-1): `dateOfBirth`, a day in `Y-m-d`
  * that is not after today where the organization is, since an age is counted from it and a day still to
  * come would give a negative one; or null where it is not known.
  */

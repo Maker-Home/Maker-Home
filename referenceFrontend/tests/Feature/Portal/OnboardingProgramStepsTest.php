@@ -16,7 +16,7 @@ use Tests\Support\ProgramAnswers;
 use Tests\Support\RequirementAnswers as R;
 
 /**
- * A person's onboarding opened from a program (docs/design.md MEM-22, MEM-13, EVT-1): the person read with
+ * A person's onboarding opened from a program (MEM-22, MEM-13, EVT-1): the person read with
  * the program, and one step for each field the program lists, in its order, each with Confirm and Edit that
  * set it through the program where the read names it among the fields the caller may set, and Use this
  * photo; a field the read gives and the caller may not set drawn with its buttons disabled; one it

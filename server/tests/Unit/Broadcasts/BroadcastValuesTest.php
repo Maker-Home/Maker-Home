@@ -15,7 +15,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * A broadcast's status worked out from its moments, its channels in their fixed order, the limits it is under,
- * and how a destination is written as a recipient (docs/design.md MSG-4, MSG-7, PRM-5).
+ * and how a destination is written as a recipient (MSG-4, MSG-7, PRM-5).
  */
 final class BroadcastValuesTest extends TestCase
 {

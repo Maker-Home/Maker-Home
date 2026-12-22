@@ -32,7 +32,7 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * Giving a reauthentication (docs/design.md SEC-59, API-13, R91, R96, R128, D199): the one flow the server's
+ * Giving a reauthentication (SEC-59, API-13, R91, R96, R128, D199): the one flow the server's
  * reauthentication pages and a first-party frontend's operations both run, so each rule of a reauthentication has one home. It
  * answers a {@see ReauthenticationOutcome}: the reauthentication or the refusal, and the page's next address beside it.
  *

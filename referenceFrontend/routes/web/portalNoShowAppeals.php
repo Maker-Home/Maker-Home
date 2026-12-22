@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Appeal, for a person's own no-show or their child's (docs/design.md EVT-22): the form's own page, which
+ * Appeal, for a person's own no-show or their child's (EVT-22): the form's own page, which
  * the home's To finish and the person's registrations open in the modal, and its Send appeal. Every route
  * here passes the sign-in door.
  */

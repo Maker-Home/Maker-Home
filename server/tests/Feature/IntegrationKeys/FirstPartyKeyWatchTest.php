@@ -29,7 +29,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\MemoryLogger;
 
 /**
- * A first-party frontend's key watched more closely than another key (docs/design.md API-17, SEC-28):
+ * A first-party frontend's key watched more closely than another key (API-17, SEC-28):
  * its first call alerts at once, once for each key, that a key that signs people in went into use and
  * from where; a call of one from a connection address it has not called from before alerts at once as
  * well, where another key's only raises its event; each alert is about the key and the address, so two

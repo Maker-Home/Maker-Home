@@ -18,7 +18,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/people/{personId}/admin-messages`: send an admin's message to a person (docs/design.md ADM-2,
+ * `POST /admin/people/{personId}/admin-messages`: send an admin's message to a person (ADM-2,
  * `sendAdminMessage`), from Message ({@see ShowSendAdminMessage}), as typed and as the sender chosen, with the key the form carries,
  * so a second press sends once (API-4). Sent, the browser goes to the Messages section of the person's page,
  * whose Messages card shows it. A refusal, a person no channel reaches among them, goes back to the form in

@@ -16,7 +16,7 @@ use App\Support\Audit\WriteTarget;
 use Closure;
 
 /**
- * The guard that makes the audit path the only way a record is written (docs/design.md AUD-1, D154).
+ * The guard that makes the audit path the only way a record is written (AUD-1, D154).
  *
  * One guard belongs to each database connection, and the connection hands it the text of every
  * statement before the statement is sent, whichever way it was made: the query builder, an Eloquent

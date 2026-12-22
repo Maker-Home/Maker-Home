@@ -8,7 +8,7 @@ use App\Support\Notifications\MessageNotYetSent;
 use App\Support\Notifications\NotificationTarget;
 
 /**
- * Sends a notification of the catalogue (docs/design.md NTF-1, NTF-6, MSG-8): the one way a message is
+ * Sends a notification of the catalogue (NTF-1, NTF-6, MSG-8): the one way a message is
  * sent to a person by the system. A hook's notifications are sent by the notifications part's listener
  * through it; a part that sends one by itself, such as an emailed sign-in link, calls it outside any
  * transaction, since a transport is called before it returns, and it throws when one is open.

@@ -14,7 +14,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The card "Check-in tablets" on the admins' page of a session (docs/design.md HW-11), with the client
+ * The card "Check-in tablets" on the admins' page of a session (HW-11), with the client
  * faked: each tablet with its location and status where the server gives them, Point here on one
  * available, "Pointed here" and Release behind its "are you sure" on one pointed here, "In use" on one
  * that is neither; none set up; drawn disabled for a person who may not point one; and Point and Release

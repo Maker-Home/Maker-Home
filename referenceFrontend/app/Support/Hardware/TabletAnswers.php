@@ -9,7 +9,7 @@ use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 
 /**
- * The answer a check-in tablet shows the person at it after a press (docs/design.md HW-11, EVT-9): one
+ * The answer a check-in tablet shows the person at it after a press (HW-11, EVT-9): one
  * line, in one of the scan panel's three tones, kept for the next page alone; for a check-in that waits
  * to sign the check-in it is and the title of the first document left, so the line can offer
  * Sign {title}; and after a part signed at "Sign an agreement" the title of the next agreement left,

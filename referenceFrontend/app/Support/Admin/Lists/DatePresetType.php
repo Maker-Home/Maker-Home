@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Admin\Lists;
 
 /**
- * Which row of the table of presets a {@see DatePreset} is (docs/design.md ADM-1), as its first and last
+ * Which row of the table of presets a {@see DatePreset} is (ADM-1), as its first and last
  * day are worked out.
  */
 enum DatePresetType: string

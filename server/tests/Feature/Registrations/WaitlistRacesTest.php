@@ -16,7 +16,7 @@ use Tests\Support\Registrations\ConcurrentWaitlistRun;
 use Tests\Support\TestClock;
 
 /**
- * A session's waitlist met by things sent together (docs/design.md EVT-31, EVT-6): each in a process of its
+ * A session's waitlist met by things sent together (EVT-31, EVT-6): each in a process of its
  * own, released together from a gate. Of two places holding one seat offered to everyone at once, one
  * takes it and the other is told it is no longer held; and a visitor buying while the job offers the seat
  * is refused, since the seat is the waitlist's while anyone waits.

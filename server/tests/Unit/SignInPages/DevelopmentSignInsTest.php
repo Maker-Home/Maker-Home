@@ -15,7 +15,7 @@ use Carbon\CarbonImmutable;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The one decider of the development sign-in (docs/design.md OPS-37): the second factor is stood in for
+ * The one decider of the development sign-in (OPS-37): the second factor is stood in for
  * on a development machine and nowhere else, a test run and a real host included, and a session's
  * development sign-in counts only there and only for a browser's session.
  */

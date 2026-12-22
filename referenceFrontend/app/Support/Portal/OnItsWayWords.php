@@ -12,7 +12,7 @@ use App\ApiClient\RegistrationRestsOn;
 use App\Support\Admin\MoneyAmount;
 
 /**
- * What a person's own registration says of a certification on its way (docs/design.md CERT-5, EVT-7):
+ * What a person's own registration says of a certification on its way (CERT-5, EVT-7):
  * "Needs Wood Shop Safety. Your seat in Intro to the Wood Shop on Tuesday, March 3 gives it." for each
  * certification it rests on; "Your registration for Router Table on Saturday, March 14 depends on this
  * one." for the later registrations that rest on it; and, before a cancel that takes its linked

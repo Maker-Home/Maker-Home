@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Areas;
 
 /**
- * The tree of areas (docs/design.md D285, ACC-29): areas nest four levels deep at most and never in a
+ * The tree of areas (D285, ACC-29): areas nest four levels deep at most and never in a
  * loop, so a fifth level, a move that would push an area inside onto a fifth, a move into the area itself
  * or into an area inside it, and a retired parent are each refused; and an address left empty is taken
  * from the nearest area above that has one, with the area it is taken from named.

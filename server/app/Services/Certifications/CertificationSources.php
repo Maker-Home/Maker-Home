@@ -30,7 +30,7 @@ use Illuminate\Database\QueryException;
 use Psr\Log\LoggerInterface;
 
 /**
- * The certifications part's answer to what its holdings give (docs/design.md PRM-3, PRM-5, CERT-2,
+ * The certifications part's answer to what its holdings give (PRM-3, PRM-5, CERT-2,
  * CERT-6, CERT-9): a holding gives while it counts, current or due for renewal by the one condition the
  * doors read ({@see CertificationStatuses::countingCondition()}), of a certification not deleted, so an
  * expired, lapsed or revoked holding gives nothing from the next call on, and a renewal gives again.

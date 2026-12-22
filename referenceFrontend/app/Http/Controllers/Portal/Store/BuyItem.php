@@ -24,7 +24,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/store/{itemId}/prices/{itemPriceId}/purchases`: buy the item, or give to the donation,
- * at that price (docs/design.md POR-20, PAY-18, SVC-2, W-20, `takeItem`), with the amount the giver
+ * at that price (POR-20, PAY-18, SVC-2, W-20, `takeItem`), with the amount the giver
  * chose where the price has none. A recurring price starts a recurring item, with a free unit held at
  * once for a numbered one; a price paid once holds nothing. What is charged goes to the saved card and is
  * carried out by a worker, so the browser goes on to the charge's page, which waits for it; one that

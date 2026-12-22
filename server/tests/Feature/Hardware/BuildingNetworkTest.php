@@ -28,7 +28,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Hardware\BuildingNetwork;
 
 /**
- * The building's network for a device's key (docs/design.md SEC-60, HW-3, HW-4): a key made with its
+ * The building's network for a device's key (SEC-60, HW-3, HW-4): a key made with its
  * hardware type's preset names the building's network, and then works only on a connection straight from
  * it. With an empty list both the read of its own state and the access check answer `addressNotAllowed`;
  * an address inside passes; one outside is refused, and so is an inside address the front states on the

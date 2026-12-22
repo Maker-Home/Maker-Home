@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The certifications (docs/design.md CERT-1, CERT-4, CERT-6, CERT-7, CERT-9, CERT-13): what a person has
+ * The certifications (CERT-1, CERT-4, CERT-6, CERT-7, CERT-9, CERT-13): what a person has
  * completed and is still current in. Three record tables.
  *
  * `certifications` is a certification as an admin defines it: its name and description; the area it is

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin's billing (docs/design.md PAY-6, PAY-33, MIG-27, R636): what each billing run did, the
+ * The admin's billing (PAY-6, PAY-33, MIG-27, R636): what each billing run did, the
  * renewals coming, and one payer's renewals, where a membership is billed by invoice or charged to the
  * saved method again, and a renewal on hold is resumed.
  */

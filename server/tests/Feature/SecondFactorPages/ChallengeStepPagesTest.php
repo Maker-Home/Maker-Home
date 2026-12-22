@@ -14,7 +14,7 @@ use Tests\Support\Challenges\ChallengeOn;
 
 /**
  * The challenge on the server's reset page, the second factor's step of a link and the page that sets a
- * new password (docs/design.md SEC-15): while a challenge plugin is on, each draws the check, every form of
+ * new password (SEC-15): while a challenge plugin is on, each draws the check, every form of
  * the step sends its answer, and an answer of the step or a new password sent without a passing answer
  * comes back to its page with what to do, nothing checked or set; with one, it goes on.
  */

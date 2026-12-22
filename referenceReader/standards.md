@@ -19,7 +19,7 @@ How the reference reader is written, for the people who write it and the people 
 | Path | What it holds |
 |---|---|
 | `cmd/reader/` | The reader's program: it reads the settings, makes the plugins they name and starts the loop. With `-reset` it clears what a scanned key brought, and nothing else. With `-latchOff` it makes the latch, which switches it off, and stops |
-| `cmd/standInServer/` | The stand-in server, a program of its own that answers the access check as `docs/design.md` ACC-8 has it. It reads its flags and listens, and nothing more |
+| `cmd/standInServer/` | The stand-in server, a program of its own that answers the access check as ACC-8 has it. It reads its flags and listens, and nothing more |
 | `cmd/panelBench/` | The e-paper panel's test for real hardware, run by hand: it draws fixed pictures each way and prints how long each took |
 | `cmd/update/` | The step that swaps the reader's program, run as root before each start and every minute: installed as `makerhome-update` |
 | `cmd/wifi/` | The step that joins a Wi-Fi network a scanned key carried, run as root by a path unit when the reader leaves one: installed as `makerhome-wifi` |
@@ -56,7 +56,7 @@ How the reference reader is written, for the people who write it and the people 
 - A plugin owns its block of the settings file. It decodes the block itself, refuses a word it does not know, and reports every problem in plain words. It opens nothing until every block has been read.
 - A plugin never switches the latch by itself, never keeps or logs a credential, and never blocks forever: an input's Run returns when its context ends, and an output's Show returns when its draw is done.
 - A plugin can keep a list of its own the same way. The screen keeps one for its panels.
-- A reader has any number of inputs and outputs, and one latch. Two scanners, or a scanner and a card reader, are two inputs. Several latches, for a controller with several relays, wait until `docs/design.md` ACC-20 gives the shape of a request that names its device.
+- A reader has any number of inputs and outputs, and one latch. Two scanners, or a scanner and a card reader, are two inputs. Several latches, for a controller with several relays, wait until ACC-20 gives the shape of a request that names its device.
 - A scanner and a latch are all a reader needs. Every output is optional: a screen, lights and a buzzer are each fitted or not, and the loop does not know which.
 - The loop tells the outputs what state the reader is in: not set up, ready, allowed, refused, a session ended, the server out of reach, out of service, out of order. Each output shows a state in its own way.
 - An output is only ever handed a status. A status is comparable, and the loop never hands an output the same status twice.
@@ -88,7 +88,7 @@ How the reference reader is written, for the people who write it and the people 
 - A server that answers the health report with not found (404, or the code `notFound`) does not offer that call. The reader logs it once, does not ask again for an hour, then tries once more, so a server that gains the call is noticed with no restart. A 404 to the access check or the read of who is calling stays a fault.
 - The heartbeat is the read of who is calling, `GET /api/v1/integrationKeys/current`, with no id. Its `hardware` carries `screen`, `inService` and `outOfServiceReason`. A server from before hardware sends no `hardware` and sends them at the top, so the reader reads them inside `hardware` first, and at the top where `hardware` is absent or null. It ignores every field it does not use.
 - The reader also reads the names of the state read's fields that a server of an earlier form sends, and the server's own name wins where both come: `location` before `place`.
-- The pace is the first that is a whole number above zero of the top-level `heartbeatIntervalSeconds`, the top-level `expectedEverySeconds`, and `hardware.heartbeat.expectedEverySeconds`. The reader asks at least twice in that time, and never more often than every 10 seconds. A reader's key is made with a pace of two minutes, so the reader asks once a minute: the heartbeat shows that it is alive and brings a change whose hook was lost (`docs/design.md` HW-7).
+- The pace is the first that is a whole number above zero of the top-level `heartbeatIntervalSeconds`, the top-level `expectedEverySeconds`, and `hardware.heartbeat.expectedEverySeconds`. The reader asks at least twice in that time, and never more often than every 10 seconds. A reader's key is made with a pace of two minutes, so the reader asks once a minute: the heartbeat shows that it is alive and brings a change whose hook was lost (HW-7).
 - The hardware's `type` (or `kind`), its `area` and when the key runs out (`expiresAt`, or `endsAt`) are not read.
 - A `hardware` whose `state` is `revoked` (or `cutOff`) or `retired` is a refused key. Any other state, such as `online`, `offline` or `working`, or none, is a key that works, and the access check decides each scan.
 - Where `hardware.location`, or else `hardware.place`, names a place and the waiting screen's values name none, the waiting screen shows the place's name.
@@ -103,7 +103,7 @@ How the reference reader is written, for the people who write it and the people 
 - With the report the reader says the port at which it takes the server's hook, as `hookPort` (Hearing the server's hook).
 
 ## Hearing the server's hook
-This section is the design, and none of it is built yet. What the server sends, and why, is `docs/design.md` HW-7.
+This section is the design, and none of it is built yet. What the server sends, and why, is HW-7.
 - The server tells the reader that something changed by a hook: a POST to the reader, signed, as the contract's `webhooks.hookDelivery` describes it for any receiver. The reader checks it and then makes its ordinary state read. The hook decides nothing. Everything the reader does comes from that read, as before.
 - The hook's secret is worked out from the reader's key and held in memory alone: HKDF with SHA-256 from the standard library's `crypto/hkdf`, over the key's whole text, with no salt and the label `makerhome.hookSigning.v1`, 32 bytes, written as 64 lower-case hexadecimal characters. It is worked out again whenever the key changes, and a reader with no key has none.
 - The signature is the lower-case hexadecimal HMAC-SHA-256 of the `MH-Timestamp` value, a full stop and the body as received, keyed with those 64 characters as text. It is compared with `MH-Signature` in constant time.
@@ -219,8 +219,8 @@ An interrupt, a stop, a hang up and a quit are each caught, and stop the reader 
 - Being unlocked is held apart from what a check opens, and the latch is on while either holds. A check's time running out, Done, a scan off or a session ending never locks a door kept unlocked, and the end of an unlock never cuts a check's or a session's own time. A scan while unlocked is sent and answered as always, and its answer is shown briefly. A refusal does not lock.
 - Every path that puts the latch off for the reader's own cause ends an unlock: a start, a stop, the latch failing to switch, a refused key. Nothing of it is kept on disk, so a restart is locked until its first read.
 - The log says when an unlock begins, with its end, and when and why it ends: `until`, `notSaid`, `outOfService`, `noAnswer` or `stopped`.
-- A reader located at a tool holds its latch for an unlock as one at a door does: the machine is on with nobody signed in, and the screen says Unlocked (`docs/design.md` EVT-39, HW-16). A scan there is sent and answered as always, and a session it opens runs to its own end.
-- A reader that cannot reach the server never unlocks, whatever it read last (`docs/design.md` ACC-11, P9).
+- A reader located at a tool holds its latch for an unlock as one at a door does: the machine is on with nobody signed in, and the screen says Unlocked (EVT-39, HW-16). A scan there is sent and answered as always, and a session it opens runs to its own end.
+- A reader that cannot reach the server never unlocks, whatever it read last (ACC-11, P9).
 
 ## What is kept on the Pi
 - One secret: the reader's key. It is in a file of its own, owned by the reader's user, mode 0400. It is never in the settings file, on the command line, in a log or in the repository.

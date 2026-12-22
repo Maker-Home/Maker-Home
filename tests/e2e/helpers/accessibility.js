@@ -1,4 +1,4 @@
-// The automated accessibility check (docs/design.md D158, docs/codingStandards.md, Browser tests): axe,
+// The automated accessibility check (D158, docs/codingStandards.md, Browser tests): axe,
 // through @axe-core/playwright, with every rule it runs by default, which take in WCAG 2.1 A and AA.
 // Any violation fails the test, each named with the elements it was found on and what axe found there,
 // such as the contrast it measured and the two colors.

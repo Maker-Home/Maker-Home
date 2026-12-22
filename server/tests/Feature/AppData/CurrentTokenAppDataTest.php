@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\AppData;
 
 /**
- * The read of who is calling takes `include=appData` (docs/design.md API-25, API-27, R577): a person signed in
+ * The read of who is calling takes `include=appData` (API-25, API-27, R577): a person signed in
  * through an app is given what that app keeps about them, as readAppData answers it, and never another app's;
  * a call without `include` carries none of the three fields; a personal token, issued through no app, is given
  * it in nothing, with no fault; and an answer with it is not stored.

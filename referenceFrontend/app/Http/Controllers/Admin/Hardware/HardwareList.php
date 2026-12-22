@@ -14,7 +14,7 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The list of hardware as it declares itself (docs/design.md ADM-1, ADM-16, listHardware,
+ * The list of hardware as it declares itself (ADM-1, ADM-16, listHardware,
  * readHardwareNeighbors): every piece the person may see, by name, as the Hardware page draws it, with no
  * filter, search or order of its own, since the page draws none: the page reads the list whole and draws no
  * bar. A piece's page opened from it steps through it, its neighbors read from the server with nothing but

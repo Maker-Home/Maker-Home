@@ -1,7 +1,7 @@
 <?php
 
 /*
- * An event's terms for registering and canceling (docs/design.md EVT-3, EVT-7; proposal N3 of the plan):
+ * An event's terms for registering and canceling (EVT-3, EVT-7; proposal N3 of the plan):
  * the hours before its first meeting until which a person cancels for a full refund, the share of what was
  * paid given back after that, in whole percent, and the moment registration closes, where it closes before
  * the event starts.

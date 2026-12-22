@@ -27,7 +27,7 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Hooks\StepsThroughHookLists;
 
 /**
- * The base of the tests of the reads of a place in the outgoing webhooks' two lists (docs/design.md ADM-1,
+ * The base of the tests of the reads of a place in the outgoing webhooks' two lists (ADM-1,
  * INT-8): callers on the real permission function, reauthentications given unless a test says otherwise,
  * queues of each test's own so no worker sends what it makes, and subscriptions and deliveries made through
  * the hooks part's own services, the newest of their lists.

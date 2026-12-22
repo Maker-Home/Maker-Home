@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Purchases;
 
 /**
- * What was typed for a purchase not yet completed (docs/design.md PAY-2, MEM-4): working state, kept
+ * What was typed for a purchase not yet completed (PAY-2, MEM-4): working state, kept
  * under the keyring and never in a record, a job, a log line, an audit entry or a hook. It is deleted when
  * the purchase is completed or canceled, and purged by age otherwise.
  */

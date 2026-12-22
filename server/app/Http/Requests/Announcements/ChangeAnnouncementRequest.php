@@ -17,7 +17,7 @@ use Illuminate\Validation\Validator;
 use Psr\Clock\ClockInterface;
 
 /**
- * The input of changing an announcement (docs/design.md MSG-12): its title, its body, its website choice,
+ * The input of changing an announcement (MSG-12): its title, its body, its website choice,
  * its end and, while it is scheduled, its start. Where it is sent was fixed at posting, so nothing else is
  * taken. While its broadcast's send has not started, a new title, body or start is carried
  * into that broadcast, which is ordered again at the start; what was sent stays sent.

@@ -21,7 +21,7 @@ use App\Support\Api\InputRecords;
 use App\Support\Refusal;
 
 /**
- * Sign the current version of an agreement for a person (docs/design.md AGR-2, AGR-5, AGR-8): the person
+ * Sign the current version of an agreement for a person (AGR-2, AGR-5, AGR-8): the person
  * for themselves, in the portal or on a screen handed over to them, or a guardian on record for a child
  * under 18, who is named on the signature. A person under 18 signs their own part and a guardian signs
  * theirs. A second signature of a part, of the version that part already counts by, is refused where the

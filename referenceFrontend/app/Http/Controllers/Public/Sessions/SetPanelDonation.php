@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PUT /sessions/{sessionId}/donation`: a choice of the donation line on the member's side of a session's panel
- * (docs/design.md PAY-18, `quotePrice`): a donation item's price with an amount of its own, or "Other
+ * (PAY-18, `quotePrice`): a donation item's price with an amount of its own, or "Other
  * amount" with the amount typed. It is quoted with the same lines the side quotes ({@see MemberSides::quote()}),
  * for the people the form carries back and with the code kept; where the quote is answered, the choice is
  * kept for the session ({@see PanelChoices}) in place of one kept before, and the side is drawn again from a

@@ -26,7 +26,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The scan lines of a person's activity (docs/design.md ADM-2, R525, ACC-13, SEC-8, SEC-59): each check of
+ * The scan lines of a person's activity (ADM-2, R525, ACC-13, SEC-8, SEC-59): each check of
  * a credential of theirs at a door or a machine, allowed or refused, read from the access record, made with
  * start: an ask acted on nothing, and is no scan (ACC-14). A
  * holder's scan off at a tool, recorded not allowed with the reason `sessionEnded`, is no refusal: its line

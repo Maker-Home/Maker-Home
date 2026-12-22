@@ -15,7 +15,7 @@ use App\Support\Permissions\PermissionDetails;
 use App\Support\Permissions\RoutePermission;
 
 /**
- * Generates the catalogue of permissions from what the operations declare (docs/design.md API-1, API-10, PRM-1,
+ * Generates the catalogue of permissions from what the operations declare (API-1, API-10, PRM-1,
  * PRM-15): the list of every key some operation declares, by its route or by `AlsoAsks`, and from that list,
  * never from the catalogue the process loaded, the text of the two generated enums, `Permission` and
  * `PermissionResource`, and the contract's catalogues `permissions`, `permissionRows` and `verbs`.
@@ -247,7 +247,7 @@ final readonly class PermissionCatalogue
 
     /**
      * Each operation that says otherwise of who holds a key than the first operation that declares it: one key,
-     * one set of holders (docs/design.md PRM-15). They disagree where one lets a role be given the key and the
+     * one set of holders (PRM-15). They disagree where one lets a role be given the key and the
      * other builds it in alone, where one says good standing gives it beside a role and the other does not, and
      * where they name other people, a relationship, any signed-in person or good standing. An operation that
      * builds a key in for nobody is left to its own finding. An operation built in for fewer of its mine key's
@@ -322,7 +322,7 @@ final readonly class PermissionCatalogue
     }
 
     /**
-     * The group of each resource some declared key is of, by `area.resource` (docs/design.md API-10): the tag of
+     * The group of each resource some declared key is of, by `area.resource` (API-10): the tag of
      * the routes that declare it, by their path's last word or by naming it, a part's route among them, whatever
      * order the routes are in, the custom methods apart; where
      * none does, the group the facts give it; where none is given, the tag of the custom methods that name it by
@@ -774,7 +774,7 @@ final readonly class PermissionCatalogue
             use App\\Support\\Permissions\\PermissionDetails;
 
             /**
-             * The permission keys (docs/design.md API-10, PRM-1, PRM-15): the catalogue `x-catalogues.permissions`, one case
+             * The permission keys (API-10, PRM-1, PRM-15): the catalogue `x-catalogues.permissions`, one case
              * for each key some operation declares, by its route or by `AlsoAsks`. A key is `area.resource.action` for every
              * record, or `area.resource.mine.action` for a record that is the caller's, built in for the people its
              * operations name.
@@ -974,7 +974,7 @@ final readonly class PermissionCatalogue
             namespace App\\Enums\\Catalogue;
 
             /**
-             * The resources of the permissions (docs/design.md API-10, PRM-1): one case for each resource some declared key is
+             * The resources of the permissions (API-10, PRM-1): one case for each resource some declared key is
              * of, as `area.resource`, with its group, the API tag whose row a screen draws its permissions on.
              *
              * {$generated}

@@ -16,7 +16,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Approve a block from registering that waits (docs/design.md EVT-21): it runs from now for the days its
+ * Approve a block from registering that waits (EVT-21): it runs from now for the days its
  * no-show's step gives, to the start of the organization's day that many days on, and the person is told
  * until which day. The registrations they hold stay theirs. A block whose no-show was excused or checked in
  * since is withdrawn first, and refused as decided. An integration key given the permission does it too, and

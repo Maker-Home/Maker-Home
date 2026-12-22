@@ -12,7 +12,7 @@ use App\Support\Broadcasts\BroadcastRecipient;
 use App\Support\MailingLists\ListRecipient;
 
 /**
- * Who a broadcast goes to now (docs/design.md MSG-4, MSG-5, MSG-9, D102, D206): the one decider of it, for the
+ * Who a broadcast goes to now (MSG-4, MSG-5, MSG-9, D102, D206): the one decider of it, for the
  * start of a send and for a preview's counts alike, and never kept but for the one send it starts.
  *
  * By email, each address the broadcast's lists give now, once, as {@see MailingListRecipients} answers: no

@@ -10,7 +10,7 @@ use App\Support\Admin\MoneyAmount;
 
 /**
  * What a yearly plan saves over twelve months of the monthly plan of the same cover, as the Become a member
- * page shows it (docs/design.md MEM-4): worked out from the plans as the API lists them, at each read, and
+ * page shows it (MEM-4): worked out from the plans as the API lists them, at each read, and
  * never stored. A yearly plan's partner is the one monthly plan in the list that covers the same number of
  * people, in the same currency; with none, or with more than one, there is no saving to show. The saving is
  * `1 - yearly / (12 * monthly)`, as a whole percent rounded to the nearest, and shown only above zero.

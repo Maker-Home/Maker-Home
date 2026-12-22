@@ -40,7 +40,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The tested restore (docs/design.md OPS-35, OPS-30, AUD-6): a backup taken back from the destination,
+ * The tested restore (OPS-35, OPS-30, AUD-6): a backup taken back from the destination,
  * decrypted with the backups' key, restored into a scratch database and checked there.
  *
  * The backup is the newest good one of the database sent to the destination, or the one named. Its file

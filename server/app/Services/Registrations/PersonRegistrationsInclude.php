@@ -24,7 +24,7 @@ use App\Support\Refusal;
 use App\Support\Registrations\RegistrationFilter;
 
 /**
- * A person's registrations for sessions as an include of their read (docs/design.md API-25, R577, POR-8, ADM-2):
+ * A person's registrations for sessions as an include of their read (API-25, R577, POR-8, ADM-2):
  * the first page of the list of every one, canceled ones included, the newest first, ten to a page, which
  * listPersonRegistrations goes on from. Both build their page here, so a page and its cursor are the same
  * wherever they are read; the list alone takes an order and an attendance besides.

@@ -12,7 +12,7 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List the free months given to a membership (docs/design.md PAY-73), the newest first: how many, why, how
+ * List the free months given to a membership (PAY-73), the newest first: how many, why, how
  * many renewals have used, when each was given and taken back, and, to a caller who sees the member's admin
  * facts, who did each. Its payer and its holder read their own; who else may is the permission function's.
  */

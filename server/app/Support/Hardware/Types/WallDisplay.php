@@ -14,7 +14,7 @@ use App\Support\Hardware\HardwareSetting;
 use App\Support\HardwareReleases\ReleaseDetails;
 
 /**
- * A screen on a TV that shows one screen, chosen on its record, to whoever stands near (docs/design.md HW-9,
+ * A screen on a TV that shows one screen, chosen on its record, to whoever stands near (HW-9,
  * HW-14): a layout its program draws, Sign an agreement drawn by the frontend, or a web page. It asks no access check, so what it reads is used by nothing, and it starts as a reader does.
  */
 final readonly class WallDisplay implements HardwareTypeDefinition

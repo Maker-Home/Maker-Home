@@ -19,7 +19,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Record a violation on a person (docs/design.md VIO-2, VIO-4, VIO-6, VIO-9): the person page's Record violation
+ * Record a violation on a person (VIO-2, VIO-4, VIO-6, VIO-9): the person page's Record violation
  * calls it, with the type, when it happened, what happened, the words for the person, what follows, where and
  * links; the files follow, each added by addViolationFile. Nobody records one on themselves, and a key never on
  * its maker. A retired type is refused. A steward whose holding is limited to an area records only a violation

@@ -16,7 +16,7 @@ use App\Support\Documents\DocumentForAudience;
 
 /**
  * The document that holds the file a write puts at a name, for the check of that write's `If-Match`
- * (docs/design.md API-26, CNT-1): a file put at a name the document already has replaces what a person was
+ * (API-26, CNT-1): a file put at a name the document already has replaces what a person was
  * shown, so it takes the tag of the document that holds it, built again under the document's lock as
  * {@see DocumentRecordResource} builds it. A file put at a new name replaces nothing, adds a file to the
  * document's set of files, and is asked no tag, as a caller who may not read the document is not.

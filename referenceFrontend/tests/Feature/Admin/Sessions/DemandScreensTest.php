@@ -15,7 +15,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * Demand on the admin's side (docs/design.md EVT-17, EVT-18, EVT-20, EVT-41, REP-10, QUE-3), with
+ * Demand on the admin's side (EVT-17, EVT-18, EVT-20, EVT-41, REP-10, QUE-3), with
  * the client faked: each tab and the people interested in a program drawn with their rows and empty; a
  * program's row leading to its people, its offers and Schedule a class; the Demand tab on the list's bar (ADM-1): its
  * declaration, its two filters shown from the start and asked of the API, a task list's link drawing its

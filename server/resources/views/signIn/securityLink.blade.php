@@ -1,5 +1,5 @@
 {{--
-    The page an emailed security reauthentication's link opens (docs/design.md SEC-59): it says which change the
+    The page an emailed security reauthentication's link opens (SEC-59): it says which change the
     press allows; opening it does nothing.
 --}}
 @extends('signIn.layout')

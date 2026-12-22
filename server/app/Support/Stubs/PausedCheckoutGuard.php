@@ -11,7 +11,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 
 /**
- * The checkout guard until the checkout guard part binds its own (docs/design.md SEC-12): checkout is
+ * The checkout guard until the checkout guard part binds its own (SEC-12): checkout is
  * paused, and nothing is noted. A guard's default refuses, so a server on which the real guard was never
  * bound, or was bound under another contract, takes no payment through an unguarded form.
  */

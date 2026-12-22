@@ -18,7 +18,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * A document's text written in Markdown (docs/design.md CNT-7, SEC-19): every new version of a text is kept as
+ * A document's text written in Markdown (CNT-7, SEC-19): every new version of a text is kept as
  * `markdown`, exactly as typed, under the same checks of length and characters as before; a version kept with the
  * marks is answered with them still, and a change of the document's files alone keeps them, so nothing published
  * is drawn otherwise than it was. The contract defines Markdown once, on a document's body, and an announcement's

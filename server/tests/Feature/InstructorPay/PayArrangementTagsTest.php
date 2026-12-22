@@ -12,7 +12,7 @@ use Tests\Support\Api\GuardedWrites;
 
 /**
  * Setting a program's or a session's pay arrangement, and clearing a class's, take the tag of the program or the
- * class, whose read gives the arrangement (docs/design.md API-26, PAY-19), the clock stopped: each is refused
+ * class, whose read gives the arrangement (API-26, PAY-19), the clock stopped: each is refused
  * without the tag, and from a tag another admin's arrangement moved past, with nothing written and no audit
  * entry, and taken from the current one, answering the arrangement as it now stands.
  *

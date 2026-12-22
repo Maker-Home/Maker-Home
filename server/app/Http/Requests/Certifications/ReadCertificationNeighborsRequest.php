@@ -13,7 +13,7 @@ use App\Support\Contract\InputDefault;
 use App\Support\Contract\ShownWith;
 
 /**
- * The input of a certification's place in the list of certifications (docs/design.md ADM-1, CERT-1): the
+ * The input of a certification's place in the list of certifications (ADM-1, CERT-1): the
  * list's own search and filters, each optional, as {@see CertificationListFields} reads them for the list,
  * and no page.
  */

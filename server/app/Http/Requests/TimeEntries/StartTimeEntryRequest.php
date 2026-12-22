@@ -10,7 +10,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of Start session (docs/design.md INS-2, EVT-9): nothing but whether a start earlier than the
+ * The input of Start session (INS-2, EVT-9): nothing but whether a start earlier than the
  * organization's minutes before the session starts is taken. No moment is taken from the caller.
  */
 #[Describes(SessionFields::EARLY_WORDS, field: 'allowEarly')]

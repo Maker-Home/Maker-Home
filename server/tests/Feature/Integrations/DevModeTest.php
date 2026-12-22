@@ -22,7 +22,7 @@ use Tests\Support\Integrations\TestPluginFolders;
 use Tests\Support\MemoryLogger;
 
 /**
- * A plugin's dev mode (docs/design.md OPS-6, D278, D289, R675). On a development site the setting a
+ * A plugin's dev mode (OPS-6, D278, D289, R675). On a development site the setting a
  * manifest names for its dev mode reads as on for every call, whatever is stored, and is not saved off; on
  * a production site and in a test run it is an ordinary setting an admin switches. A
  * manifest may say instead that its dev mode only reads, which only a plugin whose type of work cannot

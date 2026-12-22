@@ -17,7 +17,7 @@ use App\Support\Refusal;
 use App\Support\SecondFactorPages\KeptInBrowser;
 
 /**
- * Give a reauthentication in a first-party frontend's dialog (docs/design.md SEC-59, SEC-2, R97, R128): with
+ * Give a reauthentication in a first-party frontend's dialog (SEC-59, SEC-2, R97, R128): with
  * the password, for a person who has no second factor, or with a code from an authenticator app, a
  * recovery code or a passkey, for one who has; and with the password in use beside a second factor
  * where beginning the reauthentication said it is asked. The reauthentication then counts for the action it was asked for.

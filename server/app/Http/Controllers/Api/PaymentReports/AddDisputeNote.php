@@ -15,7 +15,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Note a dispute (docs/design.md PAY-11): what an admin sent the payment company or heard from the payer.
+ * Note a dispute (PAY-11): what an admin sent the payment company or heard from the payer.
  * The note names its admin, or the integration key given the permission that wrote it (API-22); the
  * dispute is answered with the note. It is refused without an `Idempotency-Key`, so a second press writes
  * no second note (API-4). Until the migration that keeps the key has run, a key is refused as unavailable.

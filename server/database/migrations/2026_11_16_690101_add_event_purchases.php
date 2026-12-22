@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A seat at an event bought as a purchase (docs/design.md EVT-4, EVT-6, R524): a nonmember's, a parent's
+ * A seat at an event bought as a purchase (EVT-4, EVT-6, R524): a nonmember's, a parent's
  * for a child, or a member's paying with another card. Each purchase of seats names its event in
  * `event_purchases`, a record, so the seats its open purchases hold are counted with the event's own and
  * never stored. A registration a purchase made names that purchase, and the moment the address its

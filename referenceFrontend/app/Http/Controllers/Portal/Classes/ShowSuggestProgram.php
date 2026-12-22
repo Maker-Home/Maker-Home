@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /portal/classes/suggest`: the form of a suggestion (docs/design.md EVT-17), a page of its own that
+ * `GET /portal/classes/suggest`: the form of a suggestion (EVT-17), a page of its own that
  * the page of classes opens in the modal: Name, Description, Area, a choice among every area that is not
  * retired (`listSessionAreas`), the days and the times that suit, and Submit ({@see SuggestProgram}). Area is
  * optional and starts at No area; for a person not given the list of areas it is drawn disabled, with the

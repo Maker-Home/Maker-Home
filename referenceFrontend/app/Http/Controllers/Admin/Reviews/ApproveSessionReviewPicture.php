@@ -14,7 +14,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * Approve on a picture of the admin's review page (docs/design.md EVT-47, POR-8): from the version of the picture
+ * Approve on a picture of the admin's review page (EVT-47, POR-8): from the version of the picture
  * the page was drawn from, so the program's page shows the picture. The section Pictures is drawn again in place;
  * a refusal is drawn in it in the server's words.
  */

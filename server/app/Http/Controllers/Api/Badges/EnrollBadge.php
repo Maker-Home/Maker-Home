@@ -11,7 +11,7 @@ use App\Services\Badges\BadgeEnrollments;
 use App\Support\Refusal;
 
 /**
- * Enroll a phone for one's own badge (docs/design.md ACC-5, ACC-26, NTF-9): the portal's badge page calls
+ * Enroll a phone for one's own badge (ACC-5, ACC-26, NTF-9): the portal's badge page calls
  * it, through the frontend, the first time a member opens the badge on a phone, with the public key the
  * phone just made. Only the person themselves enrolls, from a sign-in session, with no reauthentication
  * and nobody's approval: no role, key, link or hand-over reaches it, and a personal token enrolls for its

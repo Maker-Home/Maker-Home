@@ -18,7 +18,7 @@ use App\Enums\Integrations\PluginSettingType;
 use App\Enums\Integrations\WebhookReceiverAbility;
 
 /**
- * A plugin's manifest, `manifest.json` in its folder (docs/design.md INT-2, INT-4, INT-6, INT-9,
+ * A plugin's manifest, `manifest.json` in its folder (INT-2, INT-4, INT-6, INT-9,
  * INT-12): what the plugin is and needs, as data the core reads without running the plugin.
  *
  *     {
@@ -50,7 +50,7 @@ use App\Enums\Integrations\WebhookReceiverAbility;
  *
  * A payment plugin that declares it reports the subscriptions its company runs itself
  * (`reportsSubscriptions`) also says how a payer cancels such a subscription at the company themselves,
- * since the core names no company (docs/design.md PAY-59, P3): `cancelUrl`, the https address of the
+ * since the core names no company (PAY-59, P3): `cancelUrl`, the https address of the
  * company's own page for it, and `cancelInstructions`, the steps in plain words. Reading refuses such a
  * plugin that gives either not, or not of its shape, and any other plugin that gives either.
  *
@@ -98,7 +98,7 @@ final readonly class PluginManifest
 {
     /**
      * The fields a manifest may give, each with what it holds and whether every manifest gives it, as the
-     * plugin interfaces publish them (docs/design.md INT-19). {@see read()} reads these and no others.
+     * plugin interfaces publish them (INT-19). {@see read()} reads these and no others.
      *
      * @var array<string, array{required: bool, summary: string}>
      */

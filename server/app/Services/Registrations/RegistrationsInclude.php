@@ -18,7 +18,7 @@ use App\Support\Refusal;
 use App\Support\Registrations\RegistrationFilter;
 
 /**
- * Who is registered for a session as an include of its read (docs/design.md API-25, R577, EVT-9, EVT-12): the
+ * Who is registered for a session as an include of its read (API-25, R577, EVT-9, EVT-12): the
  * first page of its roster, the first registered first, canceled ones included, fifty to a page, which
  * listSessionRegistrations goes on from. Both build their page here, so a page and its cursor are the same wherever
  * they are read. An instructor of the class is given every person, and only what taking attendance needs.

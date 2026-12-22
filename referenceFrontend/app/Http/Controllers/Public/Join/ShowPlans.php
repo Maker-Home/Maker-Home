@@ -18,7 +18,7 @@ use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
- * `GET /join`: the Become a member page, the first page of joining online (docs/design.md MEM-4), open to
+ * `GET /join`: the Become a member page, the first page of joining online (MEM-4), open to
  * anyone. Under its head, with a line that names signing among the steps only where joining asks an
  * agreement, it draws what membership includes, the organization's reasons to join (POR-18,
  * {@see ReasonToJoin}); the plans the public can buy, as `listPlans` gives them to the caller, every page of

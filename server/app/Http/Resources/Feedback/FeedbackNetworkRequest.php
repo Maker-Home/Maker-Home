@@ -7,7 +7,7 @@ namespace App\Http\Resources\Feedback;
 use App\Support\Feedback\FeedbackMoment;
 
 /**
- * A request the page made before a feedback report was sent, as the page said (docs/design.md ADM-19).
+ * A request the page made before a feedback report was sent, as the page said (ADM-19).
  */
 final readonly class FeedbackNetworkRequest
 {

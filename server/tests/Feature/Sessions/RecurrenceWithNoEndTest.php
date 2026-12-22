@@ -27,7 +27,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\MemoryLogger;
 
 /**
- * A recurrence that never ends (docs/design.md EVT-15): repeatSession sent no count and no end day makes the
+ * A recurrence that never ends (EVT-15): repeatSession sent no count and no end day makes the
  * sessions within the setting's days of today, and keeps the rule; each day the job makes the next, each a
  * copy of the run's last session that is not canceled, and none where a repeat would be refused, which it
  * logs at error with the run's first session and the day, on every run until it is settled. A run whose rule

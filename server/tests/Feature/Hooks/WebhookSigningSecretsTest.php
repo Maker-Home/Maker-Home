@@ -36,7 +36,7 @@ use Tests\Support\Settings\SystemAdminFor;
 
 /**
  * The outgoing webhooks' signing secrets are encrypted again by `mh oneoff reencrypt-secrets` after the
- * master key is replaced (docs/design.md SEC-64, INT-8): the run counts them, writes them under the
+ * master key is replaced (SEC-64, INT-8): the run counts them, writes them under the
  * current key through the audit path, and every delivery after it is signed with the same secret. A
  * piece of hardware's own subscription is among them (HW-7).
  */

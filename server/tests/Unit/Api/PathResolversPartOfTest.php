@@ -13,7 +13,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
- * Which path parameter is a part of the one before it (docs/design.md SEC-10): a resolver declares the
+ * Which path parameter is a part of the one before it (SEC-10): a resolver declares the
  * parameter it narrows to ({@see PathRecordResolver::parentParameter()}), and an id of a part that names
  * nothing is answered not found to whoever reached its parent, while every other parameter is judged as a first
  * record. The table below is the one statement of which parameters are parts; every parameter a route names is

@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A blocked address or range (docs/design.md SEC-7, SEC-29): every request whose address is in it is
+ * A blocked address or range (SEC-7, SEC-29): every request whose address is in it is
  * refused as `addressBlocked` until its end, if it has one. Made, listed and lifted only through
  * {@see BlockedAddresses}.
  *

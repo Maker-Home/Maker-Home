@@ -16,10 +16,10 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * The admin's list of referrals (docs/design.md REF-1 to REF-4), in routes/web/adminReferrals.php. The
+ * The admin's list of referrals (REF-1 to REF-4), in routes/web/adminReferrals.php. The
  * menu offers Referrals in the Money group, to a person who may list every membership,
  * and draws it disabled for anyone else. A person's page leads to it, kept to the referrals they made.
- * The list registers its declaration (docs/design.md ADM-1). The form of the referral program is given what
+ * The list registers its declaration (ADM-1). The form of the referral program is given what
  * its last sending left.
  */
 final class AdminReferralsServiceProvider extends ServiceProvider

@@ -9,7 +9,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * A note an admin wrote of a dispute, as the API gives it (docs/design.md PAY-11).
+ * A note an admin wrote of a dispute, as the API gives it (PAY-11).
  */
 final readonly class PaymentReportsDisputeNote
 {

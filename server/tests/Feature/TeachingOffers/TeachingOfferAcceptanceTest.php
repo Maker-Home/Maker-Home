@@ -17,7 +17,7 @@ use App\Services\TeachingOffers\InstructorOfTeachingOffer;
 use Database\Fixtures\SessionFixture;
 
 /**
- * Accepting an offer to teach (docs/design.md EVT-18, EVT-25, W-51 step 4): an admin who manages events
+ * Accepting an offer to teach (EVT-18, EVT-25, W-51 step 4): an admin who manages events
  * accepts an offer for a program, and a draft session of it is made at the start chosen with the instructor
  * on it, a double booking of its area refused until it is allowed; or an offer for a class, and the
  * instructor is put on the class. The instructor is told. An offer accepted twice makes one class; a

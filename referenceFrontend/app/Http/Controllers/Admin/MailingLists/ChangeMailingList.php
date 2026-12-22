@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PATCH /admin/mailing-lists/{mailingListId}`: save a mailing list from its page, which is its form, by the head's
- * Save (docs/design.md MSG-3, changeMailingList), with the version tag the form was drawn with, and go back to
+ * Save (MSG-3, changeMailingList), with the version tag the form was drawn with, and go back to
  * its page, which the press redraws in place, keeping where the page was opened from. A form sent as it was
  * drawn (the hidden field {@see self::DRAWN}, as {@see self::drawn()} writes it) calls nothing. Otherwise it
  * reads the list, whose type says whether the public may be asked, and sends its name, what it is for where

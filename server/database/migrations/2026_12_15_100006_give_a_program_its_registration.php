@@ -1,7 +1,7 @@
 <?php
 
 /*
- * How a person comes to a program's sessions, `registration`, is the program's (docs/design.md EVT-1, EVT-28):
+ * How a person comes to a program's sessions, `registration`, is the program's (EVT-1, EVT-28):
  * here, where they register here, or none, where they just come. The programs on file take here from the
  * column's default, which then goes, since a record table has no default but its key and public id: the
  * model writes it.

@@ -9,7 +9,7 @@ use App\Models\Payments\Charge;
 use App\Services\Payments\ChargeWorker;
 
 /**
- * What follows a charge's outcome, by what ordered it (docs/design.md PAY-21, PAY-34; decision 32 of the
+ * What follows a charge's outcome, by what ordered it (PAY-21, PAY-34; decision 32 of the
  * plan): the part that orders charges of an origin registers here, from its own service provider's
  * `boot()`, what it does when one ends, so it acts on a failure (a recovery case opened for each thing on
  * the charge) or on a success. The {@see ChargeWorker} tells the follow-up in the transaction that records

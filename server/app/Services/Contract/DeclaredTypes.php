@@ -193,7 +193,9 @@ final class DeclaredTypes
 
     /**
      * The paragraphs of a doc comment's prose, each on one line, as a caller reads them: a reference into
-     * the project's own documents, or to a class in brackets, means nothing to a caller and is left out,
+     * the project's own documents in brackets, a citation by bare id (`ACC-8`, `D266`, `R592`, `P6`, `W-3`) with
+     * whatever follows it in the brackets, or a class in brackets, means nothing to a caller and is left out;
+     * a reference to Google's API guide (`AIP-234`) stays, since a client may follow it,
      * and a class named in the text is named by its short name.
      *
      * @param  string  $docComment  The doc comment, or empty.
@@ -210,7 +212,7 @@ final class DeclaredTypes
                 continue;
             }
             if ($current !== []) {
-                $text = (string) preg_replace(['#\s*\(docs/[^)]*\)#', '#\s*\(\{@see [^}]*\}\)#'], '', implode(' ', $current));
+                $text = (string) preg_replace(['#\s*\((?:docs/|(?!AIP-)(?:[A-Z]{2,5}-\d+|W-\d+|[DRP]\d+)(?=[,;)]|\s(?:to|and|step)\s))[^)]*\)#', '#\s*\(\{@see [^}]*\}\)#'], '', implode(' ', $current));
                 $paragraphs[] = (string) preg_replace('#\{@see (?:[A-Za-z0-9_]+\\\\)*([A-Za-z0-9_]+)(?:::[^}]*)?\}#', '$1', $text);
                 $current = [];
             }

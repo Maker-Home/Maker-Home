@@ -10,7 +10,7 @@ use App\Models\Violations\Violation;
 use App\Support\Permissions\GrantLimit;
 
 /**
- * A file of a violation as a path names it (docs/design.md VIO-2, VIO-9, PRM-1): judged as its violation is,
+ * A file of a violation as a path names it (VIO-2, VIO-9, PRM-1): judged as its violation is,
  * so a steward who reaches the violation under their area reaches its files.
  */
 final readonly class ViolationFileInPath implements LimitedRecord

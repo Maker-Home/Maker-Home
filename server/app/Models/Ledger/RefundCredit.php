@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * What a refund took back of one credit its payment left (docs/design.md PAY-10, PAY-41): what it paid
+ * What a refund took back of one credit its payment left (PAY-10, PAY-41): what it paid
  * beyond what was owed, what a void gave back of it, or the whole of a payment that could not be applied.
  * What it took is no longer the payer's to spend. Written only through {@see Ledger}.
  *

@@ -14,7 +14,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of giving the second factor again on a first-party frontend (docs/design.md SEC-21, SEC-2,
+ * The input of giving the second factor again on a first-party frontend (SEC-21, SEC-2,
  * R127): the way the person answers and the answer. The answer is a secret.
  *
  * Beyond the rules, a password is no longer than a password can be.

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A piece of hardware is told of a change by a hook, and an admin unlocks it by hand (docs/design.md HW-7,
+ * A piece of hardware is told of a change by a hook, and an admin unlocks it by hand (HW-7,
  * HW-16, EVT-39, INT-8, ACC-13).
  *
  * A hardware's subscription is a row of webhook_subscriptions that names its piece (`hardware_id`), one

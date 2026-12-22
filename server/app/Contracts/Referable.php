@@ -8,7 +8,7 @@ use App\Http\Resources\Reference;
 use App\Support\PublicId;
 
 /**
- * A record that another record's answer may mention (docs/design.md API-4): it is given there as one standard
+ * A record that another record's answer may mention (API-4): it is given there as one standard
  * reference, its id and its name ({@see Reference}), whatever its type.
  */
 interface Referable

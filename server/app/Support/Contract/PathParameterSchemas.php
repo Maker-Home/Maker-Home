@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Contract;
 
 /**
- * What each path parameter holds, as the contract writes it (docs/design.md API-1, SEC-10).
+ * What each path parameter holds, as the contract writes it (API-1, SEC-10).
  *
  * Every id in a path is a public id, so a parameter whose name ends in `Id` is one, with nothing to
  * declare. Any other parameter is declared by the part that owns it, in its service provider's `boot()`,

@@ -9,7 +9,7 @@ use App\Enums\Catalogue\Reauthentication;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The operation scheduleJob (docs/design.md OPS-12, D134, SEC-59, AUD-4): a person with the permission and
+ * The operation scheduleJob (OPS-12, D134, SEC-59, AUD-4): a person with the permission and
  * a reauthentication puts a schedulable job on a schedule with the parameters it declares, audited, and nothing
  * else can be scheduled.
  */

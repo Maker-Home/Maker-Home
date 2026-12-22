@@ -15,7 +15,7 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\PresetDays;
 
 /**
- * Upcoming renewals as the list declares itself (docs/design.md ADM-1, PAY-6, listUpcomingRenewals): the
+ * Upcoming renewals as the list declares itself (ADM-1, PAY-6, listUpcomingRenewals): the
  * days things fall due, the last included ("To"), or a preset, shown from the start. The operation asks its
  * days or a preset: a list whose address sets neither is asked for this month, and where the address sets
  * one day alone, the other is asked as today, for the first, or {@see DAYS_ON} days on from today, for the

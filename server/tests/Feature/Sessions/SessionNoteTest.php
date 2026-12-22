@@ -9,7 +9,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Who writes a session's note (docs/design.md EVT-1, EVT-11): changeSession, by whoever manages sessions, and
+ * Who writes a session's note (EVT-1, EVT-11): changeSession, by whoever manages sessions, and
  * by an instructor of the session, a session's host among them, while their powers over it last. An instructor
  * writes the note alone: one who sends any other fact is refused naming the permission that changes it, and
  * nothing is written; a person who does not teach the session is refused as for any session they may not change.

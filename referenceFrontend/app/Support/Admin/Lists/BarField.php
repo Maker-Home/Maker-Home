@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Admin\Lists;
 
 /**
- * One field of a small form of the list's bar (docs/design.md ADM-1): the search box, a text filter's
+ * One field of a small form of the list's bar (ADM-1): the search box, a text filter's
  * field, or a day of a range of days.
  */
 final readonly class BarField

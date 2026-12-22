@@ -19,7 +19,7 @@ use App\Support\Refusal;
 use Illuminate\Database\QueryException;
 
 /**
- * A webhook receiver as the core is handed it (docs/design.md INT-11, SEC-26, R103): every call goes
+ * A webhook receiver as the core is handed it (INT-11, SEC-26, R103): every call goes
  * through the guard. Asking back is never asked of a receiver that does not declare it, and a receiver
  * that answers "ask back" without declaring it, or answers it to an ask-back, is answering nonsense; so is
  * one that gives a text to answer a call with without declaring that it answers so, and one that proves a

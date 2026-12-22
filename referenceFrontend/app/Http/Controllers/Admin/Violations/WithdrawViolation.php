@@ -17,7 +17,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/violations/{violationId}/withdraw`: withdraw a violation with a reason (docs/design.md VIO-8,
+ * `POST /admin/violations/{violationId}/withdraw`: withdraw a violation with a reason (VIO-8,
  * withdrawViolation): it counts for nothing from now, stays on the record as withdrawn with who, when and why,
  * and is never undone; where its type told the person, they are told it is withdrawn. It goes with the version
  * tag of the violation as its form drew it ({@see RecordTags}) and the form's idempotency key. A refusal goes

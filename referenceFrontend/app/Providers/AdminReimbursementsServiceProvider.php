@@ -16,7 +16,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * The treasurer's page Reimbursements (docs/design.md PAY-76 to PAY-78), in routes/web/adminReimbursements.php:
+ * The treasurer's page Reimbursements (PAY-76 to PAY-78), in routes/web/adminReimbursements.php:
  * its Waiting, To pay and All tabs, and a request's Approve, Decline and Void. It adds one entry to the menu:
  * Reimbursements, in the Money group, to a person who may read reimbursement requests. Each
  * of its views is given what its last form left ({@see FormFaults}). The lists of its Waiting and All tabs register

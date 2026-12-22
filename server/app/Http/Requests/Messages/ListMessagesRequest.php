@@ -12,7 +12,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of listing every message to a person (docs/design.md MSG-8, ADM-1): the sources, channels and
+ * The input of listing every message to a person (MSG-8, ADM-1): the sources, channels and
  * states, a span of moments, one person and words in the recipient's name, each optional, and the page.
  */
 #[Describes('Only messages from these sources, by their values with a comma between, as `instructor,student`.', field: 'source')]

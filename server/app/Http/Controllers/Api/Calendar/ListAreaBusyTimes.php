@@ -10,7 +10,7 @@ use App\Services\Sessions\AreaBusyTimes;
 use App\Support\Refusal;
 
 /**
- * Read the times areas are taken by private uses (docs/design.md EVT-25, EVT-26): for each area a
+ * Read the times areas are taken by private uses (EVT-25, EVT-26): for each area a
  * private session books that starts on a day of a span of at most 92 days, days where the organization is,
  * while the session is not canceled, the area by its id and name and the start and end it is held for, in
  * the order of its start. Nothing else of the session is answered: no title, text, host, instructor, price,

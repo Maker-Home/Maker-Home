@@ -9,7 +9,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * The published specification as a page a person reads (docs/design.md API-9): every operation by tag,
+ * The published specification as a page a person reads (API-9): every operation by tag,
  * with what it declares, and a link to the contract itself as JSON. Not an operation of the API.
  *
  * The page carries a content security policy that allows nothing but itself: no script at all, from any

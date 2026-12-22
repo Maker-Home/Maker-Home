@@ -9,7 +9,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * Asks the database whether a saved view keeps its order and whether it is shared, and whether a run and
- * a schedule keep their order, yet (docs/design.md REP-3, REP-5), and keeps the answer once it is yes: a
+ * a schedule keep their order, yet (REP-3, REP-5), and keeps the answer once it is yes: a
  * migration is never taken back, so the columns stay. Until the migration that adds them has run, a run
  * and a schedule keep no order and are read in their list's own, a view is saved and changed without
  * either, and a view is its maker's alone, as it was before views were shared, so a server whose code

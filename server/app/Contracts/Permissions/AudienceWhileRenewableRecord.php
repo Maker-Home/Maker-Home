@@ -9,7 +9,7 @@ use App\Contracts\PeopleSets\PeopleSetWhileRenewable;
 use App\Models\Documents\Document;
 
 /**
- * A record for a set of people whose set is read as a document's audience is (docs/design.md CNT-1, CNT-7,
+ * A record for a set of people whose set is read as a document's audience is (CNT-1, CNT-7,
  * CERT-6, CERT-7): a document, which the holders of a certification read while their holding is current, due for
  * renewal or expired, so that a member whose certification has just run out still reads the tool's procedure
  * while they renew it, and which the people registered for a session of a program it goes with read by its programs.

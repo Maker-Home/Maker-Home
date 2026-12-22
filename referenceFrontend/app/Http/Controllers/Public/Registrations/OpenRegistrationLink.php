@@ -17,7 +17,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /registrations/manage?secret=…` and `GET /registrations/confirm-address?secret=…`: where the two links
- * in a registration's confirmation land (docs/design.md EVT-4, SEC-32). The link's secret is exchanged at
+ * in a registration's confirmation land (EVT-4, SEC-32). The link's secret is exchanged at
  * once, in the body of a call that carries no person's token, and the browser is sent on to the registration's
  * page or to the page that confirms the address, whose addresses hold no secret; this address is never kept
  * and sends no referrer (App\Support\SecretFields). The token the exchange gives is kept in this browser's

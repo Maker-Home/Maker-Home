@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Nothing records a reading of a record or a pull of one (docs/design.md AUD-1, PRM-12), so the audit trail's
+ * Nothing records a reading of a record or a pull of one (AUD-1, PRM-12), so the audit trail's
  * entry type and the actions of a reading are gone, and so are the exports that recorded a person shown
  * their own report run and a key's pull of a run. Those exports are deleted. The trail and the values it keeps
  * apart are emptied, so no entry names a type that is no longer one, and the chain starts again from its first

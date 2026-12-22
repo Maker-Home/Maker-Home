@@ -7,7 +7,7 @@ namespace App\Http\Resources\Calendar;
 use App\Enums\Sessions\SessionAskType;
 
 /**
- * One thing a session asks of a person who comes, in the server's words (docs/design.md EVT-12, AGR-4,
+ * One thing a session asks of a person who comes, in the server's words (EVT-12, AGR-4,
  * AGE-4). It is stated here and checked at registration.
  */
 final readonly class SessionAsk

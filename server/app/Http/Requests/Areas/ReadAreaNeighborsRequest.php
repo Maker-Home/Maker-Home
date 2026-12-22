@@ -13,7 +13,7 @@ use App\Support\Contract\InputDefault;
 use App\Support\Contract\ShownWith;
 
 /**
- * The input of an area's place in the list of areas (docs/design.md ADM-1, ACC-29): the list's own filters,
+ * The input of an area's place in the list of areas (ADM-1, ACC-29): the list's own filters,
  * each optional, as {@see AreaListFields} reads them for the list, and no page.
  */
 #[Describes('Only the areas directly inside this one, by its id.', field: 'parentId')]

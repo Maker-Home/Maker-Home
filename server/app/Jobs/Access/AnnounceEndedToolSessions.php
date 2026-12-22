@@ -12,7 +12,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Every minute, announces `toolSession.ended` for each tool session whose limit passed with no end heard, once
- * for each session, from a minute after its limit (docs/design.md ACC-9, section 6.3). It looks back one day
+ * for each session, from a minute after its limit (ACC-9, docs/design.md section 6.3). It looks back one day
  * and no further: a session whose limit passed while the scheduler was stopped for longer than a day is
  * never announced by it, though its reader's late end still announces it. It ends nothing and writes nothing on a
  * session: a session not ended by its limit ended then, whether or not this has run (P6). It calls no

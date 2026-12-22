@@ -25,7 +25,7 @@ use Carbon\CarbonImmutable;
 use Database\Fixtures\SessionFixture;
 
 /**
- * The operations of offers to teach (docs/design.md EVT-18, P12, SEC-10, SEC-17): one of a program's
+ * The operations of offers to teach (EVT-18, P12, SEC-10, SEC-17): one of a program's
  * instructors offers to teach the program while it needs a teacher, or a session of it that is coming with no
  * instructor; a person who is no instructor, an instructor of another program, a personal token and a key
  * are refused, and so is an offer for what needs no teacher, a second offer and one after the need ended.

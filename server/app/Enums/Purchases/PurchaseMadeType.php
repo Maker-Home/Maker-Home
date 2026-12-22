@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Purchases;
 
 /**
- * What completing a purchase made (docs/design.md PAY-2).
+ * What completing a purchase made (PAY-2).
  */
 enum PurchaseMadeType: string
 {

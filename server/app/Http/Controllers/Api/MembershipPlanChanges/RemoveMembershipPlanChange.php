@@ -13,7 +13,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Remove a change of plan scheduled for the end of the paid term (docs/design.md MEM-7, PAY-41, D306): a
+ * Remove a change of plan scheduled for the end of the paid term (MEM-7, PAY-41, D306): a
  * client calls it when the payer takes back a change waiting on their membership, such as one asked during a
  * term a free month covers, or an admin cancels a move down they let the member finish the paid term with.
  * The membership then renews at the plan it is on, and nothing is charged, credited or refunded. It is taken

@@ -8,7 +8,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 
 /**
  * What the server answers of what certifications require of a person (`listPersonRequirements`,
- * docs/design.md CERT-15, ACC-30), as the onboarding tool's tests script it: the list, and each requirement of
+ * CERT-15, ACC-30), as the onboarding tool's tests script it: the list, and each requirement of
  * its three types, from a certification or an area, met or not.
  */
 final class RequirementAnswers

@@ -15,7 +15,7 @@ use App\Support\Memberships\Money as Amount;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * What one instructor is owed and was paid (docs/design.md INS-5, INS-6, INS-7, P6), worked out from
+ * What one instructor is owed and was paid (INS-5, INS-6, INS-7, P6), worked out from
  * their lines, the approvals and the payments each time, in three statements: what waits for approval and
  * what is approved and on no payment that stands, as they are now, and what the payments that stand of
  * one calendar year come to, by the day each was paid, and the part of that which the `reimbursement` lines

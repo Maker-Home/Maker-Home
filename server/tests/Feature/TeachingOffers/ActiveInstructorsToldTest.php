@@ -10,7 +10,7 @@ use App\Services\TeachingOffers\InstructorsOfTeacherNeeded;
 use App\Support\Notifications\NotificationTarget;
 
 /**
- * Who is told that a program or a class needs a teacher (docs/design.md EVT-18, CERT-11): the program's
+ * Who is told that a program or a class needs a teacher (EVT-18, CERT-11): the program's
  * active instructors alone, for both hooks, with the address of the Teaching page. An instructor who is not
  * active is told nothing and still offers to teach.
  */

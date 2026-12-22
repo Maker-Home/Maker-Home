@@ -12,7 +12,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/taxes/items/{itemId}/edit`: the form that sets an item's lines apart in a tax class,
- * or puts them back in the class of extra items (docs/design.md PAY-67, PAY-72, setItemTaxClass), a
+ * or puts them back in the class of extra items (PAY-67, PAY-72, setItemTaxClass), a
  * form's own page that opens in a modal, with on whose advice, which a taxed class needs. It makes two
  * calls, the item, for its name and its class, and the table.
  */

@@ -7,7 +7,7 @@ namespace App\Http\Resources\IntegrationKeys;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One page of the integration keys (docs/design.md API-22, INT-14, API-5).
+ * One page of the integration keys (API-22, INT-14, API-5).
  */
 final readonly class IntegrationKeyList
 {

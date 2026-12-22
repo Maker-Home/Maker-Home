@@ -40,7 +40,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PATCH /admin/tools/{toolId}` and `PATCH /admin/areas/{areaId}`: the head's Save on a tool's page or an
- * area's, which is its form (docs/design.md ACC-29, ACC-16, ACC-30, AGE-4, PRM-13), sending each group only
+ * area's, which is its form (ACC-29, ACC-16, ACC-30, AGE-4, PRM-13), sending each group only
  * where what was typed differs from what the form was drawn with (the hidden fields {@see DRAWN_DETAILS},
  * {@see DRAWN_AGE_LINES}, {@see DRAWN_HOURS} and {@see DRAWN_REQUIREMENTS}); a form sent with nothing changed
  * calls nothing. Its calls go in this one order, each with the version tag the call before it answered

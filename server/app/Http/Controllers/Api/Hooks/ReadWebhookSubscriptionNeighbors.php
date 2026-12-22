@@ -10,7 +10,7 @@ use App\Models\Hooks\WebhookSubscription;
 use App\Services\Hooks\WebhookSubscriptions;
 
 /**
- * Read where an outgoing webhook subscription stands in the list of subscriptions (docs/design.md ADM-1,
+ * Read where an outgoing webhook subscription stands in the list of subscriptions (ADM-1,
  * INT-8): the subscriptions before and after it in the list's own order, the newest first, its place and
  * the total, so that a subscription's page can step through the list it was opened from. The list takes no
  * filter and shows every caller who may read it every subscription that holds, so the read takes no field

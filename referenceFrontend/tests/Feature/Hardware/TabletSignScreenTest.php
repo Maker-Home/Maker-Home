@@ -27,7 +27,7 @@ use Tests\Support\RoutedApiTransport;
 use Tests\TestCase;
 
 /**
- * "Sign an agreement" at a check-in tablet (docs/design.md HW-11, HW-12, AGR-5), with the client faked
+ * "Sign an agreement" at a check-in tablet (HW-11, HW-12, AGR-5), with the client faked
  * and the clock stopped: the screen of a tablet not pointed at a class, with nothing a touch could follow
  * and nothing of anyone, never stored; its field drawn disabled where the tablet's key may not make a
  * request to sign; a scan that makes the request and opens the signing page with the code kept for it

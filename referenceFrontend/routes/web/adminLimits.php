@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin screens for rate limits (docs/design.md SEC-7, SEC-28, SEC-29): who is over a limit now, and
+ * The admin screens for rate limits (SEC-7, SEC-28, SEC-29): who is over a limit now, and
  * the blocked addresses with lifting one, and the form that blocks one, a page of its own that the
  * blocked addresses' page opens in a modal. App\Providers\AdminLimitsServiceProvider adds the
  * menu entry.

@@ -31,7 +31,7 @@ use Tests\Support\NoShows\CountingTargets;
 
 /**
  * The address a caller nobody signed in types, where it is on file for a person blocked from registering
- * (docs/design.md EVT-4, EVT-21, SEC-14): buying seats, with a walk-in code as without, and joining
+ * (EVT-4, EVT-21, SEC-14): buying seats, with a walk-in code as without, and joining
  * a waitlist are refused in the same words and nothing more, nothing is written, the address is counted
  * still, and the worker emails the blocked person at that address once a day; taking an offer by the
  * place's link meets the same check. An address on file and not

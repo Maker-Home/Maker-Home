@@ -21,7 +21,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * A waiting list that tells everyone (docs/design.md EVT-31, EVT-6): a seat that frees is told once to each
+ * A waiting list that tells everyone (EVT-31, EVT-6): a seat that frees is told once to each
  * person waiting, no offer is made and nothing is held; whoever signs up first by the ordinary registration
  * or purchase has it and leaves the list, the others keep their places and are told again at the next
  * opening; for the setting's minutes the seat is for those waiting alone. A session follows the

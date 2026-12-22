@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Plugins\QuickBooks;
 
 /**
- * The QuickBooks company a call is made to (docs/design.md QBO-1): its realm id, the access token of the
+ * The QuickBooks company a call is made to (QBO-1): its realm id, the access token of the
  * moment, and whether it is a sandbox company.
  */
 final readonly class QuickBooksCompany

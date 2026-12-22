@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/notifications/texts/confirmations/answers`: answer the code texted to the person's
- * phone number (docs/design.md MSG-9, D230, `answerPhoneConfirmation`). The code is a secret: it is
+ * phone number (MSG-9, D230, `answerPhoneConfirmation`). The code is a secret: it is
  * passed on in the call's body and kept nowhere here, and a refused one is not put back in its field
  * (App\Support\SecretFields). A right code confirms the number, and the form goes on to the wording. A
  * wrong code, or one that ran out, goes back to the code's step in the API's own words, where "Send a

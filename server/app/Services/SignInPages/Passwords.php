@@ -20,7 +20,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 
 /**
- * People's passwords (docs/design.md SEC-20, SEC-16, R28): the one place a password is set and checked,
+ * People's passwords (SEC-20, SEC-16, R28): the one place a password is set and checked,
  * through Laravel's hasher, which is Argon2id.
  *
  * A check does the same work whether or not the person is known and has a password: where there is no
@@ -58,7 +58,7 @@ final readonly class Passwords
     /** The most characters a password may have. */
     public const int GREATEST_LENGTH = 1000;
 
-    /** The length the pages suggest, where the least length asks for less (docs/design.md SEC-20, D191). */
+    /** The length the pages suggest, where the least length asks for less (SEC-20, D191). */
     public const int SUGGESTED_LENGTH = 15;
 
     /**

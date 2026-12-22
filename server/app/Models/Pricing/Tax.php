@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One rate of one tax of a tax class (docs/design.md PAY-66): the tax's name, its rate as a whole count of
+ * One rate of one tax of a tax class (PAY-66): the tax's name, its rate as a whole count of
  * millionths (7.5% is 75000), and the day it starts. A rate is never edited: a new rate of the same name
  * takes over from its own day, a newer rate of the same name for the same day corrects it, and a rate of
  * nothing ends the tax. Two names on one class are two taxes

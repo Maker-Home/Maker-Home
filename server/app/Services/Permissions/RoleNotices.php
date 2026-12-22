@@ -15,7 +15,7 @@ use App\Support\Notifications\Wording;
 use App\Support\Permissions\StartingRoles;
 
 /**
- * The roles part's notices (docs/design.md PRM-7, NTF-5): the board and every other system admin are told
+ * The roles part's notices (PRM-7, NTF-5): the board and every other system admin are told
  * when a system admin's role keeps working past a certification it needs, at once on a revocation and
  * each day until it counts again. It may not be switched off, since a lapse must never leave nobody able
  * to act without anyone knowing.

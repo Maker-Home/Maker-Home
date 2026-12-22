@@ -1,7 +1,7 @@
 <?php
 
 /*
- * An id of its own for each line of the stored log (docs/design.md LOG-4, LOG-5, QUE-3, R107): the id
+ * An id of its own for each line of the stored log (LOG-4, LOG-5, QUE-3, R107): the id
  * listLogEntries gives a line and takes as a filter, and the id of the line's item in the system faults
  * queue, so that the item leads to the line. log_entries.public_id is a random id, as every id that
  * leaves the server is, written when the line is stored; the lines on file are given theirs here. An

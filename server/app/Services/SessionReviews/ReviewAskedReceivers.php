@@ -18,7 +18,7 @@ use App\Support\Notifications\Recipient;
 use App\Support\PublicId;
 
 /**
- * Who a step of the sequence that asks for a session review tells (docs/design.md EVT-47, NTF-4): the person
+ * Who a step of the sequence that asks for a session review tells (EVT-47, NTF-4): the person
  * registered, with their name, the class, the day it started, the day the review closes, the
  * review's id, and a single-purpose link that opens that one review, made now ({@see SessionReviewLinks}). It
  * gives nobody once the review was answered or closed, or where no link can be made, so the sequence stops

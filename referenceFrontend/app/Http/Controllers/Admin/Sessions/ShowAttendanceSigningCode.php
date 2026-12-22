@@ -17,7 +17,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /admin/sessions/{sessionId}/attendance/registrations/{registrationId}/signing-code`: one person's code to
- * sign on a session's roster on the admin's side (docs/design.md AGR-6, EVT-9), which Show code on their row or
+ * sign on a session's roster on the admin's side (AGR-6, EVT-9), which Show code on their row or
  * their sheet opens in the kit's modal, a page of its own with script off: the teaching card's page of the code
  * ({@see SigningCodePage}) with this roster's routes, New code ({@see AttendanceMarks::requestSignature()}) coming
  * back here and Close ({@see AttendanceMarks::closeSigningCode()}) closing it. The session is read as the roster

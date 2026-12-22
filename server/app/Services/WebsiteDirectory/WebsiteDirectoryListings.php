@@ -25,7 +25,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The website directory (docs/design.md DIR-1 to DIR-4): each person's choices, and the one answer to what
+ * The website directory (DIR-1 to DIR-4): each person's choices, and the one answer to what
  * the website directory shows of whom. Every read of the website directory asks {@see shownOf()}, so a search, an entry
  * and an entry's photo cannot disagree.
  *

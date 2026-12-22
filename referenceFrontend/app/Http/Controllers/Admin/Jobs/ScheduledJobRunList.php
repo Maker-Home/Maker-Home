@@ -15,7 +15,7 @@ use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
 
 /**
- * The runs of scheduled jobs as they declare themselves (docs/design.md ADM-1, OPS-12,
+ * The runs of scheduled jobs as they declare themselves (ADM-1, OPS-12,
  * listScheduledJobRuns): where a run stands, in the words its rows read ({@see JobWords}), and its job,
  * by its key as text, both shown from the start; and the scheduled job a person made, which the schedule's
  * Runs sets, so it has no pill and the page says it in a line of its own. It has no search, no orders, no

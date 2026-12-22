@@ -28,7 +28,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The base of the tests of storage that comes across by a count (docs/design.md MIG-28): the billing
+ * The base of the tests of storage that comes across by a count (MIG-28): the billing
  * switch's base, with the holdings' own handler of a paid term put back, so a term billed here records
  * its span, and the items and holdings fixtures. A tote is an item with numbered units on a monthly
  * price. The clock is stopped by every test.

@@ -9,7 +9,7 @@ use App\Services\People\AgeBandNotices;
 
 /**
  * Sends the notice ahead of a birthday that moves a person into another age band to the person and each
- * of their guardians (docs/design.md AGE-7, MSG-2), once the transaction that claimed it has committed,
+ * of their guardians (AGE-7, MSG-2), once the transaction that claimed it has committed,
  * since the notifier refuses inside one. Its reason is checked as it is sent; the notifier sends nothing
  * twice for one cause.
  */

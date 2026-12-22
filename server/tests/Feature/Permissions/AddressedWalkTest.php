@@ -22,7 +22,7 @@ use Tests\Support\Permissions\Holders\HolderWorldTestCase;
 use Tests\Support\Roles\GrantsPermissions;
 
 /**
- * A record a call addresses is judged before anything is done with it (docs/design.md PRM-15, SEC-10, API-1),
+ * A record a call addresses is judged before anything is done with it (PRM-15, SEC-10, API-1),
  * walked over every operation through the real stack, as the caller who holds what the operation declares and
  * nothing that reads the addressed record.
  *

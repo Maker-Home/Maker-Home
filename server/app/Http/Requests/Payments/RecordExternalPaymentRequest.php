@@ -14,7 +14,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of recording a payment made outside the system against an invoice (docs/design.md PAY-12):
+ * The input of recording a payment made outside the system against an invoice (PAY-12):
  * how it was paid, the amount, the day it was received and a note.
  */
 #[Describes('How much was paid. What it pays beyond what the invoice owes is kept as credit to the payer.', field: 'amount')]

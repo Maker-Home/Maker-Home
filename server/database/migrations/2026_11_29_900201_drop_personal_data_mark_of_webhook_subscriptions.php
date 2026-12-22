@@ -1,7 +1,7 @@
 <?php
 
 /*
- * An outgoing webhook subscription is no longer marked as carrying personal data (docs/design.md INT-8):
+ * An outgoing webhook subscription is no longer marked as carrying personal data (INT-8):
  * every outside subscription is sent a hook's ids and the names of the fields that changed, and never a
  * fact of it, so the column that held the mark goes.
  */

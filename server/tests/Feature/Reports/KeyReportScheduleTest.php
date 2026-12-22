@@ -29,7 +29,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 use Tests\Support\Reports\SampleReport;
 
 /**
- * An integration key schedules a report (docs/design.md REP-5, REP-7, API-22, AUD-1, AUD-4): a key given the
+ * An integration key schedules a report (REP-5, REP-7, API-22, AUD-1, AUD-4): a key given the
  * permission to manage schedules makes one, once for a repeat with the same idempotency key, and the schedule
  * names the key as its maker and no person, with the key as its audit entry's actor, and is announced naming
  * the key. It sends while the key stands and holds what the report asks, as the system for nobody, with its

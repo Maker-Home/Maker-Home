@@ -10,7 +10,7 @@ use App\Support\Hooks\HookSecretOfKey;
 use App\Support\IntegrationKeys\KeyText;
 
 /**
- * A piece of hardware's own subscription, by which the server tells it of a change (docs/design.md HW-7,
+ * A piece of hardware's own subscription, by which the server tells it of a change (HW-7,
  * INT-8): made, or given a new secret, when its key is made or replaced, which is when the key's text is
  * held, the secret worked out from that text ({@see HookSecretOfKey}); removed, its secret erased, when its
  * key is revoked. A key made before this has none until it is replaced once. It writes only through

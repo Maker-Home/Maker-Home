@@ -40,7 +40,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The scheduling part (docs/design.md OPS-12, D163, D134, AUD-4): Laravel's scheduler with a row for every
+ * The scheduling part (OPS-12, D163, D134, AUD-4): Laravel's scheduler with a row for every
  * run, and jobs a person schedules.
  *
  * It listens to Laravel's scheduled-task events for the run rows; registers the schedulable jobs of its

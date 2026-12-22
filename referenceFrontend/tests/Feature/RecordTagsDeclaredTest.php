@@ -11,7 +11,7 @@ use Tests\TestCase;
 
 /**
  * A save is made from the version it was drawn from, and the check of it runs again on every change
- * (docs/design.md API-26, App\Support\Admin\RecordTags; {@see RecordTagWalk}): every call of a client method
+ * (API-26, App\Support\Admin\RecordTags; {@see RecordTagWalk}): every call of a client method
  * that takes `$ifMatch` gives it `RecordTags::sent()` of the request, and every form, form's own page and
  * box that asks first, sent to a route whose controller makes such a call, carries the tag by the kit.
  *

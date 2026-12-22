@@ -19,7 +19,7 @@ use App\Support\Refusal;
 use Psr\Clock\ClockInterface;
 
 /**
- * The members of the workspace's channels (docs/design.md SLK-1, SLK-4, D288), by the methods of Slack's
+ * The members of the workspace's channels (SLK-1, SLK-4, D288), by the methods of Slack's
  * Web API that its reference documents: `conversations.list`, `.create`, `.join`, `.info`, `.members`,
  * `.invite` and `.kick`, with the bot scopes `channels:read`, `groups:read`, `channels:manage`,
  * `groups:write` and `channels:join`.

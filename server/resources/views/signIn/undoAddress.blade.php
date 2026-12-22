@@ -1,5 +1,5 @@
 {{--
-    The page the link sent to an old sign-in address opens (docs/design.md MEM-21): opening it does
+    The page the link sent to an old sign-in address opens (MEM-21): opening it does
     nothing; the press puts this address back and signs the person out everywhere.
 --}}
 @extends('signIn.layout')

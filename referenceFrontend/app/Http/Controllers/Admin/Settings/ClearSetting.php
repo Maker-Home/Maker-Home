@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /admin/settings/{settingKey}`: Reset to default in More on a setting's page ({@see ShowSetting}), which
- * puts the setting back to its default (clearSetting, docs/design.md OPS-16, R133) and asks for a
+ * puts the setting back to its default (clearSetting, OPS-16, R133) and asks for a
  * reauthentication each time (SEC-59). Its stored value is removed, and the setting then reads its declared
  * default, a secret only where its declaration makes it one. It is offered behind a confirm on a setting that is
  * set, and goes with the setting's version tag the confirm was drawn with ({@see RecordTags}). It leads back to

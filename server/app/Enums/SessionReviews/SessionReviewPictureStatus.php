@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\SessionReviews;
 
 /**
- * Which session reviews the list keeps by their pictures (docs/design.md EVT-47): those with a picture waiting
+ * Which session reviews the list keeps by their pictures (EVT-47): those with a picture waiting
  * for an admin's approval, or those with a picture approved for the program's page.
  */
 enum SessionReviewPictureStatus: string

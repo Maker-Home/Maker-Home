@@ -13,7 +13,7 @@ use App\Support\Metrics\MetricDefinition;
 use App\Support\Metrics\MetricValue;
 
 /**
- * One metric (docs/design.md REP-1, REP-9, P6): one named number with its written definition, worked out
+ * One metric (REP-1, REP-9, P6): one named number with its written definition, worked out
  * when it was asked for and never stored. It tells a count, and nothing of any one person.
  */
 #[Example(['key' => 'membersInGoodStanding', 'name' => 'Members in good standing', 'definition' => 'People whose standing is good now.', 'unit' => 'count', 'value' => 142, 'currency' => null, 'total' => null, 'previousValue' => null, 'from' => null, 'until' => null, 'valueIsMore' => false])]

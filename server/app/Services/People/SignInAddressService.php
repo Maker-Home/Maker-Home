@@ -30,7 +30,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
- * The sign-in address rule (docs/design.md D124, MEM-20, MEM-21): the one writer of a contact point's
+ * The sign-in address rule (D124, MEM-20, MEM-21): the one writer of a contact point's
  * sign-in mark.
  *
  * A change first reads the person's row under a lock, so it never writes onto a record that was

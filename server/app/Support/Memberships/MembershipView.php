@@ -13,7 +13,7 @@ use App\Models\People\Person;
 use App\Support\PublicId;
 
 /**
- * A membership with everything an answer about it names (docs/design.md MEM-6): its holder, its plan,
+ * A membership with everything an answer about it names (MEM-6): its holder, its plan,
  * the public ids of its household and of whoever assigned it, its facts, its status at the moment it
  * was read, when the import source last brought it, why its renewal is held, whether it renews by invoice, the change of plan waiting, the other people on its plan with its invitations, how many free months it has left, and its first term where it waits for a program.
  */

@@ -80,7 +80,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The imports part (docs/design.md MIG-2, MIG-3, MIG-6, MIG-22, MIG-29): runs of an import from any
+ * The imports part (MIG-2, MIG-3, MIG-6, MIG-22, MIG-29): runs of an import from any
  * import source, their links, their comparison, the built-in job that starts the run that is due for each
  * source, and the mirror as a job a person schedules.
  *
@@ -215,7 +215,7 @@ final class ImportsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Name the import's records in the audit trail (docs/design.md AUD-7), in the import's own words: a document
+     * Name the import's records in the audit trail (AUD-7), in the import's own words: a document
      * and a membership's record by the source's id for them, a link by the source's id and the record it leads
      * to, and a payment's details through the payment.
      */

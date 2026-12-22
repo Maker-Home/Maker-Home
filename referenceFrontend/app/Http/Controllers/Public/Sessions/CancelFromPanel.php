@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /sessions/{sessionId}/registrations/{registrationId}/cancellation`: the person signed in cancels
- * their registration from the session's panel (docs/design.md EVT-7), and the panel then says it is
+ * their registration from the session's panel (EVT-7), and the panel then says it is
  * canceled and what is given back, or draws the server's refusal ({@see Cancellations}).
  */
 final readonly class CancelFromPanel

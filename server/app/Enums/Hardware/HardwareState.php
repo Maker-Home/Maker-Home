@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Hardware;
 
 /**
- * Where a piece of hardware stands (docs/design.md D38, R586), worked out from its record, its keys and
+ * Where a piece of hardware stands (D38, R586), worked out from its record, its keys and
  * when it was last seen whenever it is asked, and never stored. The first that fits is its state:
  * retired, not set up, revoked, offline, online.
  */

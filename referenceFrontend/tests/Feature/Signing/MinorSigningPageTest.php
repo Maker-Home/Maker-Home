@@ -10,7 +10,7 @@ use App\Http\Controllers\Public\Signing\SignSignatureRequest;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The phone's page of a person under 18 (docs/design.md AGR-8), whose agreement takes two parts, their
+ * The phone's page of a person under 18 (AGR-8), whose agreement takes two parts, their
  * own and a parent or guardian's, through the one request, with the client's answers scripted and script
  * off: the line under the title, the text once and a form for each part still to sign, in order, each
  * with its own heading, label, key and signer; the line after one part, with the other's form alone; the

@@ -14,7 +14,7 @@ use Illuminate\Log\Context\Repository;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A pause the guard makes by itself is recorded under the request it was made in (docs/design.md SEC-12,
+ * A pause the guard makes by itself is recorded under the request it was made in (SEC-12,
  * AUD-4, LOG-2), in a process that outlives one request: a worker takes job after job, each with a
  * Context of its own, while the application keeps the guard for the whole process.
  */

@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One destination a broadcast is posted to, as a notification's is (docs/design.md MSG-4, SLK-5): the message
+ * One destination a broadcast is posted to, as a notification's is (MSG-4, SLK-5): the message
  * transport that reaches it, the transport's own id for it, and the name the transport listed for it when
  * it was written, which never follows a later rename. Made and removed only through
  * {@see BroadcastRepository}.

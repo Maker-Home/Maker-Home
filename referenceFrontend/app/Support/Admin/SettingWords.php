@@ -8,7 +8,7 @@ use App\ApiClient\Organization;
 use App\ApiClient\SettingGroup;
 
 /**
- * A setting's name in words, and the line under it where it has one (docs/design.md OPS-16). The API
+ * A setting's name in words, and the line under it where it has one (OPS-16). The API
  * gives a setting no name of its own, so its name is read from its key: `backupKeepCount` reads "Backup
  * keep count", and `plugins.mail.key` "Plugins mail key". A key whose words would not say what the
  * setting does is named here instead, and a setting that needs a word of when to change it has its line.
@@ -159,7 +159,7 @@ final class SettingWords
 
     /**
      * The line that says which plugin sends a channel, for a setting that names the transport the channel is
-     * sent by (docs/design.md NTF-6): the plugin's own name where one that is on sends it, else that nothing is
+     * sent by (NTF-6): the plugin's own name where one that is on sends it, else that nothing is
      * sent on it until one is. Null for any other setting.
      *
      * @param  string  $key  The setting's key.

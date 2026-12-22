@@ -11,7 +11,7 @@ use App\Support\IntegrationKeys\AllowedNetworks;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of setting where an integration key may be used from (docs/design.md API-22, SEC-60): the
+ * The input of setting where an integration key may be used from (API-22, SEC-60): the
  * building's network by reference and ranges of the key's own, sent whole, in the shape making a key
  * takes ({@see AllowedNetworksFields}).
  */

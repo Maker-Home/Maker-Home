@@ -10,7 +10,7 @@ use App\Models\IdentityChecks\IdentityCheck;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The operations of identity checks (docs/design.md MEM-18, SEC-10, PRM-14, AUD-3): an admin whose role edits
+ * The operations of identity checks (MEM-18, SEC-10, PRM-14, AUD-3): an admin whose role edits
  * members records that a person's document was looked at, by its type, as the one who looked and now, and the
  * trail says so; a caller who only views, the person themselves, a key and a personal token record none. A
  * person lists their own checks, the newest first, and an admin who views members lists anyone's; another

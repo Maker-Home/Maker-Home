@@ -47,7 +47,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /portal/payments`: the member's own Billing page (docs/design.md POR-6, PAY-36, PAY-16, MEM-9): first
+ * `GET /portal/payments`: the member's own Billing page (POR-6, PAY-36, PAY-16, MEM-9): first
  * their membership, from their own record (`readPerson`), with its standing, its plan and its last paid day or
  * the day it ends, how many free months it has left with what they do on its plan's term, read from the plan
  * (`readPlan`) only where it has any (PAY-73), and what it offers in its state: Change plan and Cancel

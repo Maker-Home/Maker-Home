@@ -26,7 +26,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Runs one row of `scheduled_jobs` now, in this process: what the scheduler's event for the row runs
- * (docs/design.md OPS-12, D134, AUD-4).
+ * (OPS-12, D134, AUD-4).
  *
  * The row is read as it is now, and its job is made only through {@see SchedulableJobs}: a key that names
  * no schedulable job, or arguments that are not what the job declares, is refused and the run recorded

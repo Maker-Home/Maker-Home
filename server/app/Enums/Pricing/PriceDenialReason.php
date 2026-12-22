@@ -7,7 +7,7 @@ namespace App\Enums\Pricing;
 use App\Enums\Catalogue\RefusalCode;
 
 /**
- * Why a price rule or a tax rule denied a line's price (docs/design.md INT-10): a denial carries one, so
+ * Why a price rule or a tax rule denied a line's price (INT-10): a denial carries one, so
  * the price quote answers a code a rule refused apart from a rule that failed without comparing words.
  * {@see self::RuleFailed} is given only by the one caller of the rules, for a rule that threw; a rule's
  * own denial gives one of the others.

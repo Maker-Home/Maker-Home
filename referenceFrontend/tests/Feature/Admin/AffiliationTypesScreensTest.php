@@ -8,7 +8,7 @@ use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The admin screens for the affiliation types for a lower price (docs/design.md MEM-23): the list, by name, a
+ * The admin screens for the affiliation types for a lower price (MEM-23): the list, by name, a
  * retired type greyed "Retired" with nothing to press; New and Rename, each a form's own page the list
  * opens in a modal, and Retire behind the "are you sure" box; each drawn disabled for a person who may not
  * make its call; and the name a new type is sent with.

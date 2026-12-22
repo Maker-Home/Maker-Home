@@ -1,4 +1,4 @@
-// A discount code's page is its form (docs/design.md PAY-17, ADM-1, D317; docs/codingStandards.md, Pages,
+// A discount code's page is its form (PAY-17, ADM-1, D317; docs/codingStandards.md, Pages,
 // "A record's page that is its form is laid out one way"), tried as the admin who keeps the money: opened
 // from the list of codes, the head steps through it: Next leads to the code after, with the place in the
 // list, and Back leads to the list.

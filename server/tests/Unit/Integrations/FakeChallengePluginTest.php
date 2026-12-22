@@ -10,7 +10,7 @@ use Tests\Support\Integrations\Conformance\ChallengeInterfaceConformance;
 use Tests\Support\Integrations\FakeChallengePlugin;
 
 /**
- * The fake challenge plugin passes its contract's conformance suite (docs/design.md INT-5, SEC-15).
+ * The fake challenge plugin passes its contract's conformance suite (INT-5, SEC-15).
  */
 final class FakeChallengePluginTest extends ChallengeInterfaceConformance
 {

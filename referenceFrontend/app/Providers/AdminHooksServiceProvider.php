@@ -15,7 +15,7 @@ use App\Support\Admin\Lists\ListRegistry;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The admin screens for hooks and webhooks (docs/design.md ADM-5, OPS-13): their menu entry, offered to a
+ * The admin screens for hooks and webhooks (ADM-5, OPS-13): their menu entry, offered to a
  * person the API says holds the permission its list asks, and the declarations of the list of outgoing
  * webhooks ({@see WebhookSubscriptionList}), the delivery log ({@see WebhookDeliveryList}) and the log of
  * incoming webhooks ({@see IncomingWebhookList}), each stepped through from its records' pages. The plugins

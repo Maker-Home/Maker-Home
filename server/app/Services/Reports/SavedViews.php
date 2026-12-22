@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Saved views (docs/design.md REP-3): one person's named sets of a report's own parameters, with a
+ * Saved views (REP-3): one person's named sets of a report's own parameters, with a
  * group and an order, written through the audit path in the caller's transaction. A view's parameters,
  * group and order are checked against its report as a run's are, and its name is its own among the
  * person's views of that report. A view is shared with everyone who may open its report's list unless

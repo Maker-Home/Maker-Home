@@ -14,7 +14,7 @@ use App\Support\Refusal;
 /**
  * Give up a stored incoming webhook that failed, one that waits for a plugin that is off or does not
  * fit, which nothing would work, or one that waits, unproven, for a sender that could not be asked in
- * its tries (docs/design.md OPS-13, INT-15, R213, R354): it is marked refused, so it holds the later
+ * its tries (OPS-13, INT-15, R213, R354): it is marked refused, so it holds the later
  * calls about its record no more and they go on, and a plugin whose failed calls will never succeed can
  * be switched off. Its last error names who gave it up, and it is kept for the days of the setting from
  * the moment it was given up. A proven call keeps what was kept of it, so it can still be replayed; what

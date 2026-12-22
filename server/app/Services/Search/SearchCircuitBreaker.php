@@ -12,7 +12,7 @@ use Illuminate\Contracts\Cache\Repository;
 use Psr\Log\LoggerInterface;
 
 /**
- * The search engine's circuit breaker (docs/design.md ADM-13, SEC-48): while the engine does not answer,
+ * The search engine's circuit breaker (ADM-13, SEC-48): while the engine does not answer,
  * search stops asking it, so a slow engine holds no more than a few of the server's workers.
  *
  * Each call the engine left without a whole answer, timed out or not connected, is counted; an answer of

@@ -14,7 +14,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /admin/people/{personId}/affiliations/{affiliationId}/end`: End, the form that ends an affiliation for a lower price
- * early with a reason (docs/design.md MEM-23, endAffiliation), opened in a modal from the Affiliations card of the
+ * early with a reason (MEM-23, endAffiliation), opened in a modal from the Affiliations card of the
  * person's page. The affiliation is found on the person's list of affiliations, which gives its version tag.
  */
 final readonly class ShowEndAffiliation

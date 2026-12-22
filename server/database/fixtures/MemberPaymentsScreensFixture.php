@@ -29,7 +29,7 @@ use Illuminate\Database\ConnectionInterface;
 
 /**
  * What the browser specs of the member's Payments page, the checkout and the pay link stand on
- * (docs/codingStandards.md, Browser tests; docs/design.md POR-6, PAY-24): a member who signs in with a
+ * (docs/codingStandards.md, Browser tests; POR-6, PAY-24): a member who signs in with a
  * password and owes one invoice, three days overdue, with the development payment plugin in use, and a
  * saved card where a spec asks one, and the second development payment plugin offered after it to customers
  * where a spec asks two ways to pay (PAY-4); and, for the pay link, a case of a failed payment opened for that

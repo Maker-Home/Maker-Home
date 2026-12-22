@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Admin\Permissions;
 
 /**
- * How much of a cell, an extra tick or a row a list of permissions gives (docs/design.md PRM-1): every
+ * How much of a cell, an extra tick or a row a list of permissions gives (PRM-1): every
  * permission under it, some of them, or none. A cell or a tick is drawn ticked, half-ticked or clear by it.
  */
 enum GrantCoverage: string

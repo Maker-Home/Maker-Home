@@ -10,7 +10,7 @@ use App\Support\Kit\TimeBefore;
 use Illuminate\Http\Request;
 
 /**
- * The group Registration and cancellation of a program's form and a session's (docs/design.md EVT-1, EVT-3,
+ * The group Registration and cancellation of a program's form and a session's (EVT-1, EVT-3,
  * EVT-7, EVT-43, EVT-44; admin/shared/termsFields.blade.php): when registration closes, until when a person
  * can switch pricing level and until when a cancel gives back everything, each a time before the start
  * (<x-time-before>) sent as whole hours, and the cancellation fee after that deadline, a whole percent from

@@ -9,7 +9,7 @@ use App\Enums\Catalogue\Permission;
 use App\Support\IntegrationKeys\AllowedNetworks;
 
 /**
- * What a type of hardware presets for its device's key (docs/design.md HW-3, HW-4, API-22): the values a
+ * What a type of hardware presets for its device's key (HW-3, HW-4, API-22): the values a
  * page sends to make the key, as for any key. It is a preset and no rule: the key holds what it was
  * given, and an admin may give it other values. Told by {@see HardwareType::preset()} alone.
  */

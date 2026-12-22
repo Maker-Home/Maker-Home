@@ -69,7 +69,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The agreements part (docs/design.md AGR-1, AGR-2, AGR-3, AGR-5, AGR-7, AGR-8, CNT-7, MEM-6, MEM-12): an
+ * The agreements part (AGR-1, AGR-2, AGR-3, AGR-5, AGR-7, AGR-8, CNT-7, MEM-6, MEM-12): an
  * agreement is a document that must be signed, kept with its numbered versions by the documents part; this
  * part keeps the signatures, the scan of one signed on paper, whether a person is current, and the
  * condition that holds a membership at pending until the agreements it was held to are signed.

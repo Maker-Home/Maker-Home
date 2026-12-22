@@ -13,7 +13,7 @@ use Tests\Support\NoShows\ConcurrentNoShowAppealAct;
 
 /**
  * Acts on one appealed no-show at the same moment, each in a process of its own, released together from a
- * gate (docs/design.md EVT-22): the one that holds the person first acts, and the other, which waits on
+ * gate (EVT-22): the one that holds the person first acts, and the other, which waits on
  * that row, meets what the first wrote. Two appeals make one; a decline and an excuse leave the appeal
  * declined or granted, never both, with one notice; an appeal and an excuse leave either an appeal
  * granted, with its notice, or no appeal, refused because the no-show no longer counts.

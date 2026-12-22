@@ -18,7 +18,7 @@ use Illuminate\Http\Response;
 
 /**
  * `POST /admin/sessions/temporary-passwords/{personId}`: set a temporary password for another person
- * (`setTemporaryPassword`, docs/design.md SEC-69), which asks for a recent reauthentication. The server makes
+ * (`setTemporaryPassword`, SEC-69), which asks for a recent reauthentication. The server makes
  * the password, and it is shown on the page that answers this request and on no other: it is never put in
  * the session, a log line, a redirect or a later page, and the page is not stored along the way. The form is
  * marked shown once, so the browser sends it itself, never a script, and the page is a whole page, never a

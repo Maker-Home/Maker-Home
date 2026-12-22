@@ -10,7 +10,7 @@ use App\Support\Refusal;
 
 /**
  * The one comparison of what a call would charge with the amount its caller was shown, `expectedTotal`
- * (docs/design.md EVT-40, PAY-16): a call charges only an amount a read or a preview gave its caller
+ * (EVT-40, PAY-16): a call charges only an amount a read or a preview gave its caller
  * first. Each operation asks it under the locks its charge takes, after every other refusal of the act and
  * once the amount is worked out, before anything is written, so no price changes between the two.
  */

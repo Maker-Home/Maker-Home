@@ -11,7 +11,7 @@ use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Illuminate\Contracts\Cache\LockProvider;
 
 /**
- * One browser's requests are answered one at a time (docs/design.md R128): every request on the pages'
+ * One browser's requests are answered one at a time (R128): every request on the pages'
  * session holds a lock on its id for longer than PHP-FPM lets a request run, which is its terminate time
  * and the third of it between two of its looks for a request past that time, and waits for the one
  * before it no longer than that lock. A request that cannot take the lock in its time is told to try

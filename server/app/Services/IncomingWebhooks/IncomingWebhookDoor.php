@@ -30,7 +30,7 @@ use Illuminate\Contracts\Bus\Dispatcher;
 use Psr\Log\LoggerInterface;
 
 /**
- * The door of the webhook queue (docs/design.md INT-9, SEC-26, OPS-13, D164): a plugin's outside
+ * The door of the webhook queue (INT-9, SEC-26, OPS-13, D164): a plugin's outside
  * system calls, the plugin proves the call, the call is stored, and the caller is answered at once.
  *
  * Only a plugin that receives calls, fits and is not off has a door; for any other the answer is not

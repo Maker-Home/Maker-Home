@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Tool sessions (docs/design.md ACC-9, ACC-8, ACC-24): a tool keeps how its sessions run, `session_mode`,
+ * Tool sessions (ACC-9, ACC-8, ACC-24): a tool keeps how its sessions run, `session_mode`,
  * on only for a set time (`onOnly`) or on and off (`onAndOff`), and how long one runs, `session_seconds`,
  * from 60 to 86400. Every tool there already takes on and off and 14400 seconds as the columns are added,
  * and the columns keep no default, since a tool is always made with both. An area keeps neither.

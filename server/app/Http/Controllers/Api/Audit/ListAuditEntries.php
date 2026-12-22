@@ -21,7 +21,7 @@ use App\Support\Refusal;
 use App\Support\System\PermittedAuditReading;
 
 /**
- * Search the audit trail (docs/design.md AUD-1 to AUD-7, AUD-9): any record's history field by field,
+ * Search the audit trail (AUD-1 to AUD-7, AUD-9): any record's history field by field,
  * what was done by a person or a key, by time, by type, by operation and by request, newest first.
  * Entries are only ever added: no operation edits or removes one.
  * Everything about one person is asked by `aboutPersonId`: what was done to their record, what they

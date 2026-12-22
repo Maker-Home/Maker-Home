@@ -10,7 +10,7 @@ use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 
 /**
- * One holding of a role with what its answer names (docs/design.md PRM-4, PRM-8): the holding, its
+ * One holding of a role with what its answer names (PRM-4, PRM-8): the holding, its
  * role, its holder, and who gave it: a person, an integration key, or neither for the command line.
  */
 final readonly class RoleGrantView

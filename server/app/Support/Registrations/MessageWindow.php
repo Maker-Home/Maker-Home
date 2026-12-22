@@ -6,7 +6,7 @@ namespace App\Support\Registrations;
 
 /**
  * Whether the person's side of a registration may write to its session's instructors now, and until when
- * (docs/design.md EVT-46), worked out when asked.
+ * (EVT-46), worked out when asked.
  */
 final readonly class MessageWindow
 {

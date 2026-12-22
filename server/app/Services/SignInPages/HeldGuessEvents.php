@@ -11,7 +11,7 @@ use App\Services\RateLimits\SecurityEvents;
 
 /**
  * A password guess held unchecked, written as a security event of the sign-in class counted by target
- * (docs/design.md SEC-28, SEC-63).
+ * (SEC-28, SEC-63).
  */
 final readonly class HeldGuessEvents implements GuessHolds
 {

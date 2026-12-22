@@ -12,7 +12,7 @@ use App\Support\Admin\Sessions\PricingLevelForm;
 use App\Support\Admin\Words;
 
 /**
- * A program's facts as its screens say them (docs/design.md EVT-1, EVT-5, AGE-4). A price or a duration
+ * A program's facts as its screens say them (EVT-1, EVT-5, AGE-4). A price or a duration
  * the program does not set reads "Not set", which is never the same as zero: a price of zero reads "Free".
  * A materials fee not set, or of zero, reads "None", and seats not set on the program or a level "No limit". A list shows one price
  * across a record's pricing levels, as "From" the least where it offers several (EVT-43). An age band is said from the ages readProgram answers for it, and its line

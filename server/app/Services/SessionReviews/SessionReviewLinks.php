@@ -17,7 +17,7 @@ use App\Support\Refusal;
 use App\Support\SignIn\LinkSubject;
 
 /**
- * The single-purpose link that answers one session review (docs/design.md EVT-47, SEC-32): it reads that one
+ * The single-purpose link that answers one session review (EVT-47, SEC-32): it reads that one
  * review and answers it once. It goes to the person registered, and works while the review is open, so the
  * answer spends it in the answer's own transaction. It opens a page of the frontend with the secret in its
  * query, never its path (LOG-3), and opening it changes nothing. A link is made only in the worker that sends

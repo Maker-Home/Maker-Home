@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Enums\Catalogue\Permission;
 
 /**
- * Resolves `permissionKey` in a path (docs/design.md PRM-8): a key of the catalogue, as its enum case. A
+ * Resolves `permissionKey` in a path (PRM-8): a key of the catalogue, as its enum case. A
  * key the catalogue does not hold is not found.
  */
 final readonly class PermissionKeyPathResolver implements PathRecordResolver

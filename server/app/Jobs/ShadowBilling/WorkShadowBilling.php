@@ -12,7 +12,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Writes what this system would have charged today for each membership the import source bills
- * (docs/design.md MIG-15), and charges nothing. It decides nothing: the billing schedule says what falls
+ * (MIG-15), and charges nothing. It decides nothing: the billing schedule says what falls
  * due. Safe to run twice, and a day it missed is written by its next run. The shadow billing part's
  * service provider schedules it daily; it takes no parameters, so a person may also schedule it.
  */

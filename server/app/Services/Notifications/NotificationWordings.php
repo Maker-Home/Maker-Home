@@ -20,7 +20,7 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * A notification's wording and its destinations, as an admin left them (docs/design.md NTF-1, SLK-5,
+ * A notification's wording and its destinations, as an admin left them (NTF-1, SLK-5,
  * D201): a row over the default its part declares for each version, the long or the short, that an
  * admin changed, and the destinations a notification to a destination is posted to. Wording is never kept
  * for a channel: a channel carries one of the two versions. Wording set back to the default leaves no
@@ -263,7 +263,7 @@ final readonly class NotificationWordings
 
     /**
      * Take the lock a change of one notification holds, until the caller's transaction ends: every change takes
-     * it before any row is read, and so does the check of a change's `If-Match` (docs/design.md API-26).
+     * it before any row is read, and so does the check of a change's `If-Match` (API-26).
      *
      * @param  NotificationEntry  $entry  The notification.
      * @return bool Whether it was taken within the wait.

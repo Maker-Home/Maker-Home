@@ -13,7 +13,7 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key decides blocks from registering and no-shows (docs/design.md EVT-21, EVT-22, API-22,
+ * An integration key decides blocks from registering and no-shows (EVT-21, EVT-22, API-22,
  * AUD-1): a key given the permission approves, declines and ends a block, excuses a no-show and declines an
  * appeal, and each record names the key and no person, with the key as its audit entry's actor. A repeat of
  * the same press decides once, and an end, which is not repeated, is refused the second time. A key's early

@@ -23,7 +23,7 @@ use Tests\Support\Standards\PartType;
 use Tests\Support\Standards\PathRule;
 
 /**
- * The standards test's checks of how operations declare their permissions (docs/design.md API-10, PRM-15), each
+ * The standards test's checks of how operations declare their permissions (API-10, PRM-15), each
  * failing a constructed route by name, once.
  */
 final class PermissionRuleWalkTest extends TestCase

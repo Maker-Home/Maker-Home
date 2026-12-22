@@ -16,7 +16,7 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The list of mailing lists as it declares itself (docs/design.md ADM-1, MSG-3, listMailingLists,
+ * The list of mailing lists as it declares itself (ADM-1, MSG-3, listMailingLists,
  * readMailingListNeighbors): the one filter of the retired, shown from the start, with its built-in view
  * Retired, and no search and no order of its own, the first made first. A mailing list's page opened from it
  * steps through it, its neighbors read from the server with the same filter, which steps a caller through

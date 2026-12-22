@@ -29,7 +29,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * A program or a class that needs a teacher (docs/design.md EVT-18, W-51, QUE-2, QUE-3): the job announces
+ * A program or a class that needs a teacher (EVT-18, W-51, QUE-2, QUE-3): the job announces
  * `program.teacherNeeded` or `session.teacherNeeded` once when it begins and not again while it lasts,
  * however often it runs, and again once it ends and begins anew; each of the program's instructors is told
  * by that hook, with the demand as a number and nobody's name. Inside the warning days before a class with

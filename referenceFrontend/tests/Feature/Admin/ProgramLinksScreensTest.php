@@ -15,7 +15,7 @@ use Tests\Support\InPlace;
 use Tests\Support\ProgramAnswers;
 
 /**
- * The links a program lists of its own, on its admin page (docs/design.md EVT-11): the card Links beside
+ * The links a program lists of its own, on its admin page (EVT-11): the card Links beside
  * Documents under the tab Documents and store items, drawn with the rows of a session's links, with no limit;
  * Save sends the list whole, in the order of the positions, by its own call after the program's change, only
  * where it changed; the card drawn disabled with the kit's sentence, and never sent, for a person who may not

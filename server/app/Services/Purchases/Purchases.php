@@ -60,7 +60,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Log\LoggerInterface;
 
 /**
- * Purchases (docs/design.md PAY-2, SEC-13, AGR-2): what a person buys before any invoice exists. The part
+ * Purchases (PAY-2, SEC-13, AGR-2): what a person buys before any invoice exists. The part
  * that sells a type opens one ({@see open()}); the ground keeps its secret, its price, the signatures given
  * before its person is on record, its time limit and the bounds on how many stand open; and where it
  * stands is worked out each time ({@see stateOf()}), never stored.
@@ -395,7 +395,7 @@ final readonly class Purchases
     }
 
     /**
-     * What of its buyer's credit comes off a purchase as read now (docs/design.md PAY-32), worked out as its
+     * What of its buyer's credit comes off a purchase as read now (PAY-32), worked out as its
      * checkout and its completion work it out ({@see PurchaseCredits}): what it holds, no more than its total;
      * for one open that holds none, the least of what the buyer may spend now and its total; nothing for a
      * buyer not on record, for one no longer open that held none, and while the column is pending.

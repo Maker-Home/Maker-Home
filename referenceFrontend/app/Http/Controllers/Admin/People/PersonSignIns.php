@@ -18,7 +18,7 @@ use App\Support\Api\ShownRefusal;
 use App\Support\SignIn\TokenChoiceWords;
 
 /**
- * What the Sign-ins and tokens card of a person's page draws (docs/design.md SEC-21, API-18): a page of
+ * What the Sign-ins and tokens card of a person's page draws (SEC-21, API-18): a page of
  * where the person is signed in and a page of their personal tokens, each by its own cursor, with what each
  * token can do in the words of the server's list of the choices, read for the admin reading and only where
  * a token on the page is limited. The first page of each comes with the person, as the includes

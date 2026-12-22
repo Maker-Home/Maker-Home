@@ -6,7 +6,7 @@ namespace App\Support\Sessions;
 
 /**
  * Every roster type the parts declare, in the order declared: one per process, bound as a singleton
- * (docs/design.md EVT-1, D38, D41). A part declares its own in its service provider, the standard roster
+ * (EVT-1, D38, D41). A part declares its own in its service provider, the standard roster
  * among them, so no type is special. A program stores a key, and a class's type in force is its program's key
  * where that key is declared and the standard roster's otherwise, so a program whose type is gone falls
  * back. Nothing here is stored on a session or a registration, and no rule of the server branches on a key.

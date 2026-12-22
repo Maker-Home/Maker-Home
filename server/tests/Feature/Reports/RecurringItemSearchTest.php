@@ -19,7 +19,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The search of a Store item's recurring items (docs/design.md ADM-1, SVC-7): `listRecurringItems` and its
+ * The search of a Store item's recurring items (ADM-1, SVC-7): `listRecurringItems` and its
  * report keep the holdings whose holder the words find, as the list of people finds a person, each word
  * in the display name, and in the legal name or an email address only for a caller who sees those of
  * everyone; the search is refused to a caller who does not see every holder's account; it keeps to the

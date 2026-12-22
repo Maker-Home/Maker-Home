@@ -10,7 +10,7 @@ use App\Support\PublicId;
 use Illuminate\Validation\Rule;
 
 /**
- * The fields that say which incoming webhooks the log keeps (docs/design.md OPS-13, INT-9, ADM-1): one
+ * The fields that say which incoming webhooks the log keeps (OPS-13, INT-9, ADM-1): one
  * plugin's calls, or the calls in one state, each if wanted, as the log and a call's place in it both read
  * them. A plugin id that names no plugin keeps nothing.
  */

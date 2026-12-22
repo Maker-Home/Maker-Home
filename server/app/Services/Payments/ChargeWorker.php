@@ -57,7 +57,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Carries a charge out (docs/design.md PAY-16, section 8.2; decision 19 of the plan): the worker's half of
+ * Carries a charge out (PAY-16, docs/design.md section 8.2; decision 19 of the plan): the worker's half of
  * what {@see Charger} ordered, and the one place a charge's outcome is recorded. It holds the charge's
  * named lock for the whole of its work, so the job, a repeat of it, the settling job and an admin settling
  * it by hand never work one charge at once.
@@ -240,7 +240,7 @@ final readonly class ChargeWorker
 
     /**
      * Take the lock the worker works a charge under, for the open transaction, as settling it by hand takes it
-     * first: what the check of that write's `If-Match` takes first too (docs/design.md API-26).
+     * first: what the check of that write's `If-Match` takes first too (API-26).
      *
      * @param  Charge  $charge  The charge.
      * @return bool Whether it was taken; false while the worker holds it past the wait.
@@ -255,7 +255,7 @@ final readonly class ChargeWorker
      * worker works it under, then for one taken the locks of placing what it pays for and its payer's, or for
      * one not taken its payers' locks, then the charge's own row. The check of that write's `If-Match` takes
      * them too, so that nothing written between the check and the write, a payment company's report of the
-     * charge among them, changes what the admin settles (docs/design.md API-26, PAY-16). Taken again in the
+     * charge among them, changes what the admin settles (API-26, PAY-16). Taken again in the
      * same transaction, each is taken at no cost.
      *
      * @param  Charge  $charge  The charge.

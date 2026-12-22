@@ -16,7 +16,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/people/{personId}/access-cards/new` and `GET /admin/people/{personId}/access-cards/{accessCardId}/replacement`:
- * the form that assigns a card to a person (docs/design.md ACC-18), or assigns one in place of one of their
+ * the form that assigns a card to a person (ACC-18), or assigns one in place of one of their
  * current cards (ACC-6), opened in a modal from the Access cards card of the Access section of the person's page, and a
  * page of its own with script off ({@see AssignAccessCard}). It takes the card's number, scanned or typed,
  * and a name. The number is never drawn into the form, not even after a refusal. Assign reads nothing of

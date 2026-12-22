@@ -9,7 +9,7 @@ use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationHolding;
 
 /**
- * Resolves `certificationId` or `certificationHoldingId` in a path (docs/design.md SEC-10, CERT-1,
+ * Resolves `certificationId` or `certificationHoldingId` in a path (SEC-10, CERT-1,
  * CERT-6): a certification, deleted or not, so a deleted one is still read and deleting it again answers
  * as the first time did; or a holding, revoked or not. Whether the caller may reach it is the permission
  * function's, asked next: an area's steward is answered not found for one outside their area, and a

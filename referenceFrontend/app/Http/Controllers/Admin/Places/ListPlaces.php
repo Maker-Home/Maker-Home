@@ -25,7 +25,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/tools` and `GET /admin/areas`: the Tools page and the Areas page (docs/design.md ACC-29,
+ * `GET /admin/tools` and `GET /admin/areas`: the Tools page and the Areas page (ACC-29,
  * ACC-12, D284, D285). The Tools page is a page of the API's list by name, with each tool's area and its
  * status, drawn from what the list declares ({@see ToolList}): its address is read by the list's reader,
  * which keeps what the operation allows and drops the rest, and the API is asked with that, paged by its

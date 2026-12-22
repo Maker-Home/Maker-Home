@@ -16,7 +16,7 @@ use App\Support\Notifications\NotificationFilter;
 use App\Support\Refusal;
 
 /**
- * The catalogue of notifications as a list an admin reads (docs/design.md NTF-1, API-5, ADM-1): in key order,
+ * The catalogue of notifications as a list an admin reads (NTF-1, API-5, ADM-1): in key order,
  * held whole and paged by the shared pager, the whole of it or those a filter keeps: a group, how each stands
  * for the organization, and words searched for. The filters narrow the held list before it is paged, and a
  * cursor is bound to the filters it was given for.

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Announcements;
 
 /**
- * What an announcement waits for at a pinned destination, while it is not shown there (docs/design.md MSG-12).
+ * What an announcement waits for at a pinned destination, while it is not shown there (MSG-12).
  */
 enum PinWait: string
 {

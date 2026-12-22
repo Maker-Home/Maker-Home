@@ -9,7 +9,7 @@ use App\Models\Checkouts\Checkout;
 use App\Support\PublicId;
 
 /**
- * Resolves `checkoutId` in a path to its checkout (docs/design.md SEC-10). A checkout is read only with
+ * Resolves `checkoutId` in a path to its checkout (SEC-10). A checkout is read only with
  * its secret too, which its operation checks, so an id that names none and an id sent with the wrong
  * secret are one answer.
  */

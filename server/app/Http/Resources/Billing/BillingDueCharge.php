@@ -9,7 +9,7 @@ use App\Enums\Payments\PaymentsChargeState;
 use App\Support\PublicId;
 
 /**
- * What charging an account now did (docs/design.md PAY-33): the invoice raised for what is due today, and
+ * What charging an account now did (PAY-33): the invoice raised for what is due today, and
  * the charge ordered for it, or none, which the client reads until it is settled.
  */
 final readonly class BillingDueCharge

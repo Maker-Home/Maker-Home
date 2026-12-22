@@ -16,7 +16,7 @@ use Tests\Support\CalendarAnswers as C;
 use Tests\Support\InPlace;
 
 /**
- * Message the class, on an instructor's card of a class (docs/design.md EVT-11, POR-12), with the client
+ * Message the class, on an instructor's card of a class (EVT-11, POR-12), with the client
  * faked: the button in the card's foot, drawn disabled where the class answers that the person may not
  * message its people, and absent on a canceled class; the form's line and
  * fields; Send, which sends the subject, the message and the form's key once and redraws the foot

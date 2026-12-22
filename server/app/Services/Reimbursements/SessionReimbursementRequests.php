@@ -16,7 +16,7 @@ use App\Support\Api\TokenChoice;
 
 /**
  * A person's own reimbursement requests on each of some sessions, as the read of a session gives them under
- * `yours` (docs/design.md PAY-78, POR-12, API-25): what listPersonReimbursementRequests filtered by the session
+ * `yours` (PAY-78, POR-12, API-25): what listPersonReimbursementRequests filtered by the session
  * answers, oldest first, at most as many as a teaching card shows. Given to a person who may read their own
  * requests, by the list's own permission and with a token whose scopes reach the list, and to nobody else. Read
  * in one statement for every session asked, and the answers' own after it.

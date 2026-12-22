@@ -14,7 +14,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Makes the starting roles (docs/design.md PRM-3) as ordinary roles through {@see RoleService}, audited
+ * Makes the starting roles (PRM-3) as ordinary roles through {@see RoleService}, audited
  * as the system's doing at install, each with the key it is found by afterwards (R108).
  *
  * They are made after every migration has run, by the permissions part's listener for the end of a run

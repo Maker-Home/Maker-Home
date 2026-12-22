@@ -38,7 +38,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 use Tests\Support\Registrations\ProgramAgreementsAsked;
 
 /**
- * What the screens of a program's documents read from the server (docs/design.md AGR-5, CNT-7, EVT-11, POR-8), the
+ * What the screens of a program's documents read from the server (AGR-5, CNT-7, EVT-11, POR-8), the
  * clock stopped: each document still to sign is named by the title of the version asked, on a session's `yours`
  * (a walk-in code's is held in {@see ProgramAgreementWalkInTest}); a person's list of registrations says, for each one not canceled whose session has
  * not ended, what is still to sign, to the person and to a guardian reading a child's, while either part of a child's

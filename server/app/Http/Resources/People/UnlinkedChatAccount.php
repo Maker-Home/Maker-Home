@@ -9,7 +9,7 @@ use App\Support\Contract\References;
 use App\Support\People\UnlinkedChatAccountView;
 
 /**
- * An account an admin untied from the person by hand at a chat transport (docs/design.md SLK-2): the
+ * An account an admin untied from the person by hand at a chat transport (SLK-2): the
  * match by email never ties it to them again, and tying the same account by hand (tieChatAccount) is
  * what clears it.
  */

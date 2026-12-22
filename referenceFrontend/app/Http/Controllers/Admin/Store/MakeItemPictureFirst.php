@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PUT /admin/store/{itemId}/pictures/{itemPictureId}/first`: make a picture of an item its first, the one
- * the Store shows (docs/design.md SVC-1), from Make first in the card Pictures. It reads the item for the
+ * the Store shows (SVC-1), from Make first in the card Pictures. It reads the item for the
  * order its pictures stand in now (`readItem`) and sends that order with this one moved to the front
  * (`changeItem`, `pictureIds`), the others keeping theirs, with the item's version tag the page was drawn
  * with ({@see RecordTags}), so an order changed since is refused and not overwritten. A picture the item does not have is not found.

@@ -17,7 +17,7 @@ use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
 /**
- * Cancels every registration of a session the organization canceled (docs/design.md EVT-8; proposal N8 of the
+ * Cancels every registration of a session the organization canceled (EVT-8; proposal N8 of the
  * plan): the registrations part's listener on `session.canceled`. Each is canceled with everything paid given
  * back, whatever the deadline, ordered by the admin who canceled the session, or by the integration key that
  * did (API-22), one refund for each registration as for an admin's cancel, and its person is told. A key

@@ -19,7 +19,7 @@ use App\Support\Imports\InstructorCertificationArea;
 use App\Support\Refusal;
 
 /**
- * Where the certification of a class's teachers starts (docs/design.md MIG-2, CERT-11): the import places it
+ * Where the certification of a class's teachers starts (MIG-2, CERT-11): the import places it
  * once, when it makes the class, and the one-off script places each that has no area, both by
  * {@see InstructorCertificationArea} over the category area map of a source. It is placed through the
  * certifications part's ordinary change, which audits it as any change is audited, and from then on it is an

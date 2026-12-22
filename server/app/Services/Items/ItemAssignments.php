@@ -19,7 +19,7 @@ use App\Support\Items\ItemTakePrice;
 use App\Support\Refusal;
 
 /**
- * What assigning an extra item would charge, and whether the caller may assign it so (docs/design.md SVC-2,
+ * What assigning an extra item would charge, and whether the caller may assign it so (SVC-2,
  * SVC-3, PAY-19, R129): the one path that both the assignment, `assignItem`, and its preview,
  * `previewItemAssignment`, take, so the preview tells a caller nothing the assignment would refuse them and
  * prices it as the assignment does. Nothing is written.

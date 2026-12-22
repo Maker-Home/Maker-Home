@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The server's one web entry point: the API under /api/v1 and the sign-in pages (docs/design.md API-13).
+ * The server's one web entry point: the API under /api/v1 and the sign-in pages (API-13).
  * nginx hands every request for the server's host name to this file.
  */
 

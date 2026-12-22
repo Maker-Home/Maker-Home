@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Contract;
 
 /**
- * The types of change that break a client built on the released contract (docs/design.md API-2, D171).
+ * The types of change that break a client built on the released contract (API-2, D171).
  * Adding an operation, an optional input, an answer field or a value of a list passes. One more type,
  * {@see self::Looser}, breaks no client: it is a protection made weaker, which the check fails too, until
  * a release of the contract accepts it.

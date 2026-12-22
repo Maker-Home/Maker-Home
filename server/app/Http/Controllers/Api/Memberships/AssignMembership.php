@@ -23,7 +23,7 @@ use App\Support\Contract\FieldPresence;
 use App\Support\Refusal;
 
 /**
- * Assign a membership (docs/design.md MEM-11, MEM-5, D309), from the admin's form for a person: a
+ * Assign a membership (MEM-11, MEM-5, D309), from the admin's form for a person: a
  * sponsored one, without charge, with a recorded reason and an optional end, started today with no
  * invoice; or one to be paid, opened pending with an invoice for its first term from today raised to
  * whoever pays for the person, the payer's credit spent on it and nothing charged. On a plan that needs

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Notifications;
 
 /**
- * Who a message to a person is from, as the record that caused it keeps it (docs/design.md MSG-8): the person
+ * Who a message to a person is from, as the record that caused it keeps it (MSG-8): the person
  * or the integration key that wrote it, by row key; the words shown as its sender where it names nobody, as an
  * admin's message sent as the organization's general sender does; and the registration whose thread it is of.
  */

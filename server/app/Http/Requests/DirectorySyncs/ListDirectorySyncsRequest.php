@@ -10,7 +10,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of listing the directory syncs (docs/design.md SLK-4): only those that follow one set, or
+ * The input of listing the directory syncs (SLK-4): only those that follow one set, or
  * whose set names one plan or role, each if wanted, and the page.
  */
 #[Describes('Only the channels that follow this set of people.', field: 'set')]

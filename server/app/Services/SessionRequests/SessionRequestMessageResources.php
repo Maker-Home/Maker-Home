@@ -16,7 +16,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 
 /**
- * The answers of a class suggestion's messages (docs/design.md EVT-17, EVT-46): each with who wrote it, as a
+ * The answers of a class suggestion's messages (EVT-17, EVT-46): each with who wrote it, as a
  * mention of a person is given (SEC-10), or the key that wrote it, for a page in a fixed number of statements.
  */
 final readonly class SessionRequestMessageResources

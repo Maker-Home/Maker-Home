@@ -14,7 +14,7 @@ use App\Support\Refusal;
 use Illuminate\Contracts\Bus\Dispatcher;
 
 /**
- * Ask for an address to join a mailing list (docs/design.md MSG-3, SEC-14, SEC-16, W-57): the public's
+ * Ask for an address to join a mailing list (MSG-3, SEC-14, SEC-16, W-57): the public's
  * sign-up. Nothing is added: the address's owner is sent an email that asks them to confirm, and the
  * address is on the list only once they press the button its link leads to.
  *

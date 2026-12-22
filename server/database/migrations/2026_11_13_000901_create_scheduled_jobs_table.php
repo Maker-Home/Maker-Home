@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The jobs a person schedules (docs/design.md OPS-12, D134, AUD-4): a schedulable job by its key, its
+ * The jobs a person schedules (OPS-12, D134, AUD-4): a schedulable job by its key, its
  * arguments, one of the eight schedule names or once at a time, and who scheduled it. A record, audited,
  * with a public id. The arguments are a JSON object of plain values, checked against what the job
  * declares when the row is made and again before every run. The person is kept by their public id, as

@@ -15,7 +15,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Void an approval of a reimbursement request made by mistake (docs/design.md PAY-77), with a reason the person
+ * Void an approval of a reimbursement request made by mistake (PAY-77), with a reason the person
  * who asked is told. A request paid out is voided while its line is not paid: the void writes a second
  * `reimbursement` line for the negated amount, naming the request's line, approved as it is written, so the two
  * net to nothing; a request whose line is on a payment that stands is not voided, the payment is voided first.

@@ -12,7 +12,7 @@ use App\Services\Hooks\WebhookDeliveries;
 use App\Support\Hooks\WebhookDeliveryRecord;
 
 /**
- * Read where a delivery stands in the delivery log of outgoing webhooks (docs/design.md ADM-1, INT-8, ADM-5):
+ * Read where a delivery stands in the delivery log of outgoing webhooks (ADM-1, INT-8, ADM-5):
  * the deliveries before and after it under the log's own filters and order, the newest first, its place and
  * the total, so that a delivery's page can step through the log it was opened from, whole or kept to one
  * subscription. The log shows every caller who may read it every delivery, so the read asks the log's

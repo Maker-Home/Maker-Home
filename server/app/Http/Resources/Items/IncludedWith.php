@@ -14,7 +14,7 @@ use App\Support\Contract\References;
 use App\Support\Items\IncludedWith as IncludedWithRow;
 
 /**
- * What a holding, or a take, is included with, as the API gives it (docs/design.md SVC-11): the `type` of
+ * What a holding, or a take, is included with, as the API gives it (SVC-11): the `type` of
  * the item's included units it is given under, with that record in the property the type names, as a row
  * of an item's included units names it.
  */

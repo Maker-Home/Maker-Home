@@ -16,7 +16,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Whether a caller may be given the ledger's records of one payer (docs/design.md R129, SEC-10, D187):
+ * Whether a caller may be given the ledger's records of one payer (R129, SEC-10, D187):
  * every such record is the payer's money, so it is given only to a caller who sees that payer's money, as the
  * permission function says; the payer it names is a mention. A payer a body names is addressed, which
  * {@see PersonReads} asks besides. The one function the ledger's

@@ -15,7 +15,7 @@ use App\Support\Memberships\NewMembership;
 use App\Support\Refusal;
 
 /**
- * People in each state the access check answers for (docs/design.md ACC-2, ACC-3, MEM-6), for tests,
+ * People in each state the access check answers for (ACC-2, ACC-3, MEM-6), for tests,
  * built through the people and memberships parts' services as an operation would build them, never by
  * writing rows. Each is a person of their own, with the name given or a made-up one, on a plan of their
  * own, in the state they are named for today, and current in the agreement that is named, an agreement of its own
@@ -82,7 +82,7 @@ final readonly class AccessCheckFixture
     }
 
     /**
-     * A member whose paid first term waits for a program (docs/design.md MEM-24): their payment recorded the span
+     * A member whose paid first term waits for a program (MEM-24): their payment recorded the span
      * from five days ago with no last day, so they stand pending until the term starts.
      *
      * @param  ?string  $name  Their name; a made-up one when null.

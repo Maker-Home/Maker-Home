@@ -9,7 +9,7 @@ use App\Enums\BillingSwitch\SourceRenewal;
 use App\Enums\Memberships\MembershipBiller;
 
 /**
- * What the list of the move off the import source is kept to, and its order (docs/design.md MIG-16): who
+ * What the list of the move off the import source is kept to, and its order (MIG-16): who
  * bills each membership, whether it is ready to switch, and how the source says it renews.
  */
 final readonly class BillerSwitchFilter

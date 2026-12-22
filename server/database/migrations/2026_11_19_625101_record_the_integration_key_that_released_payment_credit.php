@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that released the credit a payment left awaiting a decision (docs/design.md PAY-41,
+ * The integration key that released the credit a payment left awaiting a decision (PAY-41,
  * API-22): a key given the permission to pay out credit releases it, and the release records the key as
  * who released it. `released_by_person_id` may now be null, and the ledger table gains
  * `released_by_integration_key_id`, written once when the release is added and never changed: the

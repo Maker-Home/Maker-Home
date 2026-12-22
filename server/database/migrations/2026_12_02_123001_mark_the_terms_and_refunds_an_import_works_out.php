@@ -1,7 +1,7 @@
 <?php
 
 /*
- * What the import brings of a membership's history and of the source's refunds (docs/design.md R494,
+ * What the import brings of a membership's history and of the source's refunds (R494,
  * R498): a paid span may be marked as a term the import worked out from the source's paid membership
  * invoices (`invoices`) or from the payment company's record of a legacy subscription's payments
  * (`companyPayments`), and a refund carries whether an import brought it (`refunds.brought_by_import`).

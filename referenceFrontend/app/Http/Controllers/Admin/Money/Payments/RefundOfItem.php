@@ -21,7 +21,7 @@ use Illuminate\Http\Request;
 
 /**
  * A refund made from an item of the treasurer's task list of payments with no member whose refund for a
- * canceled session was not made (docs/design.md EVT-8, PAY-10, QUE-2): the payment's own Refund and Record a
+ * canceled session was not made (EVT-8, PAY-10, QUE-2): the payment's own Refund and Record a
  * refund made outside, opened with the amount owed typed in and the item's lines, which the form sends as
  * the refund's lines so that no live registration's money of the same payment goes back. The person does not
  * choose the lines. The item gives what is owed on each line; it opens the form with those lines and their

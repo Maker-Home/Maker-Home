@@ -14,7 +14,7 @@ use App\ApiClient\PermissionKey;
  *         $menu->add((new AdminMenuEntry('Sessions', 'admin.sessions.index', 'readSessionNeighbors'))->in(AdminMenuGroup::Programs)->marked());
  *     });
  *
- * The menu stands in one order (docs/design.md ADM-22): the groups in theirs ({@see AdminMenuGroup::order()}),
+ * The menu stands in one order (ADM-22): the groups in theirs ({@see AdminMenuGroup::order()}),
  * and inside a group the entries its group marks first, then the rest, each part by label, case aside,
  * letter by letter. No entry carries a position.
  *

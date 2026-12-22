@@ -22,7 +22,7 @@ use Illuminate\Http\Response;
 use Illuminate\Routing\Redirector;
 
 /**
- * The page where a reauthentication is given (docs/design.md SEC-59, API-13, R37): the address the operation
+ * The page where a reauthentication is given (SEC-59, API-13, R37): the address the operation
  * `requestReauthentication` sends a person to.
  *
  * It says in the server's own words what is about to be done, and the records it is for. The person of

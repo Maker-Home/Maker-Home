@@ -12,7 +12,7 @@ use App\ApiClient\RecoveryCaseNextStep;
 use App\ApiClient\RecoveryNextStepType;
 
 /**
- * The words of the payments board and of a recovery case's page (docs/design.md PAY-26, PAY-35, ADM-12):
+ * The words of the payments board and of a recovery case's page (PAY-26, PAY-35, ADM-12):
  * the types a case is for, the days a case is overdue from the day its first line was due, the next step
  * with its day, an admin's extension of a membership's grace, and a message sent to the payer, by its notification, its channel and its status. A value a newer server sends that this frontend does not know is read as its
  * key in words ({@see Words::of()}).

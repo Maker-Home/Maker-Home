@@ -12,7 +12,7 @@ use App\Support\Settings\SettingChecks;
 use App\Support\Stubs\SinglePurposeLinkTypes;
 
 /**
- * The settings of single-purpose links (docs/design.md SEC-32, R33): how long each type of link lives
+ * The settings of single-purpose links (SEC-32, R33): how long each type of link lives
  * from when it is made, and how long the token it is exchanged for lives and may sit idle. Lifetimes are
  * numbers of seconds.
  *

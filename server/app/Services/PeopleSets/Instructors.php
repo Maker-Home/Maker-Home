@@ -10,7 +10,7 @@ use App\Models\People\Person;
 use App\Services\Programs\ProgramInstructorCheck;
 
 /**
- * The instructors (docs/design.md MSG-3, CERT-11): the people on the list of instructors of any program not
+ * The instructors (MSG-3, CERT-11): the people on the list of instructors of any program not
  * retired, as the programs part says who is on a program's list, which is whoever holds the program's
  * certification for its teachers, current or due for renewal. A program's instructors are the people
  * certified to teach it, so a person whose holding lapsed, or whose only program is retired, is not in it.

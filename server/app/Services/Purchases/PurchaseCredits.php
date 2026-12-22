@@ -11,7 +11,7 @@ use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
 /**
- * What of a buyer's credit comes off a purchase (docs/design.md PAY-32, PAY-41): a buyer on record spends the
+ * What of a buyer's credit comes off a purchase (PAY-32, PAY-41): a buyer on record spends the
  * credit they may spend now on what they buy, before their method is charged, and a visitor has none. At its
  * first checkout, or at its completion where the credit covers it, the purchase keeps what comes off as its
  * hold, under the buyer's ledger lock, once: nothing else spends that credit or pays it out while it is open

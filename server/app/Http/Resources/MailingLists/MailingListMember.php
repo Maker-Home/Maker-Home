@@ -8,7 +8,7 @@ use App\Http\Resources\Reference;
 use App\Support\Contract\References;
 
 /**
- * One address a mailing list is sent to now (docs/design.md MSG-3): the address, and the person on record
+ * One address a mailing list is sent to now (MSG-3): the address, and the person on record
  * it is for where the list's set gave it and the caller may see that person's name.
  */
 final readonly class MailingListMember

@@ -16,7 +16,7 @@ use Tests\Support\Audit\AuditedModelCensus;
 use Tests\TestCase;
 
 /**
- * The read-in part's records pass the audit census (docs/design.md AUD-9, R51): every column and every
+ * The read-in part's records pass the audit census (AUD-9, R51): every column and every
  * reference declared, no column the database fills, no foreign key that acts; a payout adds up and is
  * read once for its plugin, a charge once in its payout, a sale taken outside once for its plugin, and a
  * payment company's transaction once for its plugin and kept as written; and its marks are a working table,

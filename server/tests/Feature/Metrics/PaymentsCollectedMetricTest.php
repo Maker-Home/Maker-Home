@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Feature\PaymentReports\PaymentReportsTestCase;
 
 /**
- * The metric of the money collected this month (docs/design.md REP-1, REP-4, QUE-1, PAY-41, D310, P6),
+ * The metric of the money collected this month (REP-1, REP-4, QUE-1, PAY-41, D310, P6),
  * the clock stopped at each moment a test needs, in a time zone behind UTC that changes its clocks: a
  * payment counts on the day it was received, a refund on the day an admin recorded, else the day the
  * payment company gave, else the day it was recorded, whole, of lines, of credit and of what nothing could

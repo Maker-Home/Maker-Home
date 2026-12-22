@@ -10,7 +10,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of giving a membership free months (docs/design.md PAY-73): how many, and why, in words written
+ * The input of giving a membership free months (PAY-73): how many, and why, in words written
  * for the member.
  */
 #[Describes('How many free months to give, from 1 to 12. Each covers one renewal of the membership.', field: 'months')]

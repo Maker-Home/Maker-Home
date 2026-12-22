@@ -16,7 +16,7 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\RateLimits\GuessesCountedOnce;
 
 /**
- * Signing the agreement through a signature request (docs/design.md AGR-2, AGR-6, AGR-8, SEC-32): the full
+ * Signing the agreement through a signature request (AGR-2, AGR-6, AGR-8, SEC-32): the full
  * set, as for a credential that signs a legal agreement. A code signs once, as the person's own signature
  * at the check-in, naming the request and the name as typed, and the hook checks the person in. An ended
  * request has its one answer, a newer version and another agreement are

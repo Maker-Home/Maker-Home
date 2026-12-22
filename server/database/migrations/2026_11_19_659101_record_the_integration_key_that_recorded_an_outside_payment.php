@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that recorded a payment made outside the system (docs/design.md PAY-12, API-22): a key given the permission records one, and the payment records the key. `payments` gains `recorded_by_integration_key_id`, beside `recorded_by_person_id`, which may already be null. A payment the system records sets neither column. At most one of the two is
+ * The integration key that recorded a payment made outside the system (PAY-12, API-22): a key given the permission records one, and the payment records the key. `payments` gains `recorded_by_integration_key_id`, beside `recorded_by_person_id`, which may already be null. A payment the system records sets neither column. At most one of the two is
  * set. Every row on file keeps its person and names no key. No foreign key acts (R51). Safe to run again.
  */
 

@@ -10,7 +10,7 @@ use Tests\Support\Integrations\FakeAccountingExporterPlugin;
 use Tests\Support\Integrations\FakeBooks;
 
 /**
- * The fake accounting plugin passes its contract's conformance suite (docs/design.md INT-5, PAY-15).
+ * The fake accounting plugin passes its contract's conformance suite (INT-5, PAY-15).
  */
 final class FakeAccountingExporterPluginTest extends AccountingExporterInterfaceConformance
 {

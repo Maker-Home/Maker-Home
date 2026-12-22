@@ -30,7 +30,7 @@ use App\Support\Search\SearchWeight;
 use Psr\Clock\ClockInterface;
 
 /**
- * Documents, for search (docs/design.md ADM-13, ADM-14, CNT-1, CNT-2, CNT-7): found by the title and the text of
+ * Documents, for search (ADM-13, ADM-14, CNT-1, CNT-2, CNT-7): found by the title and the text of
  * the version each stands at. A search document holds those two, whether the document is retired and the set of
  * people it is shown to, which is the document's own, recorded facts all, and never a file: for a set read with
  * its document, such as the people registered for a session of its program, the programs it goes with in its place,

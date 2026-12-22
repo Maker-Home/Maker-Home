@@ -28,7 +28,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * The operations on the catalogue of notifications (docs/design.md NTF-1, SLK-5, SLK-9, D201): listing
+ * The operations on the catalogue of notifications (NTF-1, SLK-5, SLK-9, D201): listing
  * and reading it with its long and its short version, changing either or both and the destinations with
  * a recent reauthentication, previewing a version, and an admin's test send of a version, each answered as it
  * declares and never stored along the way.

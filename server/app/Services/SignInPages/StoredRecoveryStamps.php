@@ -9,7 +9,7 @@ use App\Models\People\SignInAddressChange;
 use App\Models\SignInPages\Password;
 
 /**
- * The recovery stamp of an address read from the records (docs/design.md SEC-20, SEC-29, R240): the
+ * The recovery stamp of an address read from the records (SEC-20, SEC-29, R240): the
  * moment the password of the person who signs in with it was last set, and the id of their latest change
  * of sign-in address. The same reads are made for an address on file and one that is not.
  */

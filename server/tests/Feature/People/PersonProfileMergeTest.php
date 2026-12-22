@@ -19,7 +19,7 @@ use App\Support\WebsiteDirectory\ListingChoices;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A merge of two people meets their directory choices (docs/design.md MEM-14, DIR-1): where the person
+ * A merge of two people meets their directory choices (MEM-14, DIR-1): where the person
  * kept has a listing of their own, theirs stays, and the values that move from the merged person are not
  * shown, since the person kept never chose them; where only the merged person had a listing, it moves
  * with the values it showed, still shown. A write for a person read before their merge, as a call that

@@ -18,7 +18,7 @@ use Tests\Support\CalendarAnswers as C;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * The two pages a registration's confirmation leads to (docs/design.md EVT-4, EVT-7, SEC-32), with the
+ * The two pages a registration's confirmation leads to (EVT-4, EVT-7, SEC-32), with the
  * client faked: each landing exchanges the secret and goes on to an address with none, keeping the token;
  * a link of the other type, or one that does not work, leads to the page that says so; the
  * registration's page shows that one registration, with when and where, and cancels it behind a box that

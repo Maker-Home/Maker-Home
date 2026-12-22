@@ -21,7 +21,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Write a message about a registration (docs/design.md EVT-46): one operation for both sides of its thread.
+ * Write a message about a registration (EVT-46): one operation for both sides of its thread.
  * The person registered, a guardian, whoever registered and paid for them, or the link that manages it,
  * writes to the instructors named on the session; an instructor named on the session writes to the person's
  * side; an admin who manages events, or an integration key given the permission, writes to both. What the

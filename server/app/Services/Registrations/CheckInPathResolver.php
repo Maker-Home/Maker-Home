@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Models\Registrations\CheckIn;
 
 /**
- * The path parameter of a check-in (docs/design.md EVT-9, SEC-10): `checkInId`, the check-in the id
+ * The path parameter of a check-in (EVT-9, SEC-10): `checkInId`, the check-in the id
  * names. The layer then asks the permission function about it as a record of its session, which its
  * instructors reach.
  */

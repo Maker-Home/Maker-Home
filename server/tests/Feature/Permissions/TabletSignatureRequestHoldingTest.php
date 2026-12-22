@@ -27,7 +27,7 @@ use Tests\Support\Hardware\DeviceKeys;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Who holds `events.signatureRequest.create` (docs/design.md HW-11, HW-12, PRM-12, PRM-15), the clock stopped,
+ * Who holds `events.signatureRequest.create` (HW-11, HW-12, PRM-12, PRM-15), the clock stopped,
  * each tablet set up through `makeIntegrationKey` with its type's preset: a tablet's key that is pointed at no
  * class holds it for every record and holds checking in nowhere; a pointed tablet's key holds it for every
  * record, and checking in at its class alone, never at another class, once released or once the class's

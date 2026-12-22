@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 use Psr\Log\LoggerInterface;
 
 /**
- * A password typed on a sign-in page, as every page that takes one checks it (docs/design.md SEC-7,
+ * A password typed on a sign-in page, as every page that takes one checks it (SEC-7,
  * SEC-20, SEC-28, SEC-63, AUD-3, R97, R99): the sign-in page, the reauthentication's page and the security
  * pages.
  *

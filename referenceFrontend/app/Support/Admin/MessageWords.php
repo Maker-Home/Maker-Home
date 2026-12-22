@@ -10,7 +10,7 @@ use App\ApiClient\MessageSource;
 use App\ApiClient\MessageState;
 
 /**
- * The words of the messages a person was sent (docs/design.md MSG-8, ADM-2): where one came from, its channel,
+ * The words of the messages a person was sent (MSG-8, ADM-2): where one came from, its channel,
  * where it stands, its notification and who it is from, as the lists of messages and a message's window say
  * them. A value the frontend has no words for yet is said by its own words ({@see Words::of()}).
  */

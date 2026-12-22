@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/plugins/{pluginId}/connect`: Connect, on the page of a plugin that connects by OAuth
- * (docs/design.md INT-17, QBO-1, W-148), by `connectPlugin`, which asks for a recent reauthentication. It sends
+ * (INT-17, QBO-1, W-148), by `connectPlugin`, which asks for a recent reauthentication. It sends
  * the page that the company sends the admin back to, this frontend's {@see FinishPluginConnection}, as the
  * return address, and is given the company's address where the admin grants access. Every page's policy lets
  * a form lead only to this frontend, so the browser goes on to {@see ShowPluginConnecting}, which holds the

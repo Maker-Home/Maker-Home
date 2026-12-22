@@ -37,7 +37,7 @@ use Tests\Support\Settings\SystemAdminFor;
 use Tests\TestCase;
 
 /**
- * The one-off remove-unreadable-value (docs/design.md SEC-64): a value the audit trail keeps apart, or a
+ * The one-off remove-unreadable-value (SEC-64): a value the audit trail keeps apart, or a
  * kept idempotent answer, that no key this process holds decrypts is removed for a system admin, the
  * first through the audit path with an entry naming its field, the second with a line in the log; a value
  * under a master key this process does not hold is refused, naming the version to put back, unless that

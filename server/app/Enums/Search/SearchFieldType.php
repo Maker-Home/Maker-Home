@@ -7,7 +7,7 @@ namespace App\Enums\Search;
 use App\Support\Search\SearchField;
 
 /**
- * The type of a field of a search collection (docs/design.md ADM-13; {@see SearchField}): what a
+ * The type of a field of a search collection (ADM-13; {@see SearchField}): what a
  * document's value for it is.
  */
 enum SearchFieldType: string

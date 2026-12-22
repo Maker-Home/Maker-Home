@@ -16,7 +16,7 @@ use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
 
 /**
- * The message transports as a form of an announcement's fields draws them (docs/design.md MSG-12): each
+ * The message transports as a form of an announcement's fields draws them (MSG-12): each
  * transport that is on, by its name, as `listMessageTransports` answers, with a tick for email and for
  * text under the first transport that carries each, and for one that posts to destinations a tick for
  * each destination `listDestinations` lists now, every page of them ({@see TransportDestinations}), and, under Pinned destinations, a tick for each of those it lists

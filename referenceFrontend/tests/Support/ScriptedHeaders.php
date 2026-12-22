@@ -13,7 +13,7 @@ use Illuminate\Http\Client\Response;
 
 /**
  * What the test transports do with the browser's handle, as the real transport does it
- * ({@see HttpApiTransport}, docs/design.md API-16, D199): a call marked first-party is recorded with the
+ * ({@see HttpApiTransport}, API-16, D199): a call marked first-party is recorded with the
  * handle it would send, and the handle its answer gives, refusal or not, replaces the browser's in the
  * holder, so the middleware writes it to the browser's cookie. A call that is not marked first-party
  * sends no handle and reads none off its answer. A handle not of the shape the server gives is not kept,

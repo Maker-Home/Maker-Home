@@ -26,7 +26,7 @@ use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\Integrations\FakeMessageTransportPlugin;
 
 /**
- * A directory sync kept to its set of people (docs/design.md SLK-4, D96, SLK-9, SLK-11, INT-15): a
+ * A directory sync kept to its set of people (SLK-4, D96, SLK-9, SLK-11, INT-15): a
  * person who qualifies is added once; one who left by choice is not put back until they stop qualifying
  * and qualify again; one who no longer qualifies is removed and told, whoever was there before; an
  * account tied to nobody, the app's own among them, is left alone; a change the chat service does not

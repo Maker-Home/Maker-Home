@@ -7,7 +7,7 @@ namespace App\Support\Items;
 use App\Models\Memberships\Membership;
 
 /**
- * A row of an item's included units that covers a person on a day (docs/design.md SVC-11): the row with
+ * A row of an item's included units that covers a person on a day (SVC-11): the row with
  * what it is included with, the membership it covers them through for a plan's row, and the last day a
  * term given under it may run to: the last day the membership is paid through, the day before the role's
  * holding ends, or the last day the certification's holding is valid.

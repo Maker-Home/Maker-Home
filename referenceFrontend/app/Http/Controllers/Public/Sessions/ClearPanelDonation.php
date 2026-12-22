@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /sessions/{sessionId}/donation`: "No donation" on the member's side of a session's panel
- * (docs/design.md PAY-18): the donation kept for the session is forgotten ({@see PanelChoices}), and the side
+ * (PAY-18): the donation kept for the session is forgotten ({@see PanelChoices}), and the side
  * is drawn again from a fresh quote without it, for the people the form carries back, with the code kept.
  * It asks the server nothing. It acts in place ({@see ShowSession::YOURS}).
  */

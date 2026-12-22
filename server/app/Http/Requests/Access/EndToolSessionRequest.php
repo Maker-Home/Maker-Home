@@ -13,7 +13,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of a reader's end of a tool session it opened (docs/design.md ACC-8, ACC-9, ACC-24): why it
+ * The input of a reader's end of a tool session it opened (ACC-8, ACC-9, ACC-24): why it
  * ended and when, each if wanted. A scan off is not a reason a reader sends: the access check records it.
  */
 #[Describes('Why it ended: `done` where the person pressed Done, `timeUp` where the reader\'s timer ran out, `idle` where the tool reported idle, `stopped` where the reader switched the tool off for a cause of its own. `done` where left out.', field: 'reason')]

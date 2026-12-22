@@ -28,7 +28,7 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * The audit trail, declared as a report (docs/design.md REP-3, AUD-7, ADM-1), so it can be saved as a
+ * The audit trail, declared as a report (REP-3, AUD-7, ADM-1), so it can be saved as a
  * view, exported and sent on a schedule: the entries the list `listAuditEntries` gives, under its filters
  * by the same names, the newest first, read through the trail's own reader a page at a time. It needs
  * the permission that reads the audit trail, and holds personal data.

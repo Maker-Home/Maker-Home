@@ -22,7 +22,7 @@ use Plugins\Slack\SlackSettings;
 use Tests\Support\Integrations\Conformance\MessageTransportInterfaceConformance;
 
 /**
- * Chat through Slack (docs/design.md MSG-1, SLK-1, SLK-2, SLK-7, SLK-11) passes the `messageTransportInterface`
+ * Chat through Slack (MSG-1, SLK-1, SLK-2, SLK-7, SLK-11) passes the `messageTransportInterface`
  * conformance suite with the abilities its manifest declares, and posts as Slack's reference documents
  * chat.postMessage: a direct message to an account by its id, a post to a channel by its id, which Slack
  * alone takes or refuses, the text escaped, with the bot token in the settings and nothing taken from anywhere else.

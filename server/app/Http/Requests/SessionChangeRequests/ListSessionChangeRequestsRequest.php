@@ -12,7 +12,7 @@ use App\Support\Contract\Filter;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of listing requests to move or cancel a session (docs/design.md EVT-11): only those in one
+ * The input of listing requests to move or cancel a session (EVT-11): only those in one
  * state, a page at a time.
  */
 #[Describes('Only the requests in this state.', field: 'state')]

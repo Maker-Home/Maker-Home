@@ -27,7 +27,7 @@ use Database\Fixtures\SessionFixture;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * The calendar as anyone reads it (docs/design.md EVT-2, EVT-6, EVT-12, EVT-26, EVT-28, EVT-29, SEC-62;
+ * The calendar as anyone reads it (EVT-2, EVT-6, EVT-12, EVT-26, EVT-28, EVT-29, SEC-62;
  * decisions 3, 11 to 15 and 25 of the plan): a visitor is listed and filtered on today's mix as a member
  * is, the events for members among them, and nothing private; a member, in good standing or in grace, pays
  * the member's price; a draft and a private event are on no calendar,

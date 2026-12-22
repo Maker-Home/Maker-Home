@@ -8,7 +8,7 @@ use App\Http\Resources\Memberships\Money;
 use App\Support\Ledger\LineTax;
 
 /**
- * One tax on a priced line, as the API gives it (docs/design.md PAY-68): its name and rate as the tax table
+ * One tax on a priced line, as the API gives it (PAY-68): its name and rate as the tax table
  * had them on the day priced, and its amount, rounded on its own.
  */
 final readonly class PricingLineTax

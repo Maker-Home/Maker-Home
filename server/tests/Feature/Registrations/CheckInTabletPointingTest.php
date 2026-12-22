@@ -17,7 +17,7 @@ use Tests\Support\IntegrationKeys\KeyActs;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Pointing a check-in tablet at a class and releasing it (docs/design.md HW-11, API-22, AUD-1), the clock
+ * Pointing a check-in tablet at a class and releasing it (HW-11, API-22, AUD-1), the clock
  * stopped: an instructor points an idle tablet at their own class and is recorded as who did it, a repeat
  * changes nothing, and releasing clears the pointing, a second release writing nothing; an admin who checks
  * people in to every class points one at any class; an integration key given the permission points one and is

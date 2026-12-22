@@ -16,7 +16,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The admin's screens of certifications (docs/design.md CERT-1, CERT-2, CERT-4, CERT-6, CERT-9), with the
+ * The admin's screens of certifications (CERT-1, CERT-2, CERT-4, CERT-6, CERT-9), with the
  * client faked: the Certifications page and its menu entry in the Access group; a certification's page
  * with its Facts, Required by and its Holders, each with its note and the reason it was revoked, and Grant
  * and Revoke drawn disabled for a caller who may not; a new certification's page and a certification's page,

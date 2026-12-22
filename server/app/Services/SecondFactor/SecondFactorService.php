@@ -49,7 +49,7 @@ use Webauthn\PublicKeyCredential;
 use Webauthn\PublicKeyCredentialCreationOptions;
 
 /**
- * A person's second factors (docs/design.md SEC-2, SEC-61, SEC-21, NTF-9, D117, D118, D170): the one place
+ * A person's second factors (SEC-2, SEC-61, SEC-21, NTF-9, D117, D118, D170): the one place
  * one is set up, removed or reset, and the one answer to whether a person has one.
  *
  * - An authenticator app is set up in two steps: the secret is made and shown, and only once the person

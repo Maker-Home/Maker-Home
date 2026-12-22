@@ -17,7 +17,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Who is given the links a session lists of its own (docs/design.md EVT-11, CNT-1): the full set, as who is shown
+ * Who is given the links a session lists of its own (EVT-11, CNT-1): the full set, as who is shown
  * is. A person whose registration for the session is confirmed and not canceled, the guardian of such a person under
  * 18, the people named to teach it and a caller who reads every session are each given them, on the session's read and
  * on a row of a person's registrations, and `yours.maySetLinks` says whether the caller may set them; a visitor, a

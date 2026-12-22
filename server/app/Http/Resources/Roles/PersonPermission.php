@@ -16,7 +16,7 @@ use App\Support\PublicId;
 
 /**
  * One thing a person may do, which of their roles and their certifications give it, and whether they hold
- * it by their standing (docs/design.md PRM-3, PRM-5, PRM-8, PRM-11, DIR-2). A permission only a
+ * it by their standing (PRM-3, PRM-5, PRM-8, PRM-11, DIR-2). A permission only a
  * certification gives has no roles. The person is named by {@see personId()} and not by a
  * field.
  */

@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Credit a payer may spend comes off a take and an assignment of an item (docs/design.md PAY-32, SVC-2, SVC-3),
+ * Credit a payer may spend comes off a take and an assignment of an item (PAY-32, SVC-2, SVC-3),
  * the clock stopped: the preview answers what comes off, `creditApplied`, and what the saved method is charged,
  * `amountDue`, which the take sends as `expectedTotal` and is charged; the oldest credit is spent first; a
  * credit that covers the take gives it at once with no charge; a take whose charge fails gives the credit back;

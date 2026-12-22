@@ -22,7 +22,7 @@ use App\Support\Sessions\SessionTimesInput;
 use Carbon\CarbonImmutable;
 
 /**
- * When the organization moves or cancels a session (docs/design.md EVT-8, MSG-2; proposal N8 of the plan): a
+ * When the organization moves or cancels a session (EVT-8, MSG-2; proposal N8 of the plan): a
  * canceled session cancels every registration with everything paid given back, once, though its hook is
  * delivered twice, and tells each person; a moved session tells each person registered when and where it now
  * is and why, and lets them cancel for a full refund until it starts, whatever the deadline; a change that

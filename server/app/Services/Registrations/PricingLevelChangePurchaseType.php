@@ -23,7 +23,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * The difference a change of a registration to a dearer pricing level costs, as a type of purchase
- * (docs/design.md EVT-44, PAY-24): what the purchases part asks of the registrations part at each moment of
+ * (EVT-44, PAY-24): what the purchases part asks of the registrations part at each moment of
  * it. Its subject is the session; its buyer is the registration's payer.
  *
  * Before it is paid or completed the change must still be one the one rule allows, for an admin or an

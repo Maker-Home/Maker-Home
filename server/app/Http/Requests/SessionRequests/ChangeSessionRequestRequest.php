@@ -13,7 +13,7 @@ use App\Support\Contract\Example;
 use App\Support\SessionRequests\SessionRequestChange;
 
 /**
- * The input of changing a session request (docs/design.md EVT-17): the days and times that suit, each
+ * The input of changing a session request (EVT-17): the days and times that suit, each
  * replaced whole where sent, and the program a suggestion is put under.
  */
 #[Describes('The days of the week that suit, each once, in place of those there. Empty for any.', field: 'weekdays')]

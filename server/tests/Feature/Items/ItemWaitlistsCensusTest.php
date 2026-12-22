@@ -10,7 +10,7 @@ use Tests\Support\Audit\AuditedModelCensus;
 use Tests\TestCase;
 
 /**
- * The waitlists' record passes the audit census (docs/design.md AUD-9, R51): every column and every
+ * The waitlists' record passes the audit census (AUD-9, R51): every column and every
  * reference declared, no column the database fills and no foreign key that acts; and one entry not ended
  * is held for one person at one item by the database.
  */

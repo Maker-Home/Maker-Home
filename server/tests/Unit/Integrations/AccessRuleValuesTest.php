@@ -14,7 +14,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The access rule contract's values (docs/design.md INT-10, INT-11): a verdict allows, denies with a code
+ * The access rule contract's values (INT-10, INT-11): a verdict allows, denies with a code
  * of its form and short words of printable characters, or has no opinion, and a denial that breaks the form is nonsense the guard
  * records; only the rules' caller says a rule failed. A request names a place by its type and id together
  * and its moment in UTC.

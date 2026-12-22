@@ -11,7 +11,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The screens of a session that recurs (docs/design.md EVT-15, EVT-8), driven through the pages with the
+ * The screens of a session that recurs (EVT-15, EVT-8), driven through the pages with the
  * API's answers scripted: Repeat under the times of the session's Edit and of New session, its list of the
  * usual rules and its custom rule, what each sends, what Save calls and in what order, and what is said
  * when the repeat alone is refused; the run's rule drawn disabled; the session's one line of its rule, with

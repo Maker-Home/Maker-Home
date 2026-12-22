@@ -9,7 +9,7 @@ use Monolog\Logger as Monolog;
 
 /**
  * Adds the alert to the configured log channel, beside its own destination and never in its place
- * (docs/design.md LOG-5, codingStandards Logging): the system part names this class among the channel's
+ * (LOG-5, codingStandards Logging): the system part names this class among the channel's
  * taps in a web, worker or scheduler process and never in a test run, and Laravel calls it when it makes
  * the channel.
  */

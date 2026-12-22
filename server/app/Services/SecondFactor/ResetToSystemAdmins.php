@@ -15,7 +15,7 @@ use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
 
 /**
- * Who a reset second factor is told to besides the person (docs/design.md SEC-61, NTF-5): everyone who
+ * Who a reset second factor is told to besides the person (SEC-61, NTF-5): everyone who
  * holds the global admin permission through a role when the hook is worked, the one who reset it
  * included, each filled with their own name and the name of the person whose factor was reset. Nobody is
  * told about a person who no longer stands.

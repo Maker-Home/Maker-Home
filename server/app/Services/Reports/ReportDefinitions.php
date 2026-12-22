@@ -11,7 +11,7 @@ use App\Support\Reports\ReportParameter;
 use Closure;
 
 /**
- * The catalogue of reports (docs/design.md REP-3, REP-4): each part adds its definitions from its own
+ * The catalogue of reports (REP-3, REP-4): each part adds its definitions from its own
  * service provider, as a closure that makes the definition when the catalogue is first read, so that
  * adding one builds nothing at boot. It holds only what was added.
  *

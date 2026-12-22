@@ -13,7 +13,7 @@ use App\Services\Admin\CurrentPerson;
 use App\Support\Portal\NoticeWords;
 
 /**
- * What the Activity section of a person's page says of each line of their activity (docs/design.md ADM-2):
+ * What the Activity section of a person's page says of each line of their activity (ADM-2):
  * each type's word, each line's sentence from its type, its `what` and its facts, and the link to its
  * record. A fact the server did not give leaves its part of the sentence out; a type or a value this
  * frontend has no words for is said in general words, never raw. A tool session says how long it ran, or

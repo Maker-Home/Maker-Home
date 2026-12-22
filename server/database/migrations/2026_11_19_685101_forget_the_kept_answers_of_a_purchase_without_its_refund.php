@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A purchase answers where the money of one that could not be given is, `refund` (docs/design.md PAY-24), so
+ * A purchase answers where the money of one that could not be given is, `refund` (PAY-24), so
  * the answers kept for a repeat of every operation whose answer carries a purchase, which hold the shape of
  * before, are forgotten.
  */

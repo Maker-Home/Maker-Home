@@ -15,7 +15,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\MissingPlugin;
 
 /**
- * The list of installed plugins as one caller is given it (docs/design.md INT-2, ADM-4, ADM-1, INT-15, R575,
+ * The list of installed plugins as one caller is given it (INT-2, ADM-4, ADM-1, INT-15, R575,
  * SEC-6), which the list pages and a plugin's place in it is read from: every plugin whose folder is in place
  * and of which the caller may be shown something, and, to a caller who may see plugins' settings, each plugin
  * that is on whose files are missing, from its record alone and marked so; a list of one capability holds none

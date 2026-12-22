@@ -23,7 +23,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\JoinClause;
 
 /**
- * Records the orientation as completed for each member an import brings (docs/design.md MIG-24, MEM-22), so a
+ * Records the orientation as completed for each member an import brings (MIG-24, MEM-22), so a
  * member of long standing is not shown as one who has still to come to it. The orientation is what entering
  * requires: the certifications in use that an area at the top marks as required
  * ({@see Certifications::requiredToEnterInUse()}), which the onboarding tool grants and which a person's

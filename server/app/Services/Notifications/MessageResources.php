@@ -17,7 +17,7 @@ use App\Support\Notifications\MessageWriter;
 use App\Support\PublicId;
 
 /**
- * The answers of some messages to people (docs/design.md MSG-8, SEC-10), a page's rows or one message's read,
+ * The answers of some messages to people (MSG-8, SEC-10), a page's rows or one message's read,
  * read in a fixed number of statements whatever the page holds: the people they went to and the people who
  * wrote them, together; the broadcasts they were of, only for a caller who may read broadcasts, whose names are
  * the admins' own; who wrote each, from the records that caused them ({@see MessageOrigins}); and the integration

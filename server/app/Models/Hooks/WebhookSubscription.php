@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * An outgoing webhook subscription (docs/design.md INT-8): an outside URL, the hooks it chose and
+ * An outgoing webhook subscription (INT-8): an outside URL, the hooks it chose and
  * the secret each delivery is signed with. Made, changed,
  * listed and removed only through {@see WebhookSubscriptions}.
  *

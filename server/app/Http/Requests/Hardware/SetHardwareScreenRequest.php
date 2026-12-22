@@ -11,7 +11,7 @@ use App\Support\Hardware\Screen;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of setting what a piece of hardware is told to show while it waits (docs/design.md R519,
+ * The input of setting what a piece of hardware is told to show while it waits (R519,
  * INT-14, HW-9): a layout's name and its named values, both always sent, and a web page address, which
  * replace the whole. Read as sent: an empty layout is the empty text, no values is an empty object and no
  * address is null or left out, and the three together clear it.

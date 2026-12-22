@@ -6,7 +6,7 @@ namespace App\Enums;
 
 /**
  * Which environment a process runs in, as `MH_ENVIRONMENT` names it with Laravel's words: the one reader
- * of that variable's value (docs/design.md SEC-4, OPS-24).
+ * of that variable's value (SEC-4, OPS-24).
  *
  * A name that is unset, empty or not one of the three is production, so reaching real systems never
  * depends on remembering to say so, and every reader of the variable, the configuration, the database

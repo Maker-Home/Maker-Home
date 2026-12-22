@@ -15,7 +15,7 @@ use App\Support\Items\UnitStateView;
 use App\Support\PublicId;
 
 /**
- * A numbered unit of an extra item, as the API gives it (docs/design.md SVC-1, SVC-12, SVC-14): its number,
+ * A numbered unit of an extra item, as the API gives it (SVC-1, SVC-12, SVC-14): its number,
  * where it is, where it stands today, the day it is to be cleared by where it is to be cleared, who holds it,
  * and whether it is retired. Who holds it is given only to a caller who may read the holding that holds it;
  * the holding itself is read with the unit's own read.

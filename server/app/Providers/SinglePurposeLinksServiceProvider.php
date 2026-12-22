@@ -27,7 +27,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The sign-in part's single-purpose links (docs/design.md SEC-32, API-19, API-24, R56): it fulfils the
+ * The sign-in part's single-purpose links (SEC-32, API-19, API-24, R56): it fulfils the
  * contracts `SinglePurposeLinks` and `ScopeSubjectResolver`, binds the registry of the types of sign-in session with
  * the rules of its own three types and the registry of the records links are for, declares the links'
  * settings, and registers the links' references to people for a merge. The operation that exchanges a

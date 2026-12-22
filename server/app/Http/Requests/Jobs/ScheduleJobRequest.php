@@ -12,7 +12,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of scheduling a job (docs/design.md OPS-12): the job's key, its schedule, the time of a
+ * The input of scheduling a job (OPS-12): the job's key, its schedule, the time of a
  * one-off job, and its parameters. Whether the job declares itself schedulable and takes those
  * parameters is the scheduled jobs' own check, answered as `notSchedulable`.
  */

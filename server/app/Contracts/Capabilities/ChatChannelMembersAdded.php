@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Capabilities;
 
 /**
- * What came of adding accounts to a chat channel (docs/design.md SLK-4): each account asked for is either added,
+ * What came of adding accounts to a chat channel (SLK-4): each account asked for is either added,
  * or one the outside system does not allow there.
  */
 final readonly class ChatChannelMembersAdded

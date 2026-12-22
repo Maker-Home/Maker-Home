@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The appeals of no-shows (docs/design.md EVT-22). An appeal, `no_show_appeals`, a record, names the
+ * The appeals of no-shows (EVT-22). An appeal, `no_show_appeals`, a record, names the
  * registration that is the no-show, one appeal for a registration by the database, and the person's
  * words; and, for one an admin declined, when, by whom and why, the three set together. Whether an appeal
  * waits, was granted or was withdrawn is worked out from the no-show and its block, and never stored. No

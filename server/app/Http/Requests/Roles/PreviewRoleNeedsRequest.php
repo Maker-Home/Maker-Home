@@ -10,7 +10,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of asking who would stop were a role to need some certifications (docs/design.md PRM-7): the
+ * The input of asking who would stop were a role to need some certifications (PRM-7): the
  * certifications it would need, whole.
  */
 #[Describes('The ids of the certifications the role would need, whole, as changeRole would set them. A certification deleted or never made is refused.', field: 'needsCertifications')]

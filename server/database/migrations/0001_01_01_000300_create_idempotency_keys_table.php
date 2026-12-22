@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The idempotency keys (docs/design.md API-4): the first answer to each caller's Idempotency-Key on each
+ * The idempotency keys (API-4): the first answer to each caller's Idempotency-Key on each
  * operation, so a repeat is answered with it. A working table, written only by
  * App\Services\Api\IdempotencyKeyStore; the body is kept encrypted, since an answer can carry a secret
  * shown once. A key's row counts for the hours a setting gives.

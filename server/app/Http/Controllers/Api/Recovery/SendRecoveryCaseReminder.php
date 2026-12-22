@@ -14,7 +14,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Send the payer a reminder about an open case of a failed payment (docs/design.md PAY-26, PAY-35): the
+ * Send the payer a reminder about an open case of a failed payment (PAY-26, PAY-35): the
  * payment problem notice again, with a new link to pay what the case owes, on the channels the payer
  * chose, with no words of the admin's own. An admin presses it on the case's page or a row of the
  * payments board. The message is sent afterwards, while the case is still open and not held; the answer is

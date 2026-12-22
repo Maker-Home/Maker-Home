@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The one closure of delegated credentials (docs/design.md PRM-14, API-10, API-18), declared by an
+ * The one closure of delegated credentials (PRM-14, API-10, API-18), declared by an
  * operation where it applies, and run at the scope step: an operation that changes how the caller's own
  * person signs in, or makes a personal token, a key or another person's temporary password, refuses a
  * personal token and a key alone

@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One link a session lists of its own (docs/design.md EVT-11): a title and a URL, such as an
+ * One link a session lists of its own (EVT-11): a title and a URL, such as an
  * instructor's slides or a video, at its place in the session's list. Written only through
  * {@see SessionLinks}.
  *

@@ -11,7 +11,7 @@ use App\Support\IncomingWebhooks\IncomingWebhookRow;
 use App\Support\PublicId;
 
 /**
- * One call a plugin's outside system made, as it was stored, as the API gives it (docs/design.md INT-9,
+ * One call a plugin's outside system made, as it was stored, as the API gives it (INT-9,
  * OPS-13). What its receiver kept of its body is given only where one call is read: it can hold a payer's
  * address or a reference to a payment method, and of a card never more than a saved method's display
  * hints. A refused call nobody proved keeps nothing of its body, and the purge clears what was kept of a

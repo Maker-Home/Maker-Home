@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The pages that sign a document on the person's own phone while they wait at the door (docs/design.md AGR-6,
+ * The pages that sign a document on the person's own phone while they wait at the door (AGR-6,
  * SEC-32): the landing of the instructor's code at /sign, whose query carries the request's id and the code's
  * secret once, as the card draws it, which keeps the code; the landing of the emailed link at /sign/open,
  * whose query carries the link's secret once, which is exchanged; and the request's page, which shows the

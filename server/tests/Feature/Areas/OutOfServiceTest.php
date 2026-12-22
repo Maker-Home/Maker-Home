@@ -21,7 +21,7 @@ use Tests\Support\Badges\BadgeCodes;
 use Tests\Support\Badges\PhoneKey;
 
 /**
- * Out of service, and what the access record keeps (docs/design.md ACC-12, ACC-13, R598, HW-5, D285): a
+ * Out of service, and what the access record keeps (ACC-12, ACC-13, R598, HW-5, D285): a
  * mark on a tool or an area turns `inService` false on it and in the own read of the hardware located
  * there, with the reason; the access check from that hardware is refused with `outOfService` and both
  * lines, while a code nobody holds is still unknown; hardware located nowhere is untouched; lifting the

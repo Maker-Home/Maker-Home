@@ -7,7 +7,7 @@ namespace App\Contracts\Capabilities;
 use App\Support\Integrations\PaymentFields;
 
 /**
- * What a receiver did with a webhook (docs/design.md INT-9), and, for a payment plugin, what the webhook
+ * What a receiver did with a webhook (INT-9), and, for a payment plugin, what the webhook
  * reports (INT-16, section 8.2): the reports are answered here and never handed to the core by the
  * plugin itself. The worker that handled the webhook gives them to the core's {@see PaymentReports} and
  * {@see SubscriptionReports} after the plugin's guarded call has returned, in the same transaction and

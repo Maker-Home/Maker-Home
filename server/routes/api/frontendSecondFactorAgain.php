@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the frontendSecondFactorAgain tag (docs/design.md SEC-21, SEC-2, API-13): the second
+ * The operations of the frontendSecondFactorAgain tag (SEC-21, SEC-2, API-13): the second
  * factor given again on a first-party frontend, which brings a role's powers back. Loaded under /api/v1
  * in the api group and, its name beginning `frontend`, behind the first-party step. Each takes the
  * person's token beside the frontend's marked key, and acts on the sign-in session that token names.

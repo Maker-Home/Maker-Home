@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The record of an access check keeps what the caller was doing (docs/design.md ACC-13, ACC-14): `start`,
+ * The record of an access check keeps what the caller was doing (ACC-13, ACC-14): `start`,
  * a credential scanned and acted on, or `ask`, a check that acted on nothing. Every check before it was a
  * start. An ask about a person names the person and no type of credential, so a person without a type, and
  * an allowed check without one, are let in for an ask alone.

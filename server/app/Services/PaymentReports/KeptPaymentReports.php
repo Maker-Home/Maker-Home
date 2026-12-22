@@ -20,7 +20,7 @@ use Illuminate\Database\Query\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
- * The reports a payment company sent that matched no charge yet (docs/design.md INT-16; working state,
+ * The reports a payment company sent that matched no charge yet (INT-16; working state,
  * D154): each kept in the system's own terms and never the call's body, once, by a fingerprint of what it
  * says, until it is matched or it is older than the setting's age ({@see PaymentReportsSettings::KEPT_SECONDS}),
  * when it is let go. A report of a saved method is never kept: it names the method by its token.

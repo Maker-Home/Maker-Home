@@ -11,7 +11,7 @@ use App\Models\Sessions\Session;
 use App\Services\Programs\ClassOnly;
 
 /**
- * A class keeps how its instructors are paid as its attendance is submitted (docs/design.md INS-3, INS-4,
+ * A class keeps how its instructors are paid as its attendance is submitted (INS-3, INS-4,
  * P7): the terms in force at that moment, none where none was set, whether they were its program's, and each
  * instructor's percent in force, stored or an equal part, with whether they were equal parts. It is written
  * inside the submission's transaction, with the session's row locked, so a submission that is refused keeps

@@ -9,7 +9,7 @@ use App\Enums\Integrations\PluginState;
 use Illuminate\Validation\Rule;
 
 /**
- * The fields that say which plugins the list of installed plugins keeps (docs/design.md INT-2, ADM-4, ADM-1):
+ * The fields that say which plugins the list of installed plugins keeps (INT-2, ADM-4, ADM-1):
  * only one capability's or one state's plugins, each if wanted, as the list and a plugin's place in it both
  * read them.
  */

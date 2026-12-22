@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /admin/webhooks/{webhookSubscriptionId}`: Remove the webhook, in More on the subscription's page,
- * after its confirm (docs/design.md INT-8), by `removeWebhookSubscription`, with the version tag the box was
+ * after its confirm (INT-8), by `removeWebhookSubscription`, with the version tag the box was
  * drawn with: nothing more is delivered to its address. Done, the browser goes to where the page was opened
  * from, where that is a page of the admin screens ({@see OpenedFrom::afterGone()}), and to the list otherwise;
  * refused, back to the subscription's page with the API's words, keeping where it was opened from.

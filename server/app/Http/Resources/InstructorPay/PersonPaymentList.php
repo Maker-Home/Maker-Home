@@ -7,7 +7,7 @@ namespace App\Http\Resources\InstructorPay;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * A page of person payments (docs/design.md INS-6), the newest day paid first.
+ * A page of person payments (INS-6), the newest day paid first.
  */
 final readonly class PersonPaymentList
 {

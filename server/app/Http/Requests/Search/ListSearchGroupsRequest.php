@@ -11,7 +11,7 @@ use App\Support\Contract\Filter;
 use App\Support\Contract\InputDefault;
 
 /**
- * The input of searching every group at once (docs/design.md ADM-13): the words, the groups to ask, and
+ * The input of searching every group at once (ADM-13): the words, the groups to ask, and
  * how many lines at most each group answers.
  */
 #[Describes('The words to find, one to eight with spaces between. A group matches only the fields the caller may see for every record of it.', field: 'search')]

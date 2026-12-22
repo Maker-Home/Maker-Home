@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\QueryException;
 
 /**
- * What people chose about their notifications (docs/design.md NTF-3): the one writer of
+ * What people chose about their notifications (NTF-3): the one writer of
  * `notification_preferences` and the reader the sender's preferences are answered from.
  *
  * A person chooses, for one notification that tells people one by one, the channels they want it on in
@@ -213,7 +213,7 @@ final readonly class NotificationPreferenceRepository
 
     /**
      * Take the lock a person's choices are written under, until the caller's transaction ends: every write of
-     * them takes it, and so does the check of a write's `If-Match` (docs/design.md API-26) before it reads one.
+     * them takes it, and so does the check of a write's `If-Match` (API-26) before it reads one.
      *
      * @param  Person  $person  The person.
      *

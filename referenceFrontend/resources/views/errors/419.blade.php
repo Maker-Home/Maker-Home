@@ -1,4 +1,4 @@
-{{-- A form whose forgery secret was missing or out of date (docs/design.md SEC-18). The exception's own text is never shown. --}}
+{{-- A form whose forgery secret was missing or out of date (SEC-18). The exception's own text is never shown. --}}
 <x-layouts.public title="Page expired">
     <x-page-header title="Page expired" />
     <div class="card" data-testid="errorPage">

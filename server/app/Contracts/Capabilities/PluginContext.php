@@ -8,7 +8,7 @@ use App\Support\Integrations\IntegrationSettings;
 use App\Support\Integrations\MemoryPluginCache;
 
 /**
- * What the core hands a plugin when the registry makes it (docs/design.md INT-6, INT-11): its name, its
+ * What the core hands a plugin when the registry makes it (INT-6, INT-11): its name, its
  * settings as saved, its own store, its own short-lived memory, and the seconds one call to it may take,
  * which the guard holds every call to, so that a call that asks its outside system several times can
  * stop within them. A plugin's class takes it as the constructor parameter named

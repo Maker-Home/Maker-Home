@@ -10,7 +10,7 @@ use App\Services\Ledger\LedgerReader;
 use App\Services\Payments\CreditFirstCharges;
 
 /**
- * Read one invoice (docs/design.md PAY-5, PAY-13): its lines and taxes, what paid it and what is still
+ * Read one invoice (PAY-5, PAY-13): its lines and taxes, what paid it and what is still
  * owed, each worked out from the ledger's rows as it is read. The payer reads their own, and the adults on
  * their household's account read it too; who else may is the permission function's (PRM-15). A person
  * under 18 on the account reads none of it (D187). It says what of the payer's credit would come off paying

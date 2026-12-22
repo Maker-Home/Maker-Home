@@ -8,7 +8,7 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The settings of the Feedback part (docs/design.md ADM-19): whether a frontend draws the Feedback button,
+ * The settings of the Feedback part (ADM-19): whether a frontend draws the Feedback button,
  * and how long a closed feedback report keeps its screenshot and recording, which are deleted this many
  * days after the report was closed while the report itself is kept.
  */

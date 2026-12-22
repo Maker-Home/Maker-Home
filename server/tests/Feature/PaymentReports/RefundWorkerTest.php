@@ -20,7 +20,7 @@ use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * The refund's worker and its settling (docs/design.md PAY-10, PAY-16, PAY-50; decision 20 of the plan): a
+ * The refund's worker and its settling (PAY-10, PAY-16, PAY-50; decision 20 of the plan): a
  * refund whose outcome is not known stays sending and is sent again under the same key once the setting's
  * time has passed, and the money goes back once; one pending is sent again until it settles; one the
  * company refuses fails and frees what it held; one stuck past the age is reported at error on each run and

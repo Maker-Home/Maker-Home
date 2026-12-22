@@ -7,7 +7,7 @@ namespace App\Enums\Files;
 use App\Support\Files\StoredFileDownload;
 
 /**
- * The types of file the system keeps (docs/design.md SEC-17), each decided from the file's own bytes and
+ * The types of file the system keeps (SEC-17), each decided from the file's own bytes and
  * never from its name or from what the sender says it is. A binary type is known by the bytes it begins
  * with; a text type is a file whose every byte is UTF-8 text with no control character but tab, line
  * feed, form feed and carriage return, which only reading the whole file can show. No type here is one a
@@ -41,15 +41,15 @@ enum StoredFileType: string
     case Csv = 'csv';
 
     /**
-     * A program in the ELF format, as a piece of hardware runs it (docs/design.md HW-15). It is only ever
+     * A program in the ELF format, as a piece of hardware runs it (HW-15). It is only ever
      * sent as bytes to be saved, never run by the server or a browser.
      */
     case Elf = 'elf';
 
-    /** A WebM video, as a browser records a screen (docs/design.md ADM-19). */
+    /** A WebM video, as a browser records a screen (ADM-19). */
     case Webm = 'webm';
 
-    /** An MP4 video, as a browser records a screen (docs/design.md ADM-19). */
+    /** An MP4 video, as a browser records a screen (ADM-19). */
     case Mp4 = 'mp4';
 
     /** How many bytes from its start decide a binary type. */

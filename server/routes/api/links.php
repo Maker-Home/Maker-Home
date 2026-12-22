@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the links tag (docs/design.md API-19, SEC-32): a single-purpose link's secret
+ * The operations of the links tag (API-19, SEC-32): a single-purpose link's secret
  * exchanged for a token of its type's scope, and that token ended by its holder. Loaded under /api/v1 in
  * the api group.
  */

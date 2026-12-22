@@ -23,7 +23,7 @@ use Illuminate\Routing\Route;
 /**
  * A membership as its read gives it to the caller, built again under the locks its writes take, in the
  * ledger's one order ({@see Ledger}), for the check of a write's `If-Match`
- * (docs/design.md API-26, MEM-6, MEM-9, PAY-26): what {@see ReadMembership} answers, and nothing to a caller
+ * (API-26, MEM-6, MEM-9, PAY-26): what {@see ReadMembership} answers, and nothing to a caller
  * the read's permission does not reach for that membership ({@see ReadPermission}), who so drew no version.
  *
  * The check is the first act of the write's transaction, so it takes the rows its writers take, in their

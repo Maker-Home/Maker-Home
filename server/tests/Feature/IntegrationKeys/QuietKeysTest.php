@@ -13,7 +13,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Keys that go quiet and are heard from again (docs/design.md INT-14): a key expected to call at least
+ * Keys that go quiet and are heard from again (INT-14): a key expected to call at least
  * every so often that has not is quiet, derived from its stamp; the daily job announces
  * `integration.quiet` once when that becomes true and `integration.heard` once when it calls again, and
  * running it twice announces nothing more. A key not expected to call, and a revoked key, are never

@@ -15,7 +15,7 @@ use App\Support\Contract\SchemaRegistry;
 use App\Support\Contract\ShownWith;
 
 /**
- * What a list's filters and orders ask of a caller, written into the contract (docs/design.md API-5,
+ * What a list's filters and orders ask of a caller, written into the contract (API-5,
  * SEC-10): on each query field of a list, and of a neighbors read, that filters on a field shown with a
  * permission, `x-shownWith`, the list of the keys of the permissions that show that field for every
  * record, any one of them enough; and on `sort`, `x-shownWith` as a map of each of its values that

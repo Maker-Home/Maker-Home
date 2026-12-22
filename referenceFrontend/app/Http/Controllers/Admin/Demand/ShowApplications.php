@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/demand/applications`: the Applications tab of the Demand page (docs/design.md EVT-41,
+ * `GET /admin/demand/applications`: the Applications tab of the Demand page (EVT-41,
  * ADM-1, listInstructorApplications): the instructor applications, paged by the API's cursor, each row its
  * own anchor, so a task leads to it. It is drawn from what its list declares
  * ({@see ApplicationsList}): its address is read by the list's reader, and over the rows stands the list's

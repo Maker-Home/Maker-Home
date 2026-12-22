@@ -15,7 +15,7 @@ use App\Support\Refusal;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The task lists' references to people, for a merge (docs/design.md MEM-14, QUE-2): who a task is assigned to,
+ * The task lists' references to people, for a merge (MEM-14, QUE-2): who a task is assigned to,
  * who wrote a note, who resolved a task, and the task a note or an assignment was left on where that task is about
  * the person merged. A resolution is kept as written, so its one move goes through the row's audit path
  * ({@see KeptAsWritten::movePersonReference()}).

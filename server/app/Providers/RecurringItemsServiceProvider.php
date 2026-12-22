@@ -55,7 +55,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The holdings of extra items (docs/design.md SVC-2 to SVC-6, SVC-8, SVC-12, MSG-2, MIG-28): who holds a
+ * The holdings of extra items (SVC-2 to SVC-6, SVC-8, SVC-12, MSG-2, MIG-28): who holds a
  * item and who pays for it, its unit, its paid spans, and a unit found empty.
  *
  * It fulfils the items part's contract {@see UnitOccupancy} with {@see HeldUnits}, bound with `singleton()`,

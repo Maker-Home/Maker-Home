@@ -20,7 +20,7 @@ use App\Services\Ledger\LedgerReader;
 use App\Support\Memberships\Money;
 
 /**
- * recordExternalRefund (docs/design.md PAY-10, PAY-11, PAY-12): an admin records by hand money that went back
+ * recordExternalRefund (PAY-10, PAY-11, PAY-12): an admin records by hand money that went back
  * outside the system and that no report brought, once for one key, naming the dispute it answers where there
  * is one. What the payment left as credit is given back first, then what it paid of its lines, so a payment
  * recorded by mistake is undone with no credit left to spend. Where it names lines, it comes off those lines

@@ -24,7 +24,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A session at a tool (docs/design.md ACC-9, ACC-8, ACC-24): opened by an allowed access check from
+ * A session at a tool (ACC-9, ACC-8, ACC-24): opened by an allowed access check from
  * hardware located at the tool, for the person the credential belonged to, by the hardware's key. It keeps
  * the mode copied from the tool then, when it started, the limit it ends by, and, once an end is heard,
  * when it ended, why, when the end was heard and the access record of a scan that ended it. It never holds

@@ -34,7 +34,7 @@ use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /checkout/{checkoutId}`: the one page every payment goes through (docs/design.md PAY-2, PAY-24,
+ * `GET /checkout/{checkoutId}`: the one page every payment goes through (PAY-2, PAY-24,
  * D222, D228, SEC-18; decisions 23 and 58 of the phase 2 plan). It shows what is paid and draws the checkout
  * as it stands, read with its secret, which stays in this browser's session:
  *

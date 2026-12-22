@@ -18,7 +18,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Checks a key sent in `MH-Integration-Key` against the stored keys (docs/design.md API-22, INT-14): the
+ * Checks a key sent in `MH-Integration-Key` against the stored keys (API-22, INT-14): the
  * API layer's caller-identifying step asks it, for a key alone and for a frontend's key beside a
  * person's token alike (API-17).
  *

@@ -17,7 +17,7 @@ use App\Support\Api\MergedBound;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The certification lines of a person's activity (docs/design.md ADM-2, R525, CERT-4, CERT-9): each grant
+ * The certification lines of a person's activity (ADM-2, R525, CERT-4, CERT-9): each grant
  * of a certification to them, the first of a holding as granted and any later one as renewed, and each
  * revocation of one, read from the grants and the holdings this part keeps. Lines at one moment come by
  * their record's id, the greater first, compared byte by byte. A line names the certification and how it was granted, and never

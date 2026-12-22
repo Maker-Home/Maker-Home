@@ -1,5 +1,5 @@
 {{--
-    The Feedback button (docs/design.md ADM-19), drawn by the page shell on every page for a person signed in
+    The Feedback button (ADM-19), drawn by the page shell on every page for a person signed in
     through this browser and on no other page, nor at a kiosk: the Feedback widget's stub, loaded deferred from
     the frontend's own address (App\Support\FeedbackWidget), which sends a report to the frontend's endpoint
     (routes/web/feedback.php) with the form's secret, the project and the release the frontend runs; and a

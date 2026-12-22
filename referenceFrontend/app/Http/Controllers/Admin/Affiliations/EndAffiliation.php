@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/people/{personId}/affiliations/{affiliationId}/end`: end an affiliation for a lower price early, with a reason
- * (docs/design.md MEM-23, endAffiliation). From today its holder's lower price no longer applies. It goes with
+ * (MEM-23, endAffiliation). From today its holder's lower price no longer applies. It goes with
  * the version tag of the affiliation as its form drew it ({@see RecordTags}). A refusal goes back to the form in
  * the server's words; a save redraws the Affiliations card of the person's page.
  */

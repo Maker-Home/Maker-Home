@@ -10,7 +10,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The references of session listings to people, for a merge (docs/design.md MEM-14): a listing names who
+ * The references of session listings to people, for a merge (MEM-14): a listing names who
  * marked it posted by hand, and that moves to the person kept.
  */
 final readonly class SessionListingReferenceHolder implements PersonReferenceHolder

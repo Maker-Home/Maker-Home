@@ -29,7 +29,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * A restore for real (docs/design.md OPS-35, R84): a backup of the database taken back from the
+ * A restore for real (OPS-35, R84): a backup of the database taken back from the
  * destination, decrypted with the backups' keys and restored into a named database, for the day a
  * backup is needed. It reads a backup exactly as the restore test does.
  *

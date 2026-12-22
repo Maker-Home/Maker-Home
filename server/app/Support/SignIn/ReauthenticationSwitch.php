@@ -8,7 +8,7 @@ use App\Services\SignIn\ReauthenticationService;
 use Illuminate\Contracts\Config\Repository;
 
 /**
- * Whether this install asks a reauthentication at all (docs/design.md SEC-59, API-10): the configuration
+ * Whether this install asks a reauthentication at all (SEC-59, API-10): the configuration
  * `auth.ask_reauthentication`, from MH_ASK_REAUTHENTICATION, off where it is not set. It is read here and
  * nowhere else.
  *

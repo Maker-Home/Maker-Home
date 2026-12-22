@@ -19,7 +19,7 @@ use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Which certifications are required to enter, and the list of people kept to whether they hold them all
- * (docs/design.md MEM-22, MEM-5, CERT-2, CERT-6): listCertifications' `requiredToEnter` and listPeople's
+ * (MEM-22, MEM-5, CERT-2, CERT-6): listCertifications' `requiredToEnter` and listPeople's
  * `holdsCertificationsToEnter`. A certification is required to enter where an area that is not retired and
  * has no area above it marks it as required. A person holds what entering requires where each such holding
  * of theirs counts now as the access decision counts it. Each test reads the lists in a transaction it

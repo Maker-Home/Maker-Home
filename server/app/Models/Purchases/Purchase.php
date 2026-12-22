@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A purchase (docs/design.md PAY-2, MEM-4, EVT-3): what a person buys before any invoice exists, from an
+ * A purchase (PAY-2, MEM-4, EVT-3): what a person buys before any invoice exists, from an
  * session or a plan, paid at a checkout or completed with nothing to pay. It is named outside by its public
  * id with a secret of its own, of which only the fingerprint is kept: the id is no credential. It holds no
  * person's details. What was typed waits beside it as working state, under the keyring, until it is

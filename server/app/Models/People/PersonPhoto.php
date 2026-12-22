@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A person's photo (docs/design.md MEM-13): the record the picture belongs to, kept through the stored
+ * A person's photo (MEM-13): the record the picture belongs to, kept through the stored
  * files under the purpose {@see PersonPhotos::PURPOSE}. A person has at most one. The picture itself is
  * reached only through this record, and the record is removed only after its file
  * ({@see PersonPhotos::remove()}). It is part of its person's profile (MEM-13), so it says whose it is,

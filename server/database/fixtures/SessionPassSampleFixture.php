@@ -15,7 +15,7 @@ use Illuminate\Database\ConnectionInterface;
 use Psr\Clock\ClockInterface;
 
 /**
- * The sample session pass (docs/design.md EVT-33, SEC-36, D303): a sample nonmember, Greta Sample, registered
+ * The sample session pass (EVT-33, SEC-36, D303): a sample nonmember, Greta Sample, registered
  * by the sample admin for a free class for anyone a week after the samples are first loaded, and given a
  * pass of a known text. `mh db load-samples` makes it.
  *

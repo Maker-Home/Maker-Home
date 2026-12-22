@@ -18,7 +18,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The resumptions of renewals that a term given back held (docs/design.md PAY-6, PAY-10, R567): the one
+ * The resumptions of renewals that a term given back held (PAY-6, PAY-10, R567): the one
  * reader and writer of `renewal_resumptions`. An admin resumes a membership whose renewal is held because
  * its last term was refunded whole with the paid-through day moved back, or voided whole, and from then on
  * that term holds it no more ({@see ReversedTermHold}). A membership held for no such reason is answered

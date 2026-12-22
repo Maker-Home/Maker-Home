@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Purchases\ShownPurchaseTotal;
 
 /**
- * One payment at a time for a person's seat (docs/design.md EVT-6, PAY-16): while a charge for an open
+ * One payment at a time for a person's seat (EVT-6, PAY-16): while a charge for an open
  * purchase of a seat is not settled, nothing else registers or charges the same person at that session. A
  * second purchase, the saved card, a buyer typed with the same email and the other guardian of a child it
  * names are each refused that a payment is going through, and the session's read and the purchase's say

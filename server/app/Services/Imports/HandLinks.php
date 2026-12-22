@@ -24,7 +24,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
- * What an admin settles by hand of what a run could not settle by itself (docs/design.md MIG-3, R90,
+ * What an admin settles by hand of what a run could not settle by itself (MIG-3, R90,
  * R117, R229, R251 to R253, W-71), so that nothing is guessed and every record still comes to rest:
  *
  * - A source's record of a person that a run could not place is linked to a person here: the link is the

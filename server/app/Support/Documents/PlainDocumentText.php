@@ -9,7 +9,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Translation\PotentiallyTranslatedString;
 
 /**
- * The characters a document's title, description or body may hold (docs/design.md CNT-1, CNT-7, SEC-17): no control character,
+ * The characters a document's title, description or body may hold (CNT-1, CNT-7, SEC-17): no control character,
  * neither of the two line separators (U+2028, U+2029), and none of the characters that override, embed
  * or isolate the direction of text (U+202A to U+202E, U+2066 to U+2069), any of which could make the text
  * a reader sees differ from the text that was written. A body takes a tab and the end of a line, which is

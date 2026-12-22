@@ -36,7 +36,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Integrations\FakePaymentGateway;
 
 /**
- * An incremental import run (docs/design.md MIG-3, MIG-6): it reads what changed at the source since the
+ * An incremental import run (MIG-3, MIG-6): it reads what changed at the source since the
  * start of the newest finished run that wrote what it read, less a day, and the payers of the documents made
  * since, as people, as memberships and by every document; it brings a changed person up to date and leaves
  * an unchanged one; it compares nothing, lists nothing as gone and reads no payment company's record; a

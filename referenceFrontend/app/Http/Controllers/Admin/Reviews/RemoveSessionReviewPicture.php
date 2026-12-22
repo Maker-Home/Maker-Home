@@ -12,7 +12,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * Delete on a picture of the admin's review page (docs/design.md EVT-47), behind the kit's "are you sure" box:
+ * Delete on a picture of the admin's review page (EVT-47), behind the kit's "are you sure" box:
  * the picture is gone, from the program's page too. The section Pictures is drawn again in place; a refusal is
  * drawn in it.
  */

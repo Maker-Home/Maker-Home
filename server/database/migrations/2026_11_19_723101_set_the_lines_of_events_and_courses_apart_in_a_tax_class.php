@@ -2,7 +2,7 @@
 
 /*
  * events and courses: seat_tax_class_key, seat_tax_class_advised_by, materials_fee_tax_class_key and
- * materials_fee_tax_class_advised_by (docs/design.md PAY-67, PAY-72, EVT-1): the tax class a general event's
+ * materials_fee_tax_class_advised_by (PAY-67, PAY-72, EVT-1): the tax class a general event's
  * own seat and materials fee are set apart in, and a course's for every class of it, each with on whose
  * advice, required where that class is taxed, so such a line never becomes taxed with no advice on record;
  * null where the line is in its type's class. A class keeps none of its own: its course's are read. The

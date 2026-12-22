@@ -14,7 +14,7 @@ use Illuminate\Session\Store;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The tokens links were exchanged for (docs/design.md SEC-32; decision 57 of the phase 2 plan): kept by
+ * The tokens links were exchanged for (SEC-32; decision 57 of the phase 2 plan): kept by
  * their record and type, given only before they end, forgotten once done, the oldest let go past the most
  * one browser keeps; and a link's token as the transport sends it, never renewed.
  */

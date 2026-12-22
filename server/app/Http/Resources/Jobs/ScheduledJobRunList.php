@@ -7,7 +7,7 @@ namespace App\Http\Resources\Jobs;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One page of the runs of scheduled jobs (docs/design.md OPS-12, API-5).
+ * One page of the runs of scheduled jobs (OPS-12, API-5).
  */
 final readonly class ScheduledJobRunList
 {

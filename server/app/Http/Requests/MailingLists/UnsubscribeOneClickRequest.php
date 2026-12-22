@@ -10,7 +10,7 @@ use App\Support\Contract\InQuery;
 use App\Support\Contract\SecretInput;
 
 /**
- * The input of a mail application's one-click unsubscribe (docs/design.md MSG-5; decision 47 of the plan):
+ * The input of a mail application's one-click unsubscribe (MSG-5; decision 47 of the plan):
  * the one form field the standard for it sends, and the secret of the link the message carried, in the
  * query of the address, which the web server's log never writes (LOG-3). The secret is a secret input, on
  * a public operation any mail application calls, one of the public operations that take a link's secret.

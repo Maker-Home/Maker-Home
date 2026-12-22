@@ -18,7 +18,7 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key records an identity check (docs/design.md MEM-18, CERT-15, API-22, AUD-1): a key given
+ * An integration key records an identity check (MEM-18, CERT-15, API-22, AUD-1): a key given
  * the permission records one, once for a repeat with the same idempotency key, and the check names the key as
  * who recorded it and no person, with the key as its audit entry's actor. A key's check counts as an admin's
  * does: for a certification that requires one and for the lock on the legal name. A key acts within its

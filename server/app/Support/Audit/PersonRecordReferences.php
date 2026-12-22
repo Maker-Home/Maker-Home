@@ -8,7 +8,7 @@ use App\Contracts\AuditedRecord;
 use Illuminate\Support\Str;
 
 /**
- * Which references make a record a person's beside its `person_id` (docs/design.md AUD-7), as each part
+ * Which references make a record a person's beside its `person_id` (AUD-7), as each part
  * registers its models in its service provider: a reference a model declares with
  * {@see AuditReference::toOwner()} (a household's payer, a guardian) puts the record in the history of
  * the person it names, and one declared with {@see AuditReference::toShared()} (a household member's

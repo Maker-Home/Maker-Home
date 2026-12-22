@@ -11,7 +11,7 @@ use App\Support\Permissions\KeyGrant;
 use App\Support\PublicId;
 
 /**
- * What a key holds (docs/design.md PRM-12, API-17, R71), read for the permission function: nothing once
+ * What a key holds (PRM-12, API-17, R71), read for the permission function: nothing once
  * it is revoked or past its end; while it is live, what it was given, whatever becomes of its maker,
  * narrowed by the hardware it is tied to where it is ({@see IntegrationKeyService::listGrantedPermissions()}). A frontend's
  * key holds `system.callerAddress.state` alone, so it is the one key whose stated address is believed

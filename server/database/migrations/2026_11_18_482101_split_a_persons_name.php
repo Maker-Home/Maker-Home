@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A person has a legal name and a display name (docs/design.md MEM-13, OPS-11). The one name a person had
+ * A person has a legal name and a display name (MEM-13, OPS-11). The one name a person had
  * becomes their display name: the column `people.name` is renamed `display_name` in place. A new column,
  * `people.legal_name`, is filled from it for every person, merged ones included, and is then required, so
  * that both names start as the name the person had. No row of the table is added or removed.

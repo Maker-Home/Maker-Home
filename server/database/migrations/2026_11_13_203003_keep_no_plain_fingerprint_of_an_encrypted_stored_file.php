@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A stored file kept encrypted keeps no fingerprint of its plain bytes (docs/design.md SEC-4, AUD-9): the
+ * A stored file kept encrypted keeps no fingerprint of its plain bytes (SEC-4, AUD-9): the
  * SHA-256 of what was sent, unkeyed and in clear in the row and in its audit entry, let anyone who reads
  * either confirm a guessed document, and the sealed stream already proves the bytes. So the column may be
  * empty, and is for every file kept encrypted from now on; a file kept as it is still has its fingerprint.

@@ -11,7 +11,7 @@ use Tests\Support\PricingLevelAnswers;
 use Tests\Support\ProgramAnswers;
 
 /**
- * The visitor's Classes page and a program's page for a visitor (docs/design.md POR-8, EVT-17, EVT-41): the
+ * The visitor's Classes page and a program's page for a visitor (POR-8, EVT-17, EVT-41): the
  * page reads listPrograms and listSessions as a visitor in one round, every page of each; it groups the programs
  * by category A to Z, a program under every category it names and "Other classes" last, each a card with its
  * picture, its next class with the seats where few are left, and both prices, a program for members marked

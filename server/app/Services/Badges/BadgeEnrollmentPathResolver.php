@@ -9,7 +9,7 @@ use App\Models\Badges\BadgeEnrollment;
 use App\Models\People\Person;
 
 /**
- * Resolves `badgeEnrollmentId` in a path (docs/design.md SEC-10, POR-5): a person's enrollment, revoked or
+ * Resolves `badgeEnrollmentId` in a path (SEC-10, POR-5): a person's enrollment, revoked or
  * not, by its public id, under the person the path named before it. An enrollment of another person is
  * none, so it is answered not found. Whether the caller may reach it is the permission function's, asked
  * next.

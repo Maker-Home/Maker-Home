@@ -16,7 +16,7 @@ use App\Support\PeopleSets\PeopleSets;
 use Psr\Clock\ClockInterface;
 
 /**
- * Which of some documents a caller reads by their audience (docs/design.md CNT-1, CNT-2), the rule of
+ * Which of some documents a caller reads by their audience (CNT-1, CNT-2), the rule of
  * {@see DocumentRepository::refusalToRead()} without a steward's own reading, asked once for each audience among them.
  * It stands apart from the book so that the lists a program and a certification carry ({@see AttachedDocuments})
  * ask the same rule, and the book answers through it.

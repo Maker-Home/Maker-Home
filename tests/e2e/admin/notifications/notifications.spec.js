@@ -1,4 +1,4 @@
-// The notifications screens, driven as an admin does (docs/design.md NTF-1, MSG-2, D201): the catalogue,
+// The notifications screens, driven as an admin does (NTF-1, MSG-2, D201): the catalogue,
 // and one notification's long version previewed in place without saving. Every page passes the shared
 // checks under the console watch.
 

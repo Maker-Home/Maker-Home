@@ -17,7 +17,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of making a mailing list (docs/design.md MSG-3): its name, what it is for, its type, the set of
+ * The input of making a mailing list (MSG-3): its name, what it is for, its type, the set of
  * people a computed list is, and whether the public may ask to join a subscribed one.
  */
 #[Describes('What the list is called, one line.', field: 'name')]

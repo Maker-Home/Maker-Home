@@ -8,7 +8,7 @@ use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\Permission;
 
 /**
- * A check-in tablet reads no message about a registration (docs/design.md EVT-46, HW-11): neither permission of
+ * A check-in tablet reads no message about a registration (EVT-46, HW-11): neither permission of
  * the messages is in any type of hardware's preset, so a tablet pointed at a class reads no thread of its
  * registrations, reads no roster, and the rows it finds carry no count of messages, while an instructor of the class reads both.
  */

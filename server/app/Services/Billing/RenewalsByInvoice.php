@@ -9,7 +9,7 @@ use App\Models\Memberships\Membership;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Which memberships renew by invoice (docs/design.md MIG-27, PAY-13): a member who pays by cash, by check
+ * Which memberships renew by invoice (MIG-27, PAY-13): a member who pays by cash, by check
  * or by a transfer is invoiced on the billing day, the invoice is told to them when it is raised, and
  * nothing is charged to a saved method. The one reader and writer of `invoice_renewals`: a change is a new
  * row, and a membership's newest row says how it renews.

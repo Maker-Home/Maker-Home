@@ -8,7 +8,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 
 /**
- * `GET /components`: the overview of Frontend components (docs/design.md ADM-20, D168), the kit's parts
+ * `GET /components`: the overview of Frontend components (ADM-20, D168), the kit's parts
  * organized in groups by the job of the page a part serves (App\Enums\KitGroup), each group a card that
  * lists its parts with one line and a link to the part on the group's page (ShowComponentGroup), then the
  * theme's elements. It is drawn in the reference's own layout (<x-layouts.reference>), whose menu leads to

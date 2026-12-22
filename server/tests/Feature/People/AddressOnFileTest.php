@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Feature\Memberships\MembershipsTestCase;
 
 /**
- * The one answer to whether an address is on file (docs/design.md D224, MEM-4, MIG-4): the record that
+ * The one answer to whether an address is on file (D224, MEM-4, MIG-4): the record that
  * signs in with it, or else each record the move brought that signs in with no address and holds it
  * confirmed, and nobody for an address that nobody proved.
  */

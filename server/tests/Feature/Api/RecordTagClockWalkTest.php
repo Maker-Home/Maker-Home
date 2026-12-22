@@ -28,7 +28,7 @@ use Tests\Support\Api\ClockWalk\ClockWalkTable;
 use Tests\Support\Database\ClassDatabaseOfItsOwn;
 
 /**
- * A record's version tag leaves out every field worked out at each read (docs/design.md API-26, P6): the
+ * A record's version tag leaves out every field worked out at each read (API-26, P6): the
  * walk loads the sample set and reads, as the sample admin, who sees every field, every read of the
  * contract whose path it can fill, collects every record that carries a tag, moves the clock a minute, a
  * day and a year, reads each again, and fails a record whose tag moved, naming its schema and the fields

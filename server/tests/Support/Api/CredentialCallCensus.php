@@ -13,7 +13,7 @@ use App\Services\SignInPages\Passwords;
 
 /**
  * The census of every place in the server's code that changes how a person signs in or makes a credential
- * (docs/design.md API-18, API-22, PRM-14): each call of a method that changes a person's own sign-in
+ * (API-18, API-22, PRM-14): each call of a method that changes a person's own sign-in
  * address, gives or moves a sign-in address, sets a password, sets up a second factor or replaces its
  * recovery codes, or makes a personal token or an integration key, with the operation it runs in and the
  * reason it is safe there. Beginning a second factor's set-up (`newAuthenticator`, `beginPasskey`) stores

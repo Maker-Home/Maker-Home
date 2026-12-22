@@ -12,7 +12,7 @@ use Illuminate\Testing\TestResponse;
 
 /**
  * listLegacySubscriptions is cut to its caller and kept to `paymentLate` before its page is cut
- * (docs/design.md PAY-58, API-5, SEC-10, R129): a caller who does not see everyone's name and money is
+ * (PAY-58, API-5, SEC-10, R129): a caller who does not see everyone's name and money is
  * given the subscriptions of the people they see and nobody else's, in full pages, kept to `paymentLate`
  * too; an admin's list kept to `paymentLate` gives full pages of exactly the late ones, or the rest; the cut
  * costs the same statements however many subscriptions there are, and `paymentLate` as many more reads of

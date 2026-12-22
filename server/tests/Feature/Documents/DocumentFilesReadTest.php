@@ -13,7 +13,7 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Reading a document's files while one is replaced (docs/design.md CNT-3, CNT-4): the document files are read first
+ * Reading a document's files while one is replaced (CNT-3, CNT-4): the document files are read first
  * and then the stored files they name, so a file replaced between the two reads is listed with the bytes it held
  * when it was read, which a version keeps, and is never paired with another's, and the read never fails.
  */

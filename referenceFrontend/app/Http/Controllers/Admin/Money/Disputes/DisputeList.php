@@ -16,7 +16,7 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The list of disputes as it declares itself (docs/design.md ADM-1, PAY-11, listDisputes): its one filter,
+ * The list of disputes as it declares itself (ADM-1, PAY-11, listDisputes): its one filter,
  * whether a dispute is open, yes or no, shown from the start to a person who may call `readAccount`,
  * which asks the permission the contract names for its field, and the built-in view Open. It has no search,
  * no orders and no report, since the operation takes none of them. A dispute's page steps through it

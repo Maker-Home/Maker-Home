@@ -8,7 +8,7 @@ use App\Http\Resources\Memberships\Plan as PlanResource;
 use App\Models\Memberships\Plan;
 
 /**
- * The answers for plans (docs/design.md MEM-3, ACC-16): the one place a plan's answer is put together, the
+ * The answers for plans (MEM-3, ACC-16): the one place a plan's answer is put together, the
  * areas it grants and its hours with it, each read once for all the plans of an answer, so a page of plans
  * costs the same few statements as one.
  */

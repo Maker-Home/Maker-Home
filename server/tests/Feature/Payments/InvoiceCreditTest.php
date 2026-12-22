@@ -18,7 +18,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Paying an older invoice with the saved method spends the payer's credit first (docs/design.md PAY-32,
+ * Paying an older invoice with the saved method spends the payer's credit first (PAY-32,
  * PAY-16), the clock stopped: the charge is for what the credit leaves, whether the payer pays it, or an
  * integration key pays it for them; a repeat charges nothing more and spends nothing more; an invoice the
  * credit pays in full is paid with no charge, its lines' handlers run at once; a charge already under way

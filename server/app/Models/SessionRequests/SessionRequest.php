@@ -29,7 +29,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * A session request (docs/design.md EVT-17): a person's ask for a program to be scheduled, or a suggestion of
+ * A session request (EVT-17): a person's ask for a program to be scheduled, or a suggestion of
  * a class that does not exist yet, with the days and times that suit them, and how it ended, when, by
  * whom, with an admin's reason and the class whose publishing ended it. Whether it is open is worked out
  * from how it ended, never stored apart. Written only through {@see SessionRequests}.

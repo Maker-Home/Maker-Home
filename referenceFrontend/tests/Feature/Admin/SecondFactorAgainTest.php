@@ -9,7 +9,7 @@ use App\Services\Admin\Reauthentications;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * A call refused because the role's powers have lapsed (`secondFactorNeeded`, docs/design.md SEC-21,
+ * A call refused because the role's powers have lapsed (`secondFactorNeeded`, SEC-21,
  * R127, D200): the page or the form is kept and the dialog drawn over the page, which asks the second
  * factor again, or the reauthentication at once where the operation also asks one, so one answer does both.
  * A page is opened again once it is given, at `/confirm`, and a form is sent in the request that gives

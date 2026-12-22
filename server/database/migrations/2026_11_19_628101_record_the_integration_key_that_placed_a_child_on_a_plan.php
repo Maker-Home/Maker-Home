@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that placed a person in a household (docs/design.md MEM-2, MEM-17, API-22): a key
+ * The integration key that placed a person in a household (MEM-2, MEM-17, API-22): a key
  * given the permission to manage the people on a plan places a child on it, and a place taken up from a
  * key's invitation, and the place records the key as who added the person. The table gains
  * `added_by_integration_key_id`, null where a person or the system placed them. A check holds that at most

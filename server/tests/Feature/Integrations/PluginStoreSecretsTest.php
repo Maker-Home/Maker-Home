@@ -16,7 +16,7 @@ use Tests\ApiTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
- * A secret a plugin keeps in its own store (docs/design.md INT-6, SEC-4, SEC-64, AUD-9): encrypted in a
+ * A secret a plugin keeps in its own store (INT-6, SEC-4, SEC-64, AUD-9): encrypted in a
  * column of its own, read back only as a secret, never held by the audit trail, and encrypted again when
  * the master key is replaced.
  */

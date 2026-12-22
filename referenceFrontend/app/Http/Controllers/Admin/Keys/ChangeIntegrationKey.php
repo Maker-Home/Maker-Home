@@ -24,7 +24,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PATCH /admin/keys/{integrationKeyId}`: the Save of a key's page, which is its form ({@see ShowIntegrationKey};
- * docs/design.md INT-14, API-22, SEC-60), sending each group only where what was typed differs from what the
+ * INT-14, API-22, SEC-60), sending each group only where what was typed differs from what the
  * form was drawn with (the hidden fields {@see DRAWN_NAME}, {@see DRAWN_EVERY}, {@see DRAWN_BUILDING} and
  * {@see DRAWN_RANGES}, always the key's as it stood); a form sent with nothing changed calls nothing. Its calls
  * go in this one order, each with the version tag the call before it answered ({@see SeveralCallSave}):

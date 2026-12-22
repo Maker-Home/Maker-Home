@@ -11,7 +11,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The watch on stuck scheduled runs (docs/design.md OPS-12): a run row still `running` past its limit
+ * The watch on stuck scheduled runs (OPS-12): a run row still `running` past its limit
  * belongs to a process that ended before the run did, since a run that ends, well or not, ends its row. It
  * is ended as `failed` with the words {@see ERROR}, so the scheduled jobs page and the count of failed
  * runs say so, and reported once at error, so the fault reaches the system faults list. The watch on

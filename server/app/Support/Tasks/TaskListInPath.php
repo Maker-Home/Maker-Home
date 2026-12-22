@@ -9,7 +9,7 @@ use App\Models\Tasks\TaskList;
 use App\Support\PublicId;
 
 /**
- * One task list as a path names it and an answer gives it (docs/design.md QUE-1, QUE-3, D155): its
+ * One task list as a path names it and an answer gives it (QUE-1, QUE-3, D155): its
  * declaration, its record where one was made, the roles it is given to, and where it posts.
  *
  * It is a record reached through the roles it is given to, so the permission function answers

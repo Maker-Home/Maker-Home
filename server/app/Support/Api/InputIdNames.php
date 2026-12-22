@@ -12,7 +12,7 @@ use App\Support\PublicId;
 use Tests\Unit\Api\RecordIdsTest;
 
 /**
- * The one table of the names under which an operation's input names a record by its id (docs/design.md API-1,
+ * The one table of the names under which an operation's input names a record by its id (API-1,
  * PRM-15): each key name, at any depth of a body, to the path parameter whose resolver finds its record
  * ({@see PathRecords}). A name is resolved only where it is listed here or a request declares its form
  * ({@see NotARecord}, {@see IdTypedBy},

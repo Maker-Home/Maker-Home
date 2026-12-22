@@ -10,7 +10,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of listing the orders to give money back (docs/design.md PAY-10, PAY-16): only orders that
+ * The input of listing the orders to give money back (PAY-10, PAY-16): only orders that
  * stand in some states, only those stuck or only those not, each if wanted, as {@see RefundOrderListFields}
  * reads them, and the page.
  */

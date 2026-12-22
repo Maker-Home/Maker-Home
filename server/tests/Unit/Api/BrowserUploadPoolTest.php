@@ -10,7 +10,7 @@ use App\Services\People\PersonPhotos;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The frontend's PHP reads a browser's upload whole (docs/design.md SEC-17, SEC-48): the pool that takes
+ * The frontend's PHP reads a browser's upload whole (SEC-17, SEC-48): the pool that takes
  * requests reads a file as large as the API layer's largest request and a body as large as the web server
  * lets through. PHP's own defaults, a file of 2 MB and a body of 8 MB, drop a photo taken on a phone
  * before any code sees it.

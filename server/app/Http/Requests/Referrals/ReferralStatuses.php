@@ -7,7 +7,7 @@ namespace App\Http\Requests\Referrals;
 use App\Enums\Referrals\ReferralStatus;
 
 /**
- * The filter of a list of referrals by where each stands now (docs/design.md REF-4): one or more statuses,
+ * The filter of a list of referrals by where each stands now (REF-4): one or more statuses,
  * with a comma between.
  */
 trait ReferralStatuses

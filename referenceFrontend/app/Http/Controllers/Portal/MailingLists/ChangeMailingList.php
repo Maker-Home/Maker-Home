@@ -17,7 +17,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT /portal/lists/{mailingListId}`: join a mailing list or leave it (docs/design.md MSG-5,
+ * `PUT /portal/lists/{mailingListId}`: join a mailing list or leave it (MSG-5,
  * `changePersonSubscription`), at the email address known to be the person's, which needs no email to
  * confirm it. The form's one field says which; a choice that changes nothing writes nothing. Back to the
  * page, which says what was done, or shows the API's refusal above the lists.

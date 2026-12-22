@@ -19,7 +19,7 @@ use App\Support\Reports\ReportRowValues;
 
 /**
  * The holdings of extra items that expired, or ended as asked, with their unit still occupied
- * (docs/design.md SVC-7, SVC-8, REP-1 to REP-3): every such holding on file on a day, with the first day
+ * (SVC-7, SVC-8, REP-1 to REP-3): every such holding on file on a day, with the first day
  * it stood so and how many days its unit has been occupied since, the longest first. A unit is occupied
  * until an admin confirms it found empty. It needs the permission that lists the holdings, and holds
  * personal data. A row tells that its holder holds an item, which is of the class `account` (SEC-10).

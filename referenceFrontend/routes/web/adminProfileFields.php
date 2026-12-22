@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin screens for the organization's own profile fields (docs/design.md MEM-13): the fields listed;
+ * The admin screens for the organization's own profile fields (MEM-13): the fields listed;
  * New profile field, a page that is its form, sent to its own address; one field's page, which is its form,
  * saved to its own address; and a field deleted.
  */

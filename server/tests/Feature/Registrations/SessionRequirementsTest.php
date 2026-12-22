@@ -36,7 +36,7 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Files\LocalStorageInTest;
 
 /**
- * A class whose program grants a certification with requirements (docs/design.md CERT-15, MEM-18, EVT-9, EVT-10,
+ * A class whose program grants a certification with requirements (CERT-15, MEM-18, EVT-9, EVT-10,
  * EVT-11, MEM-13), here the ID check. Its roster has no ID check step: an ID check is recorded, and a private
  * photo kept, on the person's own page by an admin whose role gives it, and never by an instructor of the class,
  * their personal token, a key, an admin who only takes attendance, a guardian or the person themselves. The two

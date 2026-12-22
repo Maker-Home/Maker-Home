@@ -27,7 +27,7 @@ use Laravel\Passport\Guards\TokenGuard;
 use Laravel\Passport\Passport;
 
 /**
- * Who is calling (docs/design.md SSO-14, API-15, API-16, API-18, API-24, R54): Passport's guard checks a
+ * Who is calling (SSO-14, API-15, API-16, API-18, API-24, R54): Passport's guard checks a
  * bearer token, and the caller is the person through the token's live sign-in session. A token revoked,
  * a session ended, idle or past its age, a personal token past its end, and any token of a suspended
  * person are refused at the next call, though each signature is still good. A cookie is never a

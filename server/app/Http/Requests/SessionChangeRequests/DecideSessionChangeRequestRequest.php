@@ -9,7 +9,7 @@ use App\Http\Requests\Sessions\SessionFields;
 use App\Support\Contract\Describes;
 
 /**
- * The input of approving a request to move or cancel a session (docs/design.md EVT-11, EVT-25): whether a
+ * The input of approving a request to move or cancel a session (EVT-11, EVT-25): whether a
  * move to a time its area is held is made all the same, and what everyone registered is told.
  */
 #[Describes(SessionFields::DOUBLE_BOOKING_WORDS, field: 'allowDoubleBooking')]

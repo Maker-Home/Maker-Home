@@ -65,7 +65,7 @@ use Tests\Support\JobQueue\WriteThingJob;
 use Tests\Support\MemoryLogger;
 
 /**
- * The task lists this phase has facts for (docs/design.md QUE-3, LOG-5, INT-14, NTF-6, AGE-8, R40), each read
+ * The task lists this phase has facts for (QUE-3, LOG-5, INT-14, NTF-6, AGE-8, R40), each read
  * from what its part already records: an item comes when its fact holds and goes when it stops, and a
  * logged error or a plugin fault, which has no fact that changes, leaves the system faults task list by
  * age, unless a person resolves it first. An assignment ends with its item: when the same record comes

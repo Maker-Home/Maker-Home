@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/billing-switch/people/{personId}/import-refresh`: bring the member of one row of the Billing
- * switch page up to date from the source (docs/design.md MIG-29, MIG-14, refreshPersonFromImport), so
+ * switch page up to date from the source (MIG-29, MIG-14, refreshPersonFromImport), so
  * that the row can be switched on the source's word as it stands now. The run is worked in the
  * background, so the list comes back, as it was filtered, with the row that names the membership sent
  * (`membershipId`) saying that it is being refreshed and offering Reload ({@see ListBillerSwitches::REFRESHING}).

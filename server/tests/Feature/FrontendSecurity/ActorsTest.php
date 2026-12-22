@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * Who the audit trail says changed a password through the frontend (docs/design.md AUD-1, API-13): the
+ * Who the audit trail says changed a password through the frontend (AUD-1, API-13): the
  * person whose token came with the call, never the system or the frontend's key, in the sign-in session
  * the token names, with the address the frontend stated, vouched for by the frontend's key, and the
  * operation by its id.

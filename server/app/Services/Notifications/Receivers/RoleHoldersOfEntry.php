@@ -19,7 +19,7 @@ use App\Support\System\AlertHandler;
 use Psr\Log\LoggerInterface;
 
 /**
- * Who a notification to a role tells (docs/design.md NTF-1, NTF-5, D127, R211, P13): everyone who holds
+ * Who a notification to a role tells (NTF-1, NTF-5, D127, R211, P13): everyone who holds
  * one of the roles the entry names when the hook is worked but the person who caused it, each at every
  * address they have, filled with their own name and the name of the person the hook is about, as
  * `personId` or, for a key, `madeByPersonId` names them, or else of the person who caused it, for a hook

@@ -12,7 +12,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * List one group's lines of a search (docs/design.md ADM-13): a client's "See all" page of one group
+ * List one group's lines of a search (ADM-13): a client's "See all" page of one group
  * calls it, first with the `nextCursor` a group of `listSearchGroups` gave, or with none for its first
  * page. The lines are in the order of best match, best first, and the order cannot be changed. It gives
  * no count, and reaches the best 250 documents of the engine's order and no further.

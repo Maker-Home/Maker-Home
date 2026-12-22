@@ -11,7 +11,7 @@ use App\Support\PublicId;
 use App\Support\Referrals\PersonReferralDetails;
 
 /**
- * The referral a person joined by, as the API gives it on their record (docs/design.md REF-1, REF-4): the
+ * The referral a person joined by, as the API gives it on their record (REF-1, REF-4): the
  * referral, the member who referred them and where it stands now, worked out at each read.
  */
 final readonly class ReferredBy

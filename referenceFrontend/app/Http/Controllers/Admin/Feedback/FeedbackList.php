@@ -20,7 +20,7 @@ use App\Support\Admin\Lists\NeighborsRead;
 use Illuminate\Contracts\Routing\UrlGenerator;
 
 /**
- * The list of feedback reports as it declares itself (docs/design.md ADM-1, ADM-19, listFeedbackReports,
+ * The list of feedback reports as it declares itself (ADM-1, ADM-19, listFeedbackReports,
  * readFeedbackReportNeighbors): the type, the status, the page a report was sent from and its sender, each
  * shown from the start, and the built-in view New, which the menu opens it on. It has no search, no orders
  * and no report, since the operation takes none of them. It asks the API for a page of the list with the

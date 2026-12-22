@@ -9,7 +9,7 @@ use App\Support\Secrets\KeyPurpose;
 use App\Support\SettingDeclaration;
 
 /**
- * How a setting's value is kept (docs/design.md OPS-16, SEC-4, SEC-64): as JSON text, and for a secret
+ * How a setting's value is kept (OPS-16, SEC-4, SEC-64): as JSON text, and for a secret
  * that text encrypted through the keyring under the purpose `settings`. Raising the purpose's version
  * here, or replacing the master key, leaves every stored secret readable under the keys that made it
  * until `mh oneoff reencrypt-secrets` encrypts it again under the current ones.

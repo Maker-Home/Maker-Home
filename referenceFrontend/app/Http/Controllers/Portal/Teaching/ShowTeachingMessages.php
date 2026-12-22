@@ -26,7 +26,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /portal/teaching/{sessionId}/registrations/{registrationId}/messages`: the messages about one person's
- * registration for a class the person teaches (docs/design.md EVT-46, W-136, `listRegistrationMessages`,
+ * registration for a class the person teaches (EVT-46, W-136, `listRegistrationMessages`,
  * `readSession`). Messages on the person's sheet of the roster opens it in the same dialog as the sheet, the
  * badge of their row in the kit's modal, and the Reply link of a student's message opens it as a page of its
  * own, a signed-out instructor signing in first. Its route is the page the modal loads and the one the email's

@@ -29,7 +29,7 @@ use App\Support\Search\SearchWeight;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Payments, for search (docs/design.md ADM-13, ADM-14, PAY-5, SEC-10, D264): found by the system's own
+ * Payments, for search (ADM-13, ADM-14, PAY-5, SEC-10, D264): found by the system's own
  * reference for each and by the payment company's own id for it (the charge's it came through, or what an
  * import brought of it), and by nothing else, since a name finds the person, whose page leads to their
  * money. A document holds those two alone: nothing of a person, no admin's note, no amount, no card's

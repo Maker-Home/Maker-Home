@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Which moment of which period of a certification was announced to its holder (docs/design.md CERT-8):
+ * Which moment of which period of a certification was announced to its holder (CERT-8):
  * `certification_announcements`, a working table, so the daily job that announces renewal opening, the
  * end coming soon and the end passed announces each once however often it runs.
  *

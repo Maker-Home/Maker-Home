@@ -29,7 +29,7 @@ use App\Support\Reports\ReportRowValues;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * What each instructor taught and earned over a period (docs/design.md INS-8, INS-2 to INS-6, REP-1,
+ * What each instructor taught and earned over a period (INS-8, INS-2 to INS-6, REP-1,
  * REP-2): a row for each instructor and class whose attendance was submitted on the period's days, with the
  * arrangement the class kept, its hours, the people registered, who showed up and who
  * passed, the fees collected, what the instructor's lines of pay came to by their status at the period's

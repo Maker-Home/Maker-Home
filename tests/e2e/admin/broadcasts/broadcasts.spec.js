@@ -1,4 +1,4 @@
-// The admin screens of broadcasts (docs/design.md MSG-4, MSG-5), driven as an admin does, so that nothing is
+// The admin screens of broadcasts (MSG-4, MSG-5), driven as an admin does, so that nothing is
 // sent anywhere: a draft made on New broadcast's page, whose Create goes on to its page, which is its form;
 // its Preview in More, drawn after the form in place; and the window that sends it, opened from More, opened to read how many each channel
 // reaches, from the server's counts, with When and its presses, and closed with Cancel. The spec never

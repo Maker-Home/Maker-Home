@@ -8,7 +8,7 @@ use App\ApiClient\HoursPeriod;
 use App\ApiClient\Weekday;
 
 /**
- * The one place weekly hours are put in words (docs/design.md ACC-16, MEM-3): a plan's hours and an
+ * The one place weekly hours are put in words (ACC-16, MEM-3): a plan's hours and an
  * area's, as the API answers them, wall-clock times in the organization's time zone. A period reads
  * "Monday 9:00 am – 9:00 pm", and `24:00`, the end of the day, reads "midnight". For a person choosing a
  * plan the periods are put short: consecutive days with the same periods are one line ("Monday to Friday

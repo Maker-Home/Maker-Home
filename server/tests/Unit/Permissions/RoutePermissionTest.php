@@ -16,7 +16,7 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\Permissions\FormSamples;
 
 /**
- * The key a route's form asks, worked out by rule from its method, its path and its tag (docs/design.md API-10,
+ * The key a route's form asks, worked out by rule from its method, its path and its tag (API-10,
  * PRM-1, PRM-15): the path's last resource, the method's action or the verb the path ends in, the tag's area.
  */
 final class RoutePermissionTest extends TestCase

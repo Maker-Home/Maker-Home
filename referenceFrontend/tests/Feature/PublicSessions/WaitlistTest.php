@@ -20,7 +20,7 @@ use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * A session's waiting list on its panel (docs/design.md EVT-6, EVT-31, W-43), drawn from what the server
+ * A session's waiting list on its panel (EVT-6, EVT-31, W-43), drawn from what the server
  * answers: for a member who may join a full class, one waiting, one offered a seat, one waiting where
  * everyone is told and a seat is open, one not waiting there, and one the server keeps out for another
  * reason; for a visitor, the email address the place's messages go to. Joining, leaving and taking the

@@ -9,7 +9,7 @@ use App\Contracts\People\HouseholdRepository;
 use App\Models\People\Household;
 
 /**
- * Resolves `householdId` in a path (docs/design.md SEC-10): a household by its public id.
+ * Resolves `householdId` in a path (SEC-10): a household by its public id.
  */
 final readonly class HouseholdPathResolver implements PathRecordResolver
 {

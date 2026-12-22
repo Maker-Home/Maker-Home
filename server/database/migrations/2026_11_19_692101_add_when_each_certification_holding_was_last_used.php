@@ -1,7 +1,7 @@
 <?php
 
 /*
- * When each holding of a certification last gave a permission that was used (docs/design.md PRM-8, D154):
+ * When each holding of a certification last gave a permission that was used (PRM-8, D154):
  * one row a holding, beside `role_grant_uses`. It is a working table, a stamp written outside the audit
  * path, at most once an hour for a holding. A holding never used has no row. What a person may do is
  * still worked out when asked; only the moment of use, which nothing else records, is kept. Safe to run

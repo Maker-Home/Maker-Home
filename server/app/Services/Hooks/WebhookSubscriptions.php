@@ -25,7 +25,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Clock\ClockInterface;
 
 /**
- * The outgoing webhook subscriptions (docs/design.md INT-8, SEC-4): the one place they are made, found,
+ * The outgoing webhook subscriptions (INT-8, SEC-4): the one place they are made, found,
  * listed, changed and removed, and where a subscription's signing secret is made and read.
  *
  * A secret is 32 bytes from the system's random source, written as hexadecimal, shown once when the

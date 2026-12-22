@@ -14,7 +14,7 @@ use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
 
 /**
- * The Settings of a piece of hardware's page (docs/design.md HW-17): one field for each setting its type
+ * The Settings of a piece of hardware's page (HW-17): one field for each setting its type
  * states, as the catalogue lists them, each with its label, its description and its limits, and the values
  * as the form sends them. Nothing here names a type: a type that states no settings draws no Settings.
  *
@@ -104,7 +104,7 @@ final readonly class HardwareSettingFields
 
     /**
      * The hardware a hardware setting may name, each by its id with its words and, where it cannot be unlocked
-     * now, the few words that say why, as the Unlock form draws them (docs/design.md HW-16): every piece the
+     * now, the few words that say why, as the Unlock form draws them (HW-16): every piece the
      * person may see that is not retired and of a type the catalogue marks as holding a latch, but the piece
      * whose page it is.
      *

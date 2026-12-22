@@ -14,7 +14,7 @@ use Psr\Log\LoggerInterface;
  * Every hour, tells of each program and each class that began to need a teacher, once while it does: the
  * hook `program.teacherNeeded` or `session.teacherNeeded` is announced, and each of the program's instructors
  * is told by it; and tells the events role of each class close to its start that still has no instructor
- * (docs/design.md EVT-18, W-51). It decides nothing derived: whether a teacher is needed is worked out
+ * (EVT-18, W-51). It decides nothing derived: whether a teacher is needed is worked out
  * whenever it is asked, and the events role's list holds such a program or class whether or not this has
  * run. Safe to run twice. The teaching offers part's service provider schedules it hourly; it takes no
  * parameters, so a person may also schedule it.

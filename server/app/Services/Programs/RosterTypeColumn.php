@@ -8,7 +8,7 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Asks the database whether a program keeps its roster type yet (docs/design.md EVT-1), by asking for
+ * Asks the database whether a program keeps its roster type yet (EVT-1), by asking for
  * `programs.roster_type`, and keeps the answer once it is yes: a migration is never taken back, so the
  * column stays. Until the migration has run, a program is made and changed without its roster type, and
  * every program reads as the standard roster, so a server whose code is newer than its database keeps

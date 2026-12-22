@@ -9,7 +9,7 @@ use App\Models\Permissions\Role;
 
 /**
  * One person who holds a permission, with the roles and the certifications of theirs that give it
- * (docs/design.md PRM-1, PRM-5, PRM-8). A person who holds it only under limits holds it under those
+ * (PRM-1, PRM-5, PRM-8). A person who holds it only under limits holds it under those
  * limits alone, and the limits say so; one who holds it everywhere, through either, has none.
  */
 final readonly class PermissionHolderGrants

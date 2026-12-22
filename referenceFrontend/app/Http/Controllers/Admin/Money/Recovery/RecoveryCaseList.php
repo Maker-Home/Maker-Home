@@ -21,7 +21,7 @@ use App\Support\Admin\RecoveryWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
 
 /**
- * The payments board as it declares itself (docs/design.md ADM-1, PAY-35, listRecoveryCases), every filter
+ * The payments board as it declares itself (ADM-1, PAY-35, listRecoveryCases), every filter
  * shown from the start: where a case stands, Open first, which asks for every open standing with commas
  * between, then each standing; the type of what it is for, a membership or a service; the day it was
  * first due, the last day included ("To") or a preset, so a case more than 30 days overdue is one first due until

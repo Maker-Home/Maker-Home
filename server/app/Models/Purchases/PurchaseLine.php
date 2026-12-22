@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A line of a purchase as it was priced (docs/design.md PAY-2, INT-10): its type of line, what it is for
+ * A line of a purchase as it was priced (PAY-2, INT-10): its type of line, what it is for
  * when it was priced, its words, its list price, its term, and each adjustment and tax as the price quote
  * made them, with the tax class it was priced in. The invoice completing the purchase raises is made from
  * these, never priced again. No line names a person.

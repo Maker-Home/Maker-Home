@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /portal/profile/message-email`: Remove on the line Email for messages of the profile's section Email, which sends
- * one's own messages to the address they sign in with again (docs/design.md POR-9, MEM-21, `changePerson`
+ * one's own messages to the address they sign in with again (POR-9, MEM-21, `changePerson`
  * with `email: null`). It goes with the version tag of the record the profile was drawn with
  * ({@see RecordTags}), and back to the profile, which says where the messages go now, or, refused, draws
  * the refusal in the section Email in the server's words.

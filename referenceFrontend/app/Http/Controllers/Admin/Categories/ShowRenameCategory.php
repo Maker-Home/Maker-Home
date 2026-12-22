@@ -12,7 +12,7 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /admin/categories/{categoryId}/rename`: the form that renames a category (docs/design.md EVT-29), with the name
+ * `GET /admin/categories/{categoryId}/rename`: the form that renames a category (EVT-29), with the name
  * it has now, as the API's list answers it ({@see CategoryOnList}). The list opens it in a modal, and it is a
  * page of its own with script off. A category on no page of the list is the not-found page.
  */

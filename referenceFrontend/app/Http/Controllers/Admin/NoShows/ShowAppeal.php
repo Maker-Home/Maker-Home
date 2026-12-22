@@ -24,7 +24,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/no-shows/appeals/{noShowAppealId}`: one appeal of a no-show (docs/design.md EVT-22,
+ * `GET /admin/no-shows/appeals/{noShowAppealId}`: one appeal of a no-show (EVT-22,
  * readNoShowAppeal), which the task Appeal leads to: the person, linked, the class and the day it
  * ended, the person's reason and the appeal's status, and the person's history beside it
  * ({@see NoShowHistory}), drawn by the Block page's own tables. An appeal that waits offers Excuse, the

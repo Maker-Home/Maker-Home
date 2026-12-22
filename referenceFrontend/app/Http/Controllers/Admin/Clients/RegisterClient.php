@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /admin/clients`: register a client (`registerClient`, docs/design.md API-14, API-17), which asks
+ * `POST /admin/clients`: register a client (`registerClient`, API-14, API-17), which asks
  * for a recent reauthentication. Its secret is shown on the page that answers this request and on no
  * other: it is never put in the session, a log line or a later page.
  *

@@ -7,7 +7,7 @@ namespace App\Http\Resources\Areas;
 use App\Support\PublicId;
 
 /**
- * One record that retiring an area would move, as the preview names it (docs/design.md ACC-29): its id and
+ * One record that retiring an area would move, as the preview names it (ACC-29): its id and
  * its name, given only where the caller may read the record.
  */
 final readonly class RetirementItem

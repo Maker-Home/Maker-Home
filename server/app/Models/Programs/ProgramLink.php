@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One link a program lists of its own (docs/design.md EVT-11): a title and a URL, such as a video every session
+ * One link a program lists of its own (EVT-11): a title and a URL, such as a video every session
  * of it uses or a page to read before coming, at its place in the program's list. Every session of the program
  * shows it, read through the program and never copied. Written only through {@see ProgramLinks}.
  *

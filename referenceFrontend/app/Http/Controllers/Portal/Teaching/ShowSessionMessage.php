@@ -18,7 +18,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /portal/teaching/{sessionId}/message`: Message the class, the form an instructor writes to the people
- * registered for a class they teach with (docs/design.md EVT-11, POR-12), a page of its own that opens in
+ * registered for a class they teach with (EVT-11, POR-12), a page of its own that opens in
  * the modal from the card's foot ({@see ShowTeachingCard}). It says who it goes to and how, then asks
  * Subject and Message, and Send ({@see SendSessionMessage}). It asks nothing of the server but the class:
  * the server names the people when the form is sent. A refusal comes back in the server's words, at its

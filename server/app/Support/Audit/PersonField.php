@@ -8,7 +8,7 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Support\Api\Visibility;
 
 /**
- * Where the visibility class of one sensitive field of a record is declared (docs/design.md AUD-7,
+ * Where the visibility class of one sensitive field of a record is declared (AUD-7,
  * AUD-9, SEC-10): the property of the resource class that carries the field to a caller. The class is
  * declared there and nowhere else, so the trail reads it from there, and whoever may see the field on
  * that person today may read its before and after in the trail.

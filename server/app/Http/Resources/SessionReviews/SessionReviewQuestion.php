@@ -7,7 +7,7 @@ namespace App\Http\Resources\SessionReviews;
 use App\Enums\SessionReviews\SessionReviewQuestionType;
 
 /**
- * One question of a session review as it was asked, with its answer (docs/design.md EVT-47). A question on a
+ * One question of a session review as it was asked, with its answer (EVT-47). A question on a
  * scale is rated 1 to 5, each point labeled Poor, Fair, Good, Very good and Excellent; a Yes or No question
  * takes yes; a question of words takes the person's words. Each answer is null until the review is answered,
  * and stays null for a question left out.

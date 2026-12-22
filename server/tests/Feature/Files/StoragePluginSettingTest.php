@@ -10,7 +10,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Settings\SettingChecks;
 
 /**
- * The setting that names the storage plugin new files are kept at (docs/design.md INT-13, INT-15, R213,
+ * The setting that names the storage plugin new files are kept at (INT-13, INT-15, R213,
  * R220): it takes nothing but empty or the id of a storage plugin that is on and fits, so a plugin that
  * is off, waiting for an update or not there is refused as it is saved, and a value already
  * stored that names one is listed by `mh plugins waiting`.

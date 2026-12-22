@@ -19,7 +19,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Removes one stored value that no key this process holds can decrypt, of the two types nothing else
- * removes (docs/design.md SEC-64): a value the audit trail keeps apart from an entry, or a kept first
+ * removes (SEC-64): a value the audit trail keeps apart from an entry, or a kept first
  * answer to an idempotency key. `mh oneoff reencrypt-secrets` lists each value it could not read with its
  * store and id and goes on; such a value is mended by putting back the key it names, and only where that
  * key is gone for good, by this.

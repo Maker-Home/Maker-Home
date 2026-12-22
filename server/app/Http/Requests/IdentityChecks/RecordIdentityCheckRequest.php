@@ -13,7 +13,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of recording an identity check (docs/design.md MEM-13, MEM-18): the type of document that was
+ * The input of recording an identity check (MEM-13, MEM-18): the type of document that was
  * looked at, and the legal name as the ID shows it where it differs. Who looked at it is the caller, and
  * when is now.
  */

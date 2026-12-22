@@ -12,7 +12,7 @@ use App\Services\Sessions\SessionRules;
 use PHPUnit\Framework\TestCase;
 
 /**
- * An event's prices, materials fee, length and seats are read in one place (docs/design.md EVT-1, EVT-2,
+ * An event's prices, materials fee, length and seats are read in one place (EVT-1, EVT-2,
  * EVT-6, P6): a class's are its program's until it records what it ran at, so a read of an event's eight
  * columns anywhere but the reader ({@see SessionRules}), the writers ({@see SessionRepository}, {@see SessionRecords})
  * and the calendar's `free` filter ({@see SessionLists}) would answer a class with nothing, or with its

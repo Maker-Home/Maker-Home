@@ -18,7 +18,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/documents/{documentId}/files`: put a file on a document from its form (docs/design.md CNT-3,
+ * `POST /admin/documents/{documentId}/files`: put a file on a document from its form (CNT-3,
  * CNT-4, addDocumentFile), which makes the document's next version, and go back to its page. Its bytes go to
  * the API as they came, which decides their type from them and holds them to the size a document's file may have; the
  * frontend keeps nothing of them. The file is put at the name given, or, where none is, at its own name

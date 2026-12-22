@@ -9,7 +9,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * The refusals of the first-party step (docs/design.md API-3, API-13, SEC-21), each written once. Their
+ * The refusals of the first-party step (API-3, API-13, SEC-21), each written once. Their
  * words are for a stranger: none says which of the step's checks a key failed, beyond the header at fault.
  */
 final class FirstPartyRefusals

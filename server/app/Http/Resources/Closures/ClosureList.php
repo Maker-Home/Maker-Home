@@ -7,7 +7,7 @@ namespace App\Http\Resources\Closures;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * A page of closures (docs/design.md EVT-27), newest first.
+ * A page of closures (EVT-27), newest first.
  */
 final readonly class ClosureList
 {

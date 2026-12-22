@@ -11,7 +11,7 @@ use Tests\Support\Audit\AuditedModelCensus;
 use Tests\TestCase;
 
 /**
- * The checkout guard's record passes the audit census (docs/design.md AUD-9, R51, D154): every column
+ * The checkout guard's record passes the audit census (AUD-9, R51, D154): every column
  * declared, no column the database fills, no foreign key that acts; at most one pause holds; and its
  * counts are a working table, not a record.
  */

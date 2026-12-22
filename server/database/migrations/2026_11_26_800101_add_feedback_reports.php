@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Feedback reports (docs/design.md ADM-19): `feedback_reports`, a record.
+ * Feedback reports (ADM-19): `feedback_reports`, a record.
  *
  * A report is what a signed-in person sent with the Feedback button: its type, the message they typed, the
  * page it was sent from and what the page said about itself, the browser's details, the errors and the

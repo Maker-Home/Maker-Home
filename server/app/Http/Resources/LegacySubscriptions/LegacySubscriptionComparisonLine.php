@@ -8,7 +8,7 @@ use App\Enums\LegacySubscriptions\LegacySubscriptionComparisonMeasure;
 use App\Http\Resources\Memberships\Money;
 
 /**
- * One counted line of the comparison (docs/design.md MIG-35): how many of the payment company's live
+ * One counted line of the comparison (MIG-35): how many of the payment company's live
  * subscriptions, and how many of the active subscriptions on record, a measure counts. It names nobody.
  */
 final readonly class LegacySubscriptionComparisonLine

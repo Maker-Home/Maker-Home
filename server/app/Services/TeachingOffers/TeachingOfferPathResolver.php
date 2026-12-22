@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Models\TeachingOffers\TeachingOffer;
 
 /**
- * Resolves `teachingOfferId` in a path to its offer to teach (docs/design.md SEC-10): one the caller may
+ * Resolves `teachingOfferId` in a path to its offer to teach (SEC-10): one the caller may
  * not reach is then answered as one that names nothing.
  */
 final readonly class TeachingOfferPathResolver implements PathRecordResolver

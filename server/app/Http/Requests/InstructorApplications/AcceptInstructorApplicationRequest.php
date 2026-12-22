@@ -7,7 +7,7 @@ namespace App\Http\Requests\InstructorApplications;
 use App\Http\Requests\ApiRequest;
 
 /**
- * The input of accepting an instructor application (docs/design.md EVT-41): none, so a field sent is
+ * The input of accepting an instructor application (EVT-41): none, so a field sent is
  * refused.
  */
 final class AcceptInstructorApplicationRequest extends ApiRequest

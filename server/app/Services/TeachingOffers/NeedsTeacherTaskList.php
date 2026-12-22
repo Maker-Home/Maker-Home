@@ -12,7 +12,7 @@ use App\Support\PublicId;
 use App\Support\Tasks\TaskDetails;
 
 /**
- * The events role's task list of what needs a teacher (docs/design.md EVT-18, QUE-2, QUE-3): each program that
+ * The events role's task list of what needs a teacher (EVT-18, QUE-2, QUE-3): each program that
  * needs a teacher, by name, then each class that is coming with no instructor, by its first start, as
  * {@see TeacherNeeds} decides it, about the program or the class and no person. It is worked out when
  * asked, so an item leaves by itself once a class is coming or is given an instructor; nothing is stored

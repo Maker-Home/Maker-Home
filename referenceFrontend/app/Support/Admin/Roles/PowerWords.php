@@ -9,7 +9,7 @@ use App\Support\Admin\MembershipWords;
 use App\Support\Admin\Permissions\PermissionGrid;
 
 /**
- * What a role or a certification lets its holder do, in the words its page shows (docs/design.md PRM-3,
+ * What a role or a certification lets its holder do, in the words its page shows (PRM-3,
  * PRM-5, CERT-2): each area with something given and its count of the permissions a role can be given
  * there, "Members 15 of 70", or All permissions, and for a certification where they reach: "Permissions:
  * Members 3 of 70, within its program." or "Permissions: none." A list of single permissions is said by

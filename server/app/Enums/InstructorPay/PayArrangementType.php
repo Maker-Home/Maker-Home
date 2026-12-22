@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\InstructorPay;
 
 /**
- * How the instructors of a session are paid (docs/design.md INS-3): the type of a pay arrangement, on a
+ * How the instructors of a session are paid (INS-3): the type of a pay arrangement, on a
  * program for every session of it or on one session. A session with no arrangement of its own and none on its
  * program has none set, which is not the same as `none`.
  */

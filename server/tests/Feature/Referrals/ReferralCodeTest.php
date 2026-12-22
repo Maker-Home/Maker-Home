@@ -18,7 +18,7 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\TableText;
 
 /**
- * setReferralCode (docs/design.md REF-1, SEC-10, PRM-15): a member in good standing or grace gets their own
+ * setReferralCode (REF-1, SEC-10, PRM-15): a member in good standing or grace gets their own
  * code, made at the first ask and the same at every ask after, with the link that carries it; a person who
  * is not a member, or whose membership lapsed, does not hold the permission; good standing reaches the
  * person's own record alone, so another member, a household's adult among them, is answered as an id that

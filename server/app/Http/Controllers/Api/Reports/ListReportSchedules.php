@@ -11,7 +11,7 @@ use App\Services\Reports\ReportSchedules;
 use App\Support\Refusal;
 
 /**
- * List the reports sent on a schedule (docs/design.md REP-5), the oldest first.
+ * List the reports sent on a schedule (REP-5), the oldest first.
  */
 final readonly class ListReportSchedules
 {

@@ -24,7 +24,7 @@ use App\Support\Sessions\SessionAccess;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Change a session (docs/design.md EVT-1, EVT-5, EVT-8, EVT-11, EVT-12, EVT-25, EVT-28, EVT-29): its facts, its
+ * Change a session (EVT-1, EVT-5, EVT-8, EVT-11, EVT-12, EVT-25, EVT-28, EVT-29): its facts, its
  * start, its end, the areas it books and its place, by whoever manages sessions; and its note alone, by an
  * instructor of the session, a session's host among them, while their powers over it last. Only what is sent
  * changes. A published session given another

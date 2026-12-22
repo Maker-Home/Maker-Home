@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The permissions that stand apart from the levels which a certification carries (docs/design.md PRM-3),
+ * The permissions that stand apart from the levels which a certification carries (PRM-3),
  * one row each, the shape of `role_permissions_apart`: a record, audited, with a public id, a certification
  * carrying each at most once. It is a table of its own, so no built table is renamed. No column has a
  * default and no reference acts by itself (R51). Safe to run again.

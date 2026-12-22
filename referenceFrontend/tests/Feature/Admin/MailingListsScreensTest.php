@@ -23,7 +23,7 @@ use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * The mailing list pages (docs/design.md MSG-3, MSG-4, MIG-25, ADM-1, D317), with the client faked: the Mailing
+ * The mailing list pages (MSG-3, MSG-4, MIG-25, ADM-1, D317), with the client faked: the Mailing
  * lists page with each list's type, recipients and status, each row leading to its page with the list's
  * address; New mailing list, a page that is its form, which makes a computed list of a set, with the record a
  * set names chosen from the plans, roles, certifications or sessions, or a subscribed list open to the public,

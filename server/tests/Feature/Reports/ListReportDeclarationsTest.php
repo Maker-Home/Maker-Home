@@ -11,7 +11,7 @@ use App\Services\Reports\ReportDefinitions;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * Each list's report declares what its list's filters and orders ask (docs/design.md REP-3, API-5,
+ * Each list's report declares what its list's filters and orders ask (REP-3, API-5,
  * SEC-10): every parameter that is a filter of its list, and every order, asks for everyone at least
  * the permission the list's own query field says shows its field in the committed contract
  * (`x-shownWith`, any one of several enough), so a run, a saved view and a schedule are refused what the

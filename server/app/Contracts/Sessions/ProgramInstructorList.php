@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Sessions;
 
 /**
- * Who may teach a program, as the programs part answers it to the events part (docs/design.md CERT-11,
+ * Who may teach a program, as the programs part answers it to the events part (CERT-11,
  * EVT-11): the people who hold the certification the program names for its teachers, current or due for
  * renewal, worked out each time and stored nowhere (P6). A session's instructors are chosen from them. Of
  * them, those active for the program are the ones told that it needs a teacher.

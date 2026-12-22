@@ -14,7 +14,7 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\ReferralWords;
 
 /**
- * The list of referrals as it declares itself (docs/design.md ADM-1, REF-1 to REF-4, listReferrals): the
+ * The list of referrals as it declares itself (ADM-1, REF-1 to REF-4, listReferrals): the
  * status, the member who referred and the person referred, each shown from the start; a person's page leads
  * here with the member who referred set. It has no search, no orders, no built-in views, no report and no
  * stepping, since the operation takes none of them. It asks the API for a page of the list with the query

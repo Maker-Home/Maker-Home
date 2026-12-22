@@ -13,7 +13,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Fans one hook out, in a worker (docs/design.md INT-7, INT-8): a job for each listener a part
+ * Fans one hook out, in a worker (INT-7, INT-8): a job for each listener a part
  * registered for it, and a delivery, with its job, for each subscription that holds and chose it, each
  * with its own tries, so one that fails holds up no other. A piece of hardware's own subscription is given
  * only a hook that names that piece (HW-7).

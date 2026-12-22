@@ -7,7 +7,7 @@ namespace App\Enums\Registrations;
 use App\Enums\Access\AccessReason;
 
 /**
- * Why a code scanned at a session's check-in was not taken as anyone's (docs/design.md POR-12, EVT-9,
+ * Why a code scanned at a session's check-in was not taken as anyone's (POR-12, EVT-9,
  * ACC-5): the refusal `credentialNotAccepted` carries one. Each is a reason the scan of a credential gives
  * by itself, and none says whose the code is.
  */

@@ -7,7 +7,7 @@ namespace App\Http\Resources\RateLimits;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One page of what is being limited now (docs/design.md SEC-7, API-5).
+ * One page of what is being limited now (SEC-7, API-5).
  */
 final readonly class RateLimitHitList
 {

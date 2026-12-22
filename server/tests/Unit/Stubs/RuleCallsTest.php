@@ -24,7 +24,7 @@ use Tests\Support\MemoryLogger;
 use Tests\TestCase;
 
 /**
- * A price rule or a tax rule is asked only through the one caller (docs/design.md INT-10, D103): its
+ * A price rule or a tax rule is asked only through the one caller (INT-10, D103): its
  * answer passes through, and a rule that throws, or answers that it failed, has denied the price with a
  * reason of its own, so it is never skipped; its fault is logged at error, by its class and never its
  * message (LOG-3). Each rule is asked under a transaction of the caller's own, so the connection here only

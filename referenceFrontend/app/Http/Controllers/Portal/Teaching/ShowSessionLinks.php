@@ -22,7 +22,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /portal/teaching/{sessionId}/links`: Links, the form an instructor sets the links of a class they teach
- * with (docs/design.md EVT-11, POR-12), a page of its own that opens in the modal from the card's foot
+ * with (EVT-11, POR-12), a page of its own that opens in the modal from the card's foot
  * ({@see ShowTeachingCard}). It shows the program's documents, read only, since no instructor changes them,
  * then lists the class's own links, each with Edit, Remove, and Move up and Move down where there are two or
  * more, and Add link under them; Save sends the list whole

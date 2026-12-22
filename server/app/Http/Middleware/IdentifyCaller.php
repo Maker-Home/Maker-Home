@@ -22,7 +22,7 @@ use Illuminate\Routing\Route;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Step one of an operation (docs/design.md SSO-14, SEC-7): who the caller is, asked of the one caller
+ * Step one of an operation (SSO-14, SEC-7): who the caller is, asked of the one caller
  * identifier. A credential that is not good is refused here, written as a security event and counted as
  * a failure of the class the route declares against the caller's address, the only source a call with
  * no proven caller has, so that one address guessing credentials is answered `overLimit` once it is past

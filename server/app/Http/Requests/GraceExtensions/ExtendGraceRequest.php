@@ -15,7 +15,7 @@ use App\Support\Memberships\MembershipDetails;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of extending a membership's grace (docs/design.md PAY-26): the last day of grace, and why, in
+ * The input of extending a membership's grace (PAY-26): the last day of grace, and why, in
  * the admin's words.
  */
 #[Describes('The last day of grace, in the organization\'s time zone, from today to no more than the setting graceExtensionMostDays from today (90 by default). The membership stands in grace through it, or through the plan\'s own grace where that runs later, and lapses the day after.', field: 'until', checkedBeyondRules: true)]

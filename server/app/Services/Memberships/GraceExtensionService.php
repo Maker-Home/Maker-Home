@@ -12,7 +12,7 @@ use Illuminate\Database\Query\Builder;
 
 /**
  * The admins' extensions of the grace of memberships, as standing and the answers read them
- * (docs/design.md PAY-26, MEM-6, P6): each membership's rows, the oldest first, each applying from the
+ * (PAY-26, MEM-6, P6): each membership's rows, the oldest first, each applying from the
  * moment it was made. Standing reads them inside the statement that reads the paid spans
  * ({@see getHistoryQuery()}); every other read takes one statement for any number of memberships. While the
  * migration that adds the table is pending ({@see GraceExtensionsTable}), no membership has one, so

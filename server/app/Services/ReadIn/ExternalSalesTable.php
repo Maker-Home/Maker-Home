@@ -8,7 +8,7 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Asks the database whether `external_sales` is there yet (docs/design.md PAY-61, MEM-14), and keeps the
+ * Asks the database whether `external_sales` is there yet (PAY-61, MEM-14), and keeps the
  * answer once it is yes: a migration is never taken back, so the table stays. Until the migration that adds
  * it and its refunds has run, no sale was read in, so a merge has no sale to move, the report of them has no
  * row and the reading reads nothing, and a server whose code is newer than its database still merges people

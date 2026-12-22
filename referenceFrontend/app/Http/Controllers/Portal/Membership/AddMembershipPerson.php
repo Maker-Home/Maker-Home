@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/memberships/{membershipId}/people`, and the admin's `POST /admin/memberships/{membershipId}/people`:
- * Add a person, from its form ({@see ShowAddMembershipPerson}), or Send again beside an invited adult (docs/design.md MEM-2, D271, `addMembershipPerson`). A child
+ * Add a person, from its form ({@see ShowAddMembershipPerson}), or Send again beside an invited adult (MEM-2, D271, `addMembershipPerson`). A child
  * is on the plan at once; an adult is sent an invitation, and one sent before goes again with a new time. The
  * form sends its key once, so the same press made twice adds one person. The API asks an admin for a recent
  * reauthentication, so the first answer may draw the dialog that confirms it is you. Back to the page the card

@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One place of a person in a household, with its first day and its last (docs/design.md MEM-2,
+ * One place of a person in a household, with its first day and its last (MEM-2,
  * MEM-17), so who was in a household on any day is on file. The place a person holds now is the one
  * with no last day, and a person holds at most one such place, which the database holds. Made and
  * closed only through {@see HouseholdService}; a closed place is kept. A place the payer of a plan gave

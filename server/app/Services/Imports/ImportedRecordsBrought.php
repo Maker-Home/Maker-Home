@@ -11,7 +11,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 
 /**
- * When an import source last brought a record here (docs/design.md MIG-29), derived from its runs and
+ * When an import source last brought a record here (MIG-29), derived from its runs and
  * never stored, the one answer a person's freshness and a membership's share: the latest end of a
  * finished run, not a dry one, that brought it. A refresh of one of the people the record is about
  * brought it. A run of the whole source brought it unless that run is the newest of its source and

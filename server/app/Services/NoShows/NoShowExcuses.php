@@ -20,7 +20,7 @@ use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * An admin's excuse of a no-show (docs/design.md EVT-21): who excused it, when and why, kept on the
+ * An admin's excuse of a no-show (EVT-21): who excused it, when and why, kept on the
  * registration, so it counts for nothing on the ladder. A repeat replaces the three, and clearing empties
  * them. Each is one transaction that takes its locks in the order every write of a registration takes them:
  * the registration's row for update first, as the check of the write's `If-Match` takes it, then its person

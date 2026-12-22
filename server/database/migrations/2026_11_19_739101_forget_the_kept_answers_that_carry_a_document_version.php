@@ -2,7 +2,7 @@
 
 /*
  * A document, a version of one and a signature request's agreement answer `pdf`, the PDF a version given as one
- * holds (docs/design.md AGR-1), so the answers kept for a repeat of the operations that answer them, which hold
+ * holds (AGR-1), so the answers kept for a repeat of the operations that answer them, which hold
  * the shape of before, are forgotten.
  */
 

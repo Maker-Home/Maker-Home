@@ -19,7 +19,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of listing session reviews (docs/design.md EVT-47): only those of one session, of one program's
+ * The input of listing session reviews (EVT-47): only those of one session, of one program's
  * sessions, of the sessions one person teaches, of one state, those whose words may be quoted or those whose
  * may not, those with a picture waiting or approved, and those answered in a range of moments or in the days of a preset; each if wanted, and the page.
  */

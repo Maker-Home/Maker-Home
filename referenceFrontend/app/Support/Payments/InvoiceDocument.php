@@ -20,7 +20,7 @@ use App\Support\Admin\MoneyAmount;
 use App\Support\Admin\MoneyWords;
 
 /**
- * An invoice as the invoice document reads it (<x-feature::billing.invoice-document>, docs/design.md PAY-13): the words and
+ * An invoice as the invoice document reads it (<x-feature::billing.invoice-document>, PAY-13): the words and
  * figures of a traditional invoice, worked out from the invoice's read alone, so the admin's page and the
  * member's say the same. The stamp: Void, Overdue for an invoice owed past its day, or where it stands
  * (Unpaid, Partially paid, Paid), in its tone. Bill to: the legal name the invoice keeps, or the payer's name

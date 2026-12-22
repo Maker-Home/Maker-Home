@@ -9,7 +9,7 @@ use App\Enums\Ledger\InvoiceLineType;
 use App\Models\Items\Item;
 
 /**
- * What a line of an item says and which type of line it is (docs/design.md D307, PAY-18, SVC-3): the
+ * What a line of an item says and which type of line it is (D307, PAY-18, SVC-3): the
  * item's name, by the month or by the year where it recurs, and its unit; every line of a donation, once
  * or recurring, is of the type `donation`, a recurring term of any other item is `itemTerm`, and a price
  * paid once of an item that is no donation is a `fee`. Every line of an item that is no donation is in

@@ -13,7 +13,7 @@ use App\Support\PublicId;
 use App\Support\Tasks\TaskDetails;
 
 /**
- * The tasks of the list Payments to recover (docs/design.md QUE-3, PAY-26, R173, P6): each open case of a
+ * The tasks of the list Payments to recover (QUE-3, PAY-26, R173, P6): each open case of a
  * failed payment that is with the admins, held by no hold in force, on which no personal contact was
  * logged since its day for one came.
  *

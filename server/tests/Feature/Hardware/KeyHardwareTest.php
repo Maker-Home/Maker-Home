@@ -14,7 +14,7 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key adds hardware (docs/design.md HW-3, API-22, AUD-1): a key given the permission to manage
+ * An integration key adds hardware (HW-3, API-22, AUD-1): a key given the permission to manage
  * hardware adds a piece, once for a repeat with the same idempotency key, and the piece names the key as who
  * added it, and no person, with the key as its audit entry's actor. The key is given only to a reader who may
  * see integration keys.

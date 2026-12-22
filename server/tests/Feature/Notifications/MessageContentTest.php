@@ -26,7 +26,7 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\TableText;
 
 /**
- * What a message keeps of what it said (docs/design.md MSG-8, LOG-3, SEC-32): the subject and the text as they
+ * What a message keeps of what it said (MSG-8, LOG-3, SEC-32): the subject and the text as they
  * were handed to the transport, filled in a second time with each secret parameter written as its name, so the
  * link's own secret is in the message that went and in no kept row; a message of a broadcast keeps its text
  * with the words that stand for the recipient's own link in place of the link to manage their subscriptions,

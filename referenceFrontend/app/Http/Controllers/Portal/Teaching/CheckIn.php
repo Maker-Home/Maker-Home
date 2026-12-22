@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/teaching/{sessionId}/registrations/{registrationId}/check-in`: Check in, on a
- * class's roster (docs/design.md POR-12, EVT-9, AGR-6): checks the person in, with the form's
+ * class's roster (POR-12, EVT-9, AGR-6): checks the person in, with the form's
  * idempotency key, and goes back to the roster.
  */
 final readonly class CheckIn

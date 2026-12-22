@@ -33,7 +33,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The moments of a case of a failed payment, each announced once (docs/design.md PAY-22, PAY-23, PAY-26,
+ * The moments of a case of a failed payment, each announced once (PAY-22, PAY-23, PAY-26,
  * PAY-28, PAY-29, D63): the daily job asks, of every case not yet over, where it stands now, and announces
  * what has come. It decides nothing that is stored: each moment follows from where the case stands, and
  * is claimed in the working table of announcements so it is told once.

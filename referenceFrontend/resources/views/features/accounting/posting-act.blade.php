@@ -1,6 +1,6 @@
 {{--
     The act a posting to the books offers, where it offers one (App\Http\Controllers\Admin\Accounting\RetryAccountingPosting,
-    docs/design.md PAY-15, QBO-5): Retry on a posting that failed or waits for a person, Post again on one deleted
+    PAY-15, QBO-5): Retry on a posting that failed or waits for a person, Post again on one deleted
     in the books, each a form of its own that acts in place at the first press and redraws the part the page
     names (`target`), drawn disabled with the kit's words for a person who may not retry. `posting` is the
     posting, `small` draws the button of a row, and `step` marks the form as a step of the modal it stands in,

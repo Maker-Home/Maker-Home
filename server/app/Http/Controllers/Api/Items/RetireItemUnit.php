@@ -13,7 +13,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Retire a unit of an extra item (docs/design.md SVC-1, SVC-12): it is never free again, and its
+ * Retire a unit of an extra item (SVC-1, SVC-12): it is never free again, and its
  * number may be given to another unit. It is kept, so a holding that named it still names it. A held unit
  * is not retired: its holding ends and it is found empty first. A unit retired already is answered as it
  * is. The answer is the unit as its read gives it, with its new tag (API-26).

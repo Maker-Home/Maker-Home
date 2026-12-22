@@ -9,7 +9,7 @@ use App\Support\Api\Caller;
 use App\Support\PublicId;
 
 /**
- * What the answer writer tells the permissions part once an answer is written (docs/design.md PRM-8):
+ * What the answer writer tells the permissions part once an answer is written (PRM-8):
  * which classes of another person's fields it let into the answer, so the roles that showed them are
  * stamped as used. Asking which classes a caller may see stamps nothing; only a field that left in an
  * answer is a use, so a role is not marked as used by a read of one's own records. The permissions part

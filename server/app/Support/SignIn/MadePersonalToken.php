@@ -7,7 +7,7 @@ namespace App\Support\SignIn;
 use App\Models\SignIn\SignInSession;
 
 /**
- * A personal token just made (docs/design.md API-18): its session, which is its record, and the token
+ * A personal token just made (API-18): its session, which is its record, and the token
  * itself, which is shown this once and kept nowhere.
  */
 final readonly class MadePersonalToken

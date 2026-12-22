@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * The one place where the demand for a program is worked out (docs/design.md EVT-18, EVT-20, REP-10,
+ * The one place where the demand for a program is worked out (EVT-18, EVT-20, REP-10,
  * CERT-8, P6): written once as SQL, so a page of programs, the list's filters and the task list all ask the
  * same rule, and nothing of it is stored.
  *

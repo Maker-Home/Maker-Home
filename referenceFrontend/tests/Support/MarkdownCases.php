@@ -9,7 +9,7 @@ use App\Support\Portal\DocumentNode;
 
 /**
  * The shared file of Markdown cases, `tests/Fixtures/markdown.json`, which the frontend's reader and the
- * document editor's browser spec both read (docs/design.md CNT-7, SEC-19): each case a Markdown text, what
+ * document editor's browser spec both read (CNT-7, SEC-19): each case a Markdown text, what
  * the editor gives back of it, and the reader's tree of it, in the file's own shape ({@see self::tree()}).
  */
 final class MarkdownCases

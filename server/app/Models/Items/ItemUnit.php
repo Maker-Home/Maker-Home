@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One numbered unit of an extra item, a tote or a shelf (docs/design.md SVC-1, SVC-12): its number,
+ * One numbered unit of an extra item, a tote or a shelf (SVC-1, SVC-12): its number,
  * which is its own within the item among the units not retired, compared without regard to case, and
  * where it is. A unit is retired and never removed, so a holding that named it still names it. Whether it
  * is held is {@see UnitOccupancy}'s answer, never a column. Written only through {@see ItemUnits}.

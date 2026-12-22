@@ -20,7 +20,7 @@ use Illuminate\Http\Response;
 
 /**
  * `POST /sign-in/confirm-message-address`: confirm the address for messages of the link this browser opened
- * (docs/design.md SEC-14, SEC-32, API-13, R96), by `confirmMessageAddressFromLink`, which names the opening
+ * (SEC-14, SEC-32, API-13, R96), by `confirmMessageAddressFromLink`, which names the opening
  * the form carried. Done, the browser goes back to this page, which says the address is confirmed. A link that
  * does not work comes back to this page, which says so; any other refusal, `anotherLinkOpened` among them,
  * comes back to this page in the API's words. A second press moments later is the server's to answer as the

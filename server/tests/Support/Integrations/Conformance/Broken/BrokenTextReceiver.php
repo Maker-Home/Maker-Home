@@ -14,7 +14,7 @@ use Tests\Support\Integrations\Conformance\TextReplyCases;
 
 /**
  * A text transport's receiver of replies, broken on purpose in one way, so a test can show the cases of
- * {@see TextReplyCases} failing it (docs/design.md MSG-9, LOG-3).
+ * {@see TextReplyCases} failing it (MSG-9, LOG-3).
  * With no flaw it keeps every rule: a reply's body is JSON naming the number it came from (`from`), the
  * words (`words`) and its own id (`id`); every reply is proven at the door; a reply that is the one word
  * STOP or HELP, in any case, is kept as its number and which of the two, and handed to the core as that;

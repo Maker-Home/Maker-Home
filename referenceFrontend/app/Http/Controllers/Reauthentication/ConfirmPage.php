@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * `POST /confirm`: the answer of the dialog drawn over a page that only reads (docs/design.md SEC-59,
+ * `POST /confirm`: the answer of the dialog drawn over a page that only reads (SEC-59,
  * SEC-21). It gives the reauthentication or the second factor again ({@see Reauthentications::answer()}) and opens the
  * page again, so the person reads it with no further press. A wrong answer draws the page with the
  * dialog again. Only a page waits for this address: a form's answer goes to the form's own address.

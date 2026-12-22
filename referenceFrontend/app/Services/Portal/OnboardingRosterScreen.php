@@ -13,7 +13,7 @@ use App\Support\Sessions\RosterLine;
 use Illuminate\Contracts\Routing\UrlGenerator;
 
 /**
- * The Onboarding screen (docs/design.md MEM-22, POR-12, EVT-9): a class of an Onboarding program drawn as
+ * The Onboarding screen (MEM-22, POR-12, EVT-9): a class of an Onboarding program drawn as
  * the onboarding tool's rows, under the card's own top. A person not here yet has the line "Onboarded"
  * where they are; a person here has Onboard, the link to their page of steps opened from this class
  * (`class` in its address, so it leads back), or the quiet Open in its place once they are

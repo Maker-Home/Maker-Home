@@ -28,7 +28,7 @@ use App\Support\Kit\NoPermission;
 use Illuminate\Http\Request;
 
 /**
- * The Details section of a person's page (docs/design.md ADM-2, MEM-1, MEM-13, AGE-1): the page's one form,
+ * The Details section of a person's page (ADM-2, MEM-1, MEM-13, AGE-1): the page's one form,
  * saved by the head's Save ({@see ChangePerson}). It holds the legal name, which only a caller who may correct
  * a person changes and which is drawn disabled for anyone else (D312); the display name, which a caller who
  * may change a person's details changes and which is drawn disabled for anyone else; the date of birth where

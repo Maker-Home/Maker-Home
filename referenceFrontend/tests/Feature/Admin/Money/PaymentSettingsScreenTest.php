@@ -14,7 +14,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The Payment settings page (docs/design.md ADM-18, PAY-4, PAY-10), with the client faked: the matrix
+ * The Payment settings page (ADM-18, PAY-4, PAY-10), with the client faked: the matrix
  * with a row for each payment plugin that is on and its three columns, each press of a switch sending the
  * matrix whole with its one change under the tag it was drawn with, in place; the Priority of each Yes in
  * a customer column of more than one, whose change sends that column in its new order, and the one Save

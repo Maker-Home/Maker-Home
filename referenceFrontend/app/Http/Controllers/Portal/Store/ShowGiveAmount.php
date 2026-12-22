@@ -22,7 +22,7 @@ use Illuminate\Http\Request;
 
 /**
  * `GET /portal/store/{itemId}/gift`: the Store's form for a donation whose giver chooses the amount
- * (docs/design.md POR-20, PAY-18): the amount typed in whole units of the organization's currency
+ * (POR-20, PAY-18): the amount typed in whole units of the organization's currency
  * (`readOrganization`, never chosen), and how often, "One time" or "Monthly" (`term`). It reads the item
  * (`readItem`) for its offered price of that term with no amount set, and goes on to the page that gives
  * it ({@see ShowBuyItem}) with the amount in minor units. An amount that is none, or a term the item does

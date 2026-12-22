@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/sessions/{sessionId}/cancellation`: cancel a session, with the reason people will read
- * (cancelSession, docs/design.md EVT-8; decision 17 of the sessions plan). It frees its area; a published
+ * (cancelSession, EVT-8; decision 17 of the sessions plan). It frees its area; a published
  * one stays on the calendar, marked canceled with the reason, until it is over. The box carries an
  * idempotency key, so a second press cancels once. It goes with the session's version tag the box was drawn
  * with ({@see RecordTags}), so a session changed since it was shown is not canceled unseen. For a session

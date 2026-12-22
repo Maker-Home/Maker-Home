@@ -27,7 +27,7 @@ use Illuminate\Http\Response;
 
 /**
  * `POST /join/purchases/{purchaseId}/agreements/{documentId}/versions/{versionNumber}/signature`: the
- * person signs one agreement of a joining with the full name they typed (docs/design.md D243, D282, AGR-2),
+ * person signs one agreement of a joining with the full name they typed (D243, D282, AGR-2),
  * sent once under the form's idempotency key. The box that says they agree must be ticked: without it
  * nothing is sent, and the page says so ({@see AgreementTick}). A visitor signs on the purchase (`signPurchaseAgreement`), and the
  * signature becomes theirs when the payment makes them. A person who was signed in when they started

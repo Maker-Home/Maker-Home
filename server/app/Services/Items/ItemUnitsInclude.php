@@ -18,7 +18,7 @@ use App\Support\Items\ItemUnitFilter;
 use App\Support\Refusal;
 
 /**
- * The numbered units of an extra item as an include of its read (docs/design.md API-25, R577, SVC-1, SVC-12,
+ * The numbered units of an extra item as an include of its read (API-25, R577, SVC-1, SVC-12,
  * SVC-14): the first page of every unit, retired ones included, in the list's order, fifty to a page, which
  * listItemUnits goes on from. Both build their page here, so a page and its cursor are the same wherever they
  * are read. Where every unit of the item stands is worked out once for a page, before it is cut, so a filter

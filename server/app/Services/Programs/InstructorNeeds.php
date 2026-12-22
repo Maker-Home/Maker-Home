@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * The one place where whether a program needs more instructors is worked out (docs/design.md EVT-41,
+ * The one place where whether a program needs more instructors is worked out (EVT-41,
  * CERT-11, P6): a program not retired needs more while the people active for it, as
  * {@see ProgramInstructorCheck::activeCount()} counts them, number the setting
  * `needsMoreInstructorsThreshold` or fewer. A retired program never does, nor a program of type event, which has no instructors (EVT-1). It is written once as SQL, so a

@@ -9,7 +9,7 @@ use App\Support\Tasks\TaskInPath;
 use App\Support\Tasks\TaskListInPath;
 
 /**
- * Resolves `taskId` in a path (docs/design.md QUE-2, SEC-10): a task of the list named before it,
+ * Resolves `taskId` in a path (QUE-2, SEC-10): a task of the list named before it,
  * while it is in that task list now. A task that has left, like one that never was, is not found. The
  * task list's reader reads the one record named, so the work done before the permission step is small and
  * the same whatever the task list holds.

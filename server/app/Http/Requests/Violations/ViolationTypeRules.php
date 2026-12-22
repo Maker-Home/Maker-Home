@@ -7,7 +7,7 @@ namespace App\Http\Requests\Violations;
 use App\Support\Violations\ViolationTypeFields;
 
 /**
- * The fields of a violation type as an admin sends them (docs/design.md VIO-1), and their bounds: a name of up
+ * The fields of a violation type as an admin sends them (VIO-1), and their bounds: a name of up
  * to 80 characters, a description of up to 500, points from 1 to 100, days from 1 to 3650, whether the person is
  * told, and what usually follows, of up to 500.
  */

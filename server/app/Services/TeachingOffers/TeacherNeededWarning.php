@@ -31,7 +31,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * The notice to the events role of a class that starts within the setting `teacherNeededWarningDays` and
- * still has no instructor (docs/design.md EVT-18, W-51 step 5, NTF-5): the class by its title and its
+ * still has no instructor (EVT-18, W-51 step 5, NTF-5): the class by its title and its
  * first start, and the address of its admin page, where it is given a teacher or canceled. It goes to the
  * holders of the events role as a notice to a role goes ({@see NotificationRoles}, R211). It is sent by a
  * job pushed in the transaction that claims the warning, and only while the class still needs a teacher.

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the guardians tag (docs/design.md AGE-8): a guardian added to a person under 18 and
+ * The operations of the guardians tag (AGE-8): a guardian added to a person under 18 and
  * taken off again. Loaded under /api/v1 in the api group.
  */
 

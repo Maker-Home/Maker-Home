@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Reports;
 
 /**
- * The way a report's rows left the system, as an export records it (docs/design.md REP-7).
+ * The way a report's rows left the system, as an export records it (REP-7).
  */
 enum ExportPath: string
 {

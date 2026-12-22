@@ -36,7 +36,7 @@ use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
- * `GET /admin/hardware/{hardwareId}`: a piece of hardware's page, which is its form (docs/design.md HW-5,
+ * `GET /admin/hardware/{hardwareId}`: a piece of hardware's page, which is its form (HW-5,
  * ACC-24, R519, INT-14, ADM-1, ADM-16, D317), under its head. Opened from the Hardware page, its head steps
  * through that list ({@see Stepping}, with readHardwareNeighbors asked once the piece is given) and Back leads
  * to the list; opened from another page of the admin screens, as a key's, Back alone leads there

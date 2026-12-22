@@ -30,7 +30,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
- * The links of the sign-in pages (docs/design.md SEC-20, SEC-32, MEM-21, SEC-59, OPS-31): the one place
+ * The links of the sign-in pages (SEC-20, SEC-32, MEM-21, SEC-59, OPS-31): the one place
  * a link is made, found and used.
  *
  * A link's secret is 256 random bits from the system's random source, written in base64url; the record

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Registrations;
 
 /**
- * What the writer of a message about a registration was to it when they wrote (docs/design.md EVT-46), kept
+ * What the writer of a message about a registration was to it when they wrote (EVT-46), kept
  * as a fact. The first three, and the person's own link, are the student's side; an instructor of the session
  * is the other; an admin who manages events writes to both.
  */

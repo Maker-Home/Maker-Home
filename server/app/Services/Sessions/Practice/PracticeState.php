@@ -10,7 +10,7 @@ use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Contracts\Cache\Repository;
 
 /**
- * What was pressed on one person's practice session (docs/design.md EVT-48), kept in the cache every server
+ * What was pressed on one person's practice session (EVT-48), kept in the cache every server
  * process shares, under the person, until the day ends where the organization is or until Start over. It is
  * working state, and no record: nothing reads it but the practice session, it is in no audit trail, and a day's
  * end forgets it. A change is made under the cache's lock on the person, so two presses at once are made one

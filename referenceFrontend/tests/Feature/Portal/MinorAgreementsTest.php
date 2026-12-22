@@ -16,7 +16,7 @@ use Tests\Support\InPlace;
 use Tests\Support\VersionPdfs;
 
 /**
- * A person under 18's agreements in the portal (docs/design.md AGR-8, W-87), whose agreement takes their
+ * A person under 18's agreements in the portal (AGR-8, W-87), whose agreement takes their
  * own part and a parent or guardian's: the minor's own page says a parent or guardian signs it too and
  * takes their part, or says theirs is signed and offers nothing; their profile says who has signed; and a
  * guardian's page of their child lists the child's agreements with what is still to sign and Sign for

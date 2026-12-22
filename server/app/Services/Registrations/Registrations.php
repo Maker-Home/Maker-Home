@@ -77,7 +77,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Psr\Log\LoggerInterface;
 
 /**
- * Registrations for sessions (docs/design.md EVT-3, EVT-6, EVT-7, AGE-6, PAY-16; proposals N1, N2, N4 to N7
+ * Registrations for sessions (EVT-3, EVT-6, EVT-7, AGE-6, PAY-16; proposals N1, N2, N4 to N7
  * of the plan): the one place a registration is made, confirmed, canceled, and undone when its payment
  * did not go through. Who may do each is the permission function's and the operation's; each change is
  * audited.
@@ -319,7 +319,7 @@ final readonly class Registrations
     }
 
     /**
-     * Bring a registration an import source holds (docs/design.md MIG-2, MIG-6, MIG-22, MIG-23): a real
+     * Bring a registration an import source holds (MIG-2, MIG-6, MIG-22, MIG-23): a real
      * registration here, given at no charge with its reason ({@see BROUGHT_REASON}), as an admin gives one,
      * since it was paid or is owed in the old member system and what was paid there is in the ledger
      * already, brought as that system's invoice and payment. Under the session's lock it writes one row: the

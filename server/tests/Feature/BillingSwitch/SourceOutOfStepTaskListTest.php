@@ -47,7 +47,7 @@ use Tests\ApiTestCase;
 use Tests\Feature\Billing\MembershipTermDays;
 
 /**
- * The task list Out of step with the source (docs/design.md MIG-42, QUE-2, QUE-3), with the clock stopped:
+ * The task list Out of step with the source (MIG-42, QUE-2, QUE-3), with the clock stopped:
  * each person a membership billed here covers is an item where their record at the import source, as its
  * last run brought it, shows them otherwise than it should: not in force while they stand good or in
  * grace, in force once the membership lapsed or ended, or they are suspended or held at pending, paid

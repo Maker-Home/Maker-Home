@@ -12,7 +12,7 @@ use App\Support\Ledger\PaidLineShare;
 use App\Support\PublicId;
 
 /**
- * One line a payment paid, as its receipt shows it (docs/design.md PAY-13, PAY-68): the invoice and the
+ * One line a payment paid, as its receipt shows it (PAY-13, PAY-68): the invoice and the
  * line, its type, what the line says, how much the payment paid of it, tax included, and the line's taxes by name.
  */
 final readonly class LedgerPaidLine

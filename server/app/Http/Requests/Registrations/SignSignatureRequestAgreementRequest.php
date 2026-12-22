@@ -13,7 +13,7 @@ use App\Support\Contract\SecretInput;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of signing an agreement through a signature request (docs/design.md AGR-2, AGR-6): the code's
+ * The input of signing an agreement through a signature request (AGR-2, AGR-6): the code's
  * secret, or none with the emailed link's token, the agreement and the version read, the name as typed, and
  * whose part it is (AGR-8).
  */

@@ -17,7 +17,7 @@ use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
 
 /**
- * What a reauthentication is about to allow, in the server's own words (docs/design.md SEC-59): the summary
+ * What a reauthentication is about to allow, in the server's own words (SEC-59): the summary
  * the operation's controller declares, which is also the operation's summary in the contract, and the
  * records it was asked for. The client that asked has no say in the words.
  *

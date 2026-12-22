@@ -9,7 +9,7 @@ use App\Support\PublicId;
 use App\Support\RecordKey;
 
 /**
- * A record beside another in a list (docs/design.md ADM-1, R526): its id, or its key where the record is named
+ * A record beside another in a list (ADM-1, R526): its id, or its key where the record is named
  * by its key, and its name as the list shows it. It is given only where the caller may be given the record.
  *
  * A neighbor is made from the record's public id, or from its checked key ({@see RecordKey}) where its type

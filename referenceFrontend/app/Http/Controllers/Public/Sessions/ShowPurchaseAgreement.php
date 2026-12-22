@@ -31,7 +31,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 /**
  * `GET /sessions/{sessionId}/purchases/{purchaseId}/agreements/{documentId}/versions/{versionNumber}/attendees/{attendee}`:
  * the page of its own that signs an agreement a held purchase asks, for
- * a person who registers without signing in (docs/design.md D243, AGR-2, AGR-8, `readPurchase`,
+ * a person who registers without signing in (D243, AGR-2, AGR-8, `readPurchase`,
  * `readDocumentVersion`). The whole text of the version it asks, drawn as that version is drawn, and at its foot the name
  * typed as it is signed and one button. The buyer signs for themselves, and for each child as their
  * parent or guardian, so the page says for whom. Where it is signed already it says so and draws no form.

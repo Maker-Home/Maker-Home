@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/invoices`: the Invoices page (docs/design.md PAY-5, ADM-1, listInvoices), the newest first,
+ * `GET /admin/invoices`: the Invoices page (PAY-5, ADM-1, listInvoices), the newest first,
  * drawn from what the list declares ({@see InvoiceList}): its address is read by the list's reader, which
  * keeps what the operation allows and drops the rest, and the API is asked with that, paged by its cursor.
  * Over the list stands the list's bar ({@see ListBars}): Views, with the built-in views and the saved views

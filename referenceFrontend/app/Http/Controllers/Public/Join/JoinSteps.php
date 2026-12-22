@@ -11,7 +11,7 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 use Psr\Clock\ClockInterface;
 
 /**
- * The steps of joining online and their words (docs/design.md MEM-4, D243): the details and the
+ * The steps of joining online and their words (MEM-4, D243): the details and the
  * agreements, one step, then the payment. Each agreement the purchase asks is still signed on a page of
  * its own after the details (D282). A person is sent on to the first agreement still to sign, and once none
  * is left, to the purchase's own page, which pays it. The first step names the agreements only where the

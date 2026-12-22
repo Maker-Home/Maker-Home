@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * The frontend's sign-in page (docs/design.md API-13, SEC-70, D199), drawn in one place for its first
+ * The frontend's sign-in page (API-13, SEC-70, D199), drawn in one place for its first
  * showing and for a refusal of either of its forms: Sign in with a passkey, then the address and the
  * password.
  *
@@ -21,7 +21,7 @@ use Illuminate\Http\Response;
  * one where the server gave no challenge. Every page here is marked not to be stored, since it carries a
  * passkey's challenge.
  *
- * Straight after a sign-out the server could not be told of (docs/design.md SEC-21), which the sign-out
+ * Straight after a sign-out the server could not be told of (SEC-21), which the sign-out
  * keeps for this one request ({@see SIGN_OUT_NOT_FINISHED}), the page says above the form what that
  * leaves: this browser is signed out here and not signed back in by itself, and the sign-in at the server
  * lasts until it ends or is ended from another browser.

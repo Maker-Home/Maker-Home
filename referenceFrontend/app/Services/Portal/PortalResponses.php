@@ -11,7 +11,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * A portal page whose operation the API refused (docs/design.md API-3): the refusal in the API's own
+ * A portal page whose operation the API refused (API-3): the refusal in the API's own
  * words, in the portal's layout, under the status that fits it, as an admin page shows one
  * ({@see AdminResponses::statusOf()}). The developer's message goes to the log and never to the page.
  */

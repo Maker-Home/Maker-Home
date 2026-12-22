@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/task-lists/{taskListKey}/tasks/{taskId}/assignee`: assign a task to a person, so that two
- * people do not work the same one (docs/design.md QUE-2, setTaskAssignee): Assign to me in a row's
+ * people do not work the same one (QUE-2, setTaskAssignee): Assign to me in a row's
  * More, which sends the signed-in person, or a person picked in Assign to… ({@see FindTaskAssignee}).
  * It goes with the task's version tag. A person who does not work the task list is refused, in the API's words,
  * in the task's row.

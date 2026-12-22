@@ -23,7 +23,7 @@
     redrawing ShowSession::SAVED), with the token, $etag, the idempotency key the repeat is sent with, the
     form's refusal, the line of what was saved ($othersSaved), $notices, and for a session of a run Which
     sessions, all standing before its first section. Most of a session is its program's, so the form is
-    drawn in two sections, the session's own first (docs/design.md EVT-1, W-39):
+    drawn in two sections, the session's own first (EVT-1, W-39):
     - Session: When and where, its start and end with the areas it books, how it repeats and its location
       (admin.sessions.dateAndPlace), in one card whose areas are a table; Who teaches it
       (admin.sessions.instructors, whose Add and Remove act in place by forms drawn after the form, in the

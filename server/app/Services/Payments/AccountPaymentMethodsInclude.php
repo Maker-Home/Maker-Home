@@ -19,7 +19,7 @@ use App\Support\Payments\SavedMethodView;
 use App\Support\Refusal;
 
 /**
- * A payer's saved payment methods as an include of the read of their account (docs/design.md API-25, R577,
+ * A payer's saved payment methods as an include of the read of their account (API-25, R577,
  * PAY-3, PAY-32): the first page of the list of them, ten to a page, which listPersonPaymentMethods goes on
  * from. Both build their page here, so a page and its cursor are the same wherever they are read. A caller given
  * the account is shown the payer's money, which the list asks besides.

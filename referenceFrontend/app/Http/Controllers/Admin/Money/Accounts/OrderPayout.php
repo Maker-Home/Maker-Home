@@ -21,7 +21,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/people/{personId}/credit-payouts`: order a payout of a person's credit from its form
- * (docs/design.md PAY-41, orderCreditPayout), and go on to the order's page, which names the amount and
+ * (PAY-41, orderCreditPayout), and go on to the order's page, which names the amount and
  * the person and asks for the confirmation. Nothing is spent here. A method not chosen or an amount that
  * cannot be read is marked and nothing is sent; a refusal, as for more than they have in credit, goes
  * back to the form in the API's words.

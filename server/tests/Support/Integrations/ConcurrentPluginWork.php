@@ -25,7 +25,7 @@ use Tests\Support\FakeActorContext;
 
 /**
  * A process of its own that does one piece of work about a plugin, for the tests of two such pieces
- * released together (docs/design.md INT-15, R213, R228): it boots the application afresh against the
+ * released together (INT-15, R213, R228): it boots the application afresh against the
  * run's database, reads the test's plugin folders, says `ready` on a line of its own, waits at the
  * gate, a session lock the test holds, and then does its work and prints what came of it.
  *

@@ -29,7 +29,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 
 /**
- * The events role's task list of offers to teach (docs/design.md EVT-18, QUE-2, QUE-3, SEC-10): each open
+ * The events role's task list of offers to teach (EVT-18, QUE-2, QUE-3, SEC-10): each open
  * offer is an item about its instructor, since it was made, saying what it is for (the program's name, the
  * class and its day, or how many starts an offer for a program gives) and no number of the demand; it
  * leaves when it is accepted, declined or withdrawn. A role given the task list lists it, one not given it does

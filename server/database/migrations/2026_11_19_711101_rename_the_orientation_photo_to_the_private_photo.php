@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The orientation photo becomes the private photo, by name alone (docs/design.md MEM-13, MEM-18, OPS-11):
+ * The orientation photo becomes the private photo, by name alone (MEM-13, MEM-18, OPS-11):
  * the picture the organization takes of a person in person, which a course's instructors may now set for
  * their students as well as a role. `person_orientation_photos` becomes `person_private_photos`, with each
  * index, constraint and sequence of it whose name says orientation_photo; every name a row holds of it is

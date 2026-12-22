@@ -8,7 +8,7 @@ use App\Contracts\ReadByOperationInPath;
 use App\Support\PublicId;
 
 /**
- * The id of a record a search found, as a path names it (docs/design.md ADM-1, ADM-14): only the id, which
+ * The id of a record a search found, as a path names it (ADM-1, ADM-14): only the id, which
  * the operation reads through the group's source, for its caller, so the record is given only where the
  * group's final check would give it.
  */

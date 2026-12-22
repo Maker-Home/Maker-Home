@@ -9,7 +9,7 @@ use App\Support\PublicId;
 
 /**
  * A payment the import source took from a payer and an import brought, received on or after the day the
- * payer's membership was switched to this system (docs/design.md MIG-17): one the source should no longer
+ * payer's membership was switched to this system (MIG-17): one the source should no longer
  * have taken, listed so it is given back.
  */
 final readonly class BillerSwitchSourcePayment

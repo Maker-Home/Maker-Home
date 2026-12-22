@@ -18,7 +18,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Accept an instructor application (docs/design.md EVT-41, CERT-11): an admin who manages events, having
+ * Accept an instructor application (EVT-41, CERT-11): an admin who manages events, having
  * evaluated the person as the organization does, accepts it from the tab Applications. The person is
  * certified to teach the program, as Add an instructor certifies them, the certification made first where
  * the program names none, and is active for it at once. The person is told. It is decided by a caller who

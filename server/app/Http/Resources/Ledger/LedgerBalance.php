@@ -8,7 +8,7 @@ use App\Http\Resources\Memberships\Money;
 use App\Support\Ledger\PayerBalance;
 
 /**
- * Where a person's account stands, as the API gives it (docs/design.md PAY-5, PAY-32, PAY-41, P6): what
+ * Where a person's account stands, as the API gives it (PAY-5, PAY-32, PAY-41, P6): what
  * they owe, how much of it is overdue, and what they have in credit, each added up from the ledger's rows
  * when it is read. It is a field of the person's record, of the session of their money (D187).
  */

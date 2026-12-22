@@ -19,7 +19,7 @@ use Tests\TestCase;
 
 /**
  * A record's public id is made from the system's random source at its first save, is its route key,
- * never changes, and the row key stays on the server (docs/design.md SEC-10).
+ * never changes, and the row key stays on the server (SEC-10).
  */
 final class HasPublicIdTest extends TestCase
 {

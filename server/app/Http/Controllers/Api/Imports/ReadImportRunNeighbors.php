@@ -11,7 +11,7 @@ use App\Services\Imports\ImportRuns;
 use App\Support\Imports\ImportRunRecord;
 
 /**
- * Read where an import run stands in the list of import runs (docs/design.md ADM-1, MIG-3): the runs before and
+ * Read where an import run stands in the list of import runs (ADM-1, MIG-3): the runs before and
  * after it under the list's own filters and order, the newest first, its place and the total, so that a run's
  * page can step through the runs of its source it was opened from. The list shows every caller who may read it
  * every run, and holds back only the names of the people a run names, which no neighbor carries, so the read

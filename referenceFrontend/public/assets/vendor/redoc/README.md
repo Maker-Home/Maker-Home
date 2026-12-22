@@ -1,6 +1,6 @@
 # Redoc
 
-The viewer the admin's API documentation page draws the API's contract with (`docs/design.md` API-9). It is one script, loaded as a module, that finds the page's `<redoc>` element and draws the contract its `spec-url` names. The file is committed exactly as the package publishes it and is never edited.
+The viewer the admin's API documentation page draws the API's contract with (API-9). It is one script, loaded as a module, that finds the page's `<redoc>` element and draws the contract its `spec-url` names. The file is committed exactly as the package publishes it and is never edited.
 
 | | |
 |---|---|

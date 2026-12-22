@@ -21,7 +21,7 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\FirstParty\MarkedFrontends;
 
 /**
- * The base of the tests of appeals of no-shows (docs/design.md EVT-22): the frontend's address set, so a
+ * The base of the tests of appeals of no-shows (EVT-22): the frontend's address set, so a
  * no-show's notice carries the link that appeals it; a person who missed one class; the calls of each
  * operation; the link's secret as the person's notice carried it, exchanged for its token; and the
  * notices of an appeal worked as the worker works them.

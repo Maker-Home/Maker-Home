@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The payment suite's case of what is kept of a call fails a plugin that keeps a card's details
- * (docs/design.md PAY-1, PAY-3): run over a fake that keeps each call whole, the case fails on the first
+ * (PAY-1, PAY-3): run over a fake that keeps each call whole, the case fails on the first
  * detail of the card it finds kept.
  */
 final class KeptCallSuiteTest extends TestCase

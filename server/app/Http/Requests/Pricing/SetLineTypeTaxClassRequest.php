@@ -11,7 +11,7 @@ use App\Support\Contract\Example;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of putting a type of invoice line in a tax class (docs/design.md PAY-65, PAY-66, PAY-72): the
+ * The input of putting a type of invoice line in a tax class (PAY-65, PAY-66, PAY-72): the
  * class's key, or null to put the type in no class, so its lines are not taxed, and on whose advice, which
  * a taxed class requires. That the class is taxed is the tax table's to answer.
  */

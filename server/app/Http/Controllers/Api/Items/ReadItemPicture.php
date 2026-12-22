@@ -11,7 +11,7 @@ use App\Support\Files\StoredFileDownload;
 use App\Support\Refusal;
 
 /**
- * Read a picture of an item, as the file (docs/design.md SVC-1, POR-20, SEC-17, SEC-62): a picture is
+ * Read a picture of an item, as the file (SVC-1, POR-20, SEC-17, SEC-62): a picture is
  * public, so it is given to anyone who names the item and the picture, whether the item is offered or not.
  * A picture that is not that item's is answered not found, as one that is not there. Its bytes never change
  * under its id.

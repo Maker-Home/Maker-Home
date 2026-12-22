@@ -8,7 +8,7 @@ use App\Support\Admin\FormInput;
 use Illuminate\Http\Request;
 
 /**
- * The address of an admin list as a record's page or a form was given it, checked (docs/design.md ADM-1):
+ * The address of an admin list as a record's page or a form was given it, checked (ADM-1):
  * the list it names, its query as the list's reader kept it, the address itself, which is the way back, and
  * for a list on a record's page the values of its route's parameters, which every address built from it
  * carries in its path.

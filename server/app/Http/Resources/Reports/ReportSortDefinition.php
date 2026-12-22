@@ -7,7 +7,7 @@ namespace App\Http\Resources\Reports;
 use App\Enums\Catalogue\Permission;
 
 /**
- * One order a list's report may be run in (docs/design.md REP-3, API-5): a value of its list's own
+ * One order a list's report may be run in (REP-3, API-5): a value of its list's own
  * `sort`, a leading minus from last to first.
  */
 final readonly class ReportSortDefinition

@@ -20,7 +20,7 @@ use App\Support\Admin\Lists\NeighborsRead;
 use App\Support\Admin\MoneyWords;
 
 /**
- * The list of invoices as it declares itself (docs/design.md ADM-1, PAY-5, listInvoices,
+ * The list of invoices as it declares itself (ADM-1, PAY-5, listInvoices,
  * readInvoiceNeighbors): where an invoice stands, its type, whether it is overdue and the days it was
  * created in, shown from the start; and the payer, which the Billing tab of a person's page sets. It has no search
  * and no orders, since the operation takes neither. Each filter is shown to a person who may call

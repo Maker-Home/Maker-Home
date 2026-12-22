@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * The sample admin the sample data makes (docs/design.md OPS-37, D192): a person who signs in with the
+ * The sample admin the sample data makes (OPS-37, D192): a person who signs in with the
  * address is made a system admin with the sample password when nobody does, the person who already
  * signs in with it is taken when somebody does, loading it again writes nothing, and production makes
  * nobody, neither the sample admin nor the second sample sign-in.

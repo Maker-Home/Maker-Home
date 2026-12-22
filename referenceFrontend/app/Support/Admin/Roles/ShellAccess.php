@@ -7,7 +7,7 @@ namespace App\Support\Admin\Roles;
 use App\ApiClient\PermissionHolder;
 
 /**
- * Who has a shell on the server, as the report of who may do what shows it (docs/design.md PRM-8, R132):
+ * Who has a shell on the server, as the report of who may do what shows it (PRM-8, R132):
  * every person who holds the global admin permission now, each with a tick where the setting
  * `shellAccessPersonIds`, an object keyed by person id, names them, and apart, the people it names who are
  * not among those holders. Of those, the ones the API says hold the permission no longer are to be taken

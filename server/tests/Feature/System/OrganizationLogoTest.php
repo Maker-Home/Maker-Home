@@ -19,7 +19,7 @@ use Tests\Support\Files\LocalStorageInTest;
 use Tests\Support\StaticSettings;
 
 /**
- * The organization's logo (docs/design.md OPS-9, SEC-17): set and removed by whoever changes the settings,
+ * The organization's logo (OPS-9, SEC-17): set and removed by whoever changes the settings,
  * read by anyone with no credential, one at most, an earlier id not found; an SVG and a file past the limit
  * refused; the organization's read names it. On a local disk store of files of the test's own; every test
  * leaves no logo behind, since the run's database is shared by the tests after it.

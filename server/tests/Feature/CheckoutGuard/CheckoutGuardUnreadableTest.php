@@ -19,7 +19,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The checkout guard refuses where it cannot tell (docs/design.md SEC-12): while its counts, or its
+ * The checkout guard refuses where it cannot tell (SEC-12): while its counts, or its
  * pauses, cannot be read, as while their migration is pending, public checkout is paused and a signed-in
  * payer is answered that payments cannot be taken just now. A connection whose tables carry a prefix that
  * names none reads as a pending migration reads: the database answers that the table does not exist.

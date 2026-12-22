@@ -11,7 +11,7 @@ use App\Services\Memberships\PlanService;
 use App\Support\Refusal;
 
 /**
- * Make a plan (docs/design.md MEM-3, PRM-2, D175): its price, its term, how many people it covers, its
+ * Make a plan (MEM-3, PRM-2, D175): its price, its term, how many people it covers, its
  * grace period, whether a membership on it needs an admin's approval before it starts, whether the
  * public can buy it, and the areas it grants and its hours (ACC-16). Of the starting roles, the
  * treasurer's and the system admin's hold the permission.

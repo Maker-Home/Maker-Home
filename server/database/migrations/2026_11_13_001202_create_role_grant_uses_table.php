@@ -1,7 +1,7 @@
 <?php
 
 /*
- * When each given role was last used (docs/design.md PRM-8, D154): one row a holding, the moment the
+ * When each given role was last used (PRM-8, D154): one row a holding, the moment the
  * permission function last answered yes because of that role. It is a working table, a stamp written
  * outside the audit path, so a call that uses a role writes no audit entry; it is stamped at most once an
  * hour for a holding, so a busy admin's calls do not each write. A holding never used has no row. What a

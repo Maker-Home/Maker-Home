@@ -45,7 +45,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Log\LoggerInterface;
 
 /**
- * Seats at a session bought as a purchase (docs/design.md EVT-4, EVT-6, SEC-13, R419, R524): by a nonmember
+ * Seats at a session bought as a purchase (EVT-4, EVT-6, SEC-13, R419, R524): by a nonmember
  * who types who they are, by a parent who registers a child, and by a member paying with a card that is
  * not saved. Opening one makes no person, no registration and no invoice: it holds the seats while it is
  * open, and completing it, by its charge or with nothing to pay, places it through
@@ -452,7 +452,7 @@ final readonly class SessionPurchases
 
     /**
      * Let go each open purchase of seats at a session that would seat a person about to be registered
-     * another way (docs/design.md EVT-6): its buyer on record where the buyer attends, or a child on record
+     * another way (EVT-6): its buyer on record where the buyer attends, or a child on record
      * it names. Inside the registering transaction, under the session's lock, each such purchase locked in
      * turn as placing locks them, so a checkout begun for one is then refused as run out. While a charge
      * for any open purchase of those people there is not settled, nothing registers them.

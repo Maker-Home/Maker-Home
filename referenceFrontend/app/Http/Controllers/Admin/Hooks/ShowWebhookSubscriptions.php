@@ -20,7 +20,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/webhooks`: the outgoing webhook subscriptions (docs/design.md ADM-5, ADM-1, INT-8), by
+ * `GET /admin/webhooks`: the outgoing webhook subscriptions (ADM-5, ADM-1, INT-8), by
  * `listWebhookSubscriptions`, a page at a time, drawn from what the list declares
  * ({@see WebhookSubscriptionList}): its address is read by the list's reader, which keeps its page and drops
  * the rest. Each row is an address, the hooks it is sent and when it was last delivered to; the address leads to the subscription's page with the list's address, so the page steps

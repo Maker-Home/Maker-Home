@@ -15,7 +15,7 @@ use Tests\Support\Announcements\LapsingAuthorizer;
 
 /**
  * An announcement's broadcast is sent at its start, and a change while it is scheduled is carried into the broadcast
- * not yet sent (docs/design.md MSG-12, MSG-4): a start to come orders the broadcast at it, and the send waits for
+ * not yet sent (MSG-12, MSG-4): a start to come orders the broadcast at it, and the send waits for
  * it; a change of title, body or start writes the broadcast again and orders it again at the start, by the
  * changer, who must still be allowed it; a refusal of any step leaves the announcement and the broadcast as they
  * were; a start that passed, or of one already current, is not changed; an ended one is changed no more; a

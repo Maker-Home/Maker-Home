@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Continuous good standing, worked out from the periods on record when asked and never stored
- * (docs/design.md MEM-17, VOT-2, MEM-6, P6): who a membership covers on a day, and since when each person
+ * (MEM-17, VOT-2, MEM-6, P6): who a membership covers on a day, and since when each person
  * has been in good standing without a break up to a day.
  *
  * A day counts as good standing when a paid or assigned period of a membership that covers the person

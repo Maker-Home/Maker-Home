@@ -19,7 +19,7 @@ use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * On each due day, an included holding is covered again or not (docs/design.md SVC-11, SVC-4, SVC-3).
+ * On each due day, an included holding is covered again or not (SVC-11, SVC-4, SVC-3).
  * Each holding billed here of an item with numbered units that may still renew, falls due within its
  * item's grace on the day, and has no line still open, is looked at under its item's row lock, which every
  * take takes first. Where its holder has room under the item's included units, one span is written under

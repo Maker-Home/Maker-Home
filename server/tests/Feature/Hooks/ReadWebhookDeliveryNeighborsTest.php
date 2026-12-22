@@ -11,7 +11,7 @@ use Database\Fixtures\CallerFixture;
 use Illuminate\Support\Facades\DB;
 
 /**
- * readWebhookDeliveryNeighbors (docs/design.md ADM-1, INT-8, ADM-5): a delivery's place in the delivery log of
+ * readWebhookDeliveryNeighbors (ADM-1, INT-8, ADM-5): a delivery's place in the delivery log of
  * outgoing webhooks, the newest first, as reading the log gives it under the same filters, whole or kept to one
  * subscription. The deliveries on either side are those beside it on the log's own pages, with its place and
  * the log's total, each named by its hook and by nothing of what was sent; one the filters leave out keeps its

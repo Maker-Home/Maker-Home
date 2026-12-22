@@ -12,7 +12,7 @@ use App\Support\PublicId;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of reading what some certifications require of a person (docs/design.md CERT-15, MEM-22): the
+ * The input of reading what some certifications require of a person (CERT-15, MEM-22): the
  * certifications, by their ids with a comma between, one to ten, each once; or none, for what the onboarding
  * tool grants, with the program it is opened for where it is opened for one. Not both.
  */

@@ -1,4 +1,4 @@
-// What the specs of signing in on the frontend share (docs/design.md API-13, API-16, SEC-2, SEC-18, D199):
+// What the specs of signing in on the frontend share (API-13, API-16, SEC-2, SEC-18, D199):
 // the frontend's own sign-in form filled in as a person does, signing out from the portal, a watch for
 // any visit of the browser to the server's host, which a person signing in on the frontend never makes,
 // and a virtual authenticator for a passkey. The frontend's pages are opened with openPage() and the

@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Models\Registrations\SessionWaitlistEntry;
 
 /**
- * Resolves `sessionWaitlistEntryId` in a path to its place on a waitlist (docs/design.md SEC-10): one the
+ * Resolves `sessionWaitlistEntryId` in a path to its place on a waitlist (SEC-10): one the
  * caller may not reach is then answered as one that names nothing.
  */
 final readonly class WaitlistPathResolver implements PathRecordResolver

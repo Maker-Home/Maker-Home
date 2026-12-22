@@ -28,7 +28,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * A certification as an admin defines it (docs/design.md CERT-1, CERT-6, CERT-7): the record that a person
+ * A certification as an admin defines it (CERT-1, CERT-6, CERT-7): the record that a person
  * has completed something, such as the table saw or the orientation, by the name an admin typed. It says
  * how long a period lasts, or that it never expires; how long before a period ends renewal opens, and how
  * long after it ends it can still be renewed; which ways renew it; the program that grants it and the one

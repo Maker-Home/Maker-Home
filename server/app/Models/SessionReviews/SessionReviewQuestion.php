@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One question of a session review, as it was asked (docs/design.md EVT-47): its place, its key, its words
+ * One question of a session review, as it was asked (EVT-47): its place, its key, its words
  * and its type, kept on the review so a change of the setting changes no review on file, and the one answer
  * its type takes: a rating of 1 to 5, Yes or No, or the person's words. Each is null until the review is
  * answered, and stays null for a question left out.

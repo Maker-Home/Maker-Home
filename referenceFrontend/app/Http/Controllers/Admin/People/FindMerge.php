@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/people/{personId}/merges/find`, and the same by POST, which the box's script asks as a person types: Merge records (docs/design.md MEM-14): a search of the roll
+ * `GET /admin/people/{personId}/merges/find`, and the same by POST, which the box's script asks as a person types: Merge records (MEM-14): a search of the roll
  * ({@see PersonSearch}) whose every person found has Review, which opens the page that compares the two
  * records and merges the one found into this one ({@see ShowMerge}).
  */

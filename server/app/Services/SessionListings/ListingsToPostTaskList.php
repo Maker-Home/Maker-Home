@@ -12,7 +12,7 @@ use App\Support\Tasks\SessionListingDetails;
 use App\Support\Tasks\TaskDetails;
 
 /**
- * The events role's task list of listings to post (docs/design.md EVT-38, QUE-2, QUE-3): each listing of an
+ * The events role's task list of listings to post (EVT-38, QUE-2, QUE-3): each listing of an
  * session whose place takes it only by hand and that has something due, a post, a change or a cancel, with
  * its session and its place, since it was last written. It leaves by itself once a person marks it posted,
  * or once nothing is due; nothing is stored to say it is in the task list. Its items are about no person.

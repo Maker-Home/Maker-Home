@@ -12,7 +12,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Read one plan (docs/design.md MEM-3, MEM-4, R581): the admins' plan page, and the join form once a plan
+ * Read one plan (MEM-3, MEM-4, R581): the admins' plan page, and the join form once a plan
  * is chosen.
  *
  * Anyone may call it. A caller who holds `members.plan.view` may read every plan, since a plan is never

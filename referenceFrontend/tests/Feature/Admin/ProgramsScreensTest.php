@@ -30,7 +30,7 @@ use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * The admin screens for programs (docs/design.md EVT-1, EVT-5, AGE-4, PRM-13): the list, a new program and
+ * The admin screens for programs (EVT-1, EVT-5, AGE-4, PRM-13): the list, a new program and
  * a change of one in a modal, the program's page with its actions first, its lines for the age bands saved
  * together, and retiring. What each sends the API, and what each shows of its answers: a default the
  * program does not give is never sent as zero and never read as free, a price is sent in minor units of

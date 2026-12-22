@@ -24,7 +24,7 @@ use App\Support\Admin\MoneyWords;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The words of the admin's money screens (docs/design.md PAY-5, PAY-10, PAY-11, PAY-16): every amount as
+ * The words of the admin's money screens (PAY-5, PAY-10, PAY-11, PAY-16): every amount as
  * money reads, and every state, method and type in a treasurer's words, none of them a value of code.
  */
 final class MoneyWordsTest extends TestCase

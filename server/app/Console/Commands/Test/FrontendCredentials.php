@@ -8,7 +8,7 @@ use App\Support\IntegrationKeys\KeyText;
 use App\Support\PublicId;
 
 /**
- * What a browser stage's frontend is given to reach the server as itself (docs/design.md API-14, API-17):
+ * What a browser stage's frontend is given to reach the server as itself (API-14, API-17):
  * its client id and secret and its integration key, new for each stage and of the shapes the server
  * gives out. The stage hands them to the frontend in its environment ({@see FrontendEnvironment}) and
  * registers them on the stage's server through the fixture address once it knows the frontend's port

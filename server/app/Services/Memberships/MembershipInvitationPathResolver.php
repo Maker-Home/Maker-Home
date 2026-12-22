@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Models\Memberships\MembershipInvitation;
 
 /**
- * Resolves `membershipInvitationId` in a path to its invitation (docs/design.md SEC-10): whether the caller
+ * Resolves `membershipInvitationId` in a path to its invitation (SEC-10): whether the caller
  * may reach it, through the person its membership belongs to or as the one record a link's token was issued
  * for, is the permission function's, asked next.
  */

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that resumed a renewal (docs/design.md PAY-6, API-22): a key given the permission to
+ * The integration key that resumed a renewal (PAY-6, API-22): a key given the permission to
  * run billing resumes a renewal, and the resumption records the key as who resumed it.
  * `resumed_by_person_id` may now be null, and the table gains `resumed_by_integration_key_id`. A renewal
  * is always resumed by someone, so a check holds that exactly one of the two is set. Every row on file

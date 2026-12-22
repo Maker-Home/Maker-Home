@@ -71,7 +71,7 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Input\ArgvInput;
 
 /**
- * The system part (docs/design.md OPS-4, OPS-9, API-9, LOG-4, LOG-6, SEC-31): what the organization
+ * The system part (OPS-4, OPS-9, API-9, LOG-4, LOG-6, SEC-31): what the organization
  * calls itself and its logo, whose files' purpose it declares and whose id in a path it resolves
  * (`organizationLogoId`), the health address, the published specification and its page, the security contact at
  * its well-known address, and the stored log with its daily purge.

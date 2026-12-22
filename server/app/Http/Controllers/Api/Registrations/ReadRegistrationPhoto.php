@@ -17,7 +17,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Read the photo of a person registered for a session, as the roster shows it (docs/design.md POR-12,
+ * Read the photo of a person registered for a session, as the roster shows it (POR-12,
  * MEM-13, EVT-11): their private photo, or where there is none the one they gave, as an attachment
  * that nothing along the way may keep. It is given to a caller who reads the session's roster, an admin
  * who holds that over the session or an instructor of the session, and only for a registration that is

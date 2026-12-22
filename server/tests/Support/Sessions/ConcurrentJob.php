@@ -10,7 +10,7 @@ use Illuminate\Foundation\Application;
 
 /**
  * A process of its own that runs one built-in job at the same moment as another process sends a call, for
- * the tests of things done together (docs/design.md API-28): it boots the application afresh against the
+ * the tests of things done together (API-28): it boots the application afresh against the
  * run's database, says `ready` on a line of its own and waits at the gate, a session lock the test holds,
  * then runs the job by its key as `mh cron run-job` does, with its run row, and prints the command's exit
  * code.

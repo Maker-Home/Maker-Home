@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * The migration that forgets the kept answers of making a tool and adding hardware (docs/design.md ACC-9,
+ * The migration that forgets the kept answers of making a tool and adding hardware (ACC-9,
  * HW-7): the kept answers of createTool, addHardware and createArea, whose answers changed shape, are
  * removed, and every other operation's are kept.
  */

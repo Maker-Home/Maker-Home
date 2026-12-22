@@ -11,7 +11,7 @@ use Illuminate\Support\ServiceProvider;
 
 /**
  * The admin screens for rate limits: their menu entry, offered to a person the API says may view the
- * rate limits (docs/design.md SEC-7), and the entry of the public checkout page, offered to a person
+ * rate limits (SEC-7), and the entry of the public checkout page, offered to a person
  * the API says may pause and resume public checkout (SEC-12). The routes are routes/web/adminLimits.php, which the application
  * loads with every route file.
  */

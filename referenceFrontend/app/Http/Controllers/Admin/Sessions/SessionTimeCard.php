@@ -17,7 +17,7 @@ use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 
 /**
- * What the Class time card of a class's attendance page draws (docs/design.md INS-1, INS-2): each
+ * What the Class time card of a class's attendance page draws (INS-1, INS-2): each
  * instructor, as `listSessionTimeEntries` answers them and in its order, with the day and the times the
  * class was scheduled for, and when the instructor really started and stopped it, or that a
  * time was not recorded; a row that was corrected is marked so. The card is drawn only for an admin who

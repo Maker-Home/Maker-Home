@@ -9,7 +9,7 @@ use App\ApiClient\Client;
 use App\ApiClient\Refusal;
 
 /**
- * The registered clients, as `listClients` answers them (docs/design.md API-14, API-17), for the keys
+ * The registered clients, as `listClients` answers them (API-14, API-17), for the keys
  * screens: the clients a key that passes on sign-ins may be made for, and the names of the clients that
  * keys already serve. Clients are few, so they are read in pages of the largest size until the API says
  * there are no more.

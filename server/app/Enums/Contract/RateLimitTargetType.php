@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Contract;
 
 /**
- * What an operation's limit by target is counted by (docs/design.md SEC-7, API-10, R47): the value of
+ * What an operation's limit by target is counted by (SEC-7, API-10, R47): the value of
  * one of its inputs, the record one of its path's parameters names, or the caller. The contract writes it
  * as `by` in `x-rateLimitTarget`.
  */

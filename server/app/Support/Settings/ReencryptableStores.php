@@ -8,7 +8,7 @@ use App\Contracts\Settings\ReencryptableStore;
 use Closure;
 
 /**
- * Every place values are kept encrypted under the master key (docs/design.md SEC-64), as each part
+ * Every place values are kept encrypted under the master key (SEC-64), as each part
  * registers its own in its service provider. One per process, bound as a singleton. A store is given as a
  * maker, so listing the commands never needs a master key.
  */

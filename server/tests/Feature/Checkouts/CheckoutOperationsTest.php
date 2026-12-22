@@ -31,7 +31,7 @@ use Tests\Support\Payments\GivenPaymentPluginUses;
 use Tests\Support\RateLimits\GuessesCountedOnce;
 
 /**
- * The checkouts tag's operations through the whole API layer (docs/design.md PAY-1, PAY-2, PAY-4, PAY-9,
+ * The checkouts tag's operations through the whole API layer (PAY-1, PAY-2, PAY-4, PAY-9,
  * PAY-24, PAY-25, PAY-46, D130, SEC-10, SEC-12, SEC-62, API-4; decisions 23 and 24 of the plan): a payer
  * starts a checkout of their own invoice, completes it with the entry the plugin's fields gave and reads it
  * until it is paid, and completing twice charges once; the checkout is read, completed and tried again

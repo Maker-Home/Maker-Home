@@ -10,7 +10,7 @@ use App\ApiClient\Scope;
 use App\Support\Admin\Words;
 
 /**
- * What a personal token can do, in words, from the server's list of the choices (docs/design.md API-18,
+ * What a personal token can do, in words, from the server's list of the choices (API-18,
  * `listPersonalTokenScopes`): everything its person can do, or the areas chosen in the server's order, each
  * read or read and changed, ending with the admin work where it was chosen. The page keeps no list of areas
  * or scopes of its own: an entry is an area's where the server gives it an area, and an entry with no area

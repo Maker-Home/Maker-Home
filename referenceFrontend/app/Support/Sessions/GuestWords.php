@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Sessions;
 
 /**
- * How a page says a session's counts with the guests apart (docs/design.md EVT-9): "8, and 4 guests" in a
+ * How a page says a session's counts with the guests apart (EVT-9): "8, and 4 guests" in a
  * fact, "8 registered and 4 guests" in a line, only for a session whose registrations bring any guests.
  * The counts are the server's; nothing is worked out here.
  */

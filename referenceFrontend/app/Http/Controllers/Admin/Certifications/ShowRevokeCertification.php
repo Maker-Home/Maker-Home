@@ -14,7 +14,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/certification-holdings/{certificationHoldingId}/revoke`: the form that revokes a person's
- * certification with the reason (docs/design.md CERT-9, revokeCertificationHolding): the holding
+ * certification with the reason (CERT-9, revokeCertificationHolding): the holding
  * (readCertificationHolding), for whom and what, and the reason. Access to what it gates stops at once. It
  * is opened from the person's page, or from the certification's with `from=certification` in its query,
  * and goes back there. A form's own page: those pages open it in a modal.

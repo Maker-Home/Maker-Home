@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The kit's reading of the way to pay a press chose (docs/design.md PAY-4), with the client faked: the
+ * The kit's reading of the way to pay a press chose (PAY-4), with the client faked: the
  * check a press that opens something before its checkout makes first ({@see CheckoutStarts::checkChoice()}),
  * and the plugin its checkout is then started through ({@see CheckoutStarts::plugin()}). No plugin the
  * person did not see and choose is ever given: a choice no longer offered is refused, and so is no choice

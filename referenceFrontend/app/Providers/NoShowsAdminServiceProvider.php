@@ -16,7 +16,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * The admin's no-shows (docs/design.md EVT-21), in routes/web/adminNoShows.php. Its entry stands in the
+ * The admin's no-shows (EVT-21), in routes/web/adminNoShows.php. Its entry stands in the
  * Programs group, offered to a person who may read blocks from registering, and the
  * list of blocks registers its declaration ({@see BlockList}). Each page, and the No-shows card of a
  * person's page, is given what its last form left ({@see FormFaults}).

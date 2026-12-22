@@ -10,7 +10,7 @@ use App\Services\Admin\AdminFeedback;
 use Illuminate\Http\Request;
 
 /**
- * The idempotency key a form carries to an operation that takes one (docs/design.md API-4, R64): drawn
+ * The idempotency key a form carries to an operation that takes one (API-4, R64): drawn
  * anew for each view of the page, but for the view after a sending whose outcome is not known
  * (`unavailable`, `unexpected`, `idempotencyKeyInFlight`), or that was refused because the key was used
  * already with other details (`idempotencyKeyReused`), which proves the first sending reached the

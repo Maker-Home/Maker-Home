@@ -14,7 +14,7 @@ use App\Services\Hooks\WebhookSubscriptions;
 use App\Support\Refusal;
 
 /**
- * Change an outgoing webhook subscription (docs/design.md INT-8, SEC-65, R70), behind a reauthentication each
+ * Change an outgoing webhook subscription (INT-8, SEC-65, R70), behind a reauthentication each
  * time: only the fields sent are changed. A new address gets a new signing secret, answered this once;
  * otherwise the secret stays as it is. A new address the server may not call now is refused with
  * `addressRefused`.

@@ -17,7 +17,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * What a program grants, set by a manager of certifications limited to an area (docs/design.md CERT-1,
+ * What a program grants, set by a manager of certifications limited to an area (CERT-1,
  * CERT-3, PRM-5): one newly named, and one dropped, asks the permission to manage that certification;
  * one the program grants already is kept when sent again and asks nothing more, so the program's form,
  * which sends every tick, works for a manager who sees a certification they may not manage. Only what

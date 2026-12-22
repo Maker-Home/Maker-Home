@@ -9,7 +9,7 @@ use App\Models\Reports\SavedView;
 use App\Support\PublicId;
 
 /**
- * Resolves `savedViewId` in a path (docs/design.md REP-3): a saved view, by its id, with whom it may be
+ * Resolves `savedViewId` in a path (REP-3): a saved view, by its id, with whom it may be
  * shared set on it: those who may open its report's list. Whether the caller reaches it is the permission
  * function's to answer: only the person whose view it is does, and one it is shared with is refused the
  * permission to change it.

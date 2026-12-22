@@ -13,7 +13,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Delete a version of a document (docs/design.md AGR-1, CNT-4): one nobody has signed and that is not current, with
+ * Delete a version of a document (AGR-1, CNT-4): one nobody has signed and that is not current, with
  * the files it held and its PDF. A signed version is never deleted, whatever has become of the signature since, and
  * the current one is not, so a new version is published first. The numbers of the other versions stay. It is asked
  * of whoever may publish a version of the document, and recorded in the audit as every delete is. A version

@@ -24,7 +24,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Api\RecordingHookAnnouncer;
 
 /**
- * A merge moves the roles a person holds, and who gave them, to the person kept (docs/design.md MEM-14):
+ * A merge moves the roles a person holds, and who gave them, to the person kept (MEM-14):
  * nothing is left naming the merged person, and a role both held now is held once. A holding the kept
  * person is given by the merge is announced as a role given; one folded into theirs is not.
  *

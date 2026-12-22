@@ -24,7 +24,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The affiliations for a lower price (docs/design.md MEM-23, PAY-17, MEM-14): the one place an affiliation is
+ * The affiliations for a lower price (MEM-23, PAY-17, MEM-14): the one place an affiliation is
  * recorded, ended, listed and judged, and a merge moves the people an affiliation names.
  *
  * An affiliation records that the organization confirmed a person holds an affiliation of a type, such as student, until the day it runs

@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\ChallengeInterface;
 use App\Contracts\Capabilities\PluginAbility;
 
 /**
- * The optional abilities of a {@see ChallengeInterface} (docs/design.md INT-4, SEC-15).
+ * The optional abilities of a {@see ChallengeInterface} (INT-4, SEC-15).
  */
 enum ChallengeAbility: string implements PluginAbility
 {

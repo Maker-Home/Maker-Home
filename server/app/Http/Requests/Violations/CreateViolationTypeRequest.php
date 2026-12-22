@@ -10,7 +10,7 @@ use App\Support\Contract\Example;
 use App\Support\Contract\InputDefault;
 
 /**
- * The input of making a violation type (docs/design.md VIO-1): its name, points and days, and optionally its
+ * The input of making a violation type (VIO-1): its name, points and days, and optionally its
  * description, whether the person is told and what usually follows.
  */
 #[Describes('Its name, such as Safety violation: unique among the types not retired, in any case.', field: 'name')]

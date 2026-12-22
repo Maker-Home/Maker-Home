@@ -13,7 +13,7 @@ use App\Support\Notifications\ChatAccountLink;
 use App\Support\Refusal;
 
 /**
- * People's accounts at chat transports (docs/design.md SLK-2, D149): one of a person's contact points,
+ * People's accounts at chat transports (SLK-2, D149): one of a person's contact points,
  * at most one at each transport. A chat transport finds an account by matching the person's email
  * address and ties it, or an admin ties one by hand where none matches. Every write is one transaction,
  * joined to the caller's when one is open, and needs somebody known to be acting.

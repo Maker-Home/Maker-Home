@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A version of a document keeps its files whole, their bytes included (docs/design.md CNT-4), and an agreement
+ * A version of a document keeps its files whole, their bytes included (CNT-4), and an agreement
  * is signed by whoever may read it, so it may be for a set of people (CNT-7, AGR-1).
  *
  * Each row of `document_version_files` names the stored file that held its bytes by a reference that acts:

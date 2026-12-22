@@ -8,7 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Permissions\GrantedWithin;
 
 /**
- * What a certification is set to hold, whole (docs/design.md PRM-3, PRM-5): its permissions, one by one, and
+ * What a certification is set to hold, whole (PRM-3, PRM-5): its permissions, one by one, and
  * where they reach.
  */
 final readonly class CertificationPermissionSet

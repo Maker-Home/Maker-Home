@@ -7,7 +7,7 @@ namespace App\Enums\Catalogue;
 use App\Enums\RefusalType;
 
 /**
- * The refusal codes (docs/design.md API-3, API-10): the catalogue `x-catalogues.refusalCodes`.
+ * The refusal codes (API-3, API-10): the catalogue `x-catalogues.refusalCodes`.
  *
  * Every refusal the API answers carries one of these, and its type, and so its status, follows from the
  * code: one code always leaves with one status.

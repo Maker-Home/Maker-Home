@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * The migration that forgets the kept answers of taking an item (docs/design.md SVC-11): the kept answers
+ * The migration that forgets the kept answers of taking an item (SVC-11): the kept answers
  * of takeItem, assignItem and confirmUnitEmpty, whose recurring item gained two fields, are removed, and
  * every other operation's are kept.
  */

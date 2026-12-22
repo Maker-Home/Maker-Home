@@ -9,7 +9,7 @@ use App\Support\Contract\Derived;
 use App\Support\Contract\ShownWith;
 
 /**
- * Where the system stands, as the API gives it (docs/design.md ADM-17, OPS-4, OPS-11, OPS-12, INT-12):
+ * Where the system stands, as the API gives it (ADM-17, OPS-4, OPS-11, OPS-12, INT-12):
  * the code's version, the database's migrations, the scheduler, the job queue and the plugins. It holds
  * no path, folder, host, connection string or secret.
  */

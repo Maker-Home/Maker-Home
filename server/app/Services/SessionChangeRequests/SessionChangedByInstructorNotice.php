@@ -35,7 +35,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * The two notices to the events role of a class its instructor moved or canceled themselves, while nobody
- * was signed up for it (docs/design.md EVT-11, NTF-5), siblings of the notice of a class an instructor
+ * was signed up for it (EVT-11, NTF-5), siblings of the notice of a class an instructor
  * scheduled ({@see SessionScheduledNotice}): the instructor by name, the class by its title, what changed,
  * and the address of the class's admin page. A move says when the class now meets and where; a cancel says
  * when it was to meet and where. Each goes to the holders of the events role as a notice to a role goes

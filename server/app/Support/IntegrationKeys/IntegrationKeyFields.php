@@ -7,7 +7,7 @@ namespace App\Support\IntegrationKeys;
 use App\Enums\Catalogue\Permission;
 
 /**
- * The bounds of an integration key's fields (docs/design.md API-22, INT-14), shared by the requests that
+ * The bounds of an integration key's fields (API-22, INT-14), shared by the requests that
  * make and change one.
  */
 final class IntegrationKeyFields

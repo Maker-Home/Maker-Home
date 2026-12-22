@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Api\GuardedWrites;
 
 /**
- * The writes of session listings take the tag of the record they were drawn from (docs/design.md API-26, EVT-38):
+ * The writes of session listings take the tag of the record they were drawn from (API-26, EVT-38):
  * marking a listing posted takes its session's, of which a listing is a part, and setting a destination's defaults takes
  * the destination's row in the list of destinations. Each is refused from a tag a change meanwhile moved past, with nothing
  * written and no audit entry, and taken from the current one, answering its record with the tag a client now

@@ -19,7 +19,7 @@ use Psr\Http\Message\ResponseInterface;
 
 /**
  * Calls a piece of hardware inside the building over Laravel's HTTP client, with the checks of
- * {@see BuildingHttp} at every call (docs/design.md SEC-65, HW-7). The address is an IP address, so nothing
+ * {@see BuildingHttp} at every call (SEC-65, HW-7). The address is an IP address, so nothing
  * is resolved and nothing can point elsewhere between the check and the call.
  */
 final readonly class CheckedBuildingHttp implements BuildingHttp

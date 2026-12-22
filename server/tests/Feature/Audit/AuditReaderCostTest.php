@@ -20,7 +20,7 @@ use Tests\Support\FakeActorContext;
 use Tests\TestCase;
 
 /**
- * What one page of a person's history costs does not grow with their records (docs/design.md R583,
+ * What one page of a person's history costs does not grow with their records (R583,
  * AUD-7): a page about a person with hundreds of records is read in as many statements as a page about
  * a person with a few, since each search for the records that refer to theirs is one statement however
  * many records it looks for.

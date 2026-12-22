@@ -12,7 +12,7 @@ use App\Support\Checkouts\CheckoutView;
 use App\Support\PublicId;
 
 /**
- * A checkout, as the API gives it (docs/design.md PAY-2, PAY-24, section 8.2; decision 24 of the plan):
+ * A checkout, as the API gives it (PAY-2, PAY-24, docs/design.md section 8.2; decision 24 of the plan):
  * where it stands, what it charges and whether it saves the method entered, and, once it is settled, the
  * payment it made or why it failed. It carries no field of a person, so it is read with its secret alone.
  * A client that completed one reads it until it is settled. Its presentation is given where it was just

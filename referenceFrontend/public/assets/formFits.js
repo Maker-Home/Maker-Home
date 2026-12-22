@@ -1,4 +1,4 @@
-// Fields shown only where a choice of the same form fits them (docs/design.md SEC-18): no price where
+// Fields shown only where a choice of the same form fits them (SEC-18): no price where
 // nobody registers here, no nonmember's price for an event for members, and of a place only the one fact
 // its type takes. An element marked data-mh-shown-when="name:value other" is hidden while a radio button
 // of that name in its form is chosen with a value not listed, and shown while none is chosen or the one

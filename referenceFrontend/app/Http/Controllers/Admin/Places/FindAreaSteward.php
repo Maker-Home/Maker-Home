@@ -21,7 +21,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/areas/{placeId}/stewards/new`, and the same by POST: the form Add steward, from the Stewards card
- * of an area's page (docs/design.md ACC-29, PRM-5), which the card opens in a modal: the Role to give, one of
+ * of an area's page (ACC-29, PRM-5), which the card opens in a modal: the Role to give, one of
  * the roles that hold a permission a holding limited to an area can carry, each with what it lets a steward do
  * there in the Roles page's words ({@see AreaStewardRoles}), and the Person, the kit's combobox as a value of
  * the form, whose source is this page: a search of the roll by the words of a name or an email address

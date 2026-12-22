@@ -7,7 +7,7 @@ namespace App\Support\Files;
 use App\Enums\Files\StoredFileType;
 
 /**
- * Takes a file in for its purpose (docs/design.md SEC-17): reads it once from its start, decides its type
+ * Takes a file in for its purpose (SEC-17): reads it once from its start, decides its type
  * from its bytes, holds it to its purpose's largest size, takes its fingerprint, and writes it in the
  * form it is kept in, encrypted under its own key where its purpose asks, so nothing of such a file
  * reaches a disk unencrypted. Before it is read here it was a request's body, which the web server and

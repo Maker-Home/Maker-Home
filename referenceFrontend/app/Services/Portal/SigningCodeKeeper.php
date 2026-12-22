@@ -8,7 +8,7 @@ use Illuminate\Contracts\Session\Session;
 use Psr\Clock\ClockInterface;
 
 /**
- * The keeper of the codes to sign an agreement that this browser made and shows (docs/design.md AGR-6,
+ * The keeper of the codes to sign an agreement that this browser made and shows (AGR-6,
  * MEM-22): the roster's, by class, and onboarding's, by person, each under a session key of its own.
  *
  * A code's secret, which the server gives once, is kept in the session store on the frontend's own server,

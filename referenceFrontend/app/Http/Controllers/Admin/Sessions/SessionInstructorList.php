@@ -18,7 +18,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * Changes who teaches a session (docs/design.md EVT-11, setSessionInstructors), for the Instructors card of
+ * Changes who teaches a session (EVT-11, setSessionInstructors), for the Instructors card of
  * its page: it reads the session's instructors as they stand (readSession), changes the list as it is
  * asked, and sends it whole, in the order the server answered it. Each answer goes back to the session's
  * page, with the sentence for what was done or the refusal in the server's words at the card. It goes with

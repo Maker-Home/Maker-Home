@@ -32,7 +32,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Certifications\CertificationsTestCase;
 
 /**
- * Retiring an area moves what uses it besides what is inside it (docs/design.md ACC-29, EVT-25, EVT-34,
+ * Retiring an area moves what uses it besides what is inside it (ACC-29, EVT-25, EVT-34,
  * EVT-39, CERT-1, AGE-4), the clock stopped: every coming session held in it is held in the area that takes
  * it, its times kept, one under way included, a published one announced with its reason; every
  * coming session and every program whose access opens it opens that area once, the retired area's door kept

@@ -11,7 +11,7 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\PendingCall;
 
 /**
- * The posting of one record to the books (docs/design.md PAY-15, QBO-6), as a record's page asks for its
+ * The posting of one record to the books (PAY-15, QBO-6), as a record's page asks for its
  * line: by `listAccountingPostings` for the record's type and id, added to the page's round. It is asked
  * only of a person who may read the postings, and is none where they may not, where the read is refused,
  * and where the record has no posting, so the page draws no line.

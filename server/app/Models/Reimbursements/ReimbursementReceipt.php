@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * A picture of the receipt of a reimbursement request (docs/design.md PAY-74, SEC-17): the record the picture
+ * A picture of the receipt of a reimbursement request (PAY-74, SEC-17): the record the picture
  * belongs to, kept encrypted through the stored files under the purpose {@see ReimbursementReceipts::PURPOSE}.
  * A request has one to three, in the order they were sent. Kept as written: a receipt is evidence of what was
  * paid back, so it and its file are never changed or removed. It is read only with its request, by whoever may

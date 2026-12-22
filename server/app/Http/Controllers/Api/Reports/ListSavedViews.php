@@ -15,7 +15,7 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List the saved views a caller is given (docs/design.md REP-3, ADM-1, SEC-10), of every report or of
+ * List the saved views a caller is given (REP-3, ADM-1, SEC-10), of every report or of
  * one, the oldest first: a list's page and a report's page draw the views of their own report by its
  * key. A caller is given their own views, and, unless they ask for their own alone, the views other
  * people share of each report whose list they could open, by every permission that list's operation asks

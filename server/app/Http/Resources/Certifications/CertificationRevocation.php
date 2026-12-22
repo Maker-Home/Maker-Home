@@ -8,7 +8,7 @@ use App\Http\Resources\Reference;
 use App\Support\Contract\References;
 
 /**
- * The revocation of a holding of a certification, as the API gives it (docs/design.md CERT-9): when, by
+ * The revocation of a holding of a certification, as the API gives it (CERT-9): when, by
  * whom and why.
  */
 final readonly class CertificationRevocation

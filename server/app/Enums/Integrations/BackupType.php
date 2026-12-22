@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Integrations;
 
 /**
- * What a backup holds (docs/design.md OPS-3, AUD-6, SEC-17).
+ * What a backup holds (OPS-3, AUD-6, SEC-17).
  */
 enum BackupType: string
 {

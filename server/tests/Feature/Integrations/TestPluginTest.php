@@ -8,7 +8,7 @@ use App\Enums\Catalogue\Permission;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The operation testPlugin (docs/design.md ADM-4, INT-11): the plugin's own test with its settings as
+ * The operation testPlugin (ADM-4, INT-11): the plugin's own test with its settings as
  * saved, in any state; one that throws has not passed and its fault is recorded; a repeat with the same
  * idempotency key is answered with the first answer and runs nothing again.
  */

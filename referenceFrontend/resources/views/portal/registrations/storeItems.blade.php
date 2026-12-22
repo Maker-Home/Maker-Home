@@ -1,5 +1,5 @@
 {{--
-    Store items, on a registration (docs/design.md EVT-45, W-135): a link drawn as a button to the Store's page
+    Store items, on a registration (EVT-45, W-135): a link drawn as a button to the Store's page
     kept to the items its session's program lists (App\Http\Controllers\Portal\Store\ShowStore, the address's
     programId), drawn only where it lists an item. Given $programId and $itemIds, the session's `itemIds` as
     the server gives them, null or empty for none.

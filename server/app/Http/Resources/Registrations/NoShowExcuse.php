@@ -10,7 +10,7 @@ use App\Models\Registrations\Registration;
 use App\Support\Contract\References;
 
 /**
- * Why an admin excused a registration that is a no-show, and who did (docs/design.md EVT-21).
+ * Why an admin excused a registration that is a no-show, and who did (EVT-21).
  */
 final readonly class NoShowExcuse
 {

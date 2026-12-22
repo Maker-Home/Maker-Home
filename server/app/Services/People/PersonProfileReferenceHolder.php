@@ -15,7 +15,7 @@ use App\Support\Refusal;
 
 /**
  * The references to people of a person's own fields, their two photos and their website directory listing, for a
- * merge (docs/design.md MEM-14, MEM-13, DIR-1). Each is one to a person, or one to a person and a field,
+ * merge (MEM-14, MEM-13, DIR-1). Each is one to a person, or one to a person and a field,
  * so where both people have one the kept person's stays and the merged person's is removed, through the
  * audit path, a photo's file first; where only the merged person has one it moves to the person kept, the
  * private photo as the photo a person gives, and every private photo the merged person took names

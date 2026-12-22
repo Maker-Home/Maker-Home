@@ -7,7 +7,7 @@ namespace App\Support\Notifications;
 use App\Contracts\SettingsReader;
 
 /**
- * A phone number in the one form texts keep it in (docs/design.md MSG-9): E.164, a plus and then the
+ * A phone number in the one form texts keep it in (MSG-9): E.164, a plus and then the
  * country code and the number's digits, with nothing between (`+15550104477`). A number is kept on a
  * person as they wrote it (`555 010 4477`, `+1 (555) 010-4477`), and a text transport reports a reply
  * from it in its own form, so {@see toE164()} reads every one of them to this form before it is stored on

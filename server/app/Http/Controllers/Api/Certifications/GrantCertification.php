@@ -19,7 +19,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Grant a person a certification by hand (docs/design.md CERT-4, CERT-7, SEC-59): after a one-to-one
+ * Grant a person a certification by hand (CERT-4, CERT-7, SEC-59): after a one-to-one
  * check, with a note. An admin presses Grant on a person's page or on a certification's. It gives a first
  * grant, which starts a holding whose period starts today; a renewal of a holding due for renewal or
  * expired, whose period starts the day after the old one ends, where the certification is renewed by a

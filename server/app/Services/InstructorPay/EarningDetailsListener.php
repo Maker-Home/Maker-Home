@@ -23,7 +23,7 @@ use App\Support\Audit\ChangedRecord;
 use Illuminate\Contracts\Bus\Dispatcher;
 
 /**
- * The instructor pay part's listener to changed records (docs/design.md INS-4, AUD-1): just before a
+ * The instructor pay part's listener to changed records (INS-4, AUD-1): just before a
  * change commits, it finds the classes whose attendance is submitted that one of the facts their
  * instructors' figures are worked from may have moved in, and pushes one job,
  * {@see WorkOutPersonEarnings}, in that transaction, naming them. So the job exists if and only if the

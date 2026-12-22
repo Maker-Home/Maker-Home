@@ -11,7 +11,7 @@ use App\Support\People\AnyProfileFieldValue;
 use App\Support\People\ProfileFieldValueToSet;
 
 /**
- * The input of setting a person's values of the fields the organization defines (docs/design.md MEM-13):
+ * The input of setting a person's values of the fields the organization defines (MEM-13):
  * each value named by its field's key, in its field's type's form, or null to clear it. A value not named
  * stays as it is. The value is held to its field's type where it is set, and an empty string reaches that
  * check as sent.

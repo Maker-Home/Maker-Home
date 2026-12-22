@@ -25,7 +25,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/sessions/{sessionId}/attendance/registrations/{registrationId}/messages`:
- * the messages about a registration, as an admin who manages sessions reads them (docs/design.md EVT-46,
+ * the messages about a registration, as an admin who manages sessions reads them (EVT-46,
  * `readRegistration` with its include `messages`). Messages on the person's sheet of the admin's roster
  * opens it in the dialog. The thread newest first, each message with whom it went to, on which channel and
  * where it stands, as the server gives that to a caller who reads every registration, then "Your message" and

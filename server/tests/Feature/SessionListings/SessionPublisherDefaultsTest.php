@@ -24,7 +24,7 @@ use Tests\Support\Audit\AuditedModelCensus;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Each place's default by type of session (docs/design.md EVT-38, API-22): set whole by whoever manages
+ * Each place's default by type of session (EVT-38, API-22): set whole by whoever manages
  * sessions, a person or an integration key, which the audit records; a repeat writes nothing; a plugin that
  * is no place is not found; the list of places answers each one's; while the migration that adds the
  * table is pending every place posts every type; the record passes the census; and the migration that

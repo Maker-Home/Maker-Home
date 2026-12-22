@@ -8,7 +8,7 @@ use App\Support\Tasks\FaultFingerprints;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The fingerprint of a fault (docs/design.md QUE-2, LOG-5): a logged error's message keeps its words and
+ * The fingerprint of a fault (QUE-2, LOG-5): a logged error's message keeps its words and
  * the class of its failure, and loses its ids, numbers, quoted words and addresses, so its repeats share
  * it; a failed job's and a scheduled run's never carry the occurrence's id.
  */

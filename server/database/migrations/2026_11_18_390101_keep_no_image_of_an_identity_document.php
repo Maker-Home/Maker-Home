@@ -1,7 +1,7 @@
 <?php
 
 /*
- * No image of an identity document is taken or kept (docs/design.md MEM-18): the record of a check, its
+ * No image of an identity document is taken or kept (MEM-18): the record of a check, its
  * type, who checked it and when, is all there is. An image was a file of the file store under the
  * purpose identityDocumentImage, with no table or column of its own, so there is nothing to drop. No
  * image was ever kept on any database, since the setting that allowed one started at the record alone.

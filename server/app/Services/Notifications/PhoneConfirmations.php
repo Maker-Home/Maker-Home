@@ -35,7 +35,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Confirming a person's phone number by a code texted to it and typed back (docs/design.md SEC-14, MSG-9,
+ * Confirming a person's phone number by a code texted to it and typed back (SEC-14, MSG-9,
  * MSG-6): the one decider of whether a number is confirmed this way, which no text plugin decides. Texts
  * go only to a number its owner confirmed and consented at; this is how a number typed here comes to be
  * confirmed, and the import of consent to texts confirms a number through the same record.

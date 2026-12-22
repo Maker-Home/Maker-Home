@@ -19,7 +19,7 @@ use Tests\Support\RateLimits\LimiterStore;
 
 /**
  * The failure limit as a call with no proven caller is counted against it, by its address in its class
- * (docs/design.md SEC-7, SEC-20, SEC-26, SEC-28): each refused credential is counted as a failure of the
+ * (SEC-7, SEC-20, SEC-26, SEC-28): each refused credential is counted as a failure of the
  * class against the caller's address, an IPv6 one by its /64, and written as a security event, and past
  * the class's number the address is answered `overLimit` with the seconds to the minute's end. A call
  * nobody has proven yet is counted with no event, and taken back, never below nothing. The step that

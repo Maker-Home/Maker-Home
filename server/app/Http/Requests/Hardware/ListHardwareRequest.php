@@ -12,7 +12,7 @@ use App\Support\Contract\Filter;
 use App\Support\Contract\InputDefault;
 
 /**
- * The input of listing the hardware (docs/design.md D38, INT-14, HW-5): only hardware of one type, only
+ * The input of listing the hardware (D38, INT-14, HW-5): only hardware of one type, only
  * hardware that stands in one of some states, only that of one area and every area inside it, only that
  * located at one tool or area, each if wanted, as {@see HardwareListFields} reads them, and the page.
  */

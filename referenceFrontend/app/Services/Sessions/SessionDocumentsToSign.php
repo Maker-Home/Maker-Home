@@ -13,7 +13,7 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 
 /**
  * What a session asks the person reading it to sign that they have not, as the server answers it
- * (`yours.toSign`, or a session walk-in code's, docs/design.md AGR-5, CNT-7), in the server's order, each
+ * (`yours.toSign`, or a session walk-in code's, AGR-5, CNT-7), in the server's order, each
  * with its title and the page that signs it, which comes back to the session's panel. The session's own
  * panel, its member's side and the person's registrations draw it. Nothing is decided here: a document
  * is still to sign only where the server names it so, by the title the server gives.

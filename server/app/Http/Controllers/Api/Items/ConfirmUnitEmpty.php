@@ -16,7 +16,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Confirm a unit of an extra item found empty (docs/design.md SVC-8, SVC-6): its holding has ended or
+ * Confirm a unit of an extra item found empty (SVC-8, SVC-6): its holding has ended or
  * expired and whatever was in it was cleared, so the unit is free from now on, and the holding stands
  * ended. Recorded under the admin who confirms it, with the line they write of what was found in it and what
  * became of it, where there was anything to say (SVC-15); the holder is told nothing more about clearing it. It takes an `Idempotency-Key`, and is refused without

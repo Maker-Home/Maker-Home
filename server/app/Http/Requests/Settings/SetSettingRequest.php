@@ -10,7 +10,7 @@ use App\Support\Settings\AnyValue;
 use App\Support\Settings\SettingValues;
 
 /**
- * The input of setting a system setting (docs/design.md OPS-16, SEC-4): the new value, whose shape
+ * The input of setting a system setting (OPS-16, SEC-4): the new value, whose shape
  * belongs to the setting, and whether to keep it secret.
  *
  * The value is any JSON value, so whatever lies inside it is the value's own and not a field of the

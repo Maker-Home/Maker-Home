@@ -15,7 +15,7 @@ use Illuminate\Http\Response;
 /**
  * `GET|POST /admin/picks/certifications`: the certifications whose name holds the words searched for, for a line
  * of pills that adds one (a program's Prerequisites, Grants certifications and Refreshes certifications,
- * docs/design.md EVT-1, CERT-1): the server's own search of listCertifications, without the retired ones
+ * EVT-1, CERT-1): the server's own search of listCertifications, without the retired ones
  * ({@see PickSearch}). Each names the program that grants it and the one that refreshes it, where one does, so
  * an admin sees what adding it to a program moves ({@see linked()}).
  */

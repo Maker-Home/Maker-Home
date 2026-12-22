@@ -11,7 +11,7 @@ use App\Support\Files\FilesSettings;
 use App\Support\PublicId;
 
 /**
- * What the setting that names the storage plugin new files are kept at may hold (docs/design.md INT-13,
+ * What the setting that names the storage plugin new files are kept at may hold (INT-13,
  * INT-15, R213, R220): empty, or the id of a storage plugin that is on and fits. One that is off,
  * waiting for an update, or no storage plugin at all keeps no new file, so naming it would answer every
  * upload as unavailable with nothing else to say so: a plugin is enabled first and named after. The same answer is the save's check and the line `mh plugins waiting` prints for a value

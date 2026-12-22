@@ -12,7 +12,7 @@ use App\Support\People\GivenPhoto;
 use App\Support\Refusal;
 
 /**
- * A person's two photos as the other parts give them (docs/design.md MEM-13, EVT-11, POR-12), read from
+ * A person's two photos as the other parts give them (MEM-13, EVT-11, POR-12), read from
  * the photo a person gives ({@see PersonPhotos}) and the private photo
  * ({@see PersonPrivatePhotos}). Each is made when a photo is first asked for, never when this reader is
  * made, so a part that takes the reader, such as the sessions' answers, does not make the file store as it is

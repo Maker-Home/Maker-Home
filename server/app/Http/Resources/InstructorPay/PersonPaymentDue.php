@@ -10,7 +10,7 @@ use App\Support\Contract\Derived;
 use App\Support\Contract\References;
 
 /**
- * What one instructor is owed in one currency and not paid yet, as the API gives it (docs/design.md INS-5,
+ * What one instructor is owed in one currency and not paid yet, as the API gives it (INS-5,
  * INS-6): their approved lines on no payment that stands whose amount is not nothing, in full, and their
  * total. A payment is recorded for it only where the total is above nothing.
  */

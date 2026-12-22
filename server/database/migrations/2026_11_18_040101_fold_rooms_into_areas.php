@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Rooms are folded into areas (docs/design.md D305, EVT-25, EVT-29, R396, R397). An event is held in an
+ * Rooms are folded into areas (D305, EVT-25, EVT-29, R396, R397). An event is held in an
  * area, the one record for a place of the organization, and a room is no record of its own.
  *
  * events gains area_id, the area an event is held in, null for a place that is no area, referring to its

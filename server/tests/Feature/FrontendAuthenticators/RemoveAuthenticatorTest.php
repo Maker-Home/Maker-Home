@@ -10,7 +10,7 @@ use App\Models\SecondFactor\RecoveryCode;
 use Illuminate\Support\Facades\DB;
 
 /**
- * removeAuthenticator (docs/design.md SEC-2, SEC-59, NTF-9): a person removes one of their own apps with
+ * removeAuthenticator (SEC-2, SEC-59, NTF-9): a person removes one of their own apps with
  * a reauthentication; it is recorded and announced, and the last one takes the recovery codes with it. Another
  * person's app is not found under the caller's own path, and refused under theirs.
  */

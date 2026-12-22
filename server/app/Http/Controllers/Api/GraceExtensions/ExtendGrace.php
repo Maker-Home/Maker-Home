@@ -18,7 +18,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Extend the grace of one membership to a day, with a reason (docs/design.md PAY-26, MEM-6): an admin
+ * Extend the grace of one membership to a day, with a reason (PAY-26, MEM-6): an admin
  * working a case of a failed payment gives the member more time, while the membership stands in grace and
  * for the term then unpaid, to no more than a setting's days from today. The membership stands in grace through
  * the later of the day and its plan's own grace, and lapses the day after, with access and the final

@@ -51,7 +51,7 @@ use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
 /**
- * A membership as a type of purchase (docs/design.md MEM-4, MEM-5, D224, PAY-29): what the joining part
+ * A membership as a type of purchase (MEM-4, MEM-5, D224, PAY-29): what the joining part
  * answers the purchases part for it, added to the registry of types from its service provider.
  *
  * Before it is paid it is refused where the address typed is on file (`accountExists`), where the buyer on

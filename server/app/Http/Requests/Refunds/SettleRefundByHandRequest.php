@@ -14,7 +14,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of settling a stuck refund by hand (docs/design.md PAY-10, PAY-16): what the payment company's
+ * The input of settling a stuck refund by hand (PAY-10, PAY-16): what the payment company's
  * own records show of it, and for one given back, the company's id for it and the day it went back.
  */
 #[Describes('What the payment company\'s own records show of the refund.', field: 'outcome')]

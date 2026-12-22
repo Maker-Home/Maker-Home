@@ -23,7 +23,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A request to move or cancel a class (docs/design.md EVT-11): an instructor's ask of a class they teach,
+ * A request to move or cancel a class (EVT-11): an instructor's ask of a class they teach,
  * what is asked for a move, why, where it stands, and who decided it and when, with an admin's words where
  * it was declined. Written only through {@see SessionChangeRequests}.
  *

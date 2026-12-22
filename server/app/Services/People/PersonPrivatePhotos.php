@@ -24,7 +24,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 
 /**
- * A person's private photo (docs/design.md MEM-13, MEM-18, SEC-17): the picture taken by the organization in
+ * A person's private photo (MEM-13, MEM-18, SEC-17): the picture taken by the organization in
  * person, kept, replaced and given through the stored files under the purpose {@see PURPOSE}, whose
  * files belong to the person's {@see PersonPrivatePhoto} record and are kept encrypted. It is held to
  * the same types, size, width and height as the photo a person gives ({@see PersonPhotos}), and refused

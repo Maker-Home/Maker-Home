@@ -10,7 +10,7 @@ use App\ApiClient\TeachingOffer;
 use App\Support\Ids;
 
 /**
- * One line of the dropdown of "Interested in teaching a class" (docs/design.md EVT-18, EVT-41, POR-12),
+ * One line of the dropdown of "Interested in teaching a class" (EVT-18, EVT-41, POR-12),
  * and what choosing it makes. The dropdown has two groups.
  *
  * - **Needs a teacher:** each program that needs more instructors (`needsMoreInstructors`, EVT-41's rule),

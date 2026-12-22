@@ -15,7 +15,7 @@ use App\Support\Api\ResolvedPath;
 
 /**
  * A place on a session's waitlist as its read gives it to the caller, built again under its row's lock, for
- * the check of a write's `If-Match` (docs/design.md API-26, EVT-31): what {@see ReadSessionWaitlistEntry}
+ * the check of a write's `If-Match` (API-26, EVT-31): what {@see ReadSessionWaitlistEntry}
  * answers that caller, and nothing to a caller without the permission the read declares for it
  * ({@see ReadPermission}). Its session's row is locked first, as leaving the waitlist locks it, and then the
  * place's.

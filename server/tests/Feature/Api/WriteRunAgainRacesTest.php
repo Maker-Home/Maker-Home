@@ -17,7 +17,7 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\TestClock;
 
 /**
- * A deadlock made on purpose (docs/design.md API-28): two writes, each in a process of its own through the whole
+ * A deadlock made on purpose (API-28): two writes, each in a process of its own through the whole
  * HTTP kernel, released together from a gate, take two rows in opposite order, each holding its first until the
  * other holds its own. The database ends one of them; the transaction step runs it again, and both succeed, each
  * written once with one audit entry and one kept answer. Held inside a nested transaction, the deadlock reaches the

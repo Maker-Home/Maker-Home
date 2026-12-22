@@ -46,7 +46,7 @@ use Tests\Support\People\FailingReferenceHolder;
 /**
  * A merge moves every reference to the merged person to the one kept, in one transaction, with an
  * audit entry for each, keeps exactly one sign-in, and leaves the merged record standing no longer
- * (docs/design.md MEM-14).
+ * (MEM-14).
  */
 final class PersonMergeServiceTest extends PeopleTestCase
 {

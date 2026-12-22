@@ -8,7 +8,7 @@ use App\Contracts\Sessions\SessionEnding;
 use App\Models\Sessions\Session;
 
 /**
- * Submitting a session's attendance ends the class (docs/design.md INS-2, POR-12): for a class that is timed,
+ * Submitting a session's attendance ends the class (INS-2, POR-12): for a class that is timed,
  * the moment is recorded as the stop of each instructor who started it, where its times can still be
  * taken, inside the submission's transaction ({@see TimeEntries::ending()}). While the migration that adds
  * the table of time entries is pending, nothing is recorded, and attendance is submitted as before.

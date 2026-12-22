@@ -1,4 +1,4 @@
-// The admin's API documentation page (docs/design.md API-9, SEC-18, SEC-19): with script off the page says
+// The admin's API documentation page (API-9, SEC-18, SEC-19): with script off the page says
 // it needs JavaScript and links to the file.
 
 import { expect, test } from '../../helpers/watch.js';

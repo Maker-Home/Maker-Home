@@ -2,7 +2,7 @@
 
 /*
  * One session's own page (App\Http\Controllers\Public\Sessions\ShowSession), its id then the words of its
- * program's name and its day (docs/design.md POR-24): a page anyone may open, which a
+ * program's name and its day (POR-24): a page anyone may open, which a
  * line of the calendar opens over the calendar, in the public layout for a visitor and in the member's
  * for a person signed in. An address whose last part cannot be a session's id is no page at all. Beside
  * it, open to a visitor, the nonmember's side: the press that holds their seats, paying for them, finishing or

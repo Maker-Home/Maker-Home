@@ -11,7 +11,7 @@ use App\Support\Contract\InputDefault;
 use App\Support\Contract\NotARecord;
 
 /**
- * The input of saving a view (docs/design.md REP-3): the report, a name, the report's own parameters
+ * The input of saving a view (REP-3): the report, a name, the report's own parameters
  * with the column its rows are grouped by and the order of its list, each checked against the report, and
  * whether it is shared, which it is unless the caller says not.
  */

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Recovery;
 
 /**
- * What comes next for an open case of a failed payment (docs/design.md PAY-26), worked out when it is read
+ * What comes next for an open case of a failed payment (PAY-26), worked out when it is read
  * and never stored (P6).
  */
 enum RecoveryNextStepType: string

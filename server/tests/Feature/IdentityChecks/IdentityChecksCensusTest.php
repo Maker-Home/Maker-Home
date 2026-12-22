@@ -8,7 +8,7 @@ use App\Models\IdentityChecks\IdentityCheck;
 use Tests\Support\Audit\AuditedModelCensus;
 
 /**
- * The identity checks part's table obeys the audit path (docs/design.md AUD-1, AUD-9, R51, D154): the
+ * The identity checks part's table obeys the audit path (AUD-1, AUD-9, R51, D154): the
  * check model declares every column's audit class and its references, and its table has no default and
  * no foreign key that acts.
  */

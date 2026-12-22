@@ -13,7 +13,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Integrations\ConcurrentPluginHold;
 
 /**
- * A file kept and Disable of the storage plugin it goes to, sent at one moment (docs/design.md INT-15,
+ * A file kept and Disable of the storage plugin it goes to, sent at one moment (INT-15,
  * SEC-17): once the put is answered the keep reads the plugin's row under a shared lock, before it writes
  * the file's record, and Disable locks it for update before its checks. A Disable that comes first holds
  * the keep until it commits, and the keep is then refused and writes no record; a keep that comes first

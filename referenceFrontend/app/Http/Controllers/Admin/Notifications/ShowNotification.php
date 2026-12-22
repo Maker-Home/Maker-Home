@@ -29,7 +29,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/notifications/{notificationKey}`: one notification of the catalogue, a page that is its form
- * (docs/design.md NTF-1, SLK-5, D201, ADM-1, D317), by `readNotification`, under its head. Opened from the
+ * (NTF-1, SLK-5, D201, ADM-1, D317), by `readNotification`, under its head. Opened from the
  * catalogue, whose address its link carries ({@see NotificationList}), it steps through it
  * (readNotificationNeighbors); opened from another page of the admin screens, Back alone leads there
  * ({@see OpenedFrom}); opened any other way, Back alone leads to Notifications.

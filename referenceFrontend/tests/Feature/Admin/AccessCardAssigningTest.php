@@ -16,7 +16,7 @@ use Tests\Support\MemoryLogger;
 
 /**
  * Assigning a card to a person and replacing one of theirs, from the Access cards card of the Access section of their page
- * (docs/design.md ACC-6, ACC-18), with the client faked. Assign card in the card's header and Replace on
+ * (ACC-6, ACC-18), with the client faked. Assign card in the card's header and Replace on
  * each current card's row open the one form in a modal, and each is drawn disabled, with words that say
  * why, for an admin who may not assign cards. The form sends the number exactly as it was typed, the name
  * where one was typed, and the card it replaces; its save redraws the card in place. Each refusal is drawn

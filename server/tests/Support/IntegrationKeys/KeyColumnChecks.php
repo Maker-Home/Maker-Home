@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\TestCase;
 
 /**
- * That a table's check holds a pair of actor columns to one actor (docs/design.md API-22): a row that names
+ * That a table's check holds a pair of actor columns to one actor (API-22): a row that names
  * a key as who did an act is refused a person beside it, written past the audit path in a migration's
  * window and taken back after.
  */

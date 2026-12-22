@@ -10,7 +10,7 @@ use App\Support\Programs\StudentSet;
 use App\Support\Refusal;
 
 /**
- * Whom a caller reaches through the relationship `student` (docs/design.md EVT-1, PRM-15), as the
+ * Whom a caller reaches through the relationship `student` (EVT-1, PRM-15), as the
  * permission function answers it: it holds as `instructor` holds, only while the caller's roles' powers
  * are live, a personal token's among them, and never for a key or a token issued for one record; and who a
  * student is, the programs part says. A list of people and what a person's answer gives beyond their name

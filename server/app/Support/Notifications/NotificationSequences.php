@@ -12,7 +12,7 @@ use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
 
 /**
- * The sequences of notifications (docs/design.md NTF-4, decision 34): each part declares its own from its
+ * The sequences of notifications (NTF-4, decision 34): each part declares its own from its
  * service provider's `boot()`, and nowhere else.
  *
  *     $this->app->make(NotificationSequences::class)->declare(new NotificationSequence(...));

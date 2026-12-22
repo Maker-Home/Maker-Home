@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\FrontendSignIn;
 
 /**
- * What the second factor step of a first-party frontend follows (docs/design.md SEC-2): the `step` a call
+ * What the second factor step of a first-party frontend follows (SEC-2): the `step` a call
  * to begin or to answer it names.
  */
 enum SecondFactorStepType: string

@@ -12,7 +12,7 @@ use App\Support\Contract\PartOf;
 use App\Support\Memberships\Money;
 
 /**
- * The input of asking what a take would charge (docs/design.md SVC-2, SVC-3, PAY-18, POR-20): the price
+ * The input of asking what a take would charge (SVC-2, SVC-3, PAY-18, POR-20): the price
  * of the item, which says the item, and the amount the giver chooses where the price has none. A take
  * sends the same, with the total this answered ({@see TakeItemRequest}). Whether the price is offered,
  * and whether an amount belongs with it, are the operation's to answer, with `unknownReference` and

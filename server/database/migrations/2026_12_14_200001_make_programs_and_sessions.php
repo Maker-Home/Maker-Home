@@ -2,7 +2,7 @@
 
 /*
  * A program is the parent of everything on the calendar, of one of two types, class or event, and a session
- * is one dated sitting of a program and always names it (docs/design.md EVT-1). The words follow: a course
+ * is one dated sitting of a program and always names it (EVT-1). The words follow: a course
  * is a program, an event the record is a session, and their tables, columns, indexes, constraints,
  * sequences and the names rows hold read so. Laravel's own table of sessions takes the name
  * `laravel_sessions` (config/session.php), so that `sessions` is ours.

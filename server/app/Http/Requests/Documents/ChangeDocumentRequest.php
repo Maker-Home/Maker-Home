@@ -13,7 +13,7 @@ use App\Support\Documents\DocumentChange;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of changing a document's properties (docs/design.md CNT-7): its description, who may read it and
+ * The input of changing a document's properties (CNT-7): its description, who may read it and
  * whether it is listed in the menu, only those sent changed, and a change that sends neither is refused. The text is
  * published as a version by publishDocumentVersion, so a title or a body here is refused as a field this
  * operation does not take. While the migration that keeps the properties on the document is pending, each

@@ -23,7 +23,7 @@ use Tests\Support\Hardware\DeviceKeys;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Whose app data a call reaches (docs/design.md API-27, PRM-12, PRM-15, API-24, SEC-10): one rule binds
+ * Whose app data a call reaches (API-27, PRM-12, PRM-15, API-24, SEC-10): one rule binds
  * every caller. A call reaches the data of the person it acts as, and, where it comes through an app,
  * that app's alone. A person's token through an app reads and changes that app's object, with or without
  * the frontend's key beside it; a personal token, which comes through no app, reaches its person's object

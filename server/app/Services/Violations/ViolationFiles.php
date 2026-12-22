@@ -17,7 +17,7 @@ use App\Support\Violations\ViolationFileRefused;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The files kept as evidence of a violation (docs/design.md VIO-2, SEC-17): pictures and PDFs, at most
+ * The files kept as evidence of a violation (VIO-2, SEC-17): pictures and PDFs, at most
  * {@see MOST} to a violation, kept encrypted as a private photo is kept, through the stored files under the
  * purpose {@see PURPOSE}, each belonging to its violation. A file's type is decided from its bytes. Every change
  * takes the violation's row for update, so the count that guards the limit cannot be raced, and a withdrawn

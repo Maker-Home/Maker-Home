@@ -10,7 +10,7 @@ use App\Http\Resources\Pricing\TaxClass;
 use App\Http\Resources\Pricing\TaxTable as TaxTableResource;
 
 /**
- * The tax table as its read answers it (docs/design.md PAY-65 to PAY-67): every tax class with every rate of
+ * The tax table as its read answers it (PAY-65 to PAY-67): every tax class with every rate of
  * its taxes, and the class each type of invoice line is in. The read, a write that answers the table and the
  * check of its `If-Match` (API-26) all build it here.
  */

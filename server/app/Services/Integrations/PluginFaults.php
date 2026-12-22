@@ -22,7 +22,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The plugins' faults (docs/design.md INT-11, ADM-4): each time one threw, timed out or answered
+ * The plugins' faults (INT-11, ADM-4): each time one threw, timed out or answered
  * nonsense at the boundary of its contract, in the working table `plugin_faults`.
  *
  * A fault is kept even when the operation or the job it happened in rolls back, through

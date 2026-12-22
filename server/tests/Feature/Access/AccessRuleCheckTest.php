@@ -55,7 +55,7 @@ use Tests\Support\Integrations\PluginScript;
 use Tests\Support\Integrations\TestPluginFolders;
 
 /**
- * Step 8 of the access decision at a reader (docs/design.md ACC-2, ACC-3, ACC-13, INT-10, INT-11, P4, P5):
+ * Step 8 of the access decision at a reader (ACC-2, ACC-3, ACC-13, INT-10, INT-11, P4, P5):
  * the rules of plugins that are on, each the fake access rule plugin in a folder of the test's own, asked
  * by the real check. An allow and no opinion change nothing; a denial refuses a member it would have let
  * in, says so in its two lines, keeps its plugin and code on the record and in the record's answer, and
@@ -549,7 +549,7 @@ final class AccessRuleCheckTest extends ToolSessionsTestCase
 
     /**
      * List an agreement of its own on an area of its own at the top, which a check by a key placed nowhere
-     * asks (docs/design.md ACC-30), before the person is made current in every such agreement.
+     * asks (ACC-30), before the person is made current in every such agreement.
      */
     private function agreementAtTheTop(): void
     {

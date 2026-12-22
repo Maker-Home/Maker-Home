@@ -8,7 +8,7 @@ use App\Http\Requests\Sessions\SessionFields;
 use Illuminate\Validation\Validator;
 
 /**
- * The span of days of a read of the calendar (docs/design.md EVT-2, EVT-26): `from` and `until`, days
+ * The span of days of a read of the calendar (EVT-2, EVT-26): `from` and `until`, days
  * where the organization is, `Y-m-d`, the span ending on or after its first day and, unless the request
  * says its caller is not held to it, at most {@see self::MOST_DAYS} days after it. A request adds
  * {@see spanRules()} to its rules where both are required, or {@see openSpanRules()} where either may be

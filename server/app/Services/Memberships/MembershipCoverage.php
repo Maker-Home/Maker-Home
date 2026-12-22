@@ -9,7 +9,7 @@ use App\Models\Memberships\Membership;
 use App\Models\People\Household;
 
 /**
- * Whether a membership covers a person today (docs/design.md PAY-26, PAY-73): its holder, the person it is
+ * Whether a membership covers a person today (PAY-26, PAY-73): its holder, the person it is
  * answered as, or a person with a place in the household it covers. An admin's act that would favor the
  * person answerable for it, an extension of grace or a giving of free months, is refused on one that does.
  * Who gains from a membership's dues not being charged is wider: also whoever pays for it, its own payer or

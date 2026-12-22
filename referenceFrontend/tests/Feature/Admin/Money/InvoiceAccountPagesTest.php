@@ -21,7 +21,7 @@ use Tests\Support\Admin\MoneyAnswers as M;
 use Tests\Support\InPlace;
 
 /**
- * An invoice's and an order to pay credit out's pages under the record head (docs/design.md ADM-1, PAY-5,
+ * An invoice's and an order to pay credit out's pages under the record head (ADM-1, PAY-5,
  * PAY-16, PAY-19, PAY-41): neither draws Save; an invoice's one main act stands where Save would and More
  * holds the rest, each with the key, the tag and the parts it sent before; an order steps through the
  * person's orders, opened from the Billing tab of their page, its neighbors read with the person's id and

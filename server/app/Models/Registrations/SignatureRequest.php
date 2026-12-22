@@ -24,7 +24,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A signature request (docs/design.md AGR-6, MEM-22): an ask that one person sign one agreement on their
+ * A signature request (AGR-6, MEM-22): an ask that one person sign one agreement on their
  * own phone, made by a press: the instructor's, for a person waiting to sign at a session's check-in,
  * or that of an admin who brings a person on at onboarding, for a request made for the person, with no
  * check-in; or a scan at a check-in tablet, pointed at a class or not, also made for the person with no

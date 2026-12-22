@@ -34,7 +34,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Agreements\TestAgreements;
 
 /**
- * A person's read takes `include` (docs/design.md API-25, R577, R578, R579, R602): each include is given
+ * A person's read takes `include` (API-25, R577, R578, R579, R602): each include is given
  * to the callers its permission reaches for that person, left out of everything for the others, and held
  * back where only a role whose powers are not live gives it; each is its list's first page, which its
  * list goes on from; each costs no more than it states; a call with both counts once; and an admin's

@@ -9,7 +9,7 @@ use App\Contracts\People\PersonRepository;
 use App\Models\People\Person;
 
 /**
- * Resolves `personId` and `guardianPersonId` in a path (docs/design.md SEC-10): a person who stands,
+ * Resolves `personId` and `guardianPersonId` in a path (SEC-10): a person who stands,
  * by their public id. A person merged into another, like one who never was, is not found. Whether the
  * caller may reach the person is the permission function's, asked next.
  */

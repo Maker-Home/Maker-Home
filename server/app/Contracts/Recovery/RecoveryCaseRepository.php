@@ -8,7 +8,7 @@ use App\Enums\Ledger\InvoiceLineType;
 use App\Support\Refusal;
 
 /**
- * The cases of failed payments (docs/design.md PAY-21 to PAY-23, PAY-34): one case for one thing's unpaid
+ * The cases of failed payments (PAY-21 to PAY-23, PAY-34): one case for one thing's unpaid
  * lines, opened by the follow-up of the charge that failed, in that follow-up's transaction. Where a case
  * stands is derived; only an admin's closing is stored.
  *

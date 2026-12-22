@@ -10,7 +10,7 @@ use Tests\Support\Areas\ConcurrentAreaMove;
 
 /**
  * Two moves of areas at the same moment, each in a process of its own, released together from a gate
- * (docs/design.md D285): moving each of two areas inside the other at once makes no loop. The lock on
+ * (D285): moving each of two areas inside the other at once makes no loop. The lock on
  * the tree lets one move go first, and the other then finds that its parent is inside the area it moves.
  *
  * Races, so out of the default run: `mh test phpunit integration --group races`.

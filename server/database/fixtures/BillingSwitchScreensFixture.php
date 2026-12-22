@@ -28,7 +28,7 @@ use Illuminate\Database\ConnectionInterface;
 
 /**
  * What the browser spec of the Billing switch page builds on (docs/codingStandards.md, Browser tests;
- * docs/design.md MIG-14, MIG-16, MIG-29): a member the import source bills by hand, paid there through
+ * MIG-14, MIG-16, MIG-29): a member the import source bills by hand, paid there through
  * tomorrow, whose payer holds a saved card here, and whom a refresh from the source brought just now and
  * finished, with no run of the source waiting or running, so the member's row is ready to switch; and one
  * like them whose source still renews automatically, whose row is not. The refresh is recorded as a

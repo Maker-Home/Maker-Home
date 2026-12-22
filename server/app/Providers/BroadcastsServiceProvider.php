@@ -40,7 +40,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The broadcasts part (docs/design.md MSG-4, MSG-5, MSG-7, D102, D206): an admin's message to mailing lists, by
+ * The broadcasts part (MSG-4, MSG-5, MSG-7, D102, D206): an admin's message to mailing lists, by
  * email, by text and to destinations, its preview, its test, its one send and what came of it.
  *
  * It gives the one-click unsubscribe address its server's address; resolves the path parameter `broadcastId`,

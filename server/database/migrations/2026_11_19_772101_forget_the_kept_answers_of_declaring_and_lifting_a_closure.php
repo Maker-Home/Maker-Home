@@ -2,7 +2,7 @@
 
 /*
  * Declaring and lifting a closure answer it with the announcements posted with it in place of their texts
- * (docs/design.md EVT-27), so the answers kept for a repeat of either, which hold the shape of before, are
+ * (EVT-27), so the answers kept for a repeat of either, which hold the shape of before, are
  * forgotten.
  */
 

@@ -47,7 +47,7 @@ use Tests\Support\StaticSettings;
 
 /**
  * A limit an operation declares to be counted by what the call is aimed at, through the whole API layer
- * (docs/design.md SEC-7, SEC-10, SEC-14, SEC-63, API-10, R47, R181): a field's value, read as sent before
+ * (SEC-7, SEC-10, SEC-14, SEC-63, API-10, R47, R181): a field's value, read as sent before
  * the input is checked, or the record a path names, over its number is refused while another target from
  * the same caller and address is not; a typed address declared as a target adds to the one count that
  * every class and every code that mails that address keeps. The target is counted only once the caller

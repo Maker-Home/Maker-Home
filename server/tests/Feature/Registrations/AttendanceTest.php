@@ -23,7 +23,7 @@ use Tests\Support\Agreements\TestAgreements;
 use Tests\Support\Audit\AuditedModelCensus;
 
 /**
- * Taking a session's attendance, one test for each behavior (docs/design.md EVT-9, EVT-10, AGR-6, POR-12): a
+ * Taking a session's attendance, one test for each behavior (EVT-9, EVT-10, AGR-6, POR-12): a
  * check-in and its answer and hook, late and left early, a no-show marked and cleared and a check-in that
  * clears it, the refusals that guard a state, the agreement that holds a check-in until the person signs,
  * the roster's row and counts, the person's own read, submitting with its repeat, an event that holds

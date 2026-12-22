@@ -9,7 +9,7 @@ use App\Support\Contract\References;
 
 /**
  * An earlier session of the same program that a person on a roster came to and was marked Did not complete in,
- * with the note left for whoever teaches them next (docs/design.md EVT-10).
+ * with the note left for whoever teaches them next (EVT-10).
  */
 final readonly class NotCompletedBefore
 {

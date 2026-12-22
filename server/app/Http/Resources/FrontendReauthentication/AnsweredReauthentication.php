@@ -7,7 +7,7 @@ namespace App\Http\Resources\FrontendReauthentication;
 use App\Support\PublicId;
 
 /**
- * A reauthentication given by pressing its emailed link (docs/design.md SEC-59): the reauthentication, which now counts
+ * A reauthentication given by pressing its emailed link (SEC-59): the reauthentication, which now counts
  * for the action it was asked for.
  */
 final readonly class AnsweredReauthentication

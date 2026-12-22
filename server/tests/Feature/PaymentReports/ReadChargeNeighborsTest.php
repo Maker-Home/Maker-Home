@@ -10,7 +10,7 @@ use App\Models\People\Person;
 use App\Support\Integrations\InstalledPlugin;
 
 /**
- * readChargeNeighbors (docs/design.md ADM-1, PAY-16, R129, SEC-10, SEC-28): a charge's place in the list of
+ * readChargeNeighbors (ADM-1, PAY-16, R129, SEC-10, SEC-28): a charge's place in the list of
  * charges under the list's own filters, the newest first. The charges on either side are those beside it on
  * the list's own pages, each named by what the list's row shows of it, its payer's name and its amount; every
  * type of caller the list answers steps through it; a charge the filters keep out holds its place; every

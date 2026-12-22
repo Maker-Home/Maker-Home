@@ -13,7 +13,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The permissions part's references to people, for a merge (docs/design.md MEM-14, PRM-7): who holds a
+ * The permissions part's references to people, for a merge (MEM-14, PRM-7): who holds a
  * role and who gave it. Each holding moves to the person kept through its own audit path, under the
  * roles' lock that every change of a holding takes.
  *

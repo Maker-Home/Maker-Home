@@ -14,7 +14,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Who may declare a closure, lift one and read them (docs/design.md EVT-27, PRM-12, SEC-2): the critical
+ * Who may declare a closure, lift one and read them (EVT-27, PRM-12, SEC-2): the critical
  * test set, since declaring cancels every class of a week and gives its money back. A role holding the
  * declaring and the lifting that may also post an announcement declares and lifts, with a fresh
  * reauthentication and not without one (the second permission is {@see ClosureAnnouncementsTest}'s); a role

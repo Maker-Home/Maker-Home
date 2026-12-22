@@ -119,7 +119,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The reports part (docs/design.md REP-1 to REP-9, ADM-1, SLK-10): the catalogue of reports and the one
+ * The reports part (REP-1 to REP-9, ADM-1, SLK-10): the catalogue of reports and the one
  * engine that runs, keeps, exports and schedules them.
  *
  * It binds the catalogue, to which every part adds its definitions from its own service provider

@@ -8,7 +8,7 @@ use App\Http\Resources\Reference;
 use App\Support\Contract\References;
 
 /**
- * What the reviews of a program's sessions say, naming nobody (docs/design.md EVT-47): the figures of each
+ * What the reviews of a program's sessions say, naming nobody (EVT-47): the figures of each
  * question over the sessions enough people answered, and each session with its counts, its figures and its
  * words, newest first. A session with fewer answered reviews than the organization's fewest gives its counts
  * alone, and counts toward no figure of the program, so a small session tells nothing of who wrote what.

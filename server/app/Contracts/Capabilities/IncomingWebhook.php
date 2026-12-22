@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Capabilities;
 
 /**
- * One incoming webhook a plugin's outside system sent (docs/design.md INT-9): its body as it arrived, its
+ * One incoming webhook a plugin's outside system sent (INT-9): its body as it arrived, its
  * type and its headers: all of them at the door, and once it is stored only those the plugin's manifest
  * names. A stored webhook also carries the id of its row, the idempotency key of whatever the plugin does
  * for it, so a replay or a retried job repeats no outside effect. The body is never logged and never shown

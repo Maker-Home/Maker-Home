@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/demand/applications/{instructorApplicationId}/acceptance`: Accept, from the confirm
- * box of a row of the Applications tab (`acceptInstructorApplication`, docs/design.md EVT-41), with
+ * box of a row of the Applications tab (`acceptInstructorApplication`, EVT-41), with
  * nothing but the key the row drew. The person becomes an instructor of the program, and the tab then
  * says so once. A reauthentication the server asks for opens the dialog that confirms it is you, whose
  * answer sends the form again; any other refusal is shown at the tab's top in the server's words.

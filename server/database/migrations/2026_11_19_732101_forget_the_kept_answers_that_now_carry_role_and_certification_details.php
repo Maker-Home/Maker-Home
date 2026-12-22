@@ -3,7 +3,7 @@
 /*
  * A role held names who gave it and which certifications its stop day is for, an unmet need says why, a
  * holding gives the words of the permissions it carries, and a certification answers the courses whose
- * instructors hold it (docs/design.md PRM-7, PRM-8, CERT-5, CERT-8, CERT-11), so the answers kept for a
+ * instructors hold it (PRM-7, PRM-8, CERT-5, CERT-8, CERT-11), so the answers kept for a
  * repeat of each operation that keeps one of those, which hold the shape of before, are forgotten, and
  * Laravel's cache, which may hold an answer of before, is emptied.
  */

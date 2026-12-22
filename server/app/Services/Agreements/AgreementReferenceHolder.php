@@ -17,7 +17,7 @@ use App\Support\Refusal;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The agreements part's references to people, for a merge (docs/design.md MEM-14): each signature names
+ * The agreements part's references to people, for a merge (MEM-14): each signature names
  * the person it is for and the guardian who signed, and both move to the person kept. A signature is
  * evidence and is never removed, so a merge refuses nothing and removes nothing.
  *

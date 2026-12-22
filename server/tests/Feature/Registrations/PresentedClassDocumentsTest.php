@@ -28,7 +28,7 @@ use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * What a class presents of its program's documents (docs/design.md CNT-7, EVT-1): a session's page answers the
+ * What a class presents of its program's documents (CNT-7, EVT-1): a session's page answers the
  * documents its program carries that the caller may read, beside its program's picture, and a person's registration
  * for it, as the portal lists them, answers the same with its program by its id and name, a session of an event as a class, whose program carries none here; a caller outside
  * the audience of a class for members is presented what they may read of it, and every other answer of a registration answers null, its program as its documents. The

@@ -8,7 +8,7 @@ use App\Support\Hooks\HookAnnouncement;
 use App\Support\Hooks\HookListeners;
 
 /**
- * What a part does when a hook is announced (docs/design.md INT-7): a listener, registered for one hook
+ * What a part does when a hook is announced (INT-7): a listener, registered for one hook
  * in the part's own service provider through {@see HookListeners}.
  *
  * Each listener runs in a worker as a job of its own, after the change behind the hook is committed, with

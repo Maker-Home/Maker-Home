@@ -11,7 +11,7 @@ use App\Models\Programs\Program;
 use App\Support\Requirements\RequirementToSet;
 
 /**
- * What a change of a certification changes (docs/design.md CERT-1, CERT-6, CERT-7, CERT-12, CERT-15): each field
+ * What a change of a certification changes (CERT-1, CERT-6, CERT-7, CERT-12, CERT-15): each field
  * null where it is not sent, and a flag for each that may be set to none, which says whether it is sent.
  */
 final readonly class CertificationChange

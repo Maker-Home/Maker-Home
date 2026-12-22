@@ -11,7 +11,7 @@ use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\Wording;
 
 /**
- * The posts of a session to a destination (docs/design.md EVT-13, EVT-38, SLK-5): a message transport is
+ * The posts of a session to a destination (EVT-13, EVT-38, SLK-5): a message transport is
  * one more destination a session is posted to, and since it cannot change what it posted, each call of its listing
  * is a post of its own, to the destinations an admin set on that post at that transport. Each names
  * nobody, since nothing personal goes to a destination (SLK-9): the session's title, when it is, where it is

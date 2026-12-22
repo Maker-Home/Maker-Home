@@ -10,7 +10,7 @@ use App\Support\PublicId;
 
 /**
  * An order to give money of a payment back that is not settled yet, as the payment names it
- * (docs/design.md PAY-10, SEC-59): its id, which its own read takes, where it stands, what goes back and
+ * (PAY-10, SEC-59): its id, which its own read takes, where it stands, what goes back and
  * when it was ordered.
  */
 final readonly class LedgerPaymentRefundOrder

@@ -10,7 +10,7 @@ use App\Http\Controllers\Admin\Sessions\SessionTimeCard;
 use App\Support\Admin\MoneyAmount;
 
 /**
- * What the instructor's page of their pay says (docs/design.md INS-7): a figure the server added up, each
+ * What the instructor's page of their pay says (INS-7): a figure the server added up, each
  * currency apart and in the server's order, never added to another; a class's day, its scheduled times
  * and the times this instructor recorded, in the organization's time zone. Nothing here adds, subtracts or
  * works anything out.

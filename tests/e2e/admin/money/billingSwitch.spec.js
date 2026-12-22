@@ -1,4 +1,4 @@
-// The Billing switch page, driven as an admin does (docs/design.md MIG-14, MIG-16, MIG-29): a member the
+// The Billing switch page, driven as an admin does (MIG-14, MIG-16, MIG-29): a member the
 // import source bills by hand, refreshed from the source just now, is listed ready, beside one the source
 // still renews automatically, listed with that reason. The first is switched to billing here behind the
 // "are you sure" and the dialog that confirms it is you, read as "Switched on" a day, and handed back

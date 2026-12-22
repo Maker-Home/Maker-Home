@@ -20,7 +20,7 @@ use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
 
 /**
- * Who is told that a session's attendance is due (docs/design.md EVT-24, NTF-1): each person who teaches
+ * Who is told that a session's attendance is due (EVT-24, NTF-1): each person who teaches
  * the event the hook `session.attendanceDue` names, with the session's title, its first day, and the address
  * of its roster on the member's side, where the attendance is submitted. The notice is sent after the
  * hook, so the session is read as it stands now: nobody is told of a session gone, canceled, or whose

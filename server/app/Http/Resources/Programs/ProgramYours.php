@@ -8,7 +8,7 @@ use App\Http\Resources\InstructorApplications\InstructorApplication;
 use App\Http\Resources\SessionRequests\SessionRequest;
 
 /**
- * What a program is to the caller's own person (docs/design.md EVT-17, POR-8): their open request for it,
+ * What a program is to the caller's own person (EVT-17, POR-8): their open request for it,
  * whether asking for it would be taken now and, where not, what keeps them from it, worked out by the one
  * decision asking itself is taken by, so a screen never offers what asking then refuses; whether they
  * are on its list of instructors, and active for it (CERT-11); and their open instructor application for

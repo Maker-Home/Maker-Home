@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\SignInPages;
 
 /**
- * What a password typed on the sign-in pages is (docs/design.md SEC-20, R99): the person's; not the
+ * What a password typed on the sign-in pages is (SEC-20, R99): the person's; not the
  * person's, or no person's; or the person's but shorter than the least length their account asks now,
  * which can happen once the least length is raised or a second factor is removed. The third signs
  * nobody in and proves nothing, and is not counted as a wrong password: its holder chooses a new one

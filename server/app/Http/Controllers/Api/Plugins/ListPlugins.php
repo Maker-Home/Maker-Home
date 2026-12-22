@@ -13,7 +13,7 @@ use App\Support\Api\CursorPager;
 use App\Support\Refusal;
 
 /**
- * List the installed plugins (docs/design.md INT-2, ADM-4, INT-15, R575, SEC-6): every plugin whose folder is in
+ * List the installed plugins (INT-2, ADM-4, INT-15, R575, SEC-6): every plugin whose folder is in
  * place and of which the caller may be shown something, and, to a caller who may see plugins' settings, each
  * plugin that is on whose files are missing, from its record alone and marked so, which leaves the list once
  * it is disabled; a list of one capability holds none of these, each with the sections of its page the caller

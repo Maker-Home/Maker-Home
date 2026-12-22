@@ -14,7 +14,7 @@ use Illuminate\Console\Command;
 /**
  * `mh dev lapse-role-powers <address>`: lapses the role powers of a signed-in person in every live
  * browser's sign-in session of theirs, now, as though the time since their second factor was last proven
- * there had run out (docs/design.md SEC-21, R127). Their next call that only a role allows is refused as
+ * there had run out (SEC-21, R127). Their next call that only a role allows is refused as
  * `secondFactorNeeded`, and giving the second factor again at `/signIn/secondFactor/again` brings the
  * powers back, so the round trip can be walked on a developer's machine or in the browser stage without
  * waiting out the timers.

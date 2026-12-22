@@ -8,7 +8,7 @@ use App\Http\Controllers\Public\Join\ShowPlan;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * A referral code on the join (docs/design.md REF-1), with the client faked: a member's link carries its
+ * A referral code on the join (REF-1), with the client faked: a member's link carries its
  * code through the choice of a plan to the details step, where "Referral code (optional)" holds it; a code
  * typed by hand is sent with the form, once, under the form's key; nothing says whether a code is known; and
  * while the organization offers no referrals the field is not drawn and a code is dropped.

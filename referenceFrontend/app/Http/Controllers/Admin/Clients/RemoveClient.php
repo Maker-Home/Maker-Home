@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /admin/clients/{clientId}`: remove a client, which can then no longer send people to the
- * sign-in pages, exchange a code or renew a token (`removeClient`, docs/design.md API-14, D185). It asks
+ * sign-in pages, exchange a code or renew a token (`removeClient`, API-14, D185). It asks
  * for a reauthentication each time, and goes with the client's version tag the box was drawn with
  * ({@see RecordTags}). A refusal goes back to the app's page, keeping where it was opened from; once removed,
  * the browser goes to where the page was opened from, where that is a page of the admin screens

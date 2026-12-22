@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The frontend's own security contact, at the address the standard for it names (docs/design.md SEC-31,
+ * The frontend's own security contact, at the address the standard for it names (SEC-31,
  * RFC 9116). Anyone may fetch it; it passes no sign-in door and reads nothing of a person.
  */
 

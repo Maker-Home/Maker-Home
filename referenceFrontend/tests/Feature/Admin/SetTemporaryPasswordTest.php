@@ -9,7 +9,7 @@ use Illuminate\Contracts\Session\Session;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * Set temporary password, from a person's page (docs/design.md SEC-69, ADM-2): the press goes through the
+ * Set temporary password, from a person's page (SEC-69, ADM-2): the press goes through the
  * dialog that confirms it is you, and its answer is a whole page that shows the password once and keeps it
  * nowhere; a refusal leads back to the person's page in the server's words.
  */

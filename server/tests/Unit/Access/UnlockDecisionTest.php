@@ -21,7 +21,7 @@ use Tests\Support\Access\ScriptedStatuses;
 use Tests\Support\Access\ScriptedStepsFiveAndSix;
 
 /**
- * The one decider's second question (docs/design.md EVT-39, ACC-1, ACC-12, HW-9): an area is kept unlocked
+ * The one decider's second question (EVT-39, ACC-1, ACC-12, HW-9): an area is kept unlocked
  * from a window's opening, included, to the end of its time, not included, cut at the setting's limit;
  * spans that meet run as one; a mark on the area or above it, a draft and a canceled session each keep it
  * locked, and a private session unlocks it; only the area named counts, so a tool,

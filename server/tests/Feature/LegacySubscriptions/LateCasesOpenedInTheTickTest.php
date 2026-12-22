@@ -17,7 +17,7 @@ use Tests\Support\Scheduling\RunsTheTick;
 
 /**
  * A legacy subscription's payment that did not come, found by the daily job in the built-in schedule's own
- * tick, with nobody acting (docs/design.md OPS-12, AUD-1, PAY-58): past the setting's days late, the job
+ * tick, with nobody acting (OPS-12, AUD-1, PAY-58): past the setting's days late, the job
  * opens the case of a subscription not paid, and it leaves nobody acting behind it.
  */
 final class LateCasesOpenedInTheTickTest extends LegacySubscriptionsTestCase

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * An event held in more than one area (docs/design.md EVT-25): each meeting names its areas, in the order
+ * An event held in more than one area (EVT-25): each meeting names its areas, in the order
  * named, each held for the whole meeting or for a part of it, `event_meeting_areas`, a record. A part is a
  * start and an end, both or neither. An area may be named on one meeting more than once. The event's own
  * area goes: a place of type `area` carries no fact of its own, and its areas are its meetings'. A request

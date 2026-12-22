@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The values the audit trail keeps apart from its entries (docs/design.md AUD-8, AUD-9): a sensitive
+ * The values the audit trail keeps apart from its entries (AUD-8, AUD-9): a sensitive
  * field's before and after, encrypted through the keyring, one row for each field of each entry. The
  * entry holds only the row's public id, so the row can be removed when a person's details must be
  * deleted and no fingerprint breaks. A row is added or removed, never changed: the database refuses an

@@ -12,7 +12,7 @@ use App\Support\Contract\Filter;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of listing places on waitlists (docs/design.md EVT-31): those in one state, or all, a page at
+ * The input of listing places on waitlists (EVT-31): those in one state, or all, a page at
  * a time.
  */
 #[Describes('Only places in this state.', field: 'state')]

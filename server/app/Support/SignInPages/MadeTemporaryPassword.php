@@ -7,7 +7,7 @@ namespace App\Support\SignInPages;
 use Carbon\CarbonImmutable;
 
 /**
- * A temporary password just set for a person (docs/design.md SEC-69): the password, handed back this once,
+ * A temporary password just set for a person (SEC-69): the password, handed back this once,
  * and when it ends.
  */
 final readonly class MadeTemporaryPassword

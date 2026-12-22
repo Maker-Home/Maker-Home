@@ -13,7 +13,7 @@ use App\Support\Refusal;
 
 /**
  * What another part asks of the certifications part to keep a list of people as the holders of one
- * certification (docs/design.md CERT-1, CERT-4, CERT-9, CERT-11): it defines one, grants it by hand and
+ * certification (CERT-1, CERT-4, CERT-9, CERT-11): it defines one, grants it by hand and
  * revokes it through the certifications part's own grant and revocation, asking of the caller what the
  * operations of that part ask, and says who holds it in a state that counts, current or due for renewal
  * (CERT-6). Who holds it is worked out each time from the holdings, and kept nowhere else (P6).

@@ -12,7 +12,7 @@ use App\Support\Notifications\NotificationEntry;
 use App\Support\RecordKey;
 
 /**
- * Read where a notification stands in the catalogue of notifications (docs/design.md ADM-1, NTF-1): the
+ * Read where a notification stands in the catalogue of notifications (ADM-1, NTF-1): the
  * notifications before and after it in the list's own order, by key, its place and the total, so that a
  * notification's page can step through the list. The list shows every caller who may read it the whole
  * catalogue, or the notifications its search and filters keep, so the read takes the list's search and

@@ -6,7 +6,7 @@ namespace App\Support;
 
 /**
  * Every path of the reference frontend that the server names in a message, a link or an answer, in one place
- * (docs/design.md POR-24; docs/codingStandards.md, Pages). A link is built from the frontend's address setting
+ * (POR-24; docs/codingStandards.md, Pages). A link is built from the frontend's address setting
  * and one of these. A path is lowercase words with hyphens between them, as the frontend's routes are. A path
  * that ends in `/` is followed by a record's id. A path with `{name}` in it is filled by {@see with()}.
  *
@@ -73,7 +73,7 @@ final class FrontendPaths
 
     /**
      * A session's public page, followed by the session's id alone. The frontend's address of the page carries
-     * the words of its program's name and its day after the id (docs/design.md POR-24); the page answers the
+     * the words of its program's name and its day after the id (POR-24); the page answers the
      * address by the id alone with a permanent redirect to it, so the server never makes the words.
      */
     public const string SESSION = '/sessions/';

@@ -7,7 +7,7 @@ namespace Tests\Feature\Portal;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The documents for members (docs/design.md POR-15, CNT-7, SEC-19), with the client faked: the list of
+ * The documents for members (POR-15, CNT-7, SEC-19), with the client faked: the list of
  * those in the menu that the person is in the audience of, from one call, in the member's menu as Resources; one
  * document with its text drawn from the server's marks, a script typed into it shown as text, and its
  * files; a document for others refused in the server's words; and a file given as an attachment that is

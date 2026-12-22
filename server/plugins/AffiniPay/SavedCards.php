@@ -20,7 +20,7 @@ use App\Support\Refusal;
  * token and is carried by nothing but the method itself; and the `name` and `email` it was saved with.
  * It only reads.
  *
- * This is the call adopting the saved cards would make (docs/design.md MIG-12). The plugin does not
+ * This is the call adopting the saved cards would make (MIG-12). The plugin does not
  * declare that ability, and does not offer this call through the contract, until the saved-card proof and
  * the gateway's written answers say the cards saved by another application can be charged with the
  * account's own key (MIG-10, MIG-11); declaring it is then the manifest's line and the contract's

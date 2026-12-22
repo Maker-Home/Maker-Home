@@ -12,7 +12,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * Who teaches a session, on the admins' page of it (docs/design.md EVT-11, CERT-11): each instructor by name,
+ * Who teaches a session, on the admins' page of it (EVT-11, CERT-11): each instructor by name,
  * a link where the admin may see people, with Remove; for a class, Add from its program's instructors not
  * named yet, or a link to the program's page where none is left; for a session with no program, the page that
  * finds a person; no Add with eight named; the controls only for an admin who may manage the session, and

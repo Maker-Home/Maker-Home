@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\People;
 
 /**
- * An email address in part (docs/design.md AGR-6, EVT-11): enough for its owner to know it as theirs, and
+ * An email address in part (AGR-6, EVT-11): enough for its owner to know it as theirs, and
  * no more for whoever reads it over their shoulder. The first letter of the name, •••, @, the first letter
  * of the domain, •••, and the domain from its last dot: `s•••@g•••.com`. The one form, wherever an address
  * is shown in part.

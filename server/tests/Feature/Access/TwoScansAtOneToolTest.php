@@ -12,7 +12,7 @@ use Tests\Support\Access\ConcurrentAccessCheck;
 
 /**
  * Two calls at one tool at the same moment, each in a process of its own, released together from a gate
- * (docs/design.md ACC-9, P5): two people's scans at a free tool open one session, and the other is refused
+ * (ACC-9, P5): two people's scans at a free tool open one session, and the other is refused
  * `inUse`, since each takes the tool's row in turn; and a scan off and a reader's end of one session at once
  * end it once.
  *

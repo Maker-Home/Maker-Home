@@ -10,7 +10,7 @@ use App\Support\Contract\Example;
 use App\Support\Contract\SecretInput;
 
 /**
- * The input of exchanging a single-purpose link (docs/design.md API-19, SEC-32): the secret the link's
+ * The input of exchanging a single-purpose link (API-19, SEC-32): the secret the link's
  * address carried, which the page that opened it takes out of the address and sends here at once. The
  * secret is a secret input (LOG-3): never logged, kept or repeated back.
  */

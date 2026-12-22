@@ -37,7 +37,7 @@ const SceneChanged = "Scene now playing"
 
 var UnknownScene = [2]string{"No such scene", "Nothing changed"}
 
-// reasons are the reasons the access check can give (docs/design.md ACC-3), in the design's order.
+// reasons are the reasons the access check can give (ACC-3), in the design's order.
 var reasons = []string{
 	"credentialUnknown", "badgeExpired", "badgeReplayed", "enrollmentRevoked", "suspended", "outOfService",
 	"inUse", "noMembership", "membershipPending", "membershipLapsed", "outsideHours",

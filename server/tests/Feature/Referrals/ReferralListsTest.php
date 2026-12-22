@@ -15,7 +15,7 @@ use Tests\Feature\Memberships\MembershipsTestCase;
 
 /**
  * listPersonReferrals, listReferrals and readReferral, and what a person's record and the organization's
- * read say of referrals (docs/design.md REF-1, REF-4, SEC-10): a member lists the referrals they made, the
+ * read say of referrals (REF-1, REF-4, SEC-10): a member lists the referrals they made, the
  * newest first, and is never told who joined, why one earned nothing, the day one qualifies or the reward,
  * nor when one was settled, which an admin who views every referral is shown; every referral is listed and read with that
  * permission, kept to a member, a new member or some statuses; a person's record carries their code, the

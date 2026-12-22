@@ -36,7 +36,7 @@ use App\Support\Portal\PortalRefusals;
 use Psr\Clock\ClockInterface;
 
 /**
- * What the person signed in is registered for (docs/design.md POR-8, EVT-7), as the server answers it,
+ * What the person signed in is registered for (POR-8, EVT-7), as the server answers it,
  * for their page of registrations and the card "Yours" on their home:
  *
  * - **Coming up:** the sessions the server lists as theirs (`listSessions` with `mine`) that are not over,
@@ -106,7 +106,7 @@ final class RegistrationsReader implements PooledReader
      * The sessions coming up that the person is registered for, the soonest first.
      *
      * Each carries what the registration rests on and the registrations linked to it
-     * (docs/design.md CERT-5), as `yours` answers them, the documents its program carries that the
+     * (CERT-5), as `yours` answers them, the documents its program carries that the
      * server gives the person (CNT-7), what of them is still theirs to sign (`yours.toSign`), and
      * whether the class has started, as the session's `started` says it.
      *
@@ -279,7 +279,7 @@ final class RegistrationsReader implements PooledReader
 
     /**
      * What a registration canceled with its session says of the money paid for it that is not refunded
-     * yet (docs/design.md EVT-8): "$25.00 not refunded yet. The treasurer will refund it."; null where
+     * yet (EVT-8): "$25.00 not refunded yet. The treasurer will refund it."; null where
      * nothing is owed back, or the server does not say.
      *
      * @param  Registration  $registration  The registration.

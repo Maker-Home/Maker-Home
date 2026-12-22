@@ -22,7 +22,7 @@ use Tests\Support\InPlace;
 use Tests\Support\VersionPdfs;
 
 /**
- * A document signed at a check-in tablet (docs/design.md HW-11, AGR-6, AGR-8), with the client faked and
+ * A document signed at a check-in tablet (HW-11, AGR-6, AGR-8), with the client faked and
  * the clock stopped: the frontend's one signing page in the tablet's frame, read with the code the
  * tablet keeps for that request alone, with nothing a touch could follow; a person under 18's two parts
  * drawn from `signers`; the last part signed goes back to check-in, which says the person is checked in,

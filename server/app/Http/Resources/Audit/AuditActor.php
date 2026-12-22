@@ -9,7 +9,7 @@ use App\Http\Resources\Reference;
 use App\Support\Contract\References;
 
 /**
- * Who did what an audit entry records (docs/design.md AUD-1, AUD-4, AUD-5, AUD-7, OPS-31): each person and key as a
+ * Who did what an audit entry records (AUD-1, AUD-4, AUD-5, AUD-7, OPS-31): each person and key as a
  * reference, its id with its name as the record stands when the trail is read (API-4). A person or key the entry
  * names that is not on file is still given, with its id's text as its name, so the id is never lost.
  */

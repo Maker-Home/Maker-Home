@@ -20,7 +20,7 @@ use Database\Fixtures\FrontendFixture;
 use Tests\ApiTestCase;
 
 /**
- * What a check-in tablet's key reaches (docs/design.md HW-11, HW-2, EVT-9, EVT-35, AGR-5, PRM-12), the clock
+ * What a check-in tablet's key reaches (HW-11, HW-2, EVT-9, EVT-35, AGR-5, PRM-12), the clock
  * stopped: pointed at a class, it checks a person in there by a scanned pass and by a registration found by
  * a typed name, and makes an agreement request in its own name that reads open while it reaches the class; it
  * is refused what takes attendance or lists the roster; at another class, before it is pointed, once it is

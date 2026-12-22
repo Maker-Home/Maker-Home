@@ -26,7 +26,7 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * What a certification carries, as a system admin sets it (docs/design.md PRM-3, PRM-5, PRM-7, CERT-1):
+ * What a certification carries, as a system admin sets it (PRM-3, PRM-5, PRM-7, CERT-1):
  * the one place it is written, and the guard on what else of a certification could lengthen what it
  * gives.
  *

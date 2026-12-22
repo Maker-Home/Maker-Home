@@ -18,7 +18,7 @@ use Tests\Feature\Backups\BackupsTestCase;
 
 /**
  * The archive of the stored files is written in the temporary folder, on the server's own disk beside
- * the database's (docs/design.md OPS-3), only where that folder has room for it above the disk guard's
+ * the database's (OPS-3), only where that folder has room for it above the disk guard's
  * margin: without it the night's backup still stores the database and the audit trail, and records the
  * stored files alone as failed, saying why; and neither a restore of the files nor a restore test takes
  * the archive back there without that room.

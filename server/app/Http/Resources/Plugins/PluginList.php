@@ -7,7 +7,7 @@ namespace App\Http\Resources\Plugins;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One page of the installed plugins (docs/design.md INT-2, API-5).
+ * One page of the installed plugins (INT-2, API-5).
  */
 final readonly class PluginList
 {

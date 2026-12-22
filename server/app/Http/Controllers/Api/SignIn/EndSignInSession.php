@@ -12,7 +12,7 @@ use App\Support\Api\Caller;
 use Illuminate\Http\Request;
 
 /**
- * End one sign-in session of the person (docs/design.md SEC-21, SEC-19): every token issued under it
+ * End one sign-in session of the person (SEC-21, SEC-19): every token issued under it
  * ends at once, and the frontend's copy with it.
  *
  * Ending the session the call's own token belongs to is signing out (SEC-21): the session is recorded

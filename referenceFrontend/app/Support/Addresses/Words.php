@@ -7,7 +7,7 @@ namespace App\Support\Addresses;
 use Illuminate\Support\Str;
 
 /**
- * The words of a title in an address (docs/design.md POR-24; docs/codingStandards.md, Pages): lowercase
+ * The words of a title in an address (POR-24; docs/codingStandards.md, Pages): lowercase
  * letters and digits, a hyphen between the words and nothing else, at most {@see LENGTH} characters, and
  * nothing where nothing is left. A letter with an accent is written as its plain letter, and a title cut to
  * the length is cut between two words.

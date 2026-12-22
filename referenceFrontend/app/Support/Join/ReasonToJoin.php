@@ -6,7 +6,7 @@ namespace App\Support\Join;
 
 /**
  * One of the organization's reasons to join, as the Become a member page draws it under What membership
- * includes (docs/design.md POR-18, MEM-4): a line of the setting, plain text. A line of the form
+ * includes (POR-18, MEM-4): a line of the setting, plain text. A line of the form
  * `Title: words` is read as its title, drawn bold, and the words after it; any other line is words alone.
  */
 final readonly class ReasonToJoin

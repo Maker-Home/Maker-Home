@@ -10,7 +10,7 @@ use App\Support\Contract\References;
 use App\Support\Tasks\ViolationReviewDetails;
 
 /**
- * What a task of Violations to review is about (docs/design.md VIO-5): the person's points now, the threshold
+ * What a task of Violations to review is about (VIO-5): the person's points now, the threshold
  * reached, and the type and the moment of their newest counting violation, which is the task's record.
  */
 final readonly class TaskViolationReview

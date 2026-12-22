@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the violations tag (docs/design.md VIO-1 to VIO-12): the violation types the organization
+ * The operations of the violations tag (VIO-1 to VIO-12): the violation types the organization
  * keeps, made, changed and retired; the violations recorded on people, listed, read, changed, withdrawn and
  * reviewed, with their files; and a person's own told violations, which the person and a guardian read.
  * Loaded under /api/v1 in the api group.

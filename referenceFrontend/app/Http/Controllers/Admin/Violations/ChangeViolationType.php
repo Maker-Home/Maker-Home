@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PATCH /admin/violation-types/{violationTypeId}`: the Save of a violation type's page, which is its form
- * (docs/design.md VIO-1, D317, changeViolationType). The type is read first, and only the fields typed
+ * (VIO-1, D317, changeViolationType). The type is read first, and only the fields typed
  * otherwise than it stands are sent, in one call, with the version tag the form was drawn with
  * ({@see RecordTags}), so a change made since is refused in the server's words; where none differs, nothing is
  * sent. A change changes nothing already recorded. A person who may not change types is refused before

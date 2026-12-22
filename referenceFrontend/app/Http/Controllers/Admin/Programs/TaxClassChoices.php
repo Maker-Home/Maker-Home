@@ -24,7 +24,7 @@ use Illuminate\Http\Request;
 
 /**
  * The tax class of a program's own seat and of its materials fee, each set apart from the class of its type
- * of line (docs/design.md PAY-67, setProgramTaxClass), as the program's form asks them
+ * of line (PAY-67, setProgramTaxClass), as the program's form asks them
  * ({@see ProgramTaxClasses}) and as the Store item's page asks its own ({@see ItemFormChoices}): the classes
  * offered, read from the tax table only while at least one of them is taxed, and drawn disabled, with the
  * kit's sentence, for a person who may not set them, with the classes where they may read the table and

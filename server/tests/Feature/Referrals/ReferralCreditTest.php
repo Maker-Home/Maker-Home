@@ -13,7 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Ledger\LedgerTestCase;
 
 /**
- * Credit given for a referral (docs/design.md PAY-41, REF-2, REF-4, P6, P7): the ledger gives it once for
+ * Credit given for a referral (PAY-41, REF-2, REF-4, P6, P7): the ledger gives it once for
  * its record, whatever is retried, and refuses a record that names a credit of another payer or another
  * amount; otherwise it is ordinary credit, spent and paid out as any credit is. Money, so the full set.
  */

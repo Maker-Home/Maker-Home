@@ -19,7 +19,7 @@ use App\Support\Refusal;
 use App\Support\Tasks\TaskListInPath;
 
 /**
- * List the caller's task lists, with a count on each and when its oldest task began (docs/design.md QUE-1,
+ * List the caller's task lists, with a count on each and when its oldest task began (QUE-1,
  * QUE-3, D155, R106): the home of a role, which draws a card for each task list that holds something. A task list
  * is listed when the permission function says the caller reaches it, which it does through a role the task list
  * is given to, or where the caller may read the task lists' settings (`system.taskList.view`, asked without stamping

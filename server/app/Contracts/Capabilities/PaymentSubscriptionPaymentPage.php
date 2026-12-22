@@ -7,7 +7,7 @@ namespace App\Contracts\Capabilities;
 use App\Support\Integrations\PaymentFields;
 
 /**
- * One page of the payments a payment company took for the subscriptions it runs itself (docs/design.md MIG-35).
+ * One page of the payments a payment company took for the subscriptions it runs itself (MIG-35).
  */
 final readonly class PaymentSubscriptionPaymentPage
 {

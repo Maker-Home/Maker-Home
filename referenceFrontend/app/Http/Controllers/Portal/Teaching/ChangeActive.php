@@ -21,7 +21,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PATCH /portal/teaching/programs/{programId}/instructor`: Pause my teaching or Resume my teaching, on a row of
- * "Programs you teach" (`changeProgramInstructor` for the signed-in person, docs/design.md CERT-11). One
+ * "Programs you teach" (`changeProgramInstructor` for the signed-in person, CERT-11). One
  * press: it asks no reason and tells nobody. The form's `active` is `1` or `0`, and anything else is
  * refused with no call, as the admin's program page does. The Teaching page comes back and says "Status saved"
  * once; a refusal, the second factor not live among them, is shown at its top in the

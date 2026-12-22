@@ -21,7 +21,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Testing\TestResponse;
 
 /**
- * Who may ask for a class to be moved or canceled, and who may decide (docs/design.md EVT-11, PRM-12,
+ * Who may ask for a class to be moved or canceled, and who may decide (EVT-11, PRM-12,
  * PRM-15, SEC-2): the critical test set. An instructor of the class asks; an instructor of another class of
  * the same program, one whose right over the session is over, one with no live second factor, a personal
  * token and a key are refused. An admin who holds the deciding decides; one who holds every other permission

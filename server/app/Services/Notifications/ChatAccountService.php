@@ -24,7 +24,7 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * People's accounts at chat transports (docs/design.md SLK-2, D149, R78, R206, R212, R243, INT-15). A
+ * People's accounts at chat transports (SLK-2, D149, R78, R206, R212, R243, INT-15). A
  * transport is one that declares it carries chat and has a record, which a plugin an admin has never
  * changed lacks. One that is off takes a tie only while it was never in use, which its record tells: no
  * manifest was ever accepted for it, so an account can be tied before the transport is first enabled.

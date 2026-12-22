@@ -26,7 +26,7 @@ use Psr\Log\LoggerInterface;
 /**
  * The server's token address, reached as the contract's `x-signInPages` describes it: the exchange of
  * an authorization code with PKCE and the renewal of a token (RFC 6749 sections 4.1.3 and 6, RFC 7636;
- * docs/design.md API-14). The code comes from an operation of the API, for a browser signed in on the
+ * API-14). The code comes from an operation of the API, for a browser signed in on the
  * frontend's own pages, and never back through a browser (D199).
  *
  * The frontend calls the token address on the API's address, form-encoded, with its client id

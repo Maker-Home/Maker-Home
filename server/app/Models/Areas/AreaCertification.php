@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One certification attached to an area (docs/design.md CERT-2, ACC-2), such as one for a whole shop: a
+ * One certification attached to an area (CERT-2, ACC-2), such as one for a whole shop: a
  * person who holds it, current or due for renewal, may come into the area. Marked required, nobody enters
  * the area, or uses anything inside it, without it, whatever else they hold. A certification is named
  * once on an area, and an area names ten at most. Written only through {@see PlaceRequirements}.

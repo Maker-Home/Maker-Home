@@ -12,7 +12,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\IntegrationKeys\ConcurrentQuietAnnouncer;
 
 /**
- * Two announcements of quiet keys running at the same moment (docs/design.md INT-14): each runs in a
+ * Two announcements of quiet keys running at the same moment (INT-14): each runs in a
  * process of its own, released together from a gate, so their claims truly meet. A key gone quiet is
  * announced once, by one of them, and neither fails.
  *

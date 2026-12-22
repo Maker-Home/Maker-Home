@@ -9,7 +9,7 @@ use App\Services\Settings\SettingsStore;
 use App\Support\SettingDeclaration;
 
 /**
- * Read one system setting (docs/design.md OPS-16, SEC-4): its value in force, read from the table now. A
+ * Read one system setting (OPS-16, SEC-4): its value in force, read from the table now. A
  * secret shows only whether it is set.
  */
 final readonly class ReadSetting

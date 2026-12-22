@@ -9,7 +9,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * A person whose only reauthentication is an emailed link changes their own password and their own sign-in address
- * (docs/design.md POR-16, SEC-59, R91, D200), walked through the frontend's whole layer with the API
+ * (POR-16, SEC-59, R91, D200), walked through the frontend's whole layer with the API
  * scripted as the contract answers: the form's page offers the link, the press sends it, the link lands
  * on the frontend and its page offers Confirm, the press gives the reauthentication and opens the form's page again,
  * and the change is sent from there with no reauthentication given beside it. Nothing typed is kept: the press of

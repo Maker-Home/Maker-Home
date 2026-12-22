@@ -13,7 +13,7 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List the messages about a registration (docs/design.md EVT-46), the newest first: its thread between the
+ * List the messages about a registration (EVT-46), the newest first: its thread between the
  * person's side and the instructors named on the session, each with who wrote it, what they were to the
  * registration then, how it arrived and its words. The person, a guardian, whoever registered them, the link
  * that manages it and an instructor named on the session read it, until the session's time for messages passes for

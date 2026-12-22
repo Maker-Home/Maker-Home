@@ -25,7 +25,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * An announcement (docs/design.md MSG-12): a title and a body shown on the homes from its start to its end,
+ * An announcement (MSG-12): a title and a body shown on the homes from its start to its end,
  * who sees it on the website, who posted it, and the one broadcast that sent it to its other places at its
  * start, where any was ticked. When it was posted is when it was made. Retired, it ends at once and stays on
  * record with its broadcast. Whether it is scheduled, current or ended is {@see status()}, never kept. Made,

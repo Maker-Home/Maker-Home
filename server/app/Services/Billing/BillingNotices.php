@@ -29,7 +29,7 @@ use App\Support\Notifications\Wording;
 use App\Support\System\SystemSettings;
 
 /**
- * The billing schedule's four notices to a payer, sent ahead of a renewal (docs/design.md PAY-20, R669,
+ * The billing schedule's four notices to a payer, sent ahead of a renewal (PAY-20, R669,
  * MSG-2, NTF-9): a yearly renewal coming, with the day and the amount, since the amount is large and long
  * forgotten; a saved card that expires before the next renewal, with the way to save another; a saved card
  * that has expired, with the next day something would be charged to it and the way to save another; and a

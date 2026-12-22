@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the items tag (docs/design.md SVC-1 to SVC-3, SVC-12, POR-20, PAY-18): extra items with
+ * The operations of the items tag (SVC-1 to SVC-3, SVC-12, POR-20, PAY-18): extra items with
  * the terms each is offered on and how many units are free, which anyone may read, their pictures, their
  * numbered units and a unit found empty, an item's place in the list and a unit's in its item's, and a
  * purchase of one that anyone may take, paid with a card entered. Loaded under /api/v1

@@ -17,7 +17,7 @@ use App\Support\WebsiteDirectory\ListingChoices;
 use App\Support\WebsiteDirectory\ShownEntry;
 
 /**
- * A person's choices for the website directory, and what it shows of them now (docs/design.md DIR-1,
+ * A person's choices for the website directory, and what it shows of them now (DIR-1,
  * DIR-4). The name shows whenever the listing does. A person whose age keeps them out of the website directory
  * is told why, and keeps their choices for the day it no longer does (D231). Certifications are chosen
  * now and shown once a later phase records them.

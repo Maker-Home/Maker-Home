@@ -22,7 +22,7 @@ use League\Config\ConfigurationBuilderInterface;
 use Nette\Schema\Expect;
 
 /**
- * The constructs of Markdown a document's text of the format `markdown` holds (docs/design.md CNT-7,
+ * The constructs of Markdown a document's text of the format `markdown` holds (CNT-7,
  * SEC-19), each parser of the library registered one at a time: paragraphs and line breaks, headings, bullet
  * and numbered lists, block quotes, rules, emphasis and strong emphasis, links with their references, an
  * address in angle brackets and a bare http or https address, pictures, backslash escapes and entities.

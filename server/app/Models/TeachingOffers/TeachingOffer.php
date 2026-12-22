@@ -23,7 +23,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * An offer to teach (docs/design.md EVT-18): one of a program's instructors offers to teach the program,
+ * An offer to teach (EVT-18): one of a program's instructors offers to teach the program,
  * which people asked for and has no class coming, with the starts they can teach, or to teach a class of
  * it that is coming with no instructor; with a note, and how it ended, when, by whom and an admin's reason.
  * An offer for a program names the class made of it once it is accepted. Whether it is open is worked out

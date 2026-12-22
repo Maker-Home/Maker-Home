@@ -20,7 +20,7 @@ use App\Support\Sessions\WaitlistSettings;
 
 /**
  * A seat open at a session whose waiting list tells everyone, or at one of its pricing levels where it waits
- * by level (docs/design.md EVT-31, EVT-43): for the setting's
+ * by level (EVT-31, EVT-43): for the setting's
  * minutes after it opened it is for the people waiting alone, never past the session's start,
  * and with nobody waiting there is no such time. The moment it opened is the first moment a place waiting
  * was told of it, which the places keep, since nothing else on record says when a seat came free; before

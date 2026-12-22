@@ -14,7 +14,7 @@ use Tests\Support\Pricing\ConcurrentDiscountCodeMaking;
 use Tests\Support\Pricing\ReleasesProcessesTogether;
 
 /**
- * Two requests on one discount code sent together (docs/design.md PAY-17; the plan's decision 11; the
+ * Two requests on one discount code sent together (PAY-17; the plan's decision 11; the
  * DiscountRedemptions and DiscountCodes headers): each runs in a process of its own, released together
  * from a gate, so they truly meet. Of two orders that claim a code's last use, the lock on the code's row
  * lets one claim and refuses the other when it is ordered; of two requests that make one code, as a

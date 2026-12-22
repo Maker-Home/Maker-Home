@@ -11,7 +11,7 @@ use App\Models\Programs\Program;
 use App\Services\SessionRequests\NextSessions;
 
 /**
- * The refresher of each certification, with the refresher program's next class (docs/design.md CERT-7,
+ * The refresher of each certification, with the refresher program's next class (CERT-7,
  * CERT-8, CERT-10): what a holding answers and what the notices of expiry name. The next session is the one
  * a program's own answer gives ({@see NextSessions}), read once for all the refresher programs asked about.
  */

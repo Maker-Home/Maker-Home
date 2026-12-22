@@ -16,7 +16,7 @@ use App\Support\IntegrationKeys\KeyStatus;
 use App\Support\PublicId;
 
 /**
- * An integration key, as the API gives it (docs/design.md API-22, INT-14, PRM-8): never with its text,
+ * An integration key, as the API gives it (API-22, INT-14, PRM-8): never with its text,
  * which is shown once, when it is made or replaced. Whether it is accepted, what it is for, what it holds, whether it
  * has outlived its maker and its recent unusual uses are worked out when
  * asked, by the server, so a screen shows them and decides none of them. Its maker is named whole or not

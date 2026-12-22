@@ -11,7 +11,7 @@ use App\Services\Programs\ProgramPathResolver;
 use App\Support\PeopleSets\PeopleSetChoice;
 
 /**
- * A program that is offered, as a path names it (docs/design.md EVT-17, EVT-1, EVT-2): a record for the
+ * A program that is offered, as a path names it (EVT-17, EVT-1, EVT-2): a record for the
  * people who can come to it, which the permission function reaches through `audience` for a caller among
  * them, by the key `events.program.view`. A program for everyone is for every person signed in, and a
  * program for members for the members, the one set the sessions for members are for. A retired program is

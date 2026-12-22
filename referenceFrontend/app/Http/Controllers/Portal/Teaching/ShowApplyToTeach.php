@@ -26,7 +26,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * `GET /portal/teaching/applications/new`: Interested in teaching a class, from the Teaching page
- * (docs/design.md EVT-18, EVT-41, POR-12), a page of its own that opens in the modal, where a person
+ * (EVT-18, EVT-41, POR-12), a page of its own that opens in the modal, where a person
  * applies to teach a program or offers to teach what needs a teacher. It reads the programs not retired
  * (`listPrograms`, every page up to {@see self::MOST_PAGES}), the coming classes with no instructor, today
  * through {@see TeachingSessions::DAYS} days ahead (`listSessions` with `needsTeacher`), and, for a person on

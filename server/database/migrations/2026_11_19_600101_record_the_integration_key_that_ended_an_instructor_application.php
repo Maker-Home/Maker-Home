@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that ended an instructor application (docs/design.md EVT-41, API-22): a key given the
+ * The integration key that ended an instructor application (EVT-41, API-22): a key given the
  * permission to decide applications accepts or declines one, and the application records the key as who
  * ended it. The table gains `ended_by_integration_key_id`, the key, null for an end a person made or the
  * system's own. A check holds that at most one of the two is set; neither means the system ended it, or

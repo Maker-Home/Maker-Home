@@ -16,7 +16,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * A household, as the API gives it (docs/design.md MEM-2, D142, D187): persons whose memberships are
+ * A household, as the API gives it (MEM-2, D142, D187): persons whose memberships are
  * paid together by one payer, and the plan the account is on. It is the account of each of its people,
  * so its fields are of the class `account`, judged for the person of the household through whom the
  * caller reached it, so a person under 18 on it reads who is on it, who pays and which plan it is.

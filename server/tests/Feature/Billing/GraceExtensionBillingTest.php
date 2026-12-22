@@ -33,7 +33,7 @@ use Tests\Support\FakeActorContext;
 
 /**
  * The billing schedule and a case of a failed renewal while an admin's extension of grace holds
- * (docs/design.md PAY-26, PAY-16, PAY-21, PAY-22, MEM-6): the schedule raises nothing more and charges
+ * (PAY-26, PAY-16, PAY-21, PAY-22, MEM-6): the schedule raises nothing more and charges
  * nothing more for the term already owed, the case is retried on its days and on no other, each retry
  * charging the same invoice once, and the case stays open past the plan's grace because the membership is
  * still in grace; the day after the extension's last it lapses and the case ends. Nothing is charged

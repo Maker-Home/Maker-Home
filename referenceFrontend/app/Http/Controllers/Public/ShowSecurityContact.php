@@ -12,7 +12,7 @@ use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
- * `GET /.well-known/security.txt`: the frontend's own security contact (docs/design.md SEC-31, RFC
+ * `GET /.well-known/security.txt`: the frontend's own security contact (SEC-31, RFC
  * 9116), so a person who finds a problem with the security of the site they are on finds where to report
  * it at the address the standard names. The contact is the organization's `securityContact` as
  * readOrganization gives it, already in the form a Contact line takes (`mailto:` and an address, or an

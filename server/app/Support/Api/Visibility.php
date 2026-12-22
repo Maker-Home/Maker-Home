@@ -8,7 +8,7 @@ use App\Enums\Catalogue\VisibilityClass;
 
 /**
  * The visibility class of one field of a person, on the property of the resource class that carries
- * the field (docs/design.md SEC-10, API-1), and nowhere else. The answer writer leaves the field out of
+ * the field (SEC-10, API-1), and nowhere else. The answer writer leaves the field out of
  * an answer to a caller who may not see the class for that person.
  */
 #[\Attribute(\Attribute::TARGET_PROPERTY)]

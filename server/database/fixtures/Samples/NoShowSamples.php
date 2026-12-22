@@ -29,7 +29,7 @@ use App\Support\Refusal;
 use App\Support\Registrations\RegistrationAsk;
 
 /**
- * The sample no-shows (docs/design.md EVT-21): six sample people, each named by what their no-shows are
+ * The sample no-shows (EVT-21): six sample people, each named by what their no-shows are
  * to show, miss past classes. Through the walk, three days before each past session open to everyone,
  * the oldest first, the sample admin registers at no charge each of the six who has not yet missed as
  * many classes as they are to, after the registrations chapter has filled the class. At the real now,

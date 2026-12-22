@@ -26,7 +26,7 @@ use App\Support\Portal\PortalRefusals;
 use Psr\Clock\ClockInterface;
 
 /**
- * The waiting lists the person signed in stands on (docs/design.md EVT-31, POR-8), for the part "Waiting
+ * The waiting lists the person signed in stands on (EVT-31, POR-8), for the part "Waiting
  * lists" of their page of registrations: their places that are waiting or have a seat offered, from the
  * first page of their places (`listPersonSessionWaitlistEntries`), newest first as the server lists them,
  * each with its session's day as readSession answers it, and their place in line or the seat offered and

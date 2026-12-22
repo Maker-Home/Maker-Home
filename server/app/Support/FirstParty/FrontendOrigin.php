@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\FirstParty;
 
 /**
- * A frontend's address in canonical form (docs/design.md API-17, SEC-54): the scheme and the host in
+ * A frontend's address in canonical form (API-17, SEC-54): the scheme and the host in
  * lower case, and the port only where it is not the scheme's default. It is what a marked key states in
  * `MH-Frontend-Origin`, compared with the origins of the return addresses of the one client the key
  * names; where a link lands and the address a passkey is checked for.

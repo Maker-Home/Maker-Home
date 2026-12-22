@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\SessionRequests;
 
 /**
- * Where a session request stands (docs/design.md EVT-17): open, or how it ended. Worked out from how it
+ * Where a session request stands (EVT-17): open, or how it ended. Worked out from how it
  * ended, never stored apart.
  */
 enum SessionRequestStatus: string

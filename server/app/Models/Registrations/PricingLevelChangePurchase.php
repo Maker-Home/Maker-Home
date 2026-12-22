@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * The change of a registration to a dearer pricing level that a purchase pays the difference for
- * (docs/design.md EVT-44): one row for each such purchase, written when it is opened, so the seat of the new
+ * (EVT-44): one row for each such purchase, written when it is opened, so the seat of the new
  * level the open purchase holds is counted when asked and never stored, and the purchase, once paid, knows
  * which registration takes which level. Written only through {@see PricingLevelChanges}.
  *

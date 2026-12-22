@@ -16,7 +16,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Order a person's credit paid out to them outside the system (docs/design.md PAY-41): an amount of what
+ * Order a person's credit paid out to them outside the system (PAY-41): an amount of what
  * they have in credit, and how it is paid. Nothing is written to the ledger: the credit is spent when the
  * payout is confirmed, by a second call that asks for a reauthentication naming the amount and the person
  * (SEC-59). A payout names the admin who ordered it, or the integration key given the permission that

@@ -10,7 +10,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * Asks the database whether the claims of the people told to sign an agreement again are there yet
- * (docs/design.md AGR-3), and keeps the answer once it is yes: a migration is never taken back, so the
+ * (AGR-3), and keeps the answer once it is yes: a migration is never taken back, so the
  * table stays. Until the migration that makes it has run, the job that tells them finds nobody, and a
  * merge has no claim to move, so a server whose code is newer than its database keeps running.
  */

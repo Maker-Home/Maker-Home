@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\SessionRequests;
 
 /**
- * A day of the week that suits a person for a session (docs/design.md EVT-17), as calendar systems name
+ * A day of the week that suits a person for a session (EVT-17), as calendar systems name
  * them, in the order of the week from Monday.
  */
 enum Weekday: string

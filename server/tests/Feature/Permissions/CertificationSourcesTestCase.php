@@ -30,7 +30,7 @@ use Tests\Support\Permissions\SwitchedRolePowers;
 use Tests\Support\Roles\GrantsPermissions;
 
 /**
- * The ground of the tests of permissions held through a certification (docs/design.md PRM-1, PRM-3,
+ * The ground of the tests of permissions held through a certification (PRM-1, PRM-3,
  * PRM-5, CERT-2, CERT-6): certifications made through their service and given their levels, their
  * permissions apart and their limit directly, since nothing sets what a certification carries yet; holdings
  * granted by hand; the role's powers switched by the test, live unless it says otherwise; and the clock

@@ -19,7 +19,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/jobs/schedulable/{job}`: the form that puts one schedulable job on a schedule, or runs it
- * once now (scheduleJob, docs/design.md OPS-12), with a field for each parameter it declares. The job is
+ * once now (scheduleJob, OPS-12), with a field for each parameter it declares. The job is
  * found in listSchedulableJobs, which is the only answer that holds its parameters. Scheduling asks for
  * a reauthentication each time (SEC-59), which the API says when the form is sent.
  */

@@ -8,7 +8,7 @@ use App\Enums\Notifications\Channel;
 use Carbon\CarbonImmutable;
 
 /**
- * One step of a sequence (docs/design.md NTF-4, PAY-23): when it is due, the notification it sends, and the
+ * One step of a sequence (NTF-4, PAY-23): when it is due, the notification it sends, and the
  * channels it may go on, in the order they are tried, some of that notification's own. A later step may go
  * on more channels than an earlier one, so the sequence widens as it goes.
  *

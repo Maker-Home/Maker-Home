@@ -20,7 +20,7 @@ use App\Support\Notifications\Recipient;
 use App\Support\Notifications\Wording;
 
 /**
- * The notices of a signature request sent by email (docs/design.md AGR-6, MEM-22, MSG-2, SEC-14, SEC-32):
+ * The notices of a signature request sent by email (AGR-6, MEM-22, MSG-2, SEC-14, SEC-32):
  * the link to sign on one's own phone, the document a check-in's request asks of what its class asks and the request's own
  * agreement for one made for a person at onboarding. Each cannot be turned off, goes by email alone, and
  * names nobody and carries nothing a person typed, since a typed address is no one's on record: only the

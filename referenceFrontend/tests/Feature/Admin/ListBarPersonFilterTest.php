@@ -9,7 +9,7 @@ use App\Support\Kit\NoPermission;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * A list's filter of a person (docs/design.md ADM-1), on the programs' Instructor, with the API faked: its
+ * A list's filter of a person (ADM-1), on the programs' Instructor, with the API faked: its
  * pill names the person chosen, the signed-in person's own name with no call, another's read once where
  * the person may see people, and "Unknown person" otherwise, with nothing called; an id of another shape
  * is mended out of the address; "Find a person…" opens the kit's search of the roll, drawn disabled for a

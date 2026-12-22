@@ -25,7 +25,7 @@ use App\Support\Ledger\LineView;
 use App\Support\PublicId;
 
 /**
- * An invoice, as the API gives it (docs/design.md PAY-5, PAY-13, PAY-19, MEM-2, P6): whose it is, where it came
+ * An invoice, as the API gives it (PAY-5, PAY-13, PAY-19, MEM-2, P6): whose it is, where it came
  * from, why, its lines, what paid it, and what it comes to now, worked out from the ledger's rows when it
  * is read: its total, its tax, what was paid, what is still owed, where it stands and whether it is
  * overdue. Every field is the payer's money (D187): a person under 18 on the account reads none of it,

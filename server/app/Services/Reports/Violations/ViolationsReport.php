@@ -21,7 +21,7 @@ use App\Support\System\SystemSettings;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * How many violations happened in a period (docs/design.md VIO-10, REP-4, REP-7): a row for each month and
+ * How many violations happened in a period (VIO-10, REP-4, REP-7): a row for each month and
  * violation type, with how many happened then and, of those, how many count now, how many no longer count and
  * how many were withdrawn. A month is the month of the moment a violation happened, in the organization's time
  * zone. It names no person, and is read in one statement. It needs the permission that reads violations, held

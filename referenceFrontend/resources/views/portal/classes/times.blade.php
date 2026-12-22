@@ -1,5 +1,5 @@
 {{--
-    The days and the times that suit a person, on a form that asks for a class (docs/design.md EVT-17):
+    The days and the times that suit a person, on a form that asks for a class (EVT-17):
     "Days that suit you", a box for each day from Monday to Sunday, and "Times that suit you", Morning,
     Afternoon and Evening (App\Support\Portal\SessionRequestWords), sent as `weekdays[]` and `timesOfDay[]`
     (App\Http\Controllers\Portal\Classes\SuitingTimes). None ticked means any. After a refusal of this form

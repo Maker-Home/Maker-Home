@@ -9,7 +9,7 @@ use App\Models\DirectorySyncs\DirectorySync as DirectorySyncRecord;
 use App\Services\DirectorySyncs\DirectorySyncResources;
 
 /**
- * Read a directory sync (docs/design.md SLK-4): the channel at its chat plugin, the set of people it
+ * Read a directory sync (SLK-4): the channel at its chat plugin, the set of people it
  * follows, whether leaving the set removes a person, and how its last run went. A page that shows one
  * channel reads it when it opens.
  */

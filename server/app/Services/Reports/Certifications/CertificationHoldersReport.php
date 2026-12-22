@@ -21,7 +21,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * How many holdings of each certification stand in each state on a day (docs/design.md REP-4, REP-2,
+ * How many holdings of each certification stand in each state on a day (REP-4, REP-2,
  * CERT-6): for every certification on file by the day's end and not deleted by then, how many are
  * current, due for renewal, expired, lapsed and revoked. Each holding on file by the moment stands as its
  * last grant made by then gives it, revoked where it was revoked by then, worked out by the one rule of

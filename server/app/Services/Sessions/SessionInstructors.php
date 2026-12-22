@@ -25,7 +25,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * Who teaches each session (docs/design.md EVT-11, POR-12, CERT-11): the one writer and reader of
+ * Who teaches each session (EVT-11, POR-12, CERT-11): the one writer and reader of
  * {@see SessionInstructor} rows. An admin who manages sessions sets them whole, eight at most, and an accepted
  * offer to teach adds one person ({@see self::add()}), each read under the session's lock. A class's
  * instructors come from its program's list: a person named newly who is not on it is refused, and one named

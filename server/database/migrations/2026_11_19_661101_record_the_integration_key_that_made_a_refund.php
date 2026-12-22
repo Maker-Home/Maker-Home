@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that made a refund (docs/design.md PAY-10, PAY-12, API-22): a key given the permission records a refund made outside the system, and the refund records the key. `refunds` gains `made_by_integration_key_id`, beside `made_by_person_id`, which may already be null. A refund the system records sets neither column. At most one of the two is
+ * The integration key that made a refund (PAY-10, PAY-12, API-22): a key given the permission records a refund made outside the system, and the refund records the key. `refunds` gains `made_by_integration_key_id`, beside `made_by_person_id`, which may already be null. A refund the system records sets neither column. At most one of the two is
  * set. Every row on file keeps its person and names no key. No foreign key acts (R51). Safe to run again.
  */
 

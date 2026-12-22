@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Access;
 
 /**
- * Why a tool session ended (docs/design.md ACC-9, ACC-8, ACC-24).
+ * Why a tool session ended (ACC-9, ACC-8, ACC-24).
  */
 enum ToolSessionEndReason: string
 {

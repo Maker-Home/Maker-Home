@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Tools;
 
 /**
- * Which tools the list of tools keeps (docs/design.md ACC-29, ACC-12, ADM-1), as the list and a tool's place
+ * Which tools the list of tools keeps (ACC-29, ACC-12, ADM-1), as the list and a tool's place
  * in it both take it ({@see ToolList}): each filter optional, each narrowing the caller's reach and never
  * widening it.
  */

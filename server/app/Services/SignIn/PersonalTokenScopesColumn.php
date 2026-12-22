@@ -9,7 +9,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * Asks the database whether a personal token's record keeps what its person chose it may do yet
- * (docs/design.md API-18), by asking for `sign_in_sessions.scopes`, and keeps the answer once it is yes: a
+ * (API-18), by asking for `sign_in_sessions.scopes`, and keeps the answer once it is yes: a
  * migration is never taken back, so the column stays. Until the migration has run, every personal token
  * carries everything, as before, a token is made with everything, and a narrower one is refused as not
  * available, so a server whose code is newer than its database keeps making, reading and using tokens.

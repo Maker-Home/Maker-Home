@@ -11,7 +11,7 @@ use App\Support\PublicId;
 
 /**
  * One term of a membership the import source bills, set beside what the source charged for it
- * (docs/design.md MIG-15, MIG-40): what this system would have charged, the source's renewal invoice paired
+ * (MIG-15, MIG-40): what this system would have charged, the source's renewal invoice paired
  * with it, and how they differ. A renewal invoice that this system did not expect is a row of its own,
  * with nothing expected.
  */

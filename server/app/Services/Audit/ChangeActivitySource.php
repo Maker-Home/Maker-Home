@@ -22,7 +22,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Str;
 
 /**
- * The change lines of a person's activity (docs/design.md ADM-2, R525, AUD-1, AUD-7, MEM-14): each write
+ * The change lines of a person's activity (ADM-2, R525, AUD-1, AUD-7, MEM-14): each write
  * to the person's own record, its making, a change of its fields, and a merge of another record into it,
  * read from the audit trail as a read of the trail about the person reads their own record: under their
  * id and the ids of the records merged into theirs. A reading of the record is never a line. Lines at one

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Capabilities;
 
 /**
- * What an import source answers a write of its roll (docs/design.md MIG-42, P3): the source's id for the
+ * What an import source answers a write of its roll (MIG-42, P3): the source's id for the
  * record of the person it wrote or found, so the core links the person to it without naming the source,
  * and whether anything was changed there.
  */

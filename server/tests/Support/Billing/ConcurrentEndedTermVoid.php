@@ -27,7 +27,7 @@ use Tests\Support\StaticSettings;
 
 /**
  * A process of its own that does one piece of work on an ended term at the same moment as another, for the
- * test of a payment and the job that voids ended terms sent together (docs/design.md PAY-29, R645): it boots
+ * test of a payment and the job that voids ended terms sent together (PAY-29, R645): it boots
  * the application afresh against the run's database at the test's moment, says `ready` on a line of its
  * own, waits at the gate, a session lock the test holds, then works and prints its answer on one line.
  *

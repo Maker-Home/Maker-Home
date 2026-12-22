@@ -20,7 +20,7 @@ use Tests\Support\StaticSettings;
 
 /**
  * A process of its own that sends one write of a registration through the whole HTTP kernel at the same moment
- * as others, for the tests of presses sent together (docs/design.md API-26, API-4): it boots the application
+ * as others, for the tests of presses sent together (API-26, API-4): it boots the application
  * afresh against the run's database, under the settings' defaults with the test's currency, and
  * reads the test's own plugin folders and queue of calls to a payment company. It says `ready` on a line of its
  * own and waits at the gate, a session lock the test holds, then sends the call with the caller's real token,

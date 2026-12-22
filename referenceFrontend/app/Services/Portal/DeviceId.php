@@ -11,7 +11,7 @@ use Illuminate\Container\Attributes\Scoped;
 /**
  * This browser's device id for one request: a random id of the browser that the badge's enrollment names
  * as the device it is for, so a phone that sets its badge up again replaces its own earlier enrollment
- * (docs/design.md ACC-26).
+ * (ACC-26).
  *
  * It is kept in the cookie `__Host-mhDevice`, which the server side of the frontend sets, since a browser
  * may forget what a page's script stored and still keeps a cookie: HttpOnly, Secure, SameSite=Lax, for

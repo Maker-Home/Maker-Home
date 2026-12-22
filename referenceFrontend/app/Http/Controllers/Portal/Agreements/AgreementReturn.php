@@ -10,7 +10,7 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
 
 /**
- * Where the page that signs an agreement comes back to (docs/design.md AGR-5): the session's panel it was
+ * Where the page that signs an agreement comes back to (AGR-5): the session's panel it was
  * opened from, named by the session's id in the field `session` of its address or its form; the member's
  * home, named by `from=home`; or else the person's profile. Only a session's id or the one word for the
  * home is taken, never an address, so the page leads nowhere else.

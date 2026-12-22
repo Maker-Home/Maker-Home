@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Hooks;
 
 /**
- * The signature of a delivery to an outgoing webhook (docs/design.md INT-8, and the contract's
+ * The signature of a delivery to an outgoing webhook (INT-8, and the contract's
  * `webhooks.hookDelivery`): the lowercase hexadecimal HMAC-SHA-256, keyed with the subscription's signing
  * secret, of the `MH-Timestamp` value, a full stop, and the body exactly as sent. The time is inside what
  * is signed, so a receiver that refuses an old time refuses a replayed copy too.

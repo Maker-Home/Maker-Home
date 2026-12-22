@@ -1,5 +1,5 @@
 {{--
-    The badge's dialog (docs/design.md POR-4): the badge over the page a person is on, filling the
+    The badge's dialog (POR-4): the badge over the page a person is on, filling the
     screen, with Close, a round button at the top right. The badge button and the badge tile open it, and
     the badge's script (public/assets/portal/badge.js) draws the code in it from the key the phone keeps,
     so it works with no network once the page is shown. Close, Escape and Back close it, and the person is

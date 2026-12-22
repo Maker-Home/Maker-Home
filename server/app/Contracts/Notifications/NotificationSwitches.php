@@ -9,7 +9,7 @@ use App\Support\Notifications\NotificationEntry;
 use App\Support\Refusal;
 
 /**
- * Whether each notification is on for the whole organization (docs/design.md NTF-1, MIG-42): the one place the
+ * Whether each notification is on for the whole organization (NTF-1, MIG-42): the one place the
  * notifier asks before it sends, and the one place a switch is turned. A notification is off until an admin
  * turns it on, so nothing is sent while the system the move leaves still carries that part of the business.
  * One that is always enabled ({@see NotificationEntry::$alwaysEnabled}) has no switch and is always on. A group

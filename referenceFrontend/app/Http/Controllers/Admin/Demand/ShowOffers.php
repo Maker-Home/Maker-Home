@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/demand/offers`: the Offers tab of the Demand page (docs/design.md EVT-18,
+ * `GET /admin/demand/offers`: the Offers tab of the Demand page (EVT-18,
  * ADM-1, listTeachingOffers): the offers to teach, paged by the API's cursor, each row its own anchor, so a
  * task leads to it. It is drawn from what its list declares ({@see OffersList}): its address is
  * read by the list's reader, and over the rows stands the list's bar ({@see ListBars}): Views, with Open,

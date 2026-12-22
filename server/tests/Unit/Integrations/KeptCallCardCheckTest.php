@@ -14,7 +14,7 @@ use App\Support\Refusal;
 use PHPUnit\Framework\TestCase;
 
 /**
- * How what a payment plugin keeps of a call is read for the card check (docs/design.md PAY-1, R317,
+ * How what a payment plugin keeps of a call is read for the card check (PAY-1, R317,
  * INT-9): a form kept whole field by field, with the fields its receiver names as its company's own ids
  * set apart and every other value held to the check alone; any other kept text whole.
  */

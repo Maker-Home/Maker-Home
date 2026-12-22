@@ -2,7 +2,7 @@
 
 /*
  * A class's prices, materials fee, length and seats are its course's, and are kept there alone
- * (docs/design.md EVT-1, EVT-2, EVT-6, P6). Until now a class copied them from its course when it was made
+ * (EVT-1, EVT-2, EVT-6, P6). Until now a class copied them from its course when it was made
  * and they were then its own. From now every class reads them from its course, so a class states none.
  *
  * The classes on file are brought to their courses once, here. Where a course states no value that a class

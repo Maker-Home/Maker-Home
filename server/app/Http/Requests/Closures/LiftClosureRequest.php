@@ -18,7 +18,7 @@ use Illuminate\Validation\Validator;
 use Psr\Clock\ClockInterface;
 
 /**
- * The input of lifting a closure (docs/design.md EVT-27): the reopening announcement, posted as an
+ * The input of lifting a closure (EVT-27): the reopening announcement, posted as an
  * announcement is posted, from now until its end: postAnnouncement's fields, but its start, under
  * `announcement`.
  */

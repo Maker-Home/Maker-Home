@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Capabilities;
 
 /**
- * The balance the books hold in one payment company's clearing account (docs/design.md QBO-8).
+ * The balance the books hold in one payment company's clearing account (QBO-8).
  */
 final readonly class AccountingBalance
 {

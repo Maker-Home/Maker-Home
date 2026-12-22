@@ -41,7 +41,7 @@ use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The billing switch part (docs/design.md MIG-14, MIG-16, MIG-17): the list of the move off the import
+ * The billing switch part (MIG-14, MIG-16, MIG-17): the list of the move off the import
  * source, the one decider of whether a membership can be switched to this system now, and the step that
  * switches one or hands it back. It asks the import part for what the source says, and names no source.
  * While the source's roll is still read, it decides what the source should show of each membership this

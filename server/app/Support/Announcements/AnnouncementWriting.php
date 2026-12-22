@@ -10,7 +10,7 @@ use App\Support\Notifications\TransportDestination;
 use Carbon\CarbonImmutable;
 
 /**
- * An announcement as an admin posts it (docs/design.md MSG-12): its title and body, its start and end, who
+ * An announcement as an admin posts it (MSG-12): its title and body, its start and end, who
  * sees it on the website, and the ticks of where else it goes: email and text to the members in good
  * standing and each destination a post goes to, sent at its start, and each pinned destination it is kept in
  * from its start to its end. The homes of everyone signed in show it while it is current.

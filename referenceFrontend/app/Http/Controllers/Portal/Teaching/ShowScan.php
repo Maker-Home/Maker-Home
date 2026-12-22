@@ -17,7 +17,7 @@ use Illuminate\Http\Response;
 use Illuminate\Session\Store;
 
 /**
- * `GET /portal/teaching/{sessionId}/scan`: Scan on a class's card (docs/design.md POR-12, EVT-9), which the card's
+ * `GET /portal/teaching/{sessionId}/scan`: Scan on a class's card (POR-12, EVT-9), which the card's
  * Scan opens in the kit's modal, a page of its own with script off: the scan panel with the camera's view, the
  * answer to the last scan kept for this page ({@see RosterActions::scanned()}) with its offers, Add a walk-in under
  * "not registered" where the person may make a code ({@see TeachingWalkIns::mayMake()}, EVT-40), which opens the

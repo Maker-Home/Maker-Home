@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 
 /**
  * `GET /option-payment/{purchaseId}/open?secret=`: the address the code of a dearer option opens on the
- * person's own phone (docs/design.md EVT-44). It keeps the purchase's secret in this browser's session and
+ * person's own phone (EVT-44). It keeps the purchase's secret in this browser's session and
  * goes on to the purchase's page, so the secret stays in no address the browser keeps. No sign-in is asked.
  */
 final readonly class OpenOptionPayment

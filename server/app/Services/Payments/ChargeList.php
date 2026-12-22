@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The charges, as their list reads them (docs/design.md PAY-16): the newest first, kept to some states
+ * The charges, as their list reads them (PAY-16): the newest first, kept to some states
  * and to those stuck or not, which is {@see StuckAge}'s to say. Nothing is stored.
  */
 final readonly class ChargeList
@@ -44,7 +44,7 @@ final readonly class ChargeList
     }
 
     /**
-     * Where a charge stands in the list of charges (docs/design.md ADM-1, PAY-16): the charges on either
+     * Where a charge stands in the list of charges (ADM-1, PAY-16): the charges on either
      * side, its place and the total, placed by its own row whether or not the filters keep it now.
      *
      * @param  list<PaymentsChargeState>  $states  Only charges that stand in one of these; none for every state.

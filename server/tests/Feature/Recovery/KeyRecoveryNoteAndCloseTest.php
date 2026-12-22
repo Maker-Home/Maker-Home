@@ -20,7 +20,7 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key writes a note on a case of a failed payment and closes one (docs/design.md PAY-22,
+ * An integration key writes a note on a case of a failed payment and closes one (PAY-22,
  * PAY-26, API-22, AUD-1): a key given the permission to work recovery cases does each once for one press,
  * and the note and the closing name the key and no person, with the key as their audit entries' actor. The
  * note's key is given only to a reader who may see integration keys. A key without the permission is

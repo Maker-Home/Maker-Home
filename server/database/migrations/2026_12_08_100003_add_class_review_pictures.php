@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A class review's pictures (docs/design.md EVT-47): pictures the person took at the class, at most five for a
+ * A class review's pictures (EVT-47): pictures the person took at the class, at most five for a
  * review, each a record under it with its width and height as its header gave them, and the moment an admin
  * approved it for the course's page, null until then. Who added and who approved is the audit trail's. A
  * record, audited, with a public id; no column has a default and no foreign key acts by itself (R51).

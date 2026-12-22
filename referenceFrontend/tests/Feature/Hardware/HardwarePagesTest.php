@@ -14,7 +14,7 @@ use Tests\Support\RoutedApiTransport;
 use Tests\TestCase;
 
 /**
- * The pages of a browser that is hardware (docs/design.md HW-4, HW-10, HW-13, HW-7), with the client
+ * The pages of a browser that is hardware (HW-4, HW-10, HW-13, HW-7), with the client
  * faked: the set-up page checks a pasted key with the key's own read and keeps it where the read names a
  * piece of hardware, keeps the key part of a key sent with the server's address, refuses a key that names
  * no hardware, draws a refusal beside the field with the field empty, and says which hardware an already

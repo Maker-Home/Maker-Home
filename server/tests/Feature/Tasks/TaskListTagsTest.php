@@ -12,7 +12,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Api\GuardedWrites;
 
 /**
- * The writes of a task list and of its items take their tag (docs/design.md API-26, QUE-2, QUE-3), the clock
+ * The writes of a task list and of its items take their tag (API-26, QUE-2, QUE-3), the clock
  * stopped: changing a task list's settings takes the task list's tag, and assigning an item and unassigning it take the
  * tag of the item's row, since an item has no read of one. Each is refused without the tag, and from a tag
  * another change moved past, with nothing written, and taken from the current one, answering the record with

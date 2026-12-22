@@ -9,7 +9,7 @@ use App\Models\Agreements\AgreementSignature;
 use App\Support\PublicId;
 
 /**
- * Resolves `agreementSignatureId` in a path (docs/design.md SEC-10, AGR-2): a signature, by its public id.
+ * Resolves `agreementSignatureId` in a path (SEC-10, AGR-2): a signature, by its public id.
  * Whether the caller may reach it, as the person it is for or by a relationship to them (PRM-15), is the
  * permission function's, asked next.
  */

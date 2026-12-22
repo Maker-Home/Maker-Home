@@ -1,5 +1,5 @@
 {{--
-    A document as a list or another record links it (docs/design.md CNT-7), the one way every page draws a
+    A document as a list or another record links it (CNT-7), the one way every page draws a
     document's link for a reader. `title` is the document's title. A document whose version is given as a
     PDF, `pdf` the frontend's address of that file (App\Support\Portal\VersionPdf::ofCurrent()), links
     straight to the file, downloaded, with its type, "PDF" (<x-download-link>), so the reader never opens a

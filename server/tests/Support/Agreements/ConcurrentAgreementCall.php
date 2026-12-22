@@ -16,7 +16,7 @@ use Tests\Support\StaticSettings;
 
 /**
  * A process of its own that sends one POST of the agreements' operations at the same moment as others,
- * for the tests of calls sent together (docs/design.md API-4): it boots the application afresh against
+ * for the tests of calls sent together (API-4): it boots the application afresh against
  * the run's database, under the settings' defaults, says `ready` on a line of its own and waits at the
  * gate, a session lock the test holds, then sends the call through the HTTP kernel with the caller's real
  * token and the idempotency key it is given, and prints the status it was answered with, a space, and the

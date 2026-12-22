@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * The tax table as the price quote reads it (docs/design.md PAY-66, PAY-67, PAY-69, PAY-72): a rate
+ * The tax table as the price quote reads it (PAY-66, PAY-67, PAY-69, PAY-72): a rate
  * entered wrongly is corrected for its own day, today's or a later one, by a newer rate; a type is put in a
  * taxed class only on advice; each priced line names the class it was priced in; and a line that gives back
  * part of a charge gives its tax back at the rates the charge carried. Every tax is worked by hand in whole

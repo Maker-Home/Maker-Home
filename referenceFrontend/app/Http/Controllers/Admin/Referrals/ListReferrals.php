@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/referrals`: the referral program and every referral (docs/design.md REF-1 to REF-4, ADM-1,
+ * `GET /admin/referrals`: the referral program and every referral (REF-1 to REF-4, ADM-1,
  * `listReferrals`). Above the list stands the card Referral program, the settings that run it read together with
  * the bar's reads ({@see ReferralProgram}): whether referrals are offered and the reward a referral gives, with
  * Edit, which opens its form in a modal ({@see ShowReferralProgram}). The referrals are the newest

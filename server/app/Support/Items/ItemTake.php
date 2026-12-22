@@ -12,7 +12,7 @@ use App\Support\Memberships\Money;
 use App\Support\Refusal;
 
 /**
- * A take of an item to make (docs/design.md SVC-2, SVC-3, PAY-18): who will hold it or give it, at which
+ * A take of an item to make (SVC-2, SVC-3, PAY-18): who will hold it or give it, at which
  * price, the amount the giver chose where the price has none, who acts, the amount who acts was shown for it, and for an admin's assignment
  * whether its first term is given without charge, and why, and whether who acts may see who pays.
  */

@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 /**
  * `POST /admin/sessions/{sessionId}/attendance/registrations/{registrationId}/messages`:
  * Send, from the messages about a registration on the admin's side ({@see ShowAttendanceMessages})
- * (`sendRegistrationMessage`, docs/design.md EVT-46): an admin's message, which tells the person's side and the
+ * (`sendRegistrationMessage`, EVT-46): an admin's message, which tells the person's side and the
  * instructors. It sends it as typed, with the key the form carries, so a second press sends once (API-4).
  * Sent, it lands back on the thread; refused, it goes back to the form in the server's words, what was typed
  * kept.

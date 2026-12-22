@@ -12,7 +12,7 @@ use App\Support\Contract\NamedInput;
 use App\Support\People\PostalAddress;
 
 /**
- * The input of making an area (docs/design.md ACC-29, D285): its name, the area it goes inside if wanted,
+ * The input of making an area (ACC-29, D285): its name, the area it goes inside if wanted,
  * and its own address if wanted.
  */
 #[NamedInput('address', 'postalAddressInput')]

@@ -472,7 +472,7 @@ func (c *Client) call(ctx context.Context, method, path string, body []byte, int
 	if err != nil {
 		return fmt.Errorf("making the request for %s: %w", path, err)
 	}
-	// An integration key travels in the API's own header for one (docs/design.md API-22, R37).
+	// An integration key travels in the API's own header for one (API-22, R37).
 	request.Header.Set("MH-Integration-Key", c.key)
 	request.Header.Set("Accept", "application/json")
 	request.Header.Set("User-Agent", c.agent)

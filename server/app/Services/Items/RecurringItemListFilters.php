@@ -8,7 +8,7 @@ use App\Enums\Items\RecurringItemState;
 use App\Enums\Memberships\MembershipBiller;
 
 /**
- * Which holdings the list of holdings keeps (docs/design.md SVC-7, SVC-11, ADM-1), as the list and a holding's
+ * Which holdings the list of holdings keeps (SVC-7, SVC-11, ADM-1), as the list and a holding's
  * place in it both take them ({@see RecurringItemList}): each filter optional.
  */
 final readonly class RecurringItemListFilters

@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * What an instructor has read of each thread (docs/design.md EVT-46): opening a thread marks it read to the
+ * What an instructor has read of each thread (EVT-46): opening a thread marks it read to the
  * person who opened it, so the roster counts as unread only the person's side's messages written since, never
  * the reader's own, and another instructor's count is their own. The roster's row says what the newest message's
  * writer was and its first line. And when check-in at a session opens, which its read answers (EVT-9).

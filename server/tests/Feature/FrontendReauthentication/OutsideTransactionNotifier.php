@@ -11,7 +11,7 @@ use Tests\Support\SignInPages\RecordingNotifier;
 
 /**
  * A notifier that keeps what it is handed, as {@see RecordingNotifier} does, and refuses a send inside a
- * transaction, as the real one does (docs/design.md NTF-1): so an operation that sends a link is shown to
+ * transaction, as the real one does (NTF-1): so an operation that sends a link is shown to
  * send it outside any.
  */
 final readonly class OutsideTransactionNotifier implements Notifier

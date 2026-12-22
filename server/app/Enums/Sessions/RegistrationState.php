@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Sessions;
 
 /**
- * Where a registration for a session stands (docs/design.md EVT-3, EVT-7, P6), worked out from its moments
+ * Where a registration for a session stands (EVT-3, EVT-7, P6), worked out from its moments
  * and never stored: canceled from its moment of canceling, confirmed from its moment of confirming, and
  * awaiting payment before that.
  */

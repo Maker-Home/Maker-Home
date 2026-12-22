@@ -15,7 +15,7 @@ use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
 
 /**
- * One version of a document, as the API gives it (docs/design.md CNT-4, CNT-7): the document's title, body and
+ * One version of a document, as the API gives it (CNT-4, CNT-7): the document's title, body and
  * files as that change left them, or the PDF it was given as, and on an agreement the day by which everyone signs it again. Who may read the document is the document's, in no
  * version. A version is never changed. A change to the document's
  * files is a version too: it says what the version before it says, and lists the files after the change.

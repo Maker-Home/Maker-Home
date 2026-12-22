@@ -10,7 +10,7 @@ use Illuminate\Support\Str;
 
 /**
  * Wrong passwords through a first-party frontend, counted by the address typed and the browser's stated
- * source exactly as the sign-in page counts them, by the same limits (docs/design.md SEC-7, SEC-20, SEC-63,
+ * source exactly as the sign-in page counts them, by the same limits (SEC-7, SEC-20, SEC-63,
  * R97): each wrong guess is counted before it is checked and stays counted though the call is refused;
  * past the free guesses the source's next one is held unchecked and answered `overLimit` with the seconds
  * to wait, while another source is checked at once; the wait doubles from two seconds to the longest; and

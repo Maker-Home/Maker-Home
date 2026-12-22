@@ -7,7 +7,7 @@ namespace App\Enums\Permissions;
 use App\Enums\Catalogue\Relationship;
 
 /**
- * Who a permission is built in for that is no relationship to a record (docs/design.md PRM-15, DIR-2, REF-1): a
+ * Who a permission is built in for that is no relationship to a record (PRM-15, DIR-2, REF-1): a
  * route names one in the same place as a {@see Relationship}, and the contract's `x-builtIn` carries its value
  * among the relationships.
  */

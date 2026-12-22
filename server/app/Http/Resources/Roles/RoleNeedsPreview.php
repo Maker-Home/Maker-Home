@@ -10,7 +10,7 @@ use App\Support\Contract\Derived;
 use App\Support\Contract\References;
 
 /**
- * Who would stop were a role to need some certifications (docs/design.md PRM-7): each holder whose holding
+ * Who would stop were a role to need some certifications (PRM-7): each holder whose holding
  * of the role counts now and would stop counting at once, for the screen's "{n} holders would stop now:
  * {names}" before Save. Each holder is a reference, given as every reference to a person is (SEC-10), as in
  * the list of given roles. None for a role that carries the global admin permission, which keeps working.

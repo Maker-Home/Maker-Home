@@ -16,7 +16,7 @@ use App\Support\Notifications\Recipient;
 
 /**
  * Each guardian on record of the person under 18 the hook `agreement.signAgainDue` names, told to sign
- * the new version of an agreement for them by a day (docs/design.md AGR-3, AGR-8, NTF-4): only while the
+ * the new version of an agreement for them by a day (AGR-3, AGR-8, NTF-4): only while the
  * guardian's part is still to sign again, checked again as the notice is sent
  * ({@see SignAgainDueAsked}), so a guardian's part signed of the new version tells no guardian. The link
  * opens the page on which the guardian signs the version current now for that child.

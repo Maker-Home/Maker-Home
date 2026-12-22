@@ -35,7 +35,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Clock\ClockInterface;
 
 /**
- * Sign-in sessions (docs/design.md SEC-21, API-15, API-18, SSO-13, D177): the one decider of whether a
+ * Sign-in sessions (SEC-21, API-15, API-18, SSO-13, D177): the one decider of whether a
  * session is live, and the one place one is made, proven, stamped and ended.
  *
  * Live is derived at the moment asked from the record, the stamp and the clock, by the rule of the

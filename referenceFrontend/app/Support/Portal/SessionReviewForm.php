@@ -16,7 +16,7 @@ use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
 
 /**
- * A session review as its form draws and sends it (docs/design.md EVT-47), the one form the page a review's
+ * A session review as its form draws and sends it (EVT-47), the one form the page a review's
  * link opens and the person's page of it in the portal share: the words under the title, each question by
  * its type (a scale of five labeled choices, Yes or No, or words up to {@see TEXT_MAX} characters), the
  * fixed question whether the words may be quoted, and what is said once it is sent. The form names each

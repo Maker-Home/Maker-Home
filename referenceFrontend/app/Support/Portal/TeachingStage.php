@@ -7,7 +7,7 @@ namespace App\Support\Portal;
 use App\ApiClient\Session;
 
 /**
- * Where a class stands for its instructor's card (docs/design.md POR-12), worked out at each read from what the
+ * Where a class stands for its instructor's card (POR-12), worked out at each read from what the
  * class answers, its roster and the person's own time at it, never kept. Before: check-in has not opened
  * (`checkInOpensAt`, the class's start where the server gives none) and nobody has arrived, since a person checked
  * in early, confirmed as too early, has opened it. At the door: check-in is open and the class has not started.

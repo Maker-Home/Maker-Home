@@ -13,7 +13,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /admin/report-schedules/{reportScheduleId}`: deletes a schedule (docs/design.md REP-5), by
+ * `DELETE /admin/report-schedules/{reportScheduleId}`: deletes a schedule (REP-5), by
  * `removeReportSchedule`, from behind the box that asks first; it sends nothing more. The browser goes
  * back to the list of schedules.
  */

@@ -7,7 +7,7 @@ namespace App\Http\Requests\IntegrationKeys;
 use App\Support\Contract\QueryBoolean;
 
 /**
- * The fields that say which integration keys the list keeps (docs/design.md INT-14, PRM-8, ADM-1): only keys
+ * The fields that say which integration keys the list keeps (INT-14, PRM-8, ADM-1): only keys
  * that have, or have not, gone quiet, that are, or are not, revoked, and that have, or have not, outlived
  * their maker, each if wanted, as the list and a key's place in it both read them.
  */

@@ -16,7 +16,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The base of the tests of the person payments (docs/design.md INS-6): a class paid a flat fee,
+ * The base of the tests of the person payments (INS-6): a class paid a flat fee,
  * its attendance submitted and its lines approved by the treasurer; recording a payment, voiding one and
  * reading them through the API.
  */

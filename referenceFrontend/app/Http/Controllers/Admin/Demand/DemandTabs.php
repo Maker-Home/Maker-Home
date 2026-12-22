@@ -14,7 +14,7 @@ use App\Support\Kit\NoPermission;
 use Illuminate\Http\Request;
 
 /**
- * The four tabs of the Demand page (docs/design.md EVT-17, EVT-18, EVT-20, EVT-41, REP-10): Demand,
+ * The four tabs of the Demand page (EVT-17, EVT-18, EVT-20, EVT-41, REP-10): Demand,
  * Suggestions, Offers and Applications, each a page of its own, and whether the person may make the call
  * each one's list makes. A tab the person may not open is drawn disabled and says so
  * (docs/codingStandards.md, Pages). The people interested in one program are no tab: they are opened from

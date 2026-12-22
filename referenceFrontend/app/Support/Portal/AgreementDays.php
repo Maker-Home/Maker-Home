@@ -9,7 +9,7 @@ use App\ApiClient\PersonAgreement;
 use App\Support\Admin\MembershipWords;
 
 /**
- * The day a person signed an agreement, as the portal's pages say it (docs/design.md AGR-5): the day of
+ * The day a person signed an agreement, as the portal's pages say it (AGR-5): the day of
  * their newest signature, in the organization's time, as `listPersonAgreements` lists it.
  */
 final readonly class AgreementDays

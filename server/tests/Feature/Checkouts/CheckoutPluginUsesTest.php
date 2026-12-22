@@ -21,7 +21,7 @@ use App\Support\Refusal;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * What a checkout offers, by the matrix of the payment settings (docs/design.md PAY-4, ADM-18): each
+ * What a checkout offers, by the matrix of the payment settings (PAY-4, ADM-18): each
  * customer column keeps its order, a plugin it does not name is not offered and an empty one offers none;
  * the column a checkout asks follows what it pays and who pays it, an admin's person and an integration key
  * the admin's column, the payer, a personal token of theirs among them, a customer's; each start and a retry

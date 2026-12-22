@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Whether a document must be signed is a property of the document (docs/design.md CNT-7, AGR-1, AGR-3): a
+ * Whether a document must be signed is a property of the document (CNT-7, AGR-1, AGR-3): a
  * document that must be signed is an agreement, with the terms an agreement has, from which day it holds a
  * membership at pending until it is signed and how many days a signature counts. A version of such a document
  * may name the day by which everyone signs it again.

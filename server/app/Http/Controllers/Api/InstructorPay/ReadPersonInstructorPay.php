@@ -10,7 +10,7 @@ use App\Models\People\Person;
 use App\Services\InstructorPay\PersonInstructorPayReader;
 
 /**
- * Read what one instructor is owed and was paid (docs/design.md INS-5, INS-6, INS-7): what waits for the
+ * Read what one instructor is owed and was paid (INS-5, INS-6, INS-7): what waits for the
  * treasurer's approval, what is approved and not paid yet, and what was paid in a calendar year, this year
  * by default, each added up for each currency. A person reads their own; a role that sees money reads
  * anyone's. A person the caller may not be given is refused exactly as an id that names nobody is refused

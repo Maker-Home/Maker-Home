@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Which no-shows were announced (docs/design.md EVT-21): `no_show_announcements`, a working table, so the
+ * Which no-shows were announced (EVT-21): `no_show_announcements`, a working table, so the
  * job that settles a class's no-shows announces `noShow.recorded` once for a registration however often it
  * runs, a run tried again after it failed part way included. A claim names the registration and when it
  * was written. Whether a registration is a no-show, and its step, are never read from here (P6).

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that ordered and confirmed a refund (docs/design.md PAY-10, API-22): a key's cancel
+ * The integration key that ordered and confirmed a refund (PAY-10, API-22): a key's cancel
  * of a registration, or its change of a plan, orders and confirms the refund it gives back as the key. The
  * table gains `ordered_by_integration_key_id` and `confirmed_by_integration_key_id`. A check holds that at
  * most one of each pair is set; neither means the system. `refund_orders_confirmed` is made again: an

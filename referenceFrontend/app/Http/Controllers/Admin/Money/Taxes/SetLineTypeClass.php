@@ -22,7 +22,7 @@ use Illuminate\Http\Response;
 
 /**
  * `POST /admin/taxes/line-types/{lineType}`: put a type of invoice line in a tax class, or in none
- * (docs/design.md PAY-66, PAY-72, setLineTypeTaxClass), with on whose advice. It asks a recent
+ * (PAY-66, PAY-72, setLineTypeTaxClass), with on whose advice. It asks a recent
  * reauthentication, so the first answer may draw the dialog that confirms it is you, and its one answer
  * sends the form again. On to the table; a refusal goes back to the form in the API's words.
  * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a

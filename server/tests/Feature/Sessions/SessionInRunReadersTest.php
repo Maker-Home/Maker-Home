@@ -14,7 +14,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Who is told that a session is one of a repeating run (docs/design.md EVT-11, EVT-15): the full set, since it
+ * Who is told that a session is one of a repeating run (EVT-11, EVT-15): the full set, since it
  * widens what a caller learns. A caller who may set the session's links now (`yours.maySetLinks`), its instructor
  * on the whole answer and on the short one alike, and a caller who reads every session are given `inRun`, true for
  * the run's first session and for each repeat, and false for a session of no run; a visitor, a member not

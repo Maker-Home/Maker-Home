@@ -66,7 +66,7 @@ use Tests\Support\Search\FakeSearchEngineState;
 
 /**
  * Every filter a list offers, and every cut of a list to its caller, is applied before its page is cut
- * (docs/design.md API-5): nothing is filtered, dropped or cut after a page is read. Every paged list pages
+ * (API-5): nothing is filtered, dropped or cut after a page is read. Every paged list pages
  * through one of four shared pagers, {@see CursorPager::page()}, {@see CursorPager::slice()},
  * {@see SectionPager} and {@see MergedPager}, which lint's standards rules hold every list to; what is a
  * list's own is its query and its order. So the shared code is proven once for each pager and each list's

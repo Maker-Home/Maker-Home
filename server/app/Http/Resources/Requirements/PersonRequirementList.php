@@ -12,7 +12,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * What some certifications require of one person (docs/design.md CERT-15, MEM-22): the person, the certifications
+ * What some certifications require of one person (CERT-15, MEM-22): the person, the certifications
  * read, and each requirement of them with whether the person meets it now. Named by the caller, each certification's
  * requirements come under it, in the order named, for a caller who may grant each to that person. Read for the
  * onboarding tool, the certifications are those it grants, and each requirement comes once, for a caller who may

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Memberships;
 
 /**
- * The orders a list of memberships can be asked for in (docs/design.md API-5): by the last day paid for
+ * The orders a list of memberships can be asked for in (API-5): by the last day paid for
  * or by the day it started, a leading minus from last to first. A membership with no such day yet, or
  * with no end, comes after every one that has one.
  */

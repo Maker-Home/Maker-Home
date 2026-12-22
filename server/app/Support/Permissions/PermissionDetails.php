@@ -7,7 +7,7 @@ namespace App\Support\Permissions;
 use App\Services\Contract\PermissionCatalogue;
 
 /**
- * The facts about the permissions that no operation's route can state (docs/design.md PRM-1, PRM-5, API-10),
+ * The facts about the permissions that no operation's route can state (PRM-1, PRM-5, API-10),
  * written by hand and kept small: the mark of a key, its meaning and words where the default would mislead,
  * the group of a resource no route names, and the grid a screen draws, its second rows, extra ticks and
  * sentences. The generator of the permissions' catalogue reads them beside what the routes declare

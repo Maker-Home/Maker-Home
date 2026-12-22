@@ -19,7 +19,7 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List session reviews (docs/design.md EVT-47), newest asked first: the admins' list of reviews under the admin
+ * List session reviews (EVT-47), newest asked first: the admins' list of reviews under the admin
  * screens, for whoever views every review, with who wrote each. A session, a program or an instructor named by
  * no record lists nothing.
  */

@@ -7,7 +7,7 @@ namespace Tests\Support\Admin;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The API's answers about violations (docs/design.md VIO-1 to VIO-10), shaped as the contract gives them, for the
+ * The API's answers about violations (VIO-1 to VIO-10), shaped as the contract gives them, for the
  * frontend's tests of the violation screens: a type, a violation as an admin who reads violations is given it, a
  * person's tally, and a threshold's setting.
  */

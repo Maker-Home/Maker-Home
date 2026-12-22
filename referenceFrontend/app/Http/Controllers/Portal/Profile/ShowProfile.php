@@ -45,7 +45,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /portal/profile`: the person's own profile, a page that is its form (docs/design.md POR-9, MEM-13,
+ * `GET /portal/profile`: the person's own profile, a page that is its form (POR-9, MEM-13,
  * D317, `readPerson`), under the record head with Back alone, to the member's home, since no list holds it,
  * Save and Discard, and the links to its sections. A person under 18 also sees their guardians, each with
  * their name and how to reach them (D186, W-87), and a guardian sees their children, each linked to the page

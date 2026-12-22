@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Access;
 
 /**
- * How a tool's sessions run (docs/design.md ACC-9): set for each tool, and copied to a session when an
+ * How a tool's sessions run (ACC-9): set for each tool, and copied to a session when an
  * allowed check opens it, so a later change to the tool changes no open session.
  */
 enum ToolSessionMode: string

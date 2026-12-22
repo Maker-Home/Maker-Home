@@ -16,7 +16,7 @@ use App\Support\People\NewPerson;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Whether a person is under 18 for an agreement's rule, read in its order (docs/design.md AGR-8, MEM-22):
+ * Whether a person is under 18 for an agreement's rule, read in its order (AGR-8, MEM-22):
  * the date of birth first; else the age the person stated; else the age band a plan added them as, a
  * child's band making them under 18; else they sign as an adult. Each case signs the person's own part
  * alone: a person under 18 still needs a parent's or guardian's, and anyone else is then current. The full

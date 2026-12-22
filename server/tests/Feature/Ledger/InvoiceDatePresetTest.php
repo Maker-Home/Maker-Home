@@ -11,7 +11,7 @@ use Tests\Support\Lists\OrganizationDays;
 
 /**
  * listInvoices and readInvoiceNeighbors take a preset of days in place of the two moments of when an
- * invoice was raised (docs/design.md ADM-1, API-5): it lists what its two moments list, resolved where
+ * invoice was raised (ADM-1, API-5): it lists what its two moments list, resolved where
  * the organization is when the list is read, and it is refused beside a moment and where it is no preset.
  */
 final class InvoiceDatePresetTest extends LedgerTestCase

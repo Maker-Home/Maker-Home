@@ -18,7 +18,7 @@ use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
- * `GET /portal/teaching/{sessionId}/messages`: the class's threads (docs/design.md EVT-46, POR-12), which the
+ * `GET /portal/teaching/{sessionId}/messages`: the class's threads (EVT-46, POR-12), which the
  * line of messages in the teaching card's summary opens in the kit's modal, a page of its own with script off.
  * Each person on the roster with messages about their registration, those with a message unread to the person
  * first, then the newest thread first: the name with a dot while unread, the newest message's first line,

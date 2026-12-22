@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One certification a tool requires (docs/design.md CERT-2, ACC-2): a person uses the tool only while
+ * One certification a tool requires (CERT-2, ACC-2): a person uses the tool only while
  * they hold it, current or due for renewal. A certification is named once on a tool, and a tool names ten
  * at most. Written only through {@see PlaceRequirements}.
  *

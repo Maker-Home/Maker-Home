@@ -32,7 +32,7 @@ use App\Support\Sessions\CalendarFilter;
 use App\Support\Sessions\ProgramDetails;
 
 /**
- * A past sample class with its attendance taken (docs/design.md EVT-9, EVT-10, CERT-3), through the
+ * A past sample class with its attendance taken (EVT-9, EVT-10, CERT-3), through the
  * registrations part as an instructor takes it, at the real now: of the classes that ended in the past
  * weeks, the latest before the last with two people confirmed or more, taught by the first sample
  * member who signs in, put on its program's list of instructors first, has each person

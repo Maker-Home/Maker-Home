@@ -9,7 +9,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\PresentedCredentialInput;
 
 /**
- * The input of a check-in tablet's signature request (docs/design.md HW-11, HW-12, AGR-6): the badge or the
+ * The input of a check-in tablet's signature request (HW-11, HW-12, AGR-6): the badge or the
  * session pass the person showed, a secret taken exactly as sent, and nothing else.
  */
 #[Describes('The badge or the session pass the person showed, exactly as it was scanned with the line ending stripped. Any text is taken: a scan that is no code is answered credentialNotAccepted, never refused as invalidArgument.', field: 'credential')]

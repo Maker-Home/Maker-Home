@@ -17,7 +17,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Hold an open case of a failed payment (docs/design.md PAY-26): for a hardship, or for a promise to pay by
+ * Hold an open case of a failed payment (PAY-26): for a hardship, or for a promise to pay by
  * a day. While the hold is in force no message of the case is sent and the schedule does not retry it; a
  * method the payer saves still pays it. A hold with a day ends after that day, and the case's messages
  * start again, from the first, once. An admin presses it on the case's page. Holding it again replaces the

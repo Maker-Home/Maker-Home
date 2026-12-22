@@ -7,7 +7,7 @@ namespace App\Support\Recovery;
 use App\Models\Ledger\InvoiceLine;
 
 /**
- * One line of a case of a failed payment as it stands now (docs/design.md PAY-22): the line, the public id
+ * One line of a case of a failed payment as it stands now (PAY-22): the line, the public id
  * of its invoice, and what it still owes.
  */
 final readonly class RecoveryCaseLineView

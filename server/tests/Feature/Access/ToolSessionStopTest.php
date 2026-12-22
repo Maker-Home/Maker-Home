@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Hardware\DeviceKeys;
 
 /**
- * The acts that end a reader's open tool session as stopped (docs/design.md ACC-9, HW-5, API-22), the clock
+ * The acts that end a reader's open tool session as stopped (ACC-9, HW-5, API-22), the clock
  * stopped, since a reader that can no longer speak for its tool cannot end it itself: its key revoked by the
  * keys' own operation; the reader moved to another tool, or taken from its place; the reader set up again
  * while its key, past its end and never revoked, still holds the session; and the tool retired with a

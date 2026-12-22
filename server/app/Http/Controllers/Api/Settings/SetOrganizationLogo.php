@@ -12,7 +12,7 @@ use App\Support\Files\FileRefused;
 use App\Support\Refusal;
 
 /**
- * Set the organization's logo, in place of the one it had (docs/design.md OPS-9, SEC-17): every page's
+ * Set the organization's logo, in place of the one it had (OPS-9, SEC-17): every page's
  * header and the sign-in pages draw it in place of the name. Its type is read from its bytes, whatever it
  * is said to be, so an SVG is refused, and its width and height from its own header; it is kept as it was
  * sent. It has a new id each time, and the earlier logo is removed in the same change. The answer is the

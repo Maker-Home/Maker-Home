@@ -11,7 +11,7 @@ use App\Support\Contract\AlwaysPresent;
 use App\Support\PublicId;
 
 /**
- * An authenticator app just set up (docs/design.md SEC-2, SEC-10): its record, and the person's new
+ * An authenticator app just set up (SEC-2, SEC-10): its record, and the person's new
  * recovery codes, each of the person's sign-in class. The codes come with every factor set up, replace the
  * set they had and are answered this once and never again: a second press of the same set-up within
  * seconds is answered with the same app and none.

@@ -10,7 +10,7 @@ use App\Models\People\Household;
 use App\Models\People\Person;
 
 /**
- * The facts of a membership to be opened (docs/design.md MEM-6, MIG-14): who holds it, on which plan,
+ * The facts of a membership to be opened (MEM-6, MIG-14): who holds it, on which plan,
  * who pays, the household it covers on a family plan, and who bills it.
  */
 final readonly class NewMembership

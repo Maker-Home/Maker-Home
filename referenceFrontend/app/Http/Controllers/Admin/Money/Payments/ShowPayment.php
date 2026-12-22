@@ -27,7 +27,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/payments/{paymentId}`: one payment (docs/design.md PAY-5, PAY-10, PAY-11, PAY-24, W-15,
+ * `GET /admin/payments/{paymentId}`: one payment (PAY-5, PAY-10, PAY-11, PAY-24, W-15,
  * W-123, readPayment): who paid, how, how much and when; the charge that took it and the dispute of
  * that charge; the receipt, each line it paid on its invoice; each refund of it, with the dispute it
  * answers; each refund ordered and not yet settled, which leads to its own page; and what of it is

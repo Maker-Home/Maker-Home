@@ -8,7 +8,7 @@ use App\Enums\MigrationStepsState;
 use App\Support\Database\MigrationStepsStatus;
 
 /**
- * Where the database's migrations stand, as the API gives it (docs/design.md ADM-17, OPS-11).
+ * Where the database's migrations stand, as the API gives it (ADM-17, OPS-11).
  */
 final readonly class DatabaseStatus
 {

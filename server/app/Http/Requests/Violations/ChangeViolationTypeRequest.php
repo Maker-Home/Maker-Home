@@ -9,7 +9,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of changing a violation type (docs/design.md VIO-1), retired or not: any of its fields, each left
+ * The input of changing a violation type (VIO-1), retired or not: any of its fields, each left
  * out to keep it. An empty description or usual consequence clears it. Nothing recorded changes.
  */
 #[Describes('Its new name: unique among the types not retired, in any case.', field: 'name')]

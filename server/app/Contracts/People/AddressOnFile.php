@@ -7,7 +7,7 @@ namespace App\Contracts\People;
 use App\Models\People\Person;
 
 /**
- * The one answer to whether an email address is on file (docs/design.md D224, MEM-4, MIG-4, SEC-16): the
+ * The one answer to whether an email address is on file (D224, MEM-4, MIG-4, SEC-16): the
  * record that signs in with it, or else each record the move brought from the old system that signs in
  * with no address yet and holds it confirmed, since that record is still the person's. An address typed
  * elsewhere that nobody proved is on file for nobody.

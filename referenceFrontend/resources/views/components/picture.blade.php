@@ -1,5 +1,5 @@
 {{--
-    The one way a page draws a picture the API gives (docs/design.md EVT-1, SVC-1, SEC-62): a session's, a
+    The one way a page draws a picture the API gives (EVT-1, SVC-1, SEC-62): a session's, a
     program's or an item's `picture`, `{id, url, width, height}`, or a listing's. It draws an `img` from the
     address App\Support\Kit\PictureUrl gives for the picture's URL: the pictures' one address, read by the
     signed-in person's own credentials, or, where `public` is set, for a visitor's page, the public address that

@@ -27,7 +27,7 @@ use Plugins\Square\SquareTerms;
 use Tests\Support\Integrations\Conformance\PaymentInterfaceConformance;
 
 /**
- * What the Square plugin reads over a period (docs/design.md PAY-51, PAY-61, PAY-62): the payments
+ * What the Square plugin reads over a period (PAY-51, PAY-61, PAY-62): the payments
  * taken at the seller's register, each with its share of the tax its order collected, what was given back
  * of it, its location's name and its customer where there is one, read again when it changed; a payment
  * the member system started there marked with the system's own reference so it is never read in twice;

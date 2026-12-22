@@ -7,7 +7,7 @@ namespace App\Contracts\Referrals;
 use App\Support\Referrals\PersonReferralDetails;
 
 /**
- * What a person's record says of their referrals (docs/design.md REF-1, REF-4), as the people part reads it
+ * What a person's record says of their referrals (REF-1, REF-4), as the people part reads it
  * for a person's answer: for a page of people in a fixed number of statements, however many people it holds
  * and however many referrals they made.
  */

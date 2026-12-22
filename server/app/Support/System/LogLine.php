@@ -13,7 +13,7 @@ use App\Support\RequestIds;
 use Monolog\LogRecord;
 
 /**
- * One line of the stored log as it is kept (docs/design.md LOG-1, LOG-2, LOG-3, LOG-4): when, at which
+ * One line of the stored log as it is kept (LOG-1, LOG-2, LOG-3, LOG-4): when, at which
  * of the four levels, the message, the request it belongs to, the person acting, and its named context
  * with the facts Laravel's Context gave it.
  *

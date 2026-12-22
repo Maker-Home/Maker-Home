@@ -15,7 +15,7 @@ use App\Support\Refusal;
 use App\Support\SignIn\LinkSubject;
 
 /**
- * The single-purpose link that appeals one no-show (docs/design.md EVT-22, SEC-32): it reads that one
+ * The single-purpose link that appeals one no-show (EVT-22, SEC-32): it reads that one
  * registration and its no-show, and appeals it once. It goes to the person registered, never to whoever
  * registered them, and works while the no-show counts, no appeal of it is on file and appeals of it are
  * open, so the appeal spends it in the appeal's own transaction. It opens a page of the frontend with the

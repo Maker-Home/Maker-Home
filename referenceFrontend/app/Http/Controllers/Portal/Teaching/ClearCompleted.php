@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /portal/teaching/{sessionId}/registrations/{registrationId}/completion`: Undo
- * Completed, on a class's roster (docs/design.md POR-12, EVT-10), and go back to the roster.
+ * Completed, on a class's roster (POR-12, EVT-10), and go back to the roster.
  */
 final readonly class ClearCompleted
 {

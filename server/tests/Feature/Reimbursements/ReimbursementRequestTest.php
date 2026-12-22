@@ -27,7 +27,7 @@ use App\Support\Tasks\TaskDetails;
 use Carbon\CarbonImmutable;
 
 /**
- * A reimbursement request (docs/design.md PAY-74, PAY-76, PAY-78, QUE-3, PRM-15): a person asks for their own,
+ * A reimbursement request (PAY-74, PAY-76, PAY-78, QUE-3, PRM-15): a person asks for their own,
  * from Billing or naming a class they teach, with the amount, what it was for, the way and one to three pictures
  * of the receipt, kept encrypted, in one call; a class that does not name them is refused, and so is an ask for
  * anyone else; the person reads and lists their own and nobody else's, the receipt included; withdraws one that

@@ -42,7 +42,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Works one import run (docs/design.md MIG-2, MIG-3, MIG-6, MIG-22, MIG-29, R86): it knows no product.
+ * Works one import run (MIG-2, MIG-3, MIG-6, MIG-22, MIG-29, R86): it knows no product.
  * It first reads, through the registry's guard, every record of each type the mirror holds that the
  * source declares it reads (people, and the households they name; then memberships; then, for a whole
  * run, the groups people are in and the source's plans; then invoices and payments; then, for a whole run, sessions), a page at a time and outside any transaction, keeping one record for each source id. Only

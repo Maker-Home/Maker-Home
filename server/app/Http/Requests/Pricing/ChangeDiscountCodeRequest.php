@@ -15,7 +15,7 @@ use App\Support\Pricing\DiscountCodeChange;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of changing a discount code (docs/design.md PAY-17): its words, its limits and its end, or its
+ * The input of changing a discount code (PAY-17): its words, its limits and its end, or its
  * end at once, the affiliation type it is limited to and whether it applies by itself, never what it takes off. Only the fields sent are changed, null lifting a limit, and a change that sends none
  * is refused.
  */

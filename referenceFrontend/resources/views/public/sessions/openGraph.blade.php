@@ -1,6 +1,6 @@
 {{--
     A session's Open Graph tags, in the head of its own page (App\Http\Controllers\Public\Sessions\ShowSession,
-    docs/design.md EVT-1, EVT-38), so a chat place or a social network that shows a link draws the session:
+    EVT-1, EVT-38), so a chat place or a social network that shows a link draws the session:
     its title, the type `website` and the page's canonical address ($canonical, POR-24), and, for a session open to everyone that has a
     picture, the picture's absolute public address, read as nobody whoever asks, the same that the server
     hands to each place the session is posted (App\Support\Kit\PictureUrl), with its width and height. A

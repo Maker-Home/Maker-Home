@@ -9,7 +9,7 @@ use App\Contracts\Capabilities\PaymentPresentation;
 use App\Contracts\Capabilities\PluginNonsense;
 
 /**
- * PayPal's button and its card fields on the checkout page (docs/design.md PAY-1, PAY-2, SEC-18): the
+ * PayPal's button and its card fields on the checkout page (PAY-1, PAY-2, SEC-18): the
  * page loads PayPal's JavaScript SDK with its buttons and card fields components under the REST app's
  * client id, at the one address PayPal's sandbox and live system share, with Pay Later and PayPal Credit turned off, and the plugin's own small script
  * (`checkout.js`) draws them and hands back what PayPal approved. A card is typed into PayPal's frames

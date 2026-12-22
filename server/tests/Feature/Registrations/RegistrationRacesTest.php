@@ -26,7 +26,7 @@ use Tests\Support\Registrations\ConcurrentSessionCancel;
 use Tests\Support\TestClock;
 
 /**
- * Registrations sent together (docs/design.md EVT-6, PAY-16; proposal N2 of the plan): each runs in a
+ * Registrations sent together (EVT-6, PAY-16; proposal N2 of the plan): each runs in a
  * process of its own, released together from a gate, so they truly meet. Of two members wanting the last
  * seat, the lock on the session's row lets one take it and order its charge, and the other is refused that
  * the session is full before any invoice of theirs is raised; one member registering twice at once holds one

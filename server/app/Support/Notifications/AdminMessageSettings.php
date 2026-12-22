@@ -9,7 +9,7 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The settings of a message an admin writes to a person (docs/design.md ADM-2): the organization's general
+ * The settings of a message an admin writes to a person (ADM-2): the organization's general
  * sender, the words a message sent as the organization names as its sender, and which choice the form starts
  * on. A message from the organization's staff goes out under the shared name unless its writer puts their own
  * to it, so the form starts on the organization.

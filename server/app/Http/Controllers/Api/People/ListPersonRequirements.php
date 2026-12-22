@@ -22,7 +22,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Read what some certifications require of a person, and whether they meet each now (docs/design.md CERT-15,
+ * Read what some certifications require of a person, and whether they meet each now (CERT-15,
  * ACC-30, MEM-22): each requirement of each certification's joined list, the one the grant judges
  * ({@see CertificationRequirements::joined()}), with what it comes from, the certification or an area, and whether
  * the person meets it, worked out from their records at the read. Nothing of the records behind it is given. It is

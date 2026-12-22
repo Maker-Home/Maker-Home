@@ -12,7 +12,7 @@ use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
 
 /**
- * The form of what a certification carries (docs/design.md PRM-3, PRM-5, CERT-2), as its two steps read
+ * The form of what a certification carries (PRM-3, PRM-5, CERT-2), as its two steps read
  * it: the single permissions ticked, as a role's form sends them ({@see RoleForm}), and where they reach.
  * A form that does not hold a reach this frontend knows is refused here with nothing sent. On a
  * certification's page the group is a part of the page's one form, which draws beside it what it was drawn

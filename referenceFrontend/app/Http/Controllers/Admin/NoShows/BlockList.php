@@ -18,7 +18,7 @@ use App\Support\Admin\Lists\NeighborsRead;
 use App\Support\Admin\NoShowWords;
 
 /**
- * The list of blocks from registering for missed classes as it declares itself (docs/design.md ADM-1,
+ * The list of blocks from registering for missed classes as it declares itself (ADM-1,
  * EVT-21, listRegistrationBlocks): its one filter, the status, shown from the start with
  * `events.registrationBlock.view`, and the built-in views Waiting and Active. It has no search, no orders
  * and no report, since the API has none of them for blocks. A block's page steps through it

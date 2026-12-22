@@ -25,7 +25,7 @@ use Illuminate\Contracts\Container\Container;
 use Illuminate\Validation\Rules\Enum;
 
 /**
- * The schemas of an operation's input, from its form request's rules (docs/design.md API-1, SEC-17):
+ * The schemas of an operation's input, from its form request's rules (API-1, SEC-17):
  * the query parameters of a GET or DELETE, or the JSON body of a POST, PUT or PATCH.
  *
  * Each field's rules are translated one by one, and a rule without a translation stops the generator
@@ -63,7 +63,7 @@ use Illuminate\Validation\Rules\Enum;
  *   referred to wherever an operation takes it.
  * - Secrets: a field the request declares a secret with {@see SecretInput}, or a token an outside system
  *   gave with {@see ExternalTokenInput}, is marked `x-secret`, on the
- *   field's outermost schema, so a client can keep it out of its traces and logs (docs/design.md LOG-3,
+ *   field's outermost schema, so a client can keep it out of its traces and logs (LOG-3,
  *   R269). A secret travels in a JSON body and never in a query, and is said once, of a key the rules
  *   declare.
  * - Types of body: a JSON body, an opaque body ({@see OpaqueBodyRequest}), a file ({@see FileBodyRequest},

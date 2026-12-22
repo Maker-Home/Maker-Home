@@ -32,7 +32,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * Income by item (docs/design.md SVC-7, REP-1, REP-4, D310), each figure worked out by hand: the price of
+ * Income by item (SVC-7, REP-1, REP-4, D310), each figure worked out by hand: the price of
  * a line for a holding, or for an item paid once, counts for its item on the day the money moved, a refund
  * on the day it went back, taxes and credit are left out, each currency is a row and a total of its own,
  * the net adds up to what income by type counts of the same lines, it is refused without the permission

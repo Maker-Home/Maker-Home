@@ -17,7 +17,7 @@ use Tests\Support\PricingLevelAnswers;
 use Tests\Support\RosterAnswers;
 
 /**
- * A class's page for its instructor, by its roster type (docs/design.md EVT-1, POR-12, MEM-22, EVT-9), with
+ * A class's page for its instructor, by its roster type (EVT-1, POR-12, MEM-22, EVT-9), with
  * the client faked: the screen chosen by the session's `rosterType`, and the standard roster for a key with no
  * screen and for none; on an Onboarding class the three groups, each row's line, button and More; Check in
  * in place, after which the row stands under Here with Onboard; Onboard disabled for a person who holds none

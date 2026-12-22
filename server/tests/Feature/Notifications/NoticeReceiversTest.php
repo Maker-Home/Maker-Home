@@ -51,7 +51,7 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * Who each notice tells (docs/design.md MSG-2, NTF-1, NTF-5, NTF-9, MEM-14, SEC-14, SLK-9, D127): a
+ * Who each notice tells (MSG-2, NTF-1, NTF-5, NTF-9, MEM-14, SEC-14, SLK-9, D127): a
  * person's security notice reaches their sign-in address as well as the address their messages go to,
  * which a session can change unconfirmed, and a changed message address is told there; a notice about a
  * key reaches its maker, never whoever caused the hook; a merge tells both sign-in addresses whichever is

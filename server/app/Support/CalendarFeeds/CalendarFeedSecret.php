@@ -8,7 +8,7 @@ use App\Contracts\RandomSource;
 use App\Support\PublicId;
 
 /**
- * The secret of a private calendar feed's address (docs/design.md EVT-14, API-23, LOG-3): `mhf_` and
+ * The secret of a private calendar feed's address (EVT-14, API-23, LOG-3): `mhf_` and
  * {@see LENGTH} characters of the alphabet the public ids use, which write 256 random bits from the
  * system's random source.
  *

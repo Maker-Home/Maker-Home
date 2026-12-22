@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums;
 
 /**
- * The groups of the theme's elements on the component pages (docs/design.md ADM-20, D168), as the theme's
+ * The groups of the theme's elements on the component pages (ADM-20, D168), as the theme's
  * own documentation groups them, each a page of its own, /components/theme/{group}
  * (App\Http\Controllers\Kit\ShowThemeGroup, resources/views/kit/theme/).
  * Each element is named here by the id of its heading on its group's page, with its name, its one line,

@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * An item's included units through the API (docs/design.md SVC-11, MEM-3): createItem and changeItem take
+ * An item's included units through the API (SVC-11, MEM-3): createItem and changeItem take
  * them whole, a row whose plan is sent again keeping its id, through the audit trail; a row taken off
  * that a holding's term names is kept as no longer offered, gives no room, and its plan sent again makes a
  * new row; they are refused on

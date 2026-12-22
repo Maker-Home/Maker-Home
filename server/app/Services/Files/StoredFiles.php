@@ -48,7 +48,7 @@ use Illuminate\Database\Eloquent\Model;
 use Psr\Log\LoggerInterface;
 
 /**
- * The one way a file is kept and opened (docs/design.md SEC-17, SEC-62, CNT-3, section 6.2; decision 51
+ * The one way a file is kept and opened (SEC-17, SEC-62, CNT-3, docs/design.md section 6.2; decision 51
  * of the plan). A file belongs to one record, of the type its purpose names, and every call names that
  * record: a file asked for through any other record, or for another purpose, is not found, exactly as one
  * that does not exist. Who may reach the record is the permission function's to answer, in the operation
@@ -506,7 +506,7 @@ final readonly class StoredFiles implements PersonReferenceHolder
     }
 
     /**
-     * The objects a plugin holds that no record names (docs/design.md SEC-17): what a process killed
+     * The objects a plugin holds that no record names (SEC-17): what a process killed
      * between a put and its commit left, for an admin to look at. It changes nothing.
      *
      * @param  InstalledPlugin  $plugin  The plugin, which must declare that it lists.

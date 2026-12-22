@@ -14,7 +14,7 @@ use App\Support\Settings\StoredSecret;
 use Illuminate\Database\Query\Builder;
 
 /**
- * The secret the record an incoming call is about is digested under (docs/design.md INT-9, R352,
+ * The secret the record an incoming call is about is digested under (INT-9, R352,
  * SEC-64), and the store it is kept in, which is re-encryptable: a key of its own, random to anyone who
  * reads the table or a queued job, kept encrypted under the master key in one row of a working table, so
  * a replacement of the master key encrypts it again and leaves it as it was. The calls about one record

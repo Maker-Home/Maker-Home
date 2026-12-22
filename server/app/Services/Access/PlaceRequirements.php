@@ -22,7 +22,7 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * What tools and areas require (docs/design.md CERT-2, ACC-2): the one place a tool's list of
+ * What tools and areas require (CERT-2, ACC-2): the one place a tool's list of
  * certifications and an area's are set, and where each is read for a place's answer. Who may set them is
  * the permission function's; each change is audited.
  *

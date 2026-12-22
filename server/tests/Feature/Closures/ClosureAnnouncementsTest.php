@@ -29,7 +29,7 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * A closure is announced by an announcement (docs/design.md EVT-27, MSG-12): the critical test set, since
+ * A closure is announced by an announcement (EVT-27, MSG-12): the critical test set, since
  * declaring cancels classes, gives money back and tells every member in one act. Declaring posts the
  * announcement from the declaration to the closure's end, as any other, and a repeat posts one. A tick of
  * email orders one broadcast, and nothing is sent until the due broadcasts' run. The transports are asked before

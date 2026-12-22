@@ -6,7 +6,7 @@ namespace Tests\Support;
 
 /**
  * What of a payer's credit comes off an amount and what is then due, as the server answers them beside a
- * total, `creditApplied` and `amountDue` (docs/design.md PAY-32): for the tests that script a purchase or a
+ * total, `creditApplied` and `amountDue` (PAY-32): for the tests that script a purchase or a
  * preview, which give no credit and the whole total due unless a test says otherwise.
  */
 final class CreditAnswers

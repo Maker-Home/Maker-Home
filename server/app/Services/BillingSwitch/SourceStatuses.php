@@ -17,7 +17,7 @@ use App\Services\Imports\ImportRuns;
 use App\Support\BillingSwitch\SourceStatus;
 
 /**
- * What the import source says of each of some memberships now (docs/design.md MIG-14, MIG-29, MIG-23),
+ * What the import source says of each of some memberships now (MIG-14, MIG-29, MIG-23),
  * asked of the import part alone, for whichever import source is in use: no source is named (P3). The
  * records that lead to a membership are its live links' records; for a household's membership, those of
  * the person who pays for it now, the one record that writes it (R87), as the import's freshness reads

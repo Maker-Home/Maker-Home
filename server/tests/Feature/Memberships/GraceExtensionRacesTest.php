@@ -16,7 +16,7 @@ use Tests\Support\Memberships\ConcurrentGraceExtension;
 
 /**
  * The same extension of a membership's grace pressed twice at the same moment, each in a process of its
- * own, released together from a gate (docs/design.md PAY-26): one extension is made and both are answered
+ * own, released together from a gate (PAY-26): one extension is made and both are answered
  * with it, under the membership's lock.
  *
  * Races, so out of the default run: `mh test phpunit integration --group races`.

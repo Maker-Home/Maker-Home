@@ -18,7 +18,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
- * Ties a person the import places to the chat account their source record names (docs/design.md SLK-2,
+ * Ties a person the import places to the chat account their source record names (SLK-2,
  * MIG-2, D193), through the notifications part, as a tie made by an import. The account is tied at the
  * chat transport the setting names for the source ({@see ImportSettings::CHAT_TRANSPORT}); where it names
  * none, at the one chat transport in use that carries chat. Where it names none and two or more such are in

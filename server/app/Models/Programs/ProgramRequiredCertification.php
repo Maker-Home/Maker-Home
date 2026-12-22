@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One certification a program requires before registering (docs/design.md CERT-5): a person holds a seat
+ * One certification a program requires before registering (CERT-5): a person holds a seat
  * in a session of the program only while they hold it, current or due for renewal. A certification is named
  * once on a program, and a program names eight at most. Written only through {@see ProgramCertifications}.
  *

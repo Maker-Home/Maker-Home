@@ -11,7 +11,7 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
 /**
- * Makes the key a type of hardware's releases are signed with, or replaces it (docs/design.md HW-15,
+ * Makes the key a type of hardware's releases are signed with, or replaces it (HW-15,
  * SEC-4), and prints its public half as the block each piece of the type installs, `release.pub` on a
  * reader. The private half is never printed.
  *

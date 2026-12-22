@@ -14,7 +14,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The stored log as a destination of the one logger (docs/design.md LOG-4, LOG-7): every line at or
+ * The stored log as a destination of the one logger (LOG-4, LOG-7): every line at or
  * above the level the setting gives is also kept in {@see StoredLog}. It sits beside the configured
  * destination, which keeps every line whatever happens here, and always lets a line pass on.
  *

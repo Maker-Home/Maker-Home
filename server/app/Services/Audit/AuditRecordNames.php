@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
 /**
- * The names the audit trail gives the records it names by id (docs/design.md AUD-7): a person's display name,
+ * The names the audit trail gives the records it names by id (AUD-7): a person's display name,
  * a key's name, a session's title, read from the records as they stand when the trail is read. The entries
  * themselves keep ids alone and never change (AUD-1, AUD-6).
  *

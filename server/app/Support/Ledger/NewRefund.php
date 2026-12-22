@@ -8,7 +8,7 @@ use App\Models\Ledger\Payment;
 use App\Models\People\Person;
 
 /**
- * A refund to record (docs/design.md PAY-10, PAY-16, PAY-41, PAY-69): the payment it gives back of, the
+ * A refund to record (PAY-10, PAY-16, PAY-41, PAY-69): the payment it gives back of, the
  * system's own reference for it, why, who made it, what goes back of each line, and what it takes back of
  * the credit the payment left.
  */

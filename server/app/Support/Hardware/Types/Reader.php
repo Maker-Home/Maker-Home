@@ -14,7 +14,7 @@ use App\Support\Hardware\HardwareSetting;
 use App\Support\HardwareReleases\ReleaseDetails;
 
 /**
- * A reader at a door or a tool (docs/design.md ACC-8, ACC-24): a person shows it a credential, and it asks the
+ * A reader at a door or a tool (ACC-8, ACC-24): a person shows it a credential, and it asks the
  * access check whether to let them in or start the tool. It calls at least twice in its pace, so once a
  * minute; a change between reaches it by its hook (HW-7). It takes releases from the server (HW-15).
  */

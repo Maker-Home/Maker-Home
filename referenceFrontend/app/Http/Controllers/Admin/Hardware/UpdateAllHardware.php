@@ -25,7 +25,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * `POST /admin/hardware/updates`: Update all orders the release chosen onto each piece it fits
- * (docs/design.md HW-15), one `installHardwareRelease` for each, with the version tag and the version stated
+ * (HW-15), one `installHardwareRelease` for each, with the version tag and the version stated
  * that the form was drawn with for that piece ({@see ShowUpdateAllHardware}, one read of the list): each
  * piece the form named that is of the release's type, holds a working key, was seen in the last
  * {@see SEEN_WITHIN_HOURS} hours and is among those the list gives the person now. A piece that states a

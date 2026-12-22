@@ -6,7 +6,7 @@ namespace App\Support\Contract;
 
 /**
  * A field of a request whose record the operation needs judged as a record of its path is judged, by the
- * operation's own permission, limits and relationships (docs/design.md API-1, PRM-15), beside being found: the
+ * operation's own permission, limits and relationships (API-1, PRM-15), beside being found: the
  * step that resolves the input's ids asks it, and answers a record the caller may not reach as it answers an
  * id of none, `unknownReference` on the field.
  */

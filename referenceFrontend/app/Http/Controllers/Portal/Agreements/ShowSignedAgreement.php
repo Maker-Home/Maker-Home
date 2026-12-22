@@ -26,7 +26,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /portal/profile/agreements/{signatureId}`: one agreement the person signed, opened from their
- * profile to read (docs/design.md POR-9, AGR-1, AGR-2, D297): the title of the version they signed, its
+ * profile to read (POR-9, AGR-1, AGR-2, D297): the title of the version they signed, its
  * number, the day and time they signed it in the organization's time, the name they typed, and the whole
  * text of that version, drawn as that version is drawn ({@see VersionBody}), whether or not it is still
  * the current one. A signature that does not count, typed before the email address was confirmed, says so. It

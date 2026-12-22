@@ -12,7 +12,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\DefaultButton;
 
 /**
- * The page that writes a document's text, and the document's one Edit (docs/design.md CNT-1, CNT-7, AGR-1,
+ * The page that writes a document's text, and the document's one Edit (CNT-1, CNT-7, AGR-1,
  * SEC-19), with the client faked: New document and the Edit of a text, each a page at the full width whose
  * text area holds the Markdown the editor is drawn over, with no inline script or style; the text area sent
  * alone, as with script off, saved with its line breaks kept and the editor's switch never read; a

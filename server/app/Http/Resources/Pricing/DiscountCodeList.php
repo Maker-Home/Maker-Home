@@ -7,7 +7,7 @@ namespace App\Http\Resources\Pricing;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One page of the discount codes, the newest first (docs/design.md PAY-17, API-5).
+ * One page of the discount codes, the newest first (PAY-17, API-5).
  */
 final readonly class DiscountCodeList
 {

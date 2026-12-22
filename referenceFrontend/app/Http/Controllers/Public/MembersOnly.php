@@ -12,7 +12,7 @@ use Illuminate\Http\Response;
 
 /**
  * The page a visitor is shown in place of the sign-in form where a page for members is opened
- * (docs/design.md POR-18, D299), answered by the sign-in door for the routes it names as for members
+ * (POR-18, D299), answered by the sign-in door for the routes it names as for members
  * (App\Http\Middleware\RequireSignIn::FOR_MEMBERS), for public/membersOnly.blade.php: titled "For
  * members", one sentence that says it is for members of the organization, by its name where
  * readOrganization gives one, then the two sides of the registration panel as at a session: on the left the

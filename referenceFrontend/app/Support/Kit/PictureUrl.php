@@ -12,7 +12,7 @@ use App\Http\Controllers\Pictures\ShowPublicPicture;
 use App\Support\Ids;
 
 /**
- * A picture the API gives as the URL of its read (docs/design.md MEM-13, EVT-1, SVC-1, `photoUrl` and
+ * A picture the API gives as the URL of its read (MEM-13, EVT-1, SVC-1, `photoUrl` and
  * `picture`), as a page draws it. A page drawn for a signed-in person draws it at the frontend's one address
  * for pictures ({@see ShowPhoto}), which passes the read on with the caller's own credentials. A visitor's
  * page and the Open Graph tags draw a program's or an item's picture at the API's own path under

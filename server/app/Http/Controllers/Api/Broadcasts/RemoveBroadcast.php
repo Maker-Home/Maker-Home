@@ -11,7 +11,7 @@ use App\Services\Broadcasts\BroadcastResults;
 use App\Support\Refusal;
 
 /**
- * Remove a broadcast that was never sent (docs/design.md MSG-4, MSG-8): its page offers it before any test. A
+ * Remove a broadcast that was never sent (MSG-4, MSG-8): its page offers it before any test. A
  * broadcast with a message on record, a test among them, is kept, so the record of messages always names the
  * broadcast each of its messages was.
  */

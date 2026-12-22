@@ -14,7 +14,7 @@ use App\Support\Purchases\PurchaseTypes;
 
 /**
  * The one rule of a visitor's purchase that gives the address typed a sign-in, whatever its type
- * (docs/design.md MEM-4, SVC-8, SEC-16): a joining, or an item at a recurring price. Each such type takes
+ * (MEM-4, SVC-8, SEC-16): a joining, or an item at a recurring price. Each such type takes
  * {@see lock()} first in its own lock order and asks {@see RefusalCode()} before a charge is ordered, so of
  * two such purchases of one address, of one type or of two, only one is ever charged at a time: the other
  * is refused while that one's charge is out, and once it has given the address a sign-in the address is on

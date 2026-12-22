@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * An agreement as it was kept before agreements became documents that must be signed (docs/design.md CNT-7,
+ * An agreement as it was kept before agreements became documents that must be signed (CNT-7,
  * OPS-11): a row of the old table `agreements`, which the migration that moves them into the documents
  * reads and its cleanup drops. It is kept only because committed migrations call it, and nothing outside
  * `database/migrations` uses it; a test fails a use from anywhere else. An agreement now is a

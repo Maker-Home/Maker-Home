@@ -19,7 +19,7 @@ use Illuminate\Routing\Route;
 
 /**
  * A payment as its read gives it, built again under its payer's ledger lock, for the check of a write's
- * `If-Match` (docs/design.md API-26, PAY-5, PAY-24): every row of a payer's ledger, a release of a payment's
+ * `If-Match` (API-26, PAY-5, PAY-24): every row of a payer's ledger, a release of a payment's
  * credit and a refund among them, is written under that lock, the ledger's second step of its one order
  * ({@see Ledger}), which the check takes alone and first, so a writer then takes its payer's row and the rest in
  * that order. Then what {@see ReadPayment} answers. Nothing to a caller without the permission the read declares

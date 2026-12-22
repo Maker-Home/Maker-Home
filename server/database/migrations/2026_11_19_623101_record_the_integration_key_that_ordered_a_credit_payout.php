@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that ordered a payer's credit paid out (docs/design.md PAY-41, API-22): a key given
+ * The integration key that ordered a payer's credit paid out (PAY-41, API-22): a key given
  * the permission to pay out credit orders a payout, and the order records the key as who ordered it.
  * `ordered_by_person_id` may now be null, and the ledger table gains `ordered_by_integration_key_id`,
  * written once when the order is added and never changed: the table's guard against change is left as it

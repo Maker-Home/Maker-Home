@@ -8,7 +8,7 @@ use App\Models\Imports\ImportLink;
 use App\Support\PublicId;
 
 /**
- * A link from a source's record of a person to the person here, as the API gives it (docs/design.md MIG-3).
+ * A link from a source's record of a person to the person here, as the API gives it (MIG-3).
  */
 final readonly class ImportedRecordLink
 {

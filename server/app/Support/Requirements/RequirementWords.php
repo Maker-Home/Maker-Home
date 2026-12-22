@@ -8,7 +8,7 @@ use App\Enums\Requirements\CredentialAccepts;
 use App\Enums\Requirements\RequirementType;
 
 /**
- * A requirement in the words a person reads (docs/design.md CERT-15): what a person must have, said as a thing
+ * A requirement in the words a person reads (CERT-15): what a person must have, said as a thing
  * they have, so a list of them reads after "until this person has:". The refusal of a grant and the report of
  * certifications say them so.
  */

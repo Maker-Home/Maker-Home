@@ -13,7 +13,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The second factor part's references to people, for a merge (docs/design.md MEM-14, SEC-2): authenticator
+ * The second factor part's references to people, for a merge (MEM-14, SEC-2): authenticator
  * apps, passkeys and security keys, and recovery codes, which belong to a sign-in. The factors and codes
  * of the sign-in the merge keeps go to the person kept, and the other sign-in's are removed; a merge that
  * keeps no sign-in keeps none of either. So the kept sign-in ends with exactly the second factor it had,

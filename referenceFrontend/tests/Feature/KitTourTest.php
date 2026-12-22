@@ -14,7 +14,7 @@ use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
 /**
- * A guided tour's parts (docs/design.md POR-21): a tour declared in PHP (App\Support\Tours) and drawn by
+ * A guided tour's parts (POR-21): a tour declared in PHP (App\Support\Tours) and drawn by
  * <x-tour> as a hidden list with the library and public/assets/tour.js; the "?" button that starts it
  * (<x-tour.start>), named Take the tour, and the offer of a tour on another page (<x-tour.offer>), both drawn hidden; the library committed
  * with its licence and integrity value; and the kit's page with the sample tour (/components/tour).

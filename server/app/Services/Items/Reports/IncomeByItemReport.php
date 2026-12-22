@@ -23,7 +23,7 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * Income by item (docs/design.md SVC-7, REP-1, REP-4, D310): for each item and currency that money moved
+ * Income by item (SVC-7, REP-1, REP-4, D310): for each item and currency that money moved
  * for over a period, what was received, what was refunded and the net of the price of the item's lines
  * before tax, as the ledger read over the period gives them ({@see LedgerPeriods::movements()}), so it
  * counts exactly what income by type counts, on the day the money moved. A line is the item's where it

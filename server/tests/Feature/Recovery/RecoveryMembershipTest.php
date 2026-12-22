@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
- * A case of a family membership's dues through its grace (docs/design.md PAY-22, PAY-23, PAY-28, PAY-29,
+ * A case of a family membership's dues through its grace (PAY-22, PAY-23, PAY-28, PAY-29,
  * D63): two days before grace ends every person on the plan is told, the payer with the case's link and
  * the others without it, once; when the membership lapses the case has ended and the come-back starts,
  * with no link; a case whose term was voided after the lapse has ended too, and its come-back opens the

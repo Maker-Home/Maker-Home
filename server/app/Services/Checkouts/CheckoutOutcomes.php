@@ -13,7 +13,7 @@ use App\Support\Checkouts\CheckoutPurposes;
 use App\Support\Payments\ChargeFollowUps;
 
 /**
- * What follows a checkout's outcome (docs/design.md SEC-12, PAY-24; decision 24 of the plan): the follow-up
+ * What follows a checkout's outcome (SEC-12, PAY-24; decision 24 of the plan): the follow-up
  * of the charges of origin `checkout` ({@see ChargeFollowUps}), and the end of a checkout that only saves
  * a method. Each outcome that was paid or declined is noted to the checkout guard with the attempt rebuilt
  * from the checkout, under the charge's public id, or the checkout's own for one that only saves a method,

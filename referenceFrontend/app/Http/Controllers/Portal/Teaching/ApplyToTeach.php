@@ -29,7 +29,7 @@ use Illuminate\Http\Request;
  * for the signed-in person with the key the form drew, so a second press sends once. The line chosen
  * (`pick`, {@see TeachingChoice}) says what it makes, each by its own operation:
  *
- * - **An instructor application** (`applyToTeach`, docs/design.md EVT-41), for a program, with What you know
+ * - **An instructor application** (`applyToTeach`, EVT-41), for a program, with What you know
  *   about it. The Teaching page then says "Application sent" once.
  * - **An offer to teach a program** (`offerToTeach`, EVT-18), with the dates filled in, each read in the
  *   organization's time zone as the admin's Accept reads a start, at least one required, and What you know

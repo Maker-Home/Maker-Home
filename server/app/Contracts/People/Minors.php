@@ -9,7 +9,7 @@ use App\Support\People\AgeOnRecord;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Whether a person is under 18 for an agreement's rule (docs/design.md AGR-8, MEM-22, AGE-7): the one place
+ * Whether a person is under 18 for an agreement's rule (AGR-8, MEM-22, AGE-7): the one place
  * it is decided, which every reader of it asks. It is read in this order: from the date of birth, on the
  * day asked, in the organization's days; else from the age the person stated; else from the age band a
  * plan added them as; else they are not under 18, and sign as an adult. Nothing is stored about it.

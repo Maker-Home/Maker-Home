@@ -10,7 +10,7 @@ use Tests\ApiTestCase;
 use Tests\Support\Challenges\ChallengeOn;
 
 /**
- * The challenge on a first-party frontend's emailed links (docs/design.md SEC-15, API-13): while a
+ * The challenge on a first-party frontend's emailed links (SEC-15, API-13): while a
  * challenge plugin is on, a request for a link and a new password from a link are refused
  * `challengeNeeded` without a passing answer, with nothing asked or changed, and go on with one.
  */

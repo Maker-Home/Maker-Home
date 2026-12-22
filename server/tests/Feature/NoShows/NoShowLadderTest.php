@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Audit\AuditedModelCensus;
 
 /**
- * The ladder of no-shows, one test for each behavior (docs/design.md EVT-21): what counts; the step and
+ * The ladder of no-shows, one test for each behavior (EVT-21): what counts; the step and
  * the window; submitting tells the person once, a guardian too, and announces the hook, once however
  * often the person is settled; one block waits
  * at the second counted no-show and none more at the third; a waiting block withdrawn when an admin

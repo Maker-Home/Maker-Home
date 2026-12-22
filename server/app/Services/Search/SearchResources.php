@@ -22,7 +22,7 @@ use App\Support\Search\SearchSources;
 use Psr\Log\LoggerInterface;
 
 /**
- * Answers a search (docs/design.md ADM-13, D212, SEC-48): the one place both operations of search are
+ * Answers a search (ADM-13, D212, SEC-48): the one place both operations of search are
  * answered, so a result never shows what the caller could not read through the operation that owns it.
  *
  * Only the server asks the engine. A group is asked only where its source makes an ask for this caller,

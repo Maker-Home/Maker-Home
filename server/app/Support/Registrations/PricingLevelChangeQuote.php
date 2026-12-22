@@ -8,7 +8,7 @@ use App\Support\Ledger\DueItem;
 use App\Support\Memberships\Money;
 
 /**
- * What a change of a registration to another pricing level costs or gives back (docs/design.md EVT-44): the
+ * What a change of a registration to another pricing level costs or gives back (EVT-44): the
  * new level priced as it would be for its person today, line by line against what the registration's seat
  * and materials fee were paid at.
  */

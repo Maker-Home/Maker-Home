@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Files;
 
 /**
- * Why a file was not kept (docs/design.md SEC-17, CNT-3). The operation that took the file answers
+ * Why a file was not kept (SEC-17, CNT-3). The operation that took the file answers
  * `fileRefused` with the reason's words.
  */
 enum FileRefusalReason: string

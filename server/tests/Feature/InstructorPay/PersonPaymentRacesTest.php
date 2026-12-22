@@ -12,7 +12,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\InstructorPay\ConcurrentPersonPayment;
 
 /**
- * Person payments sent together (docs/design.md INS-6): each in a process of its own, released
+ * Person payments sent together (INS-6): each in a process of its own, released
  * together from a gate. Of two payments at once of the same lines, the lock of the lines' rows lets one
  * record them and the other find them paid, refused as not payable, and never a server error. Of two voids
  * at once of one payment, the lock of its row lets one void it and the other find it voided. Of a payment of

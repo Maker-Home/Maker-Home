@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The list of holdings as a caller is given it (docs/design.md SVC-7, SVC-12, ADM-1, SEC-10, SEC-28): one page
+ * The list of holdings as a caller is given it (SVC-7, SVC-12, ADM-1, SEC-10, SEC-28): one page
  * of it, and a holding's place in it, both read from one query ({@see RecurringItemReader::listQuery()}) with
  * the filters made in one place ({@see filter()}), which holds the list's sight and its refusals and nowhere
  * else.

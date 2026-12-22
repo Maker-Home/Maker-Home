@@ -9,7 +9,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 
 /**
- * The plugin's settings as saved, read and checked once for each call (docs/design.md INT-6): the
+ * The plugin's settings as saved, read and checked once for each call (INT-6): the
  * account, the API key that sends, the Messaging Service texts are sent from, the plugin's own address
  * for Twilio's calls, the secret those calls are signed with and, where it is a signing key of the
  * account's own, that key's id, and how long a text may wait at Twilio. Nothing here comes from

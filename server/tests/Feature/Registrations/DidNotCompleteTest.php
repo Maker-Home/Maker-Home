@@ -14,7 +14,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Did not complete (docs/design.md EVT-10, W-46): an instructor, or an admin who takes attendance, marks a
+ * Did not complete (EVT-10, W-46): an instructor, or an admin who takes attendance, marks a
  * person who came as Did not complete, with a note for whoever teaches them next. The note is kept, the
  * submission grants nothing for it, the person reads that they did not complete the class and never the
  * note, and an admin who sees who is registered reads it. A later session of the program shows it on the

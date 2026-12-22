@@ -8,7 +8,7 @@ use App\Enums\Ledger\InvoiceLineType;
 use App\Support\Ledger\LineTerm;
 
 /**
- * One thing billed to a payer, as its part answers it for the account page (docs/design.md PAY-32): what
+ * One thing billed to a payer, as its part answers it for the account page (PAY-32): what
  * it is, its present term, how it stands, the last day paid for, the next day it falls due and the next day
  * it is charged its price, which free months may put later (PAY-73). Every fact
  * is the owning part's, worked out when asked.

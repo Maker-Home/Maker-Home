@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The confirmation that a credit payout was made (docs/design.md PAY-41, SEC-59): it spends the
+ * The confirmation that a credit payout was made (PAY-41, SEC-59): it spends the
  * payer's credit by its order's amount, and names the admin who confirmed it. One for an order at
  * most. Written only through {@see Ledger}.
  *

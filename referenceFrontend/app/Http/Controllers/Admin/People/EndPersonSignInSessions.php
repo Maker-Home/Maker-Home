@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /admin/sessions/people/{personId}`: sign another person out everywhere (`endAllSignInSessions`,
- * docs/design.md SEC-21), from the head of the person's Sign-ins and tokens card behind an "are you sure",
+ * SEC-21), from the head of the person's Sign-ins and tokens card behind an "are you sure",
  * which the browser goes back to. Every token issued under each session ends, and the phones set up for
  * their badge stop working; their personal tokens keep working, each revoked by itself (API-18). It never
  * signs this browser out: the card is not drawn on the admin's own record. A refusal is drawn at the top

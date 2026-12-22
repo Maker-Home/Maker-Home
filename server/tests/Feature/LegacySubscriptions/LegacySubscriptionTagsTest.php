@@ -18,7 +18,7 @@ use Tests\Support\IntegrationKeys\KeyActorChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * The writes of subscriptions a payment company runs itself take their record's tag (docs/design.md API-26,
+ * The writes of subscriptions a payment company runs itself take their record's tag (API-26,
  * MIG-32): linking a subscription to a membership and recording its end take the subscription's, and assigning
  * a held payment takes the held payment's. Each is refused without it and from a tag another's change moved
  * past, with nothing written and no audit entry, and taken from the current one, answering its record with its

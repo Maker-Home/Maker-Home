@@ -19,7 +19,7 @@ use Tests\Support\Api\GuardedWrites;
 use Tests\Support\IntegrationKeys\KeyActsTestCase;
 
 /**
- * The writes of a piece of hardware take its tag (docs/design.md API-26, HW-1, HW-5, ACC-24), the clock
+ * The writes of a piece of hardware take its tag (API-26, HW-1, HW-5, ACC-24), the clock
  * stopped: changing it, retiring it, setting and clearing where it is, and setting what it reads and what it
  * shows are each refused without the tag, and from a tag another admin's change moved past, with nothing
  * written and no audit entry, and taken from the current one, answering the piece with its new tag. A weak

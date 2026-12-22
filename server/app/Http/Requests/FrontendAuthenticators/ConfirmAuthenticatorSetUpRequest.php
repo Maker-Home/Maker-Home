@@ -11,7 +11,7 @@ use App\Support\Contract\NotARecord;
 use App\Support\Contract\SecretInput;
 
 /**
- * The input of confirming a new authenticator app (docs/design.md SEC-2): the set-up it is for, what the
+ * The input of confirming a new authenticator app (SEC-2): the set-up it is for, what the
  * person calls the app, and the first code the app made from the new secret, which is a secret.
  */
 #[Describes('The id beginAuthenticatorSetUp answered for the set-up waiting in this browser. A set-up begun again since replaces this one, which is then not found.', field: 'setUpId')]

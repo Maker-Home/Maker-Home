@@ -14,7 +14,7 @@ use App\Support\PeopleSets\PeopleSetChoice;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A document's text and its properties apart (docs/design.md CNT-4, CNT-7): publishing a version writes the next
+ * A document's text and its properties apart (CNT-4, CNT-7): publishing a version writes the next
  * version of the title and the body under the caller, with the document's files carried, and leaves who may
  * read it and whether it is listed as they were; changing the document changes those two and writes no
  * version, so a member outside a new audience no longer reads the document or its file, and a reader in it

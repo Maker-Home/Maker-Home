@@ -44,7 +44,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The purchases part (docs/design.md PAY-2, SEC-13, AGR-2): what a person buys before an invoice exists,
+ * The purchases part (PAY-2, SEC-13, AGR-2): what a person buys before an invoice exists,
  * its operations, and its placing when its charge succeeds or when it has nothing to pay.
  *
  * It binds the registry the parts that sell a type add to ({@see PurchaseTypes}). It declares its

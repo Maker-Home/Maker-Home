@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that decided a request to change a class (docs/design.md EVT-25, API-22): a key given
+ * The integration key that decided a request to change a class (EVT-25, API-22): a key given
  * the permission to decide requests approves or declines one, and the request records the key as who
  * decided it. The table gains `decided_by_integration_key_id`, the key, null for a decision a person made,
  * and for an instructor's change made at once, which nobody decided. A check holds that at most one of the

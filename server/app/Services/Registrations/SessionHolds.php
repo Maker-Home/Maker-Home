@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Model;
 use Psr\Log\LoggerInterface;
 
 /**
- * The purchases of seats at a session, as an admin sees and ends them (docs/design.md EVT-6, SEC-13): each
+ * The purchases of seats at a session, as an admin sees and ends them (EVT-6, SEC-13): each
  * one's seats, since and until when it holds them, and whether it is being paid; and letting one go, so its
  * seats are free at once. Where each stands is worked out when asked, as the purchases part works it out.
  */

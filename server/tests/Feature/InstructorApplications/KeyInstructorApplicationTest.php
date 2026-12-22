@@ -12,7 +12,7 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key accepts and declines an instructor application (docs/design.md EVT-41, CERT-11, API-22,
+ * An integration key accepts and declines an instructor application (EVT-41, CERT-11, API-22,
  * AUD-1): a key given the permissions ends an application, and the application, and the grant of the program's
  * certification an acceptance makes, name the key and no person, with the key as the audit entry's actor. A
  * repeat of the same press ends it once and grants once. The answer shows nobody who ended it, so it gains no

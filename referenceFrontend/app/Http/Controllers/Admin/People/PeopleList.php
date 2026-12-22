@@ -22,7 +22,7 @@ use App\Support\Admin\Lists\NeighborsRead;
 use App\Support\Admin\MembershipWords;
 
 /**
- * The list of people as it declares itself (docs/design.md ADM-1, listPeople, readPersonNeighbors): the
+ * The list of people as it declares itself (ADM-1, listPeople, readPersonNeighbors): the
  * search by name or email; the standing, the plan, whether suspended and whether the person can sign in,
  * shown from the start; their saved payment method, Registered for program, Completed program, Did not
  * complete program and Registered for a coming class, under Add filter; the six orders, by display name, by

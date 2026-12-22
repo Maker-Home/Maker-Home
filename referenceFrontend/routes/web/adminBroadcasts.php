@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin screens of broadcasts (docs/design.md MSG-4, MSG-5, MSG-7, MSG-8), under /admin/broadcasts behind the
+ * The admin screens of broadcasts (MSG-4, MSG-5, MSG-7, MSG-8), under /admin/broadcasts behind the
  * sign-in door: the list; New broadcast, a page that is its form, and its Create; a broadcast's page, which is
  * its form while it is a draft, and its Save; its preview, its tests, the window that sends it, its cancel and
  * its delete. Whether the person may use them is the API's answer. The send asks for a recent

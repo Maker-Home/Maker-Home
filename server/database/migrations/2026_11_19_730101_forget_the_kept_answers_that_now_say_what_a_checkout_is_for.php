@@ -2,7 +2,7 @@
 
 /*
  * An invoice and a purchase answer what their checkout is for, `checkoutUse`, the column of the payment
- * settings it offers (docs/design.md PAY-4), so the answers kept for a repeat of each operation that keeps
+ * settings it offers (PAY-4), so the answers kept for a repeat of each operation that keeps
  * one of those, which hold the shape of before, are forgotten, and Laravel's cache, which may hold an answer
  * of before, is emptied.
  */

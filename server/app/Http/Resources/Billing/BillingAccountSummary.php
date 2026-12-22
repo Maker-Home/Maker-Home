@@ -18,7 +18,7 @@ use App\Support\Includes\Included;
 use App\Support\PublicId;
 
 /**
- * One payer's account (docs/design.md PAY-32), the same for the member and for an admin: the billing day,
+ * One payer's account (PAY-32), the same for the member and for an admin: the billing day,
  * the next charge with its lines, taxes and total, what is owed and overdue, the credit, the saved
  * method's hints, each thing billed with its term and its last day paid for, and each subscription a
  * payment company runs itself that pays or paid for a membership billed to them, with where its member's

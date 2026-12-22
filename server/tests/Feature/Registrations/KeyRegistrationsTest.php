@@ -26,7 +26,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * An integration key registers a person for a session (docs/design.md EVT-3, API-22, PRM-12): a key given
+ * An integration key registers a person for a session (EVT-3, API-22, PRM-12): a key given
  * the permission to manage registrations, and that may see the person, registers them as an admin does,
  * and the registration records the key as who registered it, with the key as the audit entry's actor. A
  * repeat makes one. A key without the permission is refused, and one that may not see the person is told

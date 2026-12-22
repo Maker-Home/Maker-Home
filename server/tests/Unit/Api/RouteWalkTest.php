@@ -32,7 +32,7 @@ use Tests\TestCase;
 
 /**
  * Every operation of the server declares itself whole, and every route on the server is one this plan
- * accounts for (docs/design.md SEC-1, SEC-7, API-10).
+ * accounts for (SEC-1, SEC-7, API-10).
  *
  * The census accounts for: the operations, under `/api/v1`, each of which the walk holds to its
  * declarations; Passport's two addresses, `GET /oauth/authorize` and `POST /oauth/token`; and the

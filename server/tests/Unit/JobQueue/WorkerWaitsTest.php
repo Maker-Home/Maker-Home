@@ -11,7 +11,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * A worker of the default queue connection waits on the database for no longer than lets a job held
- * there end before the connection hands it to a second worker (docs/design.md R86): the longest limit a
+ * there end before the connection hands it to a second worker (R86): the longest limit a
  * job of the connection declares and one statement's wait stay under its retry_after. The long worker,
  * on the long connection, and every other process keep the database's defaults.
  */

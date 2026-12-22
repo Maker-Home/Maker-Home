@@ -10,7 +10,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/referrals/program`: the form of the referral program (docs/design.md REF-1, REF-2, OPS-9,
+ * `GET /admin/referrals/program`: the form of the referral program (REF-1, REF-2, OPS-9,
  * setSetting), which Edit in the head of the Referrals page's card Referral program opens in a modal, and which
  * is a page of its own with script off: Referrals on or off, the Reward, free months or credit, the Free months
  * and the Credit, each filled in from its setting with its version tag ({@see ReferralProgram}). A refused read

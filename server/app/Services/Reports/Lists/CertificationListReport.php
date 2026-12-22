@@ -26,7 +26,7 @@ use App\Support\Reports\ReportRowValues;
 use App\Support\Requirements\RequirementWords;
 
 /**
- * The list of certifications, declared as a report (docs/design.md REP-3, ADM-1, CERT-1), so it can be
+ * The list of certifications, declared as a report (REP-3, ADM-1, CERT-1), so it can be
  * saved as a view, exported and sent on a schedule: every certification on file by the end of a day,
  * those not deleted or the deleted ones alone, by name, under the filters of the list `listCertifications` by the same names. It
  * reads its rows through the list's own query ({@see Certifications::listQuery()}), each value checked by

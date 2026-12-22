@@ -21,7 +21,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The scheduler's row for every run, `scheduler_runs` (docs/design.md OPS-12, D163): the one place they
+ * The scheduler's row for every run, `scheduler_runs` (OPS-12, D163): the one place they
  * are written, read and purged.
  *
  * A run starts as `running` with this process's host and id and ends as `succeeded` or `failed`, with the

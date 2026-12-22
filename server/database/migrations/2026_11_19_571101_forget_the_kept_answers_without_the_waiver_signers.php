@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A check-in's answer gained a field it always gives (docs/design.md AGR-8, EVT-9): `waiverSigners`, the
+ * A check-in's answer gained a field it always gives (AGR-8, EVT-9): `waiverSigners`, the
  * parts the waiver takes for the person. The answers kept for a repeat of checking in hold the shape of
  * before, without the field, so they are forgotten.
  */

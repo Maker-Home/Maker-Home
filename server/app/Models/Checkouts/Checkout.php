@@ -26,7 +26,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A checkout (docs/design.md PAY-2, PAY-24, PAY-25, section 8.2; decisions 23 and 24 of the plan): a
+ * A checkout (PAY-2, PAY-24, PAY-25, docs/design.md section 8.2; decisions 23 and 24 of the plan): a
  * payer's way to pay, or to save a method, through a payment plugin's own fields or pages. It is begun at
  * the plugin under the id of the charge it orders once the payer's entry completes it, so the charge is
  * found by that one reference, and it is named outside by its public id with a secret of its own, of

@@ -10,7 +10,7 @@ use App\Support\Api\Caller;
 use Illuminate\Http\Request;
 
 /**
- * Mark the messages about a registration read (docs/design.md EVT-46): every message of its thread written up to
+ * Mark the messages about a registration read (EVT-46): every message of its thread written up to
  * now is read by the caller's person, so the roster counts none of them as unread to them. Whoever reads the
  * thread marks it, as an instructor's teacher card does when they open it or reply. It sets a state, so a
  * repeat changes nothing more; an integration key that calls alone has no person, marks nothing and is answered

@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FirstParty\OnlyFrontends;
 
 /**
- * The operation requestSignInLink (docs/design.md SEC-16, SEC-20, R271): a link is asked for an address
+ * The operation requestSignInLink (SEC-16, SEC-20, R271): a link is asked for an address
  * typed and answered 202 with no body, not to be stored; the link a worker sends lands on the frontend
  * that asked, at its page for links on its own origin, while that is still a first-party frontend's when
  * it is sent, and else on the frontend on file; an address that is not one, a type that is not

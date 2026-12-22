@@ -29,7 +29,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
- * A signature (docs/design.md AGR-2, AGR-8, CNT-7): the person it is for, the version of the document that
+ * A signature (AGR-2, AGR-8, CNT-7): the person it is for, the version of the document that
  * must be signed that was signed, where and when,
  * the name as signed, and, for a child, the guardian who signed, and the signature request it was given
  * through at a session's check-in (AGR-6), where it was, and, at a check-in tablet, the type of credential

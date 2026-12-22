@@ -18,7 +18,7 @@ use Illuminate\Log\Context\Repository as Context;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Who acts on a sign-in page (docs/design.md AUD-1, AUD-3, AUD-4, API-13), with the request id and the
+ * Who acts on a sign-in page (AUD-1, AUD-3, AUD-4, API-13), with the request id and the
  * connection's address.
  *
  * On a page a signed-in person uses as themselves (the security pages, signing out, giving a reauthentication

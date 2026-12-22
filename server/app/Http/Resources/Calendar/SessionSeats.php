@@ -7,7 +7,7 @@ namespace App\Http\Resources\Calendar;
 use App\Enums\Sessions\SessionSeatsStatus;
 
 /**
- * How a session's seats stand, as the server works it out (docs/design.md EVT-6): its limit, the seats left,
+ * How a session's seats stand, as the server works it out (EVT-6): its limit, the seats left,
  * which are the limit less the seats taken and never below none, and how they stand. A limit counts the
  * people who attend, never an instructor.
  */

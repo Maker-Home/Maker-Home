@@ -10,7 +10,7 @@ use App\Support\Access\RegistrationAccess;
 use App\Support\PublicId;
 
 /**
- * What the access part reads of registrations for sessions (docs/design.md EVT-33 to EVT-37, P5): the
+ * What the access part reads of registrations for sessions (EVT-33 to EVT-37, P5): the
  * registration a session pass is for, a person's registrations whose window could hold a moment, and which
  * passes and registrations a session's access record names. A registration is read with its class's
  * access, start, end and areas, whether its address is proven, the people named to teach its class as

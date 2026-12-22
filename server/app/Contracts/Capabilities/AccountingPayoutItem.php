@@ -7,7 +7,7 @@ namespace App\Contracts\Capabilities;
 use App\Enums\Payments\PaymentSettlementItemType;
 
 /**
- * One item of a payout posted to the books (docs/design.md QBO-8, INT-18), with what the books hold of it:
+ * One item of a payout posted to the books (QBO-8, INT-18), with what the books hold of it:
  * for a payment or refund, the reference of its own posting.
  */
 final readonly class AccountingPayoutItem

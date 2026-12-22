@@ -28,7 +28,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /portal/registrations/{registrationId}/option`: Change option, the form that changes a
- * registration's option, its pricing level (docs/design.md EVT-44, W-134, `readRegistration`,
+ * registration's option, its pricing level (EVT-44, W-134, `readRegistration`,
  * `readSession`). A person's registrations, an admin's list of who is registered and an instructor's card
  * open it in the modal ({@see OptionChangePlace}), and it is a page of its own with script off. It lists each
  * other option the session offers, as the registration's read gives them, with what a change to it costs or

@@ -12,7 +12,7 @@ use App\Support\Contract\Example;
 use App\Support\Contract\References;
 
 /**
- * The answer of the access check (docs/design.md ACC-8, API-11): one small flat answer, every field
+ * The answer of the access check (ACC-8, API-11): one small flat answer, every field
  * always present, for every decision, allowed or refused. A caller branches on whether it was allowed
  * alone, and may show the two lines. It never holds the credential sent, a person's id, legal name,
  * contact details or plan, or anything of another person; a refusal never names the person. A key of

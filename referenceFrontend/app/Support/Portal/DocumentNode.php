@@ -7,7 +7,7 @@ namespace App\Support\Portal;
 use App\Enums\DocumentNodeType;
 
 /**
- * One node of a document's text of the format `markdown`, as a page draws it (docs/design.md CNT-7, SEC-19):
+ * One node of a document's text of the format `markdown`, as a page draws it (CNT-7, SEC-19):
  * its type, the nodes it holds, and what its type needs besides. Every value a template writes from it is
  * written escaped. A link's address begins http:, https: or mailto:, and a file's or a picture's id is
  * one of the document's own, since the reader makes no other ({@see DocumentMarkdown}).

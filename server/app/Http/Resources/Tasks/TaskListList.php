@@ -7,7 +7,7 @@ namespace App\Http\Resources\Tasks;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One page of the caller's task lists (docs/design.md QUE-1, API-5).
+ * One page of the caller's task lists (QUE-1, API-5).
  */
 final readonly class TaskListList
 {

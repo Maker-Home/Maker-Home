@@ -14,7 +14,7 @@ use Tests\Support\CalendarAnswers as C;
 use Tests\Support\InPlace;
 
 /**
- * Schedule a session on the member's side (docs/design.md EVT-11, POR-12, EVT-25), with the client faked:
+ * Schedule a session on the member's side (EVT-11, POR-12, EVT-25), with the client faked:
  * the Teaching page's Schedule a session for a person who may schedule; the form, with the
  * end typed or worked out by the program; Schedule, which lands on the roster that says so once; a double
  * booking warned of with Schedule anyway; a refusal at its field; and a second factor not live, which

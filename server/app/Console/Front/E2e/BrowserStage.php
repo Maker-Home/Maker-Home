@@ -12,7 +12,7 @@ use App\Console\Front\Workplace;
 
 /**
  * `mh test e2e [project]`: the browser tests, on a stage of their own that is built for the run and
- * taken down after it (docs/codingStandards.md, Browser tests; docs/design.md OPS-27, R41).
+ * taken down after it (docs/codingStandards.md, Browser tests; OPS-27, R41).
  *
  * A run takes a folder of its own under `tests/e2e/runs/` and holds its two locks ({@see StageRunFolder}).
  * The server container then starts the stage's holder, `artisan mh:test:stage`, detached, under a

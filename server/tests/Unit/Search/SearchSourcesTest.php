@@ -11,7 +11,7 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\Search\SampleSearchSource;
 
 /**
- * The registry of what can be searched (docs/design.md ADM-13): one source for each group, made the first
+ * The registry of what can be searched (ADM-13): one source for each group, made the first
  * time it is asked for and once, listed in the fixed order of the groups whatever order the parts added
  * them in; a group added twice, and a source that answers another group than the one it was added under,
  * are refused.

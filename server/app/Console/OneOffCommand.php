@@ -15,7 +15,7 @@ use Illuminate\Contracts\Console\PromptsForMissingInput;
 
 /**
  * The base of every one-off script: `mh oneoff <name>`, the artisan command `mh:oneoff:<name>`, a class
- * in `app/Console/Commands/` (docs/design.md OPS-15, OPS-31).
+ * in `app/Console/Commands/` (OPS-15, OPS-31).
  *
  * A script declares its own arguments and options in its signature and takes its collaborators by
  * constructor. The base adds the two every script has and keeps the rules:

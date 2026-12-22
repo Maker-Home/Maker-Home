@@ -20,7 +20,7 @@ use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\FirstParty\OnlyFrontends;
 
 /**
- * The set-up link confirms its address (docs/design.md MEM-4): choosing a first password from a set-up
+ * The set-up link confirms its address (MEM-4): choosing a first password from a set-up
  * link emailed to the sign-in address confirms that address while it is still the person's, and a link
  * sent nowhere, or to another address, confirms nothing.
  */

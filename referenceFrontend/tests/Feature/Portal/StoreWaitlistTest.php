@@ -13,7 +13,7 @@ use Tests\Support\InPlace;
 use Tests\Support\ItemAnswers as S;
 
 /**
- * An item's waitlist in the member's Store (docs/design.md SVC-10, POR-20), with the client faked: the page
+ * An item's waitlist in the member's Store (SVC-10, POR-20), with the client faked: the page
  * of an item whose every unit is taken, for a person with no entry, one waiting and one offered a unit;
  * Join the waitlist, Leave the waitlist and No thanks, each sent in place and as a plain form, back to the
  * page they were pressed on; the Store's card Offered to you; each refusal drawn beside its press; the

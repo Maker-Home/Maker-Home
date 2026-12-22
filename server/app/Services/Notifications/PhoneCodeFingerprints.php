@@ -8,7 +8,7 @@ use App\Support\Secrets\KeyPurpose;
 use App\Support\Secrets\Keyring;
 
 /**
- * The one form a phone number and a code that confirms it are kept and counted by (docs/design.md SEC-14,
+ * The one form a phone number and a code that confirms it are kept and counted by (SEC-14,
  * LOG-3): each hashed under a key derived from the master key for this purpose alone, so nobody who reads
  * the working table, or a list of numbers, can tell which number or which code a row holds without the
  * key. A code's fingerprint is bound to the code's own id, so the same digits sent twice are two

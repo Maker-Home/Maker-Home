@@ -14,7 +14,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Cancel a broadcast's send (docs/design.md MSG-4): its page's "Cancel send". Before the send starts the broadcast
+ * Cancel a broadcast's send (MSG-4): its page's "Cancel send". Before the send starts the broadcast
  * is a draft again, and can be changed; once it started, nothing not handed over yet is sent, and the broadcast
  * reads canceled. Sent again, it changes nothing more.
  */

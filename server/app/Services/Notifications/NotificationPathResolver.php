@@ -12,7 +12,7 @@ use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\PersonNotification;
 
 /**
- * Resolves `notificationKey` in a path (docs/design.md NTF-1, NTF-3): a notification of the catalogue, by
+ * Resolves `notificationKey` in a path (NTF-1, NTF-3): a notification of the catalogue, by
  * its key. After a person in the path it is that notification as the person has it, a record of theirs,
  * so a person reaches their own choice of it; only a notification that tells people one by one is had by
  * a person, and one to a destination is not found there, nor is a notice to a role the person is not told

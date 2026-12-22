@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Agreements\TestAgreements;
 
 /**
- * Who edits a person's private details by default (docs/design.md PRM-3, MEM-13, MEM-22, AGE-1): the starting
+ * Who edits a person's private details by default (PRM-3, MEM-13, MEM-22, AGE-1): the starting
  * role Employee views them and completes the private details of onboarding, the date of birth asked where
  * no age is on record before an agreement is signed, the ID check, the private photo and the agreement,
  * and is refused an edit of a person's contact details, their legal name, their sign-in address and their guardians; the starting role

@@ -7,7 +7,7 @@ namespace App\Support\Access;
 use App\Services\Access\AccessDecision;
 
 /**
- * The one decider's answer that a door or a tool is kept unlocked by itself now (docs/design.md EVT-39,
+ * The one decider's answer that a door or a tool is kept unlocked by itself now (EVT-39,
  * HW-16, ACC-1): until when, the end of the joined span that holds the moment, and what it is kept unlocked
  * for, the one whose own span holds the moment and ends last: a session, or an admin's unlock of the piece. Worked out by {@see AccessDecision} at each read, and never
  * stored but as the access record's entry.

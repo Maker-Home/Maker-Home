@@ -21,7 +21,7 @@ use App\Support\Reports\ReportRowValues;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The notifications that could not be delivered over a period (docs/design.md REP-4, MSG-8, NTF-8,
+ * The notifications that could not be delivered over a period (REP-4, MSG-8, NTF-8,
  * REP-9): for each notification and channel, the messages that bounced or failed in the period and the
  * people they were for. A message counts where it is no broadcast's and not a test, its state is bounced or
  * failed, and its state changed in the period; neither state changes again, so a past period gives what

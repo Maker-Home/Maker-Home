@@ -22,7 +22,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/discount-codes`: create a discount code (docs/design.md PAY-17, createDiscountCode). What it
+ * `POST /admin/discount-codes`: create a discount code (PAY-17, createDiscountCode). What it
  * takes off is an amount, typed in whole units of the currency, or a share, typed as a percentage; a field
  * that cannot be sent sends nothing, and the form says which. It may be limited to an affiliation
  * type, and apply to it by itself (MEM-23). The Create of the new code's page

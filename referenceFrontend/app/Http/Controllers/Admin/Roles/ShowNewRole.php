@@ -14,7 +14,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/roles/new`: the form that makes a role (docs/design.md PRM-3): its name, its permissions in
+ * `GET /admin/roles/new`: the form that makes a role (PRM-3): its name, its permissions in
  * the permissions component, with Advanced and the roles that hold each, and the certifications in use it
  * may need (PRM-7).
  */

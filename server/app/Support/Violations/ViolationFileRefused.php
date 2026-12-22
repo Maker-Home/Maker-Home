@@ -9,7 +9,7 @@ use App\Support\Refusal;
 
 /**
  * Thrown inside the transaction that adds a file to a violation when the file is not kept, so the
- * transaction rolls back whole and the refusal is answered (docs/design.md VIO-2, SEC-17).
+ * transaction rolls back whole and the refusal is answered (VIO-2, SEC-17).
  */
 final class ViolationFileRefused extends \RuntimeException
 {

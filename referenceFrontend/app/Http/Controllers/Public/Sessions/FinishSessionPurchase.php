@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /sessions/{sessionId}/purchases/{purchaseId}/complete`: "Finish registering" on the held step of
- * the nonmember's side, where there is nothing to pay (docs/design.md EVT-4, `completePurchase`). The
+ * the nonmember's side, where there is nothing to pay (EVT-4, `completePurchase`). The
  * server makes the person, each registration and the confirmation; the browser goes back to the session's
  * page, which says they are registered. A refusal, the hold run out among them, is drawn on the side in
  * the server's words. Where this browser holds no such purchase for the session, the page is drawn as it

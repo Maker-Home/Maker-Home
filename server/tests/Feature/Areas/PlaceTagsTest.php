@@ -22,7 +22,7 @@ use Tests\Support\Api\GuardedWrites;
 use Tests\Support\IntegrationKeys\KeyActsTestCase;
 
 /**
- * The writes of tools and areas take the place's tag (docs/design.md API-26, ACC-29, ACC-12, CERT-2), the
+ * The writes of tools and areas take the place's tag (API-26, ACC-29, ACC-12, CERT-2), the
  * clock stopped: changing one, retiring it, taking it out of service, returning it to service and setting
  * what it requires are each refused without the tag, and from a tag another admin's change moved past, with
  * nothing written and no audit entry, and taken from the current one, answering the place with its new tag. A

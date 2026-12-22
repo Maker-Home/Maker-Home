@@ -29,7 +29,7 @@ use Tests\Support\SignInPages\RecordingNotifier;
 
 /**
  * addMembershipPerson, removeMembershipPerson, sendMembershipPersonSetUpLink and cancelMembershipInvitation, and
- * what a membership's read gains (docs/design.md MEM-2, D124, D271, D273, AGE-1, AGE-8, R166, SEC-10, SEC-16):
+ * what a membership's read gains (MEM-2, D124, D271, D273, AGE-1, AGE-8, R166, SEC-10, SEC-16):
  * the payer adds a child, who is on the plan at once with the payer as guardian, or invites an adult, whose
  * invitation holds a place; asks for a set-up link again; takes a person off; and cancels an invitation. No
  * money moves. An answer is alike whatever the address. Another person's membership, and another adult on the

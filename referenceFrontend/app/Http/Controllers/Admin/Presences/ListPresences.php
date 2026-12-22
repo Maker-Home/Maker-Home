@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/presences`: the admin's Who's here page (listPresences, docs/design.md HW-10, SEC-67):
+ * `GET /admin/presences`: the admin's Who's here page (listPresences, HW-10, SEC-67):
  * everyone the server answers as in the building, in its order, read a page at a time up to
  * {@see MOST_PAGES} pages, each with their name, their area and their last scan. A name links to the
  * person's page only where the answer gives the person's id. Where the person may see areas and there

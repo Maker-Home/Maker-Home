@@ -9,7 +9,7 @@ use App\Support\Activity\ActivityEntry;
 use App\Support\PublicId;
 
 /**
- * One line of a person's activity, as the API gives it (docs/design.md ADM-2, R525): read from a record
+ * One line of a person's activity, as the API gives it (ADM-2, R525): read from a record
  * its part already keeps, never stored as a line.
  */
 final readonly class PersonActivityLine

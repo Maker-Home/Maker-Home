@@ -8,7 +8,7 @@ use App\Models\People\AffiliationType;
 use App\Models\People\Person;
 
 /**
- * A change to a discount code's words, limits and end (docs/design.md PAY-17), never to what it takes
+ * A change to a discount code's words, limits and end (PAY-17), never to what it takes
  * off. The affiliation type it is limited to is one of its limits, and whether it applies
  * by itself is changed where it is sent (MEM-23). Each limit that is sent is set, null lifting it; each that is not sent is kept. A code can also be
  * ended at once, and is then never usable again.

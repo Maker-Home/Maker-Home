@@ -21,7 +21,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/violations/{violationId}`: one violation's page, which is its form (docs/design.md VIO-2, VIO-7,
+ * `GET /admin/violations/{violationId}`: one violation's page, which is its form (VIO-2, VIO-7,
  * VIO-8, VIO-10, D317, readViolation), laid out as a record's page is, under its head: the type and the day it
  * happened as the title, its status beside it, Save for the form, and More with Withdraw, which opens its form
  * in a modal ({@see ShowWithdrawViolation}). Opened from the Violations list, its head steps through that list

@@ -16,7 +16,7 @@ use App\Support\Tasks\TaskNoteView;
 use App\Support\Tasks\TaskState;
 
 /**
- * One task of a task list, as the API gives it (docs/design.md QUE-2, SEC-10, R106): the record its fact is
+ * One task of a task list, as the API gives it (QUE-2, SEC-10, R106): the record its fact is
  * about, the person where it is about one, since when the fact has held, who it is assigned to while the
  * assignment counts, and its notes. Its id is the record's id within its task list, but on a task list that counts
  * repeats, where the task is the group of the occurrences of one fault: there its id is the group's, the

@@ -8,7 +8,7 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The billing schedule's settings (docs/design.md PAY-6, PAY-20, PAY-33): the hour of the organization's
+ * The billing schedule's settings (PAY-6, PAY-20, PAY-33): the hour of the organization's
  * day from which what falls due is charged, and how many days ahead a yearly renewal and a card that runs
  * out before a renewal are told.
  */

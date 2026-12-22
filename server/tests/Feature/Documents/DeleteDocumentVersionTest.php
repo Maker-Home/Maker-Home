@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Purchases\TestPurchaseType;
 
 /**
- * Deleting a version of a document (docs/design.md AGR-1, deleteDocumentVersion): it asks the delete of versions,
+ * Deleting a version of a document (AGR-1, deleteDocumentVersion): it asks the delete of versions,
  * built in for whoever manages agreements, who is told which versions are signed; a version nobody signed that is not current goes, its PDF with it, recorded in the audit, and a
  * delete sent again finds nothing; the current version is refused, and so is one anyone has signed, a purchase
  * still open among them, until it runs out.

@@ -2,7 +2,7 @@
 
 /*
  * A managed event answers which of its instructors are not certified to teach its course now,
- * `instructorsNotCertified` (docs/design.md CERT-11), and a holding of a certification the permissions it
+ * `instructorsNotCertified` (CERT-11), and a holding of a certification the permissions it
  * carries and its last use, `carries` and `lastUsedAt` (PRM-8), so the answers kept for a repeat of making,
  * publishing, canceling and repeating an event, and of granting a certification, which hold the shape of
  * before, are forgotten.

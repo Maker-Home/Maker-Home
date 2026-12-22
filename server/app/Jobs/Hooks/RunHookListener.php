@@ -10,7 +10,7 @@ use App\Support\Hooks\HookAnnouncement;
 use App\Support\Hooks\HookListeners;
 
 /**
- * One listener's run for one hook (docs/design.md INT-7): a job of its own, with the queue's tries and
+ * One listener's run for one hook (INT-7): a job of its own, with the queue's tries and
  * growing delays, so a listener that throws is tried again later and then kept as a failed job, and
  * neither holds up another listener nor reaches the operation that announced.
  */

@@ -1,4 +1,4 @@
-// The offer to add the portal to the home screen, once (docs/design.md POR-23, POR-2;
+// The offer to add the portal to the home screen, once (POR-23, POR-2;
 // docs/codingStandards.md, JavaScript). A plain file with no build step, loaded from the frontend's own
 // origin by every page of the portal, each of which draws the offer's bar hidden
 // (data-mh-install, in the portal's layout).

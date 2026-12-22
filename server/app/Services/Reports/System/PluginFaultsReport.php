@@ -21,7 +21,7 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * The plugins' faults over a period (docs/design.md REP-4, INT-11, REP-9): for each plugin and type of
+ * The plugins' faults over a period (REP-4, INT-11, REP-9): for each plugin and type of
  * fault, how many there were in the period and when the last was. It is read from the plugins' faults in
  * one statement ({@see PluginFaults::countedBetween()}) and stores nothing; no summary, no action and
  * nothing a call carried is read. Faults are purged after the days of the setting `pluginFaultKeepDays`,

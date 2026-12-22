@@ -10,7 +10,7 @@ use App\Support\Permissions\GrantLimit;
 use Illuminate\Validation\Rule;
 
 /**
- * The limit of a holding as a form request takes it (docs/design.md PRM-5): `limit`, an object naming a
+ * The limit of a holding as a form request takes it (PRM-5): `limit`, an object naming a
  * type of record and one record of it by its id, or null for a holding with no limit. Whether the role
  * can be limited to the type and whether the record is there are the operation's to answer.
  */

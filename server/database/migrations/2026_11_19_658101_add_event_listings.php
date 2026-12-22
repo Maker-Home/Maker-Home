@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Event listings (docs/design.md EVT-13, EVT-38, QUE-3): `event_listings`, a record, one row for an event
+ * Event listings (EVT-13, EVT-38, QUE-3): `event_listings`, a record, one row for an event
  * and a place it is posted to, the place being a plugin. A row is written when the event is published, for
  * each place it is posted to, and keeps what that place was last told: the place's own id for the listing
  * and its address there, a digest of what was posted, when and by whom, when it was canceled there, whether

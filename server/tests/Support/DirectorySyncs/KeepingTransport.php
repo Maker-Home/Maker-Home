@@ -23,7 +23,7 @@ use App\Support\Refusal;
 use Tests\Support\Integrations\FakeMessageTransportPlugin;
 
 /**
- * A chat transport that keeps its channels' members, for the channels part's tests (docs/design.md INT-5,
+ * A chat transport that keeps its channels' members, for the channels part's tests (INT-5,
  * SLK-1): placed as a plugin folder of the test's own, so it is found, guarded and handed out by the real
  * registry, and handing every call to the test's {@see FakeMessageTransportPlugin}, which keeps the
  * places, and the text of their persistent parts, in memory.

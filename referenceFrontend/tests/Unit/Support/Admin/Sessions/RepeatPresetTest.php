@@ -11,7 +11,7 @@ use Carbon\CarbonImmutable;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The words of Repeat's choices for a day typed (docs/design.md EVT-15): each choice's words for a day
+ * The words of Repeat's choices for a day typed (EVT-15): each choice's words for a day
  * the page fills in as a start is typed (public/assets/formFits.js, which fills them the same way) are its
  * words drawn for that day, so the words do not change when script takes over.
  */

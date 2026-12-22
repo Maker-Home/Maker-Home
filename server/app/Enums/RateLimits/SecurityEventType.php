@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\RateLimits;
 
 /**
- * The refusals and the unusual uses the security events count (docs/design.md SEC-28): what type of event
+ * The refusals and the unusual uses the security events count (SEC-28): what type of event
  * each counted one is.
  */
 enum SecurityEventType: string

@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A purchase of an item with a card entered (docs/design.md POR-20, PAY-18): the purchase, the price it is
+ * A purchase of an item with a card entered (POR-20, PAY-18): the purchase, the price it is
  * bought at and the amount the giver chose where the price has none, written once when the purchase is
  * opened. What the person typed is the purchase's own working state, never here.
  *

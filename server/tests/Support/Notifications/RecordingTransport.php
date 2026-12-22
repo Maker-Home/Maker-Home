@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Psr\Clock\ClockInterface;
 
 /**
- * A message transport for the notifications part's tests (docs/design.md INT-5): placed as a plugin
+ * A message transport for the notifications part's tests (INT-5): placed as a plugin
  * folder of the test's own, so it is found, guarded and handed out by the real registry, and keeping
  * what it carried in the test's {@see TransportOutbox}. It keeps no answer of its own, as the contract
  * says a transport keeps none (R101): every message it is handed is carried and kept, a repeated

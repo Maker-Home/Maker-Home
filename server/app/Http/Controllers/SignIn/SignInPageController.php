@@ -13,7 +13,7 @@ use Illuminate\Http\Response;
 use Illuminate\Routing\Redirector;
 
 /**
- * The base of the sign-in pages' controllers (docs/design.md API-13): a page is drawn from a Blade view
+ * The base of the sign-in pages' controllers (API-13): a page is drawn from a Blade view
  * under `resources/views/signIn`, and a form that has done its work sends the browser on with a 303, so
  * a reload never sends the form again. A form sent back with what was wrong is a failure of the call.
  */

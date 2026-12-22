@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin screens for the catalogue of notifications (docs/design.md NTF-1, MSG-2, MSG-8), under
+ * The admin screens for the catalogue of notifications (NTF-1, MSG-2, MSG-8), under
  * /admin/notifications behind the sign-in door: the catalogue, and a notification's page, which is its form,
  * saved at its own address (a POST, so a Preview in More sends the same form to the previews, with no method of
  * the form's own), with its previews and tests. Whether the person may use them is the API's answer. A key is

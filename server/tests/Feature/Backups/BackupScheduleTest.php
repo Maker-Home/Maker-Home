@@ -35,7 +35,7 @@ use Tests\Support\Backups\SlowBackupDestination;
 use Tests\Support\FakeActorContext;
 
 /**
- * The backups' place in the system (docs/design.md OPS-3, OPS-30, OPS-34, OPS-35, OPS-36, R83): the
+ * The backups' place in the system (OPS-3, OPS-30, OPS-34, OPS-35, OPS-36, R83): the
  * nightly backup, the weekly restore test and the hourly watch are on the schedule and each does its
  * work when its event runs; the backup and the restore test run for a person's scheduled row and name
  * that person; storing and giving back a backup are held to the backups' own time limit and every other

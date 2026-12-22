@@ -24,7 +24,7 @@ use App\Support\PublicId;
 use App\Support\Purchases\PaidPurchase;
 
 /**
- * A payment, as the API gives it (docs/design.md PAY-5, PAY-10, PAY-12, PAY-13): who paid, how, how much,
+ * A payment, as the API gives it (PAY-5, PAY-10, PAY-12, PAY-13): who paid, how, how much,
  * when it was received, and the receipt's facts, each line it paid with its taxes; then each refund of it,
  * what is left of it as credit, and whether it waits for the treasurer's decision. Every field is the
  * payer's money (D187), and the admin who recorded it by hand is the admin class (SEC-10). A payment of a

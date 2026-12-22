@@ -15,7 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * What the money screens' forms read before anything is sent (docs/design.md PAY-5, PAY-10): an amount
+ * What the money screens' forms read before anything is sent (PAY-5, PAY-10): an amount
  * typed in whole units, turned into minor units by its digits alone, a day as a date field sends it, the
  * idempotency key the form carries, and the way back to the form, with the fields at fault marked and
  * what was typed put back, when a field cannot be sent. Nothing is sent to the API then.

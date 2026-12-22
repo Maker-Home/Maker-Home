@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * An affiliation type for a lower price (docs/design.md MEM-23): a name the organization enters, such as
+ * An affiliation type for a lower price (MEM-23): a name the organization enters, such as
  * student, unique in any case, and the moment it was retired. A type is retired and never deleted: a
  * retired one is offered to no new affiliation or discount, and the affiliations and discounts that name it keep it.
  * Written only through {@see AffiliationTypes}.

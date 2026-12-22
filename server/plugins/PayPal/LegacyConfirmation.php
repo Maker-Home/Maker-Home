@@ -11,7 +11,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 
 /**
- * Proves a legacy notification by asking PayPal back (docs/design.md PAY-54 steps 2 and 3, SEC-26), as
+ * Proves a legacy notification by asking PayPal back (PAY-54 steps 2 and 3, SEC-26), as
  * PayPal documents it: the message is posted back to the confirmation address of the environment in the
  * settings, exactly as it came, after `cmd=_notify-validate&`, and PayPal answers `VERIFIED` or `INVALID`.
  * The address is never one the message names.

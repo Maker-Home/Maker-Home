@@ -22,7 +22,7 @@ use App\Support\Imports\ImportTally;
 use Psr\Clock\ClockInterface;
 
 /**
- * A run's comparison with its source (docs/design.md MIG-3, MIG-6): counts by type on both sides, so a
+ * A run's comparison with its source (MIG-3, MIG-6): counts by type on both sides, so a
  * person can accept the mirror, read as the run ends, before a dry run's work is undone, so a dry run
  * compares what a real one would leave.
  *

@@ -14,7 +14,7 @@ use App\Support\Api\ResolvedPath;
 /**
  * How public checkout stands, as its read gives it with no challenge, built again under
  * the lock an admin's pause and resume take ({@see CheckoutPauses::holdingLocked()}), for the check of a
- * write's `If-Match` (docs/design.md API-26, SEC-12, SEC-29): the record is named by nothing of its own, so
+ * write's `If-Match` (API-26, SEC-12, SEC-29): the record is named by nothing of its own, so
  * it is answered under its type, `checkoutState`. The challenge a read may issue is worked out at each read
  * and left out of the tag, and the check issues none. Nothing to a caller without the permission the read
  * declares ({@see ReadPermission}).

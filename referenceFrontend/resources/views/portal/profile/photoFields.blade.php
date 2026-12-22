@@ -1,6 +1,6 @@
 {{--
     The card Photo of the Details section of one's own profile, which is its form (portal.profile.form,
-    docs/design.md MEM-13, MEM-18), beside the details, saved by the head's one Save
+    MEM-13, MEM-18), beside the details, saved by the head's one Save
     (App\Http\Controllers\Portal\Profile\UpdateProfile). The picture the person is shown by now ($photo, a
     data: address the page's policy allows), small, or "No photo.", or the API's refusal of its read
     ($photoRefused); the kit's one picture field (<x-field :picture=...>), a file chosen or a picture taken with the

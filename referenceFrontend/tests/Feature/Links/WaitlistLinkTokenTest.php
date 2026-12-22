@@ -16,7 +16,7 @@ use Tests\TestCase;
 
 /**
  * A call from the pages a waiting list's link opens carries the link's token, or no token at all, and
- * never the token of a person signed in through the same browser (docs/design.md SEC-32): the exchange,
+ * never the token of a person signed in through the same browser (SEC-32): the exchange,
  * the public read of the session and the purchase's own calls carry none, and reading the place, taking the
  * seat and leaving carry the link's. The frontend's own transport is used whole, over a faked HTTP client,
  * so the test reads the Authorization header each call really sent.

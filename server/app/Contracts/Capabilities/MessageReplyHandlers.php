@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Capabilities;
 
 /**
- * The core's handler of replies as each plugin is given it (docs/design.md EVT-46): bound to the one plugin
+ * The core's handler of replies as each plugin is given it (EVT-46): bound to the one plugin
  * that hands replies in, so a reply that names a message by its external id finds only a message that
  * plugin carried.
  */

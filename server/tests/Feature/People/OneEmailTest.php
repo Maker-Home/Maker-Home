@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\People\ChargedPeople;
 
 /**
- * A person who signs in has one email address (docs/design.md MEM-21, SEC-14): their messages go to the
+ * A person who signs in has one email address (MEM-21, SEC-14): their messages go to the
  * address they sign in with, or to a separate address for messages once its link confirmed it. A change
  * of the sign-in address moves the messages where they went to the old address, and leaves a separate
  * address and the import's address alone; a first sign-in address moves nothing; an undo always ends

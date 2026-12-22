@@ -17,7 +17,7 @@ use Tests\Support\MemorySignInStore;
 use Tests\TestCase;
 
 /**
- * Every route of the web group, walked (docs/design.md SEC-62): whatever its controller says of how its
+ * Every route of the web group, walked (SEC-62): whatever its controller says of how its
  * answer may be kept, an answer of the admin area is never stored, and an answer to a signed-in person or
  * to a session that holds what a person typed is never without `private` or `no-store` and never public.
  * The admin area is told by the route's name, so a route under /admin that is not named `admin.*` fails

@@ -10,7 +10,7 @@ use App\Http\Resources\Reference;
 use App\Support\Contract\References;
 
 /**
- * One count of the checkout guard at a number (docs/design.md SEC-12): every public form together at the
+ * One count of the checkout guard at a number (SEC-12): every public form together at the
  * pause's number or past it, which paused public checkout; or one source at its own number, which refuses that source alone.
  */
 final readonly class CheckoutAlert

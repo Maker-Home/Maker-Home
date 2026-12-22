@@ -10,7 +10,7 @@ use App\Support\Refusal;
 
 /**
  * Another person the caller may register for a session, as the registrations part answers it
- * ({@see RegistrationDetails::listOthers()}; docs/design.md EVT-3, EVT-12): who they are, whether they are under
+ * ({@see RegistrationDetails::listOthers()}; EVT-3, EVT-12): who they are, whether they are under
  * 18, and whether registering them now would pass every check asked of them alone, with what registering
  * would answer where it would not.
  */

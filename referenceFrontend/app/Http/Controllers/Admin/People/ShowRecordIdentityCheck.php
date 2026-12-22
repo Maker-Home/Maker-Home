@@ -16,7 +16,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/people/{personId}/identity-checks/new`: Check ID, the form that records a check of a person's
- * identity document (docs/design.md MEM-13, MEM-18, recordIdentityCheck), opened in a modal from the ID
+ * identity document (MEM-13, MEM-18, recordIdentityCheck), opened in a modal from the ID
  * check card of the person's page. The person is read for their names and whether their legal name is
  * locked. The form carries an idempotency key ({@see IdempotencyKeys}), the one it last sent where that
  * sending's outcome is not known, so a press after an unsure answer records no second check.

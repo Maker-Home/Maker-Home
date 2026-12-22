@@ -41,7 +41,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * `GET /portal/profile/children/{personId}/registrations`: a guardian's page of their child's
- * registrations (docs/design.md POR-8, EVT-22), reached from the child's page and from Registrations.
+ * registrations (POR-8, EVT-22), reached from the child's page and from Registrations.
  * It draws the child's registrations as the server lists them to the guardian (`listPersonRegistrations`
  * with the child's id), a page at a time, with the lines Registrations draws: first those of the page
  * that have not started, with when they start and how they stand, then the past and canceled ones, each
@@ -220,7 +220,7 @@ final readonly class ShowChildRegistrations
     }
 
     /**
-     * Whether a no-show is the warning still to acknowledge (docs/design.md EVT-21): the first that counts,
+     * Whether a no-show is the warning still to acknowledge (EVT-21): the first that counts,
      * not excused and not acknowledged, as the server answers it.
      *
      * @param  ?RegistrationNoShow  $noShow  The registration's no-show; null where it is none.

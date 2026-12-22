@@ -1,4 +1,4 @@
-// The check a public page draws while a challenge plugin is on (docs/design.md SEC-12, SEC-15): a paying
+// The check a public page draws while a challenge plugin is on (SEC-12, SEC-15): a paying
 // page's and a sign-in page's. The component <x-feature::signIn.challenge> declares its widget to the kit's
 // widget mechanism (public/assets/widgets.js), on an element marked data-mh-challenge with the challenge's
 // id, and this file reads what the widget answers, on a page of its own and in the dialog alike. With a

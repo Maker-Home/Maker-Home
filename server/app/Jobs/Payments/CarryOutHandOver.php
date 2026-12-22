@@ -9,7 +9,7 @@ use App\Services\Payments\MethodWorker;
 
 /**
  * Read a method another payment company handed over, by its new token at its new payment company, and make it
- * the saved one or give it up (docs/design.md PAY-48): pushed in the transaction that recorded it, onto
+ * the saved one or give it up (PAY-48): pushed in the transaction that recorded it, onto
  * the queue of calls to a payment company. It carries the waiting method's id and never its token.
  */
 final class CarryOutHandOver extends QueuedJob

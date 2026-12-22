@@ -21,7 +21,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/tools/{toolId}/requirements` and the same for an area: add a certification to what the
- * place requires (docs/design.md CERT-2, setToolRequirements, setAreaRequirements). The operation takes
+ * place requires (CERT-2, setToolRequirements, setAreaRequirements). The operation takes
  * the place's own list whole, so the place is read and its list sent with the one chosen added: for an
  * area, marked as required where the box was ticked. The API asks for a recent reauthentication
  * (SEC-59), so the first answer may draw the dialog that confirms it is you over the form's page, and its

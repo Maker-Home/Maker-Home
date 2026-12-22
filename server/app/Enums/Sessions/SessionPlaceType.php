@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Sessions;
 
 /**
- * Where a session is (docs/design.md EVT-29, D305).
+ * Where a session is (EVT-29, D305).
  */
 enum SessionPlaceType: string
 {

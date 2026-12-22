@@ -10,7 +10,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * A message about a program suggestion, as the API gives it (docs/design.md EVT-17, EVT-46): who wrote it and what
+ * A message about a program suggestion, as the API gives it (EVT-17, EVT-46): who wrote it and what
  * they were to the suggestion then, its words, and when. Its writer is a reference to a person, given as every
  * reference is (SEC-10). Neither side is given the other's address or channels.
  */

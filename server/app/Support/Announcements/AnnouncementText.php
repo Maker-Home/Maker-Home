@@ -7,7 +7,7 @@ namespace App\Support\Announcements;
 use App\Support\Broadcasts\BroadcastWriting;
 
 /**
- * How an announcement's title and body are written (docs/design.md MSG-12, CNT-1): a title of one line and a
+ * How an announcement's title and body are written (MSG-12, CNT-1): a title of one line and a
  * body with the documents' marks, but no file or picture, since an announcement has no files. The body goes
  * as written in an email, and with the title before it in a text and a post.
  */

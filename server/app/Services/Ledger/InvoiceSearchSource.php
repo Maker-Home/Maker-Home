@@ -27,7 +27,7 @@ use App\Support\Search\SearchResult;
 use App\Support\Search\SearchWeight;
 
 /**
- * Invoices, for search (docs/design.md ADM-13, ADM-14, PAY-5, SEC-10, D264): found by the id given whole
+ * Invoices, for search (ADM-13, ADM-14, PAY-5, SEC-10, D264): found by the id given whole
  * and by nothing else, since a name finds the person, whose page leads to their money. A document holds
  * the id alone: nothing of a person, no words of a line, no admin's reason and no figure, since what an
  * invoice comes to and what is owed are worked out from the ledger's rows when a line is drawn (P6).

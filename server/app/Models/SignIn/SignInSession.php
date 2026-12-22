@@ -30,7 +30,7 @@ use Laravel\Passport\Contracts\OAuthenticatable;
 use Laravel\Passport\HasApiTokens;
 
 /**
- * One sign-in session (docs/design.md SEC-21, API-15, API-18, API-19, R54, R56): a browser signed in as
+ * One sign-in session (SEC-21, API-15, API-18, API-19, R54, R56): a browser signed in as
  * one person at the server's sign-in pages, or the record of a token that was issued and not signed in
  * for, where no factor is ever proven: a personal token, or a single-purpose link's token
  * ({@see SignInSessionType}). Made, proven and ended only through {@see SignInSessionService}, but a
@@ -322,7 +322,7 @@ final class SignInSession extends Model implements AuditedRecord, OAuthenticatab
 
     /**
      * The person it signs in: the permission function reads the caller's relationship to them
-     * (docs/design.md PRM-15). A path names only a browser's session, which always names its person.
+     * (PRM-15). A path names only a browser's session, which always names its person.
      *
      * @throws \LogicException For a link's session that stands for an address and no person.
      */

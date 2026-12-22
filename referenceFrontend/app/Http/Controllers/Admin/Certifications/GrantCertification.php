@@ -22,7 +22,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/people/{personId}/certifications`: grant the person the path names a certification by
- * hand, with the note of what the check covered (docs/design.md CERT-4, CERT-7, grantCertification). A
+ * hand, with the note of what the check covered (CERT-4, CERT-7, grantCertification). A
  * holder who is due or expired is renewed; one who holds it current is refused in the API's words. The
  * API asks for a recent reauthentication (SEC-59), so the first answer may draw the dialog that confirms it
  * is you over the page, and its one answer sends the kept form again. The form carries the idempotency key

@@ -10,7 +10,7 @@ use Illuminate\Http\Response;
 
 /**
  * The page a waiting list's link answers with, at the link's own address, when it does not work
- * (docs/design.md EVT-31, SEC-32): the place has ended, its session has, or it was never a link. It says so,
+ * (EVT-31, SEC-32): the place has ended, its session has, or it was never a link. It says so,
  * in the API's own words where the API gave a reason this frontend may show, such as a wait, and leads to
  * the sessions. The secret names no place this page could name.
  */

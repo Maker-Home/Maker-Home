@@ -2,7 +2,7 @@
 
 /*
  * The setting that says who may have a shell on the server becomes an object keyed by person id, each
- * with the value true (docs/design.md R244, OPS-31, PRM-8), so that it is changed in place, one person
+ * with the value true (R244, OPS-31, PRM-8), so that it is changed in place, one person
  * at a time, and never read, changed and written back whole. A list stored before is turned into that
  * object, each person on it kept, through the settings' own path and audited as the system's doing; a
  * value stored encrypted stays encrypted. Where nothing is stored, or an empty list, nothing is written.

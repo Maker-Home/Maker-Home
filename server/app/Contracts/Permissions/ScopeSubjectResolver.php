@@ -8,7 +8,7 @@ use App\Support\Api\Caller;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The subject of a caller's scoped token (docs/design.md API-24, SEC-32, SEC-33): the one record a
+ * The subject of a caller's scoped token (API-24, SEC-32, SEC-33): the one record a
  * single-purpose link's token or a hand-over's was issued for. The sign-in part, which issues those
  * tokens, answers it; until it does, no token has a subject, so a scoped token reaches nothing.
  */

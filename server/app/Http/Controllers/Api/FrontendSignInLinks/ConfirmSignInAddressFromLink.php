@@ -12,7 +12,7 @@ use App\Support\SignInPages\LinkActOutcome;
 
 /**
  * Confirm a new sign-in address from the link sent to it, which the browser opened on a first-party
- * frontend (docs/design.md MEM-21, SEC-16, SEC-32, API-13). The press makes the change, in any browser,
+ * frontend (MEM-21, SEC-16, SEC-32, API-13). The press makes the change, in any browser,
  * and signs nobody in; once it is made, a notice goes to the old address, and for the person's own change
  * the link that undoes it, which lands on this frontend. A change to an address another person signs in
  * with is answered as one that was made, so the answer never tells who else is on file. The answer is 204

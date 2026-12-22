@@ -11,7 +11,7 @@ use App\Support\Memberships\Money;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The days a line pays for (docs/design.md PAY-33, MEM-24): both days `Y-m-d`, the last on or after the first;
+ * The days a line pays for (PAY-33, MEM-24): both days `Y-m-d`, the last on or after the first;
  * a membership's first term whose days wait for a program has a first day and no last day, and a line of any
  * other type with no last day is refused where it is billed.
  */

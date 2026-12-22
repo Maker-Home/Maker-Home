@@ -39,7 +39,7 @@ use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * Reimbursements (docs/design.md PAY-74 to PAY-78): a person's ask to be paid back against the receipt, answered
+ * Reimbursements (PAY-74 to PAY-78): a person's ask to be paid back against the receipt, answered
  * by the treasurer, paid out by the payment that pays instructors or given as credit on the ledger.
  *
  * It declares the purpose a receipt is kept under, resolves `reimbursementRequestId` with its record's answer and

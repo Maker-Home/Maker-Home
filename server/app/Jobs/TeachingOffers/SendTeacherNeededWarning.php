@@ -8,7 +8,7 @@ use App\Jobs\JobQueue\QueuedJob;
 use App\Services\TeachingOffers\TeacherNeededWarning;
 
 /**
- * Tells the events role that a class close to its start still has no instructor (docs/design.md EVT-18,
+ * Tells the events role that a class close to its start still has no instructor (EVT-18,
  * W-51): pushed in the transaction that claims the warning, so a claim rolled back leaves no job, and run
  * in the worker, outside any transaction, as the notifier needs.
  */

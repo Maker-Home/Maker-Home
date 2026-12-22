@@ -20,7 +20,7 @@ use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Settling the ladder of the people a session's no-shows changed for (docs/design.md EVT-21), as the job
+ * Settling the ladder of the people a session's no-shows changed for (EVT-21), as the job
  * pushed when its attendance is submitted, or when a check-in of one registration changes after that,
  * asks. Each person is settled in a transaction of their own ({@see NoShowLadder::settle()}), and where
  * their registration is a no-show that counts, the same transaction announces `noShow.recorded`, with the

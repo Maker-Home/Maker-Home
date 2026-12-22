@@ -12,7 +12,7 @@ use App\Models\Recovery\RecoveryHold;
 use App\Services\Recovery\RecoveryReader;
 
 /**
- * What where one case stands is worked out from (docs/design.md PAY-22, P6), read by
+ * What where one case stands is worked out from (PAY-22, P6), read by
  * {@see RecoveryReader} for many cases at once, now or as it stood at a moment (REP-2): its lines and what
  * each still owes, whether every one is void, the charges that tried to pay them, its hold not yet
  * released, its closing, which of its retries the schedule ordered, whether a line of it has ended and

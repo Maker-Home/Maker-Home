@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
- * An import source with a run under way still depends on being there (docs/design.md INT-15, MIG-3):
+ * An import source with a run under way still depends on being there (INT-15, MIG-3):
  * it is not switched off until the run has ended.
  */
 final class ImportSourceDependentsTest extends ImportsTestCase

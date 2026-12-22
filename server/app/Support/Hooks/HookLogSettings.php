@@ -8,7 +8,7 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The setting of how long the delivery log of outgoing webhooks is kept (docs/design.md INT-8, ADM-5):
+ * The setting of how long the delivery log of outgoing webhooks is kept (INT-8, ADM-5):
  * a delivery that is not waiting is kept for this many days after it last changed, long enough to read
  * and replay one a receiver reports weeks later.
  */

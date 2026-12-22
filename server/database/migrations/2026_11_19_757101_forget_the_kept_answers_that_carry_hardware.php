@@ -2,7 +2,7 @@
 
 /*
  * Hardware is answered with the moment the door it is located at stops being kept unlocked by itself for
- * an event (docs/design.md EVT-39, HW-7), so the answers kept for a repeat of an operation that answers
+ * an event (EVT-39, HW-7), so the answers kept for a repeat of an operation that answers
  * hardware, which hold the shape of before, are forgotten.
  */
 

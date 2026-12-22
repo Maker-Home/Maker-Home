@@ -14,7 +14,7 @@ use App\Support\Refusal;
 use App\Support\Tasks\TaskListInPath;
 
 /**
- * Change a task list's settings (docs/design.md QUE-3, QUE-4, SLK-6, SLK-9, D155): the roles it is given to,
+ * Change a task list's settings (QUE-3, QUE-4, SLK-6, SLK-9, D155): the roles it is given to,
  * which changes who sees it, and whether it posts a daily summary or each new task to admin channels.
  * Only the task list's name and counts are posted, never anything personal.
  */

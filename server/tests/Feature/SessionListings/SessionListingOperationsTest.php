@@ -22,7 +22,7 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * The operations of session listings (docs/design.md EVT-13, EVT-38, API-22, SEC-10): the places a session
+ * The operations of session listings (EVT-13, EVT-38, API-22, SEC-10): the places a session
  * can be posted to now, by name and paged, for a caller who may see every session; and marking a listing that
  * waits as posted by hand, by a caller who manages sessions, a person or an integration key, which the listing
  * records, with the key given only to a reader who may see keys. A repeat of the mark writes nothing, a

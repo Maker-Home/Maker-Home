@@ -14,7 +14,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * An instructor's request to move or cancel a class, on the admin's side (docs/design.md EVT-11, QUE-3,
+ * An instructor's request to move or cancel a class, on the admin's side (EVT-11, QUE-3,
  * ADM-1), with the client faked: the request's page under the record head, for a move, side by side, and for
  * a cancel, while it waits and once it is decided; Approve where Save would stand, Approve anyway after a
  * double booking, and Decline in More with its reason; a refusal shown in the server's words; the line on the

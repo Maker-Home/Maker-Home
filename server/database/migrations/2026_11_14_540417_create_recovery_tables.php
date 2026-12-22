@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Recovery (docs/design.md PAY-21 to PAY-23, PAY-26, PAY-34, PAY-49): the cases of failed payments, one
+ * Recovery (PAY-21 to PAY-23, PAY-26, PAY-34, PAY-49): the cases of failed payments, one
  * for each thing a failed charge was for, with the lines of the ledger each case is about; an admin's hold
  * of a case's sequence for a hardship, and its release; an admin's closing of a case, with the reason; and
  * the requests that a person save a payment method with nothing owed. Every one is a record, audited, with

@@ -13,7 +13,7 @@ use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
 
 /**
- * What a plan's page, and a new plan's, opens to the person (docs/design.md MEM-3, ACC-16): the view draws a
+ * What a plan's page, and a new plan's, opens to the person (MEM-3, ACC-16): the view draws a
  * group disabled with the kit's sentence where it is closed ({@see ShowPlan}, {@see ShowCreatePlan}), and a group
  * drawn disabled sends nothing, not even the values it was drawn with, so the save has nothing of it to read
  * ({@see ChangePlan}, {@see CreatePlan}). The save asks the same operations, and leaves a group out by itself

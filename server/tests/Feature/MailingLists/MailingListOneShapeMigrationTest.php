@@ -10,7 +10,7 @@ use Tests\TestCase;
 
 /**
  * The migration that forgets the kept answers of making a mailing list once a list has one shape for every
- * caller (docs/design.md MSG-3, API-25): the kept answers of createMailingList, whose answer gained
+ * caller (MSG-3, API-25): the kept answers of createMailingList, whose answer gained
  * `takesSignUps`, are removed, and every other operation's are kept.
  */
 final class MailingListOneShapeMigrationTest extends TestCase

@@ -17,7 +17,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /documents/{documentId}/versions/{versionNumber}/pdf`: the PDF of a version given as one
- * (docs/design.md AGR-1, AGR-2, SEC-17, SEC-19, `readDocumentVersionPdf`), one call, made with the
+ * (AGR-1, AGR-2, SEC-17, SEC-19, `readDocumentVersionPdf`), one call, made with the
  * signed-in person's session where there is one and with none otherwise, so it is given to whoever may
  * read the version and to nobody else.
  *

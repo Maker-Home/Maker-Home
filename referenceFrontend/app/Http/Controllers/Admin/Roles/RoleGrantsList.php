@@ -13,7 +13,7 @@ use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
 
 /**
- * The list of who has which role as it declares itself (docs/design.md ADM-1, listRoleGrants): the role
+ * The list of who has which role as it declares itself (ADM-1, listRoleGrants): the role
  * and the status, each shown from the start; a role's page leads here with the role set. It has no search,
  * no orders, no built-in views, no report and no stepping, since the operation takes none of them. It asks
  * the API for a page of the list with the query as the list's reader kept it.

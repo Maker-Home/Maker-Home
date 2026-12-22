@@ -9,7 +9,7 @@ use App\Support\Memberships\Money;
 use App\Support\Pricing\ChargedTaxRate;
 
 /**
- * A thing to bill, before it is priced (docs/design.md PAY-5, INT-10): what type of line it becomes, what
+ * A thing to bill, before it is priced (PAY-5, INT-10): what type of line it becomes, what
  * it is for, its words, its amount at its list price and the term it pays for. A part that bills
  * something answers these, the price quote prices them into {@see PricedLine}s, and only a priced line is
  * ever invoiced. Who pays is the payer the invoice is raised for; a line names the person it is for only

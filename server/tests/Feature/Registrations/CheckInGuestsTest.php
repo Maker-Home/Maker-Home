@@ -21,7 +21,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
- * How many of a person's guests came (docs/design.md EVT-9, EVT-4, POR-12), one test for each behavior: a
+ * How many of a person's guests came (EVT-9, EVT-4, POR-12), one test for each behavior: a
  * check-in by a tap and one by a scan start with every guest; the one taking attendance lowers it to each
  * bound, past it, and raises it again, a value that is not a whole number is refused, and a field left out
  * leaves it; attendance submitted shuts it; a

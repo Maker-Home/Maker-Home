@@ -45,7 +45,7 @@ use Tests\Support\Agreements\TestAgreements;
 use Tests\Support\Registrations\ProgramAgreementsAsked;
 
 /**
- * What a class or an event asks to be signed, read from the place it is held in (docs/design.md ACC-30, AGR-4,
+ * What a class or an event asks to be signed, read from the place it is held in (ACC-30, AGR-4,
  * AGR-5, AGR-8, EVT-1), with the clock stopped. A class, and a session of an event whose on/off is on, asks the agreements its area lists, then those of each area above, nearest first, then its program's
  * documents, each once: in the event's `yours.toSign`, a person's list of registrations, a check-in and the
  * roster. Held elsewhere or with no place, it asks what the areas at the top list; online, its program's documents

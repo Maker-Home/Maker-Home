@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Samples\OnlyTheSamplePaymentPlugin;
 
 /**
- * The sample set's saved cards and payouts (docs/design.md PAY-9, PAY-14, PAY-51, OPS-6): on a machine whose
+ * The sample set's saved cards and payouts (PAY-9, PAY-14, PAY-51, OPS-6): on a machine whose
  * registry lists the development payment plugin, as a developer's machine's does, a load switches it on where
  * no other payment plugin has a yes in a column of the payment settings, and gives the sample member and each
  * sample member who pays by the month a saved card at it alone; a second load saves no card and makes no

@@ -10,7 +10,7 @@ use App\Support\Billing\Term;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A term from a billing day (docs/design.md PAY-33, PAY-44): its first day is a billing day, its last the
+ * A term from a billing day (PAY-33, PAY-44): its first day is a billing day, its last the
  * day before the billing day one or twelve months on, through short months, leap days and a clock change.
  * Days are in one leap year and the common year after it, written as literals, so every case can be
  * checked against a calendar.

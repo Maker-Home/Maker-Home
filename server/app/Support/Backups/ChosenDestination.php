@@ -7,7 +7,7 @@ namespace App\Support\Backups;
 use App\Contracts\Capabilities\BackupDestinationInterface;
 
 /**
- * The destination the backups go to now (docs/design.md OPS-34): the plugin's name, the plugin as the
+ * The destination the backups go to now (OPS-34): the plugin's name, the plugin as the
  * registry hands it out, guarded, and the optional abilities it declares, which the core asks about
  * before it relies on one (INT-4).
  */

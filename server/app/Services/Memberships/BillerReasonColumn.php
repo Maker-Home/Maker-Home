@@ -8,7 +8,7 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Asks the database whether a membership keeps why its biller last changed yet (docs/design.md MIG-14),
+ * Asks the database whether a membership keeps why its biller last changed yet (MIG-14),
  * and keeps the answer once it is yes: a migration is never taken back, so the column stays. Until the
  * migration that adds it has run, a change of biller writes no reason.
  */

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the waitlist purchases tag (docs/design.md EVT-6, EVT-31): a seat offered from an event's
+ * The operations of the waitlist purchases tag (EVT-6, EVT-31): a seat offered from an event's
  * waitlist taken, as a purchase. Loaded under /api/v1 in the api group.
  */
 

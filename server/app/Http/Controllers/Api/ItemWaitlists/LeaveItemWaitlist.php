@@ -16,7 +16,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Leave the waitlist of an extra item (docs/design.md SVC-10): the portal's Leave the waitlist and No
+ * Leave the waitlist of an extra item (SVC-10): the portal's Leave the waitlist and No
  * thanks, and the admin's Delete on an item's waitlist, call it. The entry ends as left. With a unit
  * offered this declines it, and the unit is offered on at once. One ended is answered as it stands.
  *

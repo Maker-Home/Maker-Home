@@ -13,7 +13,7 @@ use App\Services\Hardware\HardwareService;
 use App\Support\Refusal;
 
 /**
- * Locating hardware (docs/design.md HW-5, SEC-59): a piece is located at a tool or an area, moved and
+ * Locating hardware (HW-5, SEC-59): a piece is located at a tool or an area, moved and
  * cleared, its key unchanged, behind a recent reauthentication; at most eight pieces are located at one place; a
  * retired place is not found; and a tool's read carries the pieces located there while a row of the list
  * does not, and leaves them out for a caller who may not see hardware. The area a piece belongs to is

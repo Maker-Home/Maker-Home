@@ -8,7 +8,7 @@ use App\ApiClient\Channel;
 use App\ApiClient\WordingVersion;
 
 /**
- * The words the notifications screens use for a notification's two versions (docs/design.md NTF-1,
+ * The words the notifications screens use for a notification's two versions (NTF-1,
  * D201): what each is called, the field of the form and of the API it is sent under, and which channels
  * carry it, said in words. A channel carries one version as a fact of the channel, so a screen says which
  * and never asks.

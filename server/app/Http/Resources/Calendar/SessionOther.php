@@ -10,7 +10,7 @@ use App\Support\Contract\References;
 use App\Support\Sessions\RegistrationOther;
 
 /**
- * Another person the caller may register for a session (docs/design.md EVT-3, EVT-12): a person of their
+ * Another person the caller may register for a session (EVT-3, EVT-12): a person of their
  * household or a child of theirs, whether they are under 18, and whether registering them now would pass
  * every check before the payment, in the types the caller's own answer uses, worked out for that person
  * alone. A refusal names until when where it has an end, and never why another adult cannot register.

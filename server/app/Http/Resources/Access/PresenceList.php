@@ -7,7 +7,7 @@ namespace App\Http\Resources\Access;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One page of the roster of who is in the building (docs/design.md HW-10, API-5).
+ * One page of the roster of who is in the building (HW-10, API-5).
  */
 final readonly class PresenceList
 {

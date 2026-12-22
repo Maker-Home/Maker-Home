@@ -14,7 +14,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Proration by the day (docs/design.md PAY-38, PAY-42, PAY-43, PAY-44): a change of plan on the first, a
+ * Proration by the day (PAY-38, PAY-42, PAY-43, PAY-44): a change of plan on the first, a
  * middle and the last day of a term and on the next billing day, between monthly and yearly on any day with
  * a whole new term from that day, with prices of one minor unit, rounded once in the member's favor; the
  * part of a term up to the next billing day; and the part of a term not used. The sample term is a monthly

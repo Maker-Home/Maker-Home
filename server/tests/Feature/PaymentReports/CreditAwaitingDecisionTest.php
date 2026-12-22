@@ -36,7 +36,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 use Tests\Support\Ledger\RecordingPaidLineHandler;
 
 /**
- * A payment kept as credit awaiting a decision, and its way out (docs/design.md PAY-41, PAY-54, QUE-3): it is
+ * A payment kept as credit awaiting a decision, and its way out (PAY-41, PAY-54, QUE-3): it is
  * in the treasurer's task list until it is decided; refunded to where it came from, whole or in part, by an
  * order that takes the amount from its credit; or released as credit the payer can spend, once. Each is a
  * new row, and neither is taken while the other holds it.

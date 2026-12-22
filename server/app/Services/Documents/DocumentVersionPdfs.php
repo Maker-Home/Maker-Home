@@ -15,7 +15,7 @@ use App\Support\Files\StoredFileDownload;
 use App\Support\Refusal;
 
 /**
- * The PDF of a version of an agreement given as one (docs/design.md AGR-1, AGR-2, SEC-17): the one stored file a
+ * The PDF of a version of an agreement given as one (AGR-1, AGR-2, SEC-17): the one stored file a
  * version of format `pdf` holds, kept by the files part under the purpose {@see PURPOSE} with the version as its
  * owner, kept, read and given through {@see StoredFiles} alone. The version is kept as written, so the files part
  * never removes its file, and it stands as long as the version does: what was signed can always be read. It goes

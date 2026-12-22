@@ -19,7 +19,7 @@ use App\Support\Files\StoredFileDownload;
 use App\Support\Refusal;
 
 /**
- * The pictures of a reimbursement request's receipt (docs/design.md PAY-74, SEC-17): kept through the stored
+ * The pictures of a reimbursement request's receipt (PAY-74, SEC-17): kept through the stored
  * files under the purpose {@see PURPOSE}, whose files belong to their {@see ReimbursementReceipt} record, and
  * kept encrypted, since a receipt shows what the person bought and may show their name and the last digits of
  * their card. A receipt is a PNG, JPEG or WebP picture of at most five megabytes and 8,192 pixels on a side; its
@@ -134,7 +134,7 @@ final readonly class ReimbursementReceipts
     }
 
     /**
-     * A request's receipt pictures, decrypted in memory for the books alone (docs/design.md QBO-3, SEC-17):
+     * A request's receipt pictures, decrypted in memory for the books alone (QBO-3, SEC-17):
      * never written to disk.
      *
      * @param  ReimbursementRequest  $request  The request.

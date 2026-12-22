@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Two fixes to what is learnt from a payment company and what is left there (docs/design.md PAY-9, PAY-16).
+ * Two fixes to what is learnt from a payment company and what is left there (PAY-9, PAY-16).
  *
  * A report from the payment company can contradict a charge or a refund already settled here: one recorded
  * as succeeded that the company says failed, or the reverse. What the company said, and when, is kept on

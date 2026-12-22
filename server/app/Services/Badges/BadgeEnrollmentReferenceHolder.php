@@ -9,7 +9,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The enrollments' references to people, for a merge (docs/design.md MEM-14, ACC-28): each enrollment
+ * The enrollments' references to people, for a merge (MEM-14, ACC-28): each enrollment
  * names the person it is for. The merged person's enrollments are revoked, since their codes name the
  * merged person's id, and moved to the person kept, so the record they point at stays on file. A merge
  * refuses nothing and removes nothing.

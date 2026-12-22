@@ -9,7 +9,7 @@ use App\Models\Notifications\Message;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * The notice of a temporary password an admin set (docs/design.md SEC-69, NTF-9): the notifications part's
+ * The notice of a temporary password an admin set (SEC-69, NTF-9): the notifications part's
  * own listener, given the hook, tells the person on every channel they have, and it cannot be turned off.
  *
  * Its test takes seconds, so it is in the group slow, which the default run leaves out and a landing runs:

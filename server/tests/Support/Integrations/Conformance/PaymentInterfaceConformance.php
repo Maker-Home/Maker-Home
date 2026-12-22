@@ -47,7 +47,7 @@ use App\Support\Refusal;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The conformance suite of the `paymentInterface` contract (docs/design.md INT-5, section 8.2, PAY-16): a
+ * The conformance suite of the `paymentInterface` contract (INT-5, docs/design.md section 8.2, PAY-16): a
  * payment plugin's own test extends it, and the plugin is accepted when it passes. It is all that
  * stands between a plugin and real money, so each rule of the contract is a test that a plugin
  * breaking it fails.

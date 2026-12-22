@@ -15,7 +15,7 @@ use Tests\Support\IntegrationKeys\ConcurrentKeyCaller;
 
 /**
  * Two calls of one key at the same moment, each in a process of its own, released together from a gate
- * (docs/design.md SEC-28): a new address and its event share one transaction, so two calls from one new
+ * (SEC-28): a new address and its event share one transaction, so two calls from one new
  * address count one event and two calls, and of a key's two first calls from two addresses the second
  * address raises its event, as each new address does.
  *

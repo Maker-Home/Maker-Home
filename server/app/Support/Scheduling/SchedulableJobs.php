@@ -10,7 +10,7 @@ use App\Support\Refusal;
 
 /**
  * Every job that declares itself schedulable, by key: one per process, bound as a singleton
- * (docs/design.md OPS-12, D134).
+ * (OPS-12, D134).
  *
  * A part registers its schedulable jobs in its own service provider. This is the one place a key becomes
  * a class, and the one check of a row's arguments against what its job declares: a key nobody

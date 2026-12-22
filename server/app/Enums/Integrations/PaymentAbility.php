@@ -17,7 +17,7 @@ use App\Contracts\Capabilities\SubscriptionPaymentReports;
 use App\Contracts\Capabilities\TransactionReports;
 
 /**
- * The optional abilities of a {@see PaymentInterface} (docs/design.md INT-4, section 8.2). An ability that
+ * The optional abilities of a {@see PaymentInterface} (INT-4, docs/design.md section 8.2). An ability that
  * adds calls is a PHP interface of its own, which a plugin that declares the ability also implements
  * ({@see interface()}); the others say what a call of the contract itself may be asked, or what the
  * plugin reports through its incoming calls. The core asks for the ability, never for the plugin.

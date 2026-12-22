@@ -10,7 +10,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of listing feedback reports (docs/design.md ADM-19): only those of one type, of one status,
+ * The input of listing feedback reports (ADM-19): only those of one type, of one status,
  * sent from a page whose address holds some text, or sent by one person, as {@see FeedbackListFields} reads
  * them, a page at a time.
  */

@@ -20,7 +20,7 @@ use Symfony\Component\HttpFoundation\Response;
  * `<style>` element, no other host. The kit's stylesheet draws some small pictures as `data:` images,
  * so images may be those too. The Feedback widget shows the screenshot and the recording a person is about
  * to send from the browser's own memory, so a picture and a video may be `blob:` too, as the widget's
- * documentation asks, and nothing looser (docs/design.md ADM-19). A form posts only to the frontend itself, the sign-in form included: the
+ * documentation asks, and nothing looser (ADM-19). A form posts only to the frontend itself, the sign-in form included: the
  * browser is never sent to the server. No page may be framed. A checkout page, under `/checkout`,
  * adds the outside hosts its payment plugin names, each under its directive, to its own answer alone
  * ({@see CheckoutPageHosts}): no other page can. A public paying page that draws the check public checkout

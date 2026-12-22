@@ -9,7 +9,7 @@ use App\Http\Middleware\ResolveInputIds;
 
 /**
  * A permission a call needs, for every record, to name a person other than the caller in a field of its request,
- * such as sending a test of a message to someone else (docs/design.md SEC-10, PRM-15). The step that resolves the
+ * such as sending a test of a message to someone else (SEC-10, PRM-15). The step that resolves the
  * input's ids ({@see ResolveInputIds}) asks it before it asks whether the caller may address the person, so a caller
  * without it is refused with that permission whether the id names a person or nobody, and is told nothing of either.
  */

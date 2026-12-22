@@ -30,7 +30,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Psr\Log\LoggerInterface;
 
 /**
- * Instructor applications (docs/design.md EVT-41): the one place an application is made, accepted and
+ * Instructor applications (EVT-41): the one place an application is made, accepted and
  * ended.
  *
  * A member, or a person on the list of instructors of a program in use, applies to teach any program not

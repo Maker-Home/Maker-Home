@@ -14,7 +14,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\TestCase;
 
 /**
- * Each call of the pages that sign a document carries its own credential alone (docs/design.md AGR-6,
+ * Each call of the pages that sign a document carries its own credential alone (AGR-6,
  * SEC-32), with a member signed in through the same browser: a code's read and its press carry the code's
  * secret and no token at all; a link's exchange carries no token, and its read and press carry the link's
  * token and no secret; the agreement's text is read with no token. None carries the member's token. The

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the system tag (docs/design.md OPS-4, OPS-9, API-9, ADM-17, INT-19): the health address, the
+ * The operations of the system tag (OPS-4, OPS-9, API-9, ADM-17, INT-19): the health address, the
  * published specification, the plugin interfaces, and what the organization calls itself, which are public; and where the system
  * stands and the list of the database's migrations, which an admin who reads the jobs reads; and the
  * organization's logo, which whoever changes the settings sets and removes, and anyone reads; and retrying a

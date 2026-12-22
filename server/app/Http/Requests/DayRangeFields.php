@@ -12,7 +12,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Validation\Validator;
 
 /**
- * The preset of a list's range of days (docs/design.md ADM-1, API-5), for a form request that declares
+ * The preset of a list's range of days (ADM-1, API-5), for a form request that declares
  * its range with {@see DayRange}: the preset's rule, the check that it is not sent beside a bound, its
  * words when it is no preset, and the range's bounds as the list reads them, as sent or as the preset
  * resolves them now ({@see DayRanges}). A request adds {@see presetRules()} to its rules beside its

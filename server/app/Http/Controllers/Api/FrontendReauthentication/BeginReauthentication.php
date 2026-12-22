@@ -21,7 +21,7 @@ use App\Support\SecondFactorPages\StepOffer;
 use App\Support\SignIn\CurrentAccessToken;
 
 /**
- * Begin a reauthentication in a first-party frontend's dialog (docs/design.md SEC-59, SEC-2, API-13, D200): the
+ * Begin a reauthentication in a first-party frontend's dialog (SEC-59, SEC-2, API-13, D200): the
  * frontend names the operation and the record, and is answered with what is about to be done, in the
  * server's own words, and the ways the person may confirm it is them.
  *

@@ -28,7 +28,7 @@ use Tests\Unit\Contract\Samples\SampleSketches;
 
 /**
  * The generator writes each operation from what its route, form request and resource classes declare,
- * in a fixed order (docs/design.md API-1, D153, D171).
+ * in a fixed order (API-1, D153, D171).
  */
 final class ContractGeneratorTest extends TestCase
 {

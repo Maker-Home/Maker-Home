@@ -49,7 +49,7 @@ use Tests\Support\Imports\HeldRecords;
 use Tests\Support\Payments\ToldFollowUps;
 
 /**
- * The worker after the review of the charger's money (docs/design.md PAY-16, PAY-9, MIG-14, MIG-23,
+ * The worker after the review of the charger's money (PAY-16, PAY-9, MIG-14, MIG-23,
  * MEM-14; decisions 11 and 19 of the plan): a read that fails leaves a sent or pending charge as it was;
  * an order is read again before it is sent and dropped unsent where its method has ended, a line owes less
  * or a line is billed elsewhere; an invoice an import brought is never charged while its source bills it; an order the company keeps

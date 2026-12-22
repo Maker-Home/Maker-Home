@@ -27,7 +27,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * A temporary password an admin sets for a person (docs/design.md SEC-69, SEC-20, SEC-21, AUD-9, NTF-9): the
+ * A temporary password an admin sets for a person (SEC-69, SEC-20, SEC-21, AUD-9, NTF-9): the
  * one place one is made.
  *
  * The server makes it from the system's random source: lowercase letters and digits without the ones that

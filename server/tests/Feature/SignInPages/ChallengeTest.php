@@ -9,7 +9,7 @@ use App\Http\Middleware\SignInPages\PageHeaders;
 use Tests\Support\Challenges\ChallengeOn;
 
 /**
- * The challenge on the server's own sign-in pages (docs/design.md SEC-15, SEC-18): with no challenge plugin
+ * The challenge on the server's own sign-in pages (SEC-15, SEC-18): with no challenge plugin
  * on, no page draws a check and the policy stays strict; while one is on, the sign-in page's password
  * form, the page that asks for a link and the reset page draw it, with their button switched off, and
  * allow the check's host for scripts and frames on their own answer alone; a password or a request for a

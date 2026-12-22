@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One value a plugin keeps in its own store (docs/design.md INT-6, SEC-4), as JSON text, or, for a
+ * One value a plugin keeps in its own store (INT-6, SEC-4), as JSON text, or, for a
  * secret, as text encrypted through the keyring. Exactly one of the two columns holds it. Its shape is the
  * plugin's own. Written only through {@see PluginStores}.
  *

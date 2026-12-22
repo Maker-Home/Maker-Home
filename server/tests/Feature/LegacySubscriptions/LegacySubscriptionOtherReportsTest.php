@@ -49,7 +49,7 @@ use Tests\Support\FakeActorContext;
 
 /**
  * What the core does with a subscription's reports other than a payment received, through the door and
- * the worker (docs/design.md PAY-56, PAY-58, PAY-59, INT-16, MIG-37, D223): a refund or a reversal recorded
+ * the worker (PAY-56, PAY-58, PAY-59, INT-16, MIG-37, D223): a refund or a reversal recorded
  * against its payment, the credit first, once for each refund, with the paid-through day kept, or recorded
  * when a payment that came after it arrives, and a held payment marked given back; a payment that failed
  * or was skipped opening one case of the subscription's own cause and sequence, which charges nothing and

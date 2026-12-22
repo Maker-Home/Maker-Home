@@ -13,7 +13,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Lock a piece of hardware an admin unlocked by hand (docs/design.md HW-16): its unlock ends now, and
+ * Lock a piece of hardware an admin unlocked by hand (HW-16): its unlock ends now, and
  * nothing else does, so a session that holds its place unlocked still does, which the answer's
  * `unlockedFor` and `unlockedUntil` say. An admin presses Lock in More on the hardware's page. It asks no
  * reauthentication, since it can only shut. A piece with no unlock that holds is answered as it stands, so

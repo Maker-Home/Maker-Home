@@ -1,5 +1,5 @@
 {{--
-    A double booking, as a form of a session shows it (docs/design.md EVT-25): where the server answered
+    A double booking, as a form of a session shows it (EVT-25): where the server answered
     the save `areaClash`, its words, which name the other session and its time, as a warning at the area and
     the times. The form then offers Book anyway beside it (admin.events.saveAnyway). Nothing is drawn
     for any other answer.

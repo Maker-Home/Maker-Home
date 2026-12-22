@@ -29,7 +29,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /portal/store/recurring/{recurringItemId}/renewal`: Keep it, for a recurring item of the member's
- * that was included with their plan and is no longer (docs/design.md SVC-8, SVC-11, `readRecurringItem`).
+ * that was included with their plan and is no longer (SVC-8, SVC-11, `readRecurringItem`).
  * The card Recurring opens it in a modal, and it is a page of its own with script off. It draws what the
  * server says renewing it now would charge the member (`yours.renewal`): the item, its unit and the days it
  * would be kept, and one press that charges the amount the server answers, or charges nothing. The form

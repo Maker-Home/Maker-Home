@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/store/{itemId}/pictures/new`: the form that adds a picture to an item (docs/design.md SVC-1,
+ * `GET /admin/store/{itemId}/pictures/new`: the form that adds a picture to an item (SVC-1,
  * addItemPicture), which Add picture in the head of the item's card Pictures opens in a modal, and which
  * is a page of its own with script off. It reads nothing: the field, its limits and the idempotency key
  * its press sends once ({@see AddItemPicture::FORM}) are all it draws, and the API refuses a seventh

@@ -39,7 +39,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Placing a purchase (docs/design.md PAY-2, AGR-2; decision 11 of the plan): making what it bought, in the
+ * Placing a purchase (PAY-2, AGR-2; decision 11 of the plan): making what it bought, in the
  * transaction that records its charge as succeeded, or in the one that completes it with nothing to pay.
  *
  * The type's own locks are taken before any payer's, then the purchase's. Its type's part places it under
@@ -276,7 +276,7 @@ final readonly class PurchasePlacing
      * Take the locks completing a purchase takes before anything else, in their order, for the open
      * transaction: its type's locks for placing what it buys, while it is not completed or ended unfulfilled,
      * then its own row. What completing it takes first, and what the check of that write's `If-Match` takes
-     * (docs/design.md API-26).
+     * (API-26).
      *
      * @param  Purchase  $purchase  The purchase.
      * @return Purchase The purchase as stored, its row locked.

@@ -7,7 +7,7 @@ namespace App\Support\Permissions;
 use App\Enums\Catalogue\Permission;
 
 /**
- * What a role says (docs/design.md PRM-1, PRM-3): its name and the permissions it holds, one by one, each for
+ * What a role says (PRM-1, PRM-3): its name and the permissions it holds, one by one, each for
  * every record.
  */
 final readonly class RoleDefinition

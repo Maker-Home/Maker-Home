@@ -20,7 +20,7 @@ use Illuminate\Http\Response;
 
 /**
  * `POST /sign-in/undo-address`: put back the sign-in address of the undo's link this browser opened
- * (docs/design.md MEM-21, SEC-32, API-13, R95, R96), by `undoSignInAddressFromLink`, which names the opening
+ * (MEM-21, SEC-32, API-13, R95, R96), by `undoSignInAddressFromLink`, which names the opening
  * the form carried. Done, the browser goes back to this page, which says the address is back and offers the
  * link that sets a new password. A link that does not work comes back to this page, which says so; any other
  * refusal, `anotherLinkOpened` among them, comes back to this page in the API's words. A second press moments

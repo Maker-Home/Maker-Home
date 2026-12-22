@@ -12,7 +12,7 @@ use App\Services\Includes\IncludeReader;
 use App\Support\Api\Caller;
 
 /**
- * Read one payer's account (docs/design.md PAY-32): the billing day, the next charge with its lines,
+ * Read one payer's account (PAY-32): the billing day, the next charge with its lines,
  * taxes and total, what is owed and overdue, the credit, the saved method's hints, and each thing billed
  * with its term and its last day paid for. It is the same page for the member and for an admin. The saved
  * method's hints are given only to a caller who may view the person's saved methods, and are left empty

@@ -8,7 +8,7 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Support\Api\VisibleOutsideClass;
 
 /**
- * A person's record that was read for its caller with what that caller sees of it (docs/design.md SEC-10,
+ * A person's record that was read for its caller with what that caller sees of it (SEC-10,
  * EVT-1): the answer writer takes the classes from it where they were read for a page of people at once,
  * so a page costs the same however many people it holds, and gives a field marked
  * {@see VisibleOutsideClass} whose class the caller does not see where the record says the

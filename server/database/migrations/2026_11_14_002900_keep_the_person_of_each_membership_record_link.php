@@ -2,7 +2,7 @@
 
 /*
  * The link of a source's membership record keeps the source's id for the person whose record it is
- * (docs/design.md MIG-3, R251, R253), so what a membership record placed follows its person: an undone
+ * (MIG-3, R251, R253), so what a membership record placed follows its person: an undone
  * link of a person ends the links of that person's membership records with it, a person who leaves a
  * household ends their own records' links to its membership whether or not those records come in the
  * same run, and a membership is ended for a move to another plan only by a record of the same person.

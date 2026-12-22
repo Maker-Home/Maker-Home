@@ -2,7 +2,7 @@
 
 /*
  * The middle level of a role in an area is called edit, the name widely used systems give it
- * (docs/design.md D293, D266); it was stored as work. This rewrites the level of every role that holds
+ * (D293, D266); it was stored as work. This rewrites the level of every role that holds
  * it and the checks that list the known levels, so the code that reads the levels by their new name
  * finds them. It names the old value as a plain string and uses no class of the code.
  *

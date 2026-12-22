@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\CheckoutGuard;
 
 /**
- * What a claim of the checkout guard is for (docs/design.md SEC-12): each is inserted once, and only the
+ * What a claim of the checkout guard is for (SEC-12): each is inserted once, and only the
  * call that newly took it acts.
  */
 enum CheckoutGuardClaimType: string

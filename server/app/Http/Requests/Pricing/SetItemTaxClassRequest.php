@@ -11,7 +11,7 @@ use App\Support\Contract\Example;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of setting an extra item's lines apart in a tax class (docs/design.md PAY-66, PAY-67,
+ * The input of setting an extra item's lines apart in a tax class (PAY-66, PAY-67,
  * PAY-72): the class's key, or null to put them back in the class of their type of line, and on whose
  * advice, which a taxed class requires. That the class is taxed is the tax table's to answer.
  */

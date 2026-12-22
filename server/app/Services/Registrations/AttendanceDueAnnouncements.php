@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * Tells of each session whose attendance came due, once (docs/design.md EVT-24): `session.attendanceDue` is
+ * Tells of each session whose attendance came due, once (EVT-24): `session.attendanceDue` is
  * announced for it, and the notifications part tells each of its instructors by that hook
  * ({@see InstructorsOfAttendanceDue}). A session nobody teaches announces the hook and tells nobody.
  *

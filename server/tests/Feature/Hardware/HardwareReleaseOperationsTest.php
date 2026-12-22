@@ -40,7 +40,7 @@ use Tests\Support\StaticSettings;
 use Tests\Support\TableText;
 
 /**
- * The operations of the releases hardware takes from the server, end to end (docs/design.md HW-15, INT-14,
+ * The operations of the releases hardware takes from the server, end to end (HW-15, INT-14,
  * SEC-59, PRM-5): uploading, listing and deleting a release, ordering a piece to run one, the order in the
  * piece's own state read, and the two reads a piece makes of it with its own key, the statement and the
  * program. Who may call each, as declared; a key's read of anything but its own piece's standing order is

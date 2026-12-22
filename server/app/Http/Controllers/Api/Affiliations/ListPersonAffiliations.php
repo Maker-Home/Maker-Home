@@ -12,7 +12,7 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List a person's affiliations for a lower price (docs/design.md MEM-23): an admin's page of a person shows them,
+ * List a person's affiliations for a lower price (MEM-23): an admin's page of a person shows them,
  * and the person's own profile, each going on from the first page that the person's read gives in its
  * include `affiliations`. Ended ones are listed too, the newest first. Who recorded and ended each, and why, are
  * given only to a caller who reads people's affiliations. A person the caller may not see is refused, exactly as

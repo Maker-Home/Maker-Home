@@ -32,7 +32,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * A purchase that cannot be given is never placed, and its payment goes back at once (docs/design.md PAY-24,
+ * A purchase that cannot be given is never placed, and its payment goes back at once (PAY-24,
  * PAY-16): a charge settled as not taken and later settled by hand as taken, whose purchase was canceled or
  * ran out meanwhile, ends unfulfilled, its time to pay run out; one still open while its charge is out is
  * placed. A handler of a purchase's paid line that throws is a placing that failed: tried again, and after

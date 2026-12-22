@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Models\DirectorySyncs\DirectorySync;
 
 /**
- * Resolves `directorySyncId` in a path (docs/design.md SEC-10, SLK-4): a directory sync by its
+ * Resolves `directorySyncId` in a path (SEC-10, SLK-4): a directory sync by its
  * public id. Whether the caller may reach it is the permission function's, asked next.
  */
 final readonly class DirectorySyncPathResolver implements PathRecordResolver

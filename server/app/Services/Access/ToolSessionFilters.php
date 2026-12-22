@@ -8,7 +8,7 @@ use App\Models\People\Person;
 use App\Models\Tools\Tool;
 
 /**
- * Which tool sessions a page keeps (docs/design.md ACC-9, ACC-13): the areas the caller's limits reach,
+ * Which tool sessions a page keeps (ACC-9, ACC-13): the areas the caller's limits reach,
  * and each filter the caller asked for, every one already found. A filter left null keeps every session.
  */
 final readonly class ToolSessionFilters

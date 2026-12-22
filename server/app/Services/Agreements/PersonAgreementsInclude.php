@@ -24,7 +24,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 
 /**
- * Where a person stands in each agreement, as an include of their read (docs/design.md API-25, R577,
+ * Where a person stands in each agreement, as an include of their read (API-25, R577,
  * AGR-2, AGR-3, AGR-8): the first page of the list of their agreements, by the agreements' keys, fifty to
  * a page, which is the list's own default page. No rule caps the agreements, and the statements do not grow with them.
  * listPersonAgreements goes on from it. Both build their page here, so a page and its cursor are the
@@ -75,7 +75,7 @@ final readonly class PersonAgreementsInclude implements RecordInclude
 
     /**
      * One signature as the list of the person's agreements gives it among their agreement's signatures, the
-     * record it is named by where it has no read of one (docs/design.md API-26); null where its person or its
+     * record it is named by where it has no read of one (API-26); null where its person or its
      * agreement is no longer on file, or the list no longer shows it.
      *
      * @param  AgreementSignatureRecord  $signature  The signature.

@@ -10,7 +10,7 @@ use Illuminate\Session\Store;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * Confirming the phone number by a code texted to it before agreeing to texts (docs/design.md MSG-9,
+ * Confirming the phone number by a code texted to it before agreeing to texts (MSG-9,
  * D230), with the client faked: the first step with the number and Continue, which asks for a code with
  * the key its page drew; a number confirmed already going straight to the wording; the code's step, its
  * right and wrong answers in the server's words, and "Send a new code"; the code kept nowhere; each step

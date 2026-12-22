@@ -9,7 +9,7 @@ use App\Models\Ledger\Payment;
 use App\Models\People\Person;
 
 /**
- * The payer's legal name an invoice or a payment keeps (docs/design.md MEM-13, PAY-5, P7). An invoice and
+ * The payer's legal name an invoice or a payment keeps (MEM-13, PAY-5, P7). An invoice and
  * a payment are each a document of the moment they were written. The ledger writes the legal name of the
  * person the row is written for into the row, in the statement that writes it, and nothing changes it
  * afterwards: not a change of the legal name, not an ID check that locks it, not a merge that moves the

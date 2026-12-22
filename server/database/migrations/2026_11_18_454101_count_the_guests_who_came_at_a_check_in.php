@@ -1,7 +1,7 @@
 <?php
 
 /*
- * How many of a registration's guests came, kept on each check-in (docs/design.md EVT-9): a guest is never
+ * How many of a registration's guests came, kept on each check-in (EVT-9): a guest is never
  * checked in alone, and comes in on the check-in of the person who brings them. A check-in starts with
  * every guest the registration brings, and the instructor lowers it where fewer came. Every check-in there
  * already is given its registration's number. It is 0 to 8, as a registration's number is, and the column

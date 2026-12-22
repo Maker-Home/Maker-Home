@@ -9,7 +9,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of confirming a unit found empty (docs/design.md SVC-15): the line written of what was found in
+ * The input of confirming a unit found empty (SVC-15): the line written of what was found in
  * it, if anything.
  */
 #[Describes('What was found in the unit and what became of it; left out where there was nothing to say.', field: 'note')]

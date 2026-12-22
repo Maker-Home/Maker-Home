@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * An admin's confirming that a unit of an extra item was found empty once its holding ended or
- * expired (docs/design.md SVC-8, SVC-12, SVC-15): the unit, the holding that held it, who confirmed it and when,
+ * expired (SVC-8, SVC-12, SVC-15): the unit, the holding that held it, who confirmed it and when,
  * and the line they wrote of what was found in it.
  * From then on the unit is free and the holding has ended. A holding's unit is released once at most.
  * Only ever added, through {@see RecurringItems}.

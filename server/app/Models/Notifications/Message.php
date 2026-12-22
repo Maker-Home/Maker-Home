@@ -27,7 +27,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One message the system sent, or tried to (docs/design.md MSG-8, NTF-8, R42): who it was for, the
+ * One message the system sent, or tried to (MSG-8, NTF-8, R42): who it was for, the
  * notification it was, the channel, the address or the destination, the transport that took it and its
  * own id for it, its state and when that last changed, when it was sent, and the plain parameters its
  * wording was filled with, and the subject and the text as they were handed to the transport. The kept

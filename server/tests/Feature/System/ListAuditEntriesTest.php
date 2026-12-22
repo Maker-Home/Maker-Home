@@ -34,7 +34,7 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Lists\OrganizationDays;
 
 /**
- * The operation listAuditEntries (docs/design.md AUD-7, AUD-9): a record's history field by field,
+ * The operation listAuditEntries (AUD-7, AUD-9): a record's history field by field,
  * newest first, a page at a time; before and after always present and null where there is nothing to
  * show; a sensitive field's kept-apart values to whoever may see that field on its person, by its
  * visibility class, and to nobody else, and a secret's never; narrowed by time, type, operation, request,

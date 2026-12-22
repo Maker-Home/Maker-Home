@@ -13,7 +13,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Psr\Log\LoggerInterface;
 
 /**
- * The charges and refunds the payment companies made, read in one by one (docs/design.md PAY-14, P7): each
+ * The charges and refunds the payment companies made, read in one by one (PAY-14, P7): each
  * written once, through the audit path, and never changed. A transaction reported again, however often and
  * whatever it says the second time, is the one already written, and nothing is written for it; where it
  * now differs in its type, its charge, its currency, its amount or its moment, the row is kept as it was,

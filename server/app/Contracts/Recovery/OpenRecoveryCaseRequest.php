@@ -8,7 +8,7 @@ use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Recovery\RecoveryCause;
 
 /**
- * What a case of a failed payment is opened for (docs/design.md PAY-21, PAY-22, PAY-34, D106): the one
+ * What a case of a failed payment is opened for (PAY-21, PAY-22, PAY-34, D106): the one
  * thing whose lines were not paid, its payer, those lines, why, and the charge that failed. Each thing on
  * a failed charge gets a case of its own, and its cause picks the response (PAY-21).
  */

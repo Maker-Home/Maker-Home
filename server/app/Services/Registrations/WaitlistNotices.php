@@ -21,7 +21,7 @@ use App\Support\Notifications\Recipient;
 use App\Support\Notifications\Wording;
 
 /**
- * The five notices of a place on a session's waitlist (docs/design.md EVT-31, MSG-2): joining, from an
+ * The five notices of a place on a session's waitlist (EVT-31, MSG-2): joining, from an
  * address alone; a seat offered; the reminder of an offer about to run out; an offer that passed; and, where
  * everyone waiting is told, a seat that opened, which goes to whoever signs up first. None can be turned
  * off, and none carries anything a person typed. The link of the first four is a secret parameter, made in

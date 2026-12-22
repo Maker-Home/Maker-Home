@@ -10,7 +10,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The references of closures to people, for a merge (docs/design.md MEM-14): a closure names who declared it
+ * The references of closures to people, for a merge (MEM-14): a closure names who declared it
  * and who lifted it, and each moves to the person kept.
  */
 final readonly class ClosureReferenceHolder implements PersonReferenceHolder

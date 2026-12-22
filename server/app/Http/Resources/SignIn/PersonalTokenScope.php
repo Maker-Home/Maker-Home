@@ -9,7 +9,7 @@ use App\Enums\Catalogue\TokenScope;
 use App\Support\Contract\Derived;
 
 /**
- * One value a person may choose for a personal token as they make it (docs/design.md API-18, API-24):
+ * One value a person may choose for a personal token as they make it (API-18, API-24):
  * everything they can do, or an entry of the choice, with whether this person could use it now. The words
  * and the other facts of each are its row of `x-catalogues.scopes`.
  */

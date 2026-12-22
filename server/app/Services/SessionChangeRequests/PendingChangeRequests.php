@@ -14,7 +14,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Withdraws the request waiting on a class that is moved or canceled by anyone (docs/design.md EVT-11): the
+ * Withdraws the request waiting on a class that is moved or canceled by anyone (EVT-11): the
  * events part asks it in the transaction that makes the move or the cancel ({@see SessionRepository}), with the
  * class locked, so the request is withdrawn with the change and never outlives it. It withdraws too the
  * request of a person taken off the class ({@see SessionInstructors::set()}), in the transaction that takes

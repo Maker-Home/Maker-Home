@@ -13,7 +13,7 @@ use App\Models\People\Household;
 use App\Models\People\HouseholdMember;
 
 /**
- * When the import source last brought a membership it bills (docs/design.md MIG-25, MIG-29), derived from
+ * When the import source last brought a membership it bills (MIG-25, MIG-29), derived from
  * its runs and never stored, as {@see ImportedRecordsBrought} answers it: the latest end of a finished
  * run, not a dry one, of a source a live link of whose leads to the membership, that read the whole
  * source and did not list every record leading to it as gone or not placed, or that brought up to date

@@ -9,7 +9,7 @@ use App\Services\Violations\ViolationNotices;
 
 /**
  * Tell a person, and a guardian while they are under 18, that a violation was recorded on them or withdrawn
- * (docs/design.md VIO-6), pushed in the transaction that recorded or withdrew it.
+ * (VIO-6), pushed in the transaction that recorded or withdrew it.
  */
 final class SendViolationNotice extends QueuedJob
 {

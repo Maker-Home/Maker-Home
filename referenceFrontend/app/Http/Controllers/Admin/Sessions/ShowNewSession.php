@@ -30,7 +30,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/sessions/new`: New session (createSession, docs/design.md EVT-1, EVT-11, W-39 steps 1 and 2,
+ * `GET /admin/sessions/new`: New session (createSession, EVT-1, EVT-11, W-39 steps 1 and 2,
  * W-54, D317), in two steps.
  *
  * With no `program` and no `from`, or with `?program=new`, which opens it with New program… chosen as the

@@ -12,7 +12,7 @@ use App\Support\Admin\FormInput;
 use Illuminate\Http\Request;
 
 /**
- * What a report's form is filled with, and what it sends (docs/design.md REP-2, REP-3, REP-9): the day,
+ * What a report's form is filled with, and what it sends (REP-2, REP-3, REP-9): the day,
  * or the first and the last day of a period, whether the period before is set beside it, the column the
  * rows are grouped by, and the report's own parameters by name. The form is filled from the run the page
  * shows, or from the saved view it opens, or left empty; a saved view keeps the group and the parameters

@@ -10,7 +10,7 @@ use App\Support\Contract\MinimumFields;
 use App\Support\Contract\NotARecord;
 
 /**
- * The input of changing a saved view (docs/design.md REP-3): its name, its group, its parameters sent
+ * The input of changing a saved view (REP-3): its name, its group, its parameters sent
  * whole, its order, and whether it is shared, any or all. Only what is sent is changed, and something
  * must be.
  */

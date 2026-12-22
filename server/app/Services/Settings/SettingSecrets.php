@@ -9,7 +9,7 @@ use App\Models\Settings\Setting;
 use App\Support\Settings\StoredSecret;
 
 /**
- * The secret settings as a re-encryptable store (docs/design.md SEC-64): each one is named by its
+ * The secret settings as a re-encryptable store (SEC-64): each one is named by its
  * setting's name and encrypted again through {@see SettingsStore}, under the setting's lock.
  */
 final readonly class SettingSecrets implements ReencryptableStore

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums;
 
 /**
- * Who a caller is, as an answer is written for it (docs/design.md SEC-10, API-17, API-22): decided once,
+ * Who a caller is, as an answer is written for it (SEC-10, API-17, API-22): decided once,
  * by the step that identifies the caller, from what it already holds.
  */
 enum CallerType: string

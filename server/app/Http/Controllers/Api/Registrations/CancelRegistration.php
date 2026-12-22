@@ -21,7 +21,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Cancel a registration for a session (docs/design.md EVT-7, PAY-10): its seat is let go at once, what is
+ * Cancel a registration for a session (EVT-7, PAY-10): its seat is let go at once, what is
  * still owed for it is voided, and the share of what was paid that the registration's own terms give now
  * is ordered back to the card it came from, with no reauthentication: everything until its
  * `fullRefundUntil`, which is the session's cancel deadline, or the session's start where the session moved after

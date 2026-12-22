@@ -10,7 +10,7 @@ use App\Support\SignInPages\SampleAdmin;
 use Carbon\CarbonImmutable;
 
 /**
- * The development sign-in (docs/design.md OPS-37): the one decider of whether the second factor is stood
+ * The development sign-in (OPS-37): the one decider of whether the second factor is stood
  * in for, which on a development machine it is for every person, so no one there is asked for one. A
  * development machine may hold a copy of a real database, whose people keep the second factors they set
  * up on the real host, which a developer testing as one of them cannot give.

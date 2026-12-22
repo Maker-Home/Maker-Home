@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Hardware;
 
 /**
- * How a piece of hardware of a type is given its key at set-up (docs/design.md HW-2, HW-4).
+ * How a piece of hardware of a type is given its key at set-up (HW-2, HW-4).
  */
 enum HardwareKeyDelivery: string
 {

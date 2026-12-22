@@ -16,7 +16,7 @@ use Tests\Support\CreditAnswers;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * The ways to pay of "Take the seat" on the page a waiting list's link opens (docs/design.md PAY-4,
+ * The ways to pay of "Take the seat" on the page a waiting list's link opens (PAY-4,
  * EVT-31), with the client faked: drawn from the use the session names for its seats' checkout, both
  * plugins in order with the first chosen; the press sends the one chosen to the checkout of the seat; a
  * choice no longer offered takes nothing, and the place's page says so in the server's words; one

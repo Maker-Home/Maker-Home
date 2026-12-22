@@ -8,7 +8,7 @@ use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
 
 /**
- * The input of keeping a discount code with a purchase (docs/design.md PAY-17, R622): the purchase's secret
+ * The input of keeping a discount code with a purchase (PAY-17, R622): the purchase's secret
  * and the code as the buyer typed it.
  */
 #[Describes('The secret the purchase was made with, which is its credential: its id alone is none.', field: 'secret')]

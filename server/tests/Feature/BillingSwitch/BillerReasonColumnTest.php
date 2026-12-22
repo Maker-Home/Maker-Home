@@ -16,7 +16,7 @@ use Tests\Feature\Billing\MembershipTermDays;
 
 /**
  * The reason a membership's biller changed, while its column is pending and once it is there
- * (docs/design.md MIG-14; docs/codingStandards.md, Code survives a pending migration): until the migration
+ * (MIG-14; docs/codingStandards.md, Code survives a pending migration): until the migration
  * has run, a change of biller is made as before and keeps no reason; the migration, run again, changes
  * nothing.
  */

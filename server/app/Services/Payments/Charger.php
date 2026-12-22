@@ -33,7 +33,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The one place a payment plugin is told to charge (docs/design.md PAY-16, MIG-14; decisions 19 and 21
+ * The one place a payment plugin is told to charge (PAY-16, MIG-14; decisions 19 and 21
  * of the plan). Code that wants money taken orders the charge here, inside the transaction of whatever
  * else it changes: the order is a charge row with its lines and the job that carries it out
  * ({@see ChargeWorker}), on the queue of calls to a payment company, so the charge exists if and only if

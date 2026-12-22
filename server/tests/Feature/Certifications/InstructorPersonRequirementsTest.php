@@ -26,7 +26,7 @@ use Tests\Support\Agreements\TestAgreements;
 
 /**
  * An instructor reads what a certification requires of a person through the program's instructor certification
- * (docs/design.md CERT-15, PRM-5, CERT-11, MEM-22), as the onboarding tool's guide does. Carrying the permission
+ * (CERT-15, PRM-5, CERT-11, MEM-22), as the onboarding tool's guide does. Carrying the permission
  * to grant within the program alone, they read it for the certification their program grants, for a member who
  * has not completed the program and for a registrant of their class, and another program's certification is not
  * found. Carrying a step of the tool that acts on the person, the ID check, without the permission to grant,

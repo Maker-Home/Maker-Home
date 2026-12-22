@@ -10,7 +10,7 @@ use App\Support\Certifications\ClassCertification;
 use App\Support\Refusal;
 
 /**
- * What a session's attendance asks of certifications (docs/design.md CERT-3, CERT-7, EVT-10), as the
+ * What a session's attendance asks of certifications (CERT-3, CERT-7, EVT-10), as the
  * certifications part answers it: which certifications a program grants and which it refreshes, their names,
  * and the grant to a person who completed a class, recorded with the class as its source; and, where a
  * person does not meet the requirements of a certification the class grants (CERT-15), whom the mark is

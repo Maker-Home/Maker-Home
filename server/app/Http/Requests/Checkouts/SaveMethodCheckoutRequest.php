@@ -9,7 +9,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\NamedInput;
 
 /**
- * The input of starting a checkout that saves a payment method and charges nothing (docs/design.md PAY-9,
+ * The input of starting a checkout that saves a payment method and charges nothing (PAY-9,
  * PAY-46): the plugin, and the two addresses a payer sent away comes back to and the state that names the
  * checkout on the way back, which are given together: always for a plugin that sends the payer to its
  * company's own page, and for any other where the client gives them.

@@ -7,7 +7,7 @@ namespace App\Contracts\Sessions;
 use App\Models\Sessions\Session;
 
 /**
- * Whether a class is timed (docs/design.md INS-2, INS-3), as the instructor pay part answers it to the
+ * Whether a class is timed (INS-2, INS-3), as the instructor pay part answers it to the
  * events part: a class is timed where the pay arrangement in force for it, its own or else its program's,
  * is by the hour, by the hours really taught, and for a class whose attendance is submitted the one it kept
  * then. A flat fee, by the hours scheduled, any other type, none and none set are not timed. While the pay

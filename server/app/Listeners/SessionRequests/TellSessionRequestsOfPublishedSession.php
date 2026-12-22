@@ -11,7 +11,7 @@ use App\Services\Sessions\SessionRepository;
 use App\Support\Hooks\HookAnnouncement;
 
 /**
- * Tells first the people who asked for a program when a session of it is published (docs/design.md EVT-17,
+ * Tells first the people who asked for a program when a session of it is published (EVT-17,
  * D150): the session requests part's listener on `session.published`. Each open request for the program ends
  * as scheduled and its person is sent their notice at once, ahead of every listing. A session of an event, a
  * private one and a session that is not coming end nothing. It runs in a worker, as the system; a request

@@ -17,7 +17,7 @@ use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
 
 /**
- * An appeal of a no-show, as the API gives it (docs/design.md EVT-22): the person, the no-show and its
+ * An appeal of a no-show, as the API gives it (EVT-22): the person, the no-show and its
  * session, where the appeal stands, the person's words and when they appealed, who declined it, when and
  * why, and the block the no-show called for, which only a caller who reads blocks is given. It is its
  * person's record, given only to a caller who may see that person's name (SEC-10).

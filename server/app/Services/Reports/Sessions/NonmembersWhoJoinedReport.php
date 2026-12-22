@@ -30,7 +30,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The nonmembers who later joined, over a span of days (docs/design.md REP-4, REP-1, REP-2, REP-7): a row
+ * The nonmembers who later joined, over a span of days (REP-4, REP-1, REP-2, REP-7): a row
  * for each person who held a registration for a session that started in the span, published
  * by the moment the run is for and not a private use of an area, while no membership covered them in good
  * standing or in grace at that start, and a membership they hold started on that session's day or later, after

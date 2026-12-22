@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that revoked a certification (docs/design.md CERT-3, API-22): a key given the
+ * The integration key that revoked a certification (CERT-3, API-22): a key given the
  * permission revokes a holding, and the holding records the key as who revoked it. The table gains
  * `revoked_by_integration_key_id`, the key, null for a revocation a person made or one by nobody on record,
  * and while the holding is not revoked. A check holds that at most one of the two is set.

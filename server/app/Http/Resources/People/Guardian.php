@@ -14,7 +14,7 @@ use App\Support\People\GuardianView;
 use App\Support\PublicId;
 
 /**
- * A guardian as a child's record names them (docs/design.md AGE-8, PRM-15, D186): who they are and how
+ * A guardian as a child's record names them (AGE-8, PRM-15, D186): who they are and how
  * to reach them. Its fields belong to the guardian and are judged for the guardian, so their child sees
  * the name and the contact details, and a caller who may see neither of the guardian sees no entry.
  */

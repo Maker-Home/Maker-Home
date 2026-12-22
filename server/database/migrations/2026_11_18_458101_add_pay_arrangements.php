@@ -1,7 +1,7 @@
 <?php
 
 /*
- * How the instructors of a class are paid (docs/design.md INS-3): `course_pay_arrangements`, one for a
+ * How the instructors of a class are paid (INS-3): `course_pay_arrangements`, one for a
  * course at most, which every class of it follows; `event_pay_arrangements`, one for a class at most, its
  * own in place of its course's; and `event_pay_shares`, the percent of each instructor of a class, one for a
  * class and a person. Each is a record. An arrangement holds its type and what that type needs and nothing

@@ -9,7 +9,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Translation\PotentiallyTranslatedString;
 
 /**
- * The one rule for a client's return address (docs/design.md API-14, R62), where a client is registered
+ * The one rule for a client's return address (API-14, R62), where a client is registered
  * and where it is changed: an `https` address with a host, no fragment and no user part, whose host is
  * not a loopback IP address.
  *

@@ -13,7 +13,7 @@ use App\Services\SignInPages\SignInAccounts;
 
 /**
  * Sends a sign-in link or a reset link to an address someone typed on the sign-in pages, when that
- * address is one a person signs in with (docs/design.md SEC-16, SEC-20).
+ * address is one a person signs in with (SEC-16, SEC-20).
  *
  * The page pushes this job for every address alike and answers at once, so the page does the same work
  * and says the same thing whether or not the address is on file; whether anything is sent is decided

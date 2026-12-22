@@ -11,7 +11,7 @@ use App\Services\Checkouts\PaymentPluginOffers;
 use App\Support\Integrations\InstalledPlugin;
 
 /**
- * List the payment plugins offered for a checkout, in order (docs/design.md PAY-4, PAY-25, D137).
+ * List the payment plugins offered for a checkout, in order (PAY-4, PAY-25, D137).
  *
  * Anyone may read it, so a payment form shows the ways to pay before the payer types anything: each
  * plugin the payment settings give a yes in the column the checkout asks, in that column's order, that

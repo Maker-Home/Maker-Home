@@ -10,7 +10,7 @@ use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 
 /**
- * One run of a scheduled job, as the API gives it (docs/design.md OPS-12). A run that was skipped reads as
+ * One run of a scheduled job, as the API gives it (OPS-12). A run that was skipped reads as
  * failed: it did not do its work.
  */
 final readonly class ScheduledJobRun

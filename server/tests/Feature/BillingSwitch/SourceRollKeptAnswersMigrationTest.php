@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * The migration that forgets the kept answers of adding a note to a queue's item (docs/design.md MIG-42,
+ * The migration that forgets the kept answers of adding a note to a queue's item (MIG-42,
  * QUE-2): an item gained what the import source should show of a membership out of step with it, so the
  * kept answers of addQueueItemNote are removed, and every other operation's are kept.
  */

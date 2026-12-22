@@ -1,5 +1,5 @@
 {{--
-    The development bar (docs/design.md D236, R571, section 5.4): drawn by the page shell at the foot of every
+    The development bar (D236, R571, docs/design.md section 5.4): drawn by the page shell at the foot of every
     page for a signed-in person who has it on (App\Services\DevBar\DevBarChoice, a choice of Preferences), on
     any site. It is a table of each call to the API the page made, from the one recorder
     (App\Services\Api\RecordingApiTransport), on one timeline (App\Services\DevBar\DevBarTimeline): the

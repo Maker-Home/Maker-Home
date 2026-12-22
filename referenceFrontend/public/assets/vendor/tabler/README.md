@@ -1,6 +1,6 @@
 # Tabler
 
-The built stylesheet and script of the Tabler dashboard kit, which is built on Bootstrap 5 (`docs/design.md` D168). Bootstrap's script and Popper are inside `tabler.min.js`. The files are committed exactly as the kit publishes them and are never edited: what MakerHome changes is set over them in `public/assets/app.css`.
+The built stylesheet and script of the Tabler dashboard kit, which is built on Bootstrap 5 (D168). Bootstrap's script and Popper are inside `tabler.min.js`. The files are committed exactly as the kit publishes them and are never edited: what MakerHome changes is set over them in `public/assets/app.css`.
 
 | | |
 |---|---|

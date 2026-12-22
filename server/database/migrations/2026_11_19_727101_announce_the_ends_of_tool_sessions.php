@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Which tool sessions had their end announced (docs/design.md ACC-9, section 6.3):
+ * Which tool sessions had their end announced (ACC-9, docs/design.md section 6.3):
  * `tool_session_end_announcements`, a working table, one row for each session whose `session.ended` was
  * announced, written in the transaction that announces it, so a session's end is announced once whether a
  * scan off, the reader, a stop or the job that finds a session past its limit with no end heard comes

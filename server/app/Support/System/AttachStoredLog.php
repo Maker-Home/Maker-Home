@@ -9,7 +9,7 @@ use Monolog\Logger as Monolog;
 
 /**
  * Adds the stored log to the configured log channel, beside its own destination and never in its place
- * (docs/design.md LOG-4, LOG-7): the system part names this class among the channel's taps, and Laravel
+ * (LOG-4, LOG-7): the system part names this class among the channel's taps, and Laravel
  * calls it when it makes the channel.
  */
 final readonly class AttachStoredLog

@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\HtmlString;
 
 /**
- * The permissions a form that sets them sends, as the API takes them (docs/design.md PRM-3): a list of
+ * The permissions a form that sets them sends, as the API takes them (PRM-3): a list of
  * single permissions, each its key, ticked in the permissions component. A role's form, a certification's
  * form and a new key's form send them under one field, a list, and nothing is sent for a cell or a tick:
  * the component sends the single permissions under it.
@@ -23,7 +23,7 @@ final class RoleForm
 
     /**
      * Whether a list of permissions carries All permissions: the global admin permission, which the server
-     * answers as every permission, any added later included (docs/design.md D295).
+     * answers as every permission, any added later included (D295).
      *
      * @param  list<string>  $permissions  The keys.
      */

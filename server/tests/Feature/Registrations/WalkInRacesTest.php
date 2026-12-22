@@ -13,7 +13,7 @@ use Tests\Support\Registrations\ConcurrentRegistration;
 use Tests\Support\TestClock;
 
 /**
- * Two people at the door with one walk-in code (docs/design.md EVT-40): each registers in a process
+ * Two people at the door with one walk-in code (EVT-40): each registers in a process
  * of its own, released together from a gate, so they truly meet. The code is asked under the session's row
  * lock, so one has its one seat at a full class and the other is refused that the code no longer works,
  * before any invoice or charge of theirs.

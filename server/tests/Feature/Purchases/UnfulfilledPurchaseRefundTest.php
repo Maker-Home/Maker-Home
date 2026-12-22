@@ -21,7 +21,7 @@ use App\Support\Refusal;
 
 /**
  * A purchase paid for and not given, whose refund made at once the company declined, so its payment is kept
- * as credit awaiting a decision (docs/design.md PAY-2, PAY-24, PAY-41): the treasurer gives the money back to
+ * as credit awaiting a decision (PAY-2, PAY-24, PAY-41): the treasurer gives the money back to
  * the card it came from, from that credit.
  */
 final class UnfulfilledPurchaseRefundTest extends PurchasesTestCase

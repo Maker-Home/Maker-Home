@@ -8,7 +8,7 @@ use Illuminate\Contracts\Config\Repository;
 use Psr\Log\LoggerInterface;
 
 /**
- * The server's own certificate, as the web server shows it to a device (docs/design.md HW-4, SEC-57): the
+ * The server's own certificate, as the web server shows it to a device (HW-4, SEC-57): the
  * file `MH_SERVER_CERTIFICATE` names (`app.server_certificate`), read each time it is asked, and nothing
  * about it kept (P6). A self-signed certificate is answered by its SHA-256 fingerprint, which a key just
  * made carries for a device to pin; a certificate from an authority, or none set, is answered null, and a

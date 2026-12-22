@@ -14,7 +14,7 @@ use App\Support\Refusal;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The conformance suite of the `challengeInterface` contract (docs/design.md INT-5, SEC-15): a plugin's
+ * The conformance suite of the `challengeInterface` contract (INT-5, SEC-15): a plugin's
  * own test extends it. A challenge it issued passes with the right answer, once; a wrong answer is a
  * verdict that did not pass, never a refusal; and its own test answers without throwing.
  */

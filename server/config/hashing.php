@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Password hashing for the sign-in pages: Argon2id, PHP's own (docs/design.md OPS-18).
+ * Password hashing for the sign-in pages: Argon2id, PHP's own (OPS-18).
  *
  * A test run hashes at the lowest cost the hasher takes. The hasher under test is the same one, and the
  * cost is there to slow an attacker who holds stolen hashes, which no test has: at the full cost a suite

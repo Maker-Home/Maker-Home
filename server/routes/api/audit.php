@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the audit tag (docs/design.md AUD-7, LOG-4): the audit trail and the stored log,
+ * The operations of the audit tag (AUD-7, LOG-4): the audit trail and the stored log,
  * searched. Loaded under /api/v1 in the api group.
  */
 

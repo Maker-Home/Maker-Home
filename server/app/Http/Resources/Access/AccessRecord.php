@@ -12,7 +12,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * One entry of the access record, as the API gives it (docs/design.md ACC-13, ACC-14, SEC-8): one access
+ * One entry of the access record, as the API gives it (ACC-13, ACC-14, SEC-8): one access
  * check, made with start or ask, allowed or refused, with the moment, the action, the answer, the reason, whether the agreements were not asked (MIG-24), the type of credential,
  * and the person, the tool, the area and the hardware it names, and for a session pass the registration it
  * is for, and the plugin's rule that refused it first. An entry made with unlock is no check: a door or a

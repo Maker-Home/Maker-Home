@@ -21,7 +21,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The people part's own references to people, for a merge (docs/design.md MEM-14): contact points,
+ * The people part's own references to people, for a merge (MEM-14): contact points,
  * households and their people, guardianships, suspensions, ID checks, sign-in address changes, and
  * people merged earlier into the one merged now.
  *

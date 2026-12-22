@@ -7,7 +7,7 @@ namespace App\Support\Billing;
 use App\Support\Memberships\Money;
 
 /**
- * A change of plan part way through a term, prorated (docs/design.md PAY-38, PAY-42, PAY-44): a credit
+ * A change of plan part way through a term, prorated (PAY-38, PAY-42, PAY-44): a credit
  * for the days of the old plan still to come, a charge for the new plan over the same days, or over a whole
  * new term from the day of the change where the term length changes, and the difference, which is what the
  * member pays, or is owed where it is below nothing. The two lines go on one invoice and add up to the

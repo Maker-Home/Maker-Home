@@ -25,7 +25,7 @@ use Tests\Support\SignInPages\RecordingNotifier;
 
 /**
  * The link that confirms an address for messages, through the hooks' outbox and the queue, as the
- * operations that change a person announce it (docs/design.md SEC-14, NTF-7, R80, R242, MIG-22): the
+ * operations that change a person announce it (SEC-14, NTF-7, R80, R242, MIG-22): the
  * listener is registered on `person.created` and `person.updated`; a person's own change of email and a
  * person made with an address are each sent one link; a change of the phone alone sends none; a person
  * made with an address the import vouches for sends none; an address another person signs in with is

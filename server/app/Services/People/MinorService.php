@@ -17,7 +17,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Clock\ClockInterface;
 
 /**
- * Whether a person is under 18 for an agreement's rule (docs/design.md AGR-8, MEM-22), in the order
+ * Whether a person is under 18 for an agreement's rule (AGR-8, MEM-22), in the order
  * {@see Minors} states: the date of birth, else the age the person stated, else the band a plan added them
  * as by their place in a household now, which makes them under 18 where it is a child's band. While the
  * stated age's migration is pending nobody has one, and the band is read in its place.

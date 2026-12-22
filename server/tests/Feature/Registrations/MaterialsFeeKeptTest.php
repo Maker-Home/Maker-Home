@@ -25,7 +25,7 @@ use Database\Fixtures\PricingFixture;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The materials fee kept at a cancel (docs/design.md EVT-7), a payments path tested whole: where a program
+ * The materials fee kept at a cancel (EVT-7), a payments path tested whole: where a program
  * or a session of an event keeps it, a cancel after the full-refund deadline gives back the seat less the
  * cancellation fee and nothing of the materials fee, to the card or as credit, whoever cancels; where it
  * does not, the fee comes back less the same percent as the seat; before the deadline, and where the

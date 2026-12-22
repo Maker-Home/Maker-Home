@@ -8,7 +8,7 @@ use App\Http\Middleware\FirstPartyOnly;
 use Illuminate\Routing\Router;
 
 /**
- * How the API's route files are loaded (docs/design.md API-10, API-13): every file of the folder, in name
+ * How the API's route files are loaded (API-10, API-13): every file of the folder, in name
  * order, under `/api/v1` and in the `api` group. A file whose name begins `frontend` holds the operations
  * only a first-party frontend may call, and is loaded under a group that applies the first-party step as
  * well ({@see FirstPartyOnly}), so an operation written in one cannot lack it. Which file that is, is the

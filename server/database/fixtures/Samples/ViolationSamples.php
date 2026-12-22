@@ -18,7 +18,7 @@ use App\Support\Violations\ViolationText;
 use App\Support\Violations\ViolationTypeFields;
 
 /**
- * The sample violation types and a few violations (docs/design.md VIO-1, OPS-38):
+ * The sample violation types and a few violations (VIO-1, OPS-38):
  * Safety violation, Unsafe tool use, Left a mess, Harassment and Damage to equipment, each counting for a year;
  * one member at the suspension threshold, who is on the board's task list; one whose violation was withdrawn;
  * and one whose violation at a shop carries the board's review. Each recorded by the sample admin.

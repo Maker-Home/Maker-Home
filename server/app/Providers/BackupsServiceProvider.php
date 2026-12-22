@@ -39,7 +39,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The backups part (docs/design.md OPS-3, OPS-30, OPS-34 to OPS-36, AUD-6, D156, D180): the nightly
+ * The backups part (OPS-3, OPS-30, OPS-34 to OPS-36, AUD-6, D156, D180): the nightly
  * backup of the database and of the audit trail, encrypted with the backups' own key and handed to the
  * backup destination; the weekly restore test, some hours after a night's backup; and the hourly watch
  * that reports a stale backup.

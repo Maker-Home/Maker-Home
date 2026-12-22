@@ -11,7 +11,7 @@ use App\Support\Notifications\NotificationTarget;
 
 /**
  * Whether a saved card announced as expiring before a renewal, or as expired, is still the one charged
- * (docs/design.md PAY-20, NTF-4): a card replaced or removed meanwhile tells nothing.
+ * (PAY-20, NTF-4): a card replaced or removed meanwhile tells nothing.
  */
 final readonly class CardExpiringReason implements NotificationReason
 {

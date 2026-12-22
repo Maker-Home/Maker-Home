@@ -15,7 +15,7 @@ use App\Support\Reports\ReportQuery;
 use App\Support\System\SystemSettings;
 
 /**
- * What the reports on instructor pay read alike of the classes they cover (docs/design.md INS-8, REP-2):
+ * What the reports on instructor pay read alike of the classes they cover (INS-8, REP-2):
  * the classes whose attendance was submitted in a period, their names, programs and days, the lines on
  * file at a moment and the people they name, each in one statement however many classes. A class counts
  * from the moment its attendance was submitted, and a line from the moment it was made.

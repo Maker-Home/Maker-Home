@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Event walk-in codes (docs/design.md EVT-40): `event_walk_in_codes`, a record, one row for each code an
+ * Event walk-in codes (EVT-40): `event_walk_in_codes`, a record, one row for each code an
  * instructor's press makes. A code names its class, who made it, the fingerprint of its secret and when it
  * runs out. The secret itself is never stored. Where a code stands is worked out each time, never stored.
  *

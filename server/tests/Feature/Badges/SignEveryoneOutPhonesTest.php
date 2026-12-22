@@ -10,7 +10,7 @@ use Tests\Support\FixedOperatorDetails;
 
 /**
  * Signing everyone out revokes a phone enrolled while the server's clock was ahead of where it is now
- * (docs/design.md SEC-29, ACC-28): the command finishes, and the phone's code is refused at the reader
+ * (SEC-29, ACC-28): the command finishes, and the phone's code is refused at the reader
  * afterwards.
  */
 final class SignEveryoneOutPhonesTest extends BadgesTestCase

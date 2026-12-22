@@ -14,7 +14,7 @@ use Carbon\CarbonImmutable;
 use Tests\Feature\Billing\MembershipTermDays;
 
 /**
- * Handing a membership billed here back to the import source (docs/design.md MIG-14, MIG-16), with the
+ * Handing a membership billed here back to the import source (MIG-14, MIG-16), with the
  * clock stopped: it needs a reason, its link to the source, nothing invoiced here unpaid, a refresh in the
  * last 15 minutes and the source's last paid day on or after the last day paid here, each refused with
  * its words and nothing changed; once handed back, the schedule bills it no more.

@@ -12,7 +12,7 @@ use App\Support\PublicId;
 use App\Support\Tasks\TaskDetails;
 
 /**
- * The treasurer's task list of disputes (docs/design.md PAY-11, QUE-2): each dispute while its newest report
+ * The treasurer's task list of disputes (PAY-11, QUE-2): each dispute while its newest report
  * says it is opened and not decided, about its payer, since it was first recorded. A dispute decided, won or
  * lost, leaves the task list by itself; nothing is stored to say it is in it.
  */

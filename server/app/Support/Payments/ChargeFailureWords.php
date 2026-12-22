@@ -10,7 +10,7 @@ use App\Models\Payments\Charge;
 
 /**
  * Why a charge of a saved method did not go through, in the plain words a notice to the payer says it
- * (docs/design.md MSG-2, PAY-21): by the payment company's reason, or that it could not be sent in time
+ * (MSG-2, PAY-21): by the payment company's reason, or that it could not be sent in time
  * where it was dropped. Every notice of a change paid for by a charge that failed says it so.
  */
 final class ChargeFailureWords

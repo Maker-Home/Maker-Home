@@ -18,7 +18,7 @@ use Tests\Support\Audit\AuditedModelCensus;
 use Tests\Support\FakeActorContext;
 
 /**
- * The records of what people choose about notifications pass the audit census (docs/design.md AUD-9, R51)
+ * The records of what people choose about notifications pass the audit census (AUD-9, R51)
  * and move with a merge (MEM-14): every column and reference declared, no column the database fills, no
  * foreign key that acts, the claims of a sequence's steps a working table; and a merge moves every choice
  * and consent to the person kept, keeping the kept person's own choice of a notification and one standing

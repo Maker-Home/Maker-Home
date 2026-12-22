@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\SessionListings;
 
 /**
- * What a listing of a session needs at its place now (docs/design.md EVT-13, EVT-38), worked out each time
+ * What a listing of a session needs at its place now (EVT-13, EVT-38), worked out each time
  * and never kept.
  */
 enum SessionListingDue: string

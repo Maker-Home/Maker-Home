@@ -15,7 +15,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Testing\TestResponse;
 
 /**
- * Who may read, block and unblock (docs/design.md EVT-21, PRM-1, PRM-3, SEC-10): the critical test set.
+ * Who may read, block and unblock (EVT-21, PRM-1, PRM-3, SEC-10): the critical test set.
  * Each operation is refused, naming its permission, to a caller without it. The events role reads and
  * decides nothing; approving, declining and ending a block are given to the board's role, and to the system
  * admin through All permissions; a key given the view permission alone reads and decides nothing, and a

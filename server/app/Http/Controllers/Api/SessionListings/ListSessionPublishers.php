@@ -15,7 +15,7 @@ use App\Support\Refusal;
 use App\Support\SessionListings\SessionListingDestination;
 
 /**
- * List the destinations a session can be posted to now (docs/design.md EVT-13, EVT-38, SLK-5), by name: each
+ * List the destinations a session can be posted to now (EVT-13, EVT-38, SLK-5), by name: each
  * session publisher in use, and each message transport in use that posts to a destination and has one set on
  * the post of a session, each with whether it posts each type of program by default. The list is worked out from the plugins, so it is held whole and paged by the
  * shared pager.

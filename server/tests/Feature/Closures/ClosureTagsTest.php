@@ -11,7 +11,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Api\GuardedWrites;
 
 /**
- * Lifting a closure takes its tag (docs/design.md API-26, EVT-27), the clock stopped: refused from a tag
+ * Lifting a closure takes its tag (API-26, EVT-27), the clock stopped: refused from a tag
  * another's change moved past, with nothing written and no audit entry, and taken from the current one,
  * answering the closure with its new tag.
  *

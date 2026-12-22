@@ -16,7 +16,7 @@ use App\Services\Admin\CurrentPerson;
 use Illuminate\Contracts\Routing\UrlGenerator;
 
 /**
- * Where a task leads (docs/design.md QUE-2, W-62 step 2): the screen on which the record its fact
+ * Where a task leads (QUE-2, W-62 step 2): the screen on which the record its fact
  * is about is seen and fixed, offered only to a person who may make the call that screen reads by. A
  * person leads to their page; a key to the key's page; a webhook delivery to its page; a line of the
  * stored log to that line by its own id (R107), or to Backups where the task says it is the

@@ -12,7 +12,7 @@ use App\Services\Hooks\WebhookSubscriptions;
 use App\Support\Refusal;
 
 /**
- * Subscribe an outside address to chosen hooks (docs/design.md INT-8, SEC-65), behind a standing
+ * Subscribe an outside address to chosen hooks (INT-8, SEC-65), behind a standing
  * reauthentication. The answer carries the signing secret, this once and never again.
  *
  * An address the server may not call now is refused with `addressRefused`; where it points is checked

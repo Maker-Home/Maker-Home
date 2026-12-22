@@ -9,7 +9,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of writing a note on a case of a failed payment (docs/design.md PAY-26): what the admin writes,
+ * The input of writing a note on a case of a failed payment (PAY-26): what the admin writes,
  * and whether it records a personal contact with the payer.
  */
 #[Describes('What the admin writes. The payer is not shown it.', field: 'words')]

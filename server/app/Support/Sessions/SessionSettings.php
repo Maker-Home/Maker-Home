@@ -10,7 +10,7 @@ use App\Support\Registrations\RegistrationSettings;
 use App\Support\SettingDeclaration;
 
 /**
- * The events part's settings (docs/design.md EVT-6, EVT-9, INS-2, EVT-11): at how many seats left an
+ * The events part's settings (EVT-6, EVT-9, INS-2, EVT-11): at how many seats left an
  * event's seats stand as few; from how many minutes before a session starts a check-in and Start session
  * are taken without a word, and whether one earlier is refused outright rather than warned of; and how
  * many days after a session ends its instructors' reach over it ends where its attendance is

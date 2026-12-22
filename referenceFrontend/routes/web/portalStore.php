@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The member's Store (docs/design.md POR-20, PAY-18, SVC-1, SVC-2, SVC-8, W-20): the shop's page with the
+ * The member's Store (POR-20, PAY-18, SVC-1, SVC-2, SVC-8, W-20): the shop's page with the
  * items and donations they can buy or give, and what of theirs recurs; each item's own page; the form
  * of a donation whose giver chooses the amount, which goes on to the page that gives it; the page that buys one at a price, with what is
  * charged shown before the press; the press that buys it; saving a card first where none is saved, by the

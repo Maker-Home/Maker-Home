@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A member's mailing lists (docs/design.md MSG-3, MSG-5, POR-9): the lists they may join or leave, with
+ * A member's mailing lists (MSG-3, MSG-5, POR-9): the lists they may join or leave, with
  * which they are on, and the press that joins one or leaves it. Every route passes the sign-in door.
  * App\Providers\PortalMailingListsServiceProvider adds the page to the account menu. The pages an email's
  * link opens, for a person who is not signed in, are routes/web/lists.php.

@@ -11,7 +11,7 @@ use Illuminate\Testing\TestResponse;
 use Tests\Support\TableText;
 
 /**
- * Nothing of a scan is kept (docs/design.md LOG-3, ACC-13, SEC-10): after checks of a member's code, of
+ * Nothing of a scan is kept (LOG-3, ACC-13, SEC-10): after checks of a member's code, of
  * a code nobody holds and of a credential too long to take, the text sent is in no log line and in no
  * row of any table, the record, the audit trail, the jobs and the kept answers among them, and no answer
  * repeats it. At a tool, after a session opened, scanned off, opened again and ended by its reader, and the

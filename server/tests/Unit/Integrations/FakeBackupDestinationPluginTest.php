@@ -11,7 +11,7 @@ use Tests\Support\Integrations\FakeBackupDestinationPlugin;
 use Tests\Support\Integrations\StoppedClock;
 
 /**
- * The fake backup destination passes its contract's conformance suite (docs/design.md INT-5, OPS-34).
+ * The fake backup destination passes its contract's conformance suite (INT-5, OPS-34).
  */
 final class FakeBackupDestinationPluginTest extends BackupDestinationInterfaceConformance
 {

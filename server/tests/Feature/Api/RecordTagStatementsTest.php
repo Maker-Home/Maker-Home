@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * A record's version tag reads nothing (docs/design.md API-26): the answer writer hashes what it has just
+ * A record's version tag reads nothing (API-26): the answer writer hashes what it has just
  * written, so a read and a page of a list cost no statement for their tags, one row or fifty.
  */
 final class RecordTagStatementsTest extends TestCase

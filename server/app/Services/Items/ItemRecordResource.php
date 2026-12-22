@@ -14,7 +14,7 @@ use App\Support\Api\ResolvedPath;
 
 /**
  * An item as its read gives it to the caller, built again under its row's lock, for the check of a write's
- * `If-Match` (docs/design.md API-26, PAY-67): the row locked `FOR UPDATE`, the lock every write of the item
+ * `If-Match` (API-26, PAY-67): the row locked `FOR UPDATE`, the lock every write of the item
  * takes, and what {@see ReadItem} answers, whole or as the public reads it. An item not offered is answered,
  * as its read answers it, only to a caller given items whole: anyone else drew no version of it and is asked
  * no tag, as is a caller without the permission the read declares ({@see ReadPermission}).

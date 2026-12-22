@@ -26,7 +26,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Registrations\SessionPurchasesTestCase;
 
 /**
- * A donation line added to a purchase of a class seat (docs/design.md PAY-18, POR-20): it goes toward a
+ * A donation line added to a purchase of a class seat (PAY-18, POR-20): it goes toward a
  * donation item anyone may give, named by its price paid once, at the amount typed where that price has
  * none; the purchase is priced again and its total grows by the gift; each refusal; the invoice carries the
  * line, whose record is the item, and its receipt follows the payment. A donation item's price is asked of

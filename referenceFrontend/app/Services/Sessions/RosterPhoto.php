@@ -10,7 +10,7 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * One person's photo on a roster, drawn large (docs/design.md POR-12, MEM-13), the page a tap on the photo of
+ * One person's photo on a roster, drawn large (POR-12, MEM-13), the page a tap on the photo of
  * their row opens in the kit's modal, for any page that takes attendance: a record to read titled with the
  * person's name, holding the photo at the address the row draws it from, and Close back to the roster. The
  * roster is read as the roster reads it ({@see RosterReader}), so whoever may read the roster sees the page,

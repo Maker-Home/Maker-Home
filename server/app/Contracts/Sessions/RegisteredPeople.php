@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Sessions;
 
 /**
- * How many people hold a registration on some sessions (docs/design.md EVT-15), as the registrations part
+ * How many people hold a registration on some sessions (EVT-15), as the registrations part
  * answers it to the events part, so a cancel or a move of several sessions of a run can say before it is
  * made how many people it reaches.
  */

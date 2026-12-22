@@ -10,7 +10,7 @@ use App\Support\SettingDeclaration;
 use App\Support\Settings\SettingChecks;
 
 /**
- * The settings of referrals (docs/design.md REF-1 to REF-4): whether they are offered, which reward a
+ * The settings of referrals (REF-1 to REF-4): whether they are offered, which reward a
  * referral gives and how much, how long the new member stays before it qualifies, who counts as new,
  * whether people of one household may refer each other, and whether the referring member is told of a reward.
  * Referrals and the notice start off.

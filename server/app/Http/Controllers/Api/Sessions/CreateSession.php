@@ -28,7 +28,7 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Make a session of a program (docs/design.md EVT-1, EVT-5, EVT-11, EVT-12, EVT-15, EVT-25, EVT-26, EVT-28,
+ * Make a session of a program (EVT-1, EVT-5, EVT-11, EVT-12, EVT-15, EVT-25, EVT-26, EVT-28,
  * EVT-29), as a child is made under its parent. It acts by who calls. An admin who may make every session
  * makes a draft, or a private session, which holds its area and is never published: what the call leaves
  * out is filled from a previous session where one is named, else from the program, and is then the

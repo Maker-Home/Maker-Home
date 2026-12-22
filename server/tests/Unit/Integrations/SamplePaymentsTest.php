@@ -33,7 +33,7 @@ use Tests\Support\Integrations\MemoryPluginStore;
 use Tests\Support\Integrations\MovingClock;
 
 /**
- * The payment plugin of a developer's machine and the browser stage (docs/design.md INT-5, OPS-6,
+ * The payment plugin of a developer's machine and the browser stage (INT-5, OPS-6,
  * PAY-1) passes its contract's conformance suite: its test fields choose each outcome, it remembers what
  * it did in the memory every process shares, a pending charge settles once it has waited, and it takes
  * no card. Its manifest is the one the suite is told of. Its suite runs a second time over the memory

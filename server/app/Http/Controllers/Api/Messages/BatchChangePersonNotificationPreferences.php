@@ -20,7 +20,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Change what a person chose for several notifications at once (docs/design.md NTF-3, POR-9, MSG-9): for
+ * Change what a person chose for several notifications at once (NTF-3, POR-9, MSG-9): for
  * each, the channels they want it on, in the order they want them tried, or none, which switches it off,
  * as a change of one choice takes them. A client calls it where one press sets a group of notifications, as
  * the member's Notifications page does for a group's switch or one of its channels. Every change is made,

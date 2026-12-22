@@ -16,7 +16,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\InPlace;
 
 /**
- * Plans listed, made and changed, and memberships listed, read and assigned (docs/design.md MEM-3,
+ * Plans listed, made and changed, and memberships listed, read and assigned (MEM-3,
  * MEM-6, MEM-11, MIG-25): what each sends the API and shows of its answers, the filters as links, the
  * way from the memberships to the plans, and New plan as a modal's page.
  */

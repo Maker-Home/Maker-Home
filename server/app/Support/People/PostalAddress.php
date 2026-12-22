@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\People;
 
 /**
- * A postal address (docs/design.md MEM-13): one to three lines, the city, the region, the postal code
+ * A postal address (MEM-13): one to three lines, the city, the region, the postal code
  * and the ISO 3166 two-letter country code, each as the person wrote it. A value object; the form
  * request checks the shape before one is made.
  */

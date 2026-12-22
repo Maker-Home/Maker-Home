@@ -1,4 +1,4 @@
-// The search box in the admin's header (docs/design.md D212), driven as an admin does. The stage has no
+// The search box in the admin's header (D212), driven as an admin does. The stage has no
 // search engine, so where a spec needs groups the results page, as the box's script fetches it, is
 // answered by a page of three groups that carries the results template's marks; every other request
 // reaches the stage. Groups show under the box after the pause, and nothing from one character. The

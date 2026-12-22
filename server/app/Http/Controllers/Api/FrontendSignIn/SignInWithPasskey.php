@@ -12,7 +12,7 @@ use App\Support\Refusal;
 
 /**
  * Sign a browser in with a passkey alone, answering the challenge {@see BeginPasskeySignIn} kept in the
- * browser's session at the server, for the browser whose handle the call states (docs/design.md SEC-70,
+ * browser's session at the server, for the browser whose handle the call states (SEC-70,
  * SEC-2, SEC-16, SEC-20, API-13, P12), exactly as the server's sign-in page does it.
  *
  * The flow the page runs decides everything, and this operation answers its state. The challenge is taken

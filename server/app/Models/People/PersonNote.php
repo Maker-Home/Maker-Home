@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * An admin's note on a person (docs/design.md ADM-2): free text that admins keep for their own work, one for
+ * An admin's note on a person (ADM-2): free text that admins keep for their own work, one for
  * a person at most, read and written only with the note's own permissions and never shown to the person.
  * A person with no row has no note. Written only through {@see PersonNotes}.
  *

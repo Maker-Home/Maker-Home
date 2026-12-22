@@ -18,7 +18,7 @@ use App\Support\Reports\ReportRowValues;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * The step from a reimbursement request on a class to a line paid out (docs/design.md PAY-75 to PAY-77, PAY-79,
+ * The step from a reimbursement request on a class to a line paid out (PAY-75 to PAY-77, PAY-79,
  * P6, P7), in full, since it moves money: an approval writes one `reimbursement` line, approved as made, for the amount asked
  * or another amount not below nothing with a reason, in the same transaction; a request answered once is
  * refused every other answer; the working out of what an instructor earned, and the treasurer's figure, read pay

@@ -1,5 +1,5 @@
 /*
- * The check a sign-in page draws while a step of signing in asks one (docs/design.md SEC-15, SEC-18). The
+ * The check a sign-in page draws while a step of signing in asks one (SEC-15, SEC-18). The
  * page declares it on one element marked data-mh-challenge, with the challenge's id: the address of the
  * service's script (data-mh-widget-script), the script's function that draws a widget into an element
  * (data-mh-widget-render) and the widget's options as a JSON object (data-mh-widget-options). The script

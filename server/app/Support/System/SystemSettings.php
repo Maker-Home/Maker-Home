@@ -16,7 +16,7 @@ use App\Support\PublicId;
 use App\Support\SettingDeclaration;
 
 /**
- * The settings of the system part (docs/design.md OPS-9, LOG-4, LOG-5, LOG-6, SLK-8, SEC-31, POR-18): what
+ * The settings of the system part (OPS-9, LOG-4, LOG-5, LOG-6, SLK-8, SEC-31, POR-18): what
  * the organization calls itself and how it counts time and money, the headline of its public home and the
  * line under it, its reasons to join, where a security problem is reported, the
  * stored log's level and how long it is kept, the address of the frontend people open from a message, and

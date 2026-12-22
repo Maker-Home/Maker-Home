@@ -28,7 +28,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /sign/{signatureRequestId}`: the page a code or a link to sign opens on the person's own
- * phone (docs/design.md AGR-1, AGR-2, AGR-6, AGR-8). It reads the request with what this browser keeps for
+ * phone (AGR-1, AGR-2, AGR-6, AGR-8). It reads the request with what this browser keeps for
  * it alone ({@see SigningCredentials}), never with a signed-in person's token; the request gives the
  * version it asks, with its whole text and how that version is drawn. Its title is the agreement's title,
  * under it whom it is for, the class and its day; then the whole text of that version, drawn as it is

@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One file the system keeps (docs/design.md SEC-17, CNT-3, decision 51 of the plan): what it is for, the
+ * One file the system keeps (SEC-17, CNT-3, decision 51 of the plan): what it is for, the
  * record it belongs to, its type as its bytes decided it, its size and fingerprint, and where it is kept,
  * at which storage plugin and in that plugin's terms. A file kept encrypted carries its own key,
  * itself encrypted under the keyring, so a replaced master key encrypts again only that key (SEC-64), and

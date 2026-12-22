@@ -12,7 +12,7 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The Store's list of items as it declares itself (docs/design.md ADM-1, SVC-1, listItems,
+ * The Store's list of items as it declares itself (ADM-1, SVC-1, listItems,
  * readItemNeighbors): every item the person may see, as the Store's page draws it, with no filter, search or
  * order of its own, since the page draws none and reads only its page. An item's page opened from it steps
  * through it, its neighbors read from the server with nothing but the item's id; the server gives each caller

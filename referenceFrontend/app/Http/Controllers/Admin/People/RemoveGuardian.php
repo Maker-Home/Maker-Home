@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/people/{personId}/guardians/{guardianPersonId}/removal`: untie a guardian from a person
- * (docs/design.md AGE-8, removeGuardian).
+ * (AGE-8, removeGuardian).
  */
 final readonly class RemoveGuardian
 {

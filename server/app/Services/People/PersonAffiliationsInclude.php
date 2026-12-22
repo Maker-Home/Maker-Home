@@ -20,7 +20,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 
 /**
- * A person's affiliations for a lower price as an include of their read (docs/design.md API-25, MEM-23): the
+ * A person's affiliations for a lower price as an include of their read (API-25, MEM-23): the
  * first page of the list of their affiliations, ended ones included, newest first, at the list's own default
  * size, which listPersonAffiliations goes on from. Both build their page here, so a page and its cursor are the
  * same wherever they are read.

@@ -18,7 +18,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * Views on the lists whose report the server has (docs/design.md REP-3, ADM-1): the admin's sessions, the
+ * Views on the lists whose report the server has (REP-3, ADM-1): the admin's sessions, the
  * access record, the tools, the integration keys, the storage billed at the store, the certifications and
  * the programs, each through the whole frontend with the API faked. Each registers its declaration with
  * its report, and the bar's Views holds the saved views of that report with Save as new view. No list is

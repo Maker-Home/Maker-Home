@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * What one app keeps about one person (docs/design.md API-27): one JSON object, which the server stores
+ * What one app keeps about one person (API-27): one JSON object, which the server stores
  * and gives back and reads no meaning into. A person with no row for an app has nothing kept for it.
  * The object is in the trail as having changed and never by its value, since nothing of it may reach a
  * record that outlives it. Read and written only through {@see AppDataService}.

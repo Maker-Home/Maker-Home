@@ -7,7 +7,7 @@ namespace App\Http\Resources\Access;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One page of the tool sessions (docs/design.md ACC-9, API-5).
+ * One page of the tool sessions (ACC-9, API-5).
  */
 final readonly class ToolSessionList
 {

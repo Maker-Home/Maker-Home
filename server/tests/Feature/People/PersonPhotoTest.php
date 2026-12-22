@@ -15,7 +15,7 @@ use App\Support\IntegrationKeys\MadeKey;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A person's photo through the operations (docs/design.md MEM-13, SEC-17, SEC-62, REP-7): kept with
+ * A person's photo through the operations (MEM-13, SEC-17, SEC-62, REP-7): kept with
  * its type read from its bytes and its width and height from its own header, encrypted, one at a time,
  * the one before removed with it; read back as an attachment nothing may store, by whoever sees the
  * person's profile and nobody else; removed with its file before its record; refused for a file of

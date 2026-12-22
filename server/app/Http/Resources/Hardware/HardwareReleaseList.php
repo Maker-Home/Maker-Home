@@ -7,7 +7,7 @@ namespace App\Http\Resources\Hardware;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One page of the releases (docs/design.md HW-15, API-5).
+ * One page of the releases (HW-15, API-5).
  */
 final readonly class HardwareReleaseList
 {

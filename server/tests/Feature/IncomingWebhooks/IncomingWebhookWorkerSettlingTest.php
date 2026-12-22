@@ -31,7 +31,7 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\MemoryLogger;
 
 /**
- * How the webhook queue's job settles what it could not finish (docs/design.md OPS-13, INT-9, PAY-54,
+ * How the webhook queue's job settles what it could not finish (OPS-13, INT-9, PAY-54,
  * R354, R355, SEC-20, SEC-64, INT-15): a waiting call whose plugin no longer says that it asks back waits
  * with its body as one whose sender could not be asked; a try is never counted without the job that asks
  * again; a call refused long after it arrived is kept the days from when it was refused; a call whose

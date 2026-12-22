@@ -9,7 +9,7 @@ use App\Http\Resources\Programs\RosterTypeList;
 use App\Support\Sessions\RosterTypes;
 
 /**
- * List the roster types a program may choose among (docs/design.md EVT-1): each page a session's instructors
+ * List the roster types a program may choose among (EVT-1): each page a session's instructors
  * may use for its people, as the parts declare them, in the order declared, each by its key and its name.
  * Every caller who may read every program is answered the same.
  */

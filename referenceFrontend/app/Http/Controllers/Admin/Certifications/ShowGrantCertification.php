@@ -22,7 +22,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/people/{personId}/certifications/new`: the form that grants a person a certification by
- * hand (docs/design.md CERT-4, grantCertification): the person (readPerson), whose name the form gives, or
+ * hand (CERT-4, grantCertification): the person (readPerson), whose name the form gives, or
  * "this person" and nothing else of them where the read is refused for a missing permission, since an admin
  * may grant who may not see the person and the server decides the grant; any other refusal of the read,
  * not found among them, draws the refusal page. Then the certifications to choose

@@ -23,7 +23,7 @@ use Tests\Support\Items\ConcurrentItemTake;
 use Tests\Support\Items\ConcurrentItemUnitChange;
 
 /**
- * Takes of an extra item sent together (docs/design.md SVC-2, SVC-10; decision 11 of the plan): each
+ * Takes of an extra item sent together (SVC-2, SVC-10; decision 11 of the plan): each
  * runs in a process of its own, released together from a gate, so they truly meet. Of two people taking
  * the last unit, the lock on the item's row lets one hold it and order its charge, and the other is
  * refused that no unit is free before any charge of theirs is ordered; a unit retired as it is taken is

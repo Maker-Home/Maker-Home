@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The frontend's session store (docs/design.md SEC-18, SEC-19, API-16): Laravel's file session on the
+ * The frontend's session store (SEC-18, SEC-19, API-16): Laravel's file session on the
  * frontend's own storage volume, its payload encrypted with the frontend's own key (config/app.php). It
  * holds a signed-in person's token and renewal value, which never reach the browser. The browser holds
  * only the cookie that names the entry: under the __Host- prefix, so Secure, path / and no Domain, and
@@ -23,7 +23,7 @@
  * A configuration test holds the three to that.
  *
  * The session lasts a year without use, which is where the server's idle limit for a sign-in session
- * starts (docs/design.md SEC-21, D247), so the frontend never ends a sign-in before the server does.
+ * starts (SEC-21, D247), so the frontend never ends a sign-in before the server does.
  * Where an admin sets the server's limit longer, a page read after the year is finished silently on the
  * sign-in the server still holds (App\Http\Middleware\RequireSignIn); where shorter, the renewal is
  * refused and the person signs in again. Its cookie lasts as long, and Laravel sweeps the files of

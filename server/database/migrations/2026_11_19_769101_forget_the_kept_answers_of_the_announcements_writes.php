@@ -1,7 +1,7 @@
 <?php
 
 /*
- * An announcement is answered with the persistent places it was posted to (docs/design.md MSG-12), so the
+ * An announcement is answered with the persistent places it was posted to (MSG-12), so the
  * answers kept for a repeat of posting one, which hold the shape of before, are forgotten. Posting is the
  * one write of an announcement that keeps its answer.
  */

@@ -8,7 +8,7 @@ use App\Enums\Tasks\PostingMode;
 use App\Support\Notifications\TransportDestination;
 
 /**
- * Whether and where a task list posts to an admin channel (docs/design.md QUE-4, SLK-6): what it posts, and
+ * Whether and where a task list posts to an admin channel (QUE-4, SLK-6): what it posts, and
  * the destinations it posts to, each at a message transport. Nothing personal goes to one (SLK-9).
  */
 final readonly class TaskListPosting

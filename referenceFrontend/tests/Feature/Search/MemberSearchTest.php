@@ -8,7 +8,7 @@ use Tests\Feature\Portal\PortalTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * Search in the member's area (docs/design.md D212, ADM-13), with the client faked: the box in the member's
+ * Search in the member's area (D212, ADM-13), with the client faked: the box in the member's
  * header, a search that asks for the member's groups alone, programs and documents, a class's line that opens
  * the member's page of the class, a page's line drawn without a link, no line to a directory, "Go to" from the member's own menu,
  * and "See all" for the member's groups alone.

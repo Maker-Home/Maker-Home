@@ -19,7 +19,7 @@ use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
 
 /**
- * Who is told that their instructor application was accepted or declined (docs/design.md EVT-41, NTF-1):
+ * Who is told that their instructor application was accepted or declined (EVT-41, NTF-1):
  * the person of the application the hook `instructorApplication.accepted` or
  * `instructorApplication.declined` names, by the channels they chose, with the program's name and, for an
  * acceptance, the link to the Teaching page, where they teach, or, for a refusal, the admin's reason. Nobody is told where

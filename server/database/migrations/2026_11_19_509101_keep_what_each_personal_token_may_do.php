@@ -2,7 +2,7 @@
 
 /*
  * A person chooses what a personal token may do as they make it, up to everything they may do themselves
- * (docs/design.md API-18, API-24). The choice is kept on the token's own record, `sign_in_sessions.scopes`: a
+ * (API-18, API-24). The choice is kept on the token's own record, `sign_in_sessions.scopes`: a
  * list of the scopes it carries, written once as the token is made and never changed, and read at each call
  * of the token, where it wins over the copy the token itself carries. Only a personal token's record keeps
  * one. A personal token made before this, or by older code still running while the update finishes, keeps

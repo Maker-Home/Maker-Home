@@ -10,7 +10,7 @@ use Tests\Unit\Contract\Samples\SketchResource;
 use Tests\Unit\Contract\Samples\SketchType;
 
 /**
- * Read one sketch (docs/design.md API-1): the one its path names. Its path names a record, as
+ * Read one sketch (API-1): the one its path names. Its path names a record, as
  * {@see SketchResource} says.
  *
  * A sketch nobody may see is not found ({@see SampleSketches}).

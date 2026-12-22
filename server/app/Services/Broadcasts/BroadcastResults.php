@@ -13,7 +13,7 @@ use App\Models\MailingLists\ListUnsubscribe;
 use App\Models\Notifications\Message;
 
 /**
- * What came of a broadcast's send (docs/design.md MSG-4, MSG-8): counted when asked from its messages' states,
+ * What came of a broadcast's send (MSG-4, MSG-8): counted when asked from its messages' states,
  * its recipients that no message was recorded for yet and the unsubscribes made from links its emails
  * carried, and never kept (P6). A test is no message of the send, and is counted nowhere.
  */

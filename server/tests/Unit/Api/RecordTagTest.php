@@ -27,7 +27,7 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\Api\ScriptedAuthorizer;
 
 /**
- * Every record an answer holds carries its version tag (docs/design.md API-26, D314, P6): the same record
+ * Every record an answer holds carries its version tag (API-26, D314, P6): the same record
  * gives the same tag, a change the caller is shown moves it, and a field worked out at each read, an
  * include, a field the caller is not shown and a nested record's own tag do not; a row's tag is made from
  * the row; a record named by an id, a key or nothing of its own carries one in its place, and a nested

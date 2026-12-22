@@ -11,7 +11,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of a session's place in the list of sessions (docs/design.md ADM-1, R526): the list's own span and
+ * The input of a session's place in the list of sessions (ADM-1, R526): the list's own span and
  * filters, each optional, as {@see SessionListFields} reads them for the list, and no page.
  */
 #[Describes('Words to find in the session\'s name, case ignored. A session is listed where every word is found.', field: 'search')]

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Each invoice and payment an import read in full from a source that gives outlines (docs/design.md MIG-2,
+ * Each invoice and payment an import read in full from a source that gives outlines (MIG-2,
  * MIG-3): the moment the source said it last changed, and whether it was brought here. A later run reads
  * a payer's documents in full again only where one of them has no row, or the source's moment for it now
  * differs, so a run that finds nothing new reads none in full. A record, audited, with a public id; no

@@ -12,7 +12,7 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List the directory syncs (docs/design.md SLK-4): the Channels page reads it, and a program's page
+ * List the directory syncs (SLK-4): the Channels page reads it, and a program's page
  * reads those of its set. By the channel's name, each with the set it follows and how its last run went.
  */
 final readonly class ListDirectorySyncs

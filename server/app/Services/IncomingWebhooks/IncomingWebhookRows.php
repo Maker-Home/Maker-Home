@@ -27,7 +27,7 @@ use Illuminate\Database\Query\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
- * The webhook queue's rows (docs/design.md OPS-13, D164): the one place the working table
+ * The webhook queue's rows (OPS-13, D164): the one place the working table
  * `incoming_webhooks` is written and read.
  *
  * A row's id is the order its call arrived in, and the calls about one record of one plugin are worked

@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/memberships/{membershipId}/invitations/{membershipInvitationId}/remove`, and the admin's at the same
- * address under `/admin`: Remove beside an invited adult (docs/design.md MEM-2, `cancelMembershipInvitation`). Its
+ * address under `/admin`: Remove beside an invited adult (MEM-2, `cancelMembershipInvitation`). Its
  * link stops working and its place is free again. Back to the page it came from.
  * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
  * change made since is refused in the server's words.

@@ -37,7 +37,7 @@ use App\Support\Sessions\SeatsTaken;
 use App\Support\Sessions\SessionRuleSet;
 
 /**
- * The rule of changing the pricing level of a registration and what a change costs (docs/design.md EVT-44):
+ * The rule of changing the pricing level of a registration and what a change costs (EVT-44):
  * who may change it and until when, and the new level priced for its person today, line by line against
  * what the registration's lines stand at, the discount code its call claimed worked again. It reads and
  * writes nothing else, so the answers of a registration ask it without what a change itself needs.

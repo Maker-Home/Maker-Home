@@ -11,7 +11,7 @@ use App\Support\Contract\Example;
 
 /**
  * The input of an admin's decision on a block from registering or a no-show that names why
- * (docs/design.md EVT-21): declining a block, ending one early, or excusing a no-show. The words are kept
+ * (EVT-21): declining a block, ending one early, or excusing a no-show. The words are kept
  * with the decision, in the audit trail.
  */
 #[Describes('Why, in the admin\'s words, as other admins read it with the decision.', field: 'reason')]

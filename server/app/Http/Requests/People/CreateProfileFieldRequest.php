@@ -16,7 +16,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of making a field the organization defines (docs/design.md MEM-13, DIR-1): its key, never `new`, its name,
+ * The input of making a field the organization defines (MEM-13, DIR-1): its key, never `new`, its name,
  * its type and, for a type that chooses from a list, its choices, who sees a person's value of it, and
  * whether a member may show their value in the website directory. Beyond the rules, a field only admins see
  * is never offered in the website directory, and the choices are checked where the field is made.

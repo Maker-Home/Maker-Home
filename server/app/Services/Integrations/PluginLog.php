@@ -9,7 +9,7 @@ use Psr\Log\LoggerInterface;
 use Psr\Log\LoggerTrait;
 
 /**
- * The log as a plugin is given it (docs/design.md SEC-25, INT-6): every line goes to the core's one log,
+ * The log as a plugin is given it (SEC-25, INT-6): every line goes to the core's one log,
  * and nothing else of it is offered. Laravel's log manager, which the container gives for the log, has
  * public ways to the container (a driver it is extended with runs as the manager itself), so a plugin
  * that names the log in its manifest is handed this in its place.

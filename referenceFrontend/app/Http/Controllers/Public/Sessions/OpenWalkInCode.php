@@ -15,7 +15,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /walk-in?code=…&secret=…`: where the session walk-in code on an instructor's card lands, scanned with
- * the person's own phone (docs/design.md EVT-40, SEC-18, SEC-19). It reads the code with its secret. An open
+ * the person's own phone (EVT-40, SEC-18, SEC-19). It reads the code with its secret. An open
  * code is kept for its session in this browser's session ({@see WalkInCodes}) until it runs out, and the
  * browser goes on to the session's own page, whose address carries nothing of the code; any other code, or one
  * that is wrong, is answered at this address with the page that says it no longer works. This address is never

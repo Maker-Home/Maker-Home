@@ -10,7 +10,7 @@ use Tests\Support\InPlace;
 use Tests\Support\ItemAnswers as S;
 
 /**
- * The units board (docs/design.md SVC-14, W-138), with the client faked: each item with numbered units is a
+ * The units board (SVC-14, W-138), with the client faked: each item with numbered units is a
  * card headed by how many of its units stand in each state, its units tiles in their state's tone, a unit
  * out of use faded, each leading to its unit's page with the board as its way back; the bar's Item, State and
  * Location stay in the address and are sent as the list's filters; a card with no unit under them says so;

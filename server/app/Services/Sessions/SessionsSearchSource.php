@@ -31,7 +31,7 @@ use App\Support\Sessions\CalendarViewer;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * What the events part offers search (docs/design.md ADM-13, D212, EVT-2): the group Events.
+ * What the events part offers search (ADM-13, D212, EVT-2): the group Events.
  *
  * A document holds what an event is called and what it is about, as its rules give them, a class's from
  * its program: its title, and its description with the names of its program, its area and its categories.

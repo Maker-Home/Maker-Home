@@ -11,7 +11,7 @@ use App\Services\InstructorApplications\InstructorApplicationLists;
 use App\Support\Refusal;
 
 /**
- * List a person's instructor applications (docs/design.md EVT-41), newest first: the member's own on the
+ * List a person's instructor applications (EVT-41), newest first: the member's own on the
  * Teaching page, and a person's for an admin who runs events.
  */
 final readonly class ListPersonInstructorApplications

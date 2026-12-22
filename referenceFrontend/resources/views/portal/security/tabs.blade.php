@@ -3,7 +3,7 @@
     sign in (/portal/security/sign-in, with the pages that change the password and the sign-in address, and
     the steps that add a second factor and show new recovery codes, under it), and where they are signed in,
     with their phones and their personal tokens (/portal/security). The account menu's "Sign-in and
-    security" is the one way into them (docs/design.md SEC-2, POR-16). It is the kit's strip of tabs
+    security" is the one way into them (SEC-2, POR-16). It is the kit's strip of tabs
     (<x-tabs>) and holds nothing of the person. A tab switches in place (public/assets/parts.js): each page
     draws its header as the part tabHead, since the two differ, marks what is under the strip with
     <x-tab-panel>, and loads the same scripts. The tab of the page the person is on is the one marked, and

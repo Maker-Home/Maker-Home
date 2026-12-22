@@ -8,7 +8,7 @@ use App\Enums\Items\RecurringItemState;
 use App\Enums\Memberships\MembershipBiller;
 
 /**
- * What a list of holdings of extra items keeps to (docs/design.md SVC-7, API-5): one item, one
+ * What a list of holdings of extra items keeps to (SVC-7, API-5): one item, one
  * holder, one person who holds or pays, a state today, a last paid day before a day, and whether its
  * latest term was given under an item's included units (SVC-11), who bills it (MIG-28), and words found in
  * its holder's name as the list of people finds them (ADM-1), each optional.

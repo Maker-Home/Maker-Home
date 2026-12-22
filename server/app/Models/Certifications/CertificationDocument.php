@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One document a certification carries (docs/design.md CNT-7), at its place in the certification's list: a document
+ * One document a certification carries (CNT-7), at its place in the certification's list: a document
  * a person needs for as long as they may use the tool, such as its procedure, which they find on the certification's
  * card among their own while it can still be theirs. A certification carries a document once. Written only
  * through {@see AttachedDocuments}.

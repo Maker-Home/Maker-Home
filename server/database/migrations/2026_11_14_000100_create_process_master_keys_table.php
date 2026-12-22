@@ -1,7 +1,7 @@
 <?php
 
 /*
- * What replacing the master key needs (docs/design.md SEC-64, R214): which master key each running
+ * What replacing the master key needs (SEC-64, R214): which master key each running
  * worker and scheduler process encrypts under. The one-off that encrypts the stored secrets again runs
  * in the server's own container and can prove only that container's key; a worker or a scheduler that
  * was not made again from the changed environment goes on writing under the old key, and what it writes

@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Support\SettingDeclaration;
 
 /**
- * Resolves `settingKey` in a path (docs/design.md OPS-16, SEC-10): a declared setting, by its name. A
+ * Resolves `settingKey` in a path (OPS-16, SEC-10): a declared setting, by its name. A
  * name no part declares is not found, whether or not a value was once stored under it.
  */
 final readonly class SettingPathResolver implements PathRecordResolver

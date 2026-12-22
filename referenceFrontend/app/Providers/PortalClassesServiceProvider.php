@@ -11,7 +11,7 @@ use App\Support\Portal\PortalMenuEntry;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The member's pages of classes and of teaching (docs/design.md EVT-17, POR-8, POR-12), each an entry of the
+ * The member's pages of classes and of teaching (EVT-17, POR-8, POR-12), each an entry of the
  * member's menu for every person signed in, just before their registrations: Classes, the page at
  * `/portal/classes` (routes/web/portalClasses.php), which a program's own page marks too, and right after it Teaching, the page at
  * `/portal/teaching` (routes/web/portalTeaching.php), which every page under `/portal/teaching` marks.

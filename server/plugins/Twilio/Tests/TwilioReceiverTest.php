@@ -25,7 +25,7 @@ use Tests\Support\Integrations\Conformance\WebhookReceiverConformance;
 use Tests\Support\Integrations\RecordingTextReplies;
 
 /**
- * The calls Twilio posts to the plugin (docs/design.md SEC-26, MSG-6, MSG-9) pass the `webhookReceiver`
+ * The calls Twilio posts to the plugin (SEC-26, MSG-6, MSG-9) pass the `webhookReceiver`
  * conformance suite, as a receiver whose sender signs no time, and the cases a text transport's receiver
  * is held to for replies. A call is proven as Twilio's page on its security documents it, held to the
  * page's own worked example; a failed delivery state is reported as the plugin's table gives it; a reply

@@ -12,7 +12,7 @@ use App\Support\People\ProfileFieldChange;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of changing a field the organization defines (docs/design.md MEM-13, DIR-1): its name, who
+ * The input of changing a field the organization defines (MEM-13, DIR-1): its name, who
  * sees a value of it, whether a member may show their value in the website directory, and the choices of a
  * field of a type that has them. Its key and its type never change, and each is refused as a field the
  * operation does not take.

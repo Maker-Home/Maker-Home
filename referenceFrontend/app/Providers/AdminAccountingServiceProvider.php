@@ -14,7 +14,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * The books (docs/design.md PAY-15, QBO-6, W-150), in routes/web/adminAccounting.php: the page Accounting
+ * The books (PAY-15, QBO-6, W-150), in routes/web/adminAccounting.php: the page Accounting
  * postings, with Retry and Post again. It is reached from the accounting plugin's page and from a task of the
  * list Accounting postings, never from the admin menu, and the list registers its declaration (ADM-1). The accounting
  * plugin that is on, which the pages of the books name, is read once a request ({@see AccountingPlugin}).

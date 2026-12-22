@@ -11,7 +11,7 @@ use App\Support\Sessions\RegistrationDetail;
 use App\Support\Sessions\RegistrationOther;
 
 /**
- * What sessions are to one person, as the calendar asks it of the registrations part (docs/design.md EVT-3,
+ * What sessions are to one person, as the calendar asks it of the registrations part (EVT-3,
  * EVT-12, POR-8): whether the person holds a registration for each, where it stands, and whether they may
  * register now, with what is missing in the server's own words. It writes nothing, and the calendar reaches
  * registrations through it alone.

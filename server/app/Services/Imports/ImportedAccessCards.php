@@ -20,7 +20,7 @@ use App\Support\Imports\ImportTally;
 use App\Support\Refusal;
 
 /**
- * Brings the access cards a person's record names, the first and the second (docs/design.md MIG-2, ACC-6,
+ * Brings the access cards a person's record names, the first and the second (MIG-2, ACC-6,
  * ACC-18), through the access cards part, the one place a card is assigned and unassigned, inside the
  * transaction that placed the person. Bringing a card decides nothing about access, which is the decider's
  * alone.

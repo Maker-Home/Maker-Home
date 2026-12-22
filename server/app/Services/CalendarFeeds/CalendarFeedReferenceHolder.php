@@ -9,7 +9,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The calendar feeds as a holder of references to people (docs/design.md MEM-14, API-23): a merge deletes
+ * The calendar feeds as a holder of references to people (MEM-14, API-23): a merge deletes
  * the feed of the person merged, so its secret address stops, and the person kept keeps their own.
  */
 final readonly class CalendarFeedReferenceHolder implements PersonReferenceHolder

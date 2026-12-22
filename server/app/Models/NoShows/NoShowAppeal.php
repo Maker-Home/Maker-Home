@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * An appeal of a no-show (docs/design.md EVT-22): the registration that is the no-show, one appeal for
+ * An appeal of a no-show (EVT-22): the registration that is the no-show, one appeal for
  * each, the person's words, and for one an admin declined, when, by whom and why. Whether it waits, was
  * granted or was withdrawn is worked out and never stored ({@see NoShowAppeals}). It is the record of the
  * registration's person, so a path that names it is answered only to a caller who may see that person

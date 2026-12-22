@@ -16,7 +16,7 @@ docker compose restart mh-server      Once, after the signing pair was made, so 
 | The reference frontend | <https://frontend.localhost:8191> |
 | The server: the API and its own sign-in pages | <https://server.localhost:8192> |
 | Both, by name, over plain HTTP | Port 8190 |
-| Legacy hardware's three calls, over plain HTTP | Port 8193. Not secure, and kept only until the legacy hardware is removed (`docs/design.md` SEC-68) |
+| Legacy hardware's three calls, over plain HTTP | Port 8193. Not secure, and kept only until the legacy hardware is removed (SEC-68) |
 | PostgreSQL | Port 8432 |
 | The debugger | It calls the host on port 9103 |
 
@@ -30,9 +30,9 @@ On a database that is already installed, `./mh db load-samples` loads the sample
 
 ## Signing in
 
-Open <https://frontend.localhost:8191/>, press Sign in, and type `admin` as the address and `admin` as the password. That is the sample admin, who exists on a development machine only (`docs/design.md` OPS-37). No one is asked for a second factor on a development machine: a password alone signs anyone in.
+Open <https://frontend.localhost:8191/>, press Sign in, and type `admin` as the address and `admin` as the password. That is the sample admin, who exists on a development machine only (OPS-37). No one is asked for a second factor on a development machine: a password alone signs anyone in.
 
-A sign-in lands on the member's home, and the switch in the header leads to the admin pages. How the frontend signs a person in is `docs/design.md` D199.
+A sign-in lands on the member's home, and the switch in the header leads to the admin pages. How the frontend signs a person in is D199.
 
 `./mh dev check-sign-in` walks the same path as a browser does and prints one line for each step: the form shown, the password taken, a signed-in page, and signing out. It stops at the first step that fails and names it. It checks from inside the stack, so it does not prove what a browser on the host sees of the certificate.
 

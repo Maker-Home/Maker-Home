@@ -14,7 +14,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * readSessionChangeRequestNeighbors (docs/design.md ADM-1, EVT-11): a request's place in the list of its class's
+ * readSessionChangeRequestNeighbors (ADM-1, EVT-11): a request's place in the list of its class's
  * requests, the newest first, as listing them gives it: the critical test set, since it carries the list's
  * permission and shows an instructor their own requests alone. The requests on either side are those beside it
  * on the list's own pages, with its place and the list's total, each named by its session's title; every type of

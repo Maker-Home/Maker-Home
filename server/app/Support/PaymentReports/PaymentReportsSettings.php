@@ -8,7 +8,7 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The settings of refunds and reports (docs/design.md PAY-10, SEC-59, D217, INT-16): how long an order to
+ * The settings of refunds and reports (PAY-10, SEC-59, D217, INT-16): how long an order to
  * give money back can still be confirmed, how long a report that matched no charge is kept, and which payment plugin gives back a payment that each import source brought. A
  * refund sent and not answered is left alone, and reported for an admin, by the payments
  * part's own settings for a charge, so the two are settled alike.

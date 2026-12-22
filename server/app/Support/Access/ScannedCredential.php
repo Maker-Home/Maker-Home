@@ -11,7 +11,7 @@ use App\Models\People\Person;
 use App\Services\Access\CredentialScan;
 
 /**
- * What {@see CredentialScan} found a scanned text to be (docs/design.md ACC-4, ACC-5, SEC-10): nobody's,
+ * What {@see CredentialScan} found a scanned text to be (ACC-4, ACC-5, SEC-10): nobody's,
  * with no person, no type and no reason; a person's credential that does not work now, with the person,
  * the type and the reason, a reason of a credential alone; a person's credential that works and was
  * used once, with the person, the type and what an allowed answer would also tell; or, for an ask, a

@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One invoice or payment an import read in full from a source that gives outlines (docs/design.md MIG-2,
+ * One invoice or payment an import read in full from a source that gives outlines (MIG-2,
  * MIG-3): the moment the source said it last changed, as the source's own clock writes it, and whether it
  * was brought here. One for each document of a source. Written only through {@see ImportedDocuments}; a
  * later run that reads the document in full again brings both facts up to date.

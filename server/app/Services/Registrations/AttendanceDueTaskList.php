@@ -11,7 +11,7 @@ use App\Support\PublicId;
 use App\Support\Tasks\TaskDetails;
 
 /**
- * The events role's task list of attendance due (docs/design.md EVT-24, QUE-2, QUE-3): each session whose
+ * The events role's task list of attendance due (EVT-24, QUE-2, QUE-3): each session whose
  * attendance is due ({@see AttendanceDue}), about the session and no person, since the moment it came due.
  * It leaves by itself when its attendance is submitted or it is canceled; nothing is stored to say it is
  * in the task list, and nothing is submitted by it. Its items and its count are read in one statement each.

@@ -19,7 +19,7 @@ use App\Support\Tasks\TaskDetails;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The treasurer's task list of instructor pay (docs/design.md INS-5, INS-6, QUE-2, QUE-3): each line of
+ * The treasurer's task list of instructor pay (INS-5, INS-6, QUE-2, QUE-3): each line of
  * earnings that waits for approval, since it was added; and each approved line on no payment that stands
  * whose amount is not nothing, since it was approved. A reimbursement line is the list Reimbursements' and not
  * this one's (PAY-76). A line is one item, about its instructor, with its class, its amount and its status. A

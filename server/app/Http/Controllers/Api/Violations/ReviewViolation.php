@@ -16,7 +16,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Record the board's review of a violation (docs/design.md VIO-5), from Review on the person page's Tally or on
+ * Record the board's review of a violation (VIO-5), from Review on the person page's Tally or on
  * the violation's page: the board's decision in its words, such as "warned, no further act". One review is
  * recorded on a violation, and only on one that counts. A review on a person's newest counting violation takes
  * them off the board's task list Violations to review. Suspending and ending a membership stay their own acts.

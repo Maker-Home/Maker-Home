@@ -2,7 +2,7 @@
 
 /*
  * The starting Membership role of a system already installed carries assigning and unassigning an access
- * card, as a fresh install now makes it (docs/design.md ACC-18, PRM-3). The role is found by the key it
+ * card, as a fresh install now makes it (ACC-18, PRM-3). The role is found by the key it
  * was made with (roles.starting_key), whatever an admin has since called it, and only a role still in use
  * is changed; one that carries either already keeps what it has and gains the other. Where the role was
  * retired or never made, as on a fresh install, which has no role yet when this runs, nothing changes.

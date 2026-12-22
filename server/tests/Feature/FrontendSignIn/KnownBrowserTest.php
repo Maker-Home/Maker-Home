@@ -7,7 +7,7 @@ namespace Tests\Feature\FrontendSignIn;
 use App\Support\SignInPages\SignInPagesSettings;
 
 /**
- * A browser that signed in before, through a first-party frontend (docs/design.md SEC-20, SEC-63): its
+ * A browser that signed in before, through a first-party frontend (SEC-20, SEC-63): its
  * marks live in the session its handle names, so it is not held by wrong guesses made at its address from
  * elsewhere, and it keeps them when it signs out, under a handle its frontend's key still knows; a browser
  * with another handle is a stranger to the address.

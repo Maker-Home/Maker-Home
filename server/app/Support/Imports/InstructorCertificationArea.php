@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Imports;
 
 /**
- * The area the certification of a class's teachers starts in (docs/design.md MIG-2, CERT-11): the area the
+ * The area the certification of a class's teachers starts in (MIG-2, CERT-11): the area the
  * category area map names for the first of the class's categories, in the class's order of them, that it
  * names an area in use for; where it names none, the area the certifications the class grants share, one
  * area where every one of them that has an area is in it; else none, the whole organization's.

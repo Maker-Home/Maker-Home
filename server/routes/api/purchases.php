@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the purchases tag (docs/design.md PAY-2, AGR-2, SEC-12, SEC-13, PAY-17, PAY-18): a
+ * The operations of the purchases tag (PAY-2, AGR-2, SEC-12, SEC-13, PAY-17, PAY-18): a
  * purchase read, an agreement it asks signed, a discount code and a donation set and cleared, completed with
  * nothing to pay, canceled, and a checkout of it started.
  * Loaded under /api/v1 in the api group. The operation that makes a purchase is its type's own.

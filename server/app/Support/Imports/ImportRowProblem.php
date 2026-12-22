@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\ImportedRecord;
 use App\Support\Integrations\PaymentCardDigits;
 
 /**
- * Why a source's record of money cannot be brought (docs/design.md MIG-3): words for an admin that hold
+ * Why a source's record of money cannot be brought (MIG-3): words for an admin that hold
  * nothing of the record, and whether it is refused by a rule here, as a record that holds more of a card
  * than its last digits is (PAY-1), or simply cannot be placed as it stands.
  */

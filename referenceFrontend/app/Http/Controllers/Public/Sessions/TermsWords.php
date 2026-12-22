@@ -10,7 +10,7 @@ use App\ApiClient\Session;
 use App\Support\Admin\MoneyAmount;
 
 /**
- * A session's terms for canceling a registration, as the server states them (docs/design.md EVT-7), put
+ * A session's terms for canceling a registration, as the server states them (EVT-7), put
  * in the words a person reads: the closing line under the button ("Cancel up to two days before for a
  * full refund.", or for a seat that costs nothing "Cancel up to two days before."), and, before a person cancels, what is given back if they cancel now. Every figure is the
  * server's: the hours before the start until which everything is given back, the moment that ends
@@ -73,7 +73,7 @@ final class TermsWords
     /**
      * What canceling now gives back, said before the press: of the person's own seat, or, for a seat they
      * registered and paid for another person ($whose), of that person's, with what is given back going to
-     * the person who paid (docs/design.md EVT-7).
+     * the person who paid (EVT-7).
      *
      * @param  EffectiveTerms  $terms  The session's terms.
      * @param  \DateTimeImmutable  $now  Now.

@@ -14,7 +14,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
- * The code breaks no client built on the released contract (docs/design.md API-2, D171): the contract it
+ * The code breaks no client built on the released contract (API-2, D171): the contract it
  * generates is held to `api/openapi.released.json`, and so is every protection of an operation, which is
  * not made weaker until a release accepts it. Until the first release there is nothing to hold it
  * to; that a release was made is read from `ContractFiles::RELEASED`, so a released file deleted fails

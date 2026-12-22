@@ -11,7 +11,7 @@ use App\Models\Categories\Category as CategoryRecord;
 use App\Services\Categories\Categories;
 
 /**
- * Rename a category of program (docs/design.md EVT-29). A retired category is renamed too, since the sessions
+ * Rename a category of program (EVT-29). A retired category is renamed too, since the sessions
  * that name it go on showing its name. A name that is the one it has changes nothing. The answer is its row in
  * the list of categories, with its new tag.
  */

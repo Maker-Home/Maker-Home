@@ -11,7 +11,7 @@ use App\Support\Api\Caller;
 use Illuminate\Http\Request;
 
 /**
- * Read a tool (docs/design.md ACC-29, ACC-12): its facts, whether it is in service, and the hardware
+ * Read a tool (ACC-29, ACC-12): its facts, whether it is in service, and the hardware
  * located at it, each piece with its state, for a caller who may see hardware
  * there. A tool's page reads it when it opens.
  */

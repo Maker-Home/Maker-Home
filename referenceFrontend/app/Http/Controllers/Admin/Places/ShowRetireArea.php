@@ -22,7 +22,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/areas/{areaId}/delete`: the dialog that deletes an area (docs/design.md ACC-29). It reads
+ * `GET /admin/areas/{areaId}/delete`: the dialog that deletes an area (ACC-29). It reads
  * what deleting would move from the API (previewAreaRetirement) and names each: the areas, tools and
  * hardware inside, the coming sessions held in it with the day each starts, the sessions and programs
  * whose access opens it, the certifications that belong to it and, where an area takes them, the age rules

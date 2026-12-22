@@ -17,7 +17,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /programs/{programId}/gallery/{sessionReviewPictureId}`: a picture of the gallery Pictures from
- * classes on a program's page (docs/design.md POR-8, EVT-47), its own page, which the gallery opens in the
+ * classes on a program's page (POR-8, EVT-47), its own page, which the gallery opens in the
  * modal: the picture large and the class it was taken at, with Close back to the program's page. In the
  * public layout for a visitor, with its canonical address and the caption as its sentence (POR-24), and in
  * the member's for a person signed in.

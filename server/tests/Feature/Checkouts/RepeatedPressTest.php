@@ -13,7 +13,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * A payer's second press under another idempotency key (docs/design.md PAY-2, PAY-24, API-4): a browser
+ * A payer's second press under another idempotency key (PAY-2, PAY-24, API-4): a browser
  * that never got the first answer, or a page drawn again with a fresh key, sends the same act again under
  * a key the server has not seen, so the server holds what is paid to one charge by itself. A checkout
  * completed again answers as it stands; a retry sent again is refused, its checkout open already; and a

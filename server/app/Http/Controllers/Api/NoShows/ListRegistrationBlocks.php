@@ -14,7 +14,7 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List the blocks from registering that missed sessions called for (docs/design.md EVT-21), the newest made
+ * List the blocks from registering that missed sessions called for (EVT-21), the newest made
  * first: every one, or those of some statuses, or one person's. A block is read by the list's own
  * permission, whoever its person is. The list is read from the one query a block's place in it is
  * read from too ({@see RegistrationBlockRecords::page()}).

@@ -36,7 +36,7 @@ use Tests\Support\Notifications\RecordingTransport;
 use Tests\Support\StaticSettings;
 
 /**
- * The daily summary of the integration keys made and replaced (docs/design.md SEC-28, R72): each system
+ * The daily summary of the integration keys made and replaced (SEC-28, R72): each system
  * admin is told, from a decent hour of the organization's day, how many keys were made and given a new
  * secret the day before, each by its short id, with its name beside it for a confirmed address; once a
  * day, and not at all on a day with none. The day and the hour are the organization's, in its own zone; a

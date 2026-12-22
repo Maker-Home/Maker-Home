@@ -10,7 +10,7 @@ use App\Enums\SettingType;
 use App\Support\Settings\SettingView;
 
 /**
- * One system setting, as the API gives it (docs/design.md OPS-16, SEC-4). A secret's value is never in
+ * One system setting, as the API gives it (OPS-16, SEC-4). A secret's value is never in
  * an answer: the answer says only whether it is set.
  */
 final readonly class Setting

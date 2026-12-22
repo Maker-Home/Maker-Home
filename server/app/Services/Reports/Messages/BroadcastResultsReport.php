@@ -21,7 +21,7 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * What came of the broadcasts sent lately (docs/design.md REP-4, MSG-4, MSG-8): for each broadcast whose send
+ * What came of the broadcasts sent lately (REP-4, MSG-4, MSG-8): for each broadcast whose send
  * started in the days asked, and each channel it went by, its recipients and how many of them are
  * waiting, were sent, delivered, bounced, complained of or failed, and for email the addresses that
  * unsubscribed from a link it carried. Every count is the broadcast's own results, read by

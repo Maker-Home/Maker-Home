@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * The one export path (docs/design.md REP-3, REP-7): a run of a report given as a file downloaded
+ * The one export path (REP-3, REP-7): a run of a report given as a file downloaded
  * as one, every export recorded with who, what, how many rows and to whom. A test's own report is given
  * as a file, as the voting roll and the accounting export are; the list of people is not.
  *

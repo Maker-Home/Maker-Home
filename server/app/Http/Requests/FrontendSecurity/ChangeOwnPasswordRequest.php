@@ -12,7 +12,7 @@ use App\Support\Contract\SecretInput;
 use Illuminate\Contracts\Validation\Validator;
 
 /**
- * The input of changing one's own password (docs/design.md SEC-20, R99): the new password, a secret. It is
+ * The input of changing one's own password (SEC-20, R99): the new password, a secret. It is
  * judged here, before the reauthentication is looked at, by the one judge of a password chosen, so a password
  * refused uses up no reauthentication.
  */

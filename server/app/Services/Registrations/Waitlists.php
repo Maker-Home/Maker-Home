@@ -35,7 +35,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Psr\Log\LoggerInterface;
 
 /**
- * Sessions' waitlists (docs/design.md EVT-31, EVT-6): the one place a place on one is made, offered a seat,
+ * Sessions' waitlists (EVT-31, EVT-6): the one place a place on one is made, offered a seat,
  * told of a seat that opened, and ended. A place makes no person, no purchase and no invoice. A session's
  * waiting list works in one of two ways. Offered in turn: while anyone waits, the seats the list asks are
  * counted as taken, so the session reads as full to everyone else; a seat that frees is offered to the first

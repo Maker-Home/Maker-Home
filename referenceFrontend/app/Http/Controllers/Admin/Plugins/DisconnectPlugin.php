@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/plugins/{pluginId}/disconnect`: Disconnect, on the page of a plugin that connects by OAuth
- * (docs/design.md INT-17), behind an "are you sure", by `disconnectPlugin` with the plugin's version tag as the
+ * (INT-17), behind an "are you sure", by `disconnectPlugin` with the plugin's version tag as the
  * page read it. The server revokes the tokens at the company and forgets them. It leads back to the plugin's
  * page, keeping where it was opened from, which draws the connection again ({@see ShowPlugin::CONNECTION});
  * a refusal stands in the box, in the server's words.

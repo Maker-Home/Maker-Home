@@ -13,7 +13,7 @@ use App\Services\Audit\WorkingStore;
 use App\Support\Api\Caller;
 
 /**
- * The pipeline's blocked-address step (docs/design.md SEC-7, SEC-54, SEC-63): a request whose address is
+ * The pipeline's blocked-address step (SEC-7, SEC-54, SEC-63): a request whose address is
  * in a block that holds is refused as `addressBlocked` before anything else is asked, whatever it asks
  * for, and the refusal is counted; an IPv6 range holds every address in it; a block past its end holds
  * nothing; an address a frontend's key states is judged as the caller's.

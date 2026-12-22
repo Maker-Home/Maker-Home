@@ -11,7 +11,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 
 /**
  * A membership whose first term waits for the program its plan names, pending until it starts, on the member's
- * home, Billing page and the page that cancels it (docs/design.md MEM-24, D312): the home and the card say when
+ * home, Billing page and the page that cancels it (MEM-24, D312): the home and the card say when
  * the membership starts, with the limit's day where one is set, Switch plan is drawn disabled with the words that
  * say when it can be pressed, nothing is said to be due until the term starts, and canceling says the membership
  * ends now and what was paid goes back.

@@ -12,7 +12,7 @@ use App\Support\Contract\Filter;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of listing the entries on an item's waitlist (docs/design.md SVC-10): those in one state, or
+ * The input of listing the entries on an item's waitlist (SVC-10): those in one state, or
  * all, a page at a time.
  */
 #[Describes('Only entries in this state.', field: 'state')]

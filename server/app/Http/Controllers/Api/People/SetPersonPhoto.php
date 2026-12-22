@@ -14,7 +14,7 @@ use App\Support\Files\FileRefused;
 use App\Support\Refusal;
 
 /**
- * Keep a person's photo, in place of the one they had (docs/design.md MEM-13, SEC-17): the person keeps
+ * Keep a person's photo, in place of the one they had (MEM-13, SEC-17): the person keeps
  * their own, a guardian a child's, and an admin anyone's. Its type is read from its bytes, whatever it is
  * said to be, and it is kept encrypted. It shows in the website directory only where the person chooses so.
  */

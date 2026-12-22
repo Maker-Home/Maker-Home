@@ -27,7 +27,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The fields the organization defines and people's values of them (docs/design.md MEM-13, DIR-1): the one
+ * The fields the organization defines and people's values of them (MEM-13, DIR-1): the one
  * place a field is made, changed, retired, found and listed, and a value is set or cleared. Who may do so
  * is the permission function's; each change is audited.
  *

@@ -9,7 +9,7 @@ use App\ApiClient\NotificationGroup;
 use App\Support\Portal\NoticeWords;
 
 /**
- * One group of notifications as the catalogue draws it (docs/design.md NTF-1, MIG-42): its words, and how
+ * One group of notifications as the catalogue draws it (NTF-1, MIG-42): its words, and how
  * many of its notifications that have a switch are on for the whole organization, as the list of the group
  * read them, or null where the read was refused. A notification is off until an admin turns it on, and a
  * group is a shortcut that turns every notification in it at once. Here too the words of one notification's

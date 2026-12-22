@@ -8,7 +8,7 @@ use App\Enums\Permissions\UnmetNeedReason;
 use App\Models\Certifications\Certification;
 
 /**
- * A certification a role needs that does not count for one holder of the role now (docs/design.md PRM-7,
+ * A certification a role needs that does not count for one holder of the role now (PRM-7,
  * PRM-8), with the day it stopped counting and why. Worked out when asked, never stored.
  */
 final readonly class UnmetNeed

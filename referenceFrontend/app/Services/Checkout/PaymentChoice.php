@@ -7,7 +7,7 @@ namespace App\Services\Checkout;
 use App\ApiClient\CheckoutsPlugin;
 
 /**
- * The ways to pay one paying form draws (docs/design.md PAY-4), as the server offers them for what the
+ * The ways to pay one paying form draws (PAY-4), as the server offers them for what the
  * checkout pays: the plugins of one column of the payment settings, in that column's order. A form that
  * starts one checkout draws one set; a form whose box saves the card entered draws two, the set of the
  * checkout that does not save and the set of the one that does, each shown while the box says so

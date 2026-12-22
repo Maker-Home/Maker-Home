@@ -13,7 +13,7 @@ use Database\Fixtures\Samples\SampleContext;
 use Database\Fixtures\Samples\SampleSize;
 
 /**
- * The sample set's chapter of what instructors were paid (docs/design.md INS-6): the first line of the set's
+ * The sample set's chapter of what instructors were paid (INS-6): the first line of the set's
  * own class is paid by transfer, and of another sample instructor's lines the first is paid by check, the
  * second approved and left owed, the third and fourth paid by check and by transfer, each on a payment of its
  * own, and the fifth left waiting, so each status shows; a second load pays nothing.

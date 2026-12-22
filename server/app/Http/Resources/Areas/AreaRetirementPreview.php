@@ -8,7 +8,7 @@ use App\Support\Contract\Derived;
 
 /**
  * What retiring an area would move to the area that takes what uses it, read before it is retired
- * (docs/design.md ACC-29): whether an area to take it must be named, and each type of record that would
+ * (ACC-29): whether an area to take it must be named, and each type of record that would
  * move, with how many and, by name, those the caller may read; which access has its door kept unlocked
  * turned off; and how many people the move of the published sessions is sent to. Nothing is written. A
  * retired area moves nothing.

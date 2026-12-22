@@ -10,7 +10,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of voiding a person payment recorded by mistake (docs/design.md INS-6): why.
+ * The input of voiding a person payment recorded by mistake (INS-6): why.
  */
 #[Describes('Why it is voided, in the words of who voids it.', field: 'reason')]
 #[Example(['reason' => 'Recorded against the wrong instructor.'])]

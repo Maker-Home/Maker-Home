@@ -13,7 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Reads this browser's device id from its cookie before a request of the portal, and writes it back after,
- * a new one where the browser held none or one of another shape (docs/design.md ACC-26).
+ * a new one where the browser held none or one of another shape (ACC-26).
  *
  * The cookie is `__Host-mhDevice` ({@see DeviceId}): HttpOnly, Secure, SameSite=Lax, for the exact host
  * with no Domain and the path `/`, kept a year from each answer, so a browser that opens the portal now

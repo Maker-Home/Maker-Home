@@ -36,7 +36,7 @@ use Tests\Feature\Registrations\RegistrationsTestCase;
 use Tests\Support\Files\LocalStorageInTest;
 
 /**
- * A document for the people registered for a session of its program (docs/design.md CNT-1, CNT-7, EVT-11, AGE-8):
+ * A document for the people registered for a session of its program (CNT-1, CNT-7, EVT-11, AGE-8):
  * for a document that goes with two programs, read by a person whose registration for a class of either is
  * confirmed, before the class, on its day and after it, whether or not they came, a draft session's among them, by
  * the instructors of each program's classes and by the guardian of a registrant under 18 until the registrant is 18

@@ -22,7 +22,7 @@ use Tests\Support\System\RecordingAlerts;
 use Tests\TestCase;
 
 /**
- * The alert as a destination (docs/design.md LOG-5): an error is posted with the organization's name, its
+ * The alert as a destination (LOG-5): an error is posted with the organization's name, its
  * message and its request, and nothing of its context; an exception by its class and where it was thrown,
  * never its message; a line below error is not; one fault is posted once a window by every handler
  * together, the window a setting; no more than a cap a minute; nothing is posted while no place is set,

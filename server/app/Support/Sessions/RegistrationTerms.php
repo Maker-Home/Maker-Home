@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Sessions;
 
 /**
- * A session's terms for registering and canceling (docs/design.md EVT-3, EVT-7; proposal N3 of the plan):
+ * A session's terms for registering and canceling (EVT-3, EVT-7; proposal N3 of the plan):
  * the moment registration closes, the moment until which a person cancels for a full refund, and the
  * cancellation fee after that, until the session starts: the share of what was paid that is kept.
  */

@@ -24,7 +24,7 @@ use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
 /**
- * The cases a renewal opens (docs/design.md PAY-8, PAY-34, D106; decision 32 of the plan): when a
+ * The cases a renewal opens (PAY-8, PAY-34, D106; decision 32 of the plan): when a
  * renewal's charge fails, each thing on it gets a case of its own, the membership and each service, with
  * the reason the charge failed; when there was nothing to charge, because the payer has no saved method
  * that can be charged now, each thing invoiced gets one with that cause. It is the follow-up of the

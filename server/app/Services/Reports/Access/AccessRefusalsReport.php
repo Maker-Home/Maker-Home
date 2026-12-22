@@ -21,7 +21,7 @@ use App\Support\Reports\ReportRowValues;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The access checks refused, by reason, over a period (docs/design.md REP-4, ACC-3, ACC-13, REP-9): for
+ * The access checks refused, by reason, over a period (REP-4, ACC-3, ACC-13, REP-9): for
  * each reason a check was refused for in the period, how many were, the most first. A reason is named by
  * the words a reader shows for it ({@see AccessWords}), and where the reader words one reason more than
  * one way by what else the check found, by each of those ways. It may be kept to one area, the areas

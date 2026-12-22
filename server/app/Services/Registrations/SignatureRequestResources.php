@@ -33,7 +33,7 @@ use App\Support\People\MaskedEmail;
 use Psr\Clock\ClockInterface;
 
 /**
- * The answers of signature requests (docs/design.md AGR-6, MEM-22), for one or a page in a fixed number of
+ * The answers of signature requests (AGR-6, MEM-22), for one or a page in a fixed number of
  * statements for each event and each agreement: where each stands, the agreement it asks, whom it is for,
  * the parts its agreement takes for them and who still signs it, and the class with what it still asks the
  * person to sign, with the fields the staff are given beside them. A

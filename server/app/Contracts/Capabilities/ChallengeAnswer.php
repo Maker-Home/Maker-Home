@@ -7,7 +7,7 @@ namespace App\Contracts\Capabilities;
 use App\Enums\Integrations\ChallengeForm;
 
 /**
- * What a caller sent back for a challenge (docs/design.md SEC-15).
+ * What a caller sent back for a challenge (SEC-15).
  */
 final readonly class ChallengeAnswer
 {

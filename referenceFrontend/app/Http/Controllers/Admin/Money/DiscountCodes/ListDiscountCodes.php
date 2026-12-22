@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/discount-codes`: the Discount codes page (docs/design.md PAY-17, ADM-1, listDiscountCodes):
+ * `GET /admin/discount-codes`: the Discount codes page (PAY-17, ADM-1, listDiscountCodes):
  * every code, ended ones included, the newest first, a page of the API's list at a time, as the list
  * declares itself ({@see DiscountCodeList}): the code, what it is, what it takes off and of which type of
  * line, its uses against its limit, its days, and its status today. Each row's code leads to its page with

@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/announcements`: the Announcements page (docs/design.md MSG-12, ADM-1, listAnnouncements),
+ * `GET /admin/announcements`: the Announcements page (MSG-12, ADM-1, listAnnouncements),
  * the newest start first, drawn from what the list declares ({@see AnnouncementList}): each announcement's
  * title, a link to its page, when it starts, when it ends and its status. Over the list stands the
  * list's bar ({@see ListBars}) with the Status filter. An address the reader had to mend is answered with a

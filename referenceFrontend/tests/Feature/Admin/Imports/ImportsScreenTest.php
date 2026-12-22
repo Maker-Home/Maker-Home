@@ -17,7 +17,7 @@ use Tests\Support\InPlace;
 use Tests\Support\PluginAnswers;
 
 /**
- * The imports screens, on an import source's own page and under it (docs/design.md MIG-3, MIG-6, R575):
+ * The imports screens, on an import source's own page and under it (MIG-3, MIG-6, R575):
  * runs listed on the source's page with their filter, pages and what each did, for each of three people:
  * one who may see the settings and the runs, one who may see only the runs, and one who may see
  * neither; the plain form starting only a dry run, and the real run started from a finished dry run's

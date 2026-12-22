@@ -7,7 +7,7 @@ namespace App\Support\Portal;
 use Illuminate\Contracts\Container\Container;
 
 /**
- * The screens of the roster types (docs/design.md EVT-1, POR-12): for each type's key, as a program stores
+ * The screens of the roster types (EVT-1, POR-12): for each type's key, as a program stores
  * it and a session answers it (`rosterType`), the screen that draws a class's page for its instructor. Each
  * part adds its own in its service provider:
  *

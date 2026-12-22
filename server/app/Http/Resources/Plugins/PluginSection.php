@@ -10,7 +10,7 @@ use App\Http\Resources\Messages\DestinationsSection;
 use App\Support\Contract\Derived;
 
 /**
- * One section of a plugin's page (docs/design.md INT-6, R575): its type, and the one field of that type
+ * One section of a plugin's page (INT-6, R575): its type, and the one field of that type
  * filled, the others null. A screen draws the sections in the order given and draws nothing else; a type
  * it does not know it passes over.
  */

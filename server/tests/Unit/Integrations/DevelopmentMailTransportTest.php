@@ -20,7 +20,7 @@ use Tests\Support\Integrations\MemoryPluginStore;
 use Tests\Support\Integrations\StoppedClock;
 
 /**
- * The development machine's message transport (docs/design.md INT-5, OPS-6) passes its contract's
+ * The development machine's message transport (INT-5, OPS-6) passes its contract's
  * conformance suite, keeps each message as a file a developer can read, once for each key, and keeps its
  * notice board's pin in a file of the folder (MSG-12).
  */

@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A person's last lookup of their Gravatar (docs/design.md MEM-13): the record the picture found belongs
+ * A person's last lookup of their Gravatar (MEM-13): the record the picture found belongs
  * to, kept through the stored files under the purpose {@see PersonGravatars::PURPOSE}. A person has at
  * most one. A row with no file is the answer that the service had no picture. It is removed only after
  * its file ({@see PersonGravatars}). The hash of the address asked is kept so a changed address is asked

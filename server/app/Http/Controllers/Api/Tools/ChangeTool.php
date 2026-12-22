@@ -16,7 +16,7 @@ use App\Support\Refusal;
 use App\Support\Tools\ToolChange;
 
 /**
- * Change a tool (docs/design.md ACC-29, D284, ACC-9): any of its name, its area, and how its sessions run
+ * Change a tool (ACC-29, D284, ACC-9): any of its name, its area, and how its sessions run
  * and for how long, which changes no session open at it. An admin presses Edit on the
  * Tools page. A new area is asked for as well as the tool, so an area's steward moves a tool only within
  * their own area, and a tool given no area is a system admin's alone. A retired tool takes no change.

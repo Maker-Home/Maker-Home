@@ -24,7 +24,7 @@ use Illuminate\Routing\Route;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Declared by an operation whose limit is also counted by what it is aimed at (docs/design.md SEC-7,
+ * Declared by an operation whose limit is also counted by what it is aimed at (SEC-7,
  * SEC-10, SEC-63, API-10, R47, R181): the value the call names, counted against the operation's rate
  * limit class in a step of its own, apart from its source, which the rate limit step counts.
  *

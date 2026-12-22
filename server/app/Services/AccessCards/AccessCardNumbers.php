@@ -13,7 +13,7 @@ use App\Support\Secrets\UnreadableSecret;
 use App\Support\Settings\StoredSecret;
 
 /**
- * The two forms an access card's number is kept in (docs/design.md ACC-6, SEC-4, SEC-64, AUD-9), and the
+ * The two forms an access card's number is kept in (ACC-6, SEC-4, SEC-64, AUD-9), and the
  * store of the encrypted one, which is re-encryptable.
  *
  * The digest is an HMAC-SHA-256 of the number in its one form ({@see digestOf()}), in hexadecimal, under

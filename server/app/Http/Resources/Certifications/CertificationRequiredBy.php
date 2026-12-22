@@ -9,7 +9,7 @@ use App\Support\Contract\Derived;
 use App\Support\Contract\References;
 
 /**
- * What requires a certification (docs/design.md CERT-2, CERT-5): the tools, the areas and the programs that
+ * What requires a certification (CERT-2, CERT-5): the tools, the areas and the programs that
  * are not retired and list it among what they require, each in name order. A tool, an area or a program the
  * caller may not see is left out, as any record they may not see is.
  */

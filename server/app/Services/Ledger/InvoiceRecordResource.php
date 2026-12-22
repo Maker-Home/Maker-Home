@@ -15,7 +15,7 @@ use App\Support\Api\ResolvedPath;
 
 /**
  * An invoice as its read gives it, built again under the locks a payment of it with the saved method takes,
- * for the check of that write's `If-Match` (docs/design.md API-26, PAY-5, PAY-16): its payer's payment-methods
+ * for the check of that write's `If-Match` (API-26, PAY-5, PAY-16): its payer's payment-methods
  * lock, then their ledger lock, the first two steps of the ledger's one order ({@see Ledger}), under which every
  * line, adjustment and payment of the invoice is written; then what {@see ReadInvoice} answers. So the amount a
  * person pays is the one they were shown. Nothing to a caller without the permission the read declares

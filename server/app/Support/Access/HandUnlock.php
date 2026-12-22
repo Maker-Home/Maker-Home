@@ -7,7 +7,7 @@ namespace App\Support\Access;
 use App\Models\Hardware\Hardware;
 
 /**
- * An admin's unlock of one piece of hardware (docs/design.md HW-16), as its record keeps it: when it was
+ * An admin's unlock of one piece of hardware (HW-16), as its record keeps it: when it was
  * made, when it ends, and who made it, a person or an integration key. The one decider counts it as one
  * more span of the place the piece is located at, for that piece alone.
  */

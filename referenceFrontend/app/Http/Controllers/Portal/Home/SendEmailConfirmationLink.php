@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/email-confirmation-links`: send the person, again, the link that confirms their address for
- * messages is theirs (docs/design.md SEC-14, sendEmailConfirmationLink), from the home's card of what is
+ * messages is theirs (SEC-14, sendEmailConfirmationLink), from the home's card of what is
  * left to finish. The API answers the same whether or not a link went, so the home says only that one
  * goes where it can. The form carries the idempotency key its page drew, so a press repeated after an
  * unsure answer sends no second link. A refusal goes back to the card in the API's own words.

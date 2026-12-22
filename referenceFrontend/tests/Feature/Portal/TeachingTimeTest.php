@@ -17,7 +17,7 @@ use Tests\Support\CalendarAnswers as C;
 use Tests\Support\InPlace;
 
 /**
- * The instructor's own time on a class's card (docs/design.md POR-12, INS-2), with the client faked: the
+ * The instructor's own time on a class's card (POR-12, INS-2), with the client faked: the
  * line in each of its states once the class has started, with Start class until it is pressed and no End
  * class beside the combined submit; nothing drawn where the list gives no entry for the person; Submit
  * attendance reading Submit attendance and end class where the list gives entries, as it does only for a

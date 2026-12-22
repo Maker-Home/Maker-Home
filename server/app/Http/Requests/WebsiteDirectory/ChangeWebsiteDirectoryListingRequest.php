@@ -12,7 +12,7 @@ use App\Support\Contract\InputDefault;
 use App\Support\WebsiteDirectory\ListingChoices;
 
 /**
- * The input of making a person's choices for the website directory (docs/design.md DIR-1): the whole of
+ * The input of making a person's choices for the website directory (DIR-1): the whole of
  * them, in place of those they had. What is left out is not shown.
  */
 #[Describes('True to be in the website directory, by name, while in good standing or grace.', field: 'listed')]

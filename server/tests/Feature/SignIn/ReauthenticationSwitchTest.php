@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
- * The install's switch for asking a reauthentication at all (docs/design.md SEC-59, API-10): off, an operation
+ * The install's switch for asking a reauthentication at all (SEC-59, API-10): off, an operation
  * that declares one, `recent` or `recentForOthers`, is taken from a caller who gave none and nothing is
  * claimed; on, each is refused as it declares. The tests' environment turns it on, so every other test of a
  * reauthentication tests it as it is asked.

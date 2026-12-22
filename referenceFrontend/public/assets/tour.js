@@ -1,4 +1,4 @@
-// A page's guided tour (docs/design.md POR-21; resources/views/components/tour.blade.php, tour/start
+// A page's guided tour (POR-21; resources/views/components/tour.blade.php, tour/start
 // and tour/offer). It knows no page: it reads the tour from the page's hidden list, marked
 // data-mh-tour with the tour's name and version, each item a step with its title, its text and, where
 // it has one, the name of the control it lights. A control says it is that one with

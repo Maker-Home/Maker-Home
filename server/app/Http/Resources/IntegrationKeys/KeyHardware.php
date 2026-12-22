@@ -9,7 +9,7 @@ use App\Models\Hardware\Hardware;
 use App\Support\PublicId;
 
 /**
- * The piece of hardware an integration key is tied to, as the key's answer names it (docs/design.md HW-3,
+ * The piece of hardware an integration key is tied to, as the key's answer names it (HW-3,
  * API-22): its id, its name and its type.
  */
 final readonly class KeyHardware

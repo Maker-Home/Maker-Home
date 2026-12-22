@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/documents/{documentId}/versions/new`: Publish version N of an agreement (docs/design.md AGR-1,
+ * `GET /admin/documents/{documentId}/versions/new`: Publish version N of an agreement (AGR-1,
  * AGR-3, CNT-4, readDocument), an act's page ({@see DocumentForm::drawPublish()}) that the agreement's Publish
  * version leads to: its Type, Text or PDF, starting at the agreement's own, its title and its text as they
  * stand, whether everyone signs again and by which day, and the menu's tick. It carries the document's version

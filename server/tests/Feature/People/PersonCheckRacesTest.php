@@ -15,7 +15,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\People\ConcurrentPersonWrite;
 
 /**
- * Guarded writes of people sent while another holds a person they name (docs/design.md API-26, MEM-14): each
+ * Guarded writes of people sent while another holds a person they name (API-26, MEM-14): each
  * runs in a process of its own, the check of its `If-Match` first in its transaction and then its writer, as
  * the API layer runs them. The check takes the rows its writer takes, in key order, so two writes that name
  * the same two people take turns, and the database ends neither transaction.

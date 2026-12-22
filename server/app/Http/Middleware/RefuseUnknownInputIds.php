@@ -14,7 +14,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The step that ends refused a call whose input names, by a field the step that resolves the input's ids only looks
- * for, an id of none (docs/design.md SEC-10, API-1; docs/codingStandards.md, the order of steps). The operation runs
+ * for, an id of none (SEC-10, API-1; docs/codingStandards.md, the order of steps). The operation runs
  * first, inside its transaction ({@see WrapInTransaction}): it takes that field's record where it takes it
  * ({@see InputRecords::one()}), finds none there, and refuses it as it refuses a record of it the caller may not use,
  * so every refusal it gives before it takes the record (who the caller is, what the request asks, the state of

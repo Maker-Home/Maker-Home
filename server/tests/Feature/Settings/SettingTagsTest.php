@@ -12,7 +12,7 @@ use Tests\Feature\System\SystemTestCase;
 use Tests\Support\Api\GuardedWrites;
 
 /**
- * The writes of a setting take the setting's tag (docs/design.md API-26, OPS-9, OPS-16): setting it, changing
+ * The writes of a setting take the setting's tag (API-26, OPS-9, OPS-16): setting it, changing
  * a part of it and putting it back to its default are each refused `changedSinceRead` from a tag another
  * admin's save moved past, with nothing written and no audit entry, and taken from the current one, answering
  * the setting with the tag its read now gives.

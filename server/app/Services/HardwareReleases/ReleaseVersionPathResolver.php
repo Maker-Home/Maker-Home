@@ -9,7 +9,7 @@ use App\Support\HardwareReleases\ReleaseVersion;
 use App\Support\HardwareReleases\ReleaseVersionInPath;
 
 /**
- * Resolves `releaseVersion` in a path (docs/design.md HW-15): a release's version, numbers with dots, which
+ * Resolves `releaseVersion` in a path (HW-15): a release's version, numbers with dots, which
  * need not name a release yet, since an upload puts one there. One that is not numbered is not found.
  */
 final readonly class ReleaseVersionPathResolver implements PathRecordResolver

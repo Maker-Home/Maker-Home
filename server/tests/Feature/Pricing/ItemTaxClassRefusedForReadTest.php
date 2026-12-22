@@ -11,7 +11,7 @@ use App\Support\Items\ItemChange;
 use Tests\Feature\Items\ItemsTestCase;
 
 /**
- * A keeper of the tax table setting an extra item apart (docs/design.md SEC-10, PAY-67): the caller is judged
+ * A keeper of the tax table setting an extra item apart (SEC-10, PAY-67): the caller is judged
  * first, so an item not offered, to a keeper who may not manage every item, is refused for that permission
  * before the item is locked, and nothing is written; an id that names no item is answered not found to that
  * same keeper, who holds the operation's permission for every record; and one who manages every item sets it.

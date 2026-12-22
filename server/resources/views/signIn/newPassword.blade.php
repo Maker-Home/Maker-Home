@@ -1,5 +1,5 @@
 {{--
-    The page a set-up link or a reset link opens (docs/design.md SEC-20, OPS-31): a password of at least
+    The page a set-up link or a reset link opens (SEC-20, OPS-31): a password of at least
     the length the account asks, with no rule about types of character. While a step of signing in asks a
     check of the caller (SEC-15), the form draws it and the button is switched off until it answers.
 --}}

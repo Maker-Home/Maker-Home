@@ -7,7 +7,7 @@ namespace Tests\Feature\InstructorPay;
 use App\Contracts\Sessions\TimedSessions;
 
 /**
- * Whether a class is timed, as the events part asks it (docs/design.md INS-2, INS-3): only where the
+ * Whether a class is timed, as the events part asks it (INS-2, INS-3): only where the
  * arrangement in force is by the hour, by the hours really taught, its own or its program's. Asked of a list
  * in a fixed number of statements, and of no class while the migration is pending.
  */

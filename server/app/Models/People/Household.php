@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * People paid for together by one payer (docs/design.md MEM-2). Its people are
+ * People paid for together by one payer (MEM-2). Its people are
  * {@see HouseholdMember} rows, the payer among them. Each person keeps their own sign-in, credentials,
  * certifications and vote; what the payer and the other adults may reach is PRM-15. Made and changed
  * only through {@see HouseholdService}.

@@ -19,7 +19,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The announcement screens (docs/design.md MSG-12, ADM-1), with the client faked, so nothing is posted or sent
+ * The announcement screens (MSG-12, ADM-1), with the client faked, so nothing is posted or sent
  * anywhere: the menu entry and who is offered it; the list with its columns and its status filter, its rows
  * leading to the pages with the list's address; New announcement, a page under the record head with Back
  * alone and Post, its Starts, Ends and Website, its ticks from the transports, their destinations and their

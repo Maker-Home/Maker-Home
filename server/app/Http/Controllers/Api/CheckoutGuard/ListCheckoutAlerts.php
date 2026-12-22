@@ -18,7 +18,7 @@ use Carbon\CarbonImmutable;
 use Psr\Clock\ClockInterface;
 
 /**
- * List the checkout guard's alerts (docs/design.md SEC-12, W-69): the count of every public form together
+ * List the checkout guard's alerts (SEC-12, W-69): the count of every public form together
  * once it reaches the pause's number, and each source at its own number of declines or starts, the
  * one counted last first, so an admin can block a range, suspend an account and review what got through.
  *

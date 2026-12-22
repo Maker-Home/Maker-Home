@@ -19,7 +19,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * The admin screens of extra items (docs/design.md SVC-1 to SVC-12), in routes/web/adminItems.php:
+ * The admin screens of extra items (SVC-1 to SVC-12), in routes/web/adminItems.php:
  * the Items page with its forms, an item's units, the units board (SVC-14), a unit with who holds it, who holds what, one
  * holding, and giving a person an item from their page. The menu offers the Items page in the Set
  * up group to every admin, since its read, listItems, answers anyone, and the page draws what may

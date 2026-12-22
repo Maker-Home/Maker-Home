@@ -40,7 +40,7 @@ use Tests\Support\RateLimits\LimiterStore;
 use Tests\Support\TableText;
 
 /**
- * Checking a person in by the code they show (docs/design.md EVT-9, POR-12, EVT-33, ACC-5, ACC-26,
+ * Checking a person in by the code they show (EVT-9, POR-12, EVT-33, ACC-5, ACC-26,
  * SEC-7, SEC-10), each answer of the teacher card's table with a real badge code, signed as a
  * phone signs one, and a real session pass: a person registered is checked in and the check-in keeps the
  * type scanned; a second code of the same person answers that they are checked in; a canceled

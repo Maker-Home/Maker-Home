@@ -23,7 +23,7 @@ use App\Support\System\SystemSettings;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The plan here each of a source's plans maps to (docs/design.md MIG-2, MEM-3, ACC-16), and the plans a
+ * The plan here each of a source's plans maps to (MIG-2, MEM-3, ACC-16), and the plans a
  * run makes for those no map entry and no link names.
  *
  * The plan map an admin draws comes first ({@see ImportSettings::PLAN_MAP}): an entry that names a plan here

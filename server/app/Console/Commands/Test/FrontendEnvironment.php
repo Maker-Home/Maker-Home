@@ -6,7 +6,7 @@ namespace App\Console\Commands\Test;
 
 /**
  * The reference frontend's whole environment on a browser stage ({@see StageCommand}), as `env -i` gives
- * it: its own short block (docs/design.md OPS-20, OPS-21) and nothing of the server's, so the frontend
+ * it: its own short block (OPS-20, OPS-21) and nothing of the server's, so the frontend
  * holds no database credential and no master key. Its key and its client are the stage's own ({@see
  * FrontendCredentials}), which the stage registers on its server; so is its session store's key. Its storage folder is
  * the stage's, which the frontend reads only because the built-in server is started to put the
@@ -15,7 +15,7 @@ namespace App\Console\Commands\Test;
 final readonly class FrontendEnvironment
 {
     /**
-     * The switch that has the server ask the reauthentication an operation declares (docs/design.md SEC-59),
+     * The switch that has the server ask the reauthentication an operation declares (SEC-59),
      * on for the stage's server, its workers and its frontend, as the test environments turn it on.
      */
     public const string ASK_REAUTHENTICATION = 'MH_ASK_REAUTHENTICATION=true';

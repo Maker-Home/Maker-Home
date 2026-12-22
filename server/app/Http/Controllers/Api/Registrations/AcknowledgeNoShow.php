@@ -15,7 +15,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Acknowledge the warning for a missed session (docs/design.md EVT-21): the person whose registration it is,
+ * Acknowledge the warning for a missed session (EVT-21): the person whose registration it is,
  * or their guardian, says they have seen it. Only a no-show that counts at the first step of the ladder is
  * acknowledged; a repeat changes nothing. It holds nothing back. A registration the caller may not reach
  * is refused exactly as an id that names nothing is refused them (SEC-10). The answer is the registration.

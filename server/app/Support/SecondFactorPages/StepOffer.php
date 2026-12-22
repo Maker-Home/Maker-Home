@@ -10,7 +10,7 @@ use App\Models\People\Person;
 use Illuminate\Contracts\Session\Session;
 
 /**
- * What a step after the first factor offers a person (docs/design.md SEC-2, SEC-59, D117): the ways they
+ * What a step after the first factor offers a person (SEC-2, SEC-59, D117): the ways they
  * can give their second factor now and, where a passkey is one of them, the challenge's options for the
  * browser, and whether the person's passkeys all belong to another address, where a page says so. The
  * challenge itself is kept in the browser's session under the step's name, for its one answer, when the

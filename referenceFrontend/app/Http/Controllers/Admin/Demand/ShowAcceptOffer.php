@@ -17,12 +17,12 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /admin/demand/offers/{teachingOfferId}/accept`: the form that accepts an open offer to teach
- * a program (docs/design.md EVT-18, EVT-25, acceptTeachingOffer), a form's own page that the Offers tab
+ * a program (EVT-18, EVT-25, acceptTeachingOffer), a form's own page that the Offers tab
  * opens in a modal: the program and the instructor; Start, one of the starts offered or another typed;
  * End, needed where the program states no length and otherwise left to it; and Area, which the area
  * choices of the admin's session form offer. Over the choice of start, how many people are interested in
  * the program and the days and times that suit most of them, read from the program, drawn only where the
- * API gives the person the program's demand (docs/design.md EVT-20). It opens only for a person whose role
+ * API gives the person the program's demand (EVT-20). It opens only for a person whose role
  * decides offers. An offer for a class has no form: it is accepted from its row.
  */
 final readonly class ShowAcceptOffer

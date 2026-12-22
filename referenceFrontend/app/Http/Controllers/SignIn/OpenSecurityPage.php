@@ -8,7 +8,7 @@ use Illuminate\Http\RedirectResponse;
 
 /**
  * `GET /sign-in-and-security`: the way from every signed-in layout to the portal's own security pages, where
- * a person changes their password, their sign-in address and their second factors (docs/design.md SEC-2,
+ * a person changes their password, their sign-in address and their second factors (SEC-2,
  * POR-16, D199). The frontend no longer sends anyone to the server's security page. The address the
  * layouts give stays, so every link to it still leads there.
  */

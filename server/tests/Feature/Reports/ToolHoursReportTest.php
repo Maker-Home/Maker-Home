@@ -18,7 +18,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Access\ToolSessionsTestCase;
 
 /**
- * Tool hours (docs/design.md REP-4, ACC-9, REP-9), run through the engine as a client runs it, over
+ * Tool hours (REP-4, ACC-9, REP-9), run through the engine as a client runs it, over
  * sessions opened by real scans at real readers: each tool's sessions, its people once each and the time
  * its sessions ran, each session's length as its own answer gives it, so one scanned off counts to its
  * end, one still open counts so far and one never ended counts to its limit; kept to an area and the areas

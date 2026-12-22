@@ -9,7 +9,7 @@ use App\Enums\Ledger\InvoiceLineType;
 use Closure;
 
 /**
- * What the receipt of a payment says about each type of line it paid (docs/design.md PAY-13, SVC-8): one
+ * What the receipt of a payment says about each type of line it paid (PAY-13, SVC-8): one
  * {@see ReceiptSentence} for a type at most, registered by the part that owns what lines of that type are
  * for, from its service provider's `boot()`. A type nobody registers adds nothing to the receipt. One per
  * process, bound as a singleton by the ledger part.

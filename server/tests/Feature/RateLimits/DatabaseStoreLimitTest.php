@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\RateLimiter as RateLimiterFacade;
 use Tests\Support\Api\SampleOperations;
 
 /**
- * The limits counted in the store the server runs on (docs/design.md SEC-7): the test runs count in the
+ * The limits counted in the store the server runs on (SEC-7): the test runs count in the
  * array store, and the server in the database store on the guarded connection, where the limiter's
  * writes pass through the write guard and the statement classifier. Here the limiter is given the
  * database store, and an over-limit call is refused end to end with its counter in the `cache` table.

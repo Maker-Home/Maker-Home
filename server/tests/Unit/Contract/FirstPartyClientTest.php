@@ -31,7 +31,7 @@ use Tests\Unit\Contract\Samples\SignInSketchRequest;
 
 /**
  * What the contract and the generated client carry for signing in on a first-party frontend
- * (docs/design.md API-1, API-13, LOG-3, R269, D200): a secret input is marked in the contract and is a
+ * (API-1, API-13, LOG-3, R269, D200): a secret input is marked in the contract and is a
  * sensitive parameter of the client, the headers the transport states are never a method's arguments, a
  * first-party method says so and hands its transport the markers, and the client holds the reauthentication of
  * every operation. The first-party mark of an operation is written into the sample contract here as the

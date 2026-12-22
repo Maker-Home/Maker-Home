@@ -36,7 +36,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FirstParty\MarkedFrontends;
 
 /**
- * Attendance that is not submitted is chased (docs/design.md EVT-24, QUE-2, QUE-3): the organization's
+ * Attendance that is not submitted is chased (EVT-24, QUE-2, QUE-3): the organization's
  * number of days after a session ends, the job announces `session.attendanceDue` once for it,
  * however often it runs and however late, and each instructor is told by that hook, with the class's
  * title, its day and its roster's address; an event nobody teaches tells nobody. One submitted in time,

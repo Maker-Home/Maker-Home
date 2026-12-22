@@ -7,7 +7,7 @@ namespace App\Contracts\Capabilities;
 use App\Support\Refusal;
 
 /**
- * Where a message transport that receives replies hands in the replies it hears of (docs/design.md EVT-46,
+ * Where a message transport that receives replies hands in the replies it hears of (EVT-46,
  * section 14.1). The core implements it and decides what a reply means: it finds the message the reply
  * answers by its reply token or by the external id the transport answered for it, then the thread that
  * message was a notice of, and places the reply there as its recipient's, or refuses it. The transport only

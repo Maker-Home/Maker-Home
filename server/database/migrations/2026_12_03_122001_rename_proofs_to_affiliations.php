@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A proof for a lower price becomes an affiliation, by name alone (docs/design.md MEM-23, PAY-17). Every
+ * A proof for a lower price becomes an affiliation, by name alone (MEM-23, PAY-17). Every
  * table, column, index, constraint and sequence that says proof says affiliation: `proof_types` to
  * `affiliation_types`, `proofs` to `affiliations`, `proof_expiry_announcements` to
  * `affiliation_expiry_announcements`, the column `proof_type_id` of `affiliations` and of `discount_codes`

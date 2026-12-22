@@ -21,7 +21,7 @@ use Tests\Support\Notifications\ChosenPreferences;
 use Tests\Support\Notifications\ScriptedReason;
 
 /**
- * Sending a notification because its hook was announced (docs/design.md NTF-1, NTF-3, NTF-4, NTF-6,
+ * Sending a notification because its hook was announced (NTF-1, NTF-3, NTF-4, NTF-6,
  * NTF-7, NTF-9, MSG-6, MSG-8): one message for each recipient however often the hook is delivered, the
  * person's choice obeyed for what may be switched off and overruled for what may not, the do-not-send
  * list and a failed transport each handing the message to the next channel, a notice that goes

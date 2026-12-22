@@ -17,7 +17,7 @@ use Tests\Support\Payments\GivenPaymentPluginUses;
 
 /**
  * The completion of a checkout that saves a method and Disable of its plugin, sent at one moment
- * (docs/design.md INT-15, PAY-9): the completion reads the plugin's row under a shared lock first, and
+ * (INT-15, PAY-9): the completion reads the plugin's row under a shared lock first, and
  * Disable locks it for update before its checks. A Disable that comes first holds the completion until it
  * commits, and the completion is then refused; a completion that comes first holds Disable, which then
  * counts the saving not yet settled and is refused. Two writes that hold the plugin at once do not wait on

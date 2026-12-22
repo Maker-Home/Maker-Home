@@ -11,7 +11,7 @@ use App\Support\SignInPages\LinkActOutcome;
 
 /**
  * Confirm an address typed for a person's messages from the link sent to it, which the browser opened on
- * a first-party frontend (docs/design.md SEC-14, NTF-7, SEC-32, API-13, R242). The press uses the link up
+ * a first-party frontend (SEC-14, NTF-7, SEC-32, API-13, R242). The press uses the link up
  * and confirms the address, in any browser, signed in or not, since the link shows only that its owner
  * receives there; it signs nobody in. An address changed since the link was sent is not confirmed. An
  * address another person signs in with is confirmed for nobody, and the press is answered as any other,

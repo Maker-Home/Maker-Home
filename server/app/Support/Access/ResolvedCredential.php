@@ -9,7 +9,7 @@ use App\Enums\Access\AccessReason;
 use App\Support\PublicId;
 
 /**
- * Whose a credential a reader was shown is, as its type's resolver found it (docs/design.md ACC-4,
+ * Whose a credential a reader was shown is, as its type's resolver found it (ACC-4,
  * ACC-5): the type, the person by their public id as the credential's record names them now and, for a
  * credential that is that person's and still does not let anyone in now, the reason, which the one
  * decider answers at the first step of ACC-2. It holds nothing of what was shown, so it can be passed to

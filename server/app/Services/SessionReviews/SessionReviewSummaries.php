@@ -20,7 +20,7 @@ use App\Models\Sessions\Session;
 use App\Support\SessionReviews\SessionReviewSettings;
 
 /**
- * What the reviews of a program's classes say, naming nobody (docs/design.md EVT-47): for each class with a
+ * What the reviews of a program's classes say, naming nobody (EVT-47): for each class with a
  * review asked, newest first, how many were asked and answered, and, where at least the organization's
  * fewest were answered, the figures of each question and the words written; and the figures of the program
  * over those classes alone, so a class under the fewest tells nothing of who wrote what; and each class's

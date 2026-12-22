@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Sessions;
 
 /**
- * One roster type as a part declares it (docs/design.md EVT-1): which page a session's instructors use for its
+ * One roster type as a part declares it (EVT-1): which page a session's instructors use for its
  * people, chosen on its program. Its key is what a program stores and a frontend matches to a screen, and its
  * name is what a frontend offers. It carries no permission and no rule, since no rule of the server changes
  * with it.

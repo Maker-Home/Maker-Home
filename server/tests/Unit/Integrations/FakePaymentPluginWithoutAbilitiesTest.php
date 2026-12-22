@@ -9,7 +9,7 @@ use Tests\Support\Integrations\FakePaymentGateway;
 
 /**
  * The fake payment plugin with no ability at all, sending its payer to its company's own page, passes its
- * contract's conformance suite too (docs/design.md INT-4, INT-5): it charges only through a checkout,
+ * contract's conformance suite too (INT-4, INT-5): it charges only through a checkout,
  * refunds only whole, and refuses every call its abilities leave out.
  */
 final class FakePaymentPluginWithoutAbilitiesTest extends FakePaymentPluginTest

@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The operations listIntegrationKeys, readIntegrationKey, changeIntegrationKey, revokeIntegrationKey and
- * replaceIntegrationKey (docs/design.md API-22, INT-14, SEC-29, SEC-10): each answers as it declares; an
+ * replaceIntegrationKey (API-22, INT-14, SEC-29, SEC-10): each answers as it declares; an
  * id that names no key, another person's included, is not found; a change is audited and changes only
  * what was sent; revoking is one step, announced once; a revoked key stays readable and is never changed
  * or given a new value.

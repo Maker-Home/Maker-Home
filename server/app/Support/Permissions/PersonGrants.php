@@ -9,7 +9,7 @@ use App\Models\Certifications\Certification;
 use App\Models\Permissions\Role;
 
 /**
- * What one person holds now through their roles and their certifications (docs/design.md PRM-1, PRM-4,
+ * What one person holds now through their roles and their certifications (PRM-1, PRM-4,
  * PRM-5, PRM-8): each permission with the roles and the certifications that give it, and the roles and
  * the certifications they hold. A person holds several and has the most any gives.
  *

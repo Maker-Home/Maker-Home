@@ -7,7 +7,7 @@ namespace App\Support\Search;
 use App\Enums\Catalogue\SearchGroup;
 
 /**
- * How one group's copy stands (docs/design.md ADM-13, R602): how many of its records should have a
+ * How one group's copy stands (ADM-13, R602): how many of its records should have a
  * search document, and how many documents the engine holds for it.
  */
 final readonly class SearchGroupCount

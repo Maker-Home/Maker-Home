@@ -11,7 +11,7 @@ use App\Support\Contract\MayBeLeftOut;
 use App\Support\SignInPages\SignInOutcome;
 
 /**
- * Where a sign-in stands after a step a first-party frontend passed on (docs/design.md API-13, SEC-2,
+ * Where a sign-in stands after a step a first-party frontend passed on (API-13, SEC-2,
  * SEC-69): the one answer of a sign-in step. It carries no token and nothing about the person: a browser
  * signed in asks for its one-time code next, and one asked for a second factor shows the step. A temporary
  * password an admin set opens a link that sets a new password in the browser, and the answer carries it as

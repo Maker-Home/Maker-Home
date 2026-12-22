@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Search;
 
 /**
- * A field the words of an ask are matched against, with its weight (docs/design.md ADM-13): a match in a
+ * A field the words of an ask are matched against, with its weight (ADM-13): a match in a
  * field of a greater weight ranks a document higher.
  */
 final readonly class SearchWeight

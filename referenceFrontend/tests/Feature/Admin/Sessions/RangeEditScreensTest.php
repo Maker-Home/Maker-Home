@@ -11,7 +11,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * Edit and the Instructors card of a session of a run (docs/design.md EVT-15), with the client faked: each
+ * Edit and the Instructors card of a session of a run (EVT-15), with the client faked: each
  * asks This session, This and following sessions or All sessions as three plain radios, a choice that would
  * change nothing drawn disabled but This session, which a session that is over still takes, the count on the
  * button alone, and sends the choice, a button of a range sending its own; Post to is drawn

@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 /**
  * `POST /hardware/tablet/scan` and `POST /hardware/tablet/{sessionId}/agreements/scan`: a code scanned at
  * "Sign an agreement" on a check-in tablet, by its camera or by a desk scanner typing into the field
- * (docs/design.md HW-11, HW-12, AGR-5): makes a request to sign the first agreement the tablet's place
+ * (HW-11, HW-12, AGR-5): makes a request to sign the first agreement the tablet's place
  * asks of the person whose badge or session pass it is, and opens the tablet's signing page, or goes back
  * to the screen with the answer ({@see TabletCheckIns::scanToSign()}). The code is passed on and kept
  * nowhere (App\Support\SecretFields).

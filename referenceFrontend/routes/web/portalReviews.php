@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The person's page of the review their registration was asked for (docs/design.md EVT-47), which My
+ * The person's page of the review their registration was asked for (EVT-47), which My
  * registrations leads to: the page, Send review, Withdraw permission to quote, and Add picture, its page of its
  * own and Remove on the card Pictures from the class, each with the person's
  * own token. Every route here passes the sign-in door.

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin screens of announcements (docs/design.md MSG-12), under /admin/announcements behind the
+ * The admin screens of announcements (MSG-12), under /admin/announcements behind the
  * sign-in door: the list; New announcement, a page that is its form; its review, a page of its own that
  * names each tick before anything is sent; the post, sent to the New page's own address, so the dialog
  * that confirms it is the person is drawn over that page and its answer sends the review's form again;

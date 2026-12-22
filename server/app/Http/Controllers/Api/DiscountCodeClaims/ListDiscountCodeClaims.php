@@ -12,7 +12,7 @@ use App\Services\Pricing\DiscountRedemptions;
 use App\Support\Refusal;
 
 /**
- * List a discount code's claims (docs/design.md PAY-17): every use an order claimed, released ones
+ * List a discount code's claims (PAY-17): every use an order claimed, released ones
  * included, the newest first, each with the order that holds it and whether it counts as a use now, or
  * only the claims of one order. So a claim stranded by an order that never ended is found and freed
  * however old it is and however many claims the code has.

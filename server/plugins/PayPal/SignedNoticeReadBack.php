@@ -14,7 +14,7 @@ use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
 /**
- * A signed notification is a prompt (docs/design.md INT-16, R649). PayPal's signature covers the
+ * A signed notification is a prompt (INT-16, R649). PayPal's signature covers the
  * transmission's id, its time, the webhook's id and only a checksum (CRC32) of the body, and a body
  * rewritten to the same checksum passes it. So nothing the body says is reported: it names the thing it is
  * about, and the plugin reads that thing from PayPal with its own credentials and reports what PayPal

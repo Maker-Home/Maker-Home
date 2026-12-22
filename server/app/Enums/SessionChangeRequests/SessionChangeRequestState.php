@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\SessionChangeRequests;
 
 /**
- * Where a request to move or cancel a session stands (docs/design.md EVT-11): waiting for an admin, or how
+ * Where a request to move or cancel a session stands (EVT-11): waiting for an admin, or how
  * it was decided.
  */
 enum SessionChangeRequestState: string

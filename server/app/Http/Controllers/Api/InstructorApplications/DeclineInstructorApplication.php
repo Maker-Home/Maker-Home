@@ -16,7 +16,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Decline an instructor application (docs/design.md EVT-41): an admin who decides applications declines
+ * Decline an instructor application (EVT-41): an admin who decides applications declines
  * one from the tab Applications with a reason, and the person is told why. An integration key given the
  * permission declines one, and the application records the key as who ended it (API-22); until the
  * migration that keeps it has run, a key is refused as unavailable.

@@ -25,7 +25,7 @@ use Tests\Support\Api\GuardedWrites;
 use Tests\Support\IntegrationKeys\KeyActsTestCase;
 
 /**
- * The writes of roles take their record's tag (docs/design.md API-26, PRM-4, PRM-8), the clock stopped: a role's
+ * The writes of roles take their record's tag (API-26, PRM-4, PRM-8), the clock stopped: a role's
  * change and its retirement take the role's, and a change of a role given to a person, which has no read of its
  * own, takes the person's. Each is refused without it and from a tag another's change moved past, with nothing
  * written and no audit entry, and taken from the current one; a change of a role answers it with its new tag. A

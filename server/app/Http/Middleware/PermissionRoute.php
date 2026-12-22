@@ -10,7 +10,7 @@ use App\Enums\Permissions\BuiltInHolder;
 use App\Support\Permissions\RoutePermission;
 
 /**
- * One form by which a route declares the permission it asks (docs/design.md API-10, PRM-11, PRM-15), as
+ * One form by which a route declares the permission it asks (API-10, PRM-11, PRM-15), as
  * {@see CheckPermission::byPath()}, {@see CheckPermission::partOf()}, {@see CheckPermission::preview()} and
  * {@see CheckPermission::allPermissions()} make it, with who it is built in for and what the route says
  * beside it today. It never names a case of the permissions' catalogue: the key follows from the route by

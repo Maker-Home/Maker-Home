@@ -28,7 +28,7 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\TableText;
 
 /**
- * The send of a key to a piece of hardware whose type says its key is sent (docs/design.md HW-4, SEC-65,
+ * The send of a key to a piece of hardware whose type says its key is sent (HW-4, SEC-65,
  * SEC-68): `sendTo` on making a key tied to it and on replacing that key. The key is made first and kept,
  * then sent by the checked call into the building, which the test fakes, to the fixed port and path, with
  * the address legacy hardware calls and the piece's settings; the answer says whether the piece took it.

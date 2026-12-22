@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Imports;
 
 /**
- * What a run read of a source's money and what is here of it, for the comparison (docs/design.md MIG-3):
+ * What a run read of a source's money and what is here of it, for the comparison (MIG-3):
  * the source's ids of the invoices and the payments it read, and the totals the source's own records come
  * to, as the source writes them, in minor units of the organization's currency, a record refused here
  * included where its amount can be read; how many records no amount could be read of; what of them is

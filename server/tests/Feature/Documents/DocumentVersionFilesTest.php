@@ -13,7 +13,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A version keeps its files whole (docs/design.md CNT-4, CNT-3, SEC-10, SEC-62): putting, replacing and removing a
+ * A version keeps its files whole (CNT-4, CNT-3, SEC-10, SEC-62): putting, replacing and removing a
  * file and retiring the document each leave every earlier version reading the bytes it held, byte for byte,
  * through the version, as an attachment that is not stored, whatever the document holds now. A stored file a
  * version lists cannot leave the database. The version is judged before its files are told: an id that names no

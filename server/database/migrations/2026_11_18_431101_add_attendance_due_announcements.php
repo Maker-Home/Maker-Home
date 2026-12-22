@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Which events were announced as having their attendance due (docs/design.md EVT-24):
+ * Which events were announced as having their attendance due (EVT-24):
  * `attendance_due_announcements`, a working table, so the job that tells an event's instructors that its
  * attendance is due tells of each event once however often it runs. A claim names the event, when it was
  * written, and whether the event was passed over rather than told.

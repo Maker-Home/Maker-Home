@@ -14,7 +14,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Make a tool (docs/design.md ACC-29, D284): its name, and the area it belongs to if wanted. An admin
+ * Make a tool (ACC-29, D284): its name, and the area it belongs to if wanted. An admin
  * presses Add tool on the Tools page. An area's steward makes tools in their own area, or an area inside
  * it, alone: an area they may not reach is refused exactly as one that does not exist is refused them, and a tool in no area is
  * a system admin's to make. A repeat with the same idempotency key is answered with the first answer and

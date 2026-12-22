@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Api\RecordingHookAnnouncer;
 
 /**
- * A role given and a holding ended are announced (docs/design.md PRM-7, D127, section 6.3): `role.granted`
+ * A role given and a holding ended are announced (PRM-7, D127, docs/design.md section 6.3): `role.granted`
  * and `role.ended` in the change's own transaction, naming the person, the role, the holding and whether
  * the role carries the global admin permission; a holding that reaches its end date by the daily job,
  * once.

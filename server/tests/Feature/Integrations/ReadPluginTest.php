@@ -15,7 +15,7 @@ use Psr\Log\LoggerInterface;
 use Tests\Support\MemoryLogger;
 
 /**
- * The operation readPlugin (docs/design.md INT-2, INT-4, INT-6, INT-12, R575, SEC-6, SEC-10, SEC-25):
+ * The operation readPlugin (INT-2, INT-4, INT-6, INT-12, R575, SEC-6, SEC-10, SEC-25):
  * one plugin's page, whose settings section says whether it fits and why not and gives its settings and
  * whether each is set, never a secret; the lines it says of itself and the problems with its settings it
  * reports, the problems first, to a caller who may view plugins, and never one that names a secret; a

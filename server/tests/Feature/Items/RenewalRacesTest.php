@@ -17,7 +17,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Items\ConcurrentRenewal;
 
 /**
- * Renewals sent together (docs/design.md SVC-4, PAY-16, PAY-33): each runs in a process of its own,
+ * Renewals sent together (SVC-4, PAY-16, PAY-33): each runs in a process of its own,
  * released together from a gate, so they truly meet. A renewal and the billing schedule's run for the same
  * paid holding in grace take the schedule's lock of the payer, so one line is raised for those days and
  * never two; a renewal and a take of another item for the same payer both finish; of two renewals of

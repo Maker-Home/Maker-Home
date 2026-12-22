@@ -22,7 +22,7 @@ use Tests\Support\Api\GuardedWrites;
 use Tests\Support\IntegrationKeys\KeyActsTestCase;
 
 /**
- * The writes of a person take the person's tag (docs/design.md API-26, MEM-10, MEM-13, MEM-14), the clock
+ * The writes of a person take the person's tag (API-26, MEM-10, MEM-13, MEM-14), the clock
  * stopped: each is refused without it and from a tag another's change moved past, with nothing written and no
  * audit entry, and taken from the tag the read gives, answering the person with their new tag. A merge is
  * guarded by the person it keeps. No caller writes a person they may not read: a write of a person is given

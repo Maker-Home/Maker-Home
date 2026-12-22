@@ -16,7 +16,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Decline an appeal of a no-show that waits (docs/design.md EVT-22), with the admin's words. The person and
+ * Decline an appeal of a no-show that waits (EVT-22), with the admin's words. The person and
  * each guardian under 18 are told it was declined, and not why. It touches no block. An integration key given
  * the permission does it too, and the appeal records the key as who declined it (API-22); until the migration
  * that keeps it has run, a key is refused as unavailable.

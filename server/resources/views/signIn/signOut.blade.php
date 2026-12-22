@@ -1,5 +1,5 @@
 {{--
-    Signing out (docs/design.md SEC-21): a press while signed in; the word that the browser is signed out
+    Signing out (SEC-21): a press while signed in; the word that the browser is signed out
     otherwise.
 --}}
 @extends('signIn.layout')

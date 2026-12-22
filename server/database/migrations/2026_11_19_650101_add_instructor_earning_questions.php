@@ -1,7 +1,7 @@
 <?php
 
 /*
- * An instructor's question on a line of what they earned (docs/design.md INS-7, API-22, P7):
+ * An instructor's question on a line of what they earned (INS-7, API-22, P7):
  * `instructor_earning_questions`, one question on one line, its note, who asked it, and once the treasurer
  * answers it the answer, when, and who answered, a person or an integration key, exactly one of the two.
  * A question is written once and changed once, when it is answered; nothing of it is ever removed. A line

@@ -15,7 +15,7 @@ use App\Support\Scheduling\JobArguments;
 use App\Support\Scheduling\JobParameter;
 
 /**
- * Looks up the Gravatar of the people due (docs/design.md MEM-13, SEC-65): at most fifty a run, by the
+ * Looks up the Gravatar of the people due (MEM-13, SEC-65): at most fifty a run, by the
  * hash of each one's address alone, and keeps each picture, or the answer that there is none, for seven
  * days ({@see PersonGravatars}). Each run first removes what was kept of people who may no longer be
  * looked up. It decides nothing derived: who is due is worked out from what is on file at each run, and a

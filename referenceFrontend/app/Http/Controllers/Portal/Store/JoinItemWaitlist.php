@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/store/{itemId}/waitlist-entries`: Join the waitlist, on the page of an item whose every
- * unit is taken (docs/design.md SVC-10, POR-20, `joinItemWaitlist`), for the signed-in person alone, as
+ * unit is taken (SVC-10, POR-20, `joinItemWaitlist`), for the signed-in person alone, as
  * the Store's buying is. Nothing is paid to join. The form's key is sent, and the same key again after
  * an answer whose outcome is unknown, so a second press joins once; an entry that stands is answered as
  * it is. Back to the item's page, which acts in place (public/assets/parts.js) and redraws the part

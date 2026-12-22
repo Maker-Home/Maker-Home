@@ -18,7 +18,7 @@ use App\Support\Memberships\NewMembership;
 use App\Support\Refusal;
 
 /**
- * Writing memberships (docs/design.md MEM-6, MEM-9, MEM-11, MIG-14, MIG-25, R66): the one way a membership
+ * Writing memberships (MEM-6, MEM-9, MEM-11, MIG-14, MIG-25, R66): the one way a membership
  * is opened, given a paid span, a paid span corrected, ended early, canceled and kept, ended by the import or
  * handed to another biller. Each write is audited and runs in a transaction of its own, or in the caller's. A paid
  * span is never changed once recorded: a span that ends earlier than recorded is given a correction, and is

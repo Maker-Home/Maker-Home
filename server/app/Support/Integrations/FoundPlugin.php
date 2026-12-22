@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Integrations;
 
 /**
- * A plugin folder that was read (docs/design.md INT-2, INT-12, SEC-25, OPS-6): its manifest, why it
+ * A plugin folder that was read (INT-2, INT-12, SEC-25, OPS-6): its manifest, why it
  * does not fit the contracts this server has, if it does not, the fingerprint of its manifest, and
  * whether it is one of the development plugins.
  */

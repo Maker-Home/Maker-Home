@@ -43,7 +43,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Psr\Clock\ClockInterface;
 
 /**
- * The answers for hardware (docs/design.md D38, INT-14, SEC-10, R129): the one place a piece's answer is
+ * The answers for hardware (D38, INT-14, SEC-10, R129): the one place a piece's answer is
  * put together for a caller, each fact read once for all the pieces of an answer, so a page of them costs
  * the same few statements as one, its location and the areas above it among them, however deep they sit. What its keys say of it is {@see HardwareService::getDetails()}'s.
  *

@@ -17,7 +17,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Set a broadcast's send, now or at a set time, or move it until it starts (docs/design.md MSG-4, MSG-5, MSG-7,
+ * Set a broadcast's send, now or at a set time, or move it until it starts (MSG-4, MSG-5, MSG-7,
  * API-10): its page's "Send now" and Schedule. The send is carried out afterwards, at the pace the
  * transports allow, and the answer is the broadcast, whose status and results follow it. Who it goes to is
  * worked out once, when it starts. The caller must hold the permission to send for every list of the

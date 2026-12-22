@@ -16,7 +16,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Who may set a session's links and message the people registered for it (docs/design.md EVT-11, PRM-12,
+ * Who may set a session's links and message the people registered for it (EVT-11, PRM-12,
  * PRM-15, SEC-2): the full set, as permissions are. An instructor of a session, of a class or of an event,
  * does both with a live second factor; an instructor of another session of the same program, a registrant, a
  * member with no relationship, a person taken off the session, the instructor of a class that is over or

@@ -8,7 +8,7 @@ use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 
 /**
- * Who resolved a task of a task list that counts repeats, and when (docs/design.md QUE-2): a person, or an
+ * Who resolved a task of a task list that counts repeats, and when (QUE-2): a person, or an
  * integration key that called alone.
  */
 final readonly class TaskResolutionDetails

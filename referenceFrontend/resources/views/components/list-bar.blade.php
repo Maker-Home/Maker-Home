@@ -1,5 +1,5 @@
 {{--
-    The bar over an admin list (docs/design.md ADM-1), the same for every list, drawn from what the list
+    The bar over an admin list (ADM-1), the same for every list, drawn from what the list
     declares and its address (`bar`, an App\Support\Admin\Lists\ListBar). One row, which wraps: Views; then
     the bar's one form, a GET to the list, which holds the search field, a pill for each filter shown from
     the start and for each other filter that is set, Add filter, Apply, and after Apply the Sort button, in the

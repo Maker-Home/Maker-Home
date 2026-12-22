@@ -16,7 +16,7 @@ use App\Support\Memberships\PlanPersonView;
 use App\Support\PublicId;
 
 /**
- * A person on a plan beside its payer, as the API gives it (docs/design.md MEM-2, D271, D273): who they are,
+ * A person on a plan beside its payer, as the API gives it (MEM-2, D271, D273): who they are,
  * the age group the payer added them in, and where they stand with their own sign-in. A child on the plan
  * who has not signed in yet comes in with the payer and is given no access card. It is part of the record of
  * the person the membership belongs to: the account class, which the payer and an admin who may see it read.

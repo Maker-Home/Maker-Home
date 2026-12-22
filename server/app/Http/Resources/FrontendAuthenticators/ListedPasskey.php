@@ -16,7 +16,7 @@ use App\Support\Contract\Format;
 use App\Support\PublicId;
 
 /**
- * One of a person's passkeys or security keys (docs/design.md SEC-2, SEC-10, R274): what they call it, the
+ * One of a person's passkeys or security keys (SEC-2, SEC-10, R274): what they call it, the
  * address it belongs to, and whether it works at the address of the frontend that asks, each of the
  * person's sign-in class. It is the one shape of a passkey, as their security page lists it beside their
  * apps and as registering one answers it. One of another address still counts as a second factor and can

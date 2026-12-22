@@ -9,7 +9,7 @@ use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 
 /**
- * One run of a report as it is kept (docs/design.md REP-8): working state, not a record. It belongs to
+ * One run of a report as it is kept (REP-8): working state, not a record. It belongs to
  * the one caller it was run for, a person or a key, and holds the rows its definition gave, before
  * anything is taken out for that caller, which is done each time it is read.
  */

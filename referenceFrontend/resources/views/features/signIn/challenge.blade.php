@@ -1,6 +1,6 @@
 {{--
     The check a public page draws in its form while a challenge plugin is on and the check is asked of its
-    caller (App\Services\Checkout\ChallengePages, docs/design.md SEC-12, SEC-15): a paying page's, and a
+    caller (App\Services\Checkout\ChallengePages, SEC-12, SEC-15): a paying page's, and a
     sign-in page's. The one hidden field the answer is sent in, and the element the check's widget is drawn
     into, of the class the challenge names, which declares the widget to the kit's widget mechanism
     (data-mh-widget, public/assets/widgets.js): the script's address, its function that draws a widget and

@@ -14,7 +14,7 @@ use App\Support\NoShows\NoShow;
 use App\Support\Registrations\RegistrationAttendance;
 
 /**
- * Where each of some registrations that are no-shows stands, as the API gives it (docs/design.md EVT-21,
+ * Where each of some registrations that are no-shows stands, as the API gives it (EVT-21,
  * EVT-22): its place on its person's ladder and where it stands for an appeal, the ladders of all their
  * people read together and the appeals of all of them together, so the cost is the same for one or many.
  * A registration's own read and the calendar's `yours` both answer a no-show through it, and nothing is

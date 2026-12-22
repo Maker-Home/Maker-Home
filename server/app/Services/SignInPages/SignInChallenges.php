@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 use Psr\Log\LoggerInterface;
 
 /**
- * The challenge a public step of signing in asks (docs/design.md SEC-15, SSO-13): issued and judged for the
+ * The challenge a public step of signing in asks (SEC-15, SSO-13): issued and judged for the
  * form {@see ChallengeForm::SignIn} through the one way the core asks a challenge ({@see Challenges}), as a
  * checkout's is for its own form. While a challenge plugin is on, every step by which a caller who is
  * nobody sends a secret or asks for one demands a passing answer: the password, the request for an

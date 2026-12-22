@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A person's private photo (docs/design.md MEM-13, MEM-18): the picture the organization takes of the
+ * A person's private photo (MEM-13, MEM-18): the picture the organization takes of the
  * person in person, kept through the stored files under the purpose {@see PersonPrivatePhotos::PURPOSE}.
  * A person has at most one, and a second replaces the first. Nothing removes it: the person does not, no
  * admin does, and it stays when the person leaves. Only a merge that keeps the other person's removes it,

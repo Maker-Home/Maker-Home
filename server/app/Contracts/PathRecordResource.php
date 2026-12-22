@@ -11,7 +11,7 @@ use App\Support\Api\ResolvedPath;
 
 /**
  * Builds again, under the write's own lock, the record a write's `If-Match` names, as one caller is given it
- * (docs/design.md API-26): what {@see IfMatchCheck} compares the tag with.
+ * (API-26): what {@see IfMatchCheck} compares the tag with.
  *
  * The part that owns the record registers one beside its path's resolver ({@see PathRecords::registerResource()}),
  * under the path parameter that names it, or, for a record named by nothing of its own, under the record's

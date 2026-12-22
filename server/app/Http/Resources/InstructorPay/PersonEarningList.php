@@ -7,7 +7,7 @@ namespace App\Http\Resources\InstructorPay;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * A page of lines of what instructors earned (docs/design.md INS-4, INS-5), the oldest first.
+ * A page of lines of what instructors earned (INS-4, INS-5), the oldest first.
  */
 final readonly class PersonEarningList
 {

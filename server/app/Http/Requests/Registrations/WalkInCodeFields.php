@@ -7,7 +7,7 @@ namespace App\Http\Requests\Registrations;
 use App\Support\Registrations\WalkInCodeSent;
 
 /**
- * The field `walkInCode` that both ways of registering take (docs/design.md EVT-40): an object of the
+ * The field `walkInCode` that both ways of registering take (EVT-40): an object of the
  * walk-in code's id and its secret, declared once so the two operations send the same object.
  */
 final class WalkInCodeFields

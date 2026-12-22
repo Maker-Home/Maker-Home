@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * Where one row stands in a real query (docs/design.md ADM-1, R526, SEC-48): the rows on either side
+ * Where one row stands in a real query (ADM-1, R526, SEC-48): the rows on either side
  * under the query's own order, its place and the total, counted to the limit and no further. The lists
  * are rows the database makes up, so no other test's rows reach them.
  */

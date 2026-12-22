@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /portal/classes`: the catalog of the classes a person can come to (docs/design.md EVT-17, POR-8),
+ * `GET /portal/classes`: the catalog of the classes a person can come to (EVT-17, POR-8),
  * for every person signed in.
  *
  * The page is the catalog alone, the whole width: the programs of type Class the server lists to the person,

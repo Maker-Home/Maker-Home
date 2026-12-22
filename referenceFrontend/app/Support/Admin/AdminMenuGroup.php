@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Admin;
 
 /**
- * The groups of the admin menu (docs/design.md ADM-22). An entry says its group in its own service provider
+ * The groups of the admin menu (ADM-22). An entry says its group in its own service provider
  * ({@see AdminMenuEntry::in()}), and whether the group marks it ({@see AdminMenuEntry::marked()}). The home
  * page stands alone above every group, with no heading. The groups stand in alphabetical order by their
  * heading as drawn, whatever order the cases are declared in, except Developer, which is last and grey
@@ -71,7 +71,7 @@ enum AdminMenuGroup: string
 
     /**
      * Whether the group is drawn as a secondary part of the menu: grey, at its foot, set apart by a rule
-     * (docs/design.md ADM-20, ADM-22): the two settings groups, which are set once and seldom opened, and
+     * (ADM-20, ADM-22): the two settings groups, which are set once and seldom opened, and
      * Developer, what a person writing against the API reads.
      */
     public function isSecondary(): bool

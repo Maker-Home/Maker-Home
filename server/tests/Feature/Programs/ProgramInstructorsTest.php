@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
- * A program's list of instructors (docs/design.md CERT-11, CERT-4, CERT-9): the people who hold the
+ * A program's list of instructors (CERT-11, CERT-4, CERT-9): the people who hold the
  * certification it names for its teachers, current or due for renewal. Adding one grants it by hand and
  * makes the certification first, once; taking one off revokes it with a reason. Each asks of the caller
  * what managing the program, granting or revoking that certification, and defining one, ask. The

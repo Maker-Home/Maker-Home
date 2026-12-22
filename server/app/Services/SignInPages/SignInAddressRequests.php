@@ -35,7 +35,7 @@ use Illuminate\Http\Request;
 use Psr\Log\LoggerInterface;
 
 /**
- * A new sign-in address, confirmed from that address before it replaces the old (docs/design.md MEM-21,
+ * A new sign-in address, confirmed from that address before it replaces the old (MEM-21,
  * SEC-16, D119): the sign-in pages' binding of the people part's {@see SignInAddressConfirmations}, and
  * the person's own change from the security page.
  *

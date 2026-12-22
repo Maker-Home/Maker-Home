@@ -10,7 +10,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of where a result stands among its group's lines of a search (docs/design.md ADM-1, ADM-13):
+ * The input of where a result stands among its group's lines of a search (ADM-1, ADM-13):
  * the words, as one group's lines take them, and the place among those lines that the result's link
  * carried, from 1 to the deepest a search reaches. It takes no cursor.
  */

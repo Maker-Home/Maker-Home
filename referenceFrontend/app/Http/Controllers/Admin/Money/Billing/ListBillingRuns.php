@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/billing/runs`: the Billing runs page (docs/design.md PAY-6, PAY-33, MIG-27, R636, ADM-1,
+ * `GET /admin/billing/runs`: the Billing runs page (PAY-6, PAY-33, MIG-27, R636, ADM-1,
  * listBillingRuns): for each day and payer, what the billing schedule did, charged, invoiced, paid from
  * credit, found no saved method, skipped or failed, with why, the invoice it raised and the charge it
  * ordered with where that charge stands now, a page of the API's list at a time. It is drawn from what

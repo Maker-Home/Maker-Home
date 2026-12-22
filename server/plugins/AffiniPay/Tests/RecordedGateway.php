@@ -37,7 +37,7 @@ use Psr\Clock\ClockInterface;
  *
  * What it plays that the reference does not confirm, each to be proven by a case of
  * {@see AffiniPaySandboxTest} once a test account exists, the plugin's list of what is still to confirm
- * (docs/design.md R365): the answer to a one-time token used or run out and to a deleted card (422
+ * (R365): the answer to a one-time token used or run out and to a deleted card (422
  * `no_payment_method`); which of `no_payment_method` and `resource_exists` the gateway answers first for a
  * used token under a `source_id` already taken; a read by `source_id` made just after a write that finds
  * nothing ({@see $sourceReadsMissed}); a declined charge's transaction kept under its `source_id`, and a

@@ -28,7 +28,7 @@ use Database\Fixtures\AgreementFixture;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The sample documents a certification and a program carry (docs/design.md CNT-7), made at the end of a load,
+ * The sample documents a certification and a program carry (CNT-7), made at the end of a load,
  * once the Shop steward holds their role ({@see IncludedSourceSamples}): the table saw's certification, the wood
  * shop's, carries its procedure, written by the Shop steward from the certification as a steward writes one, for
  * its holders; the woodshop's safety program carries a handout, for members, and two links after it, the table

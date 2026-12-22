@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/feedback/reports/{feedbackReportId}/close`: Done or Declined on a feedback report's page
- * (docs/design.md ADM-19, closeFeedbackReport): the report leaves the Feedback list. Back on the report's page,
+ * (ADM-19, closeFeedbackReport): the report leaves the Feedback list. Back on the report's page,
  * where a refusal is drawn in the API's words, keeping the place the page was opened from.
  */
 final readonly class CloseFeedbackReport

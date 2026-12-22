@@ -10,7 +10,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * A refusal of the broadcasts part that names the broadcast's send time is answered as naming the announcement's
- * start, the field its caller sent (docs/design.md MSG-12); any other refusal is answered as it is.
+ * start, the field its caller sent (MSG-12); any other refusal is answered as it is.
  */
 final class AnnouncementStartRefusalTest extends TestCase
 {

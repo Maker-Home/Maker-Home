@@ -7,7 +7,7 @@ namespace Tests\Support\SignInPages;
 use Illuminate\Contracts\Hashing\Hasher;
 
 /**
- * Laravel's hasher, counting the checks it makes (docs/design.md SEC-16): so a test can tell that a
+ * Laravel's hasher, counting the checks it makes (SEC-16): so a test can tell that a
  * password is checked with the same work whether or not the address is on file.
  */
 final class CountingHasher implements Hasher

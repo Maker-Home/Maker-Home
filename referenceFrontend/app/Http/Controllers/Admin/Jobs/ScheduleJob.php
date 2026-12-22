@@ -23,7 +23,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * `POST /admin/jobs/schedulable/{job}`: put a schedulable job on a schedule, or run it once now
- * (scheduleJob, docs/design.md OPS-12, AUD-4), which asks for a reauthentication each time (SEC-59).
+ * (scheduleJob, OPS-12, AUD-4), which asks for a reauthentication each time (SEC-59).
  *
  * Running now is scheduling it to run once, at this moment: the scheduler runs a one-off job whose time
  * has passed, in the background, and removes it. A time to run once is typed in the organization's time

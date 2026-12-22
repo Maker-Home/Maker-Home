@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Referrals;
 
 /**
- * A member's referral code, as the API gives it to them (docs/design.md REF-1, SEC-10): the code and the
+ * A member's referral code, as the API gives it to them (REF-1, SEC-10): the code and the
  * link to the join page that carries it, which the member hands to a person who may join. It tells nothing
  * of its member.
  */

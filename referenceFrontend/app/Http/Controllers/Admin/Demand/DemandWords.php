@@ -10,7 +10,7 @@ use App\ApiClient\Weekday;
 use App\Support\Portal\SessionRequestWords;
 
 /**
- * What the Demand pages say of a request and of a program's demand (docs/design.md EVT-17,
+ * What the Demand pages say of a request and of a program's demand (EVT-17,
  * EVT-20): the days and the times that suit, each list in the order of the week and of the day, with
  * "Any day" or "Any time" for one left empty, as the member's own pages say them; a program's totals of
  * the days and the times its requests named, each with its count, the few that suit most or every one;

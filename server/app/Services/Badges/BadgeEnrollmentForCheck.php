@@ -9,7 +9,7 @@ use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 
 /**
- * What the check of a badge's code needs of the enrollment the code names (docs/design.md ACC-5): its row
+ * What the check of a badge's code needs of the enrollment the code names (ACC-5): its row
  * key, the person it is for now, its public key's bytes and whether it was revoked. It never leaves the
  * server and is never logged.
  */

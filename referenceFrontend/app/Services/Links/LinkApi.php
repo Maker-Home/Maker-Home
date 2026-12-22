@@ -13,7 +13,7 @@ use App\Services\Api\RecordingApiTransport;
 use Illuminate\Contracts\Container\Container;
 
 /**
- * The API as a page opened from a link reaches it (docs/design.md SEC-32, decision 57 of the phase 2
+ * The API as a page opened from a link reaches it (SEC-32, decision 57 of the phase 2
  * plan): the generated client over the same transport as every other call, made with the link's token in
  * place of the signed-in person's. So a call from a link's page carries that token and never the token of
  * whoever is signed in through this browser, and a member who opens their own pay link pays as the link,

@@ -8,7 +8,7 @@ use App\Support\Api\RequestMemo;
 use Closure;
 
 /**
- * The registry of what takes a session's seats (docs/design.md EVT-6, EVT-43; decision 11 of the plan): each
+ * The registry of what takes a session's seats (EVT-6, EVT-43; decision 11 of the plan): each
  * later slice adds its counter here, registrations, held seats and offered seats, and the seats taken are
  * their sum, worked out when asked and never stored. Nothing takes a seat until a counter is added, so the
  * seats taken are none and the seats left are the limit. A counter that knows the pricing level of each seat

@@ -15,7 +15,7 @@ use App\Support\Scheduling\JobArguments;
 use App\Support\Scheduling\JobParameter;
 
 /**
- * Every minute, offers the units free at each extra item to its waitlist (docs/design.md SVC-10): for
+ * Every minute, offers the units free at each extra item to its waitlist (SVC-10): for
  * each item that has entries not ended, in a transaction of its own under the item's lock, it clears
  * the offers that ran out, counts each as missed and tells its person, and offers the units free to the
  * entries waiting ({@see ItemWaitlists::offer()}). It calls no outside system, and nothing it does decides

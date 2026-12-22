@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /admin/taxes/classes`: add a class to the tax table, not taxed (docs/design.md PAY-66,
+ * `POST /admin/taxes/classes`: add a class to the tax table, not taxed (PAY-66,
  * changeTaxClass). Its key is made from its name ({@see TaxForms::keyFor()}), after the classes there are,
  * so a class already kept is never renamed. The API asks a recent reauthentication, so the first answer may
  * draw the dialog that confirms it is you, and its one answer sends the form again. On to the table; a

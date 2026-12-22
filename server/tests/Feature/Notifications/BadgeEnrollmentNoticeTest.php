@@ -15,7 +15,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Badges\PhoneKey;
 
 /**
- * The notice of a phone set up for the badge (docs/design.md ACC-26, NTF-9): a phone enrolled through the
+ * The notice of a phone set up for the badge (ACC-26, NTF-9): a phone enrolled through the
  * API announces its hook, and the notifications part's own listener, given that hook, tells the person of
  * a new phone, and tells nothing of one that replaces the same device's earlier enrollment.
  *

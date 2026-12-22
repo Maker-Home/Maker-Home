@@ -12,7 +12,7 @@ use App\Support\Notifications\NotificationEntry;
 use App\Support\Refusal;
 
 /**
- * Turn a notification on for the whole organization (docs/design.md NTF-1, MIG-42), with a recent
+ * Turn a notification on for the whole organization (NTF-1, MIG-42), with a recent
  * reauthentication. A notification is off until an admin turns it on, and one that is off is sent to nobody.
  * One that is always enabled has no switch and is refused with `invalidArgument`. A notification already on
  * is left as it is.

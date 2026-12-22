@@ -9,7 +9,7 @@ use App\Models\People\Person;
 use App\Support\Api\Caller;
 
 /**
- * Which permissions a person holds now by their standing alone (docs/design.md DIR-2, PRM-8, PRM-11): the
+ * Which permissions a person holds now by their standing alone (DIR-2, PRM-8, PRM-11): the
  * permission function's own answer, so a list of what a person may do carries them beside what roles give,
  * and a screen that decides from that list offers them. And the keys a caller holds apart from any one
  * record, which the read of who is calling answers (R580).

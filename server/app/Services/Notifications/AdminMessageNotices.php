@@ -18,7 +18,7 @@ use App\Support\Notifications\Wording;
 use App\Support\System\SystemSettings;
 
 /**
- * The notice of a message an admin wrote to a person (docs/design.md ADM-2, MSG-8, NTF-3):
+ * The notice of a message an admin wrote to a person (ADM-2, MSG-8, NTF-3):
  * `person.messageFromAdmin`, to the person, by email and chat direct message, on the channels they chose. It
  * may not be switched off, so at least one channel stays on (NTF-3). It names the sender the
  * message keeps, the admin by display name or the organization's general sender, and carries no link, no

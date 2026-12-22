@@ -1,5 +1,5 @@
 /*
- * The Wi-Fi fields of the page that shows a piece of hardware's key once (docs/design.md HW-4): as the
+ * The Wi-Fi fields of the page that shows a piece of hardware's key once (HW-4): as the
  * name and the password are typed, the QR code is drawn again in the browser to hold the key, one space,
  * the server's address, one space and the server's certificate fingerprint where the page shows one, one
  * more space and the standard Wi-Fi code, all on one line, since a scanner

@@ -78,7 +78,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The ledger part (docs/design.md PAY-5, PAY-12, PAY-13, PAY-16, PAY-19, PAY-41, PAY-42, P7): invoices,
+ * The ledger part (PAY-5, PAY-12, PAY-13, PAY-16, PAY-19, PAY-41, PAY-42, P7): invoices,
  * payments, refunds, credits and payouts of credit, written by {@see Ledger} alone and read through
  * {@see LedgerReader}, every figure derived from the rows when asked.
  *
@@ -180,7 +180,7 @@ final class LedgerServiceProvider extends ServiceProvider
     }
 
     /**
-     * Name the ledger's records in the audit trail (docs/design.md AUD-7): a payment by its amount and the day it
+     * Name the ledger's records in the audit trail (AUD-7): a payment by its amount and the day it
      * was received, an invoice by its payer and the day it is due, and a line and an allocation through the
      * invoice and the payment they belong to.
      */

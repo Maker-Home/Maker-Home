@@ -14,7 +14,7 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List the grants of a holding (docs/design.md CERT-13): each grant of the certification to its holder,
+ * List the grants of a holding (CERT-13): each grant of the certification to its holder,
  * the newest first, with how it was made, by whom, its note and the period it gave. A holding's page reads
  * it when its history is opened.
  */

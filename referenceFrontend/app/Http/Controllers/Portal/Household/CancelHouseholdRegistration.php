@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 /**
  * `POST /portal/household/people/{personId}/registrations/{registrationId}/cancellation`: the
  * signed-in person cancels a registration they made and paid for another person on their family account,
- * from that person's page of the account (docs/design.md EVT-7, PRM-15, `cancelRegistration`), and
+ * from that person's page of the account (EVT-7, PRM-15, `cancelRegistration`), and
  * goes back to it. Whether they may is the server's alone: it gives the cancel to whoever registered the
  * seat, and what is given back goes to the method that paid, or to the payer's credit
  * ({@see Cancellations}). Each registration's box is a form of its own ({@see self::form()}).

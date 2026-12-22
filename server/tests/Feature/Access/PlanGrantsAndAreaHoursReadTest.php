@@ -30,7 +30,7 @@ use Database\Fixtures\PersonFixture;
 use Tests\Feature\Certifications\CertificationsTestCase;
 
 /**
- * What the decider reads of plans and of areas' hours (docs/design.md MEM-3, ACC-16, ACC-2 step 4): each
+ * What the decider reads of plans and of areas' hours (MEM-3, ACC-16, ACC-2 step 4): each
  * membership in good standing or grace that covers a person, as holder or in a household, with its
  * standing, its plan, the areas the plan grants, retired ones among them, the areas above those that are
  * not retired, and its hours, and nothing for one lapsed or pending; and the hours of each area of a

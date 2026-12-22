@@ -8,7 +8,7 @@ use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Http\Request;
 
 /**
- * What a write sent in `If-Match`, and the name of the record its tag is of (docs/design.md API-26),
+ * What a write sent in `If-Match`, and the name of the record its tag is of (API-26),
  * kept on the request by {@see RequireIfMatch} for the check inside the write's transaction
  * ({@see IfMatchCheck}).
  */

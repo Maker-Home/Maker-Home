@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the integrationKeys tag (docs/design.md API-17, API-22, PRM-12, INT-14): the keys
+ * The operations of the integrationKeys tag (API-17, API-22, PRM-12, INT-14): the keys
  * made for programs and frontends, where each may be used from, the health of each, and where each stands in
  * their list. Loaded under
  * /api/v1 in the api group. The read of the calling key's own state stands before the read that takes an id, so `current` is never

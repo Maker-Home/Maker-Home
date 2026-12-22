@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Indexes for the filters the access record offers (docs/design.md API-5, ACC-13): by tool, by area, by
+ * Indexes for the filters the access record offers (API-5, ACC-13): by tool, by area, by
  * action, by whether a check was allowed, by the reason it was refused, and by whether agreements were not
  * asked. Each ends in the record's order, newest first by the moment a check was answered for and then by
  * its row, so a page and its count read the newest entries straight from the index. The record only grows.

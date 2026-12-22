@@ -14,7 +14,7 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The list of outgoing webhook subscriptions as it declares itself (docs/design.md ADM-1, ADM-5, INT-8,
+ * The list of outgoing webhook subscriptions as it declares itself (ADM-1, ADM-5, INT-8,
  * listWebhookSubscriptions, readWebhookSubscriptionNeighbors): no filter, no search and no order of its own,
  * the newest first, its page alone in its address. It draws no bar. A subscription's page opened from it steps
  * through it, its neighbors read from the server with nothing but the subscription's id.

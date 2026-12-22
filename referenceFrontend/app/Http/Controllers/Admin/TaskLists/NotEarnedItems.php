@@ -17,7 +17,7 @@ use App\Support\Portal\OnItsWayWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
 
 /**
- * What a task of the list "Certification not earned" says (docs/design.md QUE-3, CERT-5): the person,
+ * What a task of the list "Certification not earned" says (QUE-3, CERT-5): the person,
  * the class and its first day, and the certification its program requires that the person does not hold,
  * "Router Table, Saturday, March 14. Needs Wood Shop Safety."; and where it opens: the registration's row
  * on the admins' page of its session, for an admin who may see every registration. The task names only the

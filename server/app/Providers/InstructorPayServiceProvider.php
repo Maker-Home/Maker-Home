@@ -60,7 +60,7 @@ use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * How the instructors of a class are paid (docs/design.md INS-3): the arrangement of a program and of a
+ * How the instructors of a class are paid (INS-3): the arrangement of a program and of a
  * class, and each instructor's share of a class. A program and a class answer the arrangement in force,
  * and the events part asks it whether a class is timed.
  *

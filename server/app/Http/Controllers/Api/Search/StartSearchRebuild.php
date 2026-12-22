@@ -10,7 +10,7 @@ use App\Services\Search\SearchRebuilds;
 use App\Support\Refusal;
 
 /**
- * Order the search copy rebuilt from the records (docs/design.md ADM-13, R602): an admin's page of search
+ * Order the search copy rebuilt from the records (ADM-13, R602): an admin's page of search
  * calls it when the admin rebuilds one group or all of them. It answers at once with what was ordered, and
  * a worker writes every document of the group again and removes what has no record; readSearchState says
  * while it runs. It writes no record. Where search is not set up it is refused, and so it is while another

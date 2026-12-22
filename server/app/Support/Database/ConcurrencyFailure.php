@@ -6,7 +6,7 @@ namespace App\Support\Database;
 
 /**
  * Whether a failure is the database ending a write because another was changing the same records at the
- * same moment (docs/design.md API-28): a deadlock (`40P01`) or a serialization failure (`40001`), after
+ * same moment (API-28): a deadlock (`40P01`) or a serialization failure (`40001`), after
  * which PostgreSQL advises running the whole transaction again, and a wait for a lock that ran out
  * (`55P03`), which is not run again. Each is read from the SQLSTATE of the driver's failure, on the
  * failure itself or any it wraps, since Laravel wraps the driver's failure (a query's, or a nested

@@ -24,7 +24,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Clock\ClockInterface;
 
 /**
- * The tasks of the guardian missing task list (docs/design.md QUE-3, AGE-8, AGE-9): each member under 18 as
+ * The tasks of the guardian missing task list (QUE-3, AGE-8, AGE-9): each member under 18 as
  * {@see Minors} decides it, by the date of birth, else the age saved on them, else the band a plan added
  * them as, who has no guardian on record. A member is a person a membership covers now,
  * as holder or through a household, that has not ended, whatever its standing, as the memberships part

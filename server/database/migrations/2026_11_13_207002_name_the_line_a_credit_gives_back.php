@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A credit can give back what was paid of a line (docs/design.md PAY-5, PAY-41, P7): when a line is voided,
+ * A credit can give back what was paid of a line (PAY-5, PAY-41, P7): when a line is voided,
  * what a payment, a credit or a line that gives back paid of it beyond what the line still stands at comes
  * back to the payer as a credit, a new row that names the line it gives back of. What was paid of a line is
  * then what was allocated to it less what such credits gave back, so a voided line no longer reads as paid

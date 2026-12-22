@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Catalogue;
 
 /**
- * The visibility classes of a person's private fields (docs/design.md SEC-10): the catalogue
+ * The visibility classes of a person's private fields (SEC-10): the catalogue
  * `x-catalogues.visibilityClasses`. A private field of a person's record carries one, and an answer carries
  * only the private fields whose class the caller may see. A field with no class goes with its record, which is
  * read by its own permission; the person it belongs to or mentions never hides it. Who may see a class is what `seenBy` says, and the one

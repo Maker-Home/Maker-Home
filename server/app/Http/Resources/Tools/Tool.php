@@ -20,7 +20,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * A tool, as the API gives it (docs/design.md ACC-29, ACC-12, R598): a machine that people use and that
+ * A tool, as the API gives it (ACC-29, ACC-12, R598): a machine that people use and that
  * access is controlled to, how its sessions run, whether it is in use, what it requires and what it is to the caller. One shape for its read, a row of
  * its list and every write to it.
  */

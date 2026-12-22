@@ -66,7 +66,7 @@ use Tests\Support\Payments\GivenPaymentPluginUses;
 
 /**
  * A person's own cancel whose money cannot go back to the method that paid becomes credit they can spend
- * at once (docs/design.md EVT-7, PAY-10, PAY-32, PAY-41): the cancel goes through and the seat is freed,
+ * at once (EVT-7, PAY-10, PAY-32, PAY-41): the cancel goes through and the seat is freed,
  * and the share of a seat paid in cash, by check or by a payment recorded by hand, of a credit spent, of a
  * payment whose plugin is switched off and of a share a whole-only company cannot give back, is held as
  * credit of who paid, shown in the payer's credit and in the answer's `heldAsCredit`, alike in a repeat and

@@ -8,7 +8,7 @@ use App\Jobs\JobQueue\QueuedJob;
 use App\Services\NoShows\NoShowNotices;
 
 /**
- * Sends the notice of a no-show that counts (docs/design.md EVT-21, MSG-2): pushed in the transaction that
+ * Sends the notice of a no-show that counts (EVT-21, MSG-2): pushed in the transaction that
  * found it, so a change rolled back leaves no job, and run in the worker, outside any transaction, as the
  * notifier needs. A notice whose transport cannot take it now throws, and the job is tried again; the
  * notifier sends nothing twice for one registration.

@@ -12,7 +12,7 @@ use App\Support\PublicId;
 
 /**
  * An earlier registration of the same person that gives a certification a registration needs before its
- * session starts (docs/design.md CERT-5).
+ * session starts (CERT-5).
  */
 final readonly class EarlierRegistration
 {

@@ -56,7 +56,7 @@ use Tests\Support\Database\ClassDatabaseOfItsOwn;
 
 /**
  * The includes of a person's read and of their account's read that are the first page of one of the person's
- * lists (docs/design.md API-25, R577, R578, SEC-48, PAY-32): read for the person of the sample set with the most
+ * lists (API-25, R577, R578, SEC-48, PAY-32): read for the person of the sample set with the most
  * of that list's records, each include is given to an admin as the list's own first page at the include's size,
  * with the cursor the list goes on from and the list's total, and is read in no more statements than it states.
  * So is each include of a session's, a program's, an item's and a document's read, for the record with the most of its list's

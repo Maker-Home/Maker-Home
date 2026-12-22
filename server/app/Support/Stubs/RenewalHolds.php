@@ -9,7 +9,7 @@ use App\Enums\Ledger\RenewalHoldReason;
 use App\Models\Memberships\Membership;
 
 /**
- * The reasons the billing schedule does not renew a membership by itself (docs/design.md PAY-33, PAY-59):
+ * The reasons the billing schedule does not renew a membership by itself (PAY-33, PAY-59):
  * the part that owns a reason registers its {@see RenewalHold} here once, under its case of
  * {@see RenewalHoldReason}, from its own service provider's `boot()`, and the schedule asks every one. A
  * membership is held while any reason holds. What must be held is the enum, so a reason no part has

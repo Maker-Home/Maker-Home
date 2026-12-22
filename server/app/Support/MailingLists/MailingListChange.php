@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\MailingLists;
 
 /**
- * What changes of a mailing list (docs/design.md MSG-3, MIG-25): its name, what it is for, whether the
+ * What changes of a mailing list (MSG-3, MIG-25): its name, what it is for, whether the
  * public may ask to join it, its retirement, and its being taken into this system's charge. A part left
  * null, or false, is left as it is.
  */

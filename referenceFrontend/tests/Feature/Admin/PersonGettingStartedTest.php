@@ -15,7 +15,7 @@ use Tests\Support\ProgramAnswers;
 use Tests\Support\RequirementAnswers as R;
 
 /**
- * The Getting started card that leads the Overview of a person's page (docs/design.md ADM-2): a line for
+ * The Getting started card that leads the Overview of a person's page (ADM-2): a line for
  * the membership, the agreements, a sign-in and the orientation, in that order, each saying how it stands with
  * the button of the card that does it, drawn while one is still to do and gone once all are done. A line
  * whose read the caller may not make is left out.

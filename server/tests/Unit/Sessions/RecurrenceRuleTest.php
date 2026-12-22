@@ -13,7 +13,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A recurrence's rule in the calendar standard's terms (docs/design.md EVT-15): the standard's own examples
+ * A recurrence's rule in the calendar standard's terms (EVT-15): the standard's own examples
  * of RFC 5545 section 3.8.5.3 that use only the parts the organization offers, from their start in New
  * York, the cases where readers of the rule are known to differ, the text it is kept as, and what the
  * organization does not offer.

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Registrations;
 
 /**
- * A child a buyer not on record registers along with themselves, as typed (docs/design.md EVT-4, AGE-6):
+ * A child a buyer not on record registers along with themselves, as typed (EVT-4, AGE-6):
  * a name and a date of birth, and nothing else. Nobody is made of it until the purchase is completed.
  */
 final readonly class TypedChild

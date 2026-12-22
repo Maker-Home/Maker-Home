@@ -6,7 +6,7 @@ namespace Database\Fixtures\Samples;
 
 /**
  * A chapter of the sample set that asks a plugin at the real now, which it does outside any transaction, as
- * the system's own calls to a plugin are made (docs/design.md PAY-16): a plugin keeps what it is told only
+ * the system's own calls to a plugin are made (PAY-16): a plugin keeps what it is told only
  * once the transaction it was told in has ended. The loader runs it after the walk and before the chapters
  * catch up, so what it makes is there for them.
  */

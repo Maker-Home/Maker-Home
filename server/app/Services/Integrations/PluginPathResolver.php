@@ -11,7 +11,7 @@ use App\Support\PublicId;
 use Illuminate\Routing\Router;
 
 /**
- * Resolves `pluginId` in a path (docs/design.md SEC-10, INT-15): an installed plugin, by its id. A plugin
+ * Resolves `pluginId` in a path (SEC-10, INT-15): an installed plugin, by its id. A plugin
  * whose folder is gone, or whose manifest no longer reads, is not found, like one that never was, except
  * to an operation that takes one: an operation says so by the type of its parameter, which accepts a
  * {@see MissingPlugin}, and is then given the plugin as its record knows it. Only Disable takes one, so an

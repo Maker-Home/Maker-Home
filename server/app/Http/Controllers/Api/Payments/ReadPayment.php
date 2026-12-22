@@ -9,7 +9,7 @@ use App\Models\Ledger\Payment;
 use App\Services\PaymentReports\PaymentResources;
 
 /**
- * Read one payment (docs/design.md PAY-5, PAY-10, PAY-11, PAY-13, PAY-16): what it paid, with the
+ * Read one payment (PAY-5, PAY-10, PAY-11, PAY-13, PAY-16): what it paid, with the
  * receipt's facts and each line's type, each refund of it and what it left as credit, what may be
  * refunded of it now, which an admin's refund form offers, the charge that took it, the dispute of that
  * charge, and each order to refund it that is not settled yet. The payer's receipt and the admin's

@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * readMailingListNeighbors (docs/design.md ADM-1, MSG-3): a mailing list's place in the list of mailing lists,
+ * readMailingListNeighbors (ADM-1, MSG-3): a mailing list's place in the list of mailing lists,
  * the first made first, as listing the lists gives it to the caller. The lists on either side are those beside
  * it on the list's own pages, under the list's filter, with its place and the list's total, each named by its
  * name, and one the filter does not keep holds its place outside the list. A caller who views every list

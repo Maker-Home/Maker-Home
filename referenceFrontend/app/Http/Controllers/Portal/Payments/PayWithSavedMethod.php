@@ -23,7 +23,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/payments/invoices/{invoiceId}/saved-method-charges`: pay one of the member's own invoices
- * with their saved card (docs/design.md POR-6, PAY-16, PAY-32, D222, `payInvoiceWithSavedMethod`). Their
+ * with their saved card (POR-6, PAY-16, PAY-32, D222, `payInvoiceWithSavedMethod`). Their
  * credit is spent first, and the form carries back the amount the page drew for the card, the invoice's
  * `amountDue`, as `expectedTotal` ({@see AmountShown}), which every press sends, so the card is charged only what the page showed: where
  * the server's figure has changed, it is refused in its words and nothing is charged. The charge is

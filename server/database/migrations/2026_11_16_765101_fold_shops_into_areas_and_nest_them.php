@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Shops are folded into areas, and areas nest (docs/design.md D284, D285, ACC-29, HW-10). An area is the
+ * Shops are folded into areas, and areas nest (D284, D285, ACC-29, HW-10). An area is the
  * one record for a place that access is controlled to. It sits inside one other area or inside none, and
  * one inside none is a building or a site.
  *

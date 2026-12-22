@@ -7,7 +7,7 @@ namespace App\Contracts\Sessions;
 use App\Support\Sessions\CategoryDetails;
 
 /**
- * How another part reads one of the organization's categories of session (docs/design.md EVT-29): by its
+ * How another part reads one of the organization's categories of session (EVT-29): by its
  * public id, or by the row keys a session holds. Both answer a retired category too, since a session that
  * names one keeps it.
  */

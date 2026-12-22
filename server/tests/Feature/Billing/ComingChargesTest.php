@@ -31,7 +31,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\FakeActorContext;
 
 /**
- * What is told ahead of a renewal (docs/design.md PAY-20, MSG-2, NTF-4): a yearly renewal coming, and a
+ * What is told ahead of a renewal (PAY-20, MSG-2, NTF-4): a yearly renewal coming, and a
  * saved card that expires before a renewal, each once for that renewal however often the job runs, each
  * with its reason checked when it is sent; a monthly renewal is not told; and a saved card that has run
  * out, once, where something would still be charged to it and its plugin can still charge it, and never

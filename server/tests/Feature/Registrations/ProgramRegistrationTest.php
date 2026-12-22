@@ -8,7 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Sessions\SessionRegistration;
 
 /**
- * How a person comes is the program's (docs/design.md EVT-1, EVT-28): a program is not set to take no
+ * How a person comes is the program's (EVT-1, EVT-28): a program is not set to take no
  * registration while a coming published session of it holds a registration that is not canceled, and the
  * refusal names that session's day; once the registration is canceled the change is taken, and the session
  * answers its program's at once.

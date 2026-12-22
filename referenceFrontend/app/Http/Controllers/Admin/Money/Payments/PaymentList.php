@@ -15,7 +15,7 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The list of payments as it declares itself (docs/design.md ADM-1, PAY-5, listPayments,
+ * The list of payments as it declares itself (ADM-1, PAY-5, listPayments,
  * readPaymentNeighbors): its one filter, the payer, which the Billing tab of a person's page sets, shown to a person
  * who may call `readAccount`, which asks the permission the contract shows it with. It has no search, no
  * orders and no built-in views, since the operation takes no more. Its report is `paymentList`, which takes

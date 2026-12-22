@@ -16,7 +16,7 @@ use App\Support\Areas\AreaChange;
 use App\Support\Refusal;
 
 /**
- * Change an area (docs/design.md ACC-29, D284, D285): any of its name, the area it is inside and its own
+ * Change an area (ACC-29, D284, D285): any of its name, the area it is inside and its own
  * address. An admin presses Edit on the Areas page. A new parent is asked for as well as the area, so an
  * area's steward moves an area only within their own, and never their own area itself, since every area
  * they reach is inside it; moving an area to the top is a system admin's alone. A retired area takes no

@@ -14,7 +14,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /admin/violation-types/{violationTypeId}`: Delete, which retires a violation type (docs/design.md VIO-1,
+ * `DELETE /admin/violation-types/{violationTypeId}`: Delete, which retires a violation type (VIO-1,
  * retireViolationType): it is offered on no form from then, and the violations of it keep it. It goes with the
  * version tag of the type as the row drew it ({@see RecordTags}), and redraws the list in place, a refusal
  * drawn at its top. A person who may not delete types is refused before anything is sent.

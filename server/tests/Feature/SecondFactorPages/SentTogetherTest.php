@@ -15,7 +15,7 @@ use Tests\Support\SecondFactor\ConcurrentSecondFactor;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
 /**
- * Second-factor answers and changes sent together (docs/design.md SEC-2, SEC-59, R97, R98, R100, R128):
+ * Second-factor answers and changes sent together (SEC-2, SEC-59, R97, R98, R100, R128):
  * each runs in a process of its own on the database's cache and sessions, released together from a gate,
  * so they truly meet. Answers past the free ones at once check one and refuse the rest, the count up by
  * one; one code sent twice proves once; two removals of a person's last two factors leave no recovery

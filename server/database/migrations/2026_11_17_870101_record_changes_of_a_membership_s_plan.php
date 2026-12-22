@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A change of a membership's plan (docs/design.md MEM-7, PAY-38 to PAY-44): each change, a record in
+ * A change of a membership's plan (MEM-7, PAY-38 to PAY-44): each change, a record in
  * `membership_plan_changes`, with the plan it moves from and to, its state, the day it takes effect, who
  * asked for it, and for a change made at once the invoice of its two lines and the charge ordered for it.
  * The plan of a membership on a day is worked out from the changes in effect by that day, so nothing stores

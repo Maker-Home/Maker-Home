@@ -11,7 +11,7 @@ use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 
 /**
- * The values every notice about a person is filled with (docs/design.md MSG-2, OPS-9): the
+ * The values every notice about a person is filled with (MSG-2, OPS-9): the
  * person's name, what the organization calls itself, and when it happened, in the organization's time
  * zone.
  */

@@ -16,7 +16,7 @@ use App\Support\Scheduling\JobParameter;
 use Psr\Log\LoggerInterface;
 
 /**
- * Reads the payouts of the payment plugins that report them (docs/design.md PAY-14, PAY-51, SEC-45): each
+ * Reads the payouts of the payment plugins that report them (PAY-14, PAY-51, SEC-45): each
  * payout written once with the charges it carried, from each plugin's mark up to now
  * ({@see PayoutReading}). It decides nothing derived, and writes nothing to the ledger. Safe to run twice:
  * a payout read again is the one already written. A plugin's refusal, fault or slow answer stops the

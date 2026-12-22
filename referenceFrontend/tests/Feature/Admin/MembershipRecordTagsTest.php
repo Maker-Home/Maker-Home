@@ -11,7 +11,7 @@ use Tests\Support\InPlace;
 
 /**
  * A membership's forms send back the version tag of the membership as the page read it, in If-Match
- * (docs/design.md API-26, App\Support\Admin\RecordTags), and a save over a version changed since is drawn
+ * (API-26, App\Support\Admin\RecordTags), and a save over a version changed since is drawn
  * in place in the server's words, with the page drawn again from the membership as it now stands.
  */
 final class MembershipRecordTagsTest extends AdminTestCase

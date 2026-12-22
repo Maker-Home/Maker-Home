@@ -11,7 +11,7 @@ use App\Support\PublicId;
 use App\Support\Sessions\PricingLevelDetails;
 
 /**
- * One pricing level of a program or a session, as the API gives it (docs/design.md EVT-43, EVT-5): one of the
+ * One pricing level of a program or a session, as the API gives it (EVT-43, EVT-5): one of the
  * ways the session is registered for, with its name, a line of description, its member's price, its
  * nonmember's price and its materials fee, each before tax and any discount, and the most registrations of
  * it at one session. Zero is free, and none is not stated: a session for members states no nonmember's price.

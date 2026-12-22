@@ -7,7 +7,7 @@ namespace App\Support\Backups;
 use App\Enums\Integrations\BackupType;
 
 /**
- * Writes one encrypted backup file as its bytes arrive (docs/design.md OPS-3, OPS-30), in the form
+ * Writes one encrypted backup file as its bytes arrive (OPS-3, OPS-30), in the form
  * {@see EncryptedBackupFile} describes: what it is given is encrypted a part at a time and written, and
  * nothing unencrypted reaches the disk. The SHA-256 of the file is taken as it is written. What the
  * backup holds, when it was made and the version of the code that made it are written in the sealed

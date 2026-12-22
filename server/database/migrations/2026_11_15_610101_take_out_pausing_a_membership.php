@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A membership can no longer be paused (docs/design.md MEM-6, D241). What was stored for it goes: whether
+ * A membership can no longer be paused (MEM-6, D241). What was stored for it goes: whether
  * a plan allowed a pause, and every pause on file.
  *
  * Each pause is deleted through the records' audit path, as the system's doing, so the trail says it

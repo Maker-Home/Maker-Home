@@ -46,7 +46,7 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\FixedRandomSource;
 
 /**
- * The stored files go with every backup (docs/design.md OPS-3, OPS-30, OPS-35, SEC-17): a backup sends the
+ * The stored files go with every backup (OPS-3, OPS-30, OPS-35, SEC-17): a backup sends the
  * bytes of every file its database records, sealed with the backups' key, so neither a picture kept as it
  * is nor a paper kept encrypted can be read at the destination; the restore test proves the backup holds,
  * whole, every file the restored database records, and fails naming those it does not; a backup of the

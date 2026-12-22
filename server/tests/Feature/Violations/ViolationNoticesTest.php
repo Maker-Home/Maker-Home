@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\SignInPages\RecordingNotifier;
 
 /**
- * The notices to a person (docs/design.md VIO-6): sent where the type tells the person, carrying the type, the
+ * The notices to a person (VIO-6): sent where the type tells the person, carrying the type, the
  * day, the words for the person and the day it stops counting, and never the admins' words or who recorded it;
  * nothing where the type tells nobody; and the withdrawal told the same way.
  */

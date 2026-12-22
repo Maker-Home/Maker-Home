@@ -40,7 +40,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Sets the payouts read from the payment companies beside the ledger, and names each difference
- * (docs/design.md PAY-14, P6, P7). Everything it answers is worked out when it is asked, from the payouts,
+ * (PAY-14, P6, P7). Everything it answers is worked out when it is asked, from the payouts,
  * the charges taken here, the payments on the ledger and the reports the payment companies sent, and
  * nothing is stored or written.
  *

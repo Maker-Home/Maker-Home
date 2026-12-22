@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Imports;
 
 /**
- * What marks a source's event an event of type Event, never a class (docs/design.md MIG-2): a title the setting
+ * What marks a source's event an event of type Event, never a class (MIG-2): a title the setting
  * {@see ImportSettings::EVENT_TITLES} lists, compared as a title is ({@see ProgramNameMatch::normalized()}),
  * whatever the event's tags; a tag the setting {@see ImportSettings::EVENT_TAGS} lists, trimmed and
  * without regard to case; or no tag at all. Every other session is a class.

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A queue becomes a task list and its item a task, by name alone (docs/design.md QUE-1 to QUE-4). Every
+ * A queue becomes a task list and its item a task, by name alone (QUE-1 to QUE-4). Every
  * table, column, index, constraint and sequence of the part says so: `queues` to `task_lists`,
  * `queue_roles` to `task_list_roles`, `queue_shared_places` to `task_list_shared_places`,
  * `queue_item_assignments` to `task_assignments`, `queue_item_notes` to `task_notes`,

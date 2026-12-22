@@ -7,7 +7,7 @@ namespace App\Support\Portal;
 use Illuminate\Http\Request;
 
 /**
- * The catalog of classes as the visitor's Classes page and the member's draw it (docs/design.md POR-8):
+ * The catalog of classes as the visitor's Classes page and the member's draw it (POR-8):
  * the programs of type Class grouped by category, and the three words of the address that choose what is
  * shown. Both pages read their own cards; this groups them, keeps what the address chooses, and gives the
  * chips and the views their addresses, so the two pages group and choose alike.

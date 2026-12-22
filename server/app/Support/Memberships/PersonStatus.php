@@ -8,7 +8,7 @@ use App\Enums\Memberships\MembershipStatus;
 use App\Models\Memberships\Membership;
 
 /**
- * A person's status at a moment (docs/design.md MEM-6, MEM-2, MEM-10): the best status among the
+ * A person's status at a moment (MEM-6, MEM-2, MEM-10): the best status among the
  * memberships that cover them, as holder or as one of the household a family membership covers, and
  * suspended whenever the person is, whatever those say, with that membership's paid-through day. A
  * person no membership covers stands nowhere: their status is none, and so are the membership and

@@ -35,7 +35,7 @@ use Tests\Support\Integrations\ScriptedPlugin;
 use Tests\Support\MemoryLogger;
 
 /**
- * A plugin's access rule (docs/design.md INT-4, INT-10, INT-11, INT-12, INT-15): how a plugin brings one in
+ * A plugin's access rule (INT-4, INT-10, INT-11, INT-12, INT-15): how a plugin brings one in
  * its manifest, whether it fits, which rules the registry hands out, and how each check is asked, so a rule
  * that throws, takes too long, answers nonsense, changes the level of transactions or says itself that it
  * failed is answered as failed, its fault recorded and logged, and nothing it wrote is kept.

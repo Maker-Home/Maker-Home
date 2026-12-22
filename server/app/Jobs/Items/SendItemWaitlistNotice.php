@@ -8,7 +8,7 @@ use App\Jobs\JobQueue\QueuedJob;
 use App\Services\Items\ItemWaitlistNotices;
 
 /**
- * Sends one of the notices of an entry on the waitlist of an extra item (docs/design.md SVC-10, MSG-2):
+ * Sends one of the notices of an entry on the waitlist of an extra item (SVC-10, MSG-2):
  * pushed in the transaction that caused it, so a change rolled back leaves no job, and run in the worker,
  * outside any transaction, as the notifier needs.
  */

@@ -21,7 +21,7 @@ use Tests\Support\IntegrationKeys\KeyActsTestCase;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * readHardwareNeighbors (docs/design.md ADM-1, HW-5, PRM-5): a piece's place in the list of hardware under
+ * readHardwareNeighbors (ADM-1, HW-5, PRM-5): a piece's place in the list of hardware under
  * the list's own filters, by name. What every neighbors read shares (the pager's neighbors and the answer)
  * is proven once, elsewhere; this holds what is this read's own: the pieces on either side are those the
  * list gives beside it under the same filters, and one a filter keeps out holds its place; a steward whose

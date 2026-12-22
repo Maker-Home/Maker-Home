@@ -9,7 +9,7 @@ use App\Models\RateLimits\BlockedAddress;
 use App\Support\PublicId;
 
 /**
- * Resolves `blockedAddressId` in a path (docs/design.md SEC-10): a block that holds, by its public id.
+ * Resolves `blockedAddressId` in a path (SEC-10): a block that holds, by its public id.
  * A block that has ended, like one that never was, is not found.
  */
 final readonly class BlockedAddressPathResolver implements PathRecordResolver

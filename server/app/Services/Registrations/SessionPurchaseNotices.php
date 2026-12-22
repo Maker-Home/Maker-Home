@@ -22,7 +22,7 @@ use App\Support\Notifications\Wording;
 use Psr\Log\LoggerInterface;
 
 /**
- * The confirmation of seats a buyer nobody signed in bought (docs/design.md EVT-4, SEC-14, SEC-32): sent
+ * The confirmation of seats a buyer nobody signed in bought (EVT-4, SEC-14, SEC-32): sent
  * once the purchase is completed, to the email typed, as a notice to that address alone, by the job
  * {@see placed()} pushes. It carries the session's own facts, a link that manages each registration, and one
  * link to the button that proves the address. It carries nothing the person typed: not a name, since the

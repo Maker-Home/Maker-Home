@@ -8,7 +8,7 @@ use App\ApiClient\HardwareState;
 use App\Support\Admin\Words;
 
 /**
- * The words of a check-in tablet (docs/design.md HW-11, HW-12, EVT-9, AGR-6): its screen at the door,
+ * The words of a check-in tablet (HW-11, HW-12, EVT-9, AGR-6): its screen at the door,
  * "Sign an agreement" or pointed at a class, its answers and its signing step, and the card "Check-in tablets" on a class's
  * page, from which an instructor or an admin points one. Short, and the usual words; a refusal is the
  * server's own.

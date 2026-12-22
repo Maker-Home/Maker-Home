@@ -11,7 +11,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * A registration checked in at its session, as the roster gives it (docs/design.md EVT-9,
+ * A registration checked in at its session, as the roster gives it (EVT-9,
  * AGR-6): who, how many guests they bring and how many of those came, when they arrived and when they were checked in, whether they
  * have still to sign anything the session asks, with who still signs each, whether they came late or left early, and the type of code
  * scanned to check them in, where one was (POR-12). A person who waits to

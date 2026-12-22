@@ -22,7 +22,7 @@ use Tests\Support\InPlace;
  * ending one session or all, the phones with their badge and revoking one, personal tokens made through
  * the dialog that confirms it is you and revoked, each with what it can do and made with everything or only
  * what the server's list lets the person choose, and the way to the portal's sign-in security pages
- * (docs/design.md POR-5, POR-16, SEC-21, API-18, ACC-28). Signing this browser out revokes the phone's
+ * (POR-5, POR-16, SEC-21, API-18, ACC-28). Signing this browser out revokes the phone's
  * badge that the form names, before the sign-in ends.
  */
 final class SecurityTest extends PortalTestCase

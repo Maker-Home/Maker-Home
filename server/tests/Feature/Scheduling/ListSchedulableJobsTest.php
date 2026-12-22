@@ -8,7 +8,7 @@ use App\Enums\Catalogue\Permission;
 use Tests\ApiTestCase;
 
 /**
- * The operation listSchedulableJobs (docs/design.md OPS-12, D134): only the jobs that declare themselves
+ * The operation listSchedulableJobs (OPS-12, D134): only the jobs that declare themselves
  * schedulable, each with the parameters it declares, paged.
  */
 final class ListSchedulableJobsTest extends JobsTestCase

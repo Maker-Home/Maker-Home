@@ -23,7 +23,7 @@ use Plugins\Twilio\TwilioSettings;
 use Tests\Support\Integrations\Conformance\MessageTransportInterfaceConformance;
 
 /**
- * Texts through Twilio (docs/design.md MSG-1, MSG-9, D206) pass the `messageTransportInterface`
+ * Texts through Twilio (MSG-1, MSG-9, D206) pass the `messageTransportInterface`
  * conformance suite with the abilities its manifest declares, and are sent as Twilio's reference documents
  * creating a message: one call, a form, through the Messaging Service, with the API key as basic
  * authentication; each of Twilio's refusals is answered as the plugin's table gives it, and nothing of a

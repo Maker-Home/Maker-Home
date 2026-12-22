@@ -11,7 +11,7 @@ use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
 
 /**
- * Whether a caller holds the permission a record's read declares on its route (docs/design.md API-10, API-26),
+ * Whether a caller holds the permission a record's read declares on its route (API-10, API-26),
  * read from that declaration and asked of the permission function as the read's own step asks it, so a record's
  * answer for the check of `If-Match` ({@see PathRecordResource}) gives nothing to a caller the read would refuse,
  * and follows the read wherever its declaration moves.

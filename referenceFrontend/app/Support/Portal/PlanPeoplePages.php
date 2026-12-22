@@ -11,7 +11,7 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
 
 /**
- * Where the forms of a plan's other people lead back to (docs/design.md MEM-2): the member's Billing page, where
+ * Where the forms of a plan's other people lead back to (MEM-2): the member's Billing page, where
  * the membership's card is, for a form sent from it, and the admin's membership page for one sent from that, as the route the form was
  * sent to names it. The same presses serve both, and only the page and its words differ. On both pages each
  * press acts in place (public/assets/parts.js), redrawing the card of the plan's people ({@see self::PART}).

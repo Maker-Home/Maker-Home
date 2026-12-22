@@ -14,7 +14,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * What the input of setting a program's and a session's pay arrangement shares (docs/design.md INS-3): its
+ * What the input of setting a program's and a session's pay arrangement shares (INS-3): its
  * type and what that type needs, and nothing it does not, which the rules cannot state and the check after
  * them holds.
  */

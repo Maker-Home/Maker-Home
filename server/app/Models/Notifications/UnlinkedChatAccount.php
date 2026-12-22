@@ -23,7 +23,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * An account at a chat transport that an admin untied from a person by hand (docs/design.md SLK-2,
+ * An account at a chat transport that an admin untied from a person by hand (SLK-2,
  * R206): the match by email never ties it to them again. A tie of it to them by hand removes the row.
  * Made and removed only through {@see ChatAccountService}.
  *

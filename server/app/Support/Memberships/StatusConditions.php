@@ -7,7 +7,7 @@ namespace App\Support\Memberships;
 use App\Contracts\Memberships\StatusCondition;
 
 /**
- * The conditions that can hold a person at pending (docs/design.md MEM-6, the plan's decision 44), as each
+ * The conditions that can hold a person at pending (MEM-6, the plan's decision 44), as each
  * part registers its own in its service provider. Standing asks them all once for every answer, a page of
  * a list included, and a cover any of them holds is held. One per process, bound as a singleton; with
  * none registered, nobody is held.

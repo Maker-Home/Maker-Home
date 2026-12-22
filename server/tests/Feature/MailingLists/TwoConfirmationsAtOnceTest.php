@@ -9,7 +9,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\MailingLists\ConcurrentConfirmation;
 
 /**
- * Two presses of one sign-up's confirming link sent together (docs/design.md MSG-3, SEC-32): each runs in a
+ * Two presses of one sign-up's confirming link sent together (MSG-3, SEC-32): each runs in a
  * process of its own, released together from a gate, so they truly meet. The link works once, used up by
  * its act: the request is confirmed once, the address is subscribed once, and both presses are answered
  * with the one subscription.

@@ -22,7 +22,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The list of integration keys as a report (docs/design.md REP-3, ADM-1, INT-14, PRM-8): it gives the keys
+ * The list of integration keys as a report (REP-3, ADM-1, INT-14, PRM-8): it gives the keys
  * the list gives under the same filters, by the same names, in the list's order, each quiet, revoked or
  * outliving its maker as the list works it out; a run for a past day holds the keys made by its end; and a
  * run costs the same statements for one key as for fifty-one. Keys are the system's permissions, so an

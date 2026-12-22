@@ -1,5 +1,5 @@
 // The script of the kit's one picture field (<x-field type="file" :picture=...>, App\Enums\PictureField,
-// docs/design.md MEM-13, D296), which every page loads, so a picture field works on a page of its own and
+// MEM-13, D296), which every page loads, so a picture field works on a page of its own and
 // in the modal alike, a row added to a field of several pictures among them. A picture field is a file
 // field marked data-mh-picture, with the largest picture the API takes for it, its bytes
 // (data-mh-picture-bytes) and its longest side in pixels (data-mh-picture-side). The form works without

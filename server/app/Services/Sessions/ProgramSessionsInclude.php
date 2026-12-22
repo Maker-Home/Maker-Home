@@ -21,7 +21,7 @@ use App\Support\Refusal;
 use App\Support\Sessions\CalendarFilter;
 
 /**
- * A program's coming classes as an include of its read (docs/design.md API-25, R577, EVT-1): the first page of its
+ * A program's coming classes as an include of its read (API-25, R577, EVT-1): the first page of its
  * events from today on, in every state, the soonest first, twenty to a page, which listProgramSessions goes on from.
  * Both build their page here, so a page and its cursor are the same wherever they are read. Each class is
  * answered as the calendar answers it to a caller who reads every session.

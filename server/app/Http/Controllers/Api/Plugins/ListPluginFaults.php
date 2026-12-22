@@ -12,7 +12,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
- * List a plugin's recent faults (docs/design.md INT-11, ADM-4, OPS-4): each time it threw, timed out or
+ * List a plugin's recent faults (INT-11, ADM-4, OPS-4): each time it threw, timed out or
  * answered nonsense at the boundary of its contract, the newest first, for as long as faults are kept.
  */
 final readonly class ListPluginFaults

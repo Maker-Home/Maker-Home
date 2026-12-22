@@ -34,7 +34,7 @@ use Illuminate\Http\Response;
 use Illuminate\Routing\Redirector;
 
 /**
- * The security page, `/signIn/security` (docs/design.md API-13, R37, SEC-20, SEC-21, MEM-21): where a
+ * The security page, `/signIn/security` (API-13, R37, SEC-20, SEC-21, MEM-21): where a
  * signed-in person changes their own password and their own sign-in address, and nowhere else. A browser
  * that is not signed in is sent to sign in first, and comes back.
  *

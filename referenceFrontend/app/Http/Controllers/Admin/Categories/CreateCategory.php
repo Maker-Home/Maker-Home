@@ -15,7 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/categories`: make a category (docs/design.md EVT-29, createCategory) from its name, and go back to the
+ * `POST /admin/categories`: make a category (EVT-29, createCategory) from its name, and go back to the
  * list, which shows it. The form carries the idempotency key its page drew, so a second press, or a press
  * again after an answer whose outcome is not known, makes no second category (API-4, R64). A refusal goes
  * back to the form with the API's words and the name as it was typed.

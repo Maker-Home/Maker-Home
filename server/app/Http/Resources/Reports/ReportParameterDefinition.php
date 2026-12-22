@@ -8,7 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 
 /**
- * A parameter of a report beyond its day or period (docs/design.md REP-3).
+ * A parameter of a report beyond its day or period (REP-3).
  */
 final readonly class ReportParameterDefinition
 {

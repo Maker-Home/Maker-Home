@@ -15,7 +15,7 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * A document made from a certification (docs/design.md CNT-7, PRM-5): how an area's steward writes a tool's
+ * A document made from a certification (CNT-7, PRM-5): how an area's steward writes a tool's
  * procedure without being given every document. It is made not in the menu and not signed, for the holders of
  * the certification unless another audience is chosen, with its first version by whoever makes it, and added
  * last to the certification's documents, in one transaction, so its certification's stewards write it from the

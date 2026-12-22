@@ -7,7 +7,7 @@ namespace App\Enums\SignIn;
 use App\Enums\Catalogue\TokenScope;
 
 /**
- * The types of single-purpose link (docs/design.md SEC-32, API-19, API-20): a link sent in a message that
+ * The types of single-purpose link (SEC-32, API-19, API-20): a link sent in a message that
  * is exchanged for a token of one scope, issued for one record. Whether a link still works is derived from
  * what it is for: the part that owns the record says whether it still stands. A hand-over is no link: its
  * token is issued for the person, and is the sign-in part's own.

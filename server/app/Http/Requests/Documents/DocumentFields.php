@@ -17,7 +17,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * The rules the documents part's form requests share (docs/design.md CNT-1, CNT-7, EVT-11): a title and a body, which a
+ * The rules the documents part's form requests share (CNT-1, CNT-7, EVT-11): a title and a body, which a
  * version holds; a description, which the document holds apart from its versions, and which a program's and a
  * session's links take by the same rule; an audience, which is an object naming a set of people and, for a set that names one, the
  * plan, role or certification, or null for everyone; and whether the document is listed in the menu. A body may be empty, for a document that is a title and its files, so it is one of

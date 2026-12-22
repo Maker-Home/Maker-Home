@@ -21,7 +21,7 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\TableText;
 
 /**
- * The copy of a violation's notice kept to the person (docs/design.md VIO-6, VIO-7, MSG-8): the message that
+ * The copy of a violation's notice kept to the person (VIO-6, VIO-7, MSG-8): the message that
  * went carries the type and the words for the person, and the kept subject and text hold neither, so a role that
  * reads messages and not violations learns nothing of the violation.
  */

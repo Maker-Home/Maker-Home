@@ -2,7 +2,7 @@
 
 /*
  * The payment that hands money to a person is a person payment and the line it pays a person earning, by
- * name alone (docs/design.md INS-4, INS-6, PAY-75): since anyone may be paid back, the payment pays a
+ * name alone (INS-4, INS-6, PAY-75): since anyone may be paid back, the payment pays a
  * member's or a volunteer's reimbursement as well as an instructor's pay. Every table, column, index,
  * constraint and sequence of the two says so: `instructor_earnings` to `person_earnings`,
  * `instructor_earning_approvals` to `person_earning_approvals`, `instructor_payments` to `person_payments`,

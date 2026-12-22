@@ -11,7 +11,7 @@ use App\ApiClient\SessionPriceFor;
 use App\Support\Admin\MoneyAmount;
 
 /**
- * A session's pricing levels as the pages that register a person draw and send them (docs/design.md EVT-43):
+ * A session's pricing levels as the pages that register a person draw and send them (EVT-43):
  * where it offers one level, nobody chooses and no page names it; where it offers several, each person
  * being registered chooses one, from the levels the session offers, each with its line of description and
  * the price that person pays (the server's `priceFor`), and a level sold out drawn disabled and marked
@@ -61,7 +61,7 @@ final readonly class PricingLevelChoices
     }
 
     /**
-     * Whether the session waits by level (docs/design.md EVT-31): it limits its seats by numbers on its levels,
+     * Whether the session waits by level (EVT-31): it limits its seats by numbers on its levels,
      * so each level with a number has a waiting list of its own and the session has none.
      *
      * @param  Session  $session  The answer.

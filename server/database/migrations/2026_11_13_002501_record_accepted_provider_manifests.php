@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A provider's record keeps the version of its folder an admin accepted (docs/design.md SEC-25, INT-2):
+ * A provider's record keeps the version of its folder an admin accepted (SEC-25, INT-2):
  * the version its manifest gave and a SHA-256 fingerprint of the manifest's text, written when an admin
  * gives the provider a state it is handed in. While the folder in place differs from what was accepted,
  * the provider is handed to nothing, until an admin gives it its state again, an audited change. Both are

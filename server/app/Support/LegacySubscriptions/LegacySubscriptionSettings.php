@@ -8,7 +8,7 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The settings of legacy subscriptions (docs/design.md PAY-56, PAY-57, PAY-58): whether a payment below
+ * The settings of legacy subscriptions (PAY-56, PAY-57, PAY-58): whether a payment below
  * the plan's price is honored for the term, whether a payment received sends the payer a receipt, and how
  * many days late a payment that does not come is before it is acted on.
  */

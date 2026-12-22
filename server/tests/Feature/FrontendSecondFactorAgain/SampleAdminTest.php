@@ -24,7 +24,7 @@ use Tests\Support\SignInPages\SampleAdmins;
 
 /**
  * The sample admin of a developer's machine gives the second factor again on a first-party frontend
- * exactly as on the server's step page (docs/design.md OPS-37, D192, R127, SEC-21): there, and only there,
+ * exactly as on the server's step page (OPS-37, D192, R127, SEC-21): there, and only there,
  * the one way is the password, and the sample password records the development sign-in again, which
  * brings the powers back. Anywhere else the sample admin is a role holder with no second factor, who is
  * told a set-up is due, and the sample password brings nothing back.

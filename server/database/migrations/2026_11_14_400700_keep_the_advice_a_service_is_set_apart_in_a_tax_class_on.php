@@ -1,7 +1,7 @@
 <?php
 
 /*
- * services.tax_class_advised_by (docs/design.md PAY-67, PAY-72): on whose advice a service's lines were set
+ * services.tax_class_advised_by (PAY-67, PAY-72): on whose advice a service's lines were set
  * apart in their tax class, required where that class is taxed, so a service's lines never become taxed
  * with no advice on record; null where the class is untaxed or the service is in its kind's class. The tax
  * table sets it with the class, and the service's audit entry carries it.

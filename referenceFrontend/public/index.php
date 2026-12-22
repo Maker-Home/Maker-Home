@@ -2,7 +2,7 @@
 
 /*
  * The frontend's one web entry point: the public pages, the portal and the admin screens
- * (docs/design.md D138). nginx hands every request for the frontend's host name to this file, and
+ * (D138). nginx hands every request for the frontend's host name to this file, and
  * serves public/assets/ itself.
  */
 

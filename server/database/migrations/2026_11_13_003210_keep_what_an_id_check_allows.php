@@ -2,7 +2,7 @@
 
 /*
  * An ID check seen before a sign-in address is changed for a person allows one change, of one address,
- * for a short time (docs/design.md MEM-21, D119). The check keeps the address the admin asked for,
+ * for a short time (MEM-21, D119). The check keeps the address the admin asked for,
  * whether the admin held the global admin permission, which decides at confirmation whether a
  * person who holds a role by then may be changed, and when the check was used, which every outcome of a
  * confirmation marks, so a confirmation that changed nothing does not leave it good. A check made before

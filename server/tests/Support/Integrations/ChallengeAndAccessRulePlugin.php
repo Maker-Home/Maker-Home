@@ -16,7 +16,7 @@ use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\SelfTestResult;
 
 /**
- * A plugin of a capability that brings an access rule beside it (docs/design.md INT-10): a challenge
+ * A plugin of a capability that brings an access rule beside it (INT-10): a challenge
  * plugin that refuses every challenge, and a rule that answers as the test scripted
  * ({@see PluginScript::respondToAccess()}).
  */

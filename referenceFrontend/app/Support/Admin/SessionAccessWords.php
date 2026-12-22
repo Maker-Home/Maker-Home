@@ -11,7 +11,7 @@ use App\ApiClient\SessionAccessTool;
 use App\ApiClient\SessionAccessUnlock;
 
 /**
- * What a session's Access card, its Access fields and its Access log say (docs/design.md EVT-34, EVT-37): the doors
+ * What a session's Access card, its Access fields and its Access log say (EVT-34, EVT-37): the doors
  * and tools a registration opens, each by the name the server gives it, the window around its start and end,
  * whether outside doors wait for an instructor, each door kept unlocked by itself and for how long
  * (EVT-39), and of each scan of a pass or unlock of a door, its answer. Every value comes

@@ -14,7 +14,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET|POST /admin/picks/roles`: the roles whose name holds the words searched for, for a line of pills that
- * adds one (a task list's Roles that handle it, docs/design.md QUE-3): one page of listRoles, the largest
+ * adds one (a task list's Roles that handle it, QUE-3): one page of listRoles, the largest
  * the API gives, as the task list's settings read it, searched by name here, since the list takes no words
  * ({@see PickSearch}).
  */

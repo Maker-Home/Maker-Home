@@ -27,7 +27,7 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * The list of recurring items, declared as a report (docs/design.md REP-3, ADM-1, SVC-7), so it can be
+ * The list of recurring items, declared as a report (REP-3, ADM-1, SVC-7), so it can be
  * saved as a view, exported and sent on a schedule: every holding on file by the end of a day, the oldest
  * first, under the search and the filters of the list `listRecurringItems` by the same names. It reads its rows through
  * the list's own query ({@see RecurringItemReader::listQuery()}), each value checked by the list's own

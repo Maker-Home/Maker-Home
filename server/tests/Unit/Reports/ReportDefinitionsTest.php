@@ -19,7 +19,7 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\Reports\SampleReport;
 
 /**
- * The catalogue of reports checks each definition as it is first read (docs/design.md REP-1, REP-7), a
+ * The catalogue of reports checks each definition as it is first read (REP-1, REP-7), a
  * kept result reads back as it was written, and the part's settings refuse what they must.
  */
 final class ReportDefinitionsTest extends TestCase

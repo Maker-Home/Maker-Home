@@ -7,7 +7,7 @@ namespace App\Http\Resources\Certifications;
 use App\Enums\Catalogue\Permission;
 
 /**
- * A permission a holding's certification gives its holder (docs/design.md PRM-3, PRM-8), with its summary:
+ * A permission a holding's certification gives its holder (PRM-3, PRM-8), with its summary:
  * the permission's short words for a member, which a holder reads on their profile. The whole meaning is
  * the catalogue's list's, written for admins.
  */

@@ -18,7 +18,7 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * The differences of the reconciliation, declared as a report (docs/design.md PAY-14, REP-1, REP-3): each
+ * The differences of the reconciliation, declared as a report (PAY-14, REP-1, REP-3): each
  * place in a period where what a payment company reports and the ledger do not agree, with its type, and
  * the payment here and its payer where there is one. One plugin's, or every one's. A payment company that
  * lists its own charges and refunds is compared payment by payment. How many payments could be the same as

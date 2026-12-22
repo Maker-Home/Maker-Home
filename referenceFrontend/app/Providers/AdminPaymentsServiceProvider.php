@@ -21,7 +21,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * The admin's payments (docs/design.md PAY-5, PAY-10, PAY-16, PAY-24, W-15, W-123), in
+ * The admin's payments (PAY-5, PAY-10, PAY-16, PAY-24, W-15, W-123), in
  * routes/web/adminPayments.php: the list and one payment, a refund in its two steps, money given back
  * outside the system, a credit kept for its payer, and a charge settled by hand. The menu offers the
  * payments, in the Money group, to a person who may list them, and the three lists register their

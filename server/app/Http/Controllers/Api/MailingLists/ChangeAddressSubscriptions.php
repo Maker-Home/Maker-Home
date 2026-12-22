@@ -17,7 +17,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Choose what an address is sent (docs/design.md MSG-5, SEC-32, R56): the press on the page a link to
+ * Choose what an address is sent (MSG-5, SEC-32, R56): the press on the page a link to
  * manage an address's subscriptions opens, with the token that link was exchanged for, which may name no
  * person. The lists named are chosen and every other list shown is left, or the address leaves every list,
  * a computed list's included. Each choice is the address's owner's own act, kept for ever; one that would

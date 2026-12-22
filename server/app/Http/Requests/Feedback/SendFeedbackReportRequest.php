@@ -12,7 +12,7 @@ use App\Support\Files\Base64Files;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of sending a feedback report (docs/design.md ADM-19): the report as the Feedback widget's
+ * The input of sending a feedback report (ADM-19): the report as the Feedback widget's
  * protocol, version 1, writes it, as its JSON text, and its screenshot and screen recording, each a file's
  * bytes in base64. What the report holds is read by the operation, which names a field of it that is at fault.
  */

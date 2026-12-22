@@ -118,7 +118,7 @@ final readonly class Caller
     }
 
     /**
-     * Who the caller is, as an answer is written for it (docs/design.md SEC-10): a person signed in whose token
+     * Who the caller is, as an answer is written for it (SEC-10): a person signed in whose token
      * reaches beyond one record, a general key alone, a frontend's key alone, which calls for a visitor, or
      * nobody. A key alone whose type was not read with it is taken as a frontend's, which is given least.
      */

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * An index on the order the access record is listed in (docs/design.md ACC-13): newest first, by the
+ * An index on the order the access record is listed in (ACC-13): newest first, by the
  * moment each check was answered for and then by its row. A page of the record is read through the index
  * and not by sorting every row, which grows with every scan. It is built in a deferred step, without
  * locking the table against new checks. Until it is built the same rows are read more slowly.

@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Whoever may set a person's private photo is told by the person's read whether one is on record
- * (docs/design.md MEM-13, EVT-1), even where they do not see the class it is of, so nobody is offered to
+ * (MEM-13, EVT-1), even where they do not see the class it is of, so nobody is offered to
  * set one over a photo they cannot see. A payer of the household sees the account of its adult and not how
  * they sign in; holding the private photo's own set, they are given it too, and the read stamps no role
  * as used for it.

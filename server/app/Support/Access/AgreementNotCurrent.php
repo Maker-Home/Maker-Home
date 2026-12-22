@@ -7,7 +7,7 @@ namespace App\Support\Access;
 use App\Support\PublicId;
 
 /**
- * An agreement a place requires that a person is not current in (docs/design.md ACC-30, ACC-2 step 5,
+ * An agreement a place requires that a person is not current in (ACC-30, ACC-2 step 5,
  * AGR-8), as the access decision found it: the agreement's id and its title at the version it stands at, so
  * a tool's read and an ask can name it.
  */

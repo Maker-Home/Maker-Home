@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Collection;
 
 /**
  * The moments a person asked to sign a new version of an agreement again by a day is told of
- * (docs/design.md AGR-3, NTF-4, P6), each announced once for a person, an agreement and a day, as the
+ * (AGR-3, NTF-4, P6), each announced once for a person, an agreement and a day, as the
  * hook `agreement.signAgainDue`:
  *
  * - asked: from the day the version that holds the day takes effect;

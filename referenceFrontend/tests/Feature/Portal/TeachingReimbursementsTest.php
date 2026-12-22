@@ -16,7 +16,7 @@ use Tests\Support\CalendarAnswers as C;
 use Tests\Support\InPlace;
 
 /**
- * An instructor's reimbursement requests on the class's card, on the member's side (docs/design.md PAY-74,
+ * An instructor's reimbursement requests on the class's card, on the member's side (PAY-74,
  * PAY-78, POR-12), with the client faked: the card lists the person's own requests on the class with where each
  * stands and offers Ask for a reimbursement, drawn disabled for a person the class does not name; the form sends
  * the amount, what it was for and the receipt's pictures in base64 with its key, and a refusal comes back with what

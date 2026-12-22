@@ -15,7 +15,7 @@ use App\Services\Api\RecordingApiTransport;
 use Illuminate\Contracts\Container\Container;
 
 /**
- * The API as the hardware that this browser is reaches it (docs/design.md HW-13): the generated client
+ * The API as the hardware that this browser is reaches it (HW-13): the generated client
  * over the same transport as every other call, made to call for the hardware
  * ({@see HttpApiTransport::withCallerKey()}), so each call carries the hardware's key beside the
  * frontend's own and never the token of whoever is signed in through the browser. A transport that is not

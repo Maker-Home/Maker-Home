@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\IntegrationKeys;
 
 /**
- * Whether a key is accepted now (docs/design.md API-22, PRM-12): derived when asked from when it ends
+ * Whether a key is accepted now (API-22, PRM-12): derived when asked from when it ends
  * and whether it was revoked, and never stored.
  */
 enum IntegrationKeyState: string

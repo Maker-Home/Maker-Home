@@ -11,7 +11,7 @@ use App\Support\Settings\StoredSecret;
 use App\Support\SignIn\SigningKeyPair;
 
 /**
- * The key pair that signs people's tokens (docs/design.md API-15, SEC-4, SEC-29, SEC-64): made when the
+ * The key pair that signs people's tokens (API-15, SEC-4, SEC-29, SEC-64): made when the
  * system is installed, replaced in one step, and loaded at every start, so the one master key still
  * starts the server.
  *

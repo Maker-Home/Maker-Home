@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/memberships/{membershipId}/people/{personId}/remove`, and the admin's at the same address under
- * `/admin`: Remove beside a person on the plan (docs/design.md MEM-2, `removeMembershipPerson`). Today is their last
+ * `/admin`: Remove beside a person on the plan (MEM-2, `removeMembershipPerson`). Today is their last
  * day on it, and they are told. The API asks an admin for a recent reauthentication. Back to the page it came from.
  */
 final readonly class RemoveMembershipPerson

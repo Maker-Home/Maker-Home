@@ -11,7 +11,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * A page carries its list's total only where it was asked for, cut at the count's ceiling, and keeps it
- * when its items are turned into what the answer gives (docs/design.md API-5).
+ * when its items are turned into what the answer gives (API-5).
  */
 final class PageTest extends TestCase
 {

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The refund of a move down made now (docs/design.md PAY-41, PAY-10, D306): the change's credit is paid out
+ * The refund of a move down made now (PAY-41, PAY-10, D306): the change's credit is paid out
  * through the payment that paid the present term. An order of a refund may name a credit it gives back
  * (`refund_orders.credit_id`), where it is not one its payment left; it then takes its whole amount of that
  * credit, with no lines. A change of plan keeps the refund it ordered (`membership_plan_changes.refund_order_id`),

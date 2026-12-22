@@ -8,7 +8,7 @@ use App\Http\Resources\Reference;
 use App\Support\Contract\References;
 
 /**
- * The board's review of a violation (docs/design.md VIO-5): its words, and who recorded it and when.
+ * The board's review of a violation (VIO-5): its words, and who recorded it and when.
  */
 final readonly class ViolationReview
 {

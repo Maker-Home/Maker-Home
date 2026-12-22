@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Announcements;
 
 /**
- * How much of an announcement the text of a pinned destination holds (docs/design.md MSG-12).
+ * How much of an announcement the text of a pinned destination holds (MSG-12).
  */
 enum PinFit: string
 {

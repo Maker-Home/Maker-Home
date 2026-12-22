@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the teaching offers tag (docs/design.md EVT-18, W-51): one of a program's instructors
+ * The operations of the teaching offers tag (EVT-18, W-51): one of a program's instructors
  * offering to teach the program or a class of it that needs a teacher, a person's own offers and every one
  * for an admin who runs events, an admin accepting or declining one, and an instructor withdrawing their
  * own. Loaded under /api/v1 in the api group.

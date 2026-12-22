@@ -21,7 +21,7 @@ use App\Support\Certifications\CertificationChange;
 use App\Support\Refusal;
 
 /**
- * Change a certification (docs/design.md CERT-1, CERT-6, CERT-7, CERT-12): any of its fields. An admin
+ * Change a certification (CERT-1, CERT-6, CERT-7, CERT-12): any of its fields. An admin
  * presses Edit on a certification's page. A new area is asked for as well as the certification, so an
  * area's steward moves one only within their own area, and one given no area is a system admin's alone. A
  * new validity period takes effect today, so no holder's runs out at once. A deleted certification takes

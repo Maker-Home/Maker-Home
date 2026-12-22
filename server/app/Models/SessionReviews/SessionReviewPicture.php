@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * A picture the person took at a class, added to their review of it (docs/design.md EVT-47): the record the
+ * A picture the person took at a class, added to their review of it (EVT-47): the record the
  * picture belongs to, kept through the stored files under the purpose {@see SessionReviewPictures::PURPOSE}. A
  * review has at most five. Its bytes never change under its id: a picture is added and removed, never replaced.
  * It keeps when an admin approved it for the program's page; who added and who approved is the audit trail's.

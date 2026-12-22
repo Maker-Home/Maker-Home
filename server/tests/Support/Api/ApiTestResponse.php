@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 
 /**
- * An answer a test of an operation reads (docs/design.md API-26): Laravel's test response, whose assertions
+ * An answer a test of an operation reads (API-26): Laravel's test response, whose assertions
  * of a whole answer or of a part of one compare it through {@see ApiTestCase::withoutTags()} where what the
  * test expects names no `etag`, since a record's version tag is made from all of the record. Where it
  * names one, the answer is compared as it came.

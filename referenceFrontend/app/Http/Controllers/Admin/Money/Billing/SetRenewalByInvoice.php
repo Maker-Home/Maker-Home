@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/people/{personId}/billing/memberships/{membershipId}/by-invoice`: bill a membership by
- * invoice (docs/design.md PAY-6, MIG-27, setRenewalByInvoice): from its next billing day on, what falls
+ * invoice (PAY-6, MIG-27, setRenewalByInvoice): from its next billing day on, what falls
  * due for it is invoiced and told to its payer, who pays by hand, and nothing of it is charged to the
  * saved method. Back on the payer's billing page, where a refusal is drawn beside the membership's row.
  * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a

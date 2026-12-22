@@ -19,7 +19,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The reports of age (docs/design.md AGE-9, AGE-1, AGE-2, AGE-7, AGE-8, QUE-3), run through the engine as
+ * The reports of age (AGE-9, AGE-1, AGE-2, AGE-7, AGE-8, QUE-3), run through the engine as
  * a client runs them: the members in each age band, as the bands are set, every band given and the members
  * with no date of birth on record apart; the young members with no guardian on record, row for row the
  * items of the guardian missing task list; and the members whose birthday within the days starts another band.

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Notifications;
 
 /**
- * One version of a notification's wording filled in (docs/design.md NTF-1, D201): what a transport is handed
+ * One version of a notification's wording filled in (NTF-1, D201): what a transport is handed
  * and what a preview shows. It can hold a secret parameter, so it is never stored or logged (LOG-3).
  */
 final readonly class RenderedMessage

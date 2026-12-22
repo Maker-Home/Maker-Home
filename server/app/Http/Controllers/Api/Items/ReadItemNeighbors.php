@@ -17,7 +17,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Read where an item stands in the list of the Store (docs/design.md ADM-1, SVC-1, SVC-13, EVT-45): the items
+ * Read where an item stands in the list of the Store (ADM-1, SVC-1, SVC-13, EVT-45): the items
  * before and after it under the list's own filters, the oldest first, or in the order a program or a session lists
  * them where the list is kept to one, its place and the total, so that an item's page can step through the list.
  * Each neighbor is named by its name, as the list's row names it. The list is worked out afresh and nothing is

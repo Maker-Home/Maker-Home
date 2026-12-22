@@ -23,7 +23,7 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * Who is current in each agreement and who is not, for a day (docs/design.md AGR-9, AGR-3, AGR-8, REP-4):
+ * Who is current in each agreement and who is not, for a day (AGR-9, AGR-3, AGR-8, REP-4):
  * everyone on file by the day's end, by name, a row for each agreement in its order, with where each stood,
  * whether they were current in the agreement then, the parts still to sign, and the day they are asked to
  * sign again by. The agreement is the one its parameter names, or each agreement the areas at the top list

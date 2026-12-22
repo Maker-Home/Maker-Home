@@ -33,7 +33,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The accounting export part (docs/design.md PAY-15): its services, its money settings, what holds an
+ * The accounting export part (PAY-15): its services, its money settings, what holds an
  * accounting plugin on, the path's posting, the treasurer's task list of postings to mend, and its job, every
  * five minutes.
  */

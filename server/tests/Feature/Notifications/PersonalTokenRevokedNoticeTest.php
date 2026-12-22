@@ -10,7 +10,7 @@ use App\Models\People\Person;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * The notice of a personal token revoked (docs/design.md API-18, NTF-9): the notifications part's own
+ * The notice of a personal token revoked (API-18, NTF-9): the notifications part's own
  * listener, given the hook, tells the token's person when someone else revoked it, on the notice's usual
  * channels, saying whether an admin or an API key did, and tells nobody when the person revoked it
  * themselves.

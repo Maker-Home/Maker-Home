@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PUT /admin/people/{personId}/agreement-signatures/{agreementSignatureId}/scan`: attach the scan of an
- * agreement signed on paper (docs/design.md AGR-7, setSignatureScan). Its bytes go to the API as they
+ * agreement signed on paper (AGR-7, setSignatureScan). Its bytes go to the API as they
  * came, which reads their type from them and refuses a file it does not take, or a second scan, in its
  * own words; the frontend keeps nothing of it. It goes with the signature's version tag the form was
  * drawn with ({@see RecordTags}). A refusal goes back to the form's own page; a scan kept goes to the

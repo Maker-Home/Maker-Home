@@ -1,7 +1,7 @@
 <?php
 
 /*
- * An index for the system log's filter by level (docs/design.md API-5): it ends in the log's order, newest
+ * An index for the system log's filter by level (API-5): it ends in the log's order, newest
  * line first by its row, so a page kept to one level reads its newest lines straight from the index.
  */
 

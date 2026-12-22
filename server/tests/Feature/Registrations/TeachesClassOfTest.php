@@ -10,7 +10,7 @@ use App\Models\People\Person;
 use Database\Fixtures\CallerFixture;
 
 /**
- * Whether a caller teaches the class a record a path names is of (docs/design.md EVT-11, PRM-15, R129),
+ * Whether a caller teaches the class a record a path names is of (EVT-11, PRM-15, R129),
  * the question by which a session's roster names each person on it to its instructors: true for a
  * registration of a class the caller teaches, by a permission the relationship `instructor` gives, and
  * false for a person's own record, for a class they do not teach, for a personal token, and for a

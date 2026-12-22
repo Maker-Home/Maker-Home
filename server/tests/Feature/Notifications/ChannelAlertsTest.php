@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\DB;
 use Monolog\Logger;
 
 /**
- * Where an error's alert goes (docs/design.md LOG-5, SLK-6): to the destination the settings name, at the
+ * Where an error's alert goes (LOG-5, SLK-6): to the destination the settings name, at the
  * message transport they name, handed to it at once with no message record; nowhere while the destination is
  * not set or the transport carries no posts; one fault logged by two processes is posted once; and the alert
  * is a destination of a web process and of every unattended command, and of no person's command and no

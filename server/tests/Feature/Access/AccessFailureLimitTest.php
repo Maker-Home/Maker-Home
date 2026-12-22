@@ -37,7 +37,7 @@ use Tests\Support\Badges\PhoneKey;
 use Tests\Support\TableText;
 
 /**
- * The access check's failure limit (docs/design.md SEC-7, SEC-28, SEC-63, ACC-8, ACC-13), the clock
+ * The access check's failure limit (SEC-7, SEC-28, SEC-63, ACC-8, ACC-13), the clock
  * stopped: a check whose credential belongs to nobody is a failure of the calling key, in every way it
  * can belong to nobody, a text of the shape a printed code had among them, and a check refused for a person's standing, their phone's code,
  * a place out of service, a certification missing or a session pass outside its window never is. Forty failures in a minute from one reader hold that reader alone: every check

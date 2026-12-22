@@ -8,7 +8,7 @@ use App\Models\Areas\Area;
 use App\Models\Tools\Tool;
 
 /**
- * An area and every area above it, nearest first (docs/design.md D285, ACC-29, ACC-12): what an area
+ * An area and every area above it, nearest first (D285, ACC-29, ACC-12): what an area
  * takes from above is read here. An address left empty is the nearest one above that has one, and the
  * mark in force is the nearest from the area upward. Nothing is copied down: each is worked out when
  * asked (P6).

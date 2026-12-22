@@ -1,4 +1,4 @@
-// Every form that is sent with POST is sent once (docs/design.md R128, API-4): the session lock only
+// Every form that is sent with POST is sent once (R128, API-4): the session lock only
 // queues a second press, and the second request would still run, so a double press on a form that makes
 // a record would make two. The page shell loads this file on every page, and no form carries a mark of
 // its own. As a form is sent, a further press or Enter sends nothing more, and its submit buttons are

@@ -9,7 +9,7 @@ use App\Support\PublicId;
 
 /**
  * The first renewal invoice raised here for a membership after it was switched to this system
- * (docs/design.md MIG-16, MIG-17): what an admin watches through the first charges.
+ * (MIG-16, MIG-17): what an admin watches through the first charges.
  */
 final readonly class BillerSwitchFirstCharge
 {

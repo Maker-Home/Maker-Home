@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the metrics tag (docs/design.md REP-1, REP-6, P6): the numbers to watch, each worked
+ * The operations of the metrics tag (REP-1, REP-6, P6): the numbers to watch, each worked
  * out when asked. Loaded under /api/v1 in the api group.
  */
 

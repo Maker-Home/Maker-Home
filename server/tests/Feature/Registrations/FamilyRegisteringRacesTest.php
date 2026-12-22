@@ -11,7 +11,7 @@ use Tests\Support\Pricing\ReleasesProcessesTogether;
 use Tests\Support\Registrations\ConcurrentRegistration;
 
 /**
- * Two adults of one household registering the same third person at once (docs/design.md EVT-3): each
+ * Two adults of one household registering the same third person at once (EVT-3): each
  * call runs in a process of its own, released together from a gate, and the session's lock lets one register
  * them and refuses the other that they are registered already.
  *

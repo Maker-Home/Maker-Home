@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/sessions/second-factor-resets/{personId}`: reset another person's second factor
- * (`resetSecondFactor`, docs/design.md SEC-61, D118), which asks for a reauthentication each time. It takes
+ * (`resetSecondFactor`, SEC-61, D118), which asks for a reauthentication each time. It takes
  * effect at once and ends the person's other sign-in sessions; the API refuses one's own. It is offered
  * on the person's page alone (D238), and leads back there.
  */

@@ -10,7 +10,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\PublicId;
 
 /**
- * A place a session can be posted to (docs/design.md EVT-13, EVT-38, SLK-5): a plugin that is a session
+ * A place a session can be posted to (EVT-13, EVT-38, SLK-5): a plugin that is a session
  * publisher, or a message transport that posts to a destination. It is named by its plugin's id and its
  * manifest's name, and the core never names which plugin it is (P3).
  */

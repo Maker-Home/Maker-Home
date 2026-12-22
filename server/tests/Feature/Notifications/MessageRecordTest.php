@@ -24,7 +24,7 @@ use Tests\ApiTestCase;
 use Tests\Support\Notifications\SecretReceivers;
 
 /**
- * What the record of a message keeps (docs/design.md MSG-8, R42, LOG-3, SEC-32): the notification, the
+ * What the record of a message keeps (MSG-8, R42, LOG-3, SEC-32): the notification, the
  * channel, the state and the plain parameters, and never a secret parameter such as a link's secret:
  * not in the record, not in the audit trail and not in the log, while the message the transport carries
  * has it, on the path that succeeds, when a transport refuses and the next channel carries it, and when

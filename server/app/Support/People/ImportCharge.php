@@ -9,7 +9,7 @@ use App\Support\Refusal;
 
 /**
  * The one answer to a change of a person's details while the import source is in charge of them
- * (docs/design.md MIG-25).
+ * (MIG-25).
  */
 final class ImportCharge
 {

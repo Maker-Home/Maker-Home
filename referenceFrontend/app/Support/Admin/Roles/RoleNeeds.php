@@ -12,7 +12,7 @@ use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
 
 /**
- * The certifications a role needs, as the role's form draws and sends them (docs/design.md PRM-7): one
+ * The certifications a role needs, as the role's form draws and sends them (PRM-7): one
  * tick for each certification in use, and a mark that the ticks were drawn, so a form drawn without them
  * (where the certifications could not be read) leaves what the role needs as it stands.
  */

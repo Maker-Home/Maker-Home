@@ -8,7 +8,7 @@ use App\Services\Ledger\PaidLineHandlers;
 use App\Support\Ledger\PaidLine;
 
 /**
- * What follows when a line of one type is paid in full (docs/design.md PAY-24, decision 11 of the plan): a
+ * What follows when a line of one type is paid in full (PAY-24, decision 11 of the plan): a
  * membership's paid span recorded, a service's, a plan change taking effect. The part that owns what a
  * type of line is for registers one in {@see PaidLineHandlers}.
  *

@@ -29,7 +29,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * An order to give money of a payment back to its payer through the payment company that took it
- * (docs/design.md PAY-10, PAY-50, SEC-59): the payment, its charge and its plugin, the amount, why, and the
+ * (PAY-10, PAY-50, SEC-59): the payment, its charge and its plugin, the amount, why, and the
  * admin who ordered it. Nothing moves until it is confirmed, by a second call that a reauthentication is given
  * for; it is then carried out by a worker as a charge is, under its own public id as the reference the
  * payment company keeps and the key every call about it is made under, so a repeat gives money back once

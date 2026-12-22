@@ -22,7 +22,7 @@ use App\Support\Refusal;
 
 /**
  * Set one of the lines of every session of a program, the seat (`classSeat`) or the materials fee
- * (`materialsFee`) of one of its pricing levels (EVT-43), apart in a tax class, or put it back in the class of its type (docs/design.md PAY-66,
+ * (`materialsFee`) of one of its pricing levels (EVT-43), apart in a tax class, or put it back in the class of its type (PAY-66,
  * PAY-67, PAY-72, EVT-1): a session's prices are its program's, and so is the class each of its lines is
  * taxed in, from then on, at every session of the program. Setting it apart in a taxed class takes the advice
  * it was set apart on, which the program's row keeps, so its audit entry carries it. A price already worked

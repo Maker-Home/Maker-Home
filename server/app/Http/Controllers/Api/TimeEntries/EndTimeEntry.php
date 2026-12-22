@@ -16,7 +16,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * End session: record now as when the caller stopped a timed session they teach (docs/design.md INS-2,
+ * End session: record now as when the caller stopped a timed session they teach (INS-2,
  * POR-12), where no stop is recorded. With no start pressed the start stays not recorded, and the scheduled
  * start stands. No moment is taken from the caller. A repeat changes nothing and answers the entry as it
  * stands. Only the instructor's own entry is pressed: the path names them, and another person's is

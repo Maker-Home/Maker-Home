@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The System status page (docs/design.md ADM-17): where the database's migrations stand and how the
+ * The System status page (ADM-17): where the database's migrations stand and how the
  * server's background work is doing, and Try again on a migration whose deferred steps failed. Under
  * /admin, behind the sign-in door; the menu entry is App\Providers\AdminSystemStatusServiceProvider's.
  */

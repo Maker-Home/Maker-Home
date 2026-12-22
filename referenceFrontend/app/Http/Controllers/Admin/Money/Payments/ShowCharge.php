@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/charges/{chargeId}`: one charge of a person's money (docs/design.md PAY-16, ADM-1, readCharge):
+ * `GET /admin/charges/{chargeId}`: one charge of a person's money (PAY-16, ADM-1, readCharge):
  * whose, how much, what it pays, where it stands and, once settled, the payment it made or why it failed.
  * It is the page an admin waits on after charging a saved card, and reads again until the charge
  * settles; and the page where a charge stuck at the payment company, or one a later report of the

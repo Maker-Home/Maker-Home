@@ -19,7 +19,7 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * Income by type and month (docs/design.md REP-4, REP-1, D310): for each month of a period and each
+ * Income by type and month (REP-4, REP-1, D310): for each month of a period and each
  * account, a type of line, a tax by name or Credit, what was received, what was refunded and the net,
  * as the ledger read over the period gives them ({@see LedgerPeriods::movements()}). Money counts on the
  * day it arrives. A month's nets add up to its payments less its refunds and payouts of credit. It needs the permission that

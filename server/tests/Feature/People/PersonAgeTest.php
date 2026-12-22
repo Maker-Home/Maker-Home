@@ -12,7 +12,7 @@ use App\Support\Settings\SettingChecks;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A person's age band changes with the clock and nothing is written when it does (docs/design.md AGE-1,
+ * A person's age band changes with the clock and nothing is written when it does (AGE-1,
  * AGE-7).
  */
 final class PersonAgeTest extends PeopleTestCase

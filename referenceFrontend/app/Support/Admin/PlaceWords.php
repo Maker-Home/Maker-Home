@@ -7,7 +7,7 @@ namespace App\Support\Admin;
 use App\ApiClient\HardwareLocationType;
 
 /**
- * The words the pages of tools and areas use (docs/design.md ACC-29, ACC-12): the record's name for each
+ * The words the pages of tools and areas use (ACC-29, ACC-12): the record's name for each
  * type, its address on this site, and its status in words.
  */
 final class PlaceWords

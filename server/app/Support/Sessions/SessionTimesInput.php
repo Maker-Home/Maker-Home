@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Sessions;
 
 /**
- * A session's times as a caller sent them (docs/design.md EVT-1, EVT-25): its start, its end, which may be left
+ * A session's times as a caller sent them (EVT-1, EVT-25): its start, its end, which may be left
  * out where a length gives it, and the areas it books, in the order named.
  */
 final readonly class SessionTimesInput

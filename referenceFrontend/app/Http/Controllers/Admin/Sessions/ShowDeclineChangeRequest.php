@@ -16,7 +16,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /admin/sessions/{sessionId}/change-requests/{sessionChangeRequestId}/decline`: the form that declines an
- * instructor's request to move or cancel a class (docs/design.md EVT-11), a page of its own that opens in
+ * instructor's request to move or cancel a class (EVT-11), a page of its own that opens in
  * the modal over the request's page: Reason, which the instructor is told, and Decline
  * ({@see DeclineChangeRequest}). The request is read by itself (`readSessionChangeRequest`).
  */

@@ -16,7 +16,7 @@ use App\Support\Search\SearchResult;
 use App\Support\Search\SearchSources;
 
 /**
- * What one part offers search of one type of record (docs/design.md ADM-13, D212): added in its own
+ * What one part offers search of one type of record (ADM-13, D212): added in its own
  * service provider through {@see SearchSources::add()}, one source for each group. The search part names
  * no part, and the engine names no type: a source says everything about its type.
  *

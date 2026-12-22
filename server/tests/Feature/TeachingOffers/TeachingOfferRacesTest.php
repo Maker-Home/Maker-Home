@@ -10,7 +10,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\TeachingOffers\ConcurrentAcceptance;
 
 /**
- * Offers to teach accepted at once (docs/design.md EVT-18, EVT-11): each in a process of its own, released
+ * Offers to teach accepted at once (EVT-18, EVT-11): each in a process of its own, released
  * together from a gate. One offer accepted twice makes one class, the other refused as ended. Two offers
  * for one class accepted at once both put their instructor on it, and an acceptance at the moment an admin
  * names who teaches the class takes off nobody the admin named.

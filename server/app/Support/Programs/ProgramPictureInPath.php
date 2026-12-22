@@ -12,7 +12,7 @@ use App\Services\Programs\ProgramPicturePathResolver;
 use App\Support\PeopleSets\PeopleSetChoice;
 
 /**
- * A program's picture as a path names it, under its program (docs/design.md EVT-1, EVT-38, SEC-10): reached
+ * A program's picture as a path names it, under its program (EVT-1, EVT-38, SEC-10): reached
  * as its program is, by the program's audience and by its list of instructors, so a reader of the program
  * reads its picture ({@see ProgramPicturePathResolver}). The program comes before it in every path and is
  * asked about first, so a retired program's picture is reached only by whoever reads every program.

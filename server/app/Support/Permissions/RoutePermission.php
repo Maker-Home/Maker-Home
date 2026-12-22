@@ -13,7 +13,7 @@ use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
 
 /**
- * Works out the permission a route's form asks (docs/design.md API-10, PRM-1, PRM-15): the one reader of the
+ * Works out the permission a route's form asks (API-10, PRM-1, PRM-15): the one reader of the
  * rule, for the permission middleware, the reader of declarations and the generator of the catalogue alike.
  *
  * A key is `area.resource.action` for every record, or `area.resource.mine.action` for a record that is the

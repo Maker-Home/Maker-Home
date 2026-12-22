@@ -11,7 +11,7 @@ use App\Support\Scheduling\JobParameter;
 use Psr\Log\LoggerInterface;
 
 /**
- * Removes the scheduler's rows of runs that started more than a week ago (docs/design.md OPS-12,
+ * Removes the scheduler's rows of runs that started more than a week ago (OPS-12,
  * AUD-1). The scheduling part's service provider schedules it daily; it takes no parameters, so a person
  * may also schedule it. It is not a queued job: the scheduler runs it in the tick, so the run row the
  * tick writes is the purge's own, with its real end and its error.

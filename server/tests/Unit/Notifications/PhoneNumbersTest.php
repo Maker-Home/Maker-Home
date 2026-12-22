@@ -10,7 +10,7 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\StaticSettings;
 
 /**
- * A phone number in the one form texts keep it in (docs/design.md MSG-9): E.164, so the number a person
+ * A phone number in the one form texts keep it in (MSG-9): E.164, so the number a person
  * wrote, with its country code or without it, and the one a text transport reports a reply from are one
  * number.
  */

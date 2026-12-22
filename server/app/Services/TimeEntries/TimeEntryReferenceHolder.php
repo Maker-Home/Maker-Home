@@ -10,7 +10,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The references of time entries to people, for a merge (docs/design.md MEM-14, INS-2): an entry names its
+ * The references of time entries to people, for a merge (MEM-14, INS-2): an entry names its
  * instructor and who last corrected it, and each moves to the person kept. Where the person kept has an
  * entry at the same session already, theirs stands and the one of the person merged is removed, as who
  * teaches a class is.

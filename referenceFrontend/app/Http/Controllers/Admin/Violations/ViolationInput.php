@@ -8,7 +8,7 @@ use App\Support\Admin\FormInput;
 use Illuminate\Http\Request;
 
 /**
- * What the fields every violation form shares sent (docs/design.md VIO-2, VIO-8): what happened, the words for
+ * What the fields every violation form shares sent (VIO-2, VIO-8): what happened, the words for
  * the person, what follows, where, and the links, each trimmed; an empty text read as none, and a link row left
  * empty left out. Every limit is the API's to say.
  */

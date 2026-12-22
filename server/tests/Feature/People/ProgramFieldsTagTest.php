@@ -9,7 +9,7 @@ use App\Models\People\Person;
 use Tests\Feature\Programs\ProgramFieldsTestCase;
 
 /**
- * An instructor sets a student's program fields from the student's tag (docs/design.md API-26, EVT-1): from one
+ * An instructor sets a student's program fields from the student's tag (API-26, EVT-1): from one
  * another's change moved past the write is refused `changedSinceRead` and sets nothing, and from the tag the
  * student's read gives them it is taken, answering the student with the tag their read now gives.
  */

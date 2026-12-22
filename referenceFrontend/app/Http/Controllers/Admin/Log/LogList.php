@@ -15,7 +15,7 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Words;
 
 /**
- * The system log as it declares itself (docs/design.md ADM-1, LOG-4, listLogEntries): the days a line was
+ * The system log as it declares itself (ADM-1, LOG-4, listLogEntries): the days a line was
  * written in, each sent as the moment it begins in the organization's time zone, from the first and before
  * the second; the level, a line of that level and above; the request; and the person who did it, all
  * shown from the start; and, under Add filter, one line by its own id, as a line's time links to it, and

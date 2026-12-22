@@ -36,7 +36,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\FakeActorContext;
 
 /**
- * Each published session is posted to every destination (docs/design.md EVT-13, EVT-38, EVT-15, SLK-5, QUE-3,
+ * Each published session is posted to every destination (EVT-13, EVT-38, EVT-15, SLK-5, QUE-3,
  * INT-11, INT-15, P8): once to a publisher and once to a transport's destinations; nowhere for a draft or
  * a private session; to the destinations in use when it was published and no others; a run of repeats as one
  * listing; once though a job runs twice; changed only where what it says changed; canceled when it is; a

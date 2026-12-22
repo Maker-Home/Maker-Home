@@ -18,7 +18,7 @@ use App\Support\FrontendPaths;
 use App\Support\System\SystemSettings;
 
 /**
- * The sentence a recurring item's messages carry about stopping it (docs/design.md SVC-2, SVC-8, PAY-18), one
+ * The sentence a recurring item's messages carry about stopping it (SVC-2, SVC-8, PAY-18), one
  * rule for every one of them, true for whoever it goes to: a person who signs in stops it by signing in, at
  * the address of the portal's Store, where a first-party frontend is registered; one who has not set up their
  * sign-in yet, with neither a confirmed sign-in address, a password nor a second factor, is told too that a separate email

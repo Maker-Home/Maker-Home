@@ -11,7 +11,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 
 /**
- * A {@see RecordingTransport} that also keeps pinned destinations (docs/design.md MSG-12): each destination the
+ * A {@see RecordingTransport} that also keeps pinned destinations (MSG-12): each destination the
  * test gives a text in the outbox is listed with the most characters the outbox names, and its text is read
  * and written there, every call recorded in order. While the test sets a refusal, every read and write
  * answers it. A text written passes through what the test gives, as an outside system that normalizes it,

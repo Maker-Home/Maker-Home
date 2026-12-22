@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Hooks;
 
 /**
- * Where one delivery of a hook to an outgoing webhook stands (docs/design.md INT-8).
+ * Where one delivery of a hook to an outgoing webhook stands (INT-8).
  */
 enum WebhookDeliveryState: string
 {

@@ -14,7 +14,7 @@ use App\Support\Notifications\TextSettings;
 use Tests\Support\Notifications\ChosenPreferences;
 
 /**
- * A channel no transport on carries is never offered (docs/design.md NTF-6, MSG-1, INT-13): the
+ * A channel no transport on carries is never offered (NTF-6, MSG-1, INT-13): the
  * transports say which channels are carried by the rule a message is handed over by, and a notice goes on
  * the carried channels alone, with nothing recorded or logged for the others. The organization's read
  * names the transport that carries email and the one that carries texts, and leaves each out while none

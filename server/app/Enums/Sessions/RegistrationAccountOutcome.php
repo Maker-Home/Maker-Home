@@ -6,7 +6,7 @@ namespace App\Enums\Sessions;
 
 /**
  * What the press that confirms the address of a registration's confirmation did with the account
- * (docs/design.md EVT-4, D214, SEC-32): kept once, on the first press, and answered again on every later one.
+ * (EVT-4, D214, SEC-32): kept once, on the first press, and answered again on every later one.
  */
 enum RegistrationAccountOutcome: string
 {

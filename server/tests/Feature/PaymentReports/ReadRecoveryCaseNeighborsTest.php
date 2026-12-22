@@ -20,7 +20,7 @@ use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
 /**
- * readRecoveryCaseNeighbors (docs/design.md ADM-1, PAY-35, R129, SEC-10, SEC-28): a case's place in the list of
+ * readRecoveryCaseNeighbors (ADM-1, PAY-35, R129, SEC-10, SEC-28): a case's place in the list of
  * cases of failed payments across people under the list's own filters, the oldest first. The cases on either
  * side are those beside it on the list's own pages, each named by what the list's row shows of it, its payer's
  * name and what is affected; every type of caller the list answers steps through it, across a page; a case the

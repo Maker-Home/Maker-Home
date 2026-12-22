@@ -13,7 +13,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * A scheduled job, as the API gives it (docs/design.md OPS-12, AUD-4): a built-in job named by its key,
+ * A scheduled job, as the API gives it (OPS-12, AUD-4): a built-in job named by its key,
  * with when it runs as it is declared in code, or a row a person scheduled, with the schedule chosen.
  */
 final readonly class ScheduledJob

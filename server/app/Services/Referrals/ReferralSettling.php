@@ -29,7 +29,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Settling referrals (docs/design.md REF-3, REF-4, P7): the one writer of a referral's settlement, which the
+ * Settling referrals (REF-3, REF-4, P7): the one writer of a referral's settlement, which the
  * daily job asks. It reads the referrals not settled that were made within the window, the longer of
  * {@see ReferralSettings::MONTHS_IN_ROW} months of 31 days and {@see ReferralSettings::ANNUAL_DAYS} days, each
  * with 31 days more; one older is never read again. Where each stands is worked out once for them all

@@ -15,7 +15,7 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The list of integration keys as it declares itself (docs/design.md ADM-1, API-22, INT-14,
+ * The list of integration keys as it declares itself (ADM-1, API-22, INT-14,
  * listIntegrationKeys): whether a key is revoked, whether one expected to call has stopped checking in,
  * and whether its maker can no longer back it, each a yes or no shown from the start. It has no search, no orders and no built-in views, since the operation takes no search
  * or order. A key's page steps through it as it was filtered (readIntegrationKeyNeighbors). Its report,

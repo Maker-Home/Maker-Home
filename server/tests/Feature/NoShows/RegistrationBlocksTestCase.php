@@ -23,7 +23,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The base of the tests of deciding a block from registering (docs/design.md EVT-21): a person with a
+ * The base of the tests of deciding a block from registering (EVT-21): a person with a
  * block that waits, made by two counted no-shows at classes a week apart, the admins who read and decide
  * blocks, and the calls of each operation.
  */

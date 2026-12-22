@@ -1,6 +1,6 @@
 {{--
     A session's place, as the session's page asks it, a new session's page among them
-    (docs/design.md EVT-25, EVT-29; decision 26 of the sessions plan): in areas, online with its link, or a
+    (EVT-25, EVT-29; decision 26 of the sessions plan): in areas, online with its link, or a
     line of words for a place that is no area of the organization's, and only the one fact the type takes.
     A session in areas names them under its times (admin.events.areas).
 

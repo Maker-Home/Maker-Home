@@ -29,7 +29,7 @@ use Tests\Support\Hooks\HookListenerLog;
 use Tests\Support\Hooks\RecordingHookListener;
 
 /**
- * The hook announcer and the fan-out (docs/design.md INT-7, MIG-22): a hook is written with its change
+ * The hook announcer and the fan-out (INT-7, MIG-22): a hook is written with its change
  * and only with it, an import announces nothing, and in the worker each listener runs as a job of its
  * own, so one that throws is tried again and holds up neither another listener nor the change.
  */

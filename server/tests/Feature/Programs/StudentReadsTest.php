@@ -23,7 +23,7 @@ use Tests\Support\Files\LocalStorageInTest;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * What an instructor reads of a student by the relationship `student` alone (docs/design.md EVT-1,
+ * What an instructor reads of a student by the relationship `student` alone (EVT-1,
  * PRM-15, MEM-13, SEC-10): the person's id, display name, whether they gave a photo and the record of
  * their private photo, and nothing else of the member roll; the legal name only to a caller who may
  * record their ID check; both photos. A person who is no student is refused. The relationship holds only

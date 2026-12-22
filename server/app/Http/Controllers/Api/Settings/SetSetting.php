@@ -11,7 +11,7 @@ use App\Support\Refusal;
 use App\Support\SettingDeclaration;
 
 /**
- * Set a system setting (docs/design.md OPS-16, SEC-4): its value is replaced. A secret is stored
+ * Set a system setting (OPS-16, SEC-4): its value is replaced. A secret is stored
  * encrypted and never shown again, and a setting once encrypted stays encrypted on every later change.
  * A structured setting is replaced whole here; changeSetting changes only its named parts, against the
  * value as stored now. A setting kept by key, one entry at a time, is never replaced whole, since a value

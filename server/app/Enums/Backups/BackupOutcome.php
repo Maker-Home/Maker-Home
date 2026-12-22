@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Backups;
 
 /**
- * How a backup or a restore test ended (docs/design.md OPS-36).
+ * How a backup or a restore test ended (OPS-36).
  */
 enum BackupOutcome: string
 {

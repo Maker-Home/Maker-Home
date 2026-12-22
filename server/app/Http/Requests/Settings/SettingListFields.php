@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Settings;
 
 /**
- * The filter of the list of settings, which its neighbors read takes too (docs/design.md OPS-16, API-5, ADM-1): only
+ * The filter of the list of settings, which its neighbors read takes too (OPS-16, API-5, ADM-1): only
  * the settings of some keys, with a comma between.
  */
 trait SettingListFields

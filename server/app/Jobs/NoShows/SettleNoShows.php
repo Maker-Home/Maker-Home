@@ -8,7 +8,7 @@ use App\Jobs\JobQueue\QueuedJob;
 use App\Services\NoShows\NoShowSettling;
 
 /**
- * Settles the ladder of the people a session's no-shows changed for (docs/design.md EVT-21): pushed in the
+ * Settles the ladder of the people a session's no-shows changed for (EVT-21): pushed in the
  * transaction that submitted the session's attendance, for each of its no-shows, or that changed a check-in
  * of one registration after it, for that registration ({@see NoShowSettling}). It does nothing while the
  * migration of the no-shows' records is pending.

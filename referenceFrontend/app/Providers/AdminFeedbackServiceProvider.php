@@ -18,9 +18,9 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * The admin's feedback reports (docs/design.md ADM-19), in routes/web/adminFeedback.php. The menu offers
+ * The admin's feedback reports (ADM-19), in routes/web/adminFeedback.php. The menu offers
  * Feedback in the Sys Settings group, to a person who may list the reports, and draws it disabled for anyone
- * else; it opens the list on the new reports. The list registers its declaration (docs/design.md ADM-1). The
+ * else; it opens the list on the new reports. The list registers its declaration (ADM-1). The
  * version of the code the frontend runs, which the Feedback button sends with a report, is read from the
  * checkout the frontend's folder stands in, and the widget's two files from the frontend's vendor folder. Each page is given what its last form left ({@see FormFaults}).
  */

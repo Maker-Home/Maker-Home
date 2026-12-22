@@ -48,7 +48,7 @@ use Tests\Support\Reports\SampleReport;
 use Tests\Support\Reports\SortedSampleReport;
 
 /**
- * The reports part's scheduled jobs (docs/design.md REP-5, REP-7, REP-8, SLK-9, SLK-10, AUD-4), each run
+ * The reports part's scheduled jobs (REP-5, REP-7, REP-8, SLK-9, SLK-10, AUD-4), each run
  * as the scheduler runs it, under the real actor context with nobody acting, and with the real notifier
  * over a message transport of the test's own where it tells anyone. The purge collects the old
  * downloads' files and the runs that no longer stand, as the system; a schedule's run stands until the

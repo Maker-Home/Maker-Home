@@ -17,7 +17,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Read where an order to pay credit out stands in the list of its payer's orders (docs/design.md ADM-1,
+ * Read where an order to pay credit out stands in the list of its payer's orders (ADM-1,
  * PAY-41): the orders before and after it in the list's own order, the newest first, its place and the
  * total, so that an order's page can step through the orders on the person's account. It stands under the
  * list's own path, beside it, and the list takes no filter, so the read takes no field.

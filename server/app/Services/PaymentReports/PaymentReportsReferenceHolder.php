@@ -12,7 +12,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * Moves the payment reports part's references to a person merged into another (docs/design.md MEM-14): the
+ * Moves the payment reports part's references to a person merged into another (MEM-14): the
  * payer of a refund and of a dispute, which move with the payment and the charge the ledger and the
  * payments part move, the admin who ordered or confirmed a refund, and the admin who noted a dispute.
  */

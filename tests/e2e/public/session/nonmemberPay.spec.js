@@ -1,4 +1,4 @@
-// Paying for a seat at a class with a card that is not saved (docs/design.md EVT-4, EVT-6, D222, R524),
+// Paying for a seat at a class with a card that is not saved (EVT-4, EVT-6, D222, R524),
 // on the sessions the publicSessionScreens fixture makes. A visitor presses "Continue to payment", which holds
 // the seat and lands on the checkout page with nothing between, types the card in the payment plugin's
 // test fields there, where the page waits for the charge, and is sent back to the session's page, which says they are registered and what the email holds. A decline offers

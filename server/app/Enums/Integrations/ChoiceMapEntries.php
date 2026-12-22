@@ -7,7 +7,7 @@ namespace App\Enums\Integrations;
 use App\Services\Integrations\ChoiceMapEntryLists;
 
 /**
- * The lists of the core a setting of type `choiceMap` is keyed by (docs/design.md INT-17): the manifest
+ * The lists of the core a setting of type `choiceMap` is keyed by (INT-17): the manifest
  * names one, and the setting holds a pick for each of its entries. The entries are the core's, read when
  * the plugin's page is drawn ({@see ChoiceMapEntryLists}); the plugin never names them.
  */

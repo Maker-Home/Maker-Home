@@ -19,7 +19,7 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * The jobs failed for good now (docs/design.md REP-4, OPS-4, section 5.5): for each type of work with a
+ * The jobs failed for good now (REP-4, OPS-4, docs/design.md section 5.5): for each type of work with a
  * failed item, how many there are and the days the first and the last of them failed. They are read as
  * the job queue reads its failed items ({@see JobQueueItems::failedByType()}), the payload's facts block
  * by the same code, and no error text and nothing a job carried is read; nothing is stored.

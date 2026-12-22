@@ -17,7 +17,7 @@ use Tests\Feature\Ledger\LedgerTestCase;
 
 /**
  * The four operations by which an admin writes money by hand are refused without an `Idempotency-Key`
- * (docs/design.md API-4, PAY-16): raising an invoice, adjusting one, recording a payment made outside
+ * (API-4, PAY-16): raising an invoice, adjusting one, recording a payment made outside
  * and ordering a payout of credit. Each has nothing else to tell a repeat from a second act, so the same
  * call sent twice without the header would move the money twice; it is refused both times, before
  * anything is written, and sent with one key it moves the money once.

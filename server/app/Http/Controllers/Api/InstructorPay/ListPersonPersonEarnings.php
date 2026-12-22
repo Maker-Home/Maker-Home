@@ -12,7 +12,7 @@ use App\Services\InstructorPay\PersonEarningResources;
 use App\Support\Refusal;
 
 /**
- * List what one instructor earned (docs/design.md INS-4, INS-5, INS-6): each of their lines, the oldest
+ * List what one instructor earned (INS-4, INS-5, INS-6): each of their lines, the oldest
  * first, with what it was worked from and whether it waits for approval, is approved or is paid, for one
  * status where asked. A person reads their own; a role that
  * sees money reads anyone's. Another instructor of the same session reads none of them: a person the caller

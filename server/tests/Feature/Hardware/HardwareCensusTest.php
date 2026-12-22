@@ -10,7 +10,7 @@ use App\Models\IntegrationKeys\IntegrationKey;
 use Tests\Support\Audit\AuditedModelCensus;
 
 /**
- * The hardware's records pass the audit census (docs/design.md AUD-9, R51): a piece's and a release's,
+ * The hardware's records pass the audit census (AUD-9, R51): a piece's and a release's,
  * every column declared, no default and no foreign key that acts.
  */
 final class HardwareCensusTest extends HardwareTestCase

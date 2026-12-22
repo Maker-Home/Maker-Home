@@ -13,7 +13,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Set a tool's age lines (docs/design.md AGE-4, PRM-13): for each age band, whether a person of it may use
+ * Set a tool's age lines (AGE-4, PRM-13): for each age band, whether a person of it may use
  * the tool by themselves, only while their guardian is present, or not at all, sent whole. A band with no
  * line reads alone. A line on an area holds for everything inside it, so the line in force at the tool is
  * the strictest of its own and of each area above it. A retired tool takes no lines.

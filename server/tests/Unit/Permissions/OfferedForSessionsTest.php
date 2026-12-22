@@ -12,7 +12,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The permission function's answer for a list of records an instructor may act on
- * ({@see PermissionFunction::listGranted()}, docs/design.md EVT-11, PRM-15) is for sessions alone: it asks
+ * ({@see PermissionFunction::listGranted()}, EVT-11, PRM-15) is for sessions alone: it asks
  * neither a limited holding nor what a record tells of a person, so a record of another type is a fault
  * of the code, refused before anything is read.
  */

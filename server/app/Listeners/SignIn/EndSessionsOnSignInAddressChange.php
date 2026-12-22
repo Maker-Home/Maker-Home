@@ -13,7 +13,7 @@ use App\Enums\SignIn\SignInSessionEnd;
 use App\Support\Hooks\HookAnnouncement;
 
 /**
- * Ends a person's browsers' sign-in sessions when their sign-in address changes (docs/design.md SEC-21,
+ * Ends a person's browsers' sign-in sessions when their sign-in address changes (SEC-21,
  * MEM-21): the sign-in part's listener on `signInAddress.changed`.
  *
  * Their personal tokens go on, as they do through a change of password (API-18, D177). Where the change

@@ -15,7 +15,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Confirm an order to give money back (docs/design.md PAY-10, SEC-59): the refund is sent to the payment
+ * Confirm an order to give money back (PAY-10, SEC-59): the refund is sent to the payment
  * company that took the payment, by a worker, and the order is answered with its refund under way; it is
  * read until it settles. It asks for a standing reauthentication, whose page names the amount and the person,
  * read from the order as stored. An order confirmed before is answered as it stands and gives nothing back

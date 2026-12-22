@@ -21,7 +21,7 @@ use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
 
 /**
- * An affiliation for a lower price, as the API gives it (docs/design.md MEM-23, SEC-10): its type, the day it
+ * An affiliation for a lower price, as the API gives it (MEM-23, SEC-10): its type, the day it
  * expires, whether it holds today, when it was recorded and, once ended early, when. Nothing of the
  * document. It belongs to the person who holds it, and is given whole to a caller who may see that
  * person's name, or not at all. Who recorded it, who ended it and why are given only to a caller who

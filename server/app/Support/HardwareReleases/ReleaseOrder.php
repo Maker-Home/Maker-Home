@@ -11,7 +11,7 @@ use App\Support\Hardware\ReportedFault;
 use Carbon\CarbonImmutable;
 
 /**
- * Whether the order a piece of hardware keeps to run a release stands (docs/design.md HW-15, INT-14): the
+ * Whether the order a piece of hardware keeps to run a release stands (HW-15, INT-14): the
  * one rule, read by the piece's state read, by the two reads it makes with its own key, and by the answer
  * that says an update was not taken. Worked out when asked, from the order kept on the piece, its release,
  * the version the piece last stated and the moment, and never stored.

@@ -14,7 +14,7 @@ use App\Support\Refusal;
 
 /**
  * A payment plugin's own words, held before the fault record, the log, an alert or a stored call sees
- * them (docs/design.md LOG-3, PAY-1), on every call the core makes of it: the payment wrapper's and the
+ * them (LOG-3, PAY-1), on every call the core makes of it: the payment wrapper's and the
  * webhook receiver's alike. A refusal keeps its code, so a refusal given in time still says that nothing
  * was done; where any of its texts is not short plain words, or carries what could be a card's number,
  * its words are replaced by fixed ones and a fault is recorded. The message of a contract exception it

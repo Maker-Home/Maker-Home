@@ -11,7 +11,7 @@ use App\Models\Items\ItemPrice;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The operations on extra items (docs/design.md SVC-1, SVC-3, PAY-67): listItems and readItem, which anyone
+ * The operations on extra items (SVC-1, SVC-3, PAY-67): listItems and readItem, which anyone
  * may call, with the terms and the free units; createItem and changeItem under the permission to manage
  * items, each answered as it declares, refusing an id it does not know, never stored along the way.
  */

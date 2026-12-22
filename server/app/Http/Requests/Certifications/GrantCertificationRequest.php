@@ -9,7 +9,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of granting a certification by hand (docs/design.md CERT-4, CERT-15): which, the note of the
+ * The input of granting a certification by hand (CERT-4, CERT-15): which, the note of the
  * one-to-one check, and whether to grant past the requirements the person does not meet.
  */
 #[Describes('The certification granted, by its id, which the caller must reach.', field: 'certificationId')]

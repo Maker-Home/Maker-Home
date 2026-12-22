@@ -27,7 +27,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The record of one access check (docs/design.md ACC-13, ACC-14, SEC-8, LOG-3): who asked, what they
+ * The record of one access check (ACC-13, ACC-14, SEC-8, LOG-3): who asked, what they
  * were doing, the person the credential belongs to or the person asked about if known, the credential's
  * type if one was shown, whether it was allowed, the reason and the moment. A check made with `ask` acted
  * on nothing, so what counts visits reads the checks made with `start` alone. An entry of the action

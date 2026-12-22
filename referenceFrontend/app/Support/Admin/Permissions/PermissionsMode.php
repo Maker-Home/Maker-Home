@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Admin\Permissions;
 
 /**
- * How a screen draws the permissions (docs/design.md PRM-3): a form that sets them with tick boxes, as a
+ * How a screen draws the permissions (PRM-3): a form that sets them with tick boxes, as a
  * role's, a certification's and a new key's; the list of permissions, read only with a neutral mark where a
  * permission is; what a person holds, read only, filled where all under a cell is held and half filled
  * where some is; and a key's page, filled where given and amber where given and not usable now.

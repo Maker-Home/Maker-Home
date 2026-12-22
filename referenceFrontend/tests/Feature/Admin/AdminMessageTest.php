@@ -13,7 +13,7 @@ use App\Support\Kit\NoPermission;
 use Tests\Support\InPlace;
 
 /**
- * An admin messages a person from the Messages section of their page (docs/design.md ADM-2, MSG-8, W-141): the
+ * An admin messages a person from the Messages section of their page (ADM-2, MSG-8, W-141): the
  * Messages card's Message opens its form in a modal, with the choice of sending it under the admin's own name or
  * as the organization's general sender, the organization's setting ticked first; Send sends the text and the
  * choice with the form's idempotency key and redraws the card with the done line; a refusal stands in the form in

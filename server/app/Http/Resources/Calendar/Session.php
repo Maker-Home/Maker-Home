@@ -40,7 +40,7 @@ use App\Support\Includes\Included;
 use App\Support\PublicId;
 
 /**
- * A session as the calendar answers it (docs/design.md EVT-1, EVT-2, EVT-5, EVT-6, EVT-8, EVT-12, EVT-15,
+ * A session as the calendar answers it (EVT-1, EVT-2, EVT-5, EVT-6, EVT-8, EVT-12, EVT-15,
  * EVT-28, EVT-29, EVT-11, EVT-38): what it is, its picture, where and when, who teaches it, how a person comes, how its seats
  * stand, its pricing levels and which price the caller would pay, what the checkout of its seats will ask, what it asks, and whether it was moved or canceled. It
  * names no person but those who teach it, and never carries an online session's link. A list, a week and a month are this one answer drawn three ways.
@@ -49,11 +49,11 @@ use App\Support\PublicId;
  * who can come are its program's, read at the moment of the answer, a session of a class always asks the agreements, and its program is named.
  *
  * Every caller is answered a session whole, a session for members to a caller outside its audience among
- * them, a visitor included (docs/design.md EVT-2, EVT-11): what that caller may not do there, register,
+ * them, a visitor included (EVT-2, EVT-11): what that caller may not do there, register,
  * join its waiting list or ask for a date, is said by what it is to them (`yours`) and by the refusal of
  * the act, and no fact of the session is left out for it.
  *
- * A caller who reads every session, the admins who run events (docs/design.md ADM-1, EVT-26, EVT-29), is
+ * A caller who reads every session, the admins who run events (ADM-1, EVT-26, EVT-29), is
  * answered every session whole, a draft and a private one included, with the facts that manage it: where it
  * stands, its online link, when it was made and published, its run and how it recurs, what its registrations open, which of
  * its instructors are not certified to teach it, whether they may take its attendance, and, read by its id,

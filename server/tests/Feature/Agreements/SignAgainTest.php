@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * A new version of an agreement that requires everyone to sign again (docs/design.md AGR-3, AGR-8, P6):
+ * A new version of an agreement that requires everyone to sign again (AGR-3, AGR-8, P6):
  * its publisher sets a day after today, the version keeps it and answers it, and from that day, in the
  * organization's days, a signature of an earlier version no longer counts, whoever gave it and however
  * it was recorded. Signing that version or a later one makes the person current again. Who is current

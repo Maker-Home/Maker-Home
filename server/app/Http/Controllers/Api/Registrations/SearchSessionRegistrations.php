@@ -11,7 +11,7 @@ use App\Services\Registrations\RegistrationSearch;
 use App\Support\Api\Caller;
 
 /**
- * Find a person registered for a session by their name as it is typed at check-in (docs/design.md EVT-9,
+ * Find a person registered for a session by their name as it is typed at check-in (EVT-9,
  * HW-11): at most five confirmed registrations whose person's display name has a word that starts with
  * what was typed, by name, each its id and the name shortened, for a tap that checks the person in. It is
  * how a check-in tablet left at the room finds a name without the roster, and an instructor of the session

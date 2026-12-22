@@ -13,7 +13,7 @@ use App\Support\Memberships\Money;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of ordering a refund of a payment (docs/design.md PAY-10): what goes back in all, why, and,
+ * The input of ordering a refund of a payment (PAY-10): what goes back in all, why, and,
  * where the admin chooses, what goes back of each line the payment paid, and whether the member's
  * paid-through day moves back, which is no when it is left out (D223).
  */

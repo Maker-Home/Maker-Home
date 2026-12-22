@@ -22,7 +22,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/webhooks/{webhookSubscriptionId}`: one outgoing webhook subscription's page, which is its form
- * (docs/design.md INT-8, ADM-1, readWebhookSubscription), under its head. Opened from the list of outgoing
+ * (INT-8, ADM-1, readWebhookSubscription), under its head. Opened from the list of outgoing
  * webhooks, whose address its link carries ({@see WebhookSubscriptionList}), it steps through that list
  * (readWebhookSubscriptionNeighbors); opened from another page of the admin screens, Back alone leads there
  * ({@see OpenedFrom}); opened any other way, Back alone leads to Outgoing webhooks.

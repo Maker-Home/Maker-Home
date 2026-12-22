@@ -11,7 +11,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The admin screens for rate limits (docs/design.md SEC-7, SEC-28, SEC-29): who is over a limit by class,
+ * The admin screens for rate limits (SEC-7, SEC-28, SEC-29): who is over a limit by class,
  * the blocked addresses, blocking one with its end and the confirmation for one's own address, lifting
  * one, the API's refusals in its words, and the screens not offered to a person who may not view them.
  */

@@ -15,7 +15,7 @@ use App\Support\Settings\SettingView;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A merge and the list of who may have a shell on the server (docs/design.md MEM-14, R73, R132): a
+ * A merge and the list of who may have a shell on the server (MEM-14, R73, R132): a
  * listed admin merged into another record leaves the list naming the person kept, and not the merged
  * id, with everyone else on it as they were; a merge of a person not on the list changes nothing on it.
  * Whether the merged person is on it is read as stored now, under the setting's lock, a list stored

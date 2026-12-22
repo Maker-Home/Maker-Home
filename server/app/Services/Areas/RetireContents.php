@@ -25,7 +25,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Clock\ClockInterface;
 
 /**
- * What retiring an area moves (docs/design.md ACC-29, EVT-25, EVT-34, EVT-39, CERT-1, AGE-4), read in a fixed
+ * What retiring an area moves (ACC-29, EVT-25, EVT-34, EVT-39, CERT-1, AGE-4), read in a fixed
  * number of statements however much there is: the areas directly inside it, its tools and the hardware
  * located at it, each not retired; every coming session held in it, drafts and private ones included; every
  * coming session and every program not retired whose access opens it, and those of them that keep its door

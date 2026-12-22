@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PUT /portal/teaching/{sessionId}/registrations/{registrationId}/did-not-complete`:
- * Did not complete, with its note, on a class's roster (docs/design.md POR-12, EVT-10), sent from its form
+ * Did not complete, with its note, on a class's roster (POR-12, EVT-10), sent from its form
  * ({@see ShowMarkNotCompleted}), a refusal going back to that form. Back to the roster.
  */
 final readonly class MarkNotCompleted

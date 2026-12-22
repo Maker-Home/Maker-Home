@@ -13,7 +13,7 @@ use App\Support\Settings\StoredSecret;
 use Illuminate\Database\Query\Builder;
 
 /**
- * What is kept of incoming calls, as a re-encryptable store (docs/design.md SEC-64, PAY-1, LOG-3): what a
+ * What is kept of incoming calls, as a re-encryptable store (SEC-64, PAY-1, LOG-3): what a
  * receiver keeps of a call can name a payer or a saved method, so it is kept encrypted, and it is
  * encrypted again under the current keys so that a retired master key can leave the environment. Each is
  * named by its row's key; the table is working state, written through the working store, so no audit

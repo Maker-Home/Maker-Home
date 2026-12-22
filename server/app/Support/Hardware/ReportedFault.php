@@ -7,7 +7,7 @@ namespace App\Support\Hardware;
 use App\Services\Hardware\HardwareHealth;
 
 /**
- * One fault a piece of hardware reports about one of its parts (docs/design.md HW-15, R520): a short code,
+ * One fault a piece of hardware reports about one of its parts (HW-15, R520): a short code,
  * the part, and one line of text a person reads. It is text the hardware chose, kept and shown as text and
  * never as markup, and held to the check for card numbers before it is kept ({@see HardwareHealth}).
  */

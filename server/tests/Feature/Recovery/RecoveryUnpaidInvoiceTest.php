@@ -37,7 +37,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\FakeActorContext;
 
 /**
- * A renewal by invoice that is not paid (docs/design.md PAY-8, PAY-13, PAY-22, PAY-28, PAY-29, D269): on
+ * A renewal by invoice that is not paid (PAY-8, PAY-13, PAY-22, PAY-28, PAY-29, D269): on
  * its due day nothing opens; the day after, one case opens for it under its own cause, naming no charge,
  * and runs the unpaid invoice's sequence with the case's link; it opens once, whatever runs after, and an
  * admin's closing is not undone by it; the invoice paid by check, or by credit the treasurer releases,

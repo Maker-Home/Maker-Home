@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\AccessCards;
 
 /**
- * An access card's number, as a reader at a desk types it (docs/design.md ACC-6, LOG-3): 1 to
+ * An access card's number, as a reader at a desk types it (ACC-6, LOG-3): 1 to
  * {@see MAXIMUM_LENGTH} letters and digits, kept as given and checked as given. A number written as a
  * card's facility code and card number, as a 26-bit card carries them, is first written in its one form
  * ({@see written()}). It is matched to a card whatever zeros lead it and whatever case its letters have,

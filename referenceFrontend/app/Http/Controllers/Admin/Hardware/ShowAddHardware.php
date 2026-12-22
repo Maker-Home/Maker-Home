@@ -25,7 +25,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/hardware/new`: a new piece of hardware's page (docs/design.md D38, R586, HW-5, HW-14, HW-17,
+ * `GET /admin/hardware/new`: a new piece of hardware's page (D38, R586, HW-5, HW-14, HW-17,
  * D317), under the record head with Back alone to the Hardware page and Create where Save stands, and no More
  * and no Discard. It asks what the piece's page asks, in the same section: its name, its type, the types of
  * credential it reads and where it is, one choice of the areas drawn as their tree with each area's tools

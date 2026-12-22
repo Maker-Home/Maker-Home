@@ -44,7 +44,7 @@ use Tests\Feature\Checkouts\CheckoutsTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
- * A membership an admin assigns to be paid (docs/design.md MEM-11, D309, PAY-13, R639): it is opened
+ * A membership an admin assigns to be paid (MEM-11, D309, PAY-13, R639): it is opened
  * pending, with one ordinary invoice for its first term from today at the plan's price, due today, the
  * payer's credit spent on it and nothing charged, even to a saved card, and the payer is told of it once.
  * Paid by cash an admin records, or through a checkout, it stands good from its first day, which is its

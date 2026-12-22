@@ -7,7 +7,7 @@ namespace App\Support\Backups;
 use Illuminate\Database\Connection;
 
 /**
- * How PostgreSQL's tools reach one database (docs/design.md OPS-3): the connection's own settings, with
+ * How PostgreSQL's tools reach one database (OPS-3): the connection's own settings, with
  * the password kept out of every dump and every log.
  */
 final readonly class DatabaseAddress

@@ -10,7 +10,7 @@ use App\Support\Contract\DayRange;
 use App\Support\Lists\DatePreset;
 
 /**
- * A list's range of days asked for by a preset, turned into the list's own bounds (docs/design.md ADM-1,
+ * A list's range of days asked for by a preset, turned into the list's own bounds (ADM-1,
  * REP-3, REP-5, P6): the days of {@see DatePreset} counted from today in the organization's time zone
  * when a list is read, or from the day a report's run is for. A range of days is its first and last day;
  * a range of moments is the first moment of its first day and the first moment of the day after its last,

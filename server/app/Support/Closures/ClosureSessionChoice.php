@@ -7,7 +7,7 @@ namespace App\Support\Closures;
 use App\Enums\Closures\ClosureSessionAction;
 
 /**
- * What the board chose for one session of a closure's period (docs/design.md EVT-27): the session, by its
+ * What the board chose for one session of a closure's period (EVT-27): the session, by its
  * public id, and whether it is canceled or its instructors are asked.
  */
 final readonly class ClosureSessionChoice

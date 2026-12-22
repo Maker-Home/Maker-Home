@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Reads what instructors earned (docs/design.md INS-4, INS-5, INS-6, P6): one line by its id, a page of
+ * Reads what instructors earned (INS-4, INS-5, INS-6, P6): one line by its id, a page of
  * lines, the lines that wait for approval and the lines owed. An earning's status is worked out from its
  * approval and its payments each time: waiting while it has no approval, approved once it has one, and
  * paid while it is on a payment that is not voided. While the migration that adds the tables is pending,

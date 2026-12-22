@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Hardware;
 
 /**
- * Why a piece of hardware did not take the key the server sent it (docs/design.md HW-4), each with the
+ * Why a piece of hardware did not take the key the server sent it (HW-4), each with the
  * words a person reads, which say what to do.
  */
 enum KeySendFailure: string

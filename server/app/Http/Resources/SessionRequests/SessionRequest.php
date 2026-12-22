@@ -14,7 +14,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * A session request, as the API gives it (docs/design.md EVT-17): who asked, for which program or what
+ * A session request, as the API gives it (EVT-17): who asked, for which program or what
  * session suggested, the days and times that suit them, where it stands, the session whose publishing ended
  * it, when it was made and ended, and how many messages its thread holds. Its status is worked out from how
  * it ended.

@@ -14,7 +14,7 @@ use App\Support\Refusal;
 
 /**
  * Change a notification's long version, its short version or both, and the destinations it is posted
- * to (docs/design.md NTF-1, SLK-5, SLK-9, D201), with a recent reauthentication. A version is taken only by a
+ * to (NTF-1, SLK-5, SLK-9, D201), with a recent reauthentication. A version is taken only by a
  * notification with a channel that carries it. A notice to a starting role keeps every value its default
  * names, in each version (NTF-5). Nothing personal is addressed to a destination: a notification that
  * tells people takes none.

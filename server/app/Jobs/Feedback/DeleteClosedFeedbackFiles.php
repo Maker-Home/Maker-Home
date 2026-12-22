@@ -13,7 +13,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Deletes the screenshot and the recording of each feedback report closed longer ago than the setting keeps
- * them (docs/design.md ADM-19); the reports stay. The feedback part's service provider schedules it daily;
+ * them (ADM-19); the reports stay. The feedback part's service provider schedules it daily;
  * it carries no data, so a run is the same whenever it comes. It is not a queued job: the scheduler runs it in
  * the tick, so the run row the tick writes is its own.
  */

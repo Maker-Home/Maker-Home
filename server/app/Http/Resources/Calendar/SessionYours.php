@@ -11,7 +11,7 @@ use App\Support\Contract\Derived;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * What a session is to the signed-in caller (docs/design.md EVT-3, EVT-12, POR-8), as the registrations
+ * What a session is to the signed-in caller (EVT-3, EVT-12, POR-8), as the registrations
  * part answers it: the registration they hold that is not canceled, as its own read gives it to them, with its
  * tag, so a client cancels it or acknowledges its no-show from here without reading it (API-26): where it
  * stands, whether they may cancel it themselves now and until when a cancel gives back everything (EVT-8), what

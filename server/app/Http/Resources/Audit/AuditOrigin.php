@@ -8,7 +8,7 @@ use App\Enums\AddressVoucher;
 use App\Support\PublicId;
 
 /**
- * Where the request behind an audit entry came from (docs/design.md AUD-1, SEC-54): three facts.
+ * Where the request behind an audit entry came from (AUD-1, SEC-54): three facts.
  */
 final readonly class AuditOrigin
 {

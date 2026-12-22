@@ -13,7 +13,7 @@ use Tests\Support\Memberships\ConcurrentInvitationAnswer;
 use Tests\Support\Memberships\ConcurrentPlanPersonAdd;
 
 /**
- * Invitations accepted together (docs/design.md MEM-2, D271): each accept runs in a process of its own, released
+ * Invitations accepted together (MEM-2, D271): each accept runs in a process of its own, released
  * together from a gate, so they truly meet on the membership's row and the invitation's. One invitation accepted
  * twice at once is accepted once, and the other press is answered as the first was; two invitations accepted at once
  * for the last place on a plan give it to one, and the other is refused as the plan being full; two invitations

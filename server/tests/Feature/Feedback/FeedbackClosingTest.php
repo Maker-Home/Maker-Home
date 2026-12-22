@@ -29,7 +29,7 @@ use Psr\Log\LoggerInterface;
 use Tests\Support\MemoryLogger;
 
 /**
- * Working feedback reports (docs/design.md ADM-19, QUE-2, QUE-3): an admin closes a new report as done or
+ * Working feedback reports (ADM-19, QUE-2, QUE-3): an admin closes a new report as done or
  * declined and reopens a closed one, under the permissions to close and to reopen, and deletes one under the
  * permission to delete; a report is an item of the Feedback task list, worked by System admin, while it is new;
  * and a closed report's screenshot and recording are deleted the set number of days after it closed, by a

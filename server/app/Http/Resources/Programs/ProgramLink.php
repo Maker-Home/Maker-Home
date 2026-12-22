@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Programs;
 
 /**
- * One link a program lists of its own (docs/design.md EVT-11), such as a video every session of it uses or a page
+ * One link a program lists of its own (EVT-11), such as a video every session of it uses or a page
  * to read before coming: a title, a description and a URL, which a person opens from a session's page or their registration,
  * after the program's documents and before the session's own links. Nothing fetches it.
  */

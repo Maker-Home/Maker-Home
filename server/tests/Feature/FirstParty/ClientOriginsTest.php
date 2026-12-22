@@ -10,7 +10,7 @@ use Illuminate\Support\Str;
 use Tests\Feature\SignIn\SignInTestCase;
 
 /**
- * The origins the sign-in pages let a form's post end at (docs/design.md API-17, SEC-18) are made
+ * The origins the sign-in pages let a form's post end at (API-17, SEC-18) are made
  * canonical by the one function that makes an origin canonical, the one the first-party step compares
  * a frontend's stated address by: so the pages and the step agree about every return address.
  */

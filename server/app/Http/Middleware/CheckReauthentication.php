@@ -19,7 +19,7 @@ use Illuminate\Routing\Route;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Step ten, and one of the four declarations (docs/design.md SEC-59, API-10, R64): whether the operation
+ * Step ten, and one of the four declarations (SEC-59, API-10, R64): whether the operation
  * asks for a reauthentication, `none`, `each` time or `recent`. The sign-in part's records answer whether a
  * reauthentication that counts is there. It comes after the input step and after a repeat with a kept answer has
  * been answered, so a repeat is answered and not refused, and a reauthentication given for `each` is named only for

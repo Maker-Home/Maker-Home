@@ -10,7 +10,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of Message the class (docs/design.md EVT-11): its subject and its message, which together fit a
+ * The input of Message the class (EVT-11): its subject and its message, which together fit a
  * registration's thread (EVT-46), where the message is written as the subject, a blank line and the message.
  */
 #[Describes('The subject line, one line that is not blank.', field: 'subject')]

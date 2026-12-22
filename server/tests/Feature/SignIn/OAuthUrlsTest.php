@@ -54,7 +54,7 @@ use Tests\Support\RateLimits\LimiterStore;
 use Tests\Support\SignInPages\CountingHasher;
 
 /**
- * Passport's two addresses, as this system narrows them (docs/design.md API-14, API-15, API-24, R53,
+ * Passport's two addresses, as this system narrows them (API-14, API-15, API-24, R53,
  * D167): the authorization code flow with PKCE, end to end, from a browser signed in at the sign-in
  * pages to a token the API accepts; the hand-off to the sign-in page for a browser that is not; a
  * request without an S256 challenge, with a wrong verifier or to an address not registered, refused; a

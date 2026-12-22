@@ -12,7 +12,7 @@ use Illuminate\Http\RedirectResponse;
 
 /**
  * The screen Sign an agreement on the hardware's page, for any piece whose record names it as its layout
- * (docs/design.md HW-9, HW-12, HW-14): the entrance station's own page, as a check-in tablet that is not
+ * (HW-9, HW-12, HW-14): the entrance station's own page, as a check-in tablet that is not
  * pointed at a class shows it ({@see ShowTablet}), so a wall display's browser shows it too.
  */
 final readonly class SignAgreementScreen implements HardwareScreen

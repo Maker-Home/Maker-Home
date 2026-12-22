@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the no-shows tag (docs/design.md EVT-21, QUE-3): the blocks from registering that
+ * The operations of the no-shows tag (EVT-21, QUE-3): the blocks from registering that
  * missed classes call for, listed and read by an admin who sees events, as a person's history of no-shows
  * is, with a block's place in the list (ADM-1), and approved, declined or ended early by an admin who decides them; and a no-show excused, or its
  * excuse cleared, by the same admin; and a no-show appealed by its person, their guardian or the link its

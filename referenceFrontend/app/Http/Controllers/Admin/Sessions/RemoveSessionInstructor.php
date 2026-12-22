@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /admin/sessions/{sessionId}/instructors/{personId}`: take a person off a session's instructors
- * (docs/design.md EVT-11, setSessionInstructors), from the "are you sure" of Remove on their row of the
+ * (EVT-11, setSessionInstructors), from the "are you sure" of Remove on their row of the
  * Instructors card: the list is sent without them. A refusal is shown at the card in the server's words.
  */
 final readonly class RemoveSessionInstructor

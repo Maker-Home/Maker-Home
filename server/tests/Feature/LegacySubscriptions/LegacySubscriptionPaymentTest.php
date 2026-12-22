@@ -42,7 +42,7 @@ use Tests\Feature\Billing\MembershipTermDays;
 
 /**
  * A payment that a payment company reports it took for a subscription it runs itself, through the door and
- * the worker (docs/design.md PAY-53 to PAY-57, PAY-59, INT-16): kept once in the subscription's history;
+ * the worker (PAY-53 to PAY-57, PAY-59, INT-16): kept once in the subscription's history;
  * the member found by the subscription's id, else by the payer's sign-in address, which keeps the id,
  * linked by email; the membership's next term invoiced telling nobody and paid, so the paid-through day
  * moves, or the oldest line raised here and unpaid paid first; an old rate honored or left owed as the

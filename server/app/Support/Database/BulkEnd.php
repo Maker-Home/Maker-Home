@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Psr\Log\LoggerInterface;
 
 /**
- * Ending many rows at once, as signing everyone out does (docs/design.md SEC-29): it must always finish.
+ * Ending many rows at once, as signing everyone out does (SEC-29): it must always finish.
  *
  * A row is ended at now, or at its own moment where that is later, so a clock set back since the row was
  * made never writes an end before it, which the database refuses where a table holds that rule. A pass

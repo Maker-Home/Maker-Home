@@ -10,7 +10,7 @@ use App\Models\Programs\ProgramActiveInstructor;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Who is active for each program (docs/design.md CERT-11): a row for a program and a person, chosen from the
+ * Who is active for each program (CERT-11): a row for a program and a person, chosen from the
  * people on its list of instructors. A person is active while they have a row and are on the list, so a
  * row of a person whose holding has ended answers nothing until they hold it again (P6). A person newly
  * certified to teach a program is made active at once, however they were certified ({@see NewlyCertified}),

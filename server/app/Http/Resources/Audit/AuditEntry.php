@@ -19,7 +19,7 @@ use App\Support\PublicId;
 use App\Support\Refusal;
 
 /**
- * One entry of the audit trail, as the API gives it (docs/design.md AUD-1 to AUD-5, AUD-9). Entries are
+ * One entry of the audit trail, as the API gives it (AUD-1 to AUD-5, AUD-9). Entries are
  * only ever added (AUD-6).
  */
 final readonly class AuditEntry

@@ -11,7 +11,7 @@ use App\Support\PublicId;
 use App\Support\Tasks\TaskNoteView;
 
 /**
- * A note on a task, as the API gives it (docs/design.md QUE-2, SEC-10): who wrote it, where the
+ * A note on a task, as the API gives it (QUE-2, SEC-10): who wrote it, where the
  * caller is given a mention of them (SEC-10), when, and what.
  */
 final readonly class TaskNote

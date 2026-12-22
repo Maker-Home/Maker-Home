@@ -22,7 +22,7 @@ use App\Support\Refusal;
 use Closure;
 
 /**
- * What a maker may give a new key (docs/design.md PRM-12, PRM-14, API-17): the rules of making a
+ * What a maker may give a new key (PRM-12, PRM-14, API-17): the rules of making a
  * key, answered in one place before anything is written.
  *
  * In this order: the permissions fit a type (the frontend's permission, stating the caller's address,

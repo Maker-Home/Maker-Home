@@ -12,7 +12,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of making a personal token (docs/design.md API-18): a name to tell it from others, and what it
+ * The input of making a personal token (API-18): a name to tell it from others, and what it
  * may do: everything the person can do, which is what it does when nothing is sent, or entries of the choice
  * (`x-catalogues.scopes`). Beyond the rules, everything stands alone. Whether the person could use each entry
  * now is the operation's to answer. Its end is fixed and not chosen.

@@ -19,7 +19,7 @@ use App\Support\Contract\ShownWith;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of listing the tool sessions (docs/design.md ACC-9, ACC-13): only the sessions of one tool,
+ * The input of listing the tool sessions (ACC-9, ACC-13): only the sessions of one tool,
  * of one person, only those open or only those ended, only those started in a range of moments or in the
  * days of a preset; each if wanted, and the page.
  */

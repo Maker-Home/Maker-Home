@@ -22,7 +22,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * The rules the sessions part's form requests share (docs/design.md EVT-1, EVT-5, EVT-12, EVT-15, EVT-28,
+ * The rules the sessions part's form requests share (EVT-1, EVT-5, EVT-12, EVT-15, EVT-28,
  * EVT-29): a session's facts, its place and its times, each as the API names it.
  */
 final class SessionFields

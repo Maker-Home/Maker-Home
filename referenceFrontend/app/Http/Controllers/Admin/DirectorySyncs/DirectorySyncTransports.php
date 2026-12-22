@@ -13,7 +13,7 @@ use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
 
 /**
- * The chat services that sync channels (docs/design.md SLK-4, listDirectorySyncTransports): each chat
+ * The chat services that sync channels (SLK-4, listDirectorySyncTransports): each chat
  * plugin that is enabled and adds and removes people in channels, in name order, read page after page.
  * The Directory sync page, its form and a program's card draw their buttons and the form's Chat service
  * from it.

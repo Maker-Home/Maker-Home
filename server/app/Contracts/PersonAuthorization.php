@@ -8,7 +8,7 @@ use App\Support\Api\AuthorizedPerson;
 use App\Support\Api\Caller;
 
 /**
- * A rule of a part that gives a caller a person beside the visibility classes (docs/design.md API-4,
+ * A rule of a part that gives a caller a person beside the visibility classes (API-4,
  * SEC-10), asked again before an answer kept for a repeat that named the person is served.
  */
 interface PersonAuthorization

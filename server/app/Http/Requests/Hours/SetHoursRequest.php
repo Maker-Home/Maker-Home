@@ -11,7 +11,7 @@ use App\Support\Hours\WeeklyHours;
 use App\Support\Refusal;
 
 /**
- * The input of setting an area's weekly hours (docs/design.md ACC-16): the periods, sent whole.
+ * The input of setting an area's weekly hours (ACC-16): the periods, sent whole.
  */
 #[Describes(HoursFields::WORDS, field: 'hours')]
 #[Describes(HoursFields::DAY_WORDS, field: 'hours.*.dayOfWeek')]

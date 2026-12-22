@@ -20,7 +20,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * What the browser specs of the pages a nonmember's confirmation leads to build on
- * (docs/codingStandards.md, Browser tests; docs/design.md EVT-4, EVT-7, SEC-32): a registration a
+ * (docs/codingStandards.md, Browser tests; EVT-4, EVT-7, SEC-32): a registration a
  * nonmember made by buying a seat, with the two links its confirmation carries.
  *
  * Every call makes an area, a category, a program, a session and an address of its own, so what one spec

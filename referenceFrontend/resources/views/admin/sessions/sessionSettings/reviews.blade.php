@@ -1,5 +1,5 @@
 {{--
-    The card Reviews of the Session settings page's tab Defaults (docs/design.md ADM-21, EVT-47), inside the
+    The card Reviews of the Session settings page's tab Defaults (ADM-21, EVT-47), inside the
     tab's one form: $tab the tab, $cardSettings every setting of the tab as readSetting answered it, by key,
     $maySet whether the person may change settings, and $faults the page's faults. It holds the switch Ask
     attendees for a review, the setting reviewsAsked

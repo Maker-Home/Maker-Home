@@ -13,7 +13,7 @@ use App\Support\PublicId;
 
 /**
  * An invitation to take a place on a plan that covers more than one person, as the API gives it
- * (docs/design.md MEM-2, D271): the legal name, the address and the age group the payer gave, the payer and the
+ * (MEM-2, D271): the legal name, the address and the age group the payer gave, the payer and the
  * plan, and where it stands. While it is pending it holds a place on the plan; it runs out at `expiresAt`, and
  * the payer can send it again. The link sent to the address reads it and answers it
  * (acceptMembershipInvitation, declineMembershipInvitation), once. The payer and an admin read it with the membership, and the link

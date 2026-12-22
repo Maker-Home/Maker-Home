@@ -8,7 +8,7 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The teaching offers part's setting (docs/design.md EVT-18, W-51): how many days before a class with no
+ * The teaching offers part's setting (EVT-18, W-51): how many days before a class with no
  * instructor starts the events role is told it still has none.
  */
 final readonly class TeachingOfferSettings

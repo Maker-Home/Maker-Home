@@ -2,7 +2,7 @@
 
 /*
  * An event's writes answer the event as reading it gives the caller, `calendarEvent`, and a repeat the events it
- * made in that shape (docs/design.md API-25, ADM-1), so the answers kept for a repeat of making, publishing,
+ * made in that shape (API-25, ADM-1), so the answers kept for a repeat of making, publishing,
  * canceling and repeating an event, of scheduling a class and of submitting a class's attendance, which hold
  * the shape of before, are forgotten.
  */

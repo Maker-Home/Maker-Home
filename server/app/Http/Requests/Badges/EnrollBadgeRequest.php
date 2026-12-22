@@ -12,7 +12,7 @@ use App\Support\Contract\InputDefault;
 use App\Support\Contract\NotARecord;
 
 /**
- * The input of enrolling a phone for the badge (docs/design.md ACC-5, ACC-26): the public key the phone
+ * The input of enrolling a phone for the badge (ACC-5, ACC-26): the public key the phone
  * made, what to list it by, and the device the client enrolls for.
  */
 #[Describes('The phone\'s Ed25519 public key: its 32 raw bytes in base64url with no padding, 43 characters. A key is enrolled once, ever.', field: 'publicKey')]

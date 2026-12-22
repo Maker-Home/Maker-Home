@@ -17,7 +17,7 @@ use App\Support\PublicId;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The words a reader shows (docs/design.md ACC-3, ACC-8, PAY-23, EVT-34): each refusal's two lines word
+ * The words a reader shows (ACC-3, ACC-8, PAY-23, EVT-34): each refusal's two lines word
  * for word, naming nobody; a session pass before its window says when the next opens on the organization's
  * clock, and a canceled session says so; a certification an area marks as required, not held, is named by
  * its own name where that fits, and every other certification's words stay; an allowed answer's first line the display name, never split,

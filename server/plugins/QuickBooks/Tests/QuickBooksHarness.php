@@ -16,7 +16,7 @@ use Tests\Support\Integrations\MovingClock;
 use Tests\Support\MemoryLogger;
 
 /**
- * The QuickBooks plugin as its tests make it (docs/design.md QBO-1 to QBO-10): against the recorded company,
+ * The QuickBooks plugin as its tests make it (QBO-1 to QBO-10): against the recorded company,
  * with its own store, a clock a test moves, and the settings mapped to the recorded company's lists.
  */
 final class QuickBooksHarness

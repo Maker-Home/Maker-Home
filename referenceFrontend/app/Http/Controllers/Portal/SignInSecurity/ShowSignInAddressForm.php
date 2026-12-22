@@ -19,7 +19,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /portal/security/sign-in-address`: the form that asks to change the address the person signs in
- * with (docs/design.md POR-16, SEC-59, D200). The page reads the address and whether a change waits for
+ * with (POR-16, SEC-59, D200). The page reads the address and whether a change waits for
  * the undo of the last one (`readSignInSecurity`): while it waits the page says until when and draws no
  * form, since the server refuses the change then. Otherwise it begins the reauthentication the change asks
  * (`beginReauthentication` for `requestOwnSignInAddressChange`), and the form carries its ways beside the new

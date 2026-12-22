@@ -25,7 +25,7 @@ use App\Support\Registrations\ScannedRegistration;
 use Psr\Log\LoggerInterface;
 
 /**
- * Check a person in at a session (docs/design.md EVT-9, AGR-6, POR-12, HW-11), called by the
+ * Check a person in at a session (EVT-9, AGR-6, POR-12, HW-11), called by the
  * teacher card and the roster's page when an instructor of the session, or an admin who checks people in to
  * every session, taps a name or scans the code a person shows, and by a check-in tablet pointed at the session
  * for a scan or a name found as it is typed: a member's badge, or the pass of a nonmember's confirmation. The

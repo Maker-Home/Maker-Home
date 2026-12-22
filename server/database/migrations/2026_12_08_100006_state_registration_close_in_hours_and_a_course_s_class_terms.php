@@ -2,7 +2,7 @@
 
 /*
  * An event's registration closes a number of hours before its first meeting starts, so a meeting moved moves
- * the close with it (docs/design.md EVT-3, EVT-7): the hours are kept, null for the setting, and the moment
+ * the close with it (EVT-3, EVT-7): the hours are kept, null for the setting, and the moment
  * is worked out each time. A course keeps the terms its classes start with, each null for the setting, which
  * a new class copies as its own (EVT-1).
  */

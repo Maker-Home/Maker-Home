@@ -14,7 +14,7 @@ use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\Wording;
 
 /**
- * The notices that ask a member brought by the import for what they lack (docs/design.md MIG-24, MEM-18,
+ * The notices that ask a member brought by the import for what they lack (MIG-24, MEM-18,
  * AGR-8, NTF-1, NTF-3): the agreements a door at the top asks, those required for entering the building and
  * using tools and those the areas at the top list, that are not on file for them, in one
  * notice that names each with a link to sign its current version, and their ID check, where the areas at the

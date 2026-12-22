@@ -16,7 +16,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * `POST /registrations/{registrationId}/cancellation`: the press on the page the link that manages a
- * registration opens (docs/design.md EVT-7, SEC-32, `cancelRegistration`). With the link's token, and
+ * registration opens (EVT-7, SEC-32, `cancelRegistration`). With the link's token, and
  * the form's idempotency key so a second press cancels once, it cancels that one registration, and the
  * server gives back what the session's terms say. It goes back to the page, which says it is canceled and
  * what is given back; a refusal goes back there in the server's words. Later registrations that rest on

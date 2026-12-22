@@ -10,7 +10,7 @@ use Closure;
 
 /**
  * Whether the temporary folder that backup work writes in has room for an archive of the stored files
- * (docs/design.md OPS-3): before the archive of every file is written there, or taken back there for a
+ * (OPS-3): before the archive of every file is written there, or taken back there for a
  * restore or a restore test. That folder is on the server's own disk, beside the database's volume, so
  * an archive larger than the room left fills the disk the database writes to; the work's step needs the
  * archive's size free, and the disk guard's margin above it, or it is not begun.

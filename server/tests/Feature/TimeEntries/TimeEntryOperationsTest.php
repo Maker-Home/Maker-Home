@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\Schema;
 use Tests\Support\Audit\AuditedModelCensus;
 
 /**
- * What Start session, End session, the submission of attendance, the correction and the list do (docs/design.md INS-1,
+ * What Start session, End session, the submission of attendance, the correction and the list do (INS-1,
  * INS-2, POR-12, EVT-11, MEM-14): only a class paid by the hours taught is timed, and one that is not is
  * not started, lists nothing, has no time to correct and records none at its submission; Start session is
  * taken without a word from the organization's minutes before the session starts, warned of earlier and

@@ -30,7 +30,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Where a session's attendance is never submitted, its instructors' reach over it ends the organization's
- * number of days after it ends, three to begin with (docs/design.md EVT-11, SEC-2, SEC-10):
+ * number of days after it ends, three to begin with (EVT-11, SEC-2, SEC-10):
  * the critical test set, since this is who may do what. One second before, an instructor reads the roster,
  * checks a person in, marks one, makes and lists walk-in codes and submits
  * the attendance; from then on each is answered as for an instructor once attendance is submitted and the

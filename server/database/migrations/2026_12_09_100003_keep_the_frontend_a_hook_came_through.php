@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The frontend a hook came through (docs/design.md API-13, INT-7). A hook announced in a call through a
+ * The frontend a hook came through (API-13, INT-7). A hook announced in a call through a
  * first-party frontend's key keeps that key's public id, `hook_outbox.frontend_key`, and the origin the
  * frontend stated for itself once checked, `hook_outbox.frontend_origin`, each null for none, so a listener
  * that sends a link lands it on that frontend. No delivery carries them.

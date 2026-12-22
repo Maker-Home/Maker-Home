@@ -27,7 +27,7 @@ use Tests\Support\Activity\ReadsUnderMirrors;
 use Tests\Support\Api\ScriptedReauthentications;
 
 /**
- * A tool session as hardware, a merge and a person's activity see it (docs/design.md ACC-9, HW-7, MEM-14,
+ * A tool session as hardware, a merge and a person's activity see it (ACC-9, HW-7, MEM-14,
  * ADM-2), the clock stopped. The hardware's `session`: the open session its key opened, naming nobody, in
  * its read, in a row of its list and in its key's read of its own state; none for a key with no open
  * session; read at the same cost for a page however many are in session, and not at all where no piece has a working key. A reader

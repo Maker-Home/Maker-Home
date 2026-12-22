@@ -16,7 +16,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * Free months given to a membership, as the API gives them (docs/design.md PAY-73): how many, why, in words
+ * Free months given to a membership, as the API gives them (PAY-73): how many, why, in words
  * written for the member, how many of them renewals have used, when they were given and when they were taken
  * back. Each free month covers one renewal, and a free month is never money. Its payer and holder see it;
  * who gave it and who took it back are the admin class, and neither is given where the system gave it.

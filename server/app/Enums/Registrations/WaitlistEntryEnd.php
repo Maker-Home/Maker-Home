@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Registrations;
 
 /**
- * How a place on a session's waitlist ended (docs/design.md EVT-31), kept once when it ends.
+ * How a place on a session's waitlist ended (EVT-31), kept once when it ends.
  */
 enum WaitlistEntryEnd: string
 {

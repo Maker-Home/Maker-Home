@@ -10,7 +10,7 @@ use App\Support\ActedBy;
 use App\Support\Refusal;
 
 /**
- * The free months of memberships (docs/design.md PAY-73, REF-4), as another part gives and reads them: the
+ * The free months of memberships (PAY-73, REF-4), as another part gives and reads them: the
  * one door through which the system gives a membership free months for a record of its own, such as a
  * referral, and how many each membership has left. A free month is not money: it is never refunded, never
  * paid out and never becomes credit.

@@ -25,7 +25,7 @@ use Tests\Support\Api\ScriptedReauthentications;
 use Tests\Support\Roles\GrantsPermissions;
 
 /**
- * A temporary password an admin sets (docs/design.md SEC-69, SEC-20, SEC-21, PRM-14, AUD-9): the act, its
+ * A temporary password an admin sets (SEC-69, SEC-20, SEC-21, PRM-14, AUD-9): the act, its
  * permission and what it refuses; the password answered once and kept as a hash; the person's sessions and
  * unused links ended; signing in with it, on the server's pages and through a first-party frontend, leading
  * straight to a new password, after the second factor where the person has one, which ends it; and an ended

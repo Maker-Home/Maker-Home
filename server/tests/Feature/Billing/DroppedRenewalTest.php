@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * A renewal's charge dropped unsent because its method ended or a line owes less is ordered again once,
- * at once, for what still owes, on the payer's saved method now (docs/design.md PAY-8, PAY-16, PAY-22):
+ * at once, for what still owes, on the payer's saved method now (PAY-8, PAY-16, PAY-22):
  * the payer who replaced the card pays once on the new one; after an admin recorded part, the second
  * charge is for the rest; a payer who removed the card has a case opened for each thing. A charge ordered
  * again is never ordered a third time. The order made again spends the payer's credit first (PAY-32): credit

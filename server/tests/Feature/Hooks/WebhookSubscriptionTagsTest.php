@@ -14,7 +14,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Api\GuardedWrites;
 
 /**
- * The writes of an outgoing webhook subscription take its tag (docs/design.md API-26, INT-8), the clock
+ * The writes of an outgoing webhook subscription take its tag (API-26, INT-8), the clock
  * stopped: changing it and removing it are each refused without the tag, and from a tag another change moved
  * past, with nothing written and no audit entry, and taken from the current one, a change answering the
  * subscription, beside its new secret where its address changed, with its new tag. When a delivery on it was

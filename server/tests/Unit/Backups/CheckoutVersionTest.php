@@ -8,7 +8,7 @@ use App\Support\Backups\CheckoutVersion;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The version of the code a server runs (docs/design.md OPS-3, OPS-35): the commit its checkout is on,
+ * The version of the code a server runs (OPS-3, OPS-35): the commit its checkout is on,
  * read from the checkout's git files with no git to run: a detached head, a branch's own ref, a branch
  * among the packed refs, and a linked work tree's refs in the repository that holds them; anything else
  * is not known.

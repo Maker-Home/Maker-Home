@@ -13,7 +13,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The recovery part's references to people, for a merge (docs/design.md MEM-14): who pays for a case, the
+ * The recovery part's references to people, for a merge (MEM-14): who pays for a case, the
  * admins who held, released and closed one, and who wrote a note on one. Each is moved
  * to the person kept through the row's audit path; a row kept as it was written is moved by the merge's
  * own move. Nothing here stops a merge.

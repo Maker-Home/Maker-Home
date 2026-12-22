@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Reports;
 
 /**
- * How far a run of a report has come (docs/design.md REP-8).
+ * How far a run of a report has come (REP-8).
  */
 enum ReportRunState: string
 {

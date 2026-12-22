@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the charges tag (docs/design.md PAY-3, PAY-9, PAY-16, PAY-19, PAY-48, D197): a person's saved
+ * The operations of the charges tag (PAY-3, PAY-9, PAY-16, PAY-19, PAY-48, D197): a person's saved
  * payment methods and removing one, an invoice charged to its payer's saved method, a charge read until it is
  * settled, the charges listed with those stuck, and a stuck charge settled by hand. Loaded under /api/v1 in the
  * api group.

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration keys part (docs/design.md API-22, INT-14, D38): a key carries what the thing behind it
+ * The integration keys part (API-22, INT-14, D38): a key carries what the thing behind it
  * is told to show while it waits, as an admin types it. integration_keys gains screen_layout, the name of
  * a layout, and screen_values, its named values as a list of name and value in the order the admin gave
  * them, kept as the key's permissions are kept: a small list in one column. Both are null while nothing

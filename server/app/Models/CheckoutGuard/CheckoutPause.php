@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A pause of public checkout (docs/design.md SEC-12, SEC-29): from its moment until it is resumed, no
+ * A pause of public checkout (SEC-12, SEC-29): from its moment until it is resumed, no
  * public payment form starts a checkout, and a signed-in member paying their own invoice still can. At
  * most one holds at a time. Made and resumed only through {@see CheckoutPauses}; who made it and who
  * resumed it are in the audit trail, which names the actor of every change.

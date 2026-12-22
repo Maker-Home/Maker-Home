@@ -2,7 +2,7 @@
 
 /*
  * What a plugin was asked to do when it faulted is kept in a column of its own, `action`, as
- * `<capability>.<call>`, and the summary holds the words alone (docs/design.md INT-11, ADM-4, D204). A
+ * `<capability>.<call>`, and the summary holds the words alone (INT-11, ADM-4, D204). A
  * summary used to begin with the action and a colon, so a screen showed a name of code in a sentence a
  * person reads. Each stored summary's start, up to its first colon and space, is moved into the new
  * column; a summary with none keeps its words and an empty action. No capability's name is rewritten:

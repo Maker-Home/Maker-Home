@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Feature\Areas\AreasTestCase;
 
 /**
- * The index on the order of the access record (docs/design.md ACC-13, OPS-11): its deferred step, which a
+ * The index on the order of the access record (ACC-13, OPS-11): its deferred step, which a
  * test run's database is migrated without, is run here twice, as `mh db redefer` may run it, and leaves
  * one valid index; and the statement a page of the record is read by takes its rows newest first through
  * the index, with no sort of its own.

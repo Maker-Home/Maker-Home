@@ -22,7 +22,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * What the requests that write an announcement share (docs/design.md MSG-12, EVT-27): how its start and end
+ * What the requests that write an announcement share (MSG-12, EVT-27): how its start and end
  * are written, and its website choice, each read from the request as a typed value; and, under a prefix
  * (`''` for posting one, `'announcement.'` for a closure's), the fields an announcement is posted with, their
  * checks beyond the rules, and the announcement they write. Every request that uses it uses the broadcasts'

@@ -16,7 +16,7 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The list of every document as it declares itself (docs/design.md ADM-1, CNT-7, listDocuments,
+ * The list of every document as it declares itself (ADM-1, CNT-7, listDocuments,
  * readDocumentNeighbors): its one filter, Signing, shown from the start, whose address holds `true` for the
  * documents that must be signed and `false` for the rest, as the operations' `signing` takes them. It has no
  * search, no orders, no report and no built-in views, since the API has none of them for documents. A

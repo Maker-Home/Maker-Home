@@ -8,7 +8,7 @@ use App\Contracts\People\PersonReferenceHolder;
 use Closure;
 
 /**
- * Every part's {@see PersonReferenceHolder}, for a merge (docs/design.md MEM-14): registered once by
+ * Every part's {@see PersonReferenceHolder}, for a merge (MEM-14): registered once by
  * each part in its service provider's `boot()`, and asked in the order registered.
  *
  *     $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(MembershipReferences::class));

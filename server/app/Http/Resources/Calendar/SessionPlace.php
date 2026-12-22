@@ -10,7 +10,7 @@ use App\Http\Resources\Reference;
 use App\Support\Contract\References;
 
 /**
- * Where a session is, as the API gives it (docs/design.md EVT-29, EVT-25, D305): an area of the
+ * Where a session is, as the API gives it (EVT-29, EVT-25, D305): an area of the
  * organization, by its id and name, with the address in force there, online, or a place elsewhere in one
  * line of words, which a client shows as plain text. An online session's link is never here: admins read it
  * on the managed session alone.

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The who's-here screen is now one screen a wall display shows (docs/design.md HW-14, HW-9). So every
+ * The who's-here screen is now one screen a wall display shows (HW-14, HW-9). So every
  * piece of hardware of the type whosHereScreen becomes a wallDisplay, its screen set to the layout whosHere
  * with no values, which holds its key to the roster as before. Nothing else of it changes, and its keys
  * stay: they were given access.presence.view, the one permission a wall display's layouts need. Each

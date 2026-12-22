@@ -16,7 +16,7 @@ use App\Support\IntegrationKeys\StatedClient;
 use Carbon\CarbonImmutable;
 
 /**
- * The input of a piece of hardware's report of its health (docs/design.md HW-15, R520, HW-7): the version it
+ * The input of a piece of hardware's report of its health (HW-15, R520, HW-7): the version it
  * runs, every fault it has now, the port it takes hooks on, as the reference reader sends it, and what it shows, as the
  * reference wall display sends it (HW-14). At most {@see MOST_FAULTS} faults, each a
  * code and a part of at most {@see ReportedFault::NAME_LENGTH} characters, and one line of text of at most

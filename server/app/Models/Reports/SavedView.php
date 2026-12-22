@@ -23,7 +23,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A saved view (docs/design.md REP-3): one person's named set of a report's own parameters, with the
+ * A saved view (REP-3): one person's named set of a report's own parameters, with the
  * column its rows are grouped by and the order of its list. It holds no day: a run of it is for the day
  * or period asked then. It belongs to the person who saved it, who alone changes it
  * (`reports.savedView.mine.view`). Its maker shares it, to be read and not changed, with everyone who may open

@@ -10,7 +10,7 @@ use App\Services\Permissions\RoleGrantReader;
 use App\Support\Permissions\PermissionHolderGrants;
 
 /**
- * Who a write that follows the replacement of the master key may be made for (docs/design.md SEC-29,
+ * Who a write that follows the replacement of the master key may be made for (SEC-29,
  * SEC-64): a person who holds the global admin permission, since replacing the master key is a system
  * admin's. The one check of both one-offs of a replacement, the one that encrypts again and the one that
  * removes a value no key decrypts.

@@ -9,7 +9,7 @@ namespace App\Support;
  *
  * A value is checked when it is first asked for, not at start: the public pages, the tests of the
  * pages and the checks run without the server's credentials, and the first call that needs a missing
- * one stops loudly, naming the variable, and never falls back to a built-in value (docs/design.md SEC-4).
+ * one stops loudly, naming the variable, and never falls back to a built-in value (SEC-4).
  */
 final readonly class FrontendWiring
 {
@@ -135,7 +135,7 @@ final readonly class FrontendWiring
 
     /**
      * The frontend's own addresses, as MH_FRONTEND_ORIGINS lists them, each in canonical form: the
-     * scheme and the host in lower case, and a default port left out (docs/design.md API-17). The server
+     * scheme and the host in lower case, and a default port left out (API-17). The server
      * takes a stated address only where it is, in that form, the origin of one of the return addresses
      * of the client the frontend's key names.
      *

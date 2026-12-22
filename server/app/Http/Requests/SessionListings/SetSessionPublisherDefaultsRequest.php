@@ -10,7 +10,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of setting a place's defaults (docs/design.md EVT-38, EVT-1): whether it posts a session of a
+ * The input of setting a place's defaults (EVT-38, EVT-1): whether it posts a session of a
  * session and one of a session where whoever manages the session chose nothing for it, both sent.
  */
 #[Describes('Whether a session of a class is posted to the place where whoever manages it chose nothing for the place.', field: 'class')]

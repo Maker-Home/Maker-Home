@@ -8,7 +8,7 @@ use App\ApiClient\AgeLine;
 use App\ApiClient\PlaceAgeLine;
 
 /**
- * The words of a tool's or an area's age rules (docs/design.md AGE-4, PRM-13): what each of the three
+ * The words of a tool's or an area's age rules (AGE-4, PRM-13): what each of the three
  * settings does there, as the Age rules card says of a band's line in force, and as the form labels each
  * choice, so the choice shows who it lets in or shuts out before it is saved. Nothing here works out a
  * line: the line in force and the area that sets it are the API's.

@@ -7,7 +7,7 @@ namespace App\Support\Sessions;
 use App\Support\Memberships\Money;
 
 /**
- * One pricing level as a program is given it whole (docs/design.md EVT-43): its id where
+ * One pricing level as a program is given it whole (EVT-43): its id where
  * it keeps a level the record has, or none for a new one, its name, its description, its three prices and
  * the most registrations of it at one session. A copy of a level, as a repeat makes, also carries the tax
  * class each of its lines is set apart in; a level sent through the API carries none, and one it keeps by

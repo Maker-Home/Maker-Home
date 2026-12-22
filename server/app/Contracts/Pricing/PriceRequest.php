@@ -8,7 +8,7 @@ use App\Support\Ledger\DueItem;
 use App\Support\Pricing\ClaimingOrder;
 
 /**
- * What a price quote is asked to price (docs/design.md INT-10): the things to bill, the day it is priced
+ * What a price quote is asked to price (INT-10): the things to bill, the day it is priced
  * on, who would pay, the discount code given, if any, and the order that asks, if one does. Every rule
  * reads the same request.
  */

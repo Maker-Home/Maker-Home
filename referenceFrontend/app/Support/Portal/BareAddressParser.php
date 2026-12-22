@@ -11,7 +11,7 @@ use League\CommonMark\Parser\InlineParserContext;
 
 /**
  * A bare web address in a document's text of the format `markdown`, one that begins http:// or https://,
- * read as a link (docs/design.md CNT-7), as the document editor links one. The library's own parser does
+ * read as a link (CNT-7), as the document editor links one. The library's own parser does
  * the reading, its trailing full stop and unmatched bracket left out; this one only keeps it to the two
  * schemes, since the library's also links an address that begins www. with no scheme, which a document
  * holds as text.

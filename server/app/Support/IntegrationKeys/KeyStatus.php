@@ -12,7 +12,7 @@ use App\Services\IntegrationKeys\StoredKeyVerifier;
 use App\Support\Permissions\PersonGrants;
 
 /**
- * Where a key stands at one moment (docs/design.md PRM-8, PRM-12, API-22, HW-3, R71, R239): whether it is
+ * Where a key stands at one moment (PRM-8, PRM-12, API-22, HW-3, R71, R239): whether it is
  * accepted, what it holds, and whether it has outlived its maker, each derived when asked and none
  * stored. This is the one place those are decided, from the key's state, its type, what it was given,
  * the hardware it is tied to and, for the mark alone, what its maker's roles and certifications give now;

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\NoShows;
 
 /**
- * Where a block from registering stands as the API gives it (docs/design.md EVT-21): waiting, how it was
+ * Where a block from registering stands as the API gives it (EVT-21): waiting, how it was
  * decided, and for one approved whether it holds now or is over. Worked out from the block's state and its
  * end, never stored apart.
  */

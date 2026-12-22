@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * How many seats of one pricing level a purchase of seats holds (docs/design.md EVT-43, EVT-6): one row for
+ * How many seats of one pricing level a purchase of seats holds (EVT-43, EVT-6): one row for
  * each level the purchase seats people at, written when it is opened, so the seats a level's open purchases
  * hold are counted when asked and never stored. A guest takes the level of the buyer who brings them.
  * Written only through {@see SessionPurchases}.

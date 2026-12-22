@@ -15,7 +15,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * A note an admin wrote on a case of a failed payment, as the API gives it (docs/design.md PAY-26): what
+ * A note an admin wrote on a case of a failed payment, as the API gives it (PAY-26): what
  * they wrote, whether it records a personal contact with the payer, when, and who wrote it. It is what
  * admins record about the payer for their own work.
  */

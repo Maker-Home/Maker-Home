@@ -16,7 +16,7 @@ use App\Support\Notifications\Wording;
 use App\Support\Permissions\StartingRoles;
 
 /**
- * The notices of instructor applications (docs/design.md EVT-41, NTF-1, NTF-5): the events role is told of
+ * The notices of instructor applications (EVT-41, NTF-1, NTF-5): the events role is told of
  * each new application, and the person is told when theirs is accepted, with the link to their Teaching
  * page, or declined, with the reason; neither of those can be turned off. None carries a secret.
  */

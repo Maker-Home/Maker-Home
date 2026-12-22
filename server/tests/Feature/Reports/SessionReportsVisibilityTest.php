@@ -14,7 +14,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Registrations\AttendanceTestCase;
 
 /**
- * Who is given the nonmembers who later joined (docs/design.md REP-7, SEC-10, REP-2): the report asks the
+ * Who is given the nonmembers who later joined (REP-7, SEC-10, REP-2): the report asks the
  * list of people's permission, and the engine keeps a caller to the people the list of people keeps them
  * to. A caller without the permission is refused; a key that holds it but sees nobody's name is given no
  * row, no name and no count; one that sees names but not memberships is given no row either, since a row

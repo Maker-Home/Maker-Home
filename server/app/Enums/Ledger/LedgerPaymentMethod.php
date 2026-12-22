@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Ledger;
 
 /**
- * How a payment was made (docs/design.md PAY-5, PAY-12).
+ * How a payment was made (PAY-5, PAY-12).
  */
 enum LedgerPaymentMethod: string
 {

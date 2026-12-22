@@ -9,7 +9,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * Asks the database whether a registration keeps the moment its full refund ran to when it was canceled
- * yet (docs/design.md EVT-7, EVT-8), and keeps the answer once it is yes: a migration is never taken back,
+ * yet (EVT-7, EVT-8), and keeps the answer once it is yes: a migration is never taken back,
  * so the column stays. Until the migration that adds it has run, a cancel writes nothing of it, and the
  * registration is judged as one canceled before the column was there, so a server whose code is newer
  * than its database keeps canceling registrations.

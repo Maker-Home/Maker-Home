@@ -9,7 +9,7 @@ use App\Services\SignInPages\SignInLinks;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The operation undoSignInAddressFromLink (docs/design.md MEM-21, SEC-32, API-13, R95, R96): the press of
+ * The operation undoSignInAddressFromLink (MEM-21, SEC-32, API-13, R95, R96): the press of
  * the undo's link, opened on the frontend, puts the old address back, ends every sign-in session of the
  * person and answers 204; a second press moments later is answered as the first; a link whose person may
  * no longer sign in opens, naming nobody, and is refused at the press; a press naming an opening replaced

@@ -10,7 +10,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of voiding an approved reimbursement request (docs/design.md PAY-77): why, which the person who asked is told.
+ * The input of voiding an approved reimbursement request (PAY-77): why, which the person who asked is told.
  */
 #[Describes('Why the approval is voided, as the person who asked reads it.', field: 'reason')]
 #[Example(['reason' => 'Approved twice by mistake: the same receipt was sent again.'])]

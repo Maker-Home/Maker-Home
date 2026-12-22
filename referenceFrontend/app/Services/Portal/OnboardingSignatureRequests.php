@@ -22,7 +22,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * The signature requests of onboarding's steps of agreements (docs/design.md MEM-22, AGR-5, AGR-6): Show code to sign
+ * The signature requests of onboarding's steps of agreements (MEM-22, AGR-5, AGR-6): Show code to sign
  * and New code, each making a code for the person to scan with their own phone
  * (`createPersonSignatureRequest`, delivery `code`) and coming back to the person's page; Email the link,
  * a link sent to the address on record or to one typed (delivery `email`); Close, which forgets the code

@@ -16,7 +16,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/limits/blocked`: the addresses and ranges every request from which is refused
- * (docs/design.md SEC-7, SEC-29), a page at a time, with the way to lift each and, for a person who
+ * (SEC-7, SEC-29), a page at a time, with the way to lift each and, for a person who
  * may block one, the link that opens the form that does ({@see ShowBlockAddress}) in a modal. A refused
  * Unblock is drawn in a line under its row.
  */

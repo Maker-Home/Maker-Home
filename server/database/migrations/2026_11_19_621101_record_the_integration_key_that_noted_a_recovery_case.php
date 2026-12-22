@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that wrote a note on a case of a failed payment (docs/design.md PAY-26, API-22): a
+ * The integration key that wrote a note on a case of a failed payment (PAY-26, API-22): a
  * key given the permission to work recovery cases writes notes on them, and the note records the key as
  * who wrote it. `written_by_person_id` may now be null, and the table gains
  * `written_by_integration_key_id`. A note is always written by someone, so a check holds that exactly one

@@ -8,7 +8,7 @@ use App\Http\Resources\People\AffiliationType;
 use App\Models\People\AffiliationType as AffiliationTypeRecord;
 
 /**
- * Read an affiliation type for a lower price (docs/design.md MEM-23), retired or not.
+ * Read an affiliation type for a lower price (MEM-23), retired or not.
  */
 final readonly class ReadAffiliationType
 {

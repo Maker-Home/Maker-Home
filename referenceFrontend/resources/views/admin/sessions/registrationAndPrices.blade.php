@@ -1,6 +1,6 @@
 {{--
     A session's group Registration and cancellation, and a new program's prices, terms and Store items on New
-    session (docs/design.md EVT-1, EVT-7, EVT-43, EVT-45), each part drawn where `parts` names it:
+    session (EVT-1, EVT-7, EVT-43, EVT-45), each part drawn where `parts` names it:
     - `sessionTerms`: the session's own Registration and cancellation (admin.shared.termsFields) from $terms:
       `closes`, `cancel` and `refund`, behind the switch Use the program's terms. On New session ($newPage) it
       is on from the start, its values the program's, each null for the organization's setting, and its

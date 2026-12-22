@@ -10,7 +10,7 @@ use App\Support\Access\CertificationShortfall;
 use App\Support\Contract\References;
 
 /**
- * One thing the caller lacks of what a tool asks for, by certification (docs/design.md CERT-10, ACC-3,
+ * One thing the caller lacks of what a tool asks for, by certification (CERT-10, ACC-3,
  * P11): a certification not held or expired, or none held of those an area on the way has attached, with
  * a sentence that says what to do.
  */

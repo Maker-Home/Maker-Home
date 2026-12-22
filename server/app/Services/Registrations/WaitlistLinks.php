@@ -15,7 +15,7 @@ use App\Support\Refusal;
 use App\Support\SignIn\LinkSubject;
 
 /**
- * The single-purpose link of a place on a session's waitlist (docs/design.md EVT-31, SEC-32): it reads that
+ * The single-purpose link of a place on a session's waitlist (EVT-31, SEC-32): it reads that
  * one place, leaves it, and takes a seat offered to it. It goes to the person, or to the address alone for
  * a place made without signing in, and works while the place waits or holds an offer. It opens a page of
  * the frontend with the secret in its query, never its path (LOG-3), and opening it changes nothing. A

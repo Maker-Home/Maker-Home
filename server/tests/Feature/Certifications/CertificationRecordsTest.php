@@ -31,7 +31,7 @@ use Tests\Support\Audit\AuditedModelCensus;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * The certifications part's records (docs/design.md AUD-1, AUD-9, R51, MEM-14, ADM-2, NTF-1, CERT-6): the
+ * The certifications part's records (AUD-1, AUD-9, R51, MEM-14, ADM-2, NTF-1, CERT-6): the
  * three models declare every column's audit class and reference, and their tables have no default and no
  * foreign key that acts, and no second holding of one certification not revoked for one person; a merge
  * moves every holding and grant to the person kept, and where both held one, keeps the one that counts

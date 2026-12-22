@@ -9,7 +9,7 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The two settings of how a session's waiting list works (docs/design.md EVT-31): the way a session follows
+ * The two settings of how a session's waiting list works (EVT-31): the way a session follows
  * where it states none, which starts at everyone told, and the minutes a seat that opened is for those
  * waiting alone where everyone is told, which start at 30, 0 for none.
  */

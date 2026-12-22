@@ -12,7 +12,7 @@ use App\Support\Contract\Filter;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of listing the releases (docs/design.md HW-15): only those of one type, if wanted, and the page.
+ * The input of listing the releases (HW-15): only those of one type, if wanted, and the page.
  */
 #[Describes('Only releases for this type of hardware.', field: 'type')]
 #[Filter('type')]

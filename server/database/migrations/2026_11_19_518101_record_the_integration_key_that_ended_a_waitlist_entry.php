@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that ended an entry on an item's waitlist (docs/design.md SVC-2, API-22): a key's
+ * The integration key that ended an entry on an item's waitlist (SVC-2, API-22): a key's
  * assignment of an item to a person holding an offer ends their entry as accepted, and the entry records the
  * key as who ended it. The table gains `ended_by_integration_key_id`, null for an entry a person ended, one
  * the system ended, and one still open. A check holds that at most one of the two is set; neither means the

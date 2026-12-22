@@ -13,7 +13,7 @@ use App\Support\Refusal;
 
 /**
  * Whose money a list of every payer's records shows a caller, and so whose a record's place in it shows
- * (docs/design.md ADM-1, PAY-5, R129, SEC-10, SEC-28): the one answer for such a list itself and for the read
+ * (ADM-1, PAY-5, R129, SEC-10, SEC-28): the one answer for such a list itself and for the read
  * of a record's neighbors in it, so the two cannot part. Each row names its payer whole and is the payer's
  * money, so the list is given only to a caller who sees the money of everyone and holds the permission to view people
  * ({@see PayerVisibility::forEveryone()}): its rows would otherwise be left out one by one, and their count would

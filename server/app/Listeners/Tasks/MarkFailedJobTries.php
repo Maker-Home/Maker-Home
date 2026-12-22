@@ -9,7 +9,7 @@ use App\Support\Tasks\ReportedFaults;
 use Illuminate\Queue\Events\JobExceptionOccurred;
 
 /**
- * Marks the failure of a queued job's try as shown by the job (docs/design.md LOG-5, R107): the worker
+ * Marks the failure of a queued job's try as shown by the job (LOG-5, R107): the worker
  * announces the failure just before Laravel's handler reports it, and the report then carries the mark,
  * so the system faults task list shows the job once it fails for good, and not each of its tries.
  */

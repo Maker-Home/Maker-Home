@@ -17,7 +17,7 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The tax table (docs/design.md PAY-65 to PAY-67, PAY-72, D95): the one place a tax class is set, a type
+ * The tax table (PAY-65 to PAY-67, PAY-72, D95): the one place a tax class is set, a type
  * of line put in one, a rate added, and the taxes on a line found for a day. Who may change it is the
  * permission function's; each change is audited, with the person who made it.
  *

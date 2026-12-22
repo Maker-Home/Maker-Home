@@ -13,7 +13,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Retire a tool (docs/design.md ACC-29): it is kept, since the access record names it, and read and
+ * Retire a tool (ACC-29): it is kept, since the access record names it, and read and
  * listed, and takes no change. An admin presses Retire on the Tools page. It is refused while hardware
  * that is not retired is located at it. A tool retired already is answered as it is.
  */

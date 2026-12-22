@@ -50,7 +50,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Renewing a holding that is no longer included (docs/design.md SVC-4, SVC-11, PAY-16, PAY-19, PAY-33),
+ * Renewing a holding that is no longer included (SVC-4, SVC-11, PAY-16, PAY-19, PAY-33),
  * the clock stopped: a unit included with a plan whose row was taken off is renewed in grace, and again
  * once expired, charged from today to the day before its next billing day, prorated, and once paid it is
  * a paid holding the billing schedule bills on its next due day and not before, on a billing day, for a

@@ -17,7 +17,7 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The mailing lists as an address's owner sees them and chooses them (docs/design.md MSG-5, MIG-25): on the
+ * The mailing lists as an address's owner sees them and chooses them (MSG-5, MIG-25): on the
  * page a link to manage an address's subscriptions opens, and on a person's own page for the address known
  * to be theirs.
  *

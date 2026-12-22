@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Search;
 
 /**
- * One place in a text to mark as matching the words searched (docs/design.md ADM-13): where it starts and
+ * One place in a text to mark as matching the words searched (ADM-13): where it starts and
  * how long it is, both counted in characters, never in bytes.
  */
 final readonly class SearchMark

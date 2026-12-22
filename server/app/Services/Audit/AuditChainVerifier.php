@@ -8,7 +8,7 @@ use App\Support\Audit\ChainVerdict;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Walks the trail's chain from its first entry and reports the first broken link (docs/design.md AUD-6).
+ * Walks the trail's chain from its first entry and reports the first broken link (AUD-6).
  *
  * Each entry must stand at the next place, carry the fingerprint of the entry before it, and carry its
  * own fingerprint as its columns give it now. So an entry changed shows at that entry, an entry removed

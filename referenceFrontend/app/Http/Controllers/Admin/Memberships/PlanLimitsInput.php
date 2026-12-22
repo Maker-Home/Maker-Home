@@ -15,7 +15,7 @@ use App\Support\Admin\HoursInput;
 use Illuminate\Http\Request;
 
 /**
- * The groups Areas and Hours of a plan's form (docs/design.md MEM-3, ACC-16), the new plan's and the
+ * The groups Areas and Hours of a plan's form (MEM-3, ACC-16), the new plan's and the
  * plan's Edit alike (resources/views/admin/memberships/planAreasFields.blade.php and planHoursFields.blade.php).
  * Areas is a tick for each area, under {@see AREAS}, sent whole as the plan's field `areaIds`, none ticked
  * being every area; Hours is the rows of {@see HoursInput}, sent whole as its field `hours`, none being every

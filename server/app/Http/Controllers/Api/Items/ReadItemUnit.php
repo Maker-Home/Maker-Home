@@ -11,7 +11,7 @@ use App\Support\Api\Caller;
 use Illuminate\Http\Request;
 
 /**
- * Read a unit of an extra item with who holds it (docs/design.md SVC-12, SVC-14): the unit, with where it
+ * Read a unit of an extra item with who holds it (SVC-12, SVC-14): the unit, with where it
  * stands today, the day it is to be cleared by where it is to be cleared, and its holder, and the holding that
  * holds it, which answers "whose unit is this?". The holding and the unit's holder are given only to a caller
  * who may read that holding, by a role that reads holdings or by a relationship to it, the one rule the list of

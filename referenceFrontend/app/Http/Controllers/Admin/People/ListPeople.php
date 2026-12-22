@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/people`: the list of people (docs/design.md ADM-1, listPeople), drawn from what the list
+ * `GET /admin/people`: the list of people (ADM-1, listPeople), drawn from what the list
  * declares ({@see PeopleList}): its address is read by the list's reader, which keeps what the operation
  * allows and drops the rest, and the API is asked with that, paged by its cursor. The API filters and sorts
  * only on fields the person may see, and a field the person is not shown is dropped from the address.

@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /portal/teaching/applications/{instructorApplicationId}`: Withdraw, on a row of "Your
- * applications" (`withdrawInstructorApplication`, docs/design.md EVT-41), behind the kit's "are you sure".
+ * applications" (`withdrawInstructorApplication`, EVT-41), behind the kit's "are you sure".
  * The Teaching page comes back and says "Application withdrawn" once; a refusal is shown at its top, in the
  * server's words.
  */

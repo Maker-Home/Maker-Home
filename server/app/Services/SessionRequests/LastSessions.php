@@ -8,7 +8,7 @@ use App\Http\Resources\SessionRequests\SessionSummary;
 use App\Models\Programs\Program;
 
 /**
- * The last session of each of some programs, a class or an event (docs/design.md EVT-17, EVT-20): of its
+ * The last session of each of some programs, a class or an event (EVT-17, EVT-20): of its
  * started sessions ({@see SessionRequestReader::startedSessions()}), the one that started last, by its id, its
  * program's name and that start. It mirrors {@see NextSessions}, and a whole page of programs is read in one
  * statement whatever its length.

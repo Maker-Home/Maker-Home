@@ -28,7 +28,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 
 /**
- * The notice ahead of a birthday that moves a person into another age band (docs/design.md AGE-7, AGE-2):
+ * The notice ahead of a birthday that moves a person into another age band (AGE-7, AGE-2):
  * the setting `ageBandNoticeDays` before the day, the person and each of their guardians on record are
  * told the day, the age and the band whose rules apply from it, and at 18 that from then on the person
  * signs each agreement as an adult and signs it again, since neither signature given while under 18

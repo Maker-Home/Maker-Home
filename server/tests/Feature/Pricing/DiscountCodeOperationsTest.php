@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 
 /**
- * The operations on discount codes (docs/design.md PAY-17, R187): listDiscountCodes and readDiscountCode
+ * The operations on discount codes (PAY-17, R187): listDiscountCodes and readDiscountCode
  * under the permission to view them, createDiscountCode and changeDiscountCode under the permission to
  * manage them, and releaseDiscountCodeClaim under the permission to manage them with a recent reauthentication, each
  * answered as it declares, refusing a field it does not declare and an id it does not know, a person the

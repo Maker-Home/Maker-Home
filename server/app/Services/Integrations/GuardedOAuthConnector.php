@@ -10,7 +10,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
- * A plugin's OAuth connection as the core is handed it (docs/design.md INT-11, INT-17): every call goes
+ * A plugin's OAuth connection as the core is handed it (INT-11, INT-17): every call goes
  * through the guard. The lock that keeps two renewals apart is the caller's ({@see PluginConnections}).
  */
 final readonly class GuardedOAuthConnector implements OAuthConnector

@@ -22,7 +22,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 
 /**
- * A list's preset of days in a saved view, a schedule and a run (docs/design.md ADM-1, REP-3, REP-5): the
+ * A list's preset of days in a saved view, a schedule and a run (ADM-1, REP-3, REP-5): the
  * view and the schedule keep the preset as asked, and each run is given the bounds it resolves to on the
  * run's day, in the organization's time zone, so a view of "this month" run in a later month covers that
  * month, a monthly schedule of it sent on the first covers the month just ended, and a run read later

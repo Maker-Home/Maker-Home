@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
 use Plugins\WildApricot\FieldMap;
 
 /**
- * The field map is data the plugin reads, never code (docs/design.md MIG-21): it takes the forms it
+ * The field map is data the plugin reads, never code (MIG-21): it takes the forms it
  * documents, refuses what it cannot read, and finds a value in a contact by property, by path or by field
  * value.
  */

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * An import brings a source's events (docs/design.md MIG-3, MIG-6): a link from a source's record can name
+ * An import brings a source's events (MIG-3, MIG-6): a link from a source's record can name
  * an event, in `import_links.event_id`, a reference that acts on nothing by itself (R51), indexed, and the
  * checks of a link's type and of its one local record take `event`. What an import keeps of each document
  * it read in full takes events too, so `imported_documents`' check of its types takes `events`. Until this

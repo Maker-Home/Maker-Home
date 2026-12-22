@@ -14,7 +14,7 @@ use App\Support\Search\SearchSources;
 use App\Support\Search\SearchStateView;
 
 /**
- * How search stands now, for an admin (docs/design.md ADM-13, R602): whether it is set up, whether the
+ * How search stands now, for an admin (ADM-13, R602): whether it is set up, whether the
  * engine answers, whether a run holds the claim on the copy, and for each group the records that should
  * have a document beside the documents the engine holds. It changes nothing and shows nothing of the
  * copy itself (ADM-14).

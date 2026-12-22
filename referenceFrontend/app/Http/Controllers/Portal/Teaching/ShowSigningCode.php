@@ -17,7 +17,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /portal/teaching/{sessionId}/registrations/{registrationId}/signing-code`: one person's code to sign on a
- * class's card (docs/design.md AGR-6, POR-12), which Show code on their row or their sheet opens in the kit's
+ * class's card (AGR-6, POR-12), which Show code on their row or their sheet opens in the kit's
  * modal, a page of its own with script off: the code kept for them, or one made as the page opens for a person
  * waiting to sign ({@see SigningCodePage}, {@see TeachingSignatureRequests::page()}), with New code
  * ({@see MakeSignatureRequest}), which comes back here, and Close ({@see CloseSigningCode}), which closes it.

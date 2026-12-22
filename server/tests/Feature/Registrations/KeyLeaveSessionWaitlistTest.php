@@ -15,7 +15,7 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key removes a place from a session's waitlist (docs/design.md EVT-31, API-22, AUD-1): a key
+ * An integration key removes a place from a session's waitlist (EVT-31, API-22, AUD-1): a key
  * given the permission removes any place as an admin does, and the place names the key and no person as who
  * ended it, with the key as its audit entry's actor. A repeat answers the place as it stands.
  */

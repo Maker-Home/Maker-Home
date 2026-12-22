@@ -27,7 +27,7 @@ use Tests\Support\Settings\RunningProcesses;
 use Tests\Support\Settings\SystemAdminFor;
 
 /**
- * The operation changePluginSettings (docs/design.md INT-6, SEC-4, SEC-25, SEC-65, AUD-9): only the
+ * The operation changePluginSettings (INT-6, SEC-4, SEC-25, SEC-65, AUD-9): only the
  * settings the manifest declares, each of its type; a secret is stored encrypted, never answered and
  * recorded as changed without its value; an address that may not be called is refused; the first change
  * makes the plugin's record; each change asks for a reauthentication.

@@ -7,7 +7,7 @@ namespace App\Support\Contract;
 use App\Enums\Contract\BreakingType;
 
 /**
- * One change from the released contract that would break a client built on it (docs/design.md API-2).
+ * One change from the released contract that would break a client built on it (API-2).
  */
 final readonly class BreakingChange
 {

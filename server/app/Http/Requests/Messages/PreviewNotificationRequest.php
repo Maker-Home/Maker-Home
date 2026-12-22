@@ -12,7 +12,7 @@ use App\Support\Notifications\Wording;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of previewing a notification (docs/design.md NTF-1, D201): the version, and wording of that
+ * The input of previewing a notification (NTF-1, D201): the version, and wording of that
  * version not yet saved, to preview in place of the saved wording.
  */
 #[Describes('The version previewed: the long one, which email carries, or the short one, which a chat message carries.', field: 'version')]

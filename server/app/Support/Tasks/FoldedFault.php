@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Tasks;
 
 /**
- * One task of a task list that counts repeats as the fold of its occurrences gives it (docs/design.md QUE-2):
+ * One task of a task list that counts repeats as the fold of its occurrences gives it (QUE-2):
  * the id of its newest occurrence's record, when the first it counts began, and the group.
  */
 final readonly class FoldedFault

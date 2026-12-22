@@ -11,7 +11,7 @@ use App\Models\Memberships\Plan;
 use App\Models\Permissions\Role;
 
 /**
- * A row of an item's included units read with the record it is included with (docs/design.md SVC-11): its
+ * A row of an item's included units read with the record it is included with (SVC-11): its
  * type, the row, and the one record the type names: the plan, the role or the certification.
  */
 final readonly class IncludedWith

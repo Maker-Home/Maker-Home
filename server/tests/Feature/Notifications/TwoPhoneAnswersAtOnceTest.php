@@ -9,7 +9,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Notifications\ConcurrentPhoneAnswer;
 
 /**
- * Two right answers to the code texted to one number at the same moment (docs/design.md SEC-14): each runs
+ * Two right answers to the code texted to one number at the same moment (SEC-14): each runs
  * in a process of its own, released together from a gate, so their writes truly meet. The number is
  * confirmed once, the code used once, and both are answered that it is confirmed, never with a database
  * error.

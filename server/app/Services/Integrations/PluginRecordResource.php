@@ -16,7 +16,7 @@ use App\Support\Integrations\InstalledPlugin;
 
 /**
  * A plugin's page as its read gives it to the caller, built again under its record's row lock, for the check
- * of a write's `If-Match` (docs/design.md API-26, INT-4, INT-15): its record's row locked `FOR UPDATE` where it
+ * of a write's `If-Match` (API-26, INT-4, INT-15): its record's row locked `FOR UPDATE` where it
  * has one, the plugin found again as it now stands, and what {@see ReadPlugin} answers. A caller without the
  * read's permission, or shown no section of the page, drew no version, and is asked no tag.
  */

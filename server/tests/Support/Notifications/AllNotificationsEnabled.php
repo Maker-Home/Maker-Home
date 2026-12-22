@@ -11,7 +11,7 @@ use App\Support\Notifications\NotificationEntry;
 use App\Support\Refusal;
 
 /**
- * Every notification on, as every test's application has it (docs/design.md NTF-1, MIG-42): the tests of what
+ * Every notification on, as every test's application has it (NTF-1, MIG-42): the tests of what
  * a notice does are written of a system whose notifications are on, as it runs once the move reaches each
  * part. Turning one changes nothing, and refuses one that is always enabled as the real switches do. A test of
  * the switches themselves puts the real ones back.

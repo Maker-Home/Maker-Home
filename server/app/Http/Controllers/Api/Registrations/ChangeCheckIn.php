@@ -15,7 +15,7 @@ use App\Support\Refusal;
 
 /**
  * Mark a person checked in as having come late or left early, or clear either mark, or say how many of
- * their guests came (docs/design.md EVT-9), from the roster of the teacher card or the roster's page. Once attendance is submitted only an admin who
+ * their guests came (EVT-9), from the roster of the teacher card or the roster's page. Once attendance is submitted only an admin who
  * manages events changes a mark.
  */
 final readonly class ChangeCheckIn

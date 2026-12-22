@@ -22,7 +22,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /admin/search/{searchGroupKey}` and `GET /portal/search/{searchGroupKey}`: "See all", one group's
- * lines of a search, a page at a time, best first (docs/design.md D212, listSearchResults). Next follows
+ * lines of a search, a page at a time, best first (D212, listSearchResults). Next follows
  * the server's cursor; Previous goes back along the cursors of the pages before, which the address
  * carries in `before`, the first page's as an empty value. Every page asks the total, the lines that
  * passed the server's check to its deepest line, and says it beside the links (ADM-1); the server stops

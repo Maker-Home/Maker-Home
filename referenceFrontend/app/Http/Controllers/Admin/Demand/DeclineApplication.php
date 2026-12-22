@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/demand/applications/{instructorApplicationId}/decline`: Decline, from the confirm box
- * of a row of the Applications tab (`declineInstructorApplication`, docs/design.md EVT-41), with the
+ * of a row of the Applications tab (`declineInstructorApplication`, EVT-41), with the
  * reason the person is told and the key the row drew. The tab then says "Application declined" once; a
  * refusal is shown at its top in the server's words.
  */

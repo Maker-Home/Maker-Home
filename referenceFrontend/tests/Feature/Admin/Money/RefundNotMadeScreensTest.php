@@ -17,7 +17,7 @@ use Tests\Support\InPlace;
 
 /**
  * A refund for a canceled session that was not made, on the treasurer's task list of payments with no member
- * (docs/design.md EVT-8, PAY-10, QUE-2, QUE-3): the item says why, with the amount owed, and offers the
+ * (EVT-8, PAY-10, QUE-2, QUE-3): the item says why, with the amount owed, and offers the
  * payment's own Refund, not for a payment made outside this site, and Record a refund made outside. Each
  * opens the payment's form in a modal holding the amount owed and the item's lines, sends the amount as
  * those lines, and a refund recorded outside redraws the task list's tasks in place with a notice; a refusal is

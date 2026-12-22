@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * readPerson (docs/design.md SEC-10, PRM-15, ADM-2): one operation for every caller, whose answer carries
+ * readPerson (SEC-10, PRM-15, ADM-2): one operation for every caller, whose answer carries
  * only the fields of the visibility classes the caller may see for that person. A person reaches their
  * own record, a payer and another adult of the household the account, a guardian their child's profile
  * until the child's eighteenth birthday, a child their guardians' names and contact details on their own

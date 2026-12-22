@@ -50,7 +50,7 @@ use App\Support\Permissions\PermissionGrant;
 use App\Support\Programs\ProgramsFor;
 
 /**
- * The answers of the certifications part (docs/design.md CERT-1, CERT-6, CERT-10, SEC-10, R129): a
+ * The answers of the certifications part (CERT-1, CERT-6, CERT-10, SEC-10, R129): a
  * certification with its area and programs, its read with the tools, areas and programs that require it and the programs whose instructors
  * hold it, and a holding with where it stands today, worked out by
  * {@see CertificationStatuses}, its last grant and its refresher program with that program's next class. A
@@ -143,7 +143,7 @@ final readonly class CertificationResources
 
     /**
      * The answers for a batch of the certifications' report, each as the list answers it but for its
-     * documents, which are the reader's own and which the report does not show (docs/design.md REP-3):
+     * documents, which are the reader's own and which the report does not show (REP-3):
      * their areas, programs and permissions read at once, in the same statements for any number.
      *
      * @param  list<Certification>  $certifications  The certifications, saved.

@@ -7,7 +7,7 @@ namespace Tests\Support\Admin;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The organization's terms for registering and canceling (docs/design.md EVT-7, EVT-44, EVT-47): the terms in force
+ * The organization's terms for registering and canceling (EVT-7, EVT-44, EVT-47): the terms in force
  * a session's or a program's answer gives as `effectiveTerms`, from what it states and the settings as they
  * start, registration closing at the start, no switching of pricing level, a full refund until a day before
  * and nothing after, and the materials fee given back less the same fee; and the settings `sessionKeepsMaterialsFee`

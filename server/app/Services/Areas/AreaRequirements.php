@@ -16,7 +16,7 @@ use App\Support\Requirements\RequirementToSet;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * What a person must have to be in a place (docs/design.md ACC-30): the agreements and the ID check an area
+ * What a person must have to be in a place (ACC-30): the agreements and the ID check an area
  * lists, which every area inside it and every tool in it asks too. An area's list is a list of requirements as a
  * certification's is ({@see Requirements}), written whole and audited, and it never names a credential. A place
  * in no area, a tool or hardware placed nowhere or a session held elsewhere, asks what every area at the top

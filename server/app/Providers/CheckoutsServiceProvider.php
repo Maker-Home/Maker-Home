@@ -37,7 +37,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The checkouts part (docs/design.md PAY-2, PAY-4, PAY-9, PAY-24, PAY-25, SEC-12; decisions 23 to 25 of the
+ * The checkouts part (PAY-2, PAY-4, PAY-9, PAY-24, PAY-25, SEC-12; decisions 23 to 25 of the
  * plan): checkouts begun at a payment plugin and completed with the payer's entry, the charge each orders
  * through the charger, and the worker of a checkout that only saves a method.
  *

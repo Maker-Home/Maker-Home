@@ -21,7 +21,7 @@ use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * The admin's pages of no-shows (docs/design.md EVT-21, QUE-3), with the client faked: the list of blocks
+ * The admin's pages of no-shows (EVT-21, QUE-3), with the client faked: the list of blocks
  * with rows and empty, its Status filter and its built-in views; a block's page in each status, with
  * Approve, Decline and End block as the calls they send and a refusal kept on the page; the person's
  * history of no-shows on a block's page, each row's count and what became of it, the block's own row

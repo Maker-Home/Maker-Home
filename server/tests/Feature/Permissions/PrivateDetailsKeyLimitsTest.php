@@ -17,7 +17,7 @@ use Tests\Feature\Registrations\RegistrationsTestCase;
 
 /**
  * A legal name an ID check accepted is locked against the general change of a person for an integration key
- * too (docs/design.md MEM-18, PRM-7): a key given every permission a role can be given changes neither another
+ * too (MEM-18, PRM-7): a key given every permission a role can be given changes neither another
  * person's locked legal name nor its maker's through it.
  */
 final class PrivateDetailsKeyLimitsTest extends RegistrationsTestCase

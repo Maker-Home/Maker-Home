@@ -27,7 +27,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The registrations a source holds for its sessions (docs/design.md MIG-2, MIG-3, MIG-6, EVT-6): each one of
+ * The registrations a source holds for its sessions (MIG-2, MIG-3, MIG-6, EVT-6): each one of
  * a session read in full is brought as a real registration here, given at no charge with its reason,
  * confirmed, and linked; one whose person is not placed is listed and brought by a later run once they are;
  * one the source cancels is canceled here and, given live again, is left with that cause listed; one

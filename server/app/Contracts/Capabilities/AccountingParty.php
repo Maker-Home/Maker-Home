@@ -7,7 +7,7 @@ namespace App\Contracts\Capabilities;
 use App\Enums\Accounting\AccountingPayeeType;
 
 /**
- * Who a record of money is of (docs/design.md QBO-3, QBO-4): the person who paid or was paid, by this
+ * Who a record of money is of (QBO-3, QBO-4): the person who paid or was paid, by this
  * system's id, with the name and email the books are given, and the references the books already gave
  * them. Nothing else of the person leaves: no address and no tax id.
  */

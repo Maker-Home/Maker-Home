@@ -12,7 +12,7 @@ use App\Services\Purchases\PurchasePrices;
 use App\Support\Refusal;
 
 /**
- * Take the donation off a purchase (docs/design.md PAY-18): the purchase's own page calls it when the buyer
+ * Take the donation off a purchase (PAY-18): the purchase's own page calls it when the buyer
  * presses Remove beside an added donation. Every line is priced again without it, and without a discount code
  * kept with it that no longer holds, which is taken off. One with no donation is answered as it stands.
  *

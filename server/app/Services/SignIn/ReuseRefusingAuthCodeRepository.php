@@ -14,7 +14,7 @@ use Illuminate\Database\Query\Builder;
 use Laravel\Passport\Bridge\AuthCodeRepository;
 
 /**
- * Passport's store of one-time codes, with what the library does not do (docs/design.md API-14, R60,
+ * Passport's store of one-time codes, with what the library does not do (API-14, R60,
  * D167): a code presented again after tokens were issued for it ends the sign-in session it came from,
  * and every token of it; a code whose session has ended is refused; and a session presenting codes and
  * renewal values faster than its brake is refused. One of the two overrides of Passport's internals.

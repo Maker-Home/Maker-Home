@@ -16,7 +16,7 @@ use App\Support\Integrations\InstalledPlugin;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Whether a payer's saved method can be charged now (docs/design.md PAY-20, PAY-46, PAY-49, R669): its
+ * Whether a payer's saved method can be charged now (PAY-20, PAY-46, PAY-49, R669): its
  * payment company's plugin is installed, fits and is on, as the billing schedule asks before it charges
  * one, whatever the payment settings offer at checkout. It answers that for one payer, and as a query of
  * the people with such a method, and of the people whose method is at a plugin no customer column offers, read in a fixed number of statements whatever the number

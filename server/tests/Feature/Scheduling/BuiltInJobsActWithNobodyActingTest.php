@@ -33,7 +33,7 @@ use Tests\ApiTestCase;
 use Tests\Support\Database\ClassDatabaseOfItsOwn;
 
 /**
- * Every built-in job runs as the built-in schedule runs it, with nobody acting (docs/design.md OPS-12,
+ * Every built-in job runs as the built-in schedule runs it, with nobody acting (OPS-12,
  * AUD-1): the scheduler's tick, `schedule:run`, sets no actor, so a job that writes a record acts as the
  * system itself, or fails on every run. The jobs are found from the schedule itself, so a job added later
  * is covered with no line added here.

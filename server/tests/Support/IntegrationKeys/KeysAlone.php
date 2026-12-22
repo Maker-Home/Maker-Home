@@ -17,7 +17,7 @@ use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Integration keys that call alone, for the tests of an operation a key does (docs/design.md API-22,
+ * Integration keys that call alone, for the tests of an operation a key does (API-22,
  * PRM-12): each made as the integration keys part makes one, by a maker of its own whose role gives the
  * key's permissions, and the headers of its calls.
  */

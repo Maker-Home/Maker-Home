@@ -18,7 +18,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * One record of money's posting to the books (docs/design.md PAY-15, QBO-5, QBO-6): what the record is,
+ * One record of money's posting to the books (PAY-15, QBO-5, QBO-6): what the record is,
  * where it stands, its tries and last refusal in the books' words, what the books made of it, and the
  * customer or vendor it posts to.
  */

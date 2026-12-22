@@ -1,7 +1,7 @@
 <?php
 
 /*
- * What the removal of an identity document's image left behind (docs/design.md MEM-18). The hook of an
+ * What the removal of an identity document's image left behind (MEM-18). The hook of an
  * opening was taken out of each webhook subscription's list, so a subscription that chose it alone was left
  * choosing nothing, which no admin can save. Each such subscription that still holds is removed, as the
  * system's doing and as an admin's removal does: its signing secret is erased and the removal announced.

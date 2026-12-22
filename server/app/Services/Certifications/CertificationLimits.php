@@ -14,7 +14,7 @@ use App\Services\Permissions\RowsAuthorization;
 use App\Support\Api\Caller;
 
 /**
- * Which certifications a caller reaches by a permission (docs/design.md PRM-5, CERT-1, R608), for a list
+ * Which certifications a caller reaches by a permission (PRM-5, CERT-1, R608), for a list
  * that keeps to the caller's limits: every one for a caller who holds the permission for every record, and
  * otherwise those under the areas and programs their limited holdings name, as the permission function
  * answers them.

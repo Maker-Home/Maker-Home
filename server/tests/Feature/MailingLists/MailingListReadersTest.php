@@ -21,7 +21,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Who reads which mailing lists, and which of their fields (docs/design.md MSG-3, API-25, SEC-14): the one list,
+ * Who reads which mailing lists, and which of their fields (MSG-3, API-25, SEC-14): the one list,
  * asked of every caller against every type of list. A caller who views or manages the lists, by a role live now,
  * a personal token of theirs or a key's grant, is given every list, retired ones and those the import source is
  * in charge of included, each whole; a token its owner narrowed is, only where its choice gives the messages area. Anyone else, a caller with no credential, a member, an admin whose role's

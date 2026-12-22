@@ -10,7 +10,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * The one writer and reader of what an import source says of each record of a membership it gives
- * (docs/design.md MIG-2, MIG-23, MIG-13, MIG-27): kept for each record, placed here or not, and brought up
+ * (MIG-2, MIG-23, MIG-13, MIG-27): kept for each record, placed here or not, and brought up
  * to date by each run that reads it. It is the source's word: the first day the person ever became a
  * member and whether the membership renews automatically are kept here and nowhere else, and nothing
  * acts on them, so no biller, charge, span or standing follows from them.

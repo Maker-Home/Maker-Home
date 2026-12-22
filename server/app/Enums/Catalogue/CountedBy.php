@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Catalogue;
 
 /**
- * What a rate limit class is counted by (docs/design.md SEC-7): the `countedBy` of each entry of
+ * What a rate limit class is counted by (SEC-7): the `countedBy` of each entry of
  * `x-catalogues.rateLimitClasses`.
  */
 enum CountedBy: string

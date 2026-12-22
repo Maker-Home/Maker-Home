@@ -26,7 +26,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * A change of a membership's plan (docs/design.md MEM-7, PAY-38 to PAY-44): the plan it moves from and to,
+ * A change of a membership's plan (MEM-7, PAY-38 to PAY-44): the plan it moves from and to,
  * where it stands, the day it takes effect, who asked for it, and for a change made at once the invoice of
  * its two lines and the charge ordered for it, and for a move down made now the refund it ordered. The plan of a membership on a day is worked out from the
  * changes in effect by that day ({@see MembershipPlans}), never stored twice (P6).

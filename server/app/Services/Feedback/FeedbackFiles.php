@@ -9,7 +9,7 @@ use App\Models\Feedback\FeedbackReport;
 use App\Support\Files\FilePurpose;
 
 /**
- * The two purposes a feedback report keeps files for (docs/design.md ADM-19, CNT-3): its screenshot and
+ * The two purposes a feedback report keeps files for (ADM-19, CNT-3): its screenshot and
  * its recording, each kept encrypted, since a screen may show any person's details, and reached only
  * through the report by a caller who may read it. A screenshot is a PNG, JPEG or WebP picture of at most
  * five megabytes and 8,192 pixels on a side; a recording is a WebM or MP4 video of at most twelve megabytes.

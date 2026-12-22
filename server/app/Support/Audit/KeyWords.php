@@ -7,7 +7,7 @@ namespace App\Support\Audit;
 use Illuminate\Support\Str;
 
 /**
- * A dotted key in the words a name in the trail gives it (docs/design.md AUD-7): the last part, split at its
+ * A dotted key in the words a name in the trail gives it (AUD-7): the last part, split at its
  * capitals, the first letter up, so `events.signReminder` reads "Sign reminder".
  */
 final class KeyWords

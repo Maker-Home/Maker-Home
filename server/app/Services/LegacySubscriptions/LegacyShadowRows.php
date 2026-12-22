@@ -13,7 +13,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * What a subscription's reports would have done while the import source still bills its membership
- * (docs/design.md MIG-37, D154): the working table `legacy_shadow_rows`, and its one writer and reader. A
+ * (MIG-37, D154): the working table `legacy_shadow_rows`, and its one writer and reader. A
  * row writes nothing to the ledger and acts on nothing; it is there to be set beside the source before the
  * switch. One report, or one day a payment was expected, writes one row of each type, however often it is
  * taken.

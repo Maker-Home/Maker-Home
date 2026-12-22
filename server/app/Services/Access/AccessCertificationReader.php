@@ -21,7 +21,7 @@ use App\Support\Areas\AreaChain;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * What the access decision reads of certifications (docs/design.md CERT-2, CERT-6, ACC-2 step 7, P6), in
+ * What the access decision reads of certifications (CERT-2, CERT-6, ACC-2 step 7, P6), in
  * a fixed number of statements however deep the place sits and however much is inside it: what the tool
  * lists, what each area on the way marks as required, and what is attached to each of those areas or to
  * any tool or area inside it that is not retired; and where a person's holdings stand on the day of the

@@ -11,7 +11,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of making a signature request for a person who waits at a session's check-in (docs/design.md AGR-6,
+ * The input of making a signature request for a person who waits at a session's check-in (AGR-6,
  * CNT-7): the one document it asks, which is the operation's to check against what the check-in waits on; how
  * it reaches them, a code shown on the instructor's card or a link sent by email; and for the link an address
  * typed in place of the one on record.

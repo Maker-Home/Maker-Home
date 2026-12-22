@@ -8,7 +8,7 @@ use App\Enums\Access\ToolSessionEndReason;
 use App\Models\Access\ToolSession;
 
 /**
- * Where a tool session stands at a moment (docs/design.md ACC-9, P6), worked out from its own start and
+ * Where a tool session stands at a moment (ACC-9, P6), worked out from its own start and
  * ends and never stored: the one place every reader of a session takes it from. A session is open while no
  * end is heard and the moment is before its limit. Its end is the end heard, or else its limit once that
  * has passed, read as `timeUp` and not reported. Its length is its end, or the moment while it is open,

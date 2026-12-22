@@ -14,7 +14,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * The admin's tax table (docs/design.md PAY-65 to PAY-72), in routes/web/adminTaxes.php: the classes
+ * The admin's tax table (PAY-65 to PAY-72), in routes/web/adminTaxes.php: the classes
  * with their rates, the class of each type of invoice line and of each service, and the forms that change
  * them. The menu offers Tax rates in the Ops Settings group, to a person who may view
  * the table. Each page is given what its last form left ({@see FormFaults}).

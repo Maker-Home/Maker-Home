@@ -8,7 +8,7 @@ use App\Jobs\JobQueue\QueuedJob;
 use App\Services\Hooks\WebhookSender;
 
 /**
- * One delivery of a hook to an outgoing webhook (docs/design.md INT-8): each try is a run of this job,
+ * One delivery of a hook to an outgoing webhook (INT-8): each try is a run of this job,
  * and a failed try puts it back on the queue after the queue's next delay, so the tries grow apart; after
  * the last one the delivery is failed, which its log shows. A replay pushes it again.
  */

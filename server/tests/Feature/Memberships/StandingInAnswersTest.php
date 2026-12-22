@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * A person's own standing and a household's plan in the people part's answers (docs/design.md MEM-6,
+ * A person's own standing and a household's plan in the people part's answers (MEM-6,
  * MEM-2, PRM-15, D187, ADM-2): readPerson and listPeople carry where the person stands now, derived as
  * it is read, to whoever may see the person's memberships; readHousehold carries the plan the account is
  * on, which a person under 18 on it reads too. With the standing come the plan and the paid-through day of

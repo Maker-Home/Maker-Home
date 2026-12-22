@@ -17,7 +17,7 @@ use App\Support\Items\ItemBuyer;
 use App\Support\Refusal;
 
 /**
- * Read an extra item (docs/design.md SVC-1, SVC-2, SVC-3): the terms it is offered on and their
+ * Read an extra item (SVC-1, SVC-2, SVC-3): the terms it is offered on and their
  * prices, who may take it, its grace, and for an item that hands out numbered units how many it has and
  * how many are free. Anyone may read an item that is offered now; any other caller is refused one that is
  * not, naming `members.item.edit`; an id that names no item is not found. A caller who may manage items reads

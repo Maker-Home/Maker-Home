@@ -23,7 +23,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The one writer of the free months given to memberships (docs/design.md PAY-73, REF-4): it gives them, by an
+ * The one writer of the free months given to memberships (PAY-73, REF-4): it gives them, by an
  * admin's act or through the one door the system gives them by for a record of its own, and takes a grant
  * back. Giving writes one row and moves nothing else: no invoice, no charge, no credit and no day of the
  * membership. A free month is not money, so it is never refunded, never paid out and never becomes credit.

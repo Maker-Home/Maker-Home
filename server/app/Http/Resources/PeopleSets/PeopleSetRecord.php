@@ -9,7 +9,7 @@ use App\Support\PeopleSets\PeopleSets;
 use App\Support\PublicId;
 
 /**
- * The record a set of people names, by its id and its name (docs/design.md MSG-3, SLK-4): a plan, a role or
+ * The record a set of people names, by its id and its name (MSG-3, SLK-4): a plan, a role or
  * a certification by its name, a session by its title.
  */
 final readonly class PeopleSetRecord

@@ -13,7 +13,7 @@ use App\Support\Notifications\Recipient;
 
 /**
  * The person 18 or older the hook `agreement.signatureExpiring` names, told that their signature of an
- * agreement runs out on a day (docs/design.md AGR-10, NTF-1, NTF-4): with the agreement's name, the day in
+ * agreement runs out on a day (AGR-10, NTF-1, NTF-4): with the agreement's name, the day in
  * words and a link to sign the version that is current when the notice is sent. Its reason is checked again
  * first ({@see SignatureExpiringAsked}). A person under 18 and their guardians are told by notices of their
  * own ({@see PersonUnder18OfSignatureExpiring}, {@see GuardiansOfSignatureExpiring}).

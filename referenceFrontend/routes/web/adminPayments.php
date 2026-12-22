@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin's payments (docs/design.md PAY-5, PAY-10, PAY-16, PAY-24, W-15, W-123): the list and one
+ * The admin's payments (PAY-5, PAY-10, PAY-16, PAY-24, W-15, W-123): the list and one
  * payment; a refund in its two steps, the order and its confirmation, and one settled by hand; money
  * given back outside the system; the credit of a payment that could not be applied kept for its payer;
  * the payment company's id for the charge of a payment the import brought;

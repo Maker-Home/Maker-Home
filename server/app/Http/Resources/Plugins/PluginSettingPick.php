@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Plugins;
 
 /**
- * What one field of an entry of a map of picks is set to (docs/design.md INT-17): a pick, or yes or no.
+ * What one field of an entry of a map of picks is set to (INT-17): a pick, or yes or no.
  */
 final readonly class PluginSettingPick
 {

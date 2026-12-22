@@ -21,7 +21,7 @@ use Database\Fixtures\ProgramFixture;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The one-off set-instructor-certification-areas (docs/design.md MIG-2, CERT-11): a dry run writes nothing
+ * The one-off set-instructor-certification-areas (MIG-2, CERT-11): a dry run writes nothing
  * and lists what it would place; a write places a certification of a class's teachers that has no area in the
  * area the category area map of the source names for the class's category, and never touches one that has an
  * area.

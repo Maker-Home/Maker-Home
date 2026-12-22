@@ -2,7 +2,7 @@
 
 /*
  * The sales taken at a payment company outside the member system, such as at its own register, read in
- * (docs/design.md PAY-61 to PAY-63, PAY-18): each sale, `outside_sales`, and each part of one given back
+ * (PAY-61 to PAY-63, PAY-18): each sale, `outside_sales`, and each part of one given back
  * later, `outside_sale_refunds`, both records, kept as they were written (P7).
  *
  * A sale is what one payment plugin reported as taken: the payment company's own id for it, unique with

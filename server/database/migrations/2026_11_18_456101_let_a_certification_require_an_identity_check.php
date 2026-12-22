@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Whether a certification requires an identity check (docs/design.md CERT-15, MEM-18): one that does is
+ * Whether a certification requires an identity check (CERT-15, MEM-18): one that does is
  * granted only to a person whose check is on record. Every certification made before is not one; the
  * column then keeps no default, since a certification's is set where it is made.
  * Whether a person's check is on record is read from their identity checks, and kept nowhere else.

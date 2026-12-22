@@ -11,7 +11,7 @@ use App\Support\Settings\AnyObject;
 use App\Support\Settings\SettingValues;
 
 /**
- * The input of changing a structured setting in place (docs/design.md OPS-16): the parts to change, as
+ * The input of changing a structured setting in place (OPS-16): the parts to change, as
  * an object whose properties belong to the setting. A part set to null is removed.
  */
 #[NotARecord('patch', 'The parts are the setting\'s own structure, which its declaration checks: a key named like an id field is a value of that structure and names no record here.')]

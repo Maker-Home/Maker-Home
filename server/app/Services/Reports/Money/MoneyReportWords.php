@@ -14,7 +14,7 @@ use App\Support\Memberships\Money;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * The words and sums the money reports share (docs/design.md REP-1): an account's name, a type of line,
+ * The words and sums the money reports share (REP-1): an account's name, a type of line,
  * a rate and a way of paying, as a person reads them, the order of the accounts, and money added up each
  * currency apart. A sale read in from a payment company outside this system (PAY-61) is named first by its
  * source and its channel: at a register, its price is "Sales at a register" and its tax "Tax collected at a

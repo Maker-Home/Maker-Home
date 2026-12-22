@@ -10,7 +10,7 @@ use App\Support\Contract\Example;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of changing a session review (docs/design.md EVT-47): its person withdraws their permission to quote its
+ * The input of changing a session review (EVT-47): its person withdraws their permission to quote its
  * words.
  */
 #[Describes('false withdraws the person\'s permission to quote the review\'s words from now. It takes false alone: permission is given only when the review is sent. Left out, it is unchanged.', field: 'quotable', checkedBeyondRules: true)]

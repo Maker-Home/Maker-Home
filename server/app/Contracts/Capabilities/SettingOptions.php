@@ -7,7 +7,7 @@ namespace App\Contracts\Capabilities;
 use App\Support\Refusal;
 
 /**
- * The lists of options a plugin's settings of type `choice` are picked from (docs/design.md INT-17). A
+ * The lists of options a plugin's settings of type `choice` are picked from (INT-17). A
  * plugin whose manifest declares such a setting, or a choice map, implements this beside its capability's
  * contract, and reads each list from its outside system when it is asked.
  */

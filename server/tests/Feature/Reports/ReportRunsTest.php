@@ -25,7 +25,7 @@ use Tests\ApiTestCase;
 use Tests\Support\FirstParty\MarkedFrontends;
 
 /**
- * Running a report, reading its run, and the catalogue (docs/design.md REP-1, REP-2, REP-4, REP-6,
+ * Running a report, reading its run, and the catalogue (REP-1, REP-2, REP-4, REP-6,
  * REP-7, REP-8, REP-9), through the whole API layer.
  *
  * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:

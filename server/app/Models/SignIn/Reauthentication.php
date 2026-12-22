@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A reauthentication (docs/design.md SEC-59, API-14): asked for, on one sign-in session, for one operation
+ * A reauthentication (SEC-59, API-14): asked for, on one sign-in session, for one operation
  * and the records its path names, with the address on the client to send the browser back to, or with
  * none where a first-party frontend asked it for its own dialog; and, once the person has proven again,
  * when and how. Made and given only through {@see ReauthenticationService}.

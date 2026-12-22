@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The records of the rooms and the categories of event (docs/design.md EVT-25, EVT-29).
+ * The records of the rooms and the categories of event (EVT-25, EVT-29).
  *
  * A room (`rooms`) is a name an admin enters for a place events are held in, whatever the organization
  * calls it, and, once retired, the moment it was. A category of event (`event_categories`) is a name the

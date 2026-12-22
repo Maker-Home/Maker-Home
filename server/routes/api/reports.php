@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the reports tag (docs/design.md REP-1 to REP-9, ADM-1): the catalogue of reports,
+ * The operations of the reports tag (REP-1 to REP-9, ADM-1): the catalogue of reports,
  * the file of the voting roll and of the accounting
  * export, saved views and schedules. Loaded under
  * /api/v1 in the api group.

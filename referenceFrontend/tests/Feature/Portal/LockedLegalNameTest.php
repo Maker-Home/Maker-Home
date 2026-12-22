@@ -9,7 +9,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 
 /**
  * A legal name an ID check accepted, on the member's own profile and on a guardian's page of a child, each
- * a page that is its form (docs/design.md MEM-13): it is drawn disabled with its value, says it was checked
+ * a page that is its form (MEM-13): it is drawn disabled with its value, says it was checked
  * against the ID and that an admin changes it, and is not sent: the form does not offer it, so a name sent
  * anyway is not read; a post that also forges the name as drawn carries it on, and the API refuses it. The member's own form names the day of the check, read from their
  * own checks, in the organization's time zone, which these tests sign in with as UTC; a guardian may not

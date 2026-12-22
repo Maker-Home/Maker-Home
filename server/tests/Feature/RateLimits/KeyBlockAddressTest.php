@@ -18,7 +18,7 @@ use Tests\Support\IntegrationKeys\KeyActsTestCase;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key blocks an address (docs/design.md SEC-63, API-22, AUD-1): a key given the permission to
+ * An integration key blocks an address (SEC-63, API-22, AUD-1): a key given the permission to
  * block addresses blocks one, and the block names the key and no person, with the key as its audit entry's
  * actor. The key is given only to a reader who may see integration keys. The check holds a block to exactly
  * one who made it.

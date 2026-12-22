@@ -18,7 +18,7 @@ use App\ApiClient\Tool;
 use App\Support\Admin\PlaceShown;
 
 /**
- * What a tool or an area requires, as the Requires card on its page sets it (docs/design.md CERT-2,
+ * What a tool or an area requires, as the Requires card on its page sets it (CERT-2,
  * setToolRequirements, setAreaRequirements): the operations take the place's own list whole, so Add and
  * Remove each send the list the place's read gave with one certification added or taken away. A tool's
  * own certifications are each asked of everyone who uses it; an area's own each say whether the area

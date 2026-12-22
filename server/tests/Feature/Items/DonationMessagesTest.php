@@ -40,7 +40,7 @@ use Tests\Support\Notifications\RecordingTransport;
 use Tests\Support\Notifications\TransportOutbox;
 
 /**
- * What a donation tells, and what its renewal that fails touches (docs/design.md PAY-18, PAY-22, MSG-2): a
+ * What a donation tells, and what its renewal that fails touches (PAY-18, PAY-22, MSG-2): a
  * payment that paid a donation alone sends no receipt of a payment beside the donation's own, and the
  * donation's receipt sent twice through the real notifier is one message; a monthly donation whose renewal
  * is declined opens a case of its own, for the donation, and the giver's membership stands as it stood.

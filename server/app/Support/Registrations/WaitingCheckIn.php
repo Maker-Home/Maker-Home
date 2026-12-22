@@ -12,7 +12,7 @@ use App\Models\Sessions\Session;
 
 /**
  * A check-in that waits on what its class asks to be signed, as a signature request is made for it under
- * the session's lock (docs/design.md AGR-6, CNT-7): the class, the check-in as stored and locked, the person who
+ * the session's lock (AGR-6, CNT-7): the class, the check-in as stored and locked, the person who
  * waits, and the one document the request asks, with the version it stands at.
  */
 final readonly class WaitingCheckIn

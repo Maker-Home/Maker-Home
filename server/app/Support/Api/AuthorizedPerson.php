@@ -10,7 +10,7 @@ use App\Support\PublicId;
 
 /**
  * A person an answer named by a rule of its part ({@see Reference::onRoster()}), as the row kept for a
- * repeat records them (docs/design.md API-4, SEC-10): who, by which rule, and the record that rule asks
+ * repeat records them (API-4, SEC-10): who, by which rule, and the record that rule asks
  * about, by its public id.
  */
 final readonly class AuthorizedPerson

@@ -6,7 +6,7 @@ namespace App\Enums\BillingSwitch;
 
 /**
  * Whose records at the import source a person a membership billed here covers is judged by, against the
- * source's roll (docs/design.md MIG-42, MIG-26).
+ * source's roll (MIG-42, MIG-26).
  */
 enum SourceRollJudgedBy: string
 {

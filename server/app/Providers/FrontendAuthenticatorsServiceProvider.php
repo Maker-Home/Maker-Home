@@ -13,7 +13,7 @@ use App\Support\Api\PathRecords;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * A person's own authenticator apps and recovery codes on a first-party frontend (docs/design.md API-13,
+ * A person's own authenticator apps and recovery codes on a first-party frontend (API-13,
  * SEC-2): the operations of the tag `frontendAuthenticators`, listed in `routes/api/frontendAuthenticators.php`.
  * This service provider registers the one path parameter they bring, `authenticatorId` ({@see AuthenticatorPathResolver}),
  * and the words a reauthentication's dialog names an app by: its name, for its owner ({@see OwnFactorWords}).

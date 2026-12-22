@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * A number of units of an item that a plan, a role or a certification includes without charge
- * (docs/design.md SVC-11, MEM-3): data on the item, as a price is, naming exactly one of the three. A
+ * (SVC-11, MEM-3): data on the item, as a price is, naming exactly one of the three. A
  * plan's number is for the membership as a whole, however many people it covers; a role's or a
  * certification's is for each person who holds it. One offered row at most for an item and a plan, a role
  * or a certification, and one unit or more. A row taken off that a holding's term names is kept, as no

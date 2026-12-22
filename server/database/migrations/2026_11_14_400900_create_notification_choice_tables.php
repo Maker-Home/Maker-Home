@@ -2,7 +2,7 @@
 
 /*
  * What a person chooses about their notifications, their consent to texts, and the claims of a sequence's
- * steps (docs/design.md NTF-3, NTF-4, MSG-9, D94).
+ * steps (NTF-3, NTF-4, MSG-9, D94).
  *
  * A preference (`notification_preferences`) is one person's choice for one notification of the catalogue,
  * by its key: whether they want it, and the channels they want it on in their order, written as the

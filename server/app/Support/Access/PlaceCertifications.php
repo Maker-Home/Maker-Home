@@ -8,7 +8,7 @@ use App\Contracts\Access\AccessCertifications;
 use App\Models\Certifications\Certification;
 
 /**
- * What a place asks of whoever comes in, by certification (docs/design.md CERT-2, ACC-2 step 7): what the
+ * What a place asks of whoever comes in, by certification (CERT-2, ACC-2 step 7): what the
  * tool lists, where the place is a tool, and what each area on the way asks, the top first, the place
  * itself included where it is an area. Read at the check through {@see AccessCertifications}; nothing of
  * it is kept (P6).

@@ -14,7 +14,7 @@ use Illuminate\Database\Query\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
- * The tasks of a task list a destination was told of without a post of their own (docs/design.md QUE-4, D154): the
+ * The tasks of a task list a destination was told of without a post of their own (QUE-4, D154): the
  * working table `tasks_counted`, and the one way it is read and written.
  *
  * A task is known by its origin, the one its own post has: the task list, the type and id of its record and

@@ -10,7 +10,7 @@ use App\Support\Contract\Describes;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of switching a membership's biller (docs/design.md MIG-14, MIG-7): who bills it from today,
+ * The input of switching a membership's biller (MIG-14, MIG-7): who bills it from today,
  * and why. Whether the membership can be switched is the operation's to answer; the input is well formed
  * either way.
  */

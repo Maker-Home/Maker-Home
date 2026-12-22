@@ -13,7 +13,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
 
 /**
- * A missed session as its registrant reads it on the calendar (docs/design.md EVT-21, EVT-22): the event's
+ * A missed session as its registrant reads it on the calendar (EVT-21, EVT-22): the event's
  * `yours` answers the caller's own no-show as the registration's own read does, with until when it may be
  * appealed and the appeal on file; it answers none for an event attended, one not registered for and
  * another person's no-show; and a page of the calendar reads as many statements for one no-show as for

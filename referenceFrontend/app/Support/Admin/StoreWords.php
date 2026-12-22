@@ -12,7 +12,7 @@ use App\ApiClient\ItemWaitlistEntryState;
 use App\ApiClient\PlanTerm;
 
 /**
- * The words the admin's Store writes for what the item operations answer (docs/design.md SVC-1 to
+ * The words the admin's Store writes for what the item operations answer (SVC-1 to
  * SVC-12, POR-20, PAY-18): an item's type and status, each price with how often it is paid, who can buy
  * an item, how many of its units are free, and where a waitlist entry stands. A value of a list this
  * client does not know is written by {@see Words::of()}, never as the value.

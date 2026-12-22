@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * What an order to give money back gives back of one line its payment paid (docs/design.md PAY-10,
+ * What an order to give money back gives back of one line its payment paid (PAY-10,
  * PAY-69): the line and the amount, tax included, in order. The ledger splits it between the line's price
  * and its taxes when the money went back. Kept as written; written only through {@see RefundOrders}.
  *

@@ -13,7 +13,7 @@ use App\Support\Contract\PartOf;
 use App\Support\Sessions\GuestRule;
 
 /**
- * The input of an admin registering a person for a session (docs/design.md EVT-3): the person, why, and
+ * The input of an admin registering a person for a session (EVT-3): the person, why, and
  * whether it is given at no charge. Whether the person may be given is the operation's to answer, with
  * `unknownReference`.
  */

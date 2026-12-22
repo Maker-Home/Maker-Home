@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\TeachingOffers;
 
 /**
- * How an offer to teach ended (docs/design.md EVT-18), kept once when it ends.
+ * How an offer to teach ended (EVT-18), kept once when it ends.
  */
 enum TeachingOfferEnd: string
 {

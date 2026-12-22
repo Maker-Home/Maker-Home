@@ -38,7 +38,7 @@ use Tests\Support\Database\ClassDatabaseOfItsOwn;
 use Tests\Support\Hardware\BuildingNetwork;
 
 /**
- * The samples a reader on a bench needs (docs/design.md ACC-4, ACC-8, D209), as `mh db load-samples` makes
+ * The samples a reader on a bench needs (ACC-4, ACC-8, D209), as `mh db load-samples` makes
  * them: a reader named Sample reader, which is hardware with the words it shows, whose key holds the
  * access check, made by the sample admin and not expected to call; one sample person in each standing the
  * check answers for a person, each but the member under 16 with one access card of a known number that

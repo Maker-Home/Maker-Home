@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Payments;
 
 /**
- * Where a charge stands (docs/design.md PAY-16, section 8.2): ordered in the transaction of whatever
+ * Where a charge stands (PAY-16, docs/design.md section 8.2): ordered in the transaction of whatever
  * wanted the money, sent to the payment company by a worker, and then pending, succeeded or failed by the
  * company's answer. Only a charge nothing was taken for is dropped: an order never sent, or one the company
  * says it never had. A charge in sending is never recorded as failed by a read: it is settled by reading

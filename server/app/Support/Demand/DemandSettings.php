@@ -8,7 +8,7 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The class demand part's settings (docs/design.md EVT-18, EVT-20, REP-10): how many people wanting a
+ * The class demand part's settings (EVT-18, EVT-20, REP-10): how many people wanting a
  * program with no class coming make it need a teacher, how many of a program's last classes are looked at
  * to say whether it has unmet demand, and how many of those must have begun with a place still on the
  * waiting list for it not to be; and whether the holders due for renewal or expired in a certification

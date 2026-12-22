@@ -20,7 +20,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\People\ChargedPeople;
 
 /**
- * What the page a confirming link opens says of the person's messages (docs/design.md MEM-21, SEC-16):
+ * What the page a confirming link opens says of the person's messages (MEM-21, SEC-16):
  * that they will go to the new address too only where the change moves them, which is where they go to
  * the sign-in address and the import source is not in charge; and the same whether or not another person
  * has the new address.

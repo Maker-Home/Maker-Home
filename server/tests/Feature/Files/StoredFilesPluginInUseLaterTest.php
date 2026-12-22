@@ -9,7 +9,7 @@ use App\Models\Files\StoredFile;
 use App\Support\Refusal;
 
 /**
- * The file store asks whether a storage plugin is in use at each call (docs/design.md SEC-17, INT-2):
+ * The file store asks whether a storage plugin is in use at each call (SEC-17, INT-2):
  * with none in use a file is refused, and a store made then keeps the next file with the one an admin
  * puts in use after, in another process, as a worker's store does, with no restart.
  */

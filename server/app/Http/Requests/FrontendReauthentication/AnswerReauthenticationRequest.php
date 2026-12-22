@@ -14,7 +14,7 @@ use App\Support\Contract\SecretInput;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of giving a reauthentication in a first-party frontend's dialog (docs/design.md SEC-59, SEC-2):
+ * The input of giving a reauthentication in a first-party frontend's dialog (SEC-59, SEC-2):
  * the way, the answer, and the password in use where the reauthentication asks it. An emailed link is not a way
  * here: its reauthentication is given by pressing the link.
  */

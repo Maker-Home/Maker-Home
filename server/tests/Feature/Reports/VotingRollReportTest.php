@@ -21,7 +21,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The voting roll (docs/design.md MEM-17, VOT-2, REP-1): each person a membership covers on a day, who
+ * The voting roll (MEM-17, VOT-2, REP-1): each person a membership covers on a day, who
  * may vote, being in good standing that day, and who may stand, being in good standing every day of the
  * months before it, worked out from the periods on record. A day counts when a period covers it, so a gap
  * breaks the run, a renewal recorded from the day after the last one does not, days in grace do not

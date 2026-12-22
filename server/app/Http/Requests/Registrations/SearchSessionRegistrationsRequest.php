@@ -11,7 +11,7 @@ use App\Support\Contract\Filter;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of finding a person registered for a session by a typed name (docs/design.md EVT-9, HW-11): what
+ * The input of finding a person registered for a session by a typed name (EVT-9, HW-11): what
  * was typed, in the query, three characters at least, counted as it is matched: folded and trimmed, so
  * spaces and hyphens are not letters of a name.
  */

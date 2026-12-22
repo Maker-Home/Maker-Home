@@ -21,7 +21,7 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * What fixed failed payments (docs/design.md PAY-31, REP-4, REP-1, REP-2): for the cases of failed
+ * What fixed failed payments (PAY-31, REP-4, REP-1, REP-2): for the cases of failed
  * payments recovered in a period, by the day their last line came to owe nothing, a row for each step
  * that led to the payment, the last thing done before it ({@see RecoveryFixStep}), with how many cases and
  * what they had failed. Its rows name nobody and yet tell what was paid of everyone's, so it is given only

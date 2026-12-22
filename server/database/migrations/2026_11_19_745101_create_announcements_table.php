@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The announcements (docs/design.md MSG-12): a title and a body shown on the homes until it is retired.
+ * The announcements (MSG-12): a title and a body shown on the homes until it is retired.
  * `announcements` keeps the title, the body, whether it is shown on the website too, who posted it (a person,
  * or an integration key that called alone, at most one of the two), the one blast its other places were sent
  * by (null where it went to the homes alone), and when it was retired. When it was posted is its

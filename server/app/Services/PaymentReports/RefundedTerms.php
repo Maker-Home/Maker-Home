@@ -14,7 +14,7 @@ use Illuminate\Database\QueryException;
 
 /**
  * The terms of memberships given back by a refund whose admin answered that the paid-through day moves
- * back (docs/design.md PAY-10, D223, R567): the term of each membership line of an order that succeeded
+ * back (PAY-10, D223, R567): the term of each membership line of an order that succeeded
  * with that answer, read from the orders, their lines and the invoice lines each time it is asked. An
  * order that is waiting, under way or failed gives back no term, so nothing moves until the money went
  * back, and nothing is stored of it. Standing reads them through {@see RefundedMembershipTermReader}, with the terms given

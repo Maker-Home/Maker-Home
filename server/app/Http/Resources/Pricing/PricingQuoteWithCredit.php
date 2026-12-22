@@ -8,7 +8,7 @@ use App\Http\Resources\Memberships\Money;
 use App\Support\Memberships\Money as MoneyValue;
 
 /**
- * A price quote asked alone, as the API gives it (docs/design.md PAY-68, PAY-70, PAY-32): the priced lines,
+ * A price quote asked alone, as the API gives it (PAY-68, PAY-70, PAY-32): the priced lines,
  * the price before tax, the tax and the total of them all, as {@see PricingQuote} gives them, and then what
  * of the caller's credit would come off the total and what their saved method would be charged for the
  * rest. A caller signed in as nobody has no credit. It holds nothing: the same ask on another day, with

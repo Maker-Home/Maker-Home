@@ -11,7 +11,7 @@ use App\Support\Api\ShownRefusal;
 use Illuminate\Http\JsonResponse;
 
 /**
- * The answers the frontend's endpoint gives the Feedback widget (docs/design.md ADM-19), as the widget's
+ * The answers the frontend's endpoint gives the Feedback widget (ADM-19), as the widget's
  * protocol, version 1, writes them: a stored report is 201 with its id; a refusal is a status and
  * `{"error": {"code", "message", "field"}}`, its code one of the protocol's, its message the server's words
  * for the person, and `field` the part or the report's field at fault where there is one. The server's own

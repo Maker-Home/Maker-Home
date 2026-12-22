@@ -8,7 +8,7 @@ use App\Enums\Catalogue\HardwareType;
 use App\Models\Hardware\Hardware;
 
 /**
- * Why a piece of hardware cannot be unlocked by hand now (docs/design.md HW-16), worked out by the server
+ * Why a piece of hardware cannot be unlocked by hand now (HW-16), worked out by the server
  * once, so the refusal of an unlock and the choices a form draws disabled both read it. The first that
  * fits is the reason, in the order of the cases.
  */

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * What caused a message, and the reply token it carried (docs/design.md MSG-8, EVT-46): `origin` is the
+ * What caused a message, and the reply token it carried (MSG-8, EVT-46): `origin` is the
  * origin of the notification it was a message of, as the dedupe key takes it, kept for every notice from
  * now on, so the messages a cause sent are read by it; and `reply_token_fingerprint`, the fingerprint of the
  * token a reply to the message carries back, for a message sent through a transport that receives replies.

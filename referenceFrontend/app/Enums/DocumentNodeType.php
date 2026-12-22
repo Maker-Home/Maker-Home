@@ -7,7 +7,7 @@ namespace App\Enums;
 use App\Support\Portal\DocumentMarkdown;
 
 /**
- * The types of node a document's text of the format `markdown` is read into (docs/design.md CNT-7, SEC-19),
+ * The types of node a document's text of the format `markdown` is read into (CNT-7, SEC-19),
  * the frontend's own, which a template draws one by one: the blocks, then what a line holds. A construct of
  * Markdown that is not among them is drawn as the text it was typed as ({@see DocumentMarkdown}).
  */

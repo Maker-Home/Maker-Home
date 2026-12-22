@@ -32,7 +32,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Places a source's memberships (docs/design.md MIG-2, MIG-3, MIG-14, MIG-25, R87, R207, R208), writing
+ * Places a source's memberships (MIG-2, MIG-3, MIG-14, MIG-25, R87, R207, R208), writing
  * only through the memberships part's writer, as the import, each record in a transaction of its own.
  *
  * A membership is found by its link first. A link to a membership that covers a household its person is

@@ -1,4 +1,4 @@
-// A view of the list of programs (docs/design.md ADM-1, REP-3), at 360 pixels, with script: the programs
+// A view of the list of programs (ADM-1, REP-3), at 360 pixels, with script: the programs
 // that need more instructors, saved from the Views menu by Save as new view… in its modal; the list then
 // drawn at the same address with the Views button naming the view; and the view opened again from the
 // menu, from the list with no filter. The page never scrolls sideways and passes the accessibility check.

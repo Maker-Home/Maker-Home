@@ -15,7 +15,7 @@ use App\Support\Hours\WeeklyPeriod;
 use App\Support\Refusal;
 
 /**
- * The areas a plan grants and its weekly hours (docs/design.md MEM-3, ACC-16): the one place either is
+ * The areas a plan grants and its weekly hours (MEM-3, ACC-16): the one place either is
  * written, as a fact of the plan that making or changing it gives ({@see PlanService}), and the one reading
  * of them. Who may set them is the permission function's, as for any change of a plan (PRM-2); each change
  * is a change of a record, in the audit trail, a line of its own beside the plan's.

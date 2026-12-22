@@ -1,7 +1,7 @@
 <?php
 
 /*
- * What an admin reads of an event carries its run's recurrence (docs/design.md EVT-15), so the answers kept
+ * What an admin reads of an event carries its run's recurrence (EVT-15), so the answers kept
  * for a repeat of the writes that answer an event, which hold the shape of before, are forgotten.
  */
 

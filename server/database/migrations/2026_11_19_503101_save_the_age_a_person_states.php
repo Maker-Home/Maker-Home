@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The age saved on a person where no date of birth is known (docs/design.md AGR-8, MEM-22): `people`
+ * The age saved on a person where no date of birth is known (AGR-8, MEM-22): `people`
  * gains `stated_age`, `adult` for 18 or older and `under18`, the answer given at onboarding, null where
  * none was given. A check holds it to the two. Every person on file has none. The answer of a person
  * gains the field, and a signature request's answer says who still signs in place of who signs, so the

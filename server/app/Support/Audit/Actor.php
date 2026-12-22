@@ -13,7 +13,7 @@ use App\Support\Refusal;
 use App\Support\RequestIds;
 
 /**
- * Who acted, and how, as every audit entry records it (docs/design.md AUD-1, AUD-4, AUD-5, OPS-31, LOG-2).
+ * Who acted, and how, as every audit entry records it (AUD-1, AUD-4, AUD-5, OPS-31, LOG-2).
  *
  * The details: where the work started (`origin`); who did it (`type`, with the person or the integration
  * key); the person it was done for (`forPersonId`: the person a command-line write is made for, the

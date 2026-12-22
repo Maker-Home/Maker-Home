@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Catalogue;
 
 /**
- * The catalogue of verbs (docs/design.md API-1, API-10): each verb a custom method's path may end in, the
+ * The catalogue of verbs (API-1, API-10): each verb a custom method's path may end in, the
  * catalogue `x-catalogues.verbs`. A custom method is a POST whose path's last word is a case of this enum,
  * and a word that is not one is never a verb. The verb is the action of the permission the operation asks.
  *

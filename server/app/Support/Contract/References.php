@@ -18,7 +18,7 @@ final readonly class References
 
     /**
      * The type of record an integration key reference mentions: named to a person signed in and to a key, and left
-     * out for any other caller (docs/design.md SEC-10), so the field is never always there.
+     * out for any other caller (SEC-10), so the field is never always there.
      */
     public const string INTEGRATION_KEY = 'integrationKey';
 

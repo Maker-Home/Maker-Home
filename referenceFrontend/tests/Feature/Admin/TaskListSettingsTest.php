@@ -15,7 +15,7 @@ use Tests\Support\InPlace;
 use Tests\Support\PluginAnswers;
 
 /**
- * A task list's settings (docs/design.md QUE-3, QUE-4, D155): the roles that work it and where it posts,
+ * A task list's settings (QUE-3, QUE-4, D155): the roles that work it and where it posts,
  * read with readTaskList and listRoles and changed with changeTaskList, offered to a person the API says may
  * manage task lists, from a list of every task list and from the task list's own page. Saved in the modal, the
  * settings go back to the page under it, whose parts are redrawn in place.

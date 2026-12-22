@@ -33,7 +33,7 @@ use Illuminate\Database\Eloquent\Model;
 use Psr\Clock\ClockInterface;
 
 /**
- * The roll of people and the lists drawn from it (docs/design.md ADM-1, API-5, MEM-14, SEC-48): people
+ * The roll of people and the lists drawn from it (ADM-1, API-5, MEM-14, SEC-48): people
  * who stand, filtered and ordered as asked, paged by a sealed cursor. A person merged into another is on
  * no list.
  *
@@ -97,7 +97,7 @@ final readonly class PersonListing
     }
 
     /**
-     * Where a person stands in the list a filter keeps (docs/design.md ADM-1, R526): the people on either
+     * Where a person stands in the list a filter keeps (ADM-1, R526): the people on either
      * side, their place and the total, placed by their own name or moment made whether or not the filter
      * keeps them now.
      *
@@ -136,7 +136,7 @@ final readonly class PersonListing
 
     /**
      * The query of people a filter keeps, but for its standing, ordered by its sort and then by row key, so
-     * the order is total. The people's report reads its rows through it (docs/design.md REP-3), so a view
+     * the order is total. The people's report reads its rows through it (REP-3), so a view
      * of the list keeps to what the list does.
      *
      * @param  PersonFilter  $filter  The filter.

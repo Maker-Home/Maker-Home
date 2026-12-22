@@ -15,7 +15,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Memberships\ConcurrentAssignment;
 
 /**
- * Assignments sent at once (docs/design.md API-4, MEM-11, R64, R228). One assignMembership sent twice
+ * Assignments sent at once (API-4, MEM-11, R64, R228). One assignMembership sent twice
  * with one idempotency key and one body: each runs in a process of its own, released together from a gate, so the two truly meet on
  * the real advisory lock of the key and the real commit. One membership is assigned and announced once;
  * both are answered the same 201, or the second, still waiting on the first, is answered

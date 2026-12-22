@@ -10,7 +10,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The Developer group, one definition feeding two menus (docs/design.md ADM-20, section 5.4): the admin
+ * The Developer group, one definition feeding two menus (ADM-20, docs/design.md section 5.4): the admin
  * menu's secondary group at its foot with every entry, those a permission offers drawn disabled without
  * it; the account menu's collapsed disclosure with only the entries that name no operation.
  */
@@ -30,7 +30,7 @@ final class DeveloperMenuTest extends AdminScreenTestCase
         $this->assertSame('Developer', $last->querySelector('.mh-menu__heading')?->textContent);
         $this->assertTrue($last->classList->contains('mh-menu__group--secondary'), 'It is drawn as a secondary group, grey.');
         $this->assertTrue($last->hasAttribute('open'), 'It holds the page shown, so it is open.');
-        $this->assertSame(['API documentation', 'API keys', 'Apps', 'Frontend components', 'Personal access tokens', 'Plugin interfaces', 'Webhooks'], self::labels($last), 'In alphabetical order (docs/design.md ADM-22).');
+        $this->assertSame(['API documentation', 'API keys', 'Apps', 'Frontend components', 'Personal access tokens', 'Plugin interfaces', 'Webhooks'], self::labels($last), 'In alphabetical order (ADM-22).');
         foreach (['API keys', 'Apps', 'Webhooks'] as $label) {
             self::assertMenuDisables($page, $label);
         }

@@ -24,7 +24,7 @@ use App\Support\Search\SearchResult;
 use App\Support\Search\SearchWeight;
 
 /**
- * Installed plugins, for search (docs/design.md ADM-13, INT-2): every plugin whose folder is in place,
+ * Installed plugins, for search (ADM-13, INT-2): every plugin whose folder is in place,
  * found by its name and by what it does, in plain words. A document holds those two alone, never a
  * setting's value. Only a caller who may view plugins asks, as the settings of a plugin's page ask, and
  * each line is the plugin as the registry reads it now, with its state as its page says it. A plugin that

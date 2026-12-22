@@ -48,7 +48,7 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * The documents and their versions (docs/design.md CNT-1, CNT-2, CNT-4, CNT-6, CNT-7): the one place a document
+ * The documents and their versions (CNT-1, CNT-2, CNT-4, CNT-6, CNT-7): the one place a document
  * is made, published, changed, retired, found and listed, and the one place it is asked who may read one
  * ({@see refusalToRead()}). Who may change one is the permission function's; each change is audited. The documents there were before are entered by hand through the same operations, since
  * the system they come from gives no way to read them (CNT-6).
@@ -919,7 +919,7 @@ final readonly class DocumentRepository
     }
 
     /**
-     * Where a document stands in the list of documents the caller may read (docs/design.md ADM-1): the documents
+     * Where a document stands in the list of documents the caller may read (ADM-1): the documents
      * before and after it under the list's own filters and order, its place and the total, as
      * {@see readableQuery()} keeps them, so nothing is filtered after the rows are read. The caller's list is
      * read as a derived table, so the title and the place a carrier gives, which the list's select names, are

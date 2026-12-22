@@ -13,7 +13,7 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List each clearing account's balance, here and in the books (docs/design.md QBO-8, QBO-7, W-17): for each
+ * List each clearing account's balance, here and in the books (QBO-8, QBO-7, W-17): for each
  * payment company whose sales the accounting plugin posts, what it holds and has not paid out, worked out
  * from what was posted, beside the books' own balance. The plugin's page and Accounting postings draw it for
  * the check at month end. It asks the books for their balances, so it is read when a page opens and not kept. In

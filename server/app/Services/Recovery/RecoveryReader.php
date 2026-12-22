@@ -336,7 +336,7 @@ final readonly class RecoveryReader
     }
 
     /**
-     * What where each of some cases stood at a moment is worked out from (docs/design.md REP-2), as
+     * What where each of some cases stood at a moment is worked out from (REP-2), as
      * {@see getDetails()} reads it now, from the rows on file by then alone, in the same fixed number of
      * statements however many cases there are: its lines added by then, what each owed then
      * ({@see LedgerReader::figures()} at the moment), the charges ordered by then, a charge settled after it

@@ -20,7 +20,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/violations`: the Violations page (docs/design.md VIO-10, ADM-1, listViolations), every violation,
+ * `GET /admin/violations`: the Violations page (VIO-10, ADM-1, listViolations), every violation,
  * the newest that happened first, drawn from what the list declares ({@see ViolationList}): its address is read
  * by the list's reader, and the API is asked with that, paged by its cursor. Over the list stands the list's
  * bar ({@see ListBars}): Views, with the built-in views Counting, At a threshold and Withdrawn, the Type and

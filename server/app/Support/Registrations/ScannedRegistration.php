@@ -9,7 +9,7 @@ use App\Models\Registrations\Registration;
 use App\Services\Registrations\CheckInScans;
 
 /**
- * The registration of a class a code scanned at its check-in names (docs/design.md EVT-9, POR-12), with
+ * The registration of a class a code scanned at its check-in names (EVT-9, POR-12), with
  * the type of code it was, as {@see CheckInScans} found it. It holds nothing of what was scanned.
  */
 final readonly class ScannedRegistration

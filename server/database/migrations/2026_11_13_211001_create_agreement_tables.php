@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The agreements part's records (docs/design.md AGR-1, AGR-2, AGR-3, AGR-8, MEM-6).
+ * The agreements part's records (AGR-1, AGR-2, AGR-3, AGR-8, MEM-6).
  *
  * An agreement (`agreements`) is named by a key an admin chooses, with its name, whether its signatures
  * run out after a number of days (null: never, the default), and the first day from which a membership

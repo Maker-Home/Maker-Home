@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Sessions;
 
 /**
- * The one place the frontend reads the mark of the practice class (docs/design.md EVT-48, POR-21): the server
+ * The one place the frontend reads the mark of the practice class (EVT-48, POR-21): the server
  * gives the practice class and every record under it ids that begin with one prefix, and no other record's id
  * begins so. The card and the lists draw the practice class as any class, and read the mark only where the
  * design says: its banner, Start over and Take the tour on its card, and its place in the lists.

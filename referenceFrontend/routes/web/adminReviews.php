@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin's session reviews (docs/design.md EVT-47, ADM-1): the list of reviews, and one review to read,
+ * The admin's session reviews (EVT-47, ADM-1): the list of reviews, and one review to read,
  * which the list opens in the modal. App\Providers\SessionReviewsAdminServiceProvider adds the menu entry and
  * registers the list.
  */

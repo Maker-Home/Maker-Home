@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One period of a plan's weekly hours (docs/design.md MEM-3, ACC-16): a day, and the minute it opens and the
+ * One period of a plan's weekly hours (MEM-3, ACC-16): a day, and the minute it opens and the
  * minute it closes, in wall-clock time in the organization's time zone. A plan with none grants every hour.
  * A change is a change of a record, in the audit trail. Written only through {@see PlanAccessLimits}.
  *

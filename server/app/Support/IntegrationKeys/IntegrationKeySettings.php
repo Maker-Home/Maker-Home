@@ -11,7 +11,7 @@ use App\Support\SettingDeclaration;
 use Closure;
 
 /**
- * The settings of the integration keys part (docs/design.md SEC-28, PRM-12, D154).
+ * The settings of the integration keys part (SEC-28, PRM-12, D154).
  *
  * How many days a row of `key_addresses`, a key's calls from one address on one day, is kept, which is
  * how long an address a key called from is remembered (SEC-28, R136): a call from it after that is a call

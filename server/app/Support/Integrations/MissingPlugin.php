@@ -8,7 +8,7 @@ use App\Enums\Integrations\PluginState;
 use App\Support\PublicId;
 
 /**
- * A plugin an admin gave a state it is handed in whose folder is not found (docs/design.md INT-12, INT-15,
+ * A plugin an admin gave a state it is handed in whose folder is not found (INT-12, INT-15,
  * R220, LOG-5): an update removed the folder, or its manifest no longer reads. It is known only by its
  * record, so it has no manifest and is handed to nothing; the work it was given has stopped, so it is
  * listed by `mh plugins waiting` and is a fault while it holds. Disable is given it, and switches it off.

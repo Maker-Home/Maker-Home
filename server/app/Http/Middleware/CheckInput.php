@@ -20,7 +20,7 @@ use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Step eight of an operation (docs/design.md SEC-17): the input, checked against the operation's form
+ * Step eight of an operation (SEC-17): the input, checked against the operation's form
  * request before any code acts on it.
  *
  * The form request is the one parameter of the controller's `__invoke` that is a form request. It is made

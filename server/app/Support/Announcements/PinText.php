@@ -7,7 +7,7 @@ namespace App\Support\Announcements;
 use App\Enums\Announcements\PinFit;
 
 /**
- * What a pinned destination should hold (docs/design.md MSG-12): the text it held before, whole, then each
+ * What a pinned destination should hold (MSG-12): the text it held before, whole, then each
  * current announcement that ticked it, the one that started first leading, each joined by " | ", within the
  * most characters the place holds. Each announcement that fits whole is added; the first that does not is
  * cut to the room left, its end trimmed of white space and ended with an ellipsis, where at least one of its

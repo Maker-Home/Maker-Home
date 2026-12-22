@@ -1,7 +1,7 @@
 <?php
 
 /*
- * What a course requires before registering (docs/design.md CERT-5): the certifications a person must
+ * What a course requires before registering (CERT-5): the certifications a person must
  * hold, current or due for renewal, before they hold a seat in a class of the course
  * (`course_required_certifications`), eight at most on a course, each named once. Whether a person holds
  * them is worked out at each registration, and no column holds it (P6). What a course grants and what it

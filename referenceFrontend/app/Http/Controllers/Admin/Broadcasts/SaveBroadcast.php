@@ -17,7 +17,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/broadcasts`: make a broadcast, a draft, from New broadcast's Create (docs/design.md MSG-4,
+ * `POST /admin/broadcasts`: make a broadcast, a draft, from New broadcast's Create (MSG-4,
  * createBroadcast), and go to its page, another record, so the browser goes there. It sends nothing to anyone.
  * The form carries the idempotency key its page drew, so a second press makes no second broadcast. A refusal
  * goes back to New broadcast in the API's words, with what was typed and the key that was sent put back, and a

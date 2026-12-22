@@ -12,7 +12,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * A feedback report, as the API gives it (docs/design.md ADM-19): what a signed-in person sent with the
+ * A feedback report, as the API gives it (ADM-19): what a signed-in person sent with the
  * Feedback button. Its sender, when it arrived and the release the server ran are the server's own facts.
  * Everything from `url` to `pages` is what the page said about itself, the page's claim, which is shown as
  * such and never the basis of a decision. Every text in it was written by the sender's page: a client shows

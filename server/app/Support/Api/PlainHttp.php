@@ -7,7 +7,7 @@ namespace App\Support\Api;
 use Illuminate\Http\Request;
 
 /**
- * Plain HTTP for legacy hardware (docs/design.md SEC-68, SEC-54): the one home of the three calls the
+ * Plain HTTP for legacy hardware (SEC-68, SEC-54): the one home of the three calls the
  * server takes over plain HTTP, and of the rule that says which requests are held to it.
  *
  * This is not secure, it is known not to be, and it is kept only until the legacy hardware is removed.

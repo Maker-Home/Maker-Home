@@ -29,7 +29,7 @@ use Tests\Support\SignInPages\RecordingNotifier;
 
 /**
  * A source's plans, in a membership system its levels, become plans here where no map entry and no link
- * names them (docs/design.md MIG-2, MIG-3, MIG-22, ACC-16): made from the level's own fields, not offered
+ * names them (MIG-2, MIG-3, MIG-22, ACC-16): made from the level's own fields, not offered
  * to the public, with no grace, granting every area at every hour, linked, and the memberships on them
  * placed in the same run, once. A level a plan cannot hold makes none and its memberships are listed with
  * the reason; a hand entry wins over the link; a level that now differs is a difference line; and a run

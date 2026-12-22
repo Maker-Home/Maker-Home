@@ -2,7 +2,7 @@
 
 /*
  * The starting System admin role of a system already installed is given the mark of a first-party
- * frontend, system.signIn.pass, as a fresh install now gives it (docs/design.md PRM-3, PRM-12, API-17,
+ * frontend, system.signIn.pass, as a fresh install now gives it (PRM-3, PRM-12, API-17,
  * API-13): no person uses the mark, and a system admin holds it only so as to give it to a frontend's
  * key, under the rule that a key never holds more than its maker. The role is found by the key it was
  * made with (roles.starting_key), whatever an admin has since called it, and is changed only where it

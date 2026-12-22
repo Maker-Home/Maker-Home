@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The server's sign-in pages (docs/design.md API-13, R37, SEC-16, SEC-18, SEC-20, SEC-32, SEC-59,
+ * The server's sign-in pages (API-13, R37, SEC-16, SEC-18, SEC-20, SEC-32, SEC-59,
  * MEM-21): plain server pages under /signIn, not operations of the API.
  *
  * Every page passes through the pages' one layer ({@see SignInPagesGroup}): their own headers, a

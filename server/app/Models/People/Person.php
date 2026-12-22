@@ -26,7 +26,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One human the system knows (docs/design.md MEM-1): a member, a nonmember, an instructor or an admin
+ * One human the system knows (MEM-1): a member, a nonmember, an instructor or an admin
  * by what they hold, never by which table they are in. Made and changed only through
  * {@see PersonRecordService}.
  *

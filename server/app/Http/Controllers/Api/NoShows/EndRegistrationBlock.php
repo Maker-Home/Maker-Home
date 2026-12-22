@@ -16,7 +16,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * End a block from registering that holds now, before it runs out (docs/design.md EVT-21), with the
+ * End a block from registering that holds now, before it runs out (EVT-21), with the
  * admin's words: it ends now, and the person is told they can register again. An integration key given the
  * permission does it too, and the block records the key as who ended it (API-22); until the migration that
  * keeps it has run, a key is refused as unavailable.

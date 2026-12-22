@@ -25,7 +25,7 @@ use App\Support\System\SystemSettings;
 
 /**
  * What each instructor of a class earned, worked out from what the class kept when its attendance was
- * submitted ({@see PayAtSubmission}) and from the facts as they stand now (docs/design.md INS-3, INS-4,
+ * submitted ({@see PayAtSubmission}) and from the facts as they stand now (INS-3, INS-4,
  * P6): never from its program or its list of instructors as they stand later. Nothing is stored here, and
  * nothing of the ledger, the registrations or the class times is changed.
  *
@@ -154,7 +154,7 @@ final readonly class EarningFigures
     /**
      * The people checked in at each of some classes, each once however many registrations they hold for
      * it, with the most guests recorded as present with them: in one statement, however many classes. At a moment, only the check-ins made by then count,
-     * so a report for a past day reads what was true then (docs/design.md REP-2).
+     * so a report for a past day reads what was true then (REP-2).
      *
      * @param  list<Session>  $sessions  The classes.
      * @param  ?\DateTimeImmutable  $at  The moment; null for now, every check-in on file.
@@ -189,7 +189,7 @@ final readonly class EarningFigures
      * refunds' own rows say; only a line paid in part keeps a share of what is kept of it, in the share its
      * price bears to its total with tax, in whole units down ({@see self::priceShare()}). In the
      * organization's currency, in which every line is billed. In a fixed number of statements, however many
-     * classes. At a moment, only the rows on file by then count (docs/design.md REP-2).
+     * classes. At a moment, only the rows on file by then count (REP-2).
      *
      * @param  list<Session>  $sessions  The classes.
      * @param  bool  $materialsFee  Whether the materials fees count.
@@ -245,7 +245,7 @@ final readonly class EarningFigures
 
     /**
      * The price's part of what is kept of a line paid in part: what is kept, in the share the line's price
-     * bears to its total with tax, rounded down (docs/design.md INS-3).
+     * bears to its total with tax, rounded down (INS-3).
      *
      * @param  Money  $kept  What is kept of the line, paid less given back.
      * @param  int  $price  The line's price before tax, in minor units, above nothing.

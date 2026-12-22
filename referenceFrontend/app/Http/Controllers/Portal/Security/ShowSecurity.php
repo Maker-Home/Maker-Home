@@ -22,7 +22,7 @@ use Illuminate\Http\Response;
  * `GET /portal/security`: where the person is signed in, with the device and when each was first seen and
  * last used, the phones with their badge, and the personal tokens they made with what each can do, each
  * list a page at a time by its own cursor, and the choices of what a new token can do as the server lists
- * them for this person (docs/design.md POR-5, POR-16, SEC-21, API-18). From here they end one session or all
+ * them for this person (POR-5, POR-16, SEC-21, API-18). From here they end one session or all
  * of them, revoke a phone, and make a token or revoke one. How they sign in, the password, the sign-in address and the second factors, is
  * the tab beside this one (App\Http\Controllers\Portal\SignInSecurity\ShowSignInSecurity).
  */

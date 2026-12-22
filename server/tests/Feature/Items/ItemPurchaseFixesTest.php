@@ -35,7 +35,7 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Purchases\ShownPurchaseTotal;
 
 /**
- * What a review of an item bought with a card entered found (docs/design.md PAY-18, POR-20): a donation's
+ * What a review of an item bought with a card entered found (PAY-18, POR-20): a donation's
  * price taken off keeps each donor at what they gave, and a purchase opened at it is refused at payment; an
  * item taken off offer is charged nothing; a receipt states what was paid and none goes for nothing; a buyer
  * with a saved method keeps it; a yearly donation's receipt says how it is stopped in its own words; a

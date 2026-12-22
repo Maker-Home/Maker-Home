@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 
 /**
  * Read the legacy subscriptions on record set beside the ones the payment companies run themselves
- * (docs/design.md MIG-35, PAY-52): for each payment plugin that reads its company's subscription payments,
+ * (MIG-35, PAY-52): for each payment plugin that reads its company's subscription payments,
  * how many subscriptions, of what amounts and what intervals, are live there and active here, and each
  * difference between the two, to be explained before the move. It only reads, and records nobody acting. A
  * difference about a person is given only to a caller who may see that person's name and money, and one

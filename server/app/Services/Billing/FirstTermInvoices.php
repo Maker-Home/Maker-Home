@@ -23,7 +23,7 @@ use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
 /**
- * The invoice for the first term of a membership an admin assigned to be paid (docs/design.md MEM-11,
+ * The invoice for the first term of a membership an admin assigned to be paid (MEM-11,
  * PAY-13, D309, MEM-24): one `membershipTerm` line for a whole term of the plan from its first day, or, where
  * the plan names a program its first term starts after and the holder has not completed it, from its first day
  * with no last day, the limit on the start counting from that day; at the plan's

@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PUT /portal/teaching/{sessionId}/registrations/{registrationId}/completion`: Mark
- * completed, on a class's roster (docs/design.md POR-12, EVT-10, CERT-3): from the row's own button the
+ * completed, on a class's roster (POR-12, EVT-10, CERT-3): from the row's own button the
  * person earns every certification the class's program grants once attendance is submitted, and from the
  * form that names them ({@see ShowMarkCompleted}) the ones ticked, a refusal going back to that form. Back
  * to the roster.

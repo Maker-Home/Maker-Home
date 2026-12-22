@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Registrations;
 
 /**
- * How a signature request reaches the person who signs (docs/design.md AGR-6).
+ * How a signature request reaches the person who signs (AGR-6).
  */
 enum SignatureRequestDelivery: string
 {

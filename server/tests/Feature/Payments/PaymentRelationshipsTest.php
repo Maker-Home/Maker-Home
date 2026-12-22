@@ -13,7 +13,7 @@ use App\Support\Integrations\InstalledPlugin;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Who reaches the payments operations through a relationship of PRM-15 (docs/design.md PRM-15, D187,
+ * Who reaches the payments operations through a relationship of PRM-15 (PRM-15, D187,
  * D197, R306, SEC-10): a household's payer and another adult of it read each other's saved method's
  * hints and charges, and neither charges nor removes the other's; a person under 18 on the account and a
  * guardian reach none of it. Every refusal is not found, as for a record that does not exist, and leaves

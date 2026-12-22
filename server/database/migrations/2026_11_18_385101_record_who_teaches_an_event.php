@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Who teaches an event (docs/design.md EVT-11, PRM-15): a row for each instructor of a class, or host of
+ * Who teaches an event (EVT-11, PRM-15): a row for each instructor of a class, or host of
  * another event, eight at most, set by an admin who manages events. A person is named once on each event.
  * Like every record table, it has no default but its key and public id, and its references act on nothing
  * (R51).

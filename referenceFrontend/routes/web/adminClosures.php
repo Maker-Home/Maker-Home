@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin screens for closures (docs/design.md EVT-27): the closures listed, one closure's page, which
+ * The admin screens for closures (EVT-27): the closures listed, one closure's page, which
  * steps through the list, the three pages that declare one, each an ordinary form that sends what the pages
  * before it took as hidden fields: the period, the sessions of the period with the announcement, and the
  * check, whose form declares it; and the act's page that lifts one, with its review, each a page of its own,

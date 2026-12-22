@@ -9,7 +9,7 @@ use App\Http\Resources\CalendarFeeds\CalendarFile;
 use App\Services\CalendarFeeds\CalendarFeedFiles;
 
 /**
- * Read the public calendar feed (docs/design.md EVT-14, EVT-2, D216): the published sessions as an iCalendar
+ * Read the public calendar feed (EVT-14, EVT-2, D216): the published sessions as an iCalendar
  * file that any calendar program subscribes to and fetches again every hour, of every category or of one.
  * A calendar program reads it at the address a page of the frontend gives.
  *

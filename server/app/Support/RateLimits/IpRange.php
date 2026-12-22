@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\RateLimits;
 
 /**
- * An address, or a range of addresses in CIDR form, as a block names it (docs/design.md SEC-7).
+ * An address, or a range of addresses in CIDR form, as a block names it (SEC-7).
  *
  * A range is kept by its network: `203.0.113.77/24` is read as `203.0.113.0/24`. A single address is a
  * range of one, written without a prefix length. An IPv4 range never holds an IPv6 address, and the other

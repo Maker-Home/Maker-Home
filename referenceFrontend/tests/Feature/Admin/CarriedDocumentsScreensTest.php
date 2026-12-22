@@ -18,7 +18,7 @@ use Tests\Support\ItemAnswers;
 use Tests\Support\ProgramAnswers;
 
 /**
- * The documents a program and a certification carry, on the admin's screens (docs/design.md CNT-7, CNT-1,
+ * The documents a program and a certification carry, on the admin's screens (CNT-7, CNT-1,
  * PRM-5), with the client faked: the card Documents of a program's and of a certification's page, in their
  * order with "Must be signed", and with none, with no press of its own; the group Documents of each one's
  * Edit, a program's leaving out what is required for anything unless it carries it, its ticks in order, sent in the one change only where they changed, ordered by the positions sent,

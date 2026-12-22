@@ -16,7 +16,7 @@ use App\Support\Notifications\Wording;
 use App\Support\Permissions\StartingRoles;
 
 /**
- * The notices of a teacher being needed and of offers to teach (docs/design.md EVT-18, W-51, NTF-1, NTF-5):
+ * The notices of a teacher being needed and of offers to teach (EVT-18, W-51, NTF-1, NTF-5):
  * each of a program's instructors is told when the program begins to need a teacher, with how many people
  * want it, and when a session of it is coming with no instructor, and each is posted, with the same facts, to
  * the channels an admin chose (SLK-5, SLK-8), with the link to the Teaching page and no person's name; the

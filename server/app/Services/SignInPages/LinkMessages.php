@@ -23,7 +23,7 @@ use App\Support\System\SystemSettings;
 use Psr\Log\LoggerInterface;
 
 /**
- * Makes a link of the sign-in pages and sends it by email (docs/design.md SEC-20, SEC-32, MEM-21,
+ * Makes a link of the sign-in pages and sends it by email (SEC-20, SEC-32, MEM-21,
  * SEC-59, NTF-1): the one place a link leaves in a message.
  *
  * The link is made and committed first, then sent through the notifications part outside any

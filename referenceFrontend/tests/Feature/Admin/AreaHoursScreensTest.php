@@ -8,7 +8,7 @@ use App\Support\Admin\AccessRecordWords;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The group Hours on an area's page (docs/design.md ACC-16), with the client faked, beside what its save
+ * The group Hours on an area's page (ACC-16), with the client faked, beside what its save
  * sends (PlaceEditScreensTest): its own periods as rows, then the hours of each area above it as text, the
  * nearest first, each named with a link to its page, and who the hours hold for; no hours on a tool's page.
  * And the words the access record gives the reasons of a plan's areas and hours.

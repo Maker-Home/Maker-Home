@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 
 /**
- * The list of programs as its admins read it (docs/design.md ADM-1, EVT-17, EVT-20, CERT-11): each program's
+ * The list of programs as its admins read it (ADM-1, EVT-17, EVT-20, CERT-11): each program's
  * last session, the started session that started last, a class's and an event's alike, passing over one canceled, private, not published or
  * yet to come; how many instructors it has, counting only those the caller may be shown by name and left
  * out without the permission; the four orders, a program never offered standing as the oldest, across

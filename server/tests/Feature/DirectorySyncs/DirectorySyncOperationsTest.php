@@ -14,7 +14,7 @@ use Tests\ApiTestCase;
 use Tests\Support\Integrations\FakeMessageTransportPlugin;
 
 /**
- * The operations of directory syncs (docs/design.md SLK-4, D288, SEC-59, API-4, SEC-10, SEC-17): the chat
+ * The operations of directory syncs (SLK-4, D288, SEC-59, API-4, SEC-10, SEC-17): the chat
  * plugins a directory sync can be made at are listed by name, and the channels a chat plugin can keep page
  * by page with whether each is synced, each naming its chat service; a channel is made a directory sync
  * once, for an existing channel the app joins or one it makes, under a recent reauthentication and one

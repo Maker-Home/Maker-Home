@@ -14,7 +14,7 @@ use App\Support\PublicId;
 
 /**
  * The facts of one session that the admins who run sessions are told beside what the calendar answers
- * (docs/design.md ADM-1, EVT-26, EVT-29, INS-3, PAY-67), built for a page of sessions at once and written into
+ * (ADM-1, EVT-26, EVT-29, INS-3, PAY-67), built for a page of sessions at once and written into
  * the session's one answer for a caller who reads every session. Which of them leaves for which caller is the
  * answer's to say.
  */

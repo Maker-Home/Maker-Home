@@ -9,7 +9,7 @@ use App\Support\ActedBy;
 use App\Support\Api\Caller;
 
 /**
- * Who makes a decision on a block from registering or a no-show (docs/design.md EVT-21, API-22): the
+ * Who makes a decision on a block from registering or a no-show (EVT-21, API-22): the
  * person signed in, or an integration key that calls alone, so every decision names who made it.
  */
 final readonly class DecidingAdmin

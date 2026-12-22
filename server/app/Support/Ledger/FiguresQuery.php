@@ -11,7 +11,7 @@ use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * The one decider of what a line and an invoice come to (docs/design.md PAY-5, PAY-24, P6; decision 11 of
+ * The one decider of what a line and an invoice come to (PAY-5, PAY-24, P6; decision 11 of
  * the plan), as the SQL every figure of the ledger reads through: {@see LedgerReader} for its figures and
  * lists, and an invoice for whose it is ({@see PresentPayer::whoseInvoice()}). Nothing it answers is
  * stored: each figure is added up from the rows when it is asked.
@@ -157,7 +157,7 @@ final readonly class FiguresQuery
     }
 
     /**
-     * What each of some lines owed after each moment a row of it was written (docs/design.md REP-2), as
+     * What each of some lines owed after each moment a row of it was written (REP-2), as
      * {@see lineFigures()} decides what is owed, one row for each line and moment: the line itself, its
      * taxes, its voids and amounts waived, what paid it and what voids gave back of that as credit, each
      * added up over the rows made by that moment. Rows made at the same moment are counted together.

@@ -17,7 +17,7 @@ use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
 
 /**
- * The Waiting tab of instructor pay as its list declares itself (docs/design.md ADM-1, INS-4, INS-5,
+ * The Waiting tab of instructor pay as its list declares itself (ADM-1, INS-4, INS-5,
  * listAllPersonEarnings): the instructor and the class, each shown from the start. The tab is the lines
  * that wait for approval, so the status is always waiting and has no pill. It has no search, no orders, no
  * built-in views, no report and no stepping, since the operation takes none of them. It asks the API for a

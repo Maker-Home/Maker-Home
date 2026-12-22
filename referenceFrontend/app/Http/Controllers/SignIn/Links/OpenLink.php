@@ -17,7 +17,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /sign-in/link?secret=…`: where every emailed link of the server's sign-in pages lands
- * (docs/design.md API-13, SEC-14, SEC-20, SEC-32, MEM-21, D199). With a secret in its query it draws no
+ * (API-13, SEC-14, SEC-20, SEC-32, MEM-21, D199). With a secret in its query it draws no
  * page, whatever happens. With none, it is the page of the sign-in link open in this browser, or the page
  * that says the link does not work ({@see ShowEmailedLink}). The secret is passed on once, in the body of
  * `openSignInLink`, and the browser is sent on at once to a page whose address holds none, the page of the

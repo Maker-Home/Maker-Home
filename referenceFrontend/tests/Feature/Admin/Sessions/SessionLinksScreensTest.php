@@ -12,7 +12,7 @@ use Dom\HTMLDocument;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * A session's own links on its admin page (docs/design.md EVT-11): its program's documents and links counted
+ * A session's own links on its admin page (EVT-11): its program's documents and links counted
  * in the card The program and listed on the program's page alone; the group Links of the session's form,
  * in the card What this session says of its own under the note and above Private, drawn with the rows of
  * the instructor's Links, sent whole by its

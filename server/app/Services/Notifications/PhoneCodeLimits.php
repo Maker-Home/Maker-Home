@@ -13,7 +13,7 @@ use App\Support\Notifications\PhoneConfirmationSettings;
 use Illuminate\Cache\RateLimiter;
 
 /**
- * The limits on asking for codes that confirm a phone number (docs/design.md SEC-14, SEC-7): for one
+ * The limits on asking for codes that confirm a phone number (SEC-14, SEC-7): for one
  * person, a number an hour and a number a day; for one number, whichever record asks for it, the same,
  * so one number cannot be texted through many records; and for the address the asking comes from, a
  * number an hour. Each is a setting, kept beside the operation's own rate limit class.

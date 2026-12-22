@@ -64,7 +64,7 @@ use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The payments part (docs/design.md PAY-1, PAY-3, PAY-9, PAY-16, PAY-46 to PAY-48, INT-13, INT-15,
+ * The payments part (PAY-1, PAY-3, PAY-9, PAY-16, PAY-46 to PAY-48, INT-13, INT-15,
  * MIG-14): the saved methods, and the charger, the one place a payment plugin is told to charge, with
  * the worker that carries each charge out on the queue of calls to a payment company and the job that
  * settles what waits on a plugin every ten minutes.

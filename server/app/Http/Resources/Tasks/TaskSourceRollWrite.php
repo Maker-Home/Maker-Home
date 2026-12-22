@@ -10,7 +10,7 @@ use App\Support\Tasks\SourceRollWriteDetails;
 
 /**
  * What the hourly write of the import source's roll last did for the person of a task of the list out
- * of step with the source, as the API gives it (docs/design.md MIG-42): written, what it would write while
+ * of step with the source, as the API gives it (MIG-42): written, what it would write while
  * writing is off, refused by the source, or left for the membership role, with what it was to show, the
  * last day paid it carried, why, and when.
  */

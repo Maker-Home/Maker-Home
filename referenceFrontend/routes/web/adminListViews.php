@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The forms of a list's saved views, from the Views menu of its bar (docs/design.md ADM-1, REP-3): Save
+ * The forms of a list's saved views, from the Views menu of its bar (ADM-1, REP-3): Save
  * as new view, a form's own page that the list opens in a modal, with what it sends; Save view; Share and
  * Unshare, one press each; and Delete, from behind the kit's confirm box. Each carries the list's
  * address, and the browser goes back to it after. Beside them, Find a person, the search of the roll that a

@@ -16,7 +16,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Suspend a person, at once and with a reason (docs/design.md MEM-10, SEC-21, API-15, API-18). It is
+ * Suspend a person, at once and with a reason (MEM-10, SEC-21, API-15, API-18). It is
  * separate from payment. A suspended person's tokens are refused from that moment, and the
  * `membership.suspended` hook it announces is how the sign-in part ends every sign-in session and
  * personal token of theirs. An integration key given the permission suspends a person, and the suspension

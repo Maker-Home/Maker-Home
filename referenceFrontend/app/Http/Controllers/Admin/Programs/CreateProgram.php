@@ -20,7 +20,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/programs`: make a program (docs/design.md EVT-1, EVT-5, createProgram), with its name, its
+ * `POST /admin/programs`: make a program (EVT-1, EVT-5, createProgram), with its name, its
  * description and the defaults it gives its classes. A default left empty is left out, so the program
  * gives none, and never sent as zero ({@see ProgramInput}). A price in another currency than the
  * organization's is refused by the API, on its field. The form carries the idempotency key its page drew,

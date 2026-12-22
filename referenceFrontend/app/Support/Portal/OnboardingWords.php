@@ -9,7 +9,7 @@ use App\ApiClient\PersonReference;
 use App\Support\Admin\Words;
 
 /**
- * The words of the onboarding pages (docs/design.md MEM-22): when a step's record was made, as a person
+ * The words of the onboarding pages (MEM-22): when a step's record was made, as a person
  * beside the new member reads it, "at 9:58" today and "on November 3, 2026" before; who made it, "by
  * Sample Admin", left out where the server gives no name; how an agreement was signed, by the place
  * the signature records; and the card step's lines and buttons.

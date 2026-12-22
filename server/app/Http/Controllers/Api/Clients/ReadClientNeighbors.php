@@ -10,7 +10,7 @@ use App\Models\SignIn\Client;
 use App\Services\SignIn\ClientService;
 
 /**
- * Read where a registered client stands in the list of clients (docs/design.md ADM-1, API-14): the clients
+ * Read where a registered client stands in the list of clients (ADM-1, API-14): the clients
  * before and after it in the list's own order, the newest first, its place and the total, so that an app's
  * page can step through the list. The list takes no filter and shows every caller who may read it every
  * registered client, so the read takes no field and is read as the list is, under its permission. A removed

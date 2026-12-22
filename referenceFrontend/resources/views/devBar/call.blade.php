@@ -1,5 +1,5 @@
 {{--
-    One call the development bar lists, opened (docs/design.md D275, R665; App\Http\Controllers\DevBar\ShowApiCall).
+    One call the development bar lists, opened (D275, R665; App\Http\Controllers\DevBar\ShowApiCall).
     With script off a line of the bar opens it as this page; with script public/assets/modal.js shows the
     element marked data-mh-modal-body in the modal, over the page it was opened from. It has two parts,
     Request and Response: first the line a developer expects (the method and the address with its query;

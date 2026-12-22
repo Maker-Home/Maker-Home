@@ -11,7 +11,7 @@ use App\Models\Scheduling\ScheduledJob as ScheduledJobRecord;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 
 /**
- * The rows of the list of scheduled jobs (docs/design.md OPS-12, OPS-4, API-26): a built-in job by key, with
+ * The rows of the list of scheduled jobs (OPS-12, OPS-4, API-26): a built-in job by key, with
  * when it runs as it is declared, and a job a person scheduled from its row, each with when its last run and
  * its last success started. The list gives a page of them, and the check of a removal's `If-Match` builds
  * the row of one job a person scheduled again, the same way.

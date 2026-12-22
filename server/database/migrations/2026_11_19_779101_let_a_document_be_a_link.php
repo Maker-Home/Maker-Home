@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A document may be a link (docs/design.md CNT-7): a version of format `link` is a title and a web address,
+ * A document may be a link (CNT-7): a version of format `link` is a title and a web address,
  * `document_versions.link_address`, with an empty body. The address is kept exactly where the format is `link`.
  */
 

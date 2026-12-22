@@ -7,7 +7,7 @@ namespace App\Contracts\IntegrationKeys;
 use App\Support\IntegrationKeys\KeyText;
 
 /**
- * The comparison of a presented key's secret with a stored hash (docs/design.md API-22, SEC-10): the one
+ * The comparison of a presented key's secret with a stored hash (API-22, SEC-10): the one
  * step of finding a key whose time could tell a stranger something. The key service makes exactly one
  * comparison for every presented text of a key's shape, against the stored hash when its short id names
  * a key and against a hash of the same length when it names none, so a short id that names no key costs

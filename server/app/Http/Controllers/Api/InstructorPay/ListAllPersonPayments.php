@@ -11,7 +11,7 @@ use App\Services\InstructorPay\PersonPaymentResources;
 use App\Support\Refusal;
 
 /**
- * List the person payments (docs/design.md INS-6): every payment, the newest day paid first, voided
+ * List the person payments (INS-6): every payment, the newest day paid first, voided
  * ones among them, for one instructor and between two days where asked, each with the lines it covers in
  * full. Given to a role that sees money; a person reads their own through their own list.
  */

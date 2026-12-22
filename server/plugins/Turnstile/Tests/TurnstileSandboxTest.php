@@ -27,7 +27,7 @@ use Tests\TestCase;
  * and no `cdata`, so the plugin's own verdict on the dummy token never passes; whether an answer passes
  * is tested by scripted answers alone ({@see RecordedTurnstile}).
  *
- * This comment is the plugin's own list of what is still to confirm (docs/design.md R365): each point is
+ * This comment is the plugin's own list of what is still to confirm (R365): each point is
  * built to Cloudflare's documentation, its scripted answer says what the documentation says, and only
  * Cloudflare can show it.
  *

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Front;
 
 /**
- * `mh`, the short front of the server's artisan (docs/design.md OPS-14).
+ * `mh`, the short front of the server's artisan (OPS-14).
  *
  * It runs without booting Laravel. `mh a b [arguments]` runs the artisan command `mh:a:b` where the
  * server's PHP runs ({@see Workplace}); `mh cron tick|list|run-job` runs the scheduler's own commands.

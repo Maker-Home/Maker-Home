@@ -13,7 +13,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /admin/sessions/{sessionId}/attendance/registrations/{registrationId}/did-not-complete`:
- * Did not complete on a session's roster on the admin's side (docs/design.md EVT-10), which the person's
+ * Did not complete on a session's roster on the admin's side (EVT-10), which the person's
  * sheet opens: the note for whoever teaches them next ({@see RosterCompletion::notCompletedPage()}). It is
  * sent to {@see AttendanceMarks::notComplete()}.
  */

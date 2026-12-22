@@ -10,7 +10,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The references of walk-in codes to people, for a merge (docs/design.md MEM-14): a code names the
+ * The references of walk-in codes to people, for a merge (MEM-14): a code names the
  * instructor who made it, which moves to the person kept.
  */
 final readonly class WalkInCodeReferenceHolder implements PersonReferenceHolder

@@ -17,7 +17,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Remove a file from a document (docs/design.md CNT-1, CNT-3, CNT-4): it can no longer be fetched from the
+ * Remove a file from a document (CNT-1, CNT-3, CNT-4): it can no longer be fetched from the
  * document. A body that named it then names nothing, which a client shows as a missing file. Removing a file is a
  * change to the document, so the document stands at its next version, with who removed it; the versions that held
  * the file keep it, its bytes included, and it is read through them.

@@ -15,7 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/broadcasts/{broadcastId}/previews`: Preview on a broadcast's page (docs/design.md MSG-4, previewBroadcast):
+ * `POST /admin/broadcasts/{broadcastId}/previews`: Preview on a broadcast's page (MSG-4, previewBroadcast):
  * for each channel, the message as it will arrive from the saved versions and how many it goes to now.
  * It previews the saved text, not what is typed and not saved, as its line in More says. Nothing is sent and
  * nothing is stored. The preview is kept for the page, which draws it in its section Preview after the form;

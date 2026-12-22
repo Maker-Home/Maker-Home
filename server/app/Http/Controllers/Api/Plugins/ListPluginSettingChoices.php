@@ -16,7 +16,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
- * List what a plugin's setting may be picked as (docs/design.md INT-17): one of the plugin's lists, which
+ * List what a plugin's setting may be picked as (INT-17): one of the plugin's lists, which
  * it reads from its company when asked, such as the accounts of the books, filtered by words in the name.
  * The page that draws a setting of type choice, or a field of a choice map, calls it with the list the
  * setting names. Read whole from the company, in its order, and paged by the shared pager. A list the

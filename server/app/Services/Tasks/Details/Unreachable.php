@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
 
 /**
- * The tasks of the unreachable task list (docs/design.md QUE-3, NTF-6, MSG-6): each person whose email
+ * The tasks of the unreachable task list (QUE-3, NTF-6, MSG-6): each person whose email
  * address their messages are sent to ({@see PersonRepository::getEmail()}) is on the do-not-send list and who has no other channel that works, as the
  * notifications part's one decider of channels ({@see ChannelChoice}) answers it. A person leaves the
  * task list when their address comes off the list, when they are given another address, and when they are

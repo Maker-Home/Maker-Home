@@ -1,5 +1,5 @@
 {{--
-    The button that starts the page's guided tour (docs/design.md POR-21): a small button that reads "?",
+    The button that starts the page's guided tour (POR-21): a small button that reads "?",
     named "Take the tour" for a screen reader and on hover. It is drawn
     hidden: public/assets/tour.js shows it where the page draws a tour (<x-tour>) with a step to show,
     so with script off there is no button that does nothing.

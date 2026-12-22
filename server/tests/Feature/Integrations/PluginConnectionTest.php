@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Integrations\OAuthTestPlugin;
 
 /**
- * Connecting a plugin by OAuth, and settings picked from its lists (docs/design.md INT-17): Connect
+ * Connecting a plugin by OAuth, and settings picked from its lists (INT-17): Connect
  * answers the company's address with a state of one use, tied to the plugin and the caller for ten
  * minutes and never skipped; finishing keeps the tokens as secrets and tells of a change of keys; a pick
  * and a map of picks are kept and shown with the core's entries; a list is read from the plugin.

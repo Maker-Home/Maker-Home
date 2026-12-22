@@ -13,7 +13,7 @@ use App\Support\NoShows\NoShow;
 use App\Support\NoShows\NoShowAppealState;
 
 /**
- * A registration that is a no-show, on the ladder of the no-show policy (docs/design.md EVT-21): whether
+ * A registration that is a no-show, on the ladder of the no-show policy (EVT-21): whether
  * it counts and its step, both worked out when read and never stored, and when it was acknowledged and
  * excused, until when it may be appealed and the appeal on file (EVT-22). Whether it counts and its step
  * tell of the person's other missed sessions, so they are given to the person, a guardian reading for them,

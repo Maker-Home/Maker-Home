@@ -10,7 +10,7 @@ use App\Models\Pricing\DiscountCode;
 use App\Services\Pricing\DiscountCodes;
 
 /**
- * Read where a discount code stands in the list of discount codes (docs/design.md ADM-1, PAY-17): the codes
+ * Read where a discount code stands in the list of discount codes (ADM-1, PAY-17): the codes
  * before and after it in the list's own order, the newest first, its place and the total, so that a code's
  * page can step through the list. The list takes no filter and shows every caller who may read it every
  * code, ended ones included, so the read takes no field and is read as the list is, under its permission,

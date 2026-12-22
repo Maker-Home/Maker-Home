@@ -11,7 +11,7 @@ use App\ApiClient\WaitlistEntry;
 use App\ApiClient\WaitlistEntryState;
 
 /**
- * The words of a session's waiting list (docs/design.md EVT-6, EVT-31), for the session's panel, the person's
+ * The words of a session's waiting list (EVT-6, EVT-31), for the session's panel, the person's
  * page of registrations and the admins' page of the session. It says what the server answered and decides
  * nothing: a place in line is the server's `position`, an offer and its time are the place's own, and
  * whether the session is full is how its seats stand.

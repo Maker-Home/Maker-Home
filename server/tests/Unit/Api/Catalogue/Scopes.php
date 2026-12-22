@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Api\Catalogue;
 
 /**
- * What each scope of a token carries (docs/design.md API-18, API-24, PRM-15), written by hand: whether it
+ * What each scope of a token carries (API-18, API-24, PRM-15), written by hand: whether it
  * carries the person's roles, whether a token of it can give a reauthentication, whether it reaches another
  * person's records through a relationship on record, and whether it was issued for one record and reaches
  * that record alone (SEC-32, SEC-33); and for an entry of a personal token's choice, the area it is for and

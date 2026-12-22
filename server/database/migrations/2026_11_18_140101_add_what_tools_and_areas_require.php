@@ -1,7 +1,7 @@
 <?php
 
 /*
- * What tools and areas require (docs/design.md CERT-2, ACC-2): the certifications attached to a tool
+ * What tools and areas require (CERT-2, ACC-2): the certifications attached to a tool
  * (`tool_certifications`) and to an area (`area_certifications`), ten at most on each, each named once.
  * A tool asks for every one it lists. An area's row says whether the area marks it as required: then
  * nobody enters the area, or uses anything inside it, without it. Who may come into an area is worked out

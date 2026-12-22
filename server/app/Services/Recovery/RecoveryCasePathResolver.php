@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Models\Recovery\RecoveryCase;
 
 /**
- * Resolves `recoveryCaseId` in a path (docs/design.md SEC-10): a case of a failed payment, by its public
+ * Resolves `recoveryCaseId` in a path (SEC-10): a case of a failed payment, by its public
  * id. Whether the caller may reach it, as its payer, by a relationship to the payer, or by the link's
  * token issued for it (PRM-15, SEC-32), is the permission function's, asked next.
  */

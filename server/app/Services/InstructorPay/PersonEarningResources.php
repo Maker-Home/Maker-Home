@@ -18,7 +18,7 @@ use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Sessions\SessionRules;
 
 /**
- * The answer for each of some lines of what instructors earned (docs/design.md INS-4, INS-5, INS-6,
+ * The answer for each of some lines of what instructors earned (INS-4, INS-5, INS-6,
  * API-22): its person, its class by its title where it names one, the reimbursement request that wrote it, the line it corrects, the key that made it, its status,
  * the key that approved it and the payment it is on, read for a page in a fixed number of statements
  * however many lines it holds.

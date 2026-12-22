@@ -14,7 +14,7 @@ use App\Contracts\Pause;
 use Illuminate\Contracts\Session\Session;
 
 /**
- * Waits for the charge that registering ordered (docs/design.md PAY-16, EVT-3): the server orders it and
+ * Waits for the charge that registering ordered (PAY-16, EVT-3): the server orders it and
  * a worker carries it out, so the panel reads it (`readCharge`) until it is settled and only then says
  * what came of it. The press that registered reads it a few times, a short pause apart, before it
  * answers the browser. A charge still not settled by then is remembered in the browser's session for its

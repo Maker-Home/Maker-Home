@@ -10,7 +10,7 @@ use App\Enums\Integrations\MessageTransportAbility;
 use App\Support\Refusal;
 
 /**
- * The calls of {@see MessageTransportAbility::ManagesChatChannelMembers} (docs/design.md SLK-1, SLK-4, D288):
+ * The calls of {@see MessageTransportAbility::ManagesChatChannelMembers} (SLK-1, SLK-4, D288):
  * a message transport that manages the members of its chat channels lists the chat channels it can manage,
  * creates one, joins one, lists a chat channel's members a page at a time, adds accounts to one and
  * removes one.

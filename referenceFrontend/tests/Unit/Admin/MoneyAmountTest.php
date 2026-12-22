@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Money shown in the one form every page uses, typed in whole units of its currency and sent in minor
- * units (docs/design.md MEM-3).
+ * units (MEM-3).
  */
 final class MoneyAmountTest extends TestCase
 {

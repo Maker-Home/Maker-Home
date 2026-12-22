@@ -19,7 +19,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /portal/teaching/{sessionId}/note`: Note, the form with which a session's instructor or host writes its
- * note (docs/design.md EVT-11; answer 7 of the shape), a page of its own that opens in the modal from the
+ * note (EVT-11; answer 7 of the shape), a page of its own that opens in the modal from the
  * card's foot ({@see ShowTeachingCard}), as Links does. The note is shown beneath the program's description,
  * for this session alone; the description and the picture are the program's, which only an admin changes.
  * Save sends the note alone ({@see SetSessionNote}). Where the person may not change the session's note now

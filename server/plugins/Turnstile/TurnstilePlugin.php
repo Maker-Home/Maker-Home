@@ -21,7 +21,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * The check in front of a public sign-in step and a public paying page, by Cloudflare Turnstile
- * (docs/design.md SEC-12, SEC-15).
+ * (SEC-12, SEC-15).
  * Every fact of Cloudflare's here is from its own pages on client-side rendering and server-side
  * validation; what is still to confirm is listed in the comment of its sandbox test.
  *

@@ -12,7 +12,7 @@ use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
 
 /**
- * The Paid tab of instructor pay as its list declares itself (docs/design.md ADM-1, INS-6,
+ * The Paid tab of instructor pay as its list declares itself (ADM-1, INS-6,
  * listAllPersonPayments): the person paid, and the days paid, from the first through the last, each shown
  * from the start; a person's link in a row sets the person. It has no search, no orders, no
  * built-in views, no report and no stepping, since the operation takes none of them. It asks the API for a

@@ -16,7 +16,7 @@ use App\Support\ActedBy;
 use App\Support\Integrations\InstalledPlugin;
 
 /**
- * A checkout to begin (docs/design.md PAY-2, PAY-24, PAY-25; decisions 23 and 24 of the plan): whose
+ * A checkout to begin (PAY-2, PAY-24, PAY-25; decisions 23 and 24 of the plan): whose
  * money, the invoices it pays (none for one that only saves a method or pays a purchase), the purchase
  * it pays, if any, the plugin, the column of the payment settings that offered it, what it is for, what it
  * does with the method entered, what the payer's statement may say, a redirect's two addresses and its

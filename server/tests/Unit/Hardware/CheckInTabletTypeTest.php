@@ -16,7 +16,7 @@ use App\Support\Permissions\KeyGrant;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The check-in tablet's type (docs/design.md HW-2, HW-3, HW-11, HW-12, SEC-60): its own permissions are checking
+ * The check-in tablet's type (HW-2, HW-3, HW-11, HW-12, SEC-60): its own permissions are checking
  * in, finding a registration and the two signature requests, in that order, never the roster or taking attendance; it is located at an
  * area or nowhere, and its preset gives its key those two, a pace of 60 seconds and the building's network;
  * making a signature request is of the events area and given by a role and is held through no

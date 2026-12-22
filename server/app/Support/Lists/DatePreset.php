@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Lists;
 
 /**
- * A range of whole days asked for by name, in place of its first and last day (docs/design.md ADM-1,
+ * A range of whole days asked for by name, in place of its first and last day (ADM-1,
  * REP-3, REP-5): counted from today in the organization's time zone when a list is read, or from the day a
  * report is run for, so a saved view or a schedule of "this month" covers the month it is read in. It is
  * one string of {@see self::PATTERN}: `today` or `yesterday`; `last<N>Days`, `last<N>Weeks`,

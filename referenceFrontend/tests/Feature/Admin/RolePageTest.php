@@ -14,7 +14,7 @@ use Tests\Support\Admin\PermissionsFormAssertions;
 use Tests\Support\InPlace;
 
 /**
- * A role's page, which is its form (docs/design.md PRM-3, PRM-7, PRM-8, ADM-1, D317), with the client faked: the
+ * A role's page, which is its form (PRM-3, PRM-7, PRM-8, ADM-1, D317), with the client faked: the
  * page under the record head, stepping through the list of roles it was opened from, its name, its permissions
  * tick for tick and what it needs open, Delete in More and no Edit, and who holds it after the form; Save
  * leading to the review, which lists exactly what is added and taken away, carries the whole form and saves

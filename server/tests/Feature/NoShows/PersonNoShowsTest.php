@@ -12,7 +12,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Who may read a person's history of no-shows, and what it answers (docs/design.md EVT-21, SEC-10): the
+ * Who may read a person's history of no-shows, and what it answers (EVT-21, SEC-10): the
  * critical test set. An admin who reads blocks is given every no-show of the person, the newest class
  * first, one that no longer counts among them, each with its step, its excuse and the block it called for,
  * a page at a time and in a fixed number of statements. A caller without the permission is refused, the

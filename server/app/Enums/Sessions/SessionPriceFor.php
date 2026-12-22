@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Sessions;
 
 /**
- * Which of a session's prices the caller would pay today (docs/design.md EVT-2, EVT-5).
+ * Which of a session's prices the caller would pay today (EVT-2, EVT-5).
  */
 enum SessionPriceFor: string
 {

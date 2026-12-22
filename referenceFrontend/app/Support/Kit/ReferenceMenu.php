@@ -11,7 +11,7 @@ use App\Enums\ThemeGroup;
 use App\Http\Controllers\Kit\ShowTabParts;
 
 /**
- * The menu of Frontend components, as one list (docs/design.md ADM-20): Kit, the kit's groups
+ * The menu of Frontend components, as one list (ADM-20): Kit, the kit's groups
  * (App\Enums\KitGroup); Theme, the theme's (App\Enums\ThemeGroup); Sample pages, the pages drawn in an
  * app's layout; and The faces, the kit's shell in each area and the approved sketches. An entry whose
  * page is drawn in a layout other than the reference's says which, in two words. The reference's layout

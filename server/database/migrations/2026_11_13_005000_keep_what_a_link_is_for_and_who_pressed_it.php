@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A link of the sign-in pages keeps three more facts (docs/design.md SEC-20, SEC-59, MEM-21, R94, R95,
+ * A link of the sign-in pages keeps three more facts (SEC-20, SEC-59, MEM-21, R94, R95,
  * R96), and a change of a sign-in address one:
  *
  * - `sign_in_links.security_change`: the change on the security page a link of the kind `securityProof`

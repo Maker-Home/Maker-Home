@@ -7,7 +7,7 @@ namespace App\Support\InstructorApplications;
 use App\Http\Resources\InstructorApplications\InstructorApplication;
 
 /**
- * A program as the caller's own person may apply to teach it (docs/design.md EVT-41): their open
+ * A program as the caller's own person may apply to teach it (EVT-41): their open
  * instructor application for it, and whether applying now would be taken.
  */
 final readonly class ProgramApplying

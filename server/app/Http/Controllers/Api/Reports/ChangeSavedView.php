@@ -16,7 +16,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Change one of the caller's saved views (docs/design.md REP-3): its name, its group, its parameters, its
+ * Change one of the caller's saved views (REP-3): its name, its group, its parameters, its
  * order, or whether it is shared, each checked against its report. Only its maker changes it: a person it
  * is shared with is refused the permission to, and anyone else is answered as for a view that is not
  * there, by the step for records. Its maker changes it only while they may run its report, as saving one

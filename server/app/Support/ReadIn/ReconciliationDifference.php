@@ -9,7 +9,7 @@ use App\Support\Memberships\Money;
 use App\Support\PublicId;
 
 /**
- * One difference between what a payment company reports and the ledger (docs/design.md PAY-14), as the
+ * One difference between what a payment company reports and the ledger (PAY-14), as the
  * reconciliation names it: its type, the day it is of, the plugin, the company's id of what differs, and,
  * where there is one, the payment here with its payer, each side's amount, and how many it could be the
  * same as where it is matched by amount alone. Worked out when asked, never kept.

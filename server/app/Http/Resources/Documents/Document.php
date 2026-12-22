@@ -19,7 +19,7 @@ use App\Support\Includes\Included;
 use App\Support\PublicId;
 
 /**
- * A document, as the API gives it (docs/design.md CNT-1, CNT-2, CNT-4, CNT-7): one shape for its read, a row of
+ * A document, as the API gives it (CNT-1, CNT-2, CNT-4, CNT-7): one shape for its read, a row of
  * its list and every write to it. Its title and its version are the version it stands at; its description, who may read it and
  * whether it is listed are the document's own, and so is whether it must be signed. Its body and its files, and the
  * programs and certifications it goes with, are given by the read alone; a link's web address and how its body is

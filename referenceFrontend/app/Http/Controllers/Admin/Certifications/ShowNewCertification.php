@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/certifications/new`: a new certification's page (docs/design.md CERT-1, CERT-6, CERT-15, D317),
+ * `GET /admin/certifications/new`: a new certification's page (CERT-1, CERT-6, CERT-15, D317),
  * drawn by the certification's own view with no certification, from the same field views in the same
  * sections: Details, Requirements, Documents, none chosen, and App permissions granted, carrying nothing.
  * Only its holders, and a document written for it, wait until it is made. Its head has Back alone to the list of certifications and Create where Save stands, and

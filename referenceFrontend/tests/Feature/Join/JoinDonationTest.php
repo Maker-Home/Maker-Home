@@ -12,7 +12,7 @@ use Tests\Support\InPlace;
 use Tests\Support\ItemAnswers as S;
 
 /**
- * A donation on the join page (docs/design.md PAY-18), with the client faked: under the discount code, a
+ * A donation on the join page (PAY-18), with the client faked: under the discount code, a
  * choice sends the donation with the session's secret, an amount of the giver's choosing with it in minor
  * units, and the page draws the donation's line and the total as the server answered them, the Pay
  * button's amount with them; "No donation" takes it off. Each press acts in place.

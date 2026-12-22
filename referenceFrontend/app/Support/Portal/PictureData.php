@@ -8,7 +8,7 @@ use App\ApiClient\FileAnswer;
 use App\Http\Controllers\Photos\ShowPhoto;
 
 /**
- * A person's photo as a page draws it (docs/design.md MEM-13, DIR-1, SEC-19): written into the page as a
+ * A person's photo as a page draws it (MEM-13, DIR-1, SEC-19): written into the page as a
  * `data:` address, which the page's policy allows for a picture, so the browser asks nothing more and a
  * photo the page reads is never served at an address of its own. The photos a page draws without
  * reading them, a person's beside their name, an instructor's on a class's page, a roster's and the

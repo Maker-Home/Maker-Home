@@ -10,7 +10,7 @@ use App\Enums\Tone;
 
 /**
  * Where a session review stands, in words, as the admin's list of reviews shows it and filters by it
- * (docs/design.md EVT-47): Open while it may be answered, Answered once sent, Closed once its days passed
+ * (EVT-47): Open while it may be answered, Answered once sent, Closed once its days passed
  * unanswered.
  */
 final class SessionReviewWords

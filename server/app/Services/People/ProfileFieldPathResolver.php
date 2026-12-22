@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Models\People\ProfileField;
 
 /**
- * Resolves `profileFieldKey` in a path (docs/design.md MEM-13): a field in use, by its key. A key of the
+ * Resolves `profileFieldKey` in a path (MEM-13): a field in use, by its key. A key of the
  * wrong shape, and the key of a retired field, are not found.
  */
 final readonly class ProfileFieldPathResolver implements PathRecordResolver

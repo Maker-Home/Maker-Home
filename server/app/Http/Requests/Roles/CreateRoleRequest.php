@@ -10,7 +10,7 @@ use App\Support\Contract\Example;
 use App\Support\Permissions\RoleDefinition;
 
 /**
- * The input of creating a role (docs/design.md PRM-1, PRM-3): its name, and the permissions it holds.
+ * The input of creating a role (PRM-1, PRM-3): its name, and the permissions it holds.
  */
 #[Describes('The permissions the role holds, the whole list, each for every record. A permission that is built in, which only a relationship or good standing gives, is refused. A role that holds the global admin permission lists beside it only the two marks of a frontend\'s key.', field: 'permissions', checkedBeyondRules: true)]
 #[Describes('The ids of the certifications the role needs, set whole: a holding of the role counts only while each counts for its holder. A role that carries the global admin permission keeps working past a lapse. A certification deleted or never made is refused.', field: 'needsCertifications')]

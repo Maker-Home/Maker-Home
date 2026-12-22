@@ -8,7 +8,7 @@ use App\ApiClient\PersonAgreement;
 use Illuminate\Http\Request;
 
 /**
- * The agreement a form of onboarding is for (docs/design.md MEM-22, AGR-5, AGR-7): each step of an agreement
+ * The agreement a form of onboarding is for (MEM-22, AGR-5, AGR-7): each step of an agreement
  * the person must sign names its document in the address of Email the link and Record paper signature
  * ({@see self::FIELD}), so the form offers that agreement and no other, and only while the person is not current
  * in it. A form drawn again after a refusal reads it from what was sent, which goes back with it.

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Announcements;
 
 /**
- * What one run of the job that keeps the pinned destinations did (docs/design.md MSG-12): how many holdings
+ * What one run of the job that keeps the pinned destinations did (MSG-12): how many holdings
  * of a place it opened, how many texts it wrote, how many places it found a person had changed, how many
  * holdings failed, and how many it closed.
  */

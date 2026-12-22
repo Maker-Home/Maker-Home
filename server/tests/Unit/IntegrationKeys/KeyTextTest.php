@@ -8,7 +8,7 @@ use App\Support\IntegrationKeys\KeyText;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The text of an integration key (docs/design.md API-22): `mhk_<short id>_<secret>`, read back exactly,
+ * The text of an integration key (API-22): `mhk_<short id>_<secret>`, read back exactly,
  * its secret compared with the stored hash in constant time, and never shown in a dump.
  */
 final class KeyTextTest extends TestCase

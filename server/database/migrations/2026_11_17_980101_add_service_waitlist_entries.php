@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The waitlist of an extra service (docs/design.md SVC-10): each entry on it, `service_waitlist_entries`,
+ * The waitlist of an extra service (SVC-10): each entry on it, `service_waitlist_entries`,
  * a record. An entry is one person's at one service; it keeps until when a unit is held for it while an
  * offer stands, counts the offers it let run out, and ends once, as accepted or left, by whom, with the
  * holding it opened. Where it stands and its position in line are worked out when asked. One entry not

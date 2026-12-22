@@ -26,7 +26,7 @@ use App\Support\Payments\ChargeFailureWords;
 use App\Support\System\SystemSettings;
 
 /**
- * The notice of a change of plan whose charge did not go through (docs/design.md MEM-7, PAY-40, MSG-2): to
+ * The notice of a change of plan whose charge did not go through (MEM-7, PAY-40, MSG-2): to
  * the payer, saying why, and that the plan has not changed and nothing is owed for it. It is sent by a job
  * pushed in the transaction that marked the change failed, so a change rolled back tells nobody, and checks
  * when it is sent that the change still stands as failed. It may not be switched off, since it is about the

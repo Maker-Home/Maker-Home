@@ -1,6 +1,6 @@
 # production
 
-How MakerHome runs on a real host. Production runs the same containers as development, from the same pinned images, under `compose.yml` with `production/compose.yml` merged on top (`docs/design.md` D196, OPS-19, OPS-20).
+How MakerHome runs on a real host. Production runs the same containers as development, from the same pinned images, under `compose.yml` with `production/compose.yml` merged on top (D196, OPS-19, OPS-20).
 This file is the install, from a bare host to the first system admin signed in (`docs/workflows.md` W-113), then covers updating, backups and going back.
 Before the first real install, also work through [firstInstallChecks.md](firstInstallChecks.md).
 
@@ -289,7 +289,7 @@ sudo install -m 0644 /etc/makerhome/certificates/server.crt /usr/local/share/ca-
 
 ### Legacy hardware over plain HTTP
 
-Only where the building has hardware that cannot speak HTTPS. This is not secure, and it is known not to be (`docs/design.md` SEC-68).
+Only where the building has hardware that cannot speak HTTPS. This is not secure, and it is known not to be (SEC-68).
 
 1. Keep the part of the network that hardware is on apart from the members' and visitors' networks, and let only that part reach this host's port 80.
 2. On the Hardware page add the piece as a legacy reader, located at its door's area.

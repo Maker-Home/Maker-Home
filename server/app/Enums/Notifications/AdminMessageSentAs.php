@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Notifications;
 
 /**
- * Whom a message an admin writes to a person is sent as (docs/design.md ADM-2).
+ * Whom a message an admin writes to a person is sent as (ADM-2).
  */
 enum AdminMessageSentAs: string
 {

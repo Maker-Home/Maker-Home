@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 
 /**
  * A charge as its read gives it, built again under every lock settling it by hand takes, in that write's order
- * ({@see ChargeWorker::lockToSettleByHand()}), for the check of a write's `If-Match` (docs/design.md API-26,
+ * ({@see ChargeWorker::lockToSettleByHand()}), for the check of a write's `If-Match` (API-26,
  * PAY-16): the lock the worker works a charge under, the locks of what the charge pays for and of its payer, as
  * the outcome the request states asks them, then the charge's own row, so that a payment company's report
  * cannot change the charge between the check and the write. Then what {@see ReadCharge} answers. While the

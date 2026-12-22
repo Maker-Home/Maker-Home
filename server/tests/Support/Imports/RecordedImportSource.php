@@ -15,7 +15,7 @@ use App\Contracts\Capabilities\SelfTestResult;
 use App\Support\Refusal;
 
 /**
- * An import source a test places as a plugin folder of its own (docs/design.md INT-2) that hands every
+ * An import source a test places as a plugin folder of its own (INT-2) that hands every
  * call to the real source the test stood behind its name in {@see RecordedSources}, so the engine reads a
  * real plugin over a recorded account through the registry and its guard, and a write of the roll reaches
  * it the same way.

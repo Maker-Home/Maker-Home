@@ -12,7 +12,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of listing the cases of failed payments across people (docs/design.md PAY-35): what the list is
+ * The input of listing the cases of failed payments across people (PAY-35): what the list is
  * kept to, each if wanted, and the page.
  */
 #[Describes(self::STATUS_DESCRIPTION, field: 'status')]

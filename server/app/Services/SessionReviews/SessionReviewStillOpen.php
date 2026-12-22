@@ -11,7 +11,7 @@ use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 
 /**
- * The check that a message asking for a session review should still go (docs/design.md EVT-47, NTF-4): the
+ * The check that a message asking for a session review should still go (EVT-47, NTF-4): the
  * review it names is still open, not answered and not closed, so nobody is asked again for a review they
  * answered or one that closed.
  */

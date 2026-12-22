@@ -8,7 +8,7 @@ use App\Contracts\People\Minors;
 use App\Models\People\Person;
 
 /**
- * What is on record of a person's age, for whether they are under 18 at a moment (docs/design.md AGR-8),
+ * What is on record of a person's age, for whether they are under 18 at a moment (AGR-8),
  * as {@see Minors} reads it: the person, whose date of birth is read first, and what is saved in its place.
  */
 final readonly class AgeOnRecord

@@ -15,7 +15,7 @@ use Illuminate\Database\Query\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
- * The hook outbox (docs/design.md INT-7, D154): one row for each hook announced, written in the
+ * The hook outbox (INT-7, D154): one row for each hook announced, written in the
  * transaction of the change behind it, and read back, locked, by the job that fans it out once.
  *
  * Once a hook is fanned out its row is needed only by the deliveries made from it, which name it, so a

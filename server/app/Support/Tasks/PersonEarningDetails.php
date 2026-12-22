@@ -9,7 +9,7 @@ use App\Support\Memberships\Money;
 use App\Support\PublicId;
 
 /**
- * What a task of the list of instructor pay is about (docs/design.md INS-5, INS-6, QUE-2): the class the
+ * What a task of the list of instructor pay is about (INS-5, INS-6, QUE-2): the class the
  * line of earnings is for, its amount and its status. Computed when the task is read.
  */
 final readonly class PersonEarningDetails

@@ -9,7 +9,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of a person's consent to texts (docs/design.md MSG-9): the number they agree to be texted at,
+ * The input of a person's consent to texts (MSG-9): the number they agree to be texted at,
  * which is their own number for messages, confirmed as theirs, and the version of the wording they were
  * shown, which is the current one.
  */

@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * Setting and reading how the instructors of a class are paid (docs/design.md INS-3, P6): each type with
+ * Setting and reading how the instructors of a class are paid (INS-3, P6): each type with
  * what it needs and refused with what it does not, an amount in another currency, a class following its
  * program, with its own, cleared and with none set, `none` against none set, the shares stored, left out,
  * held to the people who teach and worked out again when they change, after attendance is submitted and

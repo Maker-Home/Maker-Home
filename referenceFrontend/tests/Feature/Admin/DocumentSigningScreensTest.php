@@ -14,7 +14,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * Agreements on the documents' screens (docs/design.md CNT-7, AGR-1, AGR-3, MEM-4), with the client faked:
+ * Agreements on the documents' screens (CNT-7, AGR-1, AGR-3, MEM-4), with the client faked:
  * the one menu entry, Documents, and no Agreements; each old agreements' address a permanent redirect to
  * the documents that must be signed; the list's column and filter Signing; a document's Signing card in its
  * three states, its form for each term, its refusals, and Stop requiring signing with its refusal; an

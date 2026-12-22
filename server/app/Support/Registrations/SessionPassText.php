@@ -8,7 +8,7 @@ use App\Contracts\RandomSource;
 use App\Support\PublicId;
 
 /**
- * The text of a session pass (docs/design.md EVT-33, SEC-36, LOG-3): `mhp_` and {@see LENGTH} characters of
+ * The text of a session pass (EVT-33, SEC-36, LOG-3): `mhp_` and {@see LENGTH} characters of
  * the alphabet the public ids use, which write 256 random bits from the system's random source.
  *
  * The fixed prefix tells a pass from the other types of credential, and lets one pasted somewhere public

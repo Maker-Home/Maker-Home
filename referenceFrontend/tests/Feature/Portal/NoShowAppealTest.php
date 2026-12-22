@@ -14,7 +14,7 @@ use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * Appeal in the portal (docs/design.md EVT-22), with the client faked: offered beside the home's warning
+ * Appeal in the portal (EVT-22), with the client faked: offered beside the home's warning
  * for a missed class and under a past no-show in the person's registrations while its last day has not
  * passed and no appeal of it is on file, and the appeal's status in its place once one is; its modal,
  * which says the class and its day and sends the reason with its own key, then closes into the parts that

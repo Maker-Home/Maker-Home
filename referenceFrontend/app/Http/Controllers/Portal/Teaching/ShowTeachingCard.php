@@ -46,7 +46,7 @@ use Psr\Clock\ClockInterface;
 /**
  * `GET /portal/teaching/{sessionId}`: a class's roster, on the member's side, laid out in the order an instructor
  * works and read by where the class stands ({@see TeachingStage}: before check-in opens, at the door, in
- * progress, ended, submitted) (docs/design.md POR-12, EVT-9, EVT-10, EVT-11, EVT-40, EVT-46, INS-2, AGR-6), for a
+ * progress, ended, submitted) (POR-12, EVT-9, EVT-10, EVT-11, EVT-40, EVT-46, INS-2, AGR-6), for a
  * phone first. The class as the server answers it, in the card's one read of it (`readSession` with the includes
  * {@see self::INCLUDE}: its roster with each person's check-in, the person's time entry, the walk-in codes and the
  * signature requests, and under `yours` the person's own reimbursement requests), beside the frame's own reads;
@@ -115,7 +115,7 @@ use Psr\Clock\ClockInterface;
  * was loaded, and the browser's reload, or the close of a modal it opened, shows them as they now are. While the person's second factor is not live the
  * server refuses the roster, and the refusal leads them to give it again, or to set one up, and back here.
  *
- * The practice class (docs/design.md EVT-48, POR-21) is drawn as any class, since the server answers it as one,
+ * The practice class (EVT-48, POR-21) is drawn as any class, since the server answers it as one,
  * marked by its id ({@see PracticeId}). Above it stands a banner that says it is practice, with Take the tour and
  * Start over ({@see PracticeResets}), and its guided tour ({@see TeachingCardTour}), which starts by itself the
  * first time and at once after Take the tour; drawn with its attendance submitted, it carries the mark

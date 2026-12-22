@@ -14,7 +14,7 @@ use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
 /**
- * Proves a signed notification PayPal posted to the plugin's webhook (docs/design.md SEC-26), offline,
+ * Proves a signed notification PayPal posted to the plugin's webhook (SEC-26), offline,
  * as PayPal documents it: the call carries `PAYPAL-TRANSMISSION-ID`, `PAYPAL-TRANSMISSION-TIME`,
  * `PAYPAL-TRANSMISSION-SIG`, `PAYPAL-AUTH-ALGO` and `PAYPAL-CERT-URL`, and the signature is SHA-256 with
  * RSA, by the key of the certificate the last names, over `<transmission id>|<transmission time>|<webhook

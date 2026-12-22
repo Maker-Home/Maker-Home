@@ -9,7 +9,7 @@ use App\Services\MailingLists\ListSubscriptions;
 
 /**
  * The audit trail names an address the mailing lists know by the person whose email address it is, never by
- * the address (docs/design.md AUD-7), and an address nobody holds by its id alone.
+ * the address (AUD-7), and an address nobody holds by its id alone.
  */
 final class AddressNamesTest extends MailingListsTestCase
 {

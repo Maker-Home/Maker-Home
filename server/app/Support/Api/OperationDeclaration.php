@@ -17,7 +17,7 @@ use App\Http\Middleware\AlsoAsks;
 use App\Support\Permissions\RoutePermission;
 
 /**
- * What one operation declares on its route (docs/design.md API-10, API-4), read back by
+ * What one operation declares on its route (API-10, API-4), read back by
  * {@see OperationDeclarations}: the four declarations every operation makes, and those it makes only
  * when they apply, first-party only, keeping its own transactions, a limit counted by target, a limit that
  * counts marked answers and an idempotency key it is refused without among them (API-10, API-13, SEC-7).
@@ -232,7 +232,7 @@ final readonly class OperationDeclaration
     }
 
     /**
-     * Whether a reauthentication may be asked for the operation (docs/design.md SEC-59): one it declares,
+     * Whether a reauthentication may be asked for the operation (SEC-59): one it declares,
      * or, for one that declares none, a recent one its own code asks in some cases, which it declares by
      * listing `reauthenticationNeeded` among its own refusals. What is given for it is a recent
      * reauthentication.

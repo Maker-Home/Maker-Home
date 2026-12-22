@@ -13,7 +13,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /admin/demand/suggestions/{sessionRequestId}/program`: Set program, the form that puts an open
- * suggestion under a program, so that it counts as an ask for that program (docs/design.md EVT-17,
+ * suggestion under a program, so that it counts as an ask for that program (EVT-17,
  * changeSessionRequest): the suggestion's name, Program with the programs to choose from, Area with No area and
  * the areas that are not retired (`listSessionAreas`), the suggestion's own chosen, and Set program. It is a
  * form's own page, which the Suggestions tab opens in a modal; it opens only for a person whose role

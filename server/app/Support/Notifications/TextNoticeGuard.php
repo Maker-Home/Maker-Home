@@ -8,7 +8,7 @@ use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\TextNotice;
 
 /**
- * The guard that only the notices D94 names go by text (docs/design.md MSG-9, D94, decision 49): asked of
+ * The guard that only the notices D94 names go by text (MSG-9, D94, decision 49): asked of
  * the whole catalogue once every part has booted, and the application stops at its start while a
  * notification of any other key names the text channel. The decider of channels refuses such a text as
  * well, so a notice that slipped past is still never texted.

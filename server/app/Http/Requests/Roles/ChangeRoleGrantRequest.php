@@ -10,7 +10,7 @@ use App\Support\Contract\IdTypedBy;
 use App\Support\Contract\NamedInput;
 
 /**
- * The input of changing a person's holding of a role (docs/design.md PRM-5, PRM-6): the new end, or null
+ * The input of changing a person's holding of a role (PRM-5, PRM-6): the new end, or null
  * for one that lasts until it is ended, and, where it is sent, the limit the holding carries from now on.
  */
 #[Describes('When the role ends by itself, a moment later than now; null for no end.', field: 'endsAt', checkedBeyondRules: true)]

@@ -7,7 +7,7 @@ namespace App\Http\Resources\SignIn;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One page of the browsers a person is signed in on (docs/design.md SEC-21, API-5).
+ * One page of the browsers a person is signed in on (SEC-21, API-5).
  */
 final readonly class SignInSessionList
 {

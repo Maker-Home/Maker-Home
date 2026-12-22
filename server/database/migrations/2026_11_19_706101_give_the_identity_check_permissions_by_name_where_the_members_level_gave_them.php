@@ -2,7 +2,7 @@
 
 /*
  * Recording an identity check, members.identityCheck.record, and reading the checks,
- * members.identityCheck.view, now stand apart from the levels (docs/design.md MEM-18, MEM-22, PRM-2,
+ * members.identityCheck.view, now stand apart from the levels (MEM-18, MEM-22, PRM-2,
  * PRM-3), so that the people who teach the orientation can be given the check without the rest of the
  * members area. Until now the members area gave them: recording at edit or above, reading at view or
  * above. So that nobody loses either, each role in use, and each certification, whose stored level in the

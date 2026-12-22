@@ -8,7 +8,7 @@
 // load it, with public/assets/documentEditor.css: a document's page, which is its form, New document and a
 // certification's New document (resources/views/admin/documents/show.blade.php, with and without a
 // document), and Publish version of an agreement (publish.blade.php). So do the pages that write a program's
-// or an event's description, which is Markdown with no files (docs/design.md EVT-1, EVT-11): a
+// or an event's description, which is Markdown with no files (EVT-1, EVT-11): a
 // program's page (admin/programs/show.blade.php), an event's page (admin/events/show.blade.php), and an
 // instructor's Edit the class (portal/teaching/programText.blade.php), with the pages that open it in the
 // modal, a class's teaching card and the Teaching page. So does the page of the setting About teaching,
@@ -27,7 +27,7 @@
 // Where a redrawn part brings a list other than the one the editor was drawn with, the editor is drawn
 // again from the text as it stands, so Insert file offers a file just added at once.
 //
-// The editor is set to the Markdown a document holds (docs/design.md SEC-19). Its upload of a pasted,
+// The editor is set to the Markdown a document holds (SEC-19). Its upload of a pasted,
 // dropped or chosen picture, which would send the picture to an address on the frontend, is off, and so
 // is its Image button. HTML, tables, strikethrough, tag links and snippets are off by its options, and
 // spoilers and code, fenced, indented and inline, by switching off its parser's rules. A link is made only

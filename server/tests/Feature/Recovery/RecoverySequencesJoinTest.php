@@ -18,7 +18,7 @@ use App\Support\PublicId;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Where recovery meets the sequences of notifications (docs/design.md PAY-22, PAY-23, NTF-4): a case's
+ * Where recovery meets the sequences of notifications (PAY-22, PAY-23, NTF-4): a case's
  * sequence is started in the transaction that opens the case, so a case rolled back starts none and a
  * start outside any transaction is refused; and every sequence recovery declares has default steps that
  * pass the check the application makes as it starts.

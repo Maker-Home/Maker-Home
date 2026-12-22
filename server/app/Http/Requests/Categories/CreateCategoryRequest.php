@@ -9,7 +9,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of making a category of program (docs/design.md EVT-29): its name, and nothing else.
+ * The input of making a category of program (EVT-29): its name, and nothing else.
  */
 #[Describes('Its name, as the organization calls this type of program.', field: 'name')]
 #[Example(['name' => 'Sample category'])]

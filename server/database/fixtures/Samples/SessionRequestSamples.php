@@ -23,7 +23,7 @@ use App\Support\SessionRequests\SessionRequestSettings;
 use App\Support\Sessions\CalendarFilter;
 
 /**
- * The chapter of session requests (docs/design.md EVT-17), made at the real now through the session requests
+ * The chapter of session requests (EVT-17), made at the real now through the session requests
  * part, as each person would ask on the portal: for each program for everyone that is offered and has no
  * published class on the day of loading or later, a few of the set's people ask for it, each with
  * days and times of their own, the first sample member who signs in asks for the first three of them, and

@@ -18,7 +18,7 @@ use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
 
 /**
- * What the Synced program directory card of a program's page draws (docs/design.md SLK-4, SLK-12,
+ * What the Synced program directory card of a program's page draws (SLK-4, SLK-12,
  * listDirectorySyncs): the directory syncs that follow the program's directory, the people who completed it,
  * read with the set `completedProgram` and the program's id, and the holders of each certification it
  * grants, read with the set `certificationHolders` and the certification's id, all in one round; or the

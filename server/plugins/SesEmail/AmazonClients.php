@@ -10,7 +10,7 @@ use Aws\SesV2\SesV2Client;
 use Aws\Sns\SnsClient;
 
 /**
- * Amazon's clients, made from the plugin's own settings at each call (docs/design.md D157, SEC-65):
+ * Amazon's clients, made from the plugin's own settings at each call (D157, SEC-65):
  * Laravel's mailer over its SES transport for sending, the SES client for the plugin's own test, and
  * the SNS client that confirms a subscription.
  *

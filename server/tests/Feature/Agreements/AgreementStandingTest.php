@@ -34,7 +34,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Agreements hold a membership at pending until they are signed (docs/design.md MEM-6, MIG-24, MIG-25,
+ * Agreements hold a membership at pending until they are signed (MEM-6, MIG-24, MIG-25,
  * AGR-8, the plan's decision 44): only for a cover that began on or after the day agreements took effect
  * here, a household's cover dated from the person's place in it, only until each agreement required on
  * the day it began is signed once, and as of the day asked. A hold switched on today holds from tomorrow,

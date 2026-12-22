@@ -7,7 +7,7 @@ namespace App\Services\SignInPages;
 use App\Contracts\SignInPages\BreachedPasswords;
 
 /**
- * The stand-in for the source of breached passwords (docs/design.md SEC-20), bound until one is
+ * The stand-in for the source of breached passwords (SEC-20), bound until one is
  * chosen: it knows of no breached password, so every password is judged by its length alone.
  */
 final readonly class NoKnownBreaches implements BreachedPasswords

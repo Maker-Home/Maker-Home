@@ -26,7 +26,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /admin/closures`: declare a closure (declareClosure, docs/design.md EVT-27), from the check's
+ * `POST /admin/closures`: declare a closure (declareClosure, EVT-27), from the check's
  * form, with its idempotency key: the period, the reason, the announcement with its ticks
  * ({@see AnnouncementInput::toClosureAnnouncement()}), and each
  * session to cancel or whose instructor to ask; a session kept is not sent. The server asks a fresh

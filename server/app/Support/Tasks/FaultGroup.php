@@ -7,7 +7,7 @@ namespace App\Support\Tasks;
 use App\Support\PublicId;
 
 /**
- * A task of a task list that counts repeats, as the occurrences it groups make it now (docs/design.md QUE-2,
+ * A task of a task list that counts repeats, as the occurrences it groups make it now (QUE-2,
  * P6): its id, made from the task list, the type of record and the fingerprint, so it is the same at every read
  * and across repeats; the fingerprint, by which its assignment, its notes and its resolutions are kept; how
  * many occurrences it counts, since the last resolution and within the age; the newest; and the last

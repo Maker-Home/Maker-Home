@@ -14,7 +14,7 @@ use App\Services\Permissions\RoleService;
 use App\Support\Refusal;
 
 /**
- * List the roles in use (docs/design.md PRM-3), oldest first. The list names no record, so only a caller who
+ * List the roles in use (PRM-3), oldest first. The list names no record, so only a caller who
  * holds `system.role.view` for everyone reaches it.
  */
 final readonly class ListRoles

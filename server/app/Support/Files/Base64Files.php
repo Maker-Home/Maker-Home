@@ -6,7 +6,7 @@ namespace App\Support\Files;
 
 /**
  * A file sent as base64 in a JSON body, as a feedback report's screenshot and a reimbursement request's
- * receipts are (docs/design.md ADM-19, PAY-74): the standard alphabet, padded. It is checked a part at a time and
+ * receipts are (ADM-19, PAY-74): the standard alphabet, padded. It is checked a part at a time and
  * decoded a part at a time into a temporary file kept in memory, each part let go at once, so the bytes are held
  * once.
  */

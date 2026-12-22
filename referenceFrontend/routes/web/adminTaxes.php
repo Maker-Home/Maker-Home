@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin's tax table (docs/design.md PAY-65 to PAY-72): the classes with their rates, the class of each
+ * The admin's tax table (PAY-65 to PAY-72): the classes with their rates, the class of each
  * type of invoice line and of each service, and the forms that add a class, edit one, add a rate, and put
  * a type of line or a service in a class.
  */

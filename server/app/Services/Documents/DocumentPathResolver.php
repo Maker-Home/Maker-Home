@@ -9,7 +9,7 @@ use App\Models\Documents\Document;
 use App\Support\Documents\DocumentForAudience;
 
 /**
- * Resolves `documentId` in a path (docs/design.md SEC-10, CNT-2): a document by its public id, retired or not. A
+ * Resolves `documentId` in a path (SEC-10, CNT-2): a document by its public id, retired or not. A
  * document for a set of people, the audience being the document's own, is given as {@see DocumentForAudience},
  * which the permission function reaches through `audience`; a document for everyone, and a retired one, as its
  * plain record. Who may read a document is asked by its reads ({@see DocumentRepository::refusalToRead()}); an

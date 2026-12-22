@@ -1,5 +1,5 @@
 // Confirming it is you, in the one dialog the frontend draws over the page the action was pressed on,
-// driven as a person does (docs/design.md SEC-21, SEC-59, R91, R127, D200): one dialog that says in the
+// driven as a person does (SEC-21, SEC-59, R91, R127, D200): one dialog that says in the
 // server's words what is about to be done, one answer, and the action done, its row read back; a wrong
 // code drawn back in the dialog with the form still kept, then the right one; an admin whose role's powers
 // lapsed pressing an action that also asks a reauthentication, asked once, one answer doing both; a form sent while

@@ -16,7 +16,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 
 /**
- * Guardians on record (docs/design.md AGE-8): the one place a guardian is tied to a child or untied,
+ * Guardians on record (AGE-8): the one place a guardian is tied to a child or untied,
  * and the one answer to who a person's guardians and children are. A guardian's adulthood is read from a
  * recorded date of birth through {@see PersonAges}, never assumed. Whether the child is under 18 is
  * {@see Minors}' answer: the date of birth, else the age saved on them, else the band a plan added them as.

@@ -9,7 +9,7 @@ use App\Enums\Notifications\MessageSource;
 use App\Enums\Notifications\MessageState;
 
 /**
- * Which messages to a person a list keeps (docs/design.md MSG-8, ADM-1): their sources, channels and states,
+ * Which messages to a person a list keeps (MSG-8, ADM-1): their sources, channels and states,
  * each any of several; a span of moments they were made in; one person they went to; and words found in the
  * recipient's name. Each left empty keeps every message.
  */

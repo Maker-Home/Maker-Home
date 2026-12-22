@@ -29,7 +29,7 @@ use Tests\Feature\Ledger\LedgerTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
- * The fields of a person's record that its own read gives whole (docs/design.md R581, R585, PRM-15,
+ * The fields of a person's record that its own read gives whole (R581, R585, PRM-15,
  * SEC-10, D187, D246): their values of the organization's fields, whether they may be texted, their
  * household, their memberships not ended, the roles they hold now and their balance. Each caller sees only
  * the classes their relationship or their permission shows, exactly as the reads these fields replace

@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * Read the state of the integration key the call came with (docs/design.md API-22, INT-14, D38): its
+ * Read the state of the integration key the call came with (API-22, INT-14, D38): its
  * name, what it may do now, its pace, which is how often it is expected to call, when it ends, and the
  * hardware it stands for, whole, with what that hardware is told to show while it waits.
  *

@@ -56,7 +56,7 @@ use Tests\Support\StaticSettings;
 
 /**
  * A file as an operation's body and as its answer, and a form as its body with one field in the query,
- * through the whole API layer (docs/design.md SEC-17, SEC-62, API-1; decisions 47 and 51 of the plan),
+ * through the whole API layer (SEC-17, SEC-62, API-1; decisions 47 and 51 of the plan),
  * on sample operations that keep a person's picture through the stored files and read it back.
  *
  * A file sent with a person's token is kept as that person's doing; another person's id is answered not

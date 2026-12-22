@@ -13,7 +13,7 @@ use Tests\Support\Programs\ConcurrentProgramInstructor;
 
 /**
  * Two people added to the instructors of a program that names no certification for its teachers yet, at
- * the same moment, each in a process of its own, released together from a gate (docs/design.md CERT-11):
+ * the same moment, each in a process of its own, released together from a gate (CERT-11):
  * the one that takes the program's row first makes the certification, and the other, which waits on that
  * row, finds it made and grants it, so the program names one certification and both hold it.
  *

@@ -21,7 +21,7 @@ use App\Support\Ledger\LedgerReferences;
 use App\Support\Refusal;
 
 /**
- * Read where an invoice stands in a list of invoices (docs/design.md ADM-1, R526): the invoices before and
+ * Read where an invoice stands in a list of invoices (ADM-1, R526): the invoices before and
  * after it under the list's own filters, the newest first, its place and the total, so that an invoice's
  * page can step through the list it was opened from. Each neighbor is named by its short reference. The
  * list is worked out afresh and nothing is kept. It is read as the list is: refused to a caller who may

@@ -10,7 +10,7 @@ use App\Models\People\Person;
 use App\Support\MailingLists\PersonMailingList;
 
 /**
- * Resolves `mailingListId` in a path (docs/design.md SEC-10, MSG-3, MSG-5): a mailing list by its public id,
+ * Resolves `mailingListId` in a path (SEC-10, MSG-3, MSG-5): a mailing list by its public id,
  * retired or not. After a person in the path it is that list as the person has it, a record of theirs, so
  * a person reaches their own choice of it and nobody else's. Whether the caller may reach it is the
  * permission function's, asked next.

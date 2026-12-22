@@ -10,7 +10,7 @@ use App\Models\People\Person;
 use App\Services\Badges\BadgeEnrollments;
 
 /**
- * Revoke a phone enrolled for a person's badge (docs/design.md ACC-28, POR-5, ACC-18): the person does it
+ * Revoke a phone enrolled for a person's badge (ACC-28, POR-5, ACC-18): the person does it
  * from Sign-in and security for a lost phone, or when signing out on that phone, and an admin with the
  * permission does it for them. The phone's next scan is refused as not enrolled, and it is never brought
  * back. A second revoke answers as the first and changes nothing. An enrollment of another person than

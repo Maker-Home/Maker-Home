@@ -15,7 +15,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * What runs now, for `mh update` to say before it migrates while the scheduler and the workers run on
- * (docs/design.md OPS-5): each job a worker holds, by its type as the job queue's list names it, with the
+ * (OPS-5): each job a worker holds, by its type as the job queue's list names it, with the
  * name it waits under in the job queue and how long it has been held, and each import run waiting or
  * running, with its source and how long. It changes nothing, so it names nobody. `mh update` starts it, since the front's own PHP on a
  * host has no database driver, and it is never typed.

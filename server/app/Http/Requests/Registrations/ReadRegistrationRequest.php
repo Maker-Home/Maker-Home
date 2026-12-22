@@ -11,7 +11,7 @@ use App\Support\Contract\Describes;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of reading one registration (docs/design.md API-25, EVT-46): the includes to give beside it, each
+ * The input of reading one registration (API-25, EVT-46): the includes to give beside it, each
  * optional.
  */
 #[Describes('The includes to give beside the registration, by name with a comma between and each once, as `messages`. Left out, the registration alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.', field: 'include', checkedBeyondRules: true)]

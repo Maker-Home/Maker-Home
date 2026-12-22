@@ -1,7 +1,7 @@
 <?php
 
 /*
- * An import makes a course from a source's event whose title no course in use has (docs/design.md MIG-2):
+ * An import makes a course from a source's event whose title no course in use has (MIG-2):
  * a link from the title, as it is compared, can name a course, in `import_links.course_id`, a reference that
  * acts on nothing by itself, indexed, with no action on delete, and the checks of a link's type and of its
  * one local record take `course`.

@@ -23,7 +23,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/announcements/{announcementId}`: one announcement's page, which is its form (docs/design.md MSG-12,
+ * `GET /admin/announcements/{announcementId}`: one announcement's page, which is its form (MSG-12,
  * ADM-1, readAnnouncement), under its head. Opened from the list of announcements, whose address its link
  * carries ({@see AnnouncementList}), it steps through that list under its status (readAnnouncementNeighbors);
  * opened from another page of the admin screens, as a closure's or a broadcast's, Back alone leads there

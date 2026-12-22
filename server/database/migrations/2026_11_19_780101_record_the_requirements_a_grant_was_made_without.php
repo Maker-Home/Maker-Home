@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A grant by hand made past the requirements a person did not meet records them (docs/design.md CERT-15):
+ * A grant by hand made past the requirements a person did not meet records them (CERT-15):
  * `certification_grants.unmet_requirements`, each as it stood, and null for a grant made with every one met.
  */
 

@@ -21,7 +21,7 @@ use Tests\Support\Registrations\ConcurrentScan;
 use Tests\Support\TestClock;
 
 /**
- * Two check-ins of one registration sent together (docs/design.md EVT-9), as two taps on
+ * Two check-ins of one registration sent together (EVT-9), as two taps on
  * one name at once: each runs in a process of its own, released together from a gate, and the lock on the
  * registration's row makes one row, the other answered that the person is checked in already. A mark of
  * completion made while a submission of the session's attendance holds the session's row waits for it and

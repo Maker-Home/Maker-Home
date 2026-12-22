@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One price an item is offered at (docs/design.md D307, SVC-1, SVC-3, PAY-18): how it is paid, once, by
+ * One price an item is offered at (D307, SVC-1, SVC-3, PAY-18): how it is paid, once, by
  * the month or by the year, and its amount, in minor units of the organization's currency and never below
  * nothing; or no amount, where the giver chooses it, which only a donation's price may have. An item may
  * have several prices on one term, at different amounts, and at most one with no amount; a price is its

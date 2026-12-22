@@ -14,7 +14,7 @@ use App\Support\Notifications\Recipient;
 use App\Support\Notifications\TransportDestination;
 
 /**
- * Where a program or a class that needs a teacher is posted (docs/design.md EVT-18, SLK-5, SLK-8, SLK-9):
+ * Where a program or a class that needs a teacher is posted (EVT-18, SLK-5, SLK-8, SLK-9):
  * each destination an admin set for the notification, filled with what {@see TeacherNeededValues} says of
  * it, the same as the program's instructors are told, with the link to the Teaching page. It names no
  * person: the demand is a number. Nothing is posted where no destination is set, or once the program or the class

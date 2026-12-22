@@ -53,7 +53,7 @@ use Tests\Support\SignInPages\RecordingNotifier;
 
 /**
  * Asking each member brought by the import for the agreements not on file and the ID check that the areas
- * at the top list (docs/design.md MIG-24, MEM-18, AGR-8, ACC-30, NTF-3), through the daily job as the
+ * at the top list (MIG-24, MEM-18, AGR-8, ACC-30, NTF-3), through the daily job as the
  * schedule runs it. Each test runs in a transaction rolled back at its end, in which every area at the top
  * that other tests and the samples left lists nothing and one area at the top of the test's own lists two
  * agreements and the ID check. An imported member in good standing current in one agreement is told once,

@@ -32,7 +32,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /donate`: a press on the Donate page (docs/design.md PAY-18, SEC-14, `startItemPurchase`), sent
+ * `POST /donate`: a press on the Donate page (PAY-18, SEC-14, `startItemPurchase`), sent
  * once under the form's idempotency key. A button of a price with an amount set sends the item and the
  * price's id ({@see self::PRICE}); Give, where the giver chooses, sends the item ({@see self::CHOSEN})
  * with the amount typed for it, in whole units of the organization's one currency, and the id of the

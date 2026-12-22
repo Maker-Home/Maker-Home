@@ -9,7 +9,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 
 /**
- * The plugin's settings as saved, read and checked once for each call (docs/design.md INT-6): whether it
+ * The plugin's settings as saved, read and checked once for each call (INT-6): whether it
  * talks to PayPal's sandbox, the REST app's credentials, the webhook its signed notifications are sent
  * for, and the account its legacy notifications must be meant for. Nothing here comes from Laravel's
  * configuration or the environment.

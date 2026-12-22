@@ -9,7 +9,7 @@ use App\Models\People\Person;
 use App\Support\PublicId;
 
 /**
- * One task of a task list as its reader finds it now (docs/design.md QUE-2, P6): the record the fact is
+ * One task of a task list as its reader finds it now (QUE-2, P6): the record the fact is
  * about, the person it is about where it is about one, and since when the fact has held, with what leads
  * a person to where the matter is worked where the record alone does not: the counts a security event
  * holds, the plugin a fault was at, whether a line of the log is the backup watch's report, what an offer

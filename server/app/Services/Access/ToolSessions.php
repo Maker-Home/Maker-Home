@@ -26,7 +26,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The tool sessions (docs/design.md ACC-9, ACC-8, ACC-24, P5, P6): the one writer of `tool_sessions`. It
+ * The tool sessions (ACC-9, ACC-8, ACC-24, P5, P6): the one writer of `tool_sessions`. It
  * opens a session, extends one and ends one, and reads the open session of a tool and of a key, and pages
  * of sessions. Only the access check opens or extends a session, on the one decider's yes, and ends one
  * by a scan off; a reader ends its own by {@see end()}; a reader's open session ends as stopped when its

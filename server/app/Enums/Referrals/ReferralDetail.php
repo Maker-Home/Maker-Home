@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Referrals;
 
 /**
- * Why a referral earned no reward (docs/design.md REF-3, REF-4), for an admin: worked out at each read, or
+ * Why a referral earned no reward (REF-3, REF-4), for an admin: worked out at each read, or
  * the settlement written when the referral was settled.
  */
 enum ReferralDetail: string

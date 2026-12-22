@@ -15,7 +15,7 @@ use Illuminate\Validation\Validator;
 use Psr\Clock\ClockInterface;
 
 /**
- * The input of blocking an address or a range (docs/design.md SEC-7, SEC-63): the range, the reason,
+ * The input of blocking an address or a range (SEC-7, SEC-63): the range, the reason,
  * when it lifts by itself, if it should, and whether a block of the caller's own address is meant.
  *
  * Beyond the rules, the range must be an address or a CIDR range, and an end must be still to come.

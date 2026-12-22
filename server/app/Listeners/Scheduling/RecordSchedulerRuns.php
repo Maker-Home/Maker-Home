@@ -22,7 +22,7 @@ use Illuminate\Console\Scheduling\ScheduledTaskSkipReason;
 use Psr\Log\LoggerInterface;
 
 /**
- * Writes the scheduler's row for every run from Laravel's scheduled-task events (docs/design.md OPS-12,
+ * Writes the scheduler's row for every run from Laravel's scheduled-task events (OPS-12,
  * D163): one instance per process, bound as a singleton, since a run's start and end are two events.
  *
  * In the tick each built-in job runs in a process of its own, which writes its row; the tick's event that

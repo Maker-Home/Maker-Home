@@ -11,7 +11,7 @@ use App\Contracts\Capabilities\AccountingScope;
 use App\Support\Refusal;
 
 /**
- * The books the fake accounting plugin posts to, kept in memory for a test (docs/design.md PAY-15): what is
+ * The books the fake accounting plugin posts to, kept in memory for a test (PAY-15): what is
  * in them by id, each with the record it was made from, what a test tells them to refuse, which objects were
  * deleted there, and the scope, feed and balances a test sets. A test swaps one in, so every hand-out of the
  * plugin reaches the same books.

@@ -10,7 +10,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of closing a case of a failed payment (docs/design.md PAY-22): why, in the admin's words.
+ * The input of closing a case of a failed payment (PAY-22): why, in the admin's words.
  */
 #[Describes('Why the case is closed, as the admin writes it. The payer is not shown it.', field: 'reason')]
 #[Example(['reason' => 'Paid in cash at the front desk.'])]

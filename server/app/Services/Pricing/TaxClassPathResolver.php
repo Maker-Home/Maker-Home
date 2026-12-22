@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Support\Pricing\TaxClassInPath;
 
 /**
- * Resolves `taxClassKey` in a path (docs/design.md PAY-66): a key of the right shape, with the class kept
+ * Resolves `taxClassKey` in a path (PAY-66): a key of the right shape, with the class kept
  * under it where there is one, since a class is set by its key. A key of the wrong shape is not found.
  */
 final readonly class TaxClassPathResolver implements PathRecordResolver

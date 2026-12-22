@@ -37,7 +37,7 @@ use Tests\Support\Database\ClassDatabaseOfItsOwn;
 use Tests\Support\Roles\GrantsPermissions;
 
 /**
- * What a page costs of five lists whose rows each name facts kept elsewhere (docs/design.md PAY-3, PAY-11,
+ * What a page costs of five lists whose rows each name facts kept elsewhere (PAY-3, PAY-11,
  * PAY-13, REP-6, EVT-31, API-5): the charges, the disputes, the cases of money to recover, the schedules of
  * reports and a session's waitlist each read each fact of their rows once for the page, so a larger page
  * costs what a page of two does, within {@see ALLOWANCE}, and gives each row as it is given alone; the

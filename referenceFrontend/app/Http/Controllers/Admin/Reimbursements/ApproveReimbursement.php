@@ -21,7 +21,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/reimbursements/{reimbursementRequestId}/approve`: Approve's save (docs/design.md PAY-75, PAY-76,
+ * `POST /admin/reimbursements/{reimbursementRequestId}/approve`: Approve's save (PAY-75, PAY-76,
  * approveReimbursementRequest): the amount, sent only where it differs from what was asked, which the form
  * carries, with the reason, needed then; the way, sent only where it differs from the person's; the receipt's
  * expense account, its id and name as the picker holds them, where one was picked (PAY-76); the request's

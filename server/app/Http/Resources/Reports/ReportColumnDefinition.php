@@ -8,7 +8,7 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Reports\ReportColumnType;
 
 /**
- * One column of a report (docs/design.md REP-3, REP-7).
+ * One column of a report (REP-3, REP-7).
  */
 final readonly class ReportColumnDefinition
 {

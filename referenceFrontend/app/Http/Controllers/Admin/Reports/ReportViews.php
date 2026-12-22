@@ -12,7 +12,7 @@ use App\ApiClient\SavedViewList;
 use Illuminate\Container\Attributes\Scoped;
 
 /**
- * The caller's own saved views of a report (docs/design.md ADM-1, REP-3), or those and the views other
+ * The caller's own saved views of a report (ADM-1, REP-3), or those and the views other
  * people share of it, as `listSavedViews` answers them by the report's key, the oldest first, in pages of the largest size: a person keeps a few views of
  * one report, and the reading stops after {@see MOST_PAGES} pages.
  */

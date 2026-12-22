@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A person's orientation photo (docs/design.md MEM-13, MEM-18): `person_orientation_photos` is the record
+ * A person's orientation photo (MEM-13, MEM-18): `person_orientation_photos` is the record
  * the picture taken at orientation belongs to in the stored files, one for a person. Like every record
  * table, it has no default but its key and public id, and its reference acts on nothing (R51).
  */

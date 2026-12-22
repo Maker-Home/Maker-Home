@@ -7,7 +7,7 @@ namespace App\Support\Ledger;
 use App\Models\Ledger\Payment;
 
 /**
- * How much one payment paid of one invoice (docs/design.md PAY-5).
+ * How much one payment paid of one invoice (PAY-5).
  */
 final readonly class PaidShare
 {

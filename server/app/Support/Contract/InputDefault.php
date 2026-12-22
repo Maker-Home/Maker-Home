@@ -6,7 +6,7 @@ namespace App\Support\Contract;
 
 /**
  * What a field of an operation's input is taken to be when it is left out, said once on the form request
- * beside its rules (docs/design.md API-1): `#[InputDefault('dryRun', true)]`. The form request's getter
+ * beside its rules (API-1): `#[InputDefault('dryRun', true)]`. The form request's getter
  * reads it through {@see self::of()}, and the contract writes it as the field's `default`, so the value
  * the server takes and the value a client is told are one declaration. The generator stops at one that
  * names a field the rules do not declare at the top of the input, a field that must be sent, or a value

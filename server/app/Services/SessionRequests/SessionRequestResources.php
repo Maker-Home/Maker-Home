@@ -18,7 +18,7 @@ use App\Services\Sessions\SessionRules;
 use App\Support\Sessions\SessionRuleSet;
 
 /**
- * The answers of session requests (docs/design.md EVT-17): each with its person, its program, a suggestion's
+ * The answers of session requests (EVT-17): each with its person, its program, a suggestion's
  * area, its class, its status and how many messages its thread holds, for a page in a fixed number of
  * statements.
  */

@@ -24,7 +24,7 @@ use Illuminate\Http\Response;
 use Illuminate\Routing\Redirector;
 
 /**
- * The second factor given again (docs/design.md SEC-21, SEC-2, R127): a client sends a signed-in person
+ * The second factor given again (SEC-21, SEC-2, R127): a client sends a signed-in person
  * here, with its id, a return address it registered and its state, when a call was refused as
  * `secondFactorNeeded`. A client that is not registered, or an address it did not register exactly, gets
  * the page that says a link does not work: nothing is asked and nothing is sent back.

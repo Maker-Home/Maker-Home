@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin screen for the system's status and its backups (docs/design.md OPS-4, OPS-36). Under
+ * The admin screen for the system's status and its backups (OPS-4, OPS-36). Under
  * /admin, behind the sign-in door; the menu entry is App\Providers\AdminBackupsServiceProvider's.
  */
 

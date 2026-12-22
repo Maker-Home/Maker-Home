@@ -14,7 +14,7 @@ use App\Support\RateLimits\RateLimitSettings;
 use Illuminate\Http\Request;
 
 /**
- * The counts by target of a link emailed at someone's asking (docs/design.md SEC-7, SEC-14, SEC-63,
+ * The counts by target of a link emailed at someone's asking (SEC-7, SEC-14, SEC-63,
  * R240), apart from the count by source: so a page and an operation hold one link to the same numbers,
  * under the same keys, and neither counts its source twice.
  *

@@ -8,7 +8,7 @@ use App\Enums\Access\AccessCredentialType;
 use App\Enums\Hardware\HardwareLocationType;
 
 /**
- * What an access rule is asked about (docs/design.md INT-10): public ids alone, never a model, so a rule
+ * What an access rule is asked about (INT-10): public ids alone, never a model, so a rule
  * reads nothing of the core's records it is not handed.
  */
 final readonly class AccessRuleRequest

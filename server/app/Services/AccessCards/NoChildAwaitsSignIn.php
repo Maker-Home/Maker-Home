@@ -9,7 +9,7 @@ use App\Models\People\Person;
 
 /**
  * The answer the access cards part binds until the people part answers whether a child awaits their own
- * sign-in (docs/design.md D273): nobody does, so no card is refused for that reason.
+ * sign-in (D273): nobody does, so no card is refused for that reason.
  */
 final readonly class NoChildAwaitsSignIn implements ChildrenPendingSignIn
 {

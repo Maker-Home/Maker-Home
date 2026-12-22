@@ -10,7 +10,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The checkouts' references to people, moved when two records are merged (docs/design.md MEM-14): the
+ * The checkouts' references to people, moved when two records are merged (MEM-14): the
  * payer and the person who started each checkout.
  */
 final readonly class CheckoutsReferenceHolder implements PersonReferenceHolder

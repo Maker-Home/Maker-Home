@@ -41,7 +41,7 @@ use Illuminate\Testing\TestResponse;
 use Tests\Support\FakeActorContext;
 
 /**
- * What an admin settles by hand of what a run left (docs/design.md MIG-3, MIG-25, MIG-29, R90, R117,
+ * What an admin settles by hand of what a run left (MIG-3, MIG-25, MIG-29, R90, R117,
  * R229, R242, R251 to R253), through the whole API layer: a record that matched nobody is linked, through
  * the real permission function, after another person was refused; what the link then does on the next
  * runs, to a person who signs in and to one who does not; a link undone; a record the source no longer

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * What the hourly write of the import source's roll did for each person (docs/design.md MIG-42, QUE-2):
+ * What the hourly write of the import source's roll did for each person (MIG-42, QUE-2):
  * `source_roll_writes`, a working table, so the queue Out of step with the source shows, on each item,
  * what was written for its person, what would have been while writing is off, what the source refused,
  * and why one was left for a person. A row is written once for one state of a person, never every hour.

@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\BackupDestinationInterface;
 use App\Contracts\Capabilities\PluginAbility;
 
 /**
- * The optional abilities of a {@see BackupDestinationInterface} (docs/design.md INT-4, OPS-34, OPS-35).
+ * The optional abilities of a {@see BackupDestinationInterface} (INT-4, OPS-34, OPS-35).
  */
 enum BackupDestinationAbility: string implements PluginAbility
 {

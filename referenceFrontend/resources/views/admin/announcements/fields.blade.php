@@ -1,5 +1,5 @@
 {{--
-    The fields of an announcement (docs/design.md MSG-12), drawn inside a form: the New announcement form
+    The fields of an announcement (MSG-12), drawn inside a form: the New announcement form
     and the closure's forms. It asks the title; the body, with the marks it may use listed under it, as a
     document's body lists them, without the marks of a file or a picture, since an announcement has none;
     by $period, Starts ($startsAt), carrying beside it the value it was drawn with ($startsAtShown), and

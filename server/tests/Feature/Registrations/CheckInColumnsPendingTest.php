@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Badges\PhoneKey;
 
 /**
- * A check-in by a scanned code while the migrations of its columns are pending (docs/design.md EVT-9,
+ * A check-in by a scanned code while the migrations of its columns are pending (EVT-9,
  * API-4, ACC-26; docs/codingStandards.md, Database changes): each column is taken away inside a
  * transaction that is rolled back, and the server's code, asked afresh whether the column is there, works
  * as it did before the column. A check-in is written and answered without the type scanned; an answer is

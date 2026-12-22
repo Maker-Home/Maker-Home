@@ -7,7 +7,7 @@ namespace App\Http\Resources\Plugins;
 use App\Contracts\Capabilities\SelfTestResult;
 
 /**
- * What a plugin's own test found, as the API gives it (docs/design.md ADM-4).
+ * What a plugin's own test found, as the API gives it (ADM-4).
  */
 final readonly class PluginTestResult
 {

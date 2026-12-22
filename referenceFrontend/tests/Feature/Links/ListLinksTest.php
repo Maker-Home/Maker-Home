@@ -14,7 +14,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The pages a mailing list's emails lead to (docs/design.md MSG-5, SEC-32, SEC-14), with the client faked
+ * The pages a mailing list's emails lead to (MSG-5, SEC-32, SEC-14), with the client faked
  * and nobody signed in: each landing exchanges the secret and sends the browser on to an address with
  * none, keeping the token on the frontend's server; a link that does not work, or has run out, says so;
  * the sign-up's page confirms it with one press and the link's token; the address's page shows its lists

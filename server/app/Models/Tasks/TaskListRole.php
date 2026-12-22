@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One role a task list is given to (docs/design.md QUE-3, D155): a person who holds the role sees the task list
+ * One role a task list is given to (QUE-3, D155): a person who holds the role sees the task list
  * and works its tasks. It is data on the task list; the role itself says nothing about task lists. Made and
  * removed only through {@see TaskListSettings}.
  *

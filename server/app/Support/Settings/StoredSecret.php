@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Settings;
 
 /**
- * One value a re-encryptable store keeps under keys other than the current ones (docs/design.md SEC-64).
+ * One value a re-encryptable store keeps under keys other than the current ones (SEC-64).
  *
  * A store that takes a named lock for each value it encrypts again names that lock, and a batch takes its
  * locks in the order of their names, as every other holder of several of them does, so two transactions

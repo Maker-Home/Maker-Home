@@ -1,5 +1,5 @@
 {{--
-    The way back from a record to its list, and stepping to its neighbors there (docs/design.md ADM-1),
+    The way back from a record to its list, and stepping to its neighbors there (ADM-1),
     drawn above the head of the record's page, the same for every list, and the page's one way back
     (`steps`, an App\Support\Admin\Lists\Steps). One small group of buttons: Back, an arrow and the word,
     then Previous and Next, each a chevron named for a screen reader with the neighbor's name; the place,

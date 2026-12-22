@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Backups;
 
 /**
- * The state of the backups (docs/design.md OPS-36): the last good backup of the database, the last
+ * The state of the backups (OPS-36): the last good backup of the database, the last
  * backup that holds every stored file whole, the last restore test, and whether the backup is stale. Derived from `backup_runs` each time it is asked, never
  * stored.
  */

@@ -14,7 +14,7 @@ use App\Support\Contract\InputDefault;
 use App\Support\Contract\ShownWith;
 
 /**
- * The input of listing the programs (docs/design.md EVT-17, EVT-18, REP-10, EVT-41, CERT-11, ADM-1, EVT-29): words
+ * The input of listing the programs (EVT-17, EVT-18, REP-10, EVT-41, CERT-11, ADM-1, EVT-29): words
  * to search for in the name; only those with a session coming, or only those with none; only those that need a teacher, or not; only those with
  * unmet demand, or not; only those with any demand, or none; only those that need more instructors, or not; only those a person is on the
  * list of instructors of; only those that name a category; in the order asked, by name or by the last session, by name where none is sent;

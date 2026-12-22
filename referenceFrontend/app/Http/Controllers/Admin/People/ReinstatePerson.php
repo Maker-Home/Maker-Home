@@ -13,7 +13,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/people/{personId}/reinstatement`: lift a person's suspension (docs/design.md MEM-10,
+ * `POST /admin/people/{personId}/reinstatement`: lift a person's suspension (MEM-10,
  * reinstatePerson); their standing is whatever the recorded facts give. The API asks a reauthentication each
  * time, as for suspending. It goes with the person's version tag the box was drawn with
  * ({@see RecordTags}), so a person changed since the page was drawn is refused in the server's words.

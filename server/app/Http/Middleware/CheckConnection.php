@@ -14,7 +14,7 @@ use Illuminate\Log\Context\Repository as Context;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The last of the steps every request takes (docs/design.md SEC-54): the listener and the connection's
+ * The last of the steps every request takes (SEC-54): the listener and the connection's
  * address, read by the one caller-address function, which refuses a blocked address. The facts are kept
  * on the request and in Laravel's Context.
  */

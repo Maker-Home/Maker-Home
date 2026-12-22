@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 /**
  * `POST /portal/teaching/{sessionId}/registrations/{registrationId}/check-ins/{checkInId}/signature-requests`:
  * New code on the page of a person's code to sign ({@see ShowSigningCode}), and Send of Email the link on
- * a person's sheet (docs/design.md AGR-6, POR-12): makes a signature request for the person waiting to
+ * a person's sheet (AGR-6, POR-12): makes a signature request for the person waiting to
  * sign, and goes back to the code's page, or to the card, or to the sheet with a refusal of the email
  * ({@see TeachingSignatureRequests::make()}).
  */

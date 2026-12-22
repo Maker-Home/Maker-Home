@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the event listings tag (docs/design.md EVT-13, EVT-38, QUE-3): the places an event can
+ * The operations of the event listings tag (EVT-13, EVT-38, QUE-3): the places an event can
  * be posted to now, each place's default by type of event, and marking a listing that waits for a person as
  * posted by hand. Open to a person and to
  * an integration key alike. Loaded under /api/v1 in the api group.

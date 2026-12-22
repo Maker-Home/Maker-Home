@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Feature\SecondFactorPages\SecondFactorPagesTestCase;
 
 /**
- * Signing in with a passkey alone on the server's own sign-in page (docs/design.md SEC-70, SEC-16): the
+ * Signing in with a passkey alone on the server's own sign-in page (SEC-70, SEC-16): the
  * page offers Sign in with a passkey first, with a challenge for its one script, then "or", the address
  * field that lets the browser offer passkeys in its autofill, the password, Sign in and the two links;
  * a right answer signs the browser in whole and a wrong one comes back to the page in the one way. On a

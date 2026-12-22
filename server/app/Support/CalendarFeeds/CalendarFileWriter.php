@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\CalendarFeeds;
 
 /**
- * Writes a calendar feed as an iCalendar file (docs/design.md EVT-14, API-23), as RFC 5545 writes one,
+ * Writes a calendar feed as an iCalendar file (EVT-14, API-23), as RFC 5545 writes one,
  * with the two calendar properties of RFC 7986 that name a feed and say how often to fetch it again.
  *
  * - The object (RFC 5545 section 3.4, 3.6): `VCALENDAR` holding `VERSION:2.0` (3.7.4), the product

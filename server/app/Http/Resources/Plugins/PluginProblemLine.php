@@ -7,7 +7,7 @@ namespace App\Http\Resources\Plugins;
 use App\Contracts\Capabilities\PluginProblem;
 
 /**
- * One problem with a plugin's settings on its page (docs/design.md INT-6), in the plugin's own words: what
+ * One problem with a plugin's settings on its page (INT-6), in the plugin's own words: what
  * cannot be done, and what to change. It names a setting, never its value, and never a key.
  */
 final readonly class PluginProblemLine

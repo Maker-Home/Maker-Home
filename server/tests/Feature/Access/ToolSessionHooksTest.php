@@ -23,7 +23,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The hooks of a tool session (docs/design.md ACC-9, section 6.3, INT-8), the clock stopped, every check
+ * The hooks of a tool session (ACC-9, docs/design.md section 6.3, INT-8), the clock stopped, every check
  * real and every hook read from the outbox the real announcer writes: an allowed check at a tool announces
  * `toolSession.started` with its ids and facts, and an extension announces nothing; a scan off, a reader's end,
  * a key revoked and a tool retired each announce `toolSession.ended` with the reason, and a repeat end nothing;

@@ -30,7 +30,7 @@ use Illuminate\Http\Response;
 
 /**
  * `PATCH /admin/webhooks/{webhookSubscriptionId}`: the Save of a subscription's page, which is its form
- * ({@see ShowWebhookSubscription}; docs/design.md INT-8, R70), by `changeWebhookSubscription`, which asks for a
+ * ({@see ShowWebhookSubscription}; INT-8, R70), by `changeWebhookSubscription`, which asks for a
  * reauthentication each time, in one call with the subscription's version tag the page was drawn with. Only
  * what the person changed is sent: the form carries the address and the hooks as the page drew them (`drawn[...]`), and each is sent only where what was sent differs from that, never because
  * another admin changed the subscription since the page was drawn. A field the form drew no value for is

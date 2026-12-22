@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 
 /**
  * Send a new emailed link that gives a reauthentication, for a person who has no second factor
- * (docs/design.md SEC-59, SEC-20, SEC-63): it goes to their sign-in address and lands on the frontend
+ * (SEC-59, SEC-20, SEC-63): it goes to their sign-in address and lands on the frontend
  * that asked, at its page for a reauthentication's link, to be opened in the same browser.
  *
  * It is counted as the server's page counts it: by the browser's sign-in session, which only the

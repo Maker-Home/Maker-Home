@@ -14,7 +14,7 @@ use Carbon\CarbonImmutable;
 
 /**
  * A suspension holds from the moment it is made until it ends or is lifted, and whether a person is
- * suspended is derived at the moment asked (docs/design.md MEM-10).
+ * suspended is derived at the moment asked (MEM-10).
  */
 final class SuspensionServiceTest extends PeopleTestCase
 {

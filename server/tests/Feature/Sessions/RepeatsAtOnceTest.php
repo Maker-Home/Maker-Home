@@ -11,7 +11,7 @@ use Tests\Support\Sessions\ConcurrentSessionChange;
 use Tests\Support\TestClock;
 
 /**
- * One session repeated twice at once, each with a key of its own (docs/design.md EVT-15): each call runs in a
+ * One session repeated twice at once, each with a key of its own (EVT-15): each call runs in a
  * process of its own, released together from a gate, so the two truly meet on the real lock of the session's
  * row. One makes its sessions and keeps its rule on the run's first session; the other waits for it, finds the
  * session no longer the last of its run and is refused, making nothing.

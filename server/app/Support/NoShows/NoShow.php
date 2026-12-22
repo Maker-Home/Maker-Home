@@ -7,7 +7,7 @@ namespace App\Support\NoShows;
 use App\Models\Registrations\Registration;
 
 /**
- * One no-show of a person on the ladder (docs/design.md EVT-21), worked out and never stored (P6): the
+ * One no-show of a person on the ladder (EVT-21), worked out and never stored (P6): the
  * registration, when its session ended, whether it counts and its step.
  */
 final readonly class NoShow

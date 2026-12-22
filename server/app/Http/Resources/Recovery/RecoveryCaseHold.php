@@ -12,7 +12,7 @@ use App\Support\Contract\Format;
 use App\Support\Contract\References;
 
 /**
- * An admin's hold of a case's messages and retries in force, as the API gives it (docs/design.md PAY-26):
+ * An admin's hold of a case's messages and retries in force, as the API gives it (PAY-26):
  * why, when and by whom, and the day the payer promised to pay by, after which the case's messages start
  * again.
  */

@@ -11,7 +11,7 @@ use App\Support\SecondFactorPages\SecondFactorPagesUrls;
 use App\Support\SignInPages\SignInPagesUrls;
 
 /**
- * The addresses a client sends a person to, which are not operations (docs/design.md API-13, API-14):
+ * The addresses a client sends a person to, which are not operations (API-13, API-14):
  * the two addresses of the OAuth 2 standard, where a client gets and renews a person's token, and the
  * server's own sign-in pages. The contract carries them as its root block `x-signInPages`, and this is
  * the one place they are declared. A page's `address` is a path, or the name of the field an operation

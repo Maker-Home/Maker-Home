@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Ledger;
 
 /**
- * Where an order to pay credit out stands (docs/design.md PAY-41): worked out from its confirmation, its
+ * Where an order to pay credit out stands (PAY-41): worked out from its confirmation, its
  * age and the setting of how long an order waits, when it is asked, and never stored.
  */
 enum LedgerPayoutOrderState: string

@@ -8,7 +8,7 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The setting of directory syncs (docs/design.md SLK-4, OPS-9): how many people one run removes from
+ * The setting of directory syncs (SLK-4, OPS-9): how many people one run removes from
  * one channel at most, so a channel made a directory sync over a long-standing roll empties of people who no
  * longer qualify over several runs, at a pace the chat service takes.
  */

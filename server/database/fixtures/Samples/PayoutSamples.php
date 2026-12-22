@@ -17,7 +17,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * A chapter of the sample set: the payouts of the development payment plugin, as the reading job writes a
- * payment company's (docs/design.md PAY-14, PAY-51), so a development site has payouts to compare with
+ * payment company's (PAY-14, PAY-51), so a development site has payouts to compare with
  * the ledger. The payments the set took through a plugin are paid out a week at a time, Monday to Sunday
  * in UTC, a payout for each currency, on the Wednesday after, less a fee of 2.9% and 30 cents for each; the
  * week now, and a week whose Wednesday has not come, are still on their way. Each charge a payout carried

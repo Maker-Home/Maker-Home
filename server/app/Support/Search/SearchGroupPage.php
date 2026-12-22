@@ -7,7 +7,7 @@ namespace App\Support\Search;
 use App\Enums\Catalogue\SearchGroup;
 
 /**
- * A group of a search's answer with its first page of lines (docs/design.md ADM-13).
+ * A group of a search's answer with its first page of lines (ADM-13).
  */
 final readonly class SearchGroupPage
 {

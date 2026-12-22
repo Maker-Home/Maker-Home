@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The list of hardware as a caller is given it (docs/design.md HW-5, PRM-5, ADM-1): one page of it, and a
+ * The list of hardware as a caller is given it (HW-5, PRM-5, ADM-1): one page of it, and a
  * piece's place in it, both read from one query ({@see query()}), which holds the list's sight and its
  * filters and nowhere else. A caller who holds `access.hardware.view` for every record is given every piece,
  * those located nowhere included, those not retired unless the retired ones alone are asked; a caller whose holding is limited to areas is given the

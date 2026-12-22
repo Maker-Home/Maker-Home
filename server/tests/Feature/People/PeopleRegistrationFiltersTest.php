@@ -14,7 +14,7 @@ use Tests\Feature\Programs\StudentsTestCase;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * The list of people kept to whether each has a coming registration (docs/design.md ADM-1,
+ * The list of people kept to whether each has a coming registration (ADM-1,
  * API-5): one not canceled, for a session not canceled that has not ended. It asks
  * sessions.registration.viewAll for every person, on the list and on a person's place in it, and a caller
  * without it is refused naming it, the refusal counted as a security event; a personal token is answered

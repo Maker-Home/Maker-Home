@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The documents for members (docs/design.md POR-15, CNT-7, SEC-19): the list of those in the menu that
+ * The documents for members (POR-15, CNT-7, SEC-19): the list of those in the menu that
  * the person may read, one document with its text and its files, and one file. Every route passes the
  * sign-in door as pages for members: a visitor who opens one is shown the page that offers joining and
  * the sign-in (App\Http\Controllers\Public\MembersOnly, POR-18) in place of the sign-in form. App\Providers\PortalDocumentsServiceProvider adds the list to the member's menu. The

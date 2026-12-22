@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A void, or an amount waived, of part or all of what one line charges (docs/design.md PAY-5, P7): the line is
+ * A void, or an amount waived, of part or all of what one line charges (PAY-5, P7): the line is
  * never changed, and this row names it, with the amount, the reason and the admin who made it. Written
  * only through {@see Ledger}.
  *

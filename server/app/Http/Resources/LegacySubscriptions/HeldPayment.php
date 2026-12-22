@@ -10,7 +10,7 @@ use App\Support\PublicId;
 
 /**
  * A payment a payment company took for a subscription it runs itself that matched no member here, held
- * whole for the treasurer (docs/design.md PAY-55, QUE-3, R308): a task of the list of unmatched
+ * whole for the treasurer (PAY-55, QUE-3, R308): a task of the list of unmatched
  * payments while it is neither assigned nor given back. Its amount, when it was taken and the payer's
  * email address at the company tell the treasurer whose it is.
  */

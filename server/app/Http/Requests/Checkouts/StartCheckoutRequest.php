@@ -12,7 +12,7 @@ use App\Support\Contract\InputDefault;
 use App\Support\Contract\NamedInput;
 
 /**
- * The input of starting a checkout of invoices (docs/design.md PAY-2, PAY-24, PAY-25, SEC-12; decision 23
+ * The input of starting a checkout of invoices (PAY-2, PAY-24, PAY-25, SEC-12; decision 23
  * of the plan): the invoices to pay, the plugin, whether to save the method entered, and the two addresses
  * a payer sent away comes back to and the state that names the checkout on the way back, given together as
  * one object: always for a plugin that sends the payer to its company's own page, and for any other where

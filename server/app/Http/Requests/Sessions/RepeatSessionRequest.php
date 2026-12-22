@@ -13,7 +13,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of repeating a session (docs/design.md EVT-15): its recurrence, in the parts of the calendar
+ * The input of repeating a session (EVT-15): its recurrence, in the parts of the calendar
  * standard's rule that the organization offers, ending after a count, on a day or never, and whether a
  * double booking is saved.
  */

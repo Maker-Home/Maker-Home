@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the grace extensions tag (docs/design.md PAY-21 to PAY-26): an admin's extension of a
+ * The operations of the grace extensions tag (PAY-21 to PAY-26): an admin's extension of a
  * membership's grace, and its end. Loaded under /api/v1 in the api group.
  */
 

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * An item's pictures (docs/design.md SVC-1, POR-20, SEC-17): `item_pictures`, the record each picture of an
+ * An item's pictures (SVC-1, POR-20, SEC-17): `item_pictures`, the record each picture of an
  * item belongs to in the stored files, with its place in the item's order and the width and height its
  * header gave when it was kept. An item has at most six, at the places nought to five, one picture at each
  * place; the place is checked at the end of the change, so a change that moves the pictures may pass

@@ -96,7 +96,7 @@ final class IntegrationsServiceProvider extends ServiceProvider
 {
     /**
      * The folder of the development plugins, read after `server/plugins` on a developer's machine and
-     * by the browser stage, and nowhere else (docs/design.md INT-5, OPS-6): fakes that reach nothing
+     * by the browser stage, and nowhere else (INT-5, OPS-6): fakes that reach nothing
      * outside the machine, such as a message transport that writes each message to a folder and the
      * payment plugin whose test fields choose each outcome ({@see readsDevelopmentPlugins()}).
      */

@@ -38,7 +38,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Psr\Log\LoggerInterface;
 
 /**
- * Offers to teach (docs/design.md EVT-18, W-51): the one place an offer is made, accepted and ended.
+ * Offers to teach (EVT-18, W-51): the one place an offer is made, accepted and ended.
  *
  * One of a program's instructors offers to teach the program, while it needs a teacher, with the starts they
  * can teach, or a session of it that is coming with no instructor ({@see TeacherNeeds}). One open offer is

@@ -10,7 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 
 /**
- * What the browser is answered when the dialog's answer was not given (docs/design.md SEC-59, R91): a
+ * What the browser is answered when the dialog's answer was not given (SEC-59, R91): a
  * page that says it was already sent, that nothing waits, or that the member system cannot be reached
  * now; or, where the server says the browser must sign in again, the frontend's sign-in ended and the
  * person sent to sign in, the form kept for them across it ({@see Reauthentications::signInAgain()})

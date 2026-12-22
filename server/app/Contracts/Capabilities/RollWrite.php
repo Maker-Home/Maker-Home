@@ -7,7 +7,7 @@ namespace App\Contracts\Capabilities;
 use App\Enums\BillingSwitch\SourceRollWanted;
 
 /**
- * One write of the import source's member roll (docs/design.md MIG-42): what one person's record there
+ * One write of the import source's member roll (MIG-42): what one person's record there
  * should show, and how it is found, and nothing more. It carries no name of the organization or of this
  * system, and of the person only what finding the record or making it needs: the source's id from the
  * link; the email address, by which a record is found only where the person has no link; the two names,

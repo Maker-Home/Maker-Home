@@ -18,7 +18,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * List the mailing lists (docs/design.md MSG-3, MIG-25, W-57, API-25): the public's page to join a list, and
+ * List the mailing lists (MSG-3, MIG-25, W-57, API-25): the public's page to join a list, and
  * the admin's list of every list. The first made first.
  *
  * Anyone may call it, and it lists for each caller the lists they may read. A caller who holds the permission

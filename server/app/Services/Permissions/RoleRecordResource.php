@@ -14,7 +14,7 @@ use App\Support\Api\ResolvedPath;
 
 /**
  * A role as its read gives it to the caller, built again under the lock every change of a role or a holding
- * takes ({@see RoleService::lock()}), for the check of a write's `If-Match` (docs/design.md API-26, PRM-4):
+ * takes ({@see RoleService::lock()}), for the check of a write's `If-Match` (API-26, PRM-4):
  * what {@see ReadRole} answers, and nothing to a caller without the permission the read declares
  * ({@see ReadPermission}), who so drew no version. A role retired meanwhile is no record to answer.
  */

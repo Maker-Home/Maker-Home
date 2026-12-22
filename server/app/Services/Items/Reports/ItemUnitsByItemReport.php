@@ -23,7 +23,7 @@ use App\Support\Reports\ReportRowValues;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The units of each extra item (docs/design.md SVC-7, SVC-10, REP-1 to REP-3): for each item that hands
+ * The units of each extra item (SVC-7, SVC-10, REP-1 to REP-3): for each item that hands
  * out numbered units and had one on file on a day, how many it had, how many of them were occupied at that
  * day's end, how many were free and how many entries stood on its waitlist, totaled. A row is about an item and names nobody, so the report
  * holds no personal data; it needs the permission that reads the units and who has each.

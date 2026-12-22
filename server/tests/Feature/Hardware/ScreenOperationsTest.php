@@ -14,7 +14,7 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\TableText;
 
 /**
- * The operation setHardwareScreen (docs/design.md R519, INT-14, AUD-1, D38): what a reader is told to
+ * The operation setHardwareScreen (R519, INT-14, AUD-1, D38): what a reader is told to
  * show while it waits is set whole, in the order given, by an admin who may manage hardware; every shape it
  * refuses is a 400 naming the field and changes nothing; a change is one audit entry under the admin, the
  * same words twice write once, and an empty layout with no lines clears it; a retired reader and an

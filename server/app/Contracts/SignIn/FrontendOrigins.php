@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\SignIn;
 
 /**
- * The check of the origin a frontend states for itself on a call through its key (docs/design.md API-13):
+ * The check of the origin a frontend states for itself on a call through its key (API-13):
  * what the API layer asks before it keeps that origin, so a link the call causes lands where the browser
  * is. The sign-in pages bind it, since they know which frontends are first-party.
  */

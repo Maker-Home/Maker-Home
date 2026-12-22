@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Class demand on the admin's side (docs/design.md EVT-17, EVT-18, EVT-20, EVT-41, REP-10): its four
+ * Class demand on the admin's side (EVT-17, EVT-18, EVT-20, EVT-41, REP-10): its four
  * tabs, Demand, Suggestions, Offers and Applications; the people interested in one program, opened from
  * its row of Demand and no tab; closing a request with a reason; putting a
  * suggestion under a program, with its area; the messages about a suggestion; accepting or declining an offer to teach, an offer for a program from a form

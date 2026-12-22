@@ -38,7 +38,7 @@ use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
 /**
- * Hands one message of a broadcast to its transport, once (docs/design.md MSG-4, MSG-5, MSG-8, MSG-9, NTF-7,
+ * Hands one message of a broadcast to its transport, once (MSG-4, MSG-5, MSG-8, MSG-9, NTF-7,
  * R101): the worker's half of a send, and the whole of a test.
  *
  * Under the lock every message is handed over under ({@see MessageDelivery::LOCK}), taken without waiting,

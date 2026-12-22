@@ -7,7 +7,7 @@ namespace App\Support\Admin\Sessions;
 use App\ApiClient\SessionState;
 
 /**
- * The states an admin's list of sessions asks for where it names none of its own (docs/design.md ADM-1,
+ * The states an admin's list of sessions asks for where it names none of its own (ADM-1,
  * API-25): every state, so that the list holds drafts, private and canceled sessions beside the published
  * ones, since listSessions without a state lists the calendar's alone.
  */

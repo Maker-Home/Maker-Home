@@ -14,7 +14,7 @@ use App\Support\Refusal;
 use App\Support\SessionListings\SessionListingDestination;
 
 /**
- * Set whether a destination posts each type of program by default (docs/design.md EVT-38, EVT-1): a session of a class and a
+ * Set whether a destination posts each type of program by default (EVT-38, EVT-1): a session of a class and a
  * session of an event, both sent, written whole and audited as whoever set them, a person or an integration key.
  * It holds for every session not yet published where whoever manages it chose nothing for the destination; a session
  * already published keeps its listings as they are. A repeat writes nothing. A plugin that is no destination a

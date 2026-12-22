@@ -10,7 +10,7 @@ use Illuminate\Http\RedirectResponse;
 
 /**
  * `DELETE /portal/teaching/{sessionId}/signing-code`: Close of the code to sign on a
- * class's card (docs/design.md AGR-6, POR-12): forgets the code kept for the card's panel, and goes back
+ * class's card (AGR-6, POR-12): forgets the code kept for the card's panel, and goes back
  * to the card ({@see TeachingSignatureRequests::close()}). It calls nothing: the code runs
  * out by itself.
  */

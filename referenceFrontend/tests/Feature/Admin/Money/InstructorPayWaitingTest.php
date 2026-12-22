@@ -11,7 +11,7 @@ use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The treasurer's page of instructor pay and its Waiting tab (docs/design.md INS-4, INS-5), with the
+ * The treasurer's page of instructor pay and its Waiting tab (INS-4, INS-5), with the
  * client faked: the menu entry, offered and drawn disabled; the lines that wait grouped under each class,
  * with each column's words for a pay line and a correction; Approve, which removes its row; Change
  * amount's form, its save, after which the instructor's rows of the class leave the tab, and a refusal

@@ -22,7 +22,7 @@ use App\Support\Notifications\Wording;
 use App\Support\System\SystemSettings;
 
 /**
- * The notices of the waitlists of extra items (docs/design.md SVC-10, MSG-2), each to the person on the
+ * The notices of the waitlists of extra items (SVC-10, MSG-2), each to the person on the
  * list: a unit offered, held for them until a moment; and an offer that ran out, after which they keep
  * their place. The offer's link opens the Items page of the portal, behind the sign-in, and acts on
  * nothing. Each is sent by a job the waitlist pushes in the transaction that caused it, and checks when it

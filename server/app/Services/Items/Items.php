@@ -34,7 +34,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The items of the Store (docs/design.md D307, POR-20, SVC-1, SVC-3, PAY-18, PAY-67): the one place an
+ * The items of the Store (D307, POR-20, SVC-1, SVC-3, PAY-18, PAY-67): the one place an
  * item and the prices it is offered at are made, changed, found and listed. Who may make or change one is
  * the permission function's; each change is audited.
  *

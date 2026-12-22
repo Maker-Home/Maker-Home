@@ -7,7 +7,7 @@ namespace App\Enums\SignInPages;
 use App\Support\SignInPages\SignInPagesSettings;
 
 /**
- * What an emailed or printed link of the sign-in pages does (docs/design.md SEC-20, SEC-32, MEM-21,
+ * What an emailed or printed link of the sign-in pages does (SEC-20, SEC-32, MEM-21,
  * SEC-59, SEC-69, OPS-31, R95): sign in; set a first password; set a new password after a reset, or after a
  * sign-in with a temporary password; give a reauthentication; allow one change on the security page; confirm a new sign-in address; undo a person's own
  * change of it from the old address; or confirm an address a person's messages go to. Each works once, lives the time of its own setting, and

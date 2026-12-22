@@ -7,7 +7,7 @@ namespace App\Http\Resources\System;
 use App\Enums\Integrations\PluginObjectType;
 
 /**
- * A typed object of the plugin interfaces (docs/design.md INT-19): a request a method takes, a result it
+ * A typed object of the plugin interfaces (INT-19): a request a method takes, a result it
  * answers, or a value one of those holds, with its fields, its constants and the named constructors that
  * make it. An enum's cases are its constants.
  */

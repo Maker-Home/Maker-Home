@@ -9,7 +9,7 @@ use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\Wording;
 
 /**
- * A notification's long version, as the API gives it (docs/design.md NTF-1, D201): the subject and the
+ * A notification's long version, as the API gives it (NTF-1, D201): the subject and the
  * body an email is made from, with the notification's channels that carry it.
  */
 final readonly class NotificationLongVersion

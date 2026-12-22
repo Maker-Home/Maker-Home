@@ -16,7 +16,7 @@ use Tests\Support\Admin\MoneyAnswers as M;
 use Tests\Support\RequirementAnswers;
 
 /**
- * The admin's billing (docs/design.md PAY-6, PAY-33, MIG-27, R636, ADM-1), with the client faked: the
+ * The admin's billing (PAY-6, PAY-33, MIG-27, R636, ADM-1), with the client faked: the
  * billing runs and the upcoming renewals on the list's bar, each over the days its one filter sets or,
  * where none is set, this month, which a line says, and one payer's renewals, where a
  * membership is billed by invoice or charged to the saved method again, and a renewal held for a term

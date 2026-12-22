@@ -10,7 +10,7 @@ use App\Support\Contract\Derived;
 use App\Support\Contract\References;
 
 /**
- * A session an instructor taught, as the API gives it to them (docs/design.md INS-1, INS-2, INS-7): a session
+ * A session an instructor taught, as the API gives it to them (INS-1, INS-2, INS-7): a session
  * whose attendance is submitted and which kept them among its instructors, with or without a pay
  * arrangement. It counts in the calendar year its attendance was submitted, in the organization's time
  * zone, which is when its lines are worked out. It says whether it was paid by the hours taught, when it was scheduled, this instructor's

@@ -18,7 +18,7 @@ use Tests\TestCase;
 /**
  * Each test transport, bound in place of the real one, gives the browser's handle a scripted answer
  * carries to the application's holder, so the frontend's whole layer writes it to `__Host-mhBrowser`
- * (docs/design.md API-16, SEC-18, D199), and sends the handle the cookie holds: what a feature test of
+ * (API-16, SEC-18, D199), and sends the handle the cookie holds: what a feature test of
  * a sign-in screen shows.
  */
 final class ScriptedHandleTest extends TestCase

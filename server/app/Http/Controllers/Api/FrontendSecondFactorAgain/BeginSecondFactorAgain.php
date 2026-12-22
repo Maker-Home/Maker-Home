@@ -16,7 +16,7 @@ use App\Support\SecondFactorPages\StepOffer;
 use Illuminate\Http\Request;
 
 /**
- * Begin giving the second factor again on a first-party frontend (docs/design.md SEC-21, SEC-2, R127):
+ * Begin giving the second factor again on a first-party frontend (SEC-21, SEC-2, R127):
  * what the browser's person is asked, so that a role's powers that have paused come back. A frontend calls
  * it when an operation was refused `secondFactorNeeded`.
  *

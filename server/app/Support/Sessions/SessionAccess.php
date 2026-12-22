@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Sessions;
 
 /**
- * What a registration for a session lets its holder into (docs/design.md EVT-34, D122, D285): the areas
+ * What a registration for a session lets its holder into (EVT-34, D122, D285): the areas
  * whose readers it opens, the tools with whether each waits for an instructor, the window around the
  * session, whether an outside door waits for an instructor, and how long each area's door is kept unlocked
  * by itself, and how long each tool is kept switched on for anyone (EVT-39). One shape wherever it is stated or read: a

@@ -23,7 +23,7 @@ use App\Support\Refusal;
 
 /**
  * A donation item as a thing to bill beside another purchase, and as a thing anyone may ask the price of
- * (docs/design.md PAY-18, POR-20, D307): the items part's {@see DonationOffers}, and its entry in
+ * (PAY-18, POR-20, D307): the items part's {@see DonationOffers}, and its entry in
  * {@see QuotableThings} for the type `donation`. Each is named by the price of the item, which says the item
  * and its term, and costs that price's amount or, where the price has none, the amount the giver chose.
  * Only what the public may give is answered: a donation item that is offered and that anyone may give, at

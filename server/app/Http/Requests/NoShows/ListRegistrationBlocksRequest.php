@@ -10,7 +10,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of listing blocks from registering (docs/design.md EVT-21): only those in some statuses, only
+ * The input of listing blocks from registering (EVT-21): only those in some statuses, only
  * one person's, each if wanted, as {@see RegistrationBlockListFields} reads them, and the page.
  */
 #[Describes('Only blocks that stand in one of these ways now, by their values with a comma between, as `pending,active`. Left out for every block.', field: 'status')]

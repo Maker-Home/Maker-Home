@@ -17,7 +17,7 @@ use App\Support\Calendar\CalendarSession;
 use App\Support\Portal\SessionRequestWords;
 
 /**
- * One program's card on the visitor's Classes page (docs/design.md POR-8, EVT-2, EVT-5, EVT-6), from the
+ * One program's card on the visitor's Classes page (POR-8, EVT-2, EVT-5, EVT-6), from the
  * program as listPrograms answers it to a visitor and, where it has a class coming, that class's line as the
  * calendar draws it ({@see CalendarSession}). Every fact is the server's; this chooses only the words.
  *

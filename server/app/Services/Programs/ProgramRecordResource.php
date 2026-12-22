@@ -14,7 +14,7 @@ use App\Support\Programs\ProgramForAudience;
 
 /**
  * A program as its read gives it to the caller, built again under its row's lock, for the check of a write's
- * `If-Match` (docs/design.md API-26, EVT-1, EVT-17): what {@see ReadProgram} answers, and nothing to a caller
+ * `If-Match` (API-26, EVT-1, EVT-17): what {@see ReadProgram} answers, and nothing to a caller
  * the read would refuse ({@see ProgramListVisibility::readsProgram()}): one who does not read every program, for a
  * retired program. Such a caller drew no version, and sets the program's lines apart with no tag.
  */

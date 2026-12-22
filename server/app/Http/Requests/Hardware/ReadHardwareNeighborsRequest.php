@@ -11,7 +11,7 @@ use App\Support\Contract\Filter;
 use App\Support\Contract\InputDefault;
 
 /**
- * The input of a piece of hardware's place in the list of hardware (docs/design.md ADM-1, HW-5): the list's
+ * The input of a piece of hardware's place in the list of hardware (ADM-1, HW-5): the list's
  * own filters, each optional, as {@see HardwareListFields} reads them for the list, and no page.
  */
 #[Describes('Only hardware of this type.', field: 'type')]

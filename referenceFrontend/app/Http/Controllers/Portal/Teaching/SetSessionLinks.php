@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PUT /portal/teaching/{sessionId}/links`: Save, on Links ({@see ShowSessionLinks}) (`setSessionLinks`,
- * docs/design.md EVT-11). It sends the class's links whole, in one call, with the class's version tag the
+ * EVT-11). It sends the class's links whole, in one call, with the class's version tag the
  * form was drawn with ({@see RecordTags}): every row with a title or an address, as typed, in the order of
  * their positions, rows of the same position in the order they were sent, and a row left empty not sent.
  * For a class of a run it sends the choice of sessions where it is not This session. A press of Add or Remove

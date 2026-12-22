@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Registrations;
 
 /**
- * Why the money paid for the registrations of a canceled session was not given back (docs/design.md EVT-8,
+ * Why the money paid for the registrations of a canceled session was not given back (EVT-8,
  * QUE-2), worked out each time from the refund orders and the payment, never stored.
  */
 enum RefundNotMadeCause: string

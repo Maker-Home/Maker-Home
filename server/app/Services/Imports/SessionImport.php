@@ -56,7 +56,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder;
 
 /**
- * Brings a source's events as live sessions here (docs/design.md MIG-6, MIG-22, MIG-23, MIG-25, EVT-1, EVT-6,
+ * Brings a source's events as live sessions here (MIG-6, MIG-22, MIG-23, MIG-25, EVT-1, EVT-6,
  * EVT-11, EVT-18, EVT-28, EVT-29, CERT-11): each session the source gives is made, or changed where it is
  * linked already, through the events part's writer, {@see SessionRepository}, and nowhere else. A person registers
  * and pays here, while the source may still take registrations for the same session.

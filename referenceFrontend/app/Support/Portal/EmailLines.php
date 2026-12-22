@@ -7,7 +7,7 @@ namespace App\Support\Portal;
 use App\ApiClient\Person;
 
 /**
- * Which email lines a person's record draws, and their words (docs/design.md POR-9, MEM-21, SEC-14). A
+ * Which email lines a person's record draws, and their words (POR-9, MEM-21, SEC-14). A
  * person who signs in has one line, Email: the address they sign in with (`signInAddress`), which is also
  * where their messages go. Where they set a separate address for messages, `email` answers it, and it is
  * drawn on a second line, Email for messages, marked Not confirmed until the link sent to it is opened,

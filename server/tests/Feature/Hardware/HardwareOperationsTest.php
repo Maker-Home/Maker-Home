@@ -15,7 +15,7 @@ use Database\Fixtures\PersonFixture;
 use Tests\ApiTestCase;
 
 /**
- * The operations of the hardware (docs/design.md D38, HW-3, HW-4, SEC-10, SEC-59, PRM-14): an admin adds a
+ * The operations of the hardware (D38, HW-3, HW-4, SEC-10, SEC-59, PRM-14): an admin adds a
  * reader and is answered the piece, not set up; set up with a key tied to it, given the reader's preset,
  * it holds the reader's permission, and a reader's key given more holds what it was given; its key is
  * changed, replaced and revoked by the key operations, keeping its hardware and networks; the set-up

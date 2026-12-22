@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the agreements tag (docs/design.md AGR-1, AGR-2, AGR-3, AGR-5, AGR-7, AGR-8, CNT-7):
+ * The operations of the agreements tag (AGR-1, AGR-2, AGR-3, AGR-5, AGR-7, AGR-8, CNT-7):
  * an agreement is a document that must be signed, made, read and given a new version through the
  * documents' operations; here, where a person stands in each; a signature, by the person, on a screen handed over
  * to them, or by a guardian for a child; a signature on paper, recorded by an admin with its scan; and the

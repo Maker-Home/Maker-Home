@@ -11,7 +11,7 @@ use App\Services\Sessions\SessionRepository;
 use Illuminate\Contracts\Validation\Factory as ValidationFactory;
 
 /**
- * The categories a source event's tags bring (docs/design.md MIG-2, MIG-6), for an event of type Event and for a
+ * The categories a source event's tags bring (MIG-2, MIG-6), for an event of type Event and for a
  * program the import makes from a session alike: each tag is matched, trimmed and without regard to case, to
  * a category in use of that name, and one is made where none in use or retired has it; a tag whose only
  * category of that name is retired brings none. The first {@see SessionRepository::MOST_CATEGORIES} are taken in

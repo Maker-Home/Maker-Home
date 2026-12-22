@@ -12,7 +12,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * List who is registered for a session, the roster (docs/design.md ADM-1, EVT-9, EVT-10, EVT-12): each
+ * List who is registered for a session, the roster (ADM-1, EVT-9, EVT-10, EVT-12): each
  * person's name, where their registration stands and what they have left to sign of what the session
  * asks, whether they attended, their no-show marks and their mark of completion, the first registered
  * first, canceled ones included. An instructor of the session is given every person, and only what taking

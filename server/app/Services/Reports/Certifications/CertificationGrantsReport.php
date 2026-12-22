@@ -23,7 +23,7 @@ use App\Support\System\SystemSettings;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * How many grants of certifications were made in a period (docs/design.md REP-4, REP-9, CERT-3, CERT-4,
+ * How many grants of certifications were made in a period (REP-4, REP-9, CERT-3, CERT-4,
  * CERT-13): a row for each month, certification, method and granter, with how many grants were made then,
  * first grants and renewals alike, and the period before set beside it. A month is the month of the day a
  * grant was made, in the organization's time zone. The granter is the person who granted it by hand or

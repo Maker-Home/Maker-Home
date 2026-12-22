@@ -29,7 +29,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/teaching/sessions`: schedule a class of a program one teaches (`createSession`,
- * docs/design.md EVT-11, POR-12, EVT-25), from the form {@see ShowScheduleSession} draws: on the date at the
+ * EVT-11, POR-12, EVT-25), from the form {@see ShowScheduleSession} draws: on the date at the
  * start typed, read in the organization's time zone, with the end typed where the program
  * states no length, in the areas chosen, each with the part it is held for (EVT-25). Schedule anyway sends the same with the double booking allowed.
  * The class is published at once, and the person lands on its roster, which says "Class scheduled" once.

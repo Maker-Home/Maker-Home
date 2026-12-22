@@ -20,7 +20,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /admin/instructor-pay/instructors/{personId}/payment`: Record payment, from a card of the Approved
- * tab (docs/design.md INS-6, recordPersonPayment), offered to a person who may manage instructor pay:
+ * tab (INS-6, recordPersonPayment), offered to a person who may manage instructor pay:
  * the lines ticked on the card (`earnings`, sent by the card's form), each with its amount, as the server
  * answers what the instructor is owed, and how it was paid, its reference, the day it was paid, today to
  * start with, and a note. The amount is the server's to work out from the lines, so the form shows no

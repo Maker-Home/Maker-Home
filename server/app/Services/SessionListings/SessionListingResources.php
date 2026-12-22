@@ -15,7 +15,7 @@ use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Support\SessionListings\SessionListingView;
 
 /**
- * The answers of session listings (docs/design.md EVT-13, EVT-38, EVT-15): each with its destination, whether the
+ * The answers of session listings (EVT-13, EVT-38, EVT-15): each with its destination, whether the
  * session is posted there, where it stands and what is due now, who marked it posted, and what to post by
  * hand while it waits for a person. A destination whose plugin's folder is gone is named as its record names it.
  *

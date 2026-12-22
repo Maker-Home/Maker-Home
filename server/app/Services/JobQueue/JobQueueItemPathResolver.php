@@ -9,7 +9,7 @@ use App\Support\JobQueue\QueueItem;
 use App\Support\PublicId;
 
 /**
- * Resolves `jobQueueItemId` in a path (docs/design.md SEC-10): an item of the job queue, waiting, running
+ * Resolves `jobQueueItemId` in a path (SEC-10): an item of the job queue, waiting, running
  * or failed, by the id the queue gave it.
  */
 final readonly class JobQueueItemPathResolver implements PathRecordResolver

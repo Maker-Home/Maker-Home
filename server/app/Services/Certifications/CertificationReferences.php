@@ -15,7 +15,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * The records an operation of the certifications part names in its body (docs/design.md CERT-1, CERT-4,
+ * The records an operation of the certifications part names in its body (CERT-1, CERT-4,
  * PRM-5, SEC-10): a certification, found, not deleted, taken for update until the operation's
  * transaction ends (a read's under no lock) and asked of the one permission function with the operation's own
  * permission; and a program, found and not retired. One that does not exist, is deleted or retired, or is not the caller's is

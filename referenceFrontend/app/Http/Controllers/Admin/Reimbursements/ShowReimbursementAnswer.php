@@ -18,7 +18,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /admin/reimbursements/{reimbursementRequestId}/approve`, `/decline` and `/void`: the form of the
- * treasurer's answer to a reimbursement request (docs/design.md PAY-76, PAY-77), offered to a person who may give
+ * treasurer's answer to a reimbursement request (PAY-76, PAY-77), offered to a person who may give
  * that answer, each a page of its own that a modal shows, opened from the page Reimbursements or, for a request
  * that names a class, from the page Instructor pay: it is the one act on the one request either way. Each shows
  * the request as the server answers it: its person, its class where it names one, the amount, what it was for, the

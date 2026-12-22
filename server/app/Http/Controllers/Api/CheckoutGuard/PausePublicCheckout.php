@@ -10,7 +10,7 @@ use App\Services\CheckoutGuard\CheckoutConditions;
 use App\Services\CheckoutGuard\CheckoutPauses;
 
 /**
- * Pause public checkout, in one step (docs/design.md SEC-12, SEC-29, W-69): from now no public payment
+ * Pause public checkout, in one step (SEC-12, SEC-29, W-69): from now no public payment
  * form starts a checkout until it is resumed, and a signed-in member paying their own invoice still can.
  *
  * While a pause holds, it stands as it is and nothing changes, whether an admin or the guard made it. Who

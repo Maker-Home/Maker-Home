@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A class's picture is its course's (docs/design.md EVT-1, EVT-38), so an answer kept for a repeat of an
+ * A class's picture is its course's (EVT-1, EVT-38), so an answer kept for a repeat of an
  * operation that answers an event whole, which may hold a class's own picture or lack its course's, is
  * forgotten: making, scheduling, repeating, publishing and canceling an event, submitting its attendance and
  * making its walk-in code.

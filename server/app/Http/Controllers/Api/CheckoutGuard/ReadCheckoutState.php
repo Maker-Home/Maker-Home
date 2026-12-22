@@ -14,7 +14,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Read how public checkout stands (docs/design.md SEC-12, SEC-15): open, with the challenge to show where
+ * Read how public checkout stands (SEC-12, SEC-15): open, with the challenge to show where
  * one is asked of the caller, or paused.
  *
  * Anyone may read it, so a payment form shows a challenge, or says that payments cannot be taken just

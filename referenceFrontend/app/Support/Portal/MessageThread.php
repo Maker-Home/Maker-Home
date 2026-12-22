@@ -12,7 +12,7 @@ use App\ApiClient\SessionRequestMessageWrittenAs;
 use App\Support\Admin\RecoveryWords;
 
 /**
- * The words of a registration's thread of messages (docs/design.md EVT-46), as its pages draw it: each message
+ * The words of a registration's thread of messages (EVT-46), as its pages draw it: each message
  * newest first, with who wrote it, when, its words, and how many attachments a reply carried that were not
  * kept. The writer is "You" for the person reading, their name where the server gives it, and else what they
  * were to the registration: "Instructor", "Student", "Guardian", "Registered by" or "Admin". Neither side is

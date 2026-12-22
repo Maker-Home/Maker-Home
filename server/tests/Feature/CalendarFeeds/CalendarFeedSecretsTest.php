@@ -13,7 +13,7 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\TableText;
 
 /**
- * A private feed's secret is a secret (docs/design.md API-23, LOG-1, LOG-3, AUD-1, AUD-9, R51): once its
+ * A private feed's secret is a secret (API-23, LOG-1, LOG-3, AUD-1, AUD-9, R51): once its
  * address is made and read, and a wrong one tried, the secret is in no column of any table, no audit entry,
  * no log line and no job; the record keeps its fingerprint, which the audit trail holds as set and never by
  * its value, and the trail says who made the address and who replaced it. The feeds' table obeys the audit

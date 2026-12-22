@@ -23,7 +23,7 @@ use App\Support\Notifications\Recipient;
 use App\Support\Notifications\Wording;
 
 /**
- * The two notices of a request to move or cancel a class (docs/design.md EVT-11, MSG-2, NTF-5): the
+ * The two notices of a request to move or cancel a class (EVT-11, MSG-2, NTF-5): the
  * instructor who asked is told when an admin approves it, that it is done, and when an admin declines it,
  * with the admin's words. Each names the class and what was asked, goes by the person's choice of channels,
  * cannot be turned off, and goes only while the request still stands as it says. Neither carries a link or

@@ -8,7 +8,7 @@ use App\Support\Addresses\Description;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The sentence a public page gives a search engine (docs/design.md POR-24): the description's first
+ * The sentence a public page gives a search engine (POR-24): the description's first
  * sentence, cut between two words at 160 characters with an ellipsis, or the given words where it is empty.
  */
 final class DescriptionTest extends TestCase

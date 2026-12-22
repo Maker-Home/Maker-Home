@@ -8,7 +8,7 @@ use App\Models\Categories\Category as CategoryRecord;
 use App\Support\PublicId;
 
 /**
- * A category of program, as the API gives it to the admins who manage categories (docs/design.md EVT-29):
+ * A category of program, as the API gives it to the admins who manage categories (EVT-29):
  * its name and whether it is retired. A retired category is offered to no new session, and the sessions that
  * name it go on showing its name.
  */

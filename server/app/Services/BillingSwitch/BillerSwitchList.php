@@ -46,7 +46,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The list of the move off the import source (docs/design.md MIG-16, MIG-17, R129): a row for each
+ * The list of the move off the import source (MIG-16, MIG-17, R129): a row for each
  * membership the import source bills now, or that a record of the source was ever linked to, with what
  * {@see BillerSwitchReadiness} decides of a switch of it now, what a switch would lead to, read by the
  * code the switch and the billing schedule run ({@see BillingDays::takeOverDays()}, {@see MembershipDueItems}),
@@ -111,7 +111,7 @@ final readonly class BillerSwitchList
     }
 
     /**
-     * A membership's row as the list gives it to the caller (docs/design.md API-26): what a switch is made from.
+     * A membership's row as the list gives it to the caller (API-26): what a switch is made from.
      *
      * @param  Membership  $membership  The membership.
      * @param  Caller  $caller  Who asks.

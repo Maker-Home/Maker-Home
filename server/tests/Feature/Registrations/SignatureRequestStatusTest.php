@@ -20,7 +20,7 @@ use App\Support\Registrations\RegistrationCanceled;
 use Carbon\CarbonImmutable;
 
 /**
- * Where a signature request stands (docs/design.md AGR-6), worked out each time and never stored: each
+ * Where a signature request stands (AGR-6), worked out each time and never stored: each
  * cause of `ended` ends it, so nobody signs through it. Its maker taken off the class or suspended, or an
  * admin's role ended; a signature given another way; the session's attendance submitted, or the class
  * canceled; the registration canceled; the end of the session's day; and the clock. A registration not

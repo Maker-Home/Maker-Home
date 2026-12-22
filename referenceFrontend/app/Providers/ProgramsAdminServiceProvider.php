@@ -16,9 +16,9 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * The admin screens for programs (docs/design.md EVT-1, AGE-4, ADM-1): the programs listed, made, read,
+ * The admin screens for programs (EVT-1, AGE-4, ADM-1): the programs listed, made, read,
  * changed, with who can come, and retired, in routes/web/adminPrograms.php. Programs is an entry of the
- * group Programs, which marks it (docs/design.md ADM-22): every program, offered to a person the API says may see programs, whose
+ * group Programs, which marks it (ADM-22): every program, offered to a person the API says may see programs, whose
  * pages, a program's own and its editing, stand under it; and adding one, offered to a person who may
  * manage programs. The list registers its declaration ({@see ProgramList}), so its bar is drawn from it.
  * Each page is given what its last form left ({@see FormFaults}).

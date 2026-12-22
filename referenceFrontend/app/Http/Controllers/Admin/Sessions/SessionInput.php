@@ -145,7 +145,7 @@ final readonly class SessionInput
      * where people register here its guests, when a seat frees and its terms. On the New session page the
      * terms stand behind the switch Use the program's terms ({@see SESSION_TERMS}): on, none is sent and
      * the session starts with its program's; off, the three are its own and must be typed. Its program's
-     * facts are never sent: they are the program's (docs/design.md EVT-1).
+     * facts are never sent: they are the program's (EVT-1).
      *
      * @param  SessionAccessInput|Omitted  $access  What its registrations open, read from the Access group where it changed.
      * @param  bool  $session  Whether its program is of type Event, whose sessions are posted by the session's defaults.
@@ -210,7 +210,7 @@ final readonly class SessionInput
     }
 
     /**
-     * The program New program… makes, of type Event (docs/design.md EVT-1, section 3.5 of the shape): its
+     * The program New program… makes, of type Event (EVT-1, docs/design.md section 3.5 of the shape): its
      * name, description and categories, who can come, its pricing levels and seats, the terms its sessions
      * start with and the switch of pricing level, whether it keeps the materials fee, whether it asks
      * agreements, and its Store items. A field left empty is left out, so the server fills it. The
@@ -556,7 +556,7 @@ final readonly class SessionInput
      * moment it was drawn with ({@see timeChanged()}), its areas not as drawn ({@see areasChanged()}), or a
      * place whose type, or the one fact that type takes, is not as drawn ({@see placeChanged()}). Where it
      * changes none, the form sends no times, so a repeat added moves nothing and tells nobody
-     * (docs/design.md EVT-15).
+     * (EVT-15).
      */
     public function timesChanged(): bool
     {

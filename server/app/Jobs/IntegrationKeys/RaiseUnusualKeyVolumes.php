@@ -11,7 +11,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Counts a security event for each key whose calls on a day just ended were far above its own recent
- * days (docs/design.md SEC-28, PRM-12), once for that key and day; {@see KeyVolumes} judges, and catches
+ * days (SEC-28, PRM-12), once for that key and day; {@see KeyVolumes} judges, and catches
  * up on days a run missed. The security events list gives each one to a system admin as an item about
  * the key, and the log names each key and day. Safe to run twice. The integration keys part's
  * service provider schedules it daily; it carries no data. It is not a queued job: the scheduler runs it in the

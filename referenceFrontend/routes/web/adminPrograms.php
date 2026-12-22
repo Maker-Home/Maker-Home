@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin screens for programs (docs/design.md EVT-1, EVT-5, AGE-4): the programs listed; a program made,
+ * The admin screens for programs (EVT-1, EVT-5, AGE-4): the programs listed; a program made,
  * read, changed and retired; its lines for the age bands saved together; and its instructors added, found,
  * marked active or not and taken off; and the documents it carries chosen. A new program's page is the
  * program's page empty, which the list's New program leads to; a program's page is its form, and has no Edit.

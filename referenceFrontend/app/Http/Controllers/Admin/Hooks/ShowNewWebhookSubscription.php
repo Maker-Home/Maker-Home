@@ -10,7 +10,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 
 /**
- * `GET /admin/webhooks/new`: the form for a new outgoing webhook subscription (docs/design.md INT-8): its
+ * `GET /admin/webhooks/new`: the form for a new outgoing webhook subscription (INT-8): its
  * address and the hooks of the catalogue it is sent. It is a form's own page, which Add a webhook on the
  * list opens in a modal ({@see AddWebhookSubscription} sends it). Sending it asks for a reauthentication. Its
  * fields and its button are drawn disabled with the kit's words for a person who may not add a subscription;

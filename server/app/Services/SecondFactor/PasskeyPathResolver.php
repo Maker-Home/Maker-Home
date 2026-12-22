@@ -9,7 +9,7 @@ use App\Models\People\Person;
 use App\Models\SecondFactor\Passkey;
 
 /**
- * Resolves `passkeyId` in a path (docs/design.md SEC-10, SEC-2): a passkey or security key of the person
+ * Resolves `passkeyId` in a path (SEC-10, SEC-2): a passkey or security key of the person
  * the path named before it, whatever address it belongs to, so one of another address can still be
  * removed (R274). Anyone else's, and one removed, like one that never was, is not found.
  */

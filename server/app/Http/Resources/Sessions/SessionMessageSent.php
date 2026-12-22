@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Sessions;
 
 /**
- * What Message the class did (docs/design.md EVT-11): how many people it told. It names nobody.
+ * What Message the class did (EVT-11): how many people it told. It names nobody.
  */
 final readonly class SessionMessageSent
 {

@@ -6,7 +6,7 @@ namespace Tests\Support;
 
 /**
  * A session's roster as listSessionRegistrations, and the read of a session that includes it, answer it
- * (docs/design.md POR-12, EVT-9): each person's row carries their check-in, the record the class's check-ins list,
+ * (POR-12, EVT-9): each person's row carries their check-in, the record the class's check-ins list,
  * or null before they arrive. For the tests that script the roster and its check-ins apart, and give them as one.
  */
 final class RosterAnswers

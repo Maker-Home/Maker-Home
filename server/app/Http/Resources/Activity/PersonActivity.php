@@ -9,7 +9,7 @@ use App\Support\Activity\ActivityPage;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One page of a person's activity, newest first (docs/design.md ADM-2, R525, API-5), with the types the
+ * One page of a person's activity, newest first (ADM-2, R525, API-5), with the types the
  * caller is offered and the types held back for want of a reauthentication.
  */
 final readonly class PersonActivity

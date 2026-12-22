@@ -14,7 +14,7 @@ use App\Support\Programs\EditableFieldItem;
 use App\Support\Refusal;
 
 /**
- * What a caller may send as a program's list of the fields its instructors may set (docs/design.md EVT-1,
+ * What a caller may send as a program's list of the fields its instructors may set (EVT-1,
  * MEM-13, PRM-7): each of the organization's fields named in use, and each field added to the list asked
  * of the caller for every person, the permission that field's own set asks, since nobody gives what they
  * do not hold. A field the list holds already, or one removed, asks nothing more.

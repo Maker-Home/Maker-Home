@@ -13,7 +13,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
- * List the destinations a post may go to at one message transport (docs/design.md MSG-12, SLK-1): for a
+ * List the destinations a post may go to at one message transport (MSG-12, SLK-1): for a
  * holder of the permission to write a broadcast. The transport is asked now, through the guard that calls
  * every plugin ({@see PostDestinations}), and names each destination as its outside system does, in the
  * transport's order. A transport that is off, does not fit or is not a message transport is not found; one

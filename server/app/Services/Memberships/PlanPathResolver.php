@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Models\Memberships\Plan;
 
 /**
- * Resolves `planId` in a path (docs/design.md SEC-10): a plan, by its public id. Whether the caller may
+ * Resolves `planId` in a path (SEC-10): a plan, by its public id. Whether the caller may
  * reach it is the permission function's, asked next.
  */
 final readonly class PlanPathResolver implements PathRecordResolver

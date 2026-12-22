@@ -39,13 +39,13 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /sessions/{sessionId}/registrations`: the person signed in registers for a session from its panel
- * (docs/design.md EVT-3, EVT-12, AGE-6, `registerForSession`), themselves and the people they tick of those
+ * (EVT-3, EVT-12, AGE-6, `registerForSession`), themselves and the people they tick of those
  * the server names (`yours.others`: the people on their family account and their children), with or
  * without themselves; where they do not attend, the call is made on the path of the first person ticked,
  * an adult where one is, and the others go as its `attendeeIds`. Whom they may register is the server's
  * alone: an id it does not give the caller is refused in its words, and nothing is charged. With the saved card, or with another card typed at the checkout
  * page ({@see self::withAnotherCard()}). Nothing is signed here: whether they have signed what the session
- * asks holds nothing back, and each is signed on its own page (docs/design.md AGR-5). Where there is something
+ * asks holds nothing back, and each is signed on its own page (AGR-5). Where there is something
  * to pay, the server charges their saved card; the frontend sends no amount and no card.
  *
  * The form carries the idempotency key its page drew, so a second press registers once, and a press sent
@@ -57,7 +57,7 @@ use Illuminate\Http\Request;
  * drawn on the panel in its own words with who was ticked put back.
  *
  * Where this browser keeps a session walk-in code for the session ({@see WalkInCodes}), each call that
- * registers carries it, with whoever is ticked: the person and the people they tick, and never a guest (docs/design.md EVT-40). The saved card is charged only where the form carries back the
+ * registers carries it, with whoever is ticked: the person and the people they tick, and never a guest (EVT-40). The saved card is charged only where the form carries back the
  * amount its page drew: the price quote's for whoever was ticked, held to whom it was for as without a
  * code, or, for a person alone, the code's read's, where the code's read still gives that amount; in every
  * other case the press goes the way of another card, whatever method the form names, so the checkout
@@ -78,7 +78,7 @@ use Illuminate\Http\Request;
  * sends the amount for the whole party.
  *
  * Without a code, the press also sends the discount code applied and the donation chosen on the panel
- * ({@see PanelChoices}, docs/design.md PAY-17, PAY-18), so the saved card is charged the amount the side
+ * ({@see PanelChoices}, PAY-17, PAY-18), so the saved card is charged the amount the side
  * drew from the quote of both. Where the server refuses the code (`codeRefused`, a code used up since it
  * was applied), the code is forgotten and the server's words are drawn under its field; nothing was
  * charged and no seat is held. Once a registration goes through, both are forgotten. With another card,
@@ -188,7 +188,7 @@ final readonly class RegisterForSession
     }
 
     /**
-     * Register with a card that is not saved (docs/design.md R524, `startSessionPurchase`): the seats of who is
+     * Register with a card that is not saved (R524, `startSessionPurchase`): the seats of who is
      * ticked now are held as a purchase at the member's price, and the browser goes to the checkout page,
      * which comes back to the session's page once it is paid. A purchase this browser kept is never paid in
      * its place: the server lets the member's own earlier one go, or refuses while one is being paid, and
@@ -397,7 +397,7 @@ final readonly class RegisterForSession
 
     /**
      * The pricing level of each person registered, in the order they are seated, as the form chose them
-     * (docs/design.md EVT-43); left out where the session offers one level, or cannot be read, so the server
+     * (EVT-43); left out where the session offers one level, or cannot be read, so the server
      * gives its one level or says a choice is needed.
      *
      * @param  Request  $request  The form, with each person's choice by key.

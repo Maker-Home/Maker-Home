@@ -21,7 +21,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/people/{personId}/accounting-payees/new?type=vendor|customer&from=…`: Set vendor, or Set
- * customer, the form that names the person's vendor, or customer, in the books (docs/design.md QBO-4, W-150),
+ * customer, the form that names the person's vendor, or customer, in the books (QBO-4, W-150),
  * opened in a modal from a posting of theirs that waits on the page Accounting postings
  * ({@see ListAccountingPostings}), a page of its own with script off ({@see SetAccountingPayee}). It keeps the
  * address of the list it was opened from ({@see OpenedFrom}), which Cancel and its save go back to. It

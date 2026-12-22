@@ -17,7 +17,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/discount-codes/new`: a new discount code's page, which is its form (docs/design.md PAY-17,
+ * `GET /admin/discount-codes/new`: a new discount code's page, which is its form (PAY-17,
  * D317, createDiscountCode), under the record head with Back alone to the list, "Back to Discount codes",
  * and Create where Save stands, drawn disabled with the kit's sentence for a person who may not make codes:
  * the code, what it is, the type of line it applies to, an amount or a share it takes off, typed in the

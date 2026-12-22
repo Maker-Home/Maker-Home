@@ -29,7 +29,7 @@ use App\Support\Portal\VersionBody;
 use App\Support\Sessions\PricingLevelChoices;
 
 /**
- * What one session's page shows (docs/design.md EVT-2, EVT-12, EVT-28), put in words from what readSession
+ * What one session's page shows (EVT-2, EVT-12, EVT-28), put in words from what readSession
  * answers, for public/sessions/panel.blade.php to draw. It works nothing out that the answer does not
  * hold but its length, from its start and its end: the seats are the server's limit and
  * seats left, the prices are the server's, and which price the caller pays is the server's `priceFor`. It
@@ -46,7 +46,7 @@ use App\Support\Sessions\PricingLevelChoices;
  * nonmember's side holds for a visitor is {@see NonmemberSide}; what the member's side holds for a person
  * signed in is {@see MemberSide}.
  *
- * A session for members is read whole by every caller (docs/design.md EVT-2). To a caller outside its
+ * A session for members is read whole by every caller (EVT-2). To a caller outside its
  * audience, a visitor or a person the server says it is not for (`yours.missing` with the code
  * `audienceExcludes`), the panel is the same with no Price among the facts, since they do not pay it, and in
  * place of the two sides, wherever it is neither canceled nor over, the side that offers joining
@@ -199,7 +199,7 @@ final readonly class SessionPanel
     }
 
     /**
-     * The panel for a person an instructor lets in with a session walk-in code (docs/design.md EVT-40),
+     * The panel for a person an instructor lets in with a session walk-in code (EVT-40),
      * which lifts registration that has closed, a session that has started or ended, a full session and a
      * session for members: both sides are drawn wherever the session is not canceled and people register here,
      * or the answer does not say how they register; that it is over is not said, and
@@ -229,7 +229,7 @@ final readonly class SessionPanel
     }
 
     /**
-     * What the session's waiting list is to the caller (docs/design.md EVT-31): to a person waiting with no
+     * What the session's waiting list is to the caller (EVT-31): to a person waiting with no
      * seat for them yet, how a seat that opens is given out; to one with a seat offered, or free to sign up
      * for a seat open, nothing, since the member's side says it; to anyone else, where a seat open is for the
      * waiting list alone for a while, until when.

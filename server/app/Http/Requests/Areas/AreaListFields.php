@@ -10,7 +10,7 @@ use App\Services\Areas\AreaListFilters;
 use App\Support\Contract\QueryBoolean;
 
 /**
- * The fields that say which areas the list of areas keeps (docs/design.md ACC-29, ACC-12, D285, ADM-1): only
+ * The fields that say which areas the list of areas keeps (ACC-29, ACC-12, D285, ADM-1): only
  * the areas directly inside one, only those in service or out of it, only those the caller may manage, and the retired ones apart,
  * each optional, as the list and an area's place in it both read them ({@see listFilters()}).
  */

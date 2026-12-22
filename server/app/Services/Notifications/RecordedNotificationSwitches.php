@@ -14,7 +14,7 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Whether each notification is on for the whole organization, as an admin left it (docs/design.md NTF-1,
+ * Whether each notification is on for the whole organization, as an admin left it (NTF-1,
  * MIG-42): a row for each notification an admin turned, and a notification with none is off. One that is always
  * enabled is on, and its switch is never read or written. A group's notifications are the catalogue's
  * notifications in that group.

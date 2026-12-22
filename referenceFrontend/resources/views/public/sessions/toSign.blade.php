@@ -4,7 +4,7 @@
     (App\Http\Controllers\Public\Sessions\MemberSide). One alone is drawn as an offer of its own
     (<x-feature::sessions.register.to-sign>), in words that name it by its title. More than one: "Before the class, sign:" and each by its title with Sign it, each opening its own page, which
     comes back to this side, in the modal over the session's own page (ShowSession::SIGNED), as the nonmember's side draws the agreements of a purchase. Nothing is ever a
-    tick, and the side's button that registers does not depend on it (docs/design.md AGR-5). $reminder is
+    tick, and the side's button that registers does not depend on it (AGR-5). $reminder is
     true for the confirmation's reminder, which offers the links alone, with no line on signing later.
 --}}
 @use('App\Http\Controllers\Public\Sessions\MemberSide')

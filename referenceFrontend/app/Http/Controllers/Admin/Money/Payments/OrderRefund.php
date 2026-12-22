@@ -20,7 +20,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/payments/{paymentId}/refund-orders`: order a refund from its form (docs/design.md PAY-10,
+ * `POST /admin/payments/{paymentId}/refund-orders`: order a refund from its form (PAY-10,
  * W-15 step 2, orderRefund), and go on to the order's page, which names the amount and the person and
  * asks for the confirmation. Nothing moves here. What goes back of each line is sent only where the
  * admin typed it, and the paid-through day is sent as moving back only for a yes. An amount that cannot

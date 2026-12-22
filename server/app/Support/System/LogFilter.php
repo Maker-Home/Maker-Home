@@ -7,7 +7,7 @@ namespace App\Support\System;
 use App\Enums\System\LogLevel;
 
 /**
- * Which stored log lines a search asks for (docs/design.md LOG-4): every condition given must hold.
+ * Which stored log lines a search asks for (LOG-4): every condition given must hold.
  */
 final readonly class LogFilter
 {

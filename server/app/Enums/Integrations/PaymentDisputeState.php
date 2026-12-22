@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Integrations;
 
 /**
- * Where a payer's dispute of a charge stands, as a payment plugin reports it (docs/design.md PAY-11,
+ * Where a payer's dispute of a charge stands, as a payment plugin reports it (PAY-11,
  * INT-16), in the system's own terms whatever the payment company calls it: the core tells money taken back
  * from money returned by it.
  */

@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PUT /portal/onboarding/{personId}/private-photo`: keep the picture taken or chosen at onboarding as
- * the person's private photo, in place of the one they had (docs/design.md MEM-22, MEM-13, MEM-18,
+ * the person's private photo, in place of the one they had (MEM-22, MEM-13, MEM-18,
  * setPersonPrivatePhoto). Its bytes go to the API as they came, which reads their type from them and
  * refuses a file that is no picture it takes, or too large, in its own words; the frontend keeps nothing
  * of it, and takes the file off the request before anything is flashed back. Saved, the browser goes to

@@ -18,7 +18,7 @@ use App\Support\Notifications\Destination;
 use App\Support\Refusal;
 
 /**
- * List the message transports a broadcast or an announcement can go by (docs/design.md MSG-4, MSG-12, INT-13):
+ * List the message transports a broadcast or an announcement can go by (MSG-4, MSG-12, INT-13):
  * for a holder of the permission to write a broadcast, who need not be able to see plugins. Each message
  * transport that is on and fits, in name order, with the channels it carries now, as a send would choose
  * it. Nothing is asked of any outside system: the places a transport posts to are its own list,

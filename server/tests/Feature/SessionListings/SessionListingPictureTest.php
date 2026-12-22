@@ -19,7 +19,7 @@ use Tests\ApiTestCase;
 use Tests\Support\Files\LocalStorageInTest;
 
 /**
- * A listing carries its session's picture, its program's (docs/design.md EVT-38, EVT-13, EVT-2, EVT-1): a
+ * A listing carries its session's picture, its program's (EVT-38, EVT-13, EVT-2, EVT-1): a
  * publisher is handed it by the frontend's URL of it, at the program's address, with its media type, width and
  * height, and a new picture is a change it is posted again; a transport, whose post shows no picture, posts
  * nothing for it; a session for members is listed with its picture as any; a session of a class and of an

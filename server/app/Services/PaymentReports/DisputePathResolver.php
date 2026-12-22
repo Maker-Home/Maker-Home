@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Models\PaymentReports\Dispute;
 
 /**
- * Resolves `disputeId` in a path (docs/design.md SEC-10): a dispute, by its public id. Whether the caller
+ * Resolves `disputeId` in a path (SEC-10): a dispute, by its public id. Whether the caller
  * may reach it is the permission function's, asked next.
  */
 final readonly class DisputePathResolver implements PathRecordResolver

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Categories;
 
 /**
- * The rule the categories tag's form requests share (docs/design.md EVT-29): how a category's name is sent.
+ * The rule the categories tag's form requests share (EVT-29): how a category's name is sent.
  */
 final class CategoryName
 {

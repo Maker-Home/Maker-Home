@@ -7,7 +7,7 @@ namespace App\Contracts\Capabilities;
 use App\Support\Integrations\PaymentFields;
 
 /**
- * One page of the payments taken at a payment company outside this system (docs/design.md PAY-61).
+ * One page of the payments taken at a payment company outside this system (PAY-61).
  */
 final readonly class ExternalPaymentPage
 {

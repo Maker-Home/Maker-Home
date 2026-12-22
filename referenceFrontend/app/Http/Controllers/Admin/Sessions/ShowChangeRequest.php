@@ -29,7 +29,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /admin/sessions/{sessionId}/change-requests/{sessionChangeRequestId}`: an instructor's request to move or
- * cancel a class (docs/design.md EVT-11, QUE-3, ADM-1), read by itself (`readSessionChangeRequest`) beside
+ * cancel a class (EVT-11, QUE-3, ADM-1), read by itself (`readSessionChangeRequest`) beside
  * the class as `readSession` answers it, both in one round. It has no field of its own, so it stands under the
  * record head with no Save: the way back and stepping, its status, and its one main act, Approve
  * ({@see ApproveChangeRequest}), where Save would stand, with Approve anyway after a double booking, and

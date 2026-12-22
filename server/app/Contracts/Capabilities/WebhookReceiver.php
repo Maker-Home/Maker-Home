@@ -8,7 +8,7 @@ use App\Enums\Integrations\WebhookReceiverAbility;
 use App\Support\Refusal;
 
 /**
- * A plugin that receives incoming webhooks from its outside system (docs/design.md INT-9, SEC-26, OPS-13):
+ * A plugin that receives incoming webhooks from its outside system (INT-9, SEC-26, OPS-13):
  * it verifies a webhook, names the record the webhook is about, and handles it. A plugin whose manifest
  * says it receives webhooks implements this beside its capability's contract, and so has an address.
  *

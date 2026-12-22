@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration keys part (docs/design.md SEC-28, PRM-12, D154): the alert on a volume far from a key's
+ * The integration keys part (SEC-28, PRM-12, D154): the alert on a volume far from a key's
  * norm is raised once for a key and a day, and the claim that makes it once is kept beside the key's
  * other working stamps.
  *

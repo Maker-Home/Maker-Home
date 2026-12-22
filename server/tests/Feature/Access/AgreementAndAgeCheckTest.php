@@ -53,7 +53,7 @@ use Tests\Support\Agreements\TestAgreements;
 use Tests\Support\Badges\BadgeCodes;
 
 /**
- * Steps 5 and 6 of the one decision, end to end (docs/design.md ACC-2, ACC-3, ACC-8, ACC-14, ACC-30, AGR-3,
+ * Steps 5 and 6 of the one decision, end to end (ACC-2, ACC-3, ACC-8, ACC-14, ACC-30, AGR-3,
  * AGR-4, AGR-8, AGE-1, AGE-2, AGE-4, AGE-5, AGE-10, HW-10): through the decider and through `POST
  * /access/check` with the lines a reader shows, the clock stopped and the organization in a zone far from the
  * server's. Every area at the top the test makes lists its own agreement. The agreements a place requires:

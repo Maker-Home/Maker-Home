@@ -8,7 +8,7 @@ use App\Enums\Integrations\ImportType;
 use App\Support\Imports\ImportFields;
 
 /**
- * One record as another system holds it (docs/design.md MIG-2): its id there and its fields as plain
+ * One record as another system holds it (MIG-2): its id there and its fields as plain
  * values, by the other system's own names. The fields can hold a secret, an access card's number, so they
  * are hidden from a stack trace, and a dump shows those fields as hidden.
  */

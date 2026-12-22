@@ -7,7 +7,7 @@ namespace App\Support\Recovery;
 use App\Enums\Recovery\RecoveryNextStepType;
 
 /**
- * What comes next for an open case, and on which day (docs/design.md PAY-26), worked out when it is read.
+ * What comes next for an open case, and on which day (PAY-26), worked out when it is read.
  */
 final readonly class RecoveryNextStep
 {

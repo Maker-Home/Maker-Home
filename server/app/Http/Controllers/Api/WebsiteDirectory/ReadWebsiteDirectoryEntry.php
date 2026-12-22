@@ -13,7 +13,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Read one person's entry in the website directory (docs/design.md DIR-1, DIR-2, DIR-4): their name and
+ * Read one person's entry in the website directory (DIR-1, DIR-2, DIR-4): their name and
  * what they chose to show. Only a member in good standing or grace reads it. A person the website directory does
  * not show, unlisted, lapsed or never on file, is not found, the same in every case, and is counted as a
  * refusal against the caller as an id that names nobody is (SEC-28).

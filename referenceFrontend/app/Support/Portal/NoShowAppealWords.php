@@ -9,7 +9,7 @@ use App\ApiClient\RegistrationNoShow;
 use App\ApiClient\Session;
 
 /**
- * An appeal of a no-show as a person reads it (docs/design.md EVT-22): whether Appeal is offered, the
+ * An appeal of a no-show as a person reads it (EVT-22): whether Appeal is offered, the
  * words that take its place once an appeal is on file, the day a class ended, and the last day to appeal,
  * each in the organization's time zone where it is a moment. A status this frontend's client does not
  * know, and a withdrawn appeal, whose no-show stopped counting otherwise, read as nothing here.

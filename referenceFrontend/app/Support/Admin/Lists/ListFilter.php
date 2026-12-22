@@ -8,7 +8,7 @@ use App\ApiClient\PermissionKey;
 use App\Enums\ListFilterType;
 
 /**
- * One filter of an admin list, as the list declares it (docs/design.md ADM-1): the operation's own query
+ * One filter of an admin list, as the list declares it (ADM-1): the operation's own query
  * field, or the two a range of days names; what the bar's pill says; its type; the choices a choice
  * offers, by the value the address holds; for a record, where its choices are read; whether the bar
  * shows it from the start, not set, or only under Add filter; and what shows its field, as the contract
@@ -106,7 +106,7 @@ final readonly class ListFilter
     }
 
     /**
-     * The one filter of the retired (docs/design.md ADM-1), a yes or no shown from the start, which every list
+     * The one filter of the retired (ADM-1), a yes or no shown from the start, which every list
      * of a record that retires declares the same: left out, the list holds those not retired, and Yes holds
      * the retired ones alone, as the operation's `retired` gives them. Its pill says Deleted, the screens' word,
      * since Delete is the act that retires a record there.

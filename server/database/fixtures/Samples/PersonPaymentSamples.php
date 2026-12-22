@@ -17,7 +17,7 @@ use App\Support\ActedBy;
 use App\Support\Refusal;
 
 /**
- * What the instructors of the sample classes were paid (docs/design.md INS-6), so the page of instructor
+ * What the instructors of the sample classes were paid (INS-6), so the page of instructor
  * pay shows each status: the first line of the set's own submitted class, which the earnings chapter
  * approved, is paid by transfer; and of another sample instructor's lines, the first two are approved and
  * the first of them is paid by check, so the second stays approved and owed; their third and fourth lines,

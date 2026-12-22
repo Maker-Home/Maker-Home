@@ -25,7 +25,7 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * Whose signature expires soon, for a day (docs/design.md AGR-9, AGR-3, AGR-8, REP-4): each person on file
+ * Whose signature expires soon, for a day (AGR-9, AGR-3, AGR-8, REP-4): each person on file
  * who is current in an agreement at the day's end and is not current any more at the end of the day some
  * days on, a row for each such agreement, with the first day they are not. The agreement is the one its
  * parameter names, or each agreement the areas at the top list as the lists stand when it is run

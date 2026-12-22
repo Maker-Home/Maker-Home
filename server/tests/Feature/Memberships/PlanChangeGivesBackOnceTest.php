@@ -56,7 +56,7 @@ use Tests\Feature\Billing\MembershipTermDays;
 use Tests\Support\Memberships\ShownPlanChange;
 
 /**
- * A charged line is given back once (docs/design.md PAY-42, PAY-16, PAY-69, R645, P6, P7): the credit line of a
+ * A charged line is given back once (PAY-42, PAY-16, PAY-69, R645, P6, P7): the credit line of a
  * change of plan names the line it gives back part of, and what that line still stands at takes it off, so a
  * void, a refund recorded, a refund ordered or confirmed and a later line each give back no more than is left.
  * After a move down made now, refunded to the card or left as credit, and after a move up, a void of the whole

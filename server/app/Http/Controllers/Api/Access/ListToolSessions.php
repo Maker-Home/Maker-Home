@@ -23,7 +23,7 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List the tool sessions (docs/design.md ACC-9, ACC-13): every session an allowed check opened at
+ * List the tool sessions (ACC-9, ACC-13): every session an allowed check opened at
  * a tool, open or ended, newest first by its start, each with the tool, the person, the hardware that
  * opened it, how it runs, its start and limit, and where it stands now. An admin reads it to see who used
  * a tool and for how long, and an area's steward to see their own area's tools: a caller whose holding is

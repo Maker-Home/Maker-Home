@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The class passes (docs/design.md EVT-33, EVT-35, SEC-36, D303): the fixed code in the confirmation of a
+ * The class passes (EVT-33, EVT-35, SEC-36, D303): the fixed code in the confirmation of a
  * registration priced as a nonmember's.
  *
  * A pass is a long random value made in the worker that sends the message it goes in, and never kept: the

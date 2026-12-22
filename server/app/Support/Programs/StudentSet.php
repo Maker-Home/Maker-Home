@@ -8,7 +8,7 @@ use App\Models\People\Person;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * A set of people as the programs part answers it (docs/design.md EVT-1): the students of an instructor,
+ * A set of people as the programs part answers it (EVT-1): the students of an instructor,
  * or the people a program's instructors would see. It is the query of the people who may be in it, which a
  * list keeps to so its pages stay whole, and the rule each of them is then held to, which reads their
  * standing: standing is worked out when asked (MEM-6) and never kept in a column a query could read.

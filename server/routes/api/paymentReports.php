@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the payment reports tag (docs/design.md PAY-11, PAY-14): the disputes payment companies
+ * The operations of the payment reports tag (PAY-11, PAY-14): the disputes payment companies
  * reported, listed, read and noted. Loaded under /api/v1 in the api group.
  */
 

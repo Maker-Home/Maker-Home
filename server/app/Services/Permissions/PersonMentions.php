@@ -14,7 +14,7 @@ use App\Support\Api\VisibleClasses;
 use App\Support\PublicId;
 
 /**
- * Whether a person a record mentions is given to the caller (docs/design.md SEC-10): a record mentioned inside
+ * Whether a person a record mentions is given to the caller (SEC-10): a record mentioned inside
  * another is one standard reference, its id and name, given to every person signed in and every integration key
  * that reads the record that mentions it, and opening nothing of that person; a caller not signed in is given
  * only its own person. The answer writer asks it of every reference to a person ({@see ResponseWriter}), and an

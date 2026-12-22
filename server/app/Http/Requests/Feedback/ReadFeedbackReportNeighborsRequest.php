@@ -9,7 +9,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of a feedback report's place in the list of feedback reports (docs/design.md ADM-1, ADM-19): the
+ * The input of a feedback report's place in the list of feedback reports (ADM-1, ADM-19): the
  * list's own filters, each optional, as {@see FeedbackListFields} reads them for the list, and no page.
  */
 #[Describes('Only the reports of this type.', field: 'type')]

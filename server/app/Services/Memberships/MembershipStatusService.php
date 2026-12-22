@@ -27,7 +27,7 @@ use App\Support\Memberships\StatusConditions;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * MembershipStatus, derived when it is asked and never stored (docs/design.md MEM-6, MEM-17, P6): it reads a
+ * MembershipStatus, derived when it is asked and never stored (MEM-6, MEM-17, P6): it reads a
  * membership's facts, hands them to {@see MembershipDetails}, the one function that decides, and asks the
  * people part whether the holder was suspended at the moment asked about (MEM-10).
  *

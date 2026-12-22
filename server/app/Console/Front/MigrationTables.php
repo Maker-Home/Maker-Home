@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Front;
 
 /**
- * The tables a migration touches, read from its file's text (docs/design.md OPS-5), so `mh update` can
+ * The tables a migration touches, read from its file's text (OPS-5), so `mh update` can
  * say what its migrations change before it applies them. It reads the code as tokens and runs nothing,
  * since the front runs without Laravel and without a database.
  *

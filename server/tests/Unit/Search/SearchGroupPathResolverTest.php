@@ -9,7 +9,7 @@ use App\Services\Search\SearchGroupPathResolver;
 use Tests\TestCase;
 
 /**
- * The group a search's path names (docs/design.md ADM-13).
+ * The group a search's path names (ADM-13).
  */
 final class SearchGroupPathResolverTest extends TestCase
 {

@@ -23,7 +23,7 @@ use Illuminate\Http\Response;
 
 /**
  * `POST /admin/certifications/{certificationId}/documents`: New document's save, a document made for a
- * certification and added last to the documents it carries (docs/design.md CNT-7, PRM-5,
+ * certification and added last to the documents it carries (CNT-7, PRM-5,
  * createCertificationDocument), with its title, its body and who can read it, and on to the new document's
  * page, where its files are added. It goes with the idempotency key the form carries, so a second press makes
  * no second document, and with no version tag, since it makes a record. Sent with Preview, nothing is made:

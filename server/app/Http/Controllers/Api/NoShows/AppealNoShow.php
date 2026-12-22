@@ -14,7 +14,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Appeal a no-show (docs/design.md EVT-22), with the person's words: the person whose registration it is,
+ * Appeal a no-show (EVT-22), with the person's words: the person whose registration it is,
  * their guardian, or the token of the link the no-show's notice carries, which the appeal spends. A no-show
  * is appealed once, while it counts and appeals of it are open; the appeal waits for an admin and lifts
  * nothing meanwhile. A registration the caller may not reach is refused exactly as an id that names

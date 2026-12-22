@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support;
 
 /**
- * The shape of a request id (docs/design.md LOG-2): letters and digits, from the length of the server's own
+ * The shape of a request id (LOG-2): letters and digits, from the length of the server's own
  * ids, which {@see PublicIdGenerator} draws, to 64, so a frontend's own longer id is taken and the ids of
  * requests on file keep their shape. A request id names no record, so it is never checked as a public id.
  */

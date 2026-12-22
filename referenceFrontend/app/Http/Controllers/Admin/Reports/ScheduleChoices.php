@@ -23,7 +23,7 @@ use App\Support\Api\ShownRefusal;
 use Illuminate\Container\Attributes\Scoped;
 
 /**
- * What the list of schedules names and the new schedule's form offers (docs/design.md REP-5): the
+ * What the list of schedules names and the new schedule's form offers (REP-5): the
  * reports the caller may run (`listReports`), their own saved views, the roles (`listRoles`) and the
  * message transports in use that post to a destination (`listPlugins`). Roles and transports are asked
  * only of a person who may see them; where they may not, or the API refuses, a schedule is still shown

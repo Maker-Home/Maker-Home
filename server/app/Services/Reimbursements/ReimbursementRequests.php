@@ -33,7 +33,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Reimbursement requests (docs/design.md PAY-74 to PAY-77): the one place a request is made, answered and ended.
+ * Reimbursement requests (PAY-74 to PAY-77): the one place a request is made, answered and ended.
  *
  * A person asks to be paid back for something they bought for the organization, with the amount, what it was
  * for, the way they ask for it, paid out or credit, and one to three pictures of the receipt, kept in the same

@@ -8,7 +8,7 @@ use App\Enums\Permissions\RoleGrantStatus;
 use App\Models\Certifications\Certification;
 
 /**
- * Where a holding of a role stands against the certifications its role needs (docs/design.md PRM-7,
+ * Where a holding of a role stands against the certifications its role needs (PRM-7,
  * PRM-8, CERT-8): each one that does not count for its holder now, and the first day on which one that
  * counts stops counting, where that day is inside the window the CERT-8 warning is sent in, with the
  * certifications that stop on it. A role that carries the global admin permission keeps working, and its

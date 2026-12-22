@@ -22,7 +22,7 @@ use Tests\ApiTestCase;
 use Tests\Feature\Tasks\TasksTestCase;
 
 /**
- * The task list of expired items (docs/design.md QUE-3, SVC-6, SVC-8, SVC-15): a holding with a unit past its
+ * The task list of expired items (QUE-3, SVC-6, SVC-8, SVC-15): a holding with a unit past its
  * clear-by day, expired or ended as its member asked, is an item about its holder, with its unit, where it is
  * and that day, while its unit has not been confirmed empty; none is an item before that day; it leaves when
  * the unit is confirmed empty or the holding is paid for again; a holding in grace, one with no unit and one

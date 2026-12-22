@@ -33,7 +33,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/programs/{programId}`: one program (docs/design.md EVT-1, EVT-5, AGE-4, R570, readProgram),
+ * `GET /admin/programs/{programId}`: one program (EVT-1, EVT-5, AGE-4, R570, readProgram),
  * retired or not, drawn as its form: the page is the program's one Edit, every field of it filled in as
  * the program has it now, and its save (`PATCH`, {@see ChangeProgram}) sends only what was typed otherwise
  * ({@see ProgramInput::toChange()}). Its head stays in view as the page scrolls (<x-record-head>): the way

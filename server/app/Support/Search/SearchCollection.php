@@ -7,7 +7,7 @@ namespace App\Support\Search;
 use App\Contracts\Search\SearchEngine;
 
 /**
- * A collection of a search engine, as the core declares it (docs/design.md ADM-13): its name and its
+ * A collection of a search engine, as the core declares it (ADM-13): its name and its
  * fields. The engine's copy of it holds exactly these fields; {@see SearchEngine::configure()} makes it so.
  * The name is the core's and is plain; the engine's code may write it under a prefix of its own.
  */

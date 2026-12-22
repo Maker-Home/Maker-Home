@@ -8,7 +8,7 @@ use App\Support\Programs\EditableFieldItem;
 
 /**
  * The fields each program lets its instructors set for its students, as the programs part keeps them
- * (docs/design.md EVT-1, MEM-13): read only from the program, and none while the list's migration is
+ * (EVT-1, MEM-13): read only from the program, and none while the list's migration is
  * pending.
  */
 interface ProgramFieldLists

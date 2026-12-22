@@ -31,7 +31,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * Each session review answered in a period, with its answers and words (docs/design.md EVT-47, REP-4, REP-7): a
+ * Each session review answered in a period, with its answers and words (EVT-47, REP-4, REP-7): a
  * row for each review answered in the period, by the moment the run is for, newest answered last. It gives
  * the class, its day and its program, whether the person lets the organization quote their words, the answer to
  * each of the organization's questions as they stand now, by key, and who wrote it, a column shown only to a

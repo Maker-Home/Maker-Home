@@ -18,7 +18,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Every ten minutes, reminds each person registered for a session that starts within the
  * seconds the setting `sessionSignReminderSeconds` gives, who has something still to sign, of what is left,
- * with the links to sign it (docs/design.md AGR-5, NTF-4): the person themself, or, while they are under
+ * with the links to sign it (AGR-5, NTF-4): the person themself, or, while they are under
  * 18, each of their guardians of today, and nobody else. It goes once for a registration and the start of
  * its session, while the setting `sessionSignRemindersEnabled` is on; while it is off a run reads
  * nobody and sends nothing ({@see SignReminders}). It decides nothing derived and stores nothing: who is

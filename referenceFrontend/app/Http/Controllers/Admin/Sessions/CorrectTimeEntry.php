@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PUT /admin/sessions/{sessionId}/attendance/time-entries/{personId}`: correct when an
- * instructor started and stopped a class (docs/design.md INS-2, `correctTimeEntry`), and go back to
+ * instructor started and stopped a class (INS-2, `correctTimeEntry`), and go back to
  * the class's attendance page, which says so once. Each time is read where
  * the organization is; one left empty is sent as not recorded. The form sends beside each field the
  * moment it showed, so a time sent back unchanged keeps its seconds and, in the hour the clocks repeat,

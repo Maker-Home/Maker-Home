@@ -11,7 +11,7 @@ use App\Support\FrontendWiring;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The admin screens for clients (docs/design.md API-14, API-17, D185): the list, registering a client
+ * The admin screens for clients (API-14, API-17, D185): the list, registering a client
  * with its secret shown once and kept nowhere, an app's page that is its form, changing and removing one
  * through a reauthentication, the
  * API's refusals in its words, the words that say an app acts as each person who signs in through it,

@@ -21,7 +21,7 @@ use Tests\Support\RateLimits\GuessesCountedOnce;
 use Tests\Support\TableText;
 
 /**
- * Where a walk-in code stands, worked out each time and never stored (docs/design.md EVT-40, P6):
+ * Where a walk-in code stands, worked out each time and never stored (EVT-40, P6):
  * open, then ended when it runs out, when its maker presses again, when its maker is taken off the class or
  * suspended, and when attendance is submitted; paying while an open purchase or a registration not yet
  * confirmed names it, and used once a confirmed registration does, itself or through its purchase. Rows that

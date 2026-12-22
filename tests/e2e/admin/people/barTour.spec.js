@@ -1,4 +1,4 @@
-// The guided tour of the bar over the list of people (docs/design.md POR-21, ADM-1), on a wide screen, for
+// The guided tour of the bar over the list of people (POR-21, ADM-1), on a wide screen, for
 // an admin of its own who has not taken it: it starts by itself the first time the browser opens the
 // list, and the "?" button starts it again. A step whose control is not displayed is left out: Clear all
 // is not drawn while nothing is set, so its step is left out. The last step, Save view, lights Views,

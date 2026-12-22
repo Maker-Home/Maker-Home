@@ -9,7 +9,7 @@ use App\Support\Referrals\ReferralSettings;
 use Tests\Feature\Memberships\MembershipsTestCase;
 
 /**
- * Good standing gives its permissions on the member's own record alone (docs/design.md PRM-1, PRM-15,
+ * Good standing gives its permissions on the member's own record alone (PRM-1, PRM-15,
  * REF-1): a member in good standing reaches their own referral code and their own referrals, and another
  * person's, a member in good standing too, is refused exactly as an id that names nobody is.
  */

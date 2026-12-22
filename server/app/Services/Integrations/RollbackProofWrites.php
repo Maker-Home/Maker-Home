@@ -9,7 +9,7 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Writes working state that must outlast the transaction it is written in (docs/design.md INT-11,
+ * Writes working state that must outlast the transaction it is written in (INT-11,
  * SEC-26): a plugin's fault, and an incoming call refused at the door. Each is a fact about something
  * that happened, so it is kept when the operation or the job around it rolls back, which a refused call
  * and a plugin that failed usually make it do.

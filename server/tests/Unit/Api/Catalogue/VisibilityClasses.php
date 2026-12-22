@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Api\Catalogue;
 
 /**
- * Who sees each visibility class of a person's fields (docs/design.md SEC-10, API-5, PRM-15), written by
+ * Who sees each visibility class of a person's fields (SEC-10, API-5, PRM-15), written by
  * hand: the relationships to the person through which it is seen, and the permission that shows it to
  * everyone else. A class added to the catalogue adds its row here.
  */

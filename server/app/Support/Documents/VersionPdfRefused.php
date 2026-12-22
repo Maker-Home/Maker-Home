@@ -8,7 +8,7 @@ use App\Support\Files\FileRefused;
 use App\Support\Refusal;
 
 /**
- * A version's PDF the stored files would not keep (docs/design.md AGR-1, SEC-17): thrown inside the change that
+ * A version's PDF the stored files would not keep (AGR-1, SEC-17): thrown inside the change that
  * publishes the version, so the version, its audit entries and its announcement are undone together and nothing
  * is left of the publish, and caught by the part that publishes versions, which answers the refusal. It never
  * leaves that part. It carries why the file was refused, and never the file.

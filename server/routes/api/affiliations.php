@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the affiliations tag (docs/design.md MEM-23): the affiliation types for a lower price the
+ * The operations of the affiliations tag (MEM-23): the affiliation types for a lower price the
  * organization names, and a person's affiliations recorded, ended and listed.
  * Loaded under /api/v1 in the api group.
  */

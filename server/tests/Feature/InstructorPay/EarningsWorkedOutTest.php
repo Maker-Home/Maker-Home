@@ -32,7 +32,7 @@ use Tests\Support\Agreements\TestAgreements;
 use Tests\Support\InstructorPay\FailingSessionEnding;
 
 /**
- * What each instructor earned, worked out when a session's attendance is submitted (docs/design.md INS-3,
+ * What each instructor earned, worked out when a session's attendance is submitted (INS-3,
  * INS-4, P7): one `pay` line for each instructor the class kept, worked from what it kept, for each type
  * of arrangement with its edges; whole units, the units left over going to the lowest row keys, so the
  * lines of a class total what it earned; no line for none and for nothing set; the facts kept on each line;

@@ -22,7 +22,7 @@ use App\Support\Notifications\Wording;
 use App\Support\System\SystemSettings;
 
 /**
- * The notices of a membership canceled and kept (docs/design.md MEM-9, PAY-28, MSG-2, MEM-24): to every adult on
+ * The notices of a membership canceled and kept (MEM-9, PAY-28, MSG-2, MEM-24): to every adult on
  * the plan, its payer always and each other person on it known to be 18 or older, a membership canceled, with
  * its last day and that nothing more is charged; one canceled while its first term waited for a program, which has
  * ended at once and whose first term's payment goes back; and a cancellation taken back, so that it renews again. Each

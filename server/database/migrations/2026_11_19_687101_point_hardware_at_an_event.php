@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A check-in tablet is pointed at one event (docs/design.md HW-11): `hardware` gains the event it is pointed
+ * A check-in tablet is pointed at one event (HW-11): `hardware` gains the event it is pointed
  * at, `pointed_event_id`, when it was pointed, `pointed_at`, and who pointed it, a person in
  * `pointed_by_person_id` or an integration key that called alone in `pointed_by_integration_key_id`. A
  * pointing is a person's or a key's act and never the system's, so at most one of the two is set, and none

@@ -32,7 +32,7 @@ use Tests\Support\Activity\ReadsUnderMirrors;
 use Tests\Support\Ledger\WithholdingAuthorizer;
 
 /**
- * The ledger's lines of a person's activity (docs/design.md ADM-2, R525, PAY-5, PAY-10, MEM-14, P6), read
+ * The ledger's lines of a person's activity (ADM-2, R525, PAY-5, PAY-10, MEM-14, P6), read
  * through `listPersonActivity` with the clock stopped: an invoice raised that is the person's now, by the
  * rule of the person's list of invoices; a payment they made and each refund of one, with their facts and
  * never a note or a reason; each type behind its own permission and the payer's money; newest first, two

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * An affiliation's last day is named as widely used systems name it (docs/design.md MEM-23, D266): the column
+ * An affiliation's last day is named as widely used systems name it (MEM-23, D266): the column
  * `runs_out_on` becomes `expires_on`, and its index with it.
  */
 

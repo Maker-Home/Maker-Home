@@ -10,7 +10,7 @@ use App\Support\Kit\NoPermission;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * An area's requirements on its page, a group of its form (docs/design.md ACC-30), with the client faked: the
+ * An area's requirements on its page, a group of its form (ACC-30), with the client faked: the
  * group Requirements draws the area's own rows, offering an agreement signed and the ID check, and those from
  * each area above under them, read only, naming that area; the head's Save sends the rows whole, only where
  * they changed from what the page drew, with the area's own certifications as a read just before the calls

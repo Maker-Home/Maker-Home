@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the billing switch tag (docs/design.md MIG-14, MIG-16, MIG-17): the list of the move
+ * The operations of the billing switch tag (MIG-14, MIG-16, MIG-17): the list of the move
  * off the import source, the one step that moves who bills a membership between the two systems, and the
  * one that switches a storage holding the store billed to this system (MIG-28); and recording the saved
  * methods one payment company handed over to another (PAY-48), which is the billing switch's work. Loaded

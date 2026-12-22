@@ -12,7 +12,7 @@ use App\Support\Tasks\PersonEarningDetails;
 
 /**
  * What a line of earnings is, as the API gives it on a task of the list of instructor pay
- * (docs/design.md INS-5, INS-6): its session, its amount and its status.
+ * (INS-5, INS-6): its session, its amount and its status.
  */
 final readonly class TaskPersonEarning
 {

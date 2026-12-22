@@ -11,7 +11,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
 
 /**
- * The form request of a sign-in page (docs/design.md SEC-17, API-13): its `rules()` are the declaration
+ * The form request of a sign-in page (SEC-17, API-13): its `rules()` are the declaration
  * of what the page's form sends, and the one place it becomes typed values. A field it does not declare
  * is refused, as every form request refuses one, but for the forgery check's own `_token`. A refusal
  * sends the browser back to the form with what was wrong, in words for a person, and never says whether

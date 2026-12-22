@@ -17,7 +17,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\ItemAnswers as S;
 
 /**
- * A list on a record's page, whose route takes the record's id (docs/design.md ADM-1, REP-3, REP-7): the
+ * A list on a record's page, whose route takes the record's id (ADM-1, REP-3, REP-7): the
  * registered lists find it by the route's own pattern, its parameter held to the route's `where`; the
  * record's filter is taken from the path alone, and a value of it in the query is mended away; every
  * address the bar builds carries it; Views lists only the views saved on that record's page; and Export

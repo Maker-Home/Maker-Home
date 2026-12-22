@@ -16,7 +16,7 @@ use App\Support\Hours\WeeklyHours;
 use App\Support\PublicId;
 
 /**
- * A plan, as the API gives it (docs/design.md MEM-3, ACC-16, MEM-24), the areas it grants, its hours and the
+ * A plan, as the API gives it (MEM-3, ACC-16, MEM-24), the areas it grants, its hours and the
  * program its first term starts after among it.
  * What a plan grants in another part is added with that part. Built by {@see PlanResources}.
  */

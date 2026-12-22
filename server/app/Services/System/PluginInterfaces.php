@@ -43,7 +43,7 @@ use App\Services\Integrations\PluginFolders;
 use App\Support\Integrations\PluginManifest;
 
 /**
- * The server's plugin interfaces, as `listPluginInterfaces` publishes them (docs/design.md INT-19): read
+ * The server's plugin interfaces, as `listPluginInterfaces` publishes them (INT-19): read
  * from the code with reflection, so that every sentence is a doc comment of the code's own. What every
  * plugin implements comes first, then each capability's interface in the order of the capabilities, then
  * those a plugin implements beside its capability, then what the core hands a plugin. Every typed object a

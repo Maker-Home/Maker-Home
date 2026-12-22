@@ -20,7 +20,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Members' referral codes (docs/design.md REF-1, SEC-10): a code is made when its member asks for it, and
+ * Members' referral codes (REF-1, SEC-10): a code is made when its member asks for it, and
  * a second ask answers the one they have. A code is random, tried again where it is already some other
  * member's, and tells nothing of its member. Nobody is told whether a code typed elsewhere belongs to anyone:
  * only placing a join looks one up, and answers nothing of it. One person's asks are taken one at a time

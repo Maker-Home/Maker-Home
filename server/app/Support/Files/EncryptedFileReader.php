@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Files;
 
 /**
- * Reads one stored file that was kept encrypted, a part at a time (docs/design.md SEC-4, SEC-17), in the
+ * Reads one stored file that was kept encrypted, a part at a time (SEC-4, SEC-17), in the
  * form {@see EncryptedFileWriter} describes, so it is decrypted as a stream and never written to disk
  * unencrypted. A file that is not of that form, does not decrypt with its key, was cut short before its
  * last part or carries bytes after it is {@see StoredFileDamaged}.

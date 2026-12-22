@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Models\InstructorPay\PersonPayment;
 
 /**
- * Resolves `personPaymentId` in a path to its person payment (docs/design.md SEC-10): whether
+ * Resolves `personPaymentId` in a path to its person payment (SEC-10): whether
  * the caller may reach it, as its instructor or by a role, is the permission function's, asked next, and
  * one the caller may not reach is answered as one that names nothing.
  */

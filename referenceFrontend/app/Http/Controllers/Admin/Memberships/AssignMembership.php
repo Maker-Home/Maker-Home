@@ -21,7 +21,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/people/{personId}/memberships`: assign the person the path names a membership (docs/design.md MEM-11,
+ * `POST /admin/people/{personId}/memberships`: assign the person the path names a membership (MEM-11,
  * D309, assignMembership), in one of two ways: to be paid by the member, which the API opens pending with an
  * invoice for its first term, or sponsored, without charge, with a reason and an end date where there is one.
  * The reason and the end date are sent for a sponsored membership alone. The API asks for a

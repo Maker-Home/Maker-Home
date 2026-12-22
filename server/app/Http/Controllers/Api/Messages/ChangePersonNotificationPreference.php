@@ -12,7 +12,7 @@ use App\Support\Notifications\PersonNotification;
 use App\Support\Refusal;
 
 /**
- * Change what a person chose for one notification (docs/design.md NTF-3, MSG-9): the channels they want it
+ * Change what a person chose for one notification (NTF-3, MSG-9): the channels they want it
  * on, in the order they want them tried, or none, which switches it off. A notification about the
  * person's own money, registrations, agreements, certifications, security or a closure over a session they
  * teach cannot be switched off, so at least one channel stays on; text is chosen only by a person who

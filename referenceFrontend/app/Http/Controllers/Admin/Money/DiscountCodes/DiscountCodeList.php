@@ -14,7 +14,7 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The list of every discount code as it declares itself (docs/design.md ADM-1, PAY-17, listDiscountCodes,
+ * The list of every discount code as it declares itself (ADM-1, PAY-17, listDiscountCodes,
  * readDiscountCodeNeighbors): no filter, no search and no order of its own, the newest first, its page
  * alone in its address. It draws no bar. A code's page opened from it steps through it, its neighbors read
  * from the server with nothing but the code's id.

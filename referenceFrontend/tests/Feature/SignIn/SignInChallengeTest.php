@@ -11,7 +11,7 @@ use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
 /**
- * The check on the frontend's sign-in pages (docs/design.md SEC-15, SEC-18): while the organization's
+ * The check on the frontend's sign-in pages (SEC-15, SEC-18): while the organization's
  * answer says a check is asked, the sign-in form, the page that asks for a link, the reset page and the
  * page that sets a new password read a challenge for the form `signIn` and draw it, with their button
  * switched off until it answers, and allow the check's host on their own answer alone; the press passes

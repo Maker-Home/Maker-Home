@@ -21,7 +21,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * The one decider of how the occurrences of the two task lists that count repeats make their tasks
- * (docs/design.md QUE-2, LOG-5, SEC-28, P6): the occurrences of one fingerprint are one task, which counts
+ * (QUE-2, LOG-5, SEC-28, P6): the occurrences of one fingerprint are one task, which counts
  * those after the last resolution of that fingerprint and within the age.
  *
  * The occurrences of a fingerprint after its last resolution are taken in order. A gap between one and the

@@ -23,7 +23,7 @@ use App\Support\Search\SearchDocument;
 use Tests\ApiTestCase;
 
 /**
- * Searching documents (docs/design.md ADM-13, ADM-14, CNT-1, CNT-2), through the whole API layer and the
+ * Searching documents (ADM-13, ADM-14, CNT-1, CNT-2), through the whole API layer and the
  * permission function: an admin who may see every document finds them all by title and by text, a retired one
  * past; anyone else signed in finds the documents for everyone and those of a set they are in, and nothing of
  * a document for a set they are outside or of a retired document, whatever the copy says of it; and a change

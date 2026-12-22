@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A member's referrals (docs/design.md REF-1, REF-4): the page with their referral link and the referrals
+ * A member's referrals (REF-1, REF-4): the page with their referral link and the referrals
  * they made, and the press "Get my link", which makes their code. Every route passes the sign-in door.
  * App\Providers\PortalReferralsServiceProvider adds the page to the member's menu.
  */

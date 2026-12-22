@@ -56,7 +56,7 @@ use Tests\Support\Memberships\ShownPlanChange;
 
 /**
  * An admin's move down made now refunds the difference to the payment method that paid the present term
- * (docs/design.md D306, PAY-41, PAY-10, PAY-16, R180, R645): the change orders and confirms one refund of the
+ * (D306, PAY-41, PAY-10, PAY-16, R180, R645): the change orders and confirms one refund of the
  * term's payment that names the credit the change left, and the credit is held while the refund is under
  * way, so a renewal does not spend it, a payout does not take it and the balance does not count it. Once the
  * money has gone back the ledger records one refund against that credit, and nothing against the term's line,

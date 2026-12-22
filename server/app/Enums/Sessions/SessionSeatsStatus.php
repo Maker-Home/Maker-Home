@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Sessions;
 
 /**
- * How a session's seats stand now (docs/design.md EVT-6), as the server works it out.
+ * How a session's seats stand now (EVT-6), as the server works it out.
  */
 enum SessionSeatsStatus: string
 {

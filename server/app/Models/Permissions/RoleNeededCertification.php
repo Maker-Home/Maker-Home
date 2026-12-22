@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One certification a role needs (docs/design.md PRM-7): a holding of the role counts for its holder only
+ * One certification a role needs (PRM-7): a holding of the role counts for its holder only
  * while the holder's holding of each certification it needs counts, worked out at each call and never
  * stored. Made and removed only through {@see RoleService}, as the role is made or changed; a role needs
  * each at most once. Its audit entry names the role, so the change is in the role's trail.

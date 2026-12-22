@@ -14,7 +14,7 @@ use App\Support\ActedBy;
 use App\Support\Ledger\NewPayment;
 
 /**
- * Credit the treasurer releases is spent at once on what its payer already owes (docs/design.md PAY-41):
+ * Credit the treasurer releases is spent at once on what its payer already owes (PAY-41):
  * in the transaction of the release, the invoice due first first, until the amount released or what is
  * owed runs out. An invoice it pays in full sends its receipt, paid with credit; one it pays in part owes
  * the rest; and with nothing owed the credit stays to spend. Payments, so each edge has its test.

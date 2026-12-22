@@ -24,7 +24,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 use Tests\Support\Permissions\DeletedBetweenReads;
 
 /**
- * What a role held says of who gave it, of its stop day and of what it lacks (docs/design.md PRM-4, PRM-7,
+ * What a role held says of who gave it, of its stop day and of what it lacks (PRM-4, PRM-7,
  * PRM-8, CERT-8, SEC-10): who gave it is named to a caller who may see that person's name and to nobody
  * else, and never where a key or the command line gave it; the certifications its stop day is for are
  * named, both where two are due on one day; and each unmet need says why it is unmet. The clock is

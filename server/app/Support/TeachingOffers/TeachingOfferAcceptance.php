@@ -7,7 +7,7 @@ namespace App\Support\TeachingOffers;
 use App\Support\Sessions\BookedAreaInput;
 
 /**
- * How an admin accepts an offer to teach (docs/design.md EVT-18, EVT-25): for an offer for a program, the
+ * How an admin accepts an offer to teach (EVT-18, EVT-25): for an offer for a program, the
  * start chosen for the class made of it, its end, the areas it is held in and whether a double booking of
  * one is saved all the same; for an offer for a class, nothing.
  */

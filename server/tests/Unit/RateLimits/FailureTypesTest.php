@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 use PHPUnit\Framework\TestCase;
 
 /**
- * What fails (docs/design.md SEC-7): every refusal a caller's own call brings about, never one over a
+ * What fails (SEC-7): every refusal a caller's own call brings about, never one over a
  * limit or one of the server's state; the webhook door's class alone leaves its failures to its
  * operation; and the stand-in counts nothing.
  */

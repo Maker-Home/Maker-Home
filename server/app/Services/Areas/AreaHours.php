@@ -14,7 +14,7 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The weekly hours of areas (docs/design.md ACC-16): the one place an area's hours are set, and the one
+ * The weekly hours of areas (ACC-16): the one place an area's hours are set, and the one
  * reading of them. Who may set them is the permission function's, so a steward sets them for their own area
  * and the areas inside it; each change is a change of a record, in the audit trail.
  *

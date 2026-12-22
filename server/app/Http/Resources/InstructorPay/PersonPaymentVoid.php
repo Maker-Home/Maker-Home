@@ -8,7 +8,7 @@ use App\Http\Resources\Reference;
 use App\Support\Contract\References;
 
 /**
- * The void of a person payment recorded by mistake, as the API gives it (docs/design.md INS-6,
+ * The void of a person payment recorded by mistake, as the API gives it (INS-6,
  * P7): why, when and by whom. The payment is still given, as voided, and its lines are owed again.
  */
 final readonly class PersonPaymentVoid

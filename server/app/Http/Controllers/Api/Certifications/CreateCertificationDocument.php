@@ -14,7 +14,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Make a document from a certification (docs/design.md CNT-7, PRM-5): an area's steward writes a tool's procedure
+ * Make a document from a certification (CNT-7, PRM-5): an area's steward writes a tool's procedure
  * for a certification they manage, without being given every document. It is made not in the menu and not signed,
  * for the holders of the certification unless the caller chooses another audience, with its first version under
  * whoever made it, a person or an integration key, and added last to the certification's documents, twenty at

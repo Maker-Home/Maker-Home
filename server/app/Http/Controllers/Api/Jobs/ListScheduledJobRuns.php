@@ -11,7 +11,7 @@ use App\Services\Scheduling\SchedulerRuns;
 use App\Support\Refusal;
 
 /**
- * List the runs of scheduled jobs (docs/design.md OPS-12): every run, with its state, process, host,
+ * List the runs of scheduled jobs (OPS-12): every run, with its state, process, host,
  * start and end, the newest first. Runs older than a week are purged.
  */
 final readonly class ListScheduledJobRuns

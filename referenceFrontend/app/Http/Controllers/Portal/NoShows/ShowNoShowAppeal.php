@@ -20,7 +20,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /portal/no-shows/{registrationId}/appeal`: Appeal, a form's own page that the home's To finish
- * and the person's registrations open in the modal (docs/design.md EVT-22). It says the class and the day
+ * and the person's registrations open in the modal (EVT-22). It says the class and the day
  * it ended ({@see NoShowAppealSubjects}) and asks the reason. A guardian opens it for their child's no-show
  * as for their own, since the server decides who may appeal. The form carries its own idempotency key
  * ({@see IdempotencyKeys}), the one sent again after a sending whose outcome is not known. A refusal comes

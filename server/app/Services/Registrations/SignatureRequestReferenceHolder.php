@@ -10,7 +10,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The references of signature requests to people, for a merge (docs/design.md MEM-14): a request names
+ * The references of signature requests to people, for a merge (MEM-14): a request names
  * the instructor or admin who made it, and for an email the person its link went to, each of which moves
  * to the person kept. A check-in's request names its person as its registration does, and that moves with
  * the registration. A request made for a person keeps naming the person it was made for, who stands no

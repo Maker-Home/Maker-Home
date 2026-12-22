@@ -46,7 +46,7 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * A membership's past terms, rebuilt by the import (docs/design.md R494, MIG-2, MEM-17, MIG-37): from the
+ * A membership's past terms, rebuilt by the import (R494, MIG-2, MEM-17, MIG-37): from the
  * source's paid membership invoices, or, for a member whose legacy subscription is on record, from the
  * payment company's own record of that subscription's payments, read through the payment plugin the
  * subscription is recorded under. Each term is a paid span marked by what worked it out

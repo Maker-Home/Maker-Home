@@ -10,7 +10,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Session\Session;
 
 /**
- * A second factor just given on the sign-in pages for one set-up or reset link (docs/design.md SEC-2,
+ * A second factor just given on the sign-in pages for one set-up or reset link (SEC-2,
  * SEC-20): it is kept in the browser's session, for that link, for a few minutes, so the page the link
  * opened may then set the person's password and finish their sign-in with both factors. Setting the
  * password uses it up.

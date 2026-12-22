@@ -10,7 +10,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\InputDefault;
 
 /**
- * The input of signing an agreement a purchase asks (docs/design.md AGR-2, D243): the purchase's secret,
+ * The input of signing an agreement a purchase asks (AGR-2, D243): the purchase's secret,
  * the agreement and the version read, the name as typed, and for whom.
  */
 #[Describes('The secret the purchase was made with, which is its credential: its id alone is none.', field: 'secret')]

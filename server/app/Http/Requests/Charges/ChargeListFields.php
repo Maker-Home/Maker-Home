@@ -8,7 +8,7 @@ use App\Enums\Payments\PaymentsChargeState;
 use App\Support\Contract\QueryBoolean;
 
 /**
- * The fields that say which charges the list of them keeps (docs/design.md ADM-1, PAY-16): the states
+ * The fields that say which charges the list of them keeps (ADM-1, PAY-16): the states
  * and whether stuck, each optional, as the list and a charge's place in it both read them.
  */
 trait ChargeListFields

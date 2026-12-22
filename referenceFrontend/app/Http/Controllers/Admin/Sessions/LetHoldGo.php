@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/sessions/{sessionId}/holds/{purchaseId}/cancellation`: an admin who manages registrations lets
- * a hold of seats go (docs/design.md EVT-6, SEC-13, `cancelSessionPurchase`), so its seats are free at once.
+ * a hold of seats go (EVT-6, SEC-13, `cancelSessionPurchase`), so its seats are free at once.
  * A second press is answered as the first. A refusal, a payment going through among them, comes back to
  * the session's page in the server's words, beside the card.
  */

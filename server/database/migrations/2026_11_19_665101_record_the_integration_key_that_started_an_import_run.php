@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that started an import run (docs/design.md MIG-29, API-22): a key given the
+ * The integration key that started an import run (MIG-29, API-22): a key given the
  * permission starts a run of a source, or one that brings a person up to date, and the run records the
  * key. `import_runs` gains `started_by_integration_key_id`, beside `started_by_person`, which may already
  * be null. A run on a schedule sets neither. At most one of the two is set. Every run on file keeps who

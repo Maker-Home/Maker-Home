@@ -9,7 +9,7 @@ use App\Http\Resources\Memberships\Money;
 use App\Support\Purchases\PurchaseRefund as PurchaseRefundValue;
 
 /**
- * Where the money of a purchase that could not be given is, as the API gives it (docs/design.md PAY-24):
+ * Where the money of a purchase that could not be given is, as the API gives it (PAY-24):
  * `underWay` while it is being refunded to the payment method that paid, `refunded` once it was, and
  * `heldAsCredit` where it could not be refunded now and an admin decides whether to refund it or let the
  * buyer spend it, and `releasedAsCredit` once an admin let the buyer spend it.

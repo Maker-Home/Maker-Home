@@ -28,7 +28,7 @@ use App\Support\Refusal;
 use App\Support\Registrations\RegistrationAsk;
 
 /**
- * Register for a session (docs/design.md EVT-3, EVT-6, EVT-12, AGE-6): a person registers themselves, or a
+ * Register for a session (EVT-3, EVT-6, EVT-12, AGE-6): a person registers themselves, or a
  * guardian registers their child, and may register children of theirs along with them in the same call,
  * each taking a seat. The checks run in this order, and the first that refuses says what is missing and how
  * to get it: that people register for the session here and registration is open; that each person is in the

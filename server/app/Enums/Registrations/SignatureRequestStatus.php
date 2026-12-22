@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Registrations;
 
 /**
- * Where a signature request stands (docs/design.md AGR-6), worked out each time and never stored.
+ * Where a signature request stands (AGR-6), worked out each time and never stored.
  */
 enum SignatureRequestStatus: string
 {

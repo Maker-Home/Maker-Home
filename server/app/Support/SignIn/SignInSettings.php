@@ -9,7 +9,7 @@ use App\Support\SettingDeclaration;
 use App\Support\Settings\SettingChecks;
 
 /**
- * The settings the sign-in part reads (docs/design.md SEC-21, API-15, API-18, SEC-59, R27, R52): numbers
+ * The settings the sign-in part reads (SEC-21, API-15, API-18, SEC-59, R27, R52): numbers
  * of seconds.
  *
  * A token lasts a short time and is renewed. A renewal value lasts as long as a session may sit idle,

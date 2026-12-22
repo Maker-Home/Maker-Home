@@ -19,7 +19,7 @@ use App\Enums\Payments\PaymentSettlementItemType;
 use App\Support\Refusal;
 
 /**
- * What the plugin posts to QuickBooks for each record (docs/design.md QBO-3, QBO-4, QBO-5, QBO-8, QBO-10;
+ * What the plugin posts to QuickBooks for each record (QBO-3, QBO-4, QBO-5, QBO-8, QBO-10;
  * section 21, Intuit's entity documentation):
  *
  * - a payment or a sale read in as a SalesReceipt, a refund as a RefundReceipt, each line on the product or

@@ -9,7 +9,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of asking what setting a certification's permissions would do (docs/design.md PRM-3, PRM-7),
+ * The input of asking what setting a certification's permissions would do (PRM-3, PRM-7),
  * before it is saved: the same set as a save sends.
  */
 #[Describes('The permissions the certification holds, the whole list. A permission that is built in, which only a relationship or good standing gives, is refused. The global admin permission is refused with globalAdminOnCertification: give it with a role.', field: 'permissions', checkedBeyondRules: true)]

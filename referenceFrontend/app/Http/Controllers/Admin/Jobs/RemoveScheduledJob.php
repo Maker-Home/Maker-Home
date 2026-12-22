@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/jobs/{scheduledJobId}/remove`: take a job a person scheduled off the schedule
- * (removeScheduledJob, docs/design.md OPS-12), after the confirm on the schedule's page that names it. A
+ * (removeScheduledJob, OPS-12), after the confirm on the schedule's page that names it. A
  * built-in job is declared in code and cannot be removed.
  *
  * It goes back to the page of the schedule it was pressed on: the form carries the schedule's cursor, so

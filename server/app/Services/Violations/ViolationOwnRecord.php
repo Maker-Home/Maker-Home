@@ -12,7 +12,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Nobody acts on a violation of their own (docs/design.md VIO-2, VIO-8, PRM-10): nobody records, changes,
+ * Nobody acts on a violation of their own (VIO-2, VIO-8, PRM-10): nobody records, changes,
  * withdraws or reviews one on themselves, or adds or removes its files, and an integration key never on its
  * maker's record. The one home of the check every write on a violation asks.
  */

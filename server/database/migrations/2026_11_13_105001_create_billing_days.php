@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The billing day of each account (docs/design.md PAY-33, PAY-29, D78, R186, R245): the day it is counted
+ * The billing day of each account (PAY-33, PAY-29, D78, R186, R245): the day it is counted
  * from, the anniversary of the day the member signed up. An account is a household, where its membership
  * covers one, or the person who pays: each row names exactly one of the two. A household's day belongs to
  * the household, so a change of payer moves no row. Rows are only added, the first at the account's first

@@ -22,7 +22,7 @@ use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
 
 /**
- * What the document forms hold (docs/design.md CNT-1, CNT-7, AGR-1): its title, its description, which Change
+ * What the document forms hold (CNT-1, CNT-7, AGR-1): its title, its description, which Change
  * sets on the document and which writes no version, where it differs, and its text, which Edit publishes
  * as a new version, or, where Edit's Type is PDF, its title and a PDF in place of the text; who can read it, chosen from the audiences the forms offer ({@see DocumentWords::AUDIENCES})
  * with the plan, the role or the certification that a choice of one names, which Change sets on the

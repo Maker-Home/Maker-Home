@@ -7,7 +7,7 @@ namespace App\Contracts\Permissions;
 use App\Support\Permissions\PermissionGrant;
 
 /**
- * What a person holds through their roles alone (docs/design.md PRM-5, PRM-7), as another part reads it
+ * What a person holds through their roles alone (PRM-5, PRM-7), as another part reads it
  * where a power must trace back to an appointment: a certification that carries permissions is granted
  * only by a person who holds them by a role, so holding them through a certification never counts there.
  * The permissions part answers it from the same role holdings every permission question reads.

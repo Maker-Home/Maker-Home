@@ -10,7 +10,7 @@ use App\Support\Contract\Format;
 use App\Support\PublicId;
 
 /**
- * A picture of an item, as the API gives it (docs/design.md SVC-1, POR-20, SEC-17): the URL of its read, with
+ * A picture of an item, as the API gives it (SVC-1, POR-20, SEC-17): the URL of its read, with
  * its id, and its width and height, as its header gave them. Its bytes never change under its id, so a
  * changed picture is a new URL.
  */

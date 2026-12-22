@@ -9,7 +9,7 @@ use App\Support\Scheduling\JobParameter;
 use App\Support\Scheduling\SchedulableJobs;
 
 /**
- * A job that declares itself schedulable (docs/design.md OPS-12, D134): only a class that implements
+ * A job that declares itself schedulable (OPS-12, D134): only a class that implements
  * this can be put on a schedule by a person, and only with the parameters it declares.
  *
  * The class says its key, what it does in one sentence and the parameters it takes, with their types,

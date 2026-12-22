@@ -8,7 +8,7 @@ use App\Enums\BillingSwitch\BillerSwitchPaidBy;
 
 /**
  * What a switch of a membership the import source bills would lead to, as things stand now
- * (docs/design.md MIG-14, MIG-17, PAY-33, PAY-43): when its first term billed here falls due, the day the
+ * (MIG-14, MIG-17, PAY-33, PAY-43): when its first term billed here falls due, the day the
  * account's billing day is counted from once switched, whether that term is billed only up to that day,
  * and how it is paid. Each is read by the code the switch and the billing schedule run. A saved method
  * is said to be charged where the payer holds one; credit the payer has to spend is not read here.

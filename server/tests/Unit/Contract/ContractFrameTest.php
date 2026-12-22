@@ -14,7 +14,7 @@ use App\Support\Contract\ContractFrame;
 use PHPUnit\Framework\TestCase;
 
 /**
- * What the contract promises a stranger beside its operations (docs/design.md APP-2, API-2, API-9,
+ * What the contract promises a stranger beside its operations (APP-2, API-2, API-9,
  * SEC-49, LOG-2): how long a version keeps working once its replacement is announced, the origin rule
  * and the frontend's request id, in the frame the generator writes and in the contract that is served; and
  * the tags, each in one area of the catalogue with a title of its own, the areas in their order (PRM-1).

@@ -19,7 +19,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/task-lists`: every task list there is, each with how many roles it is given to and where it posts
- * (docs/design.md QUE-3, QUE-4, listTaskLists, readTaskList), leading to its settings. The task lists are the
+ * (QUE-3, QUE-4, listTaskLists, readTaskList), leading to its settings. The task lists are the
  * catalogue's task list keys, read in one call: listTaskLists gives each task list the person works with its roles
  * and where it posts, as the settings' permission shows them, and one page holds the catalogue. A key the list does
  * not give, as one the person works no role of, is read alone (readTaskList), so a holder of the settings'

@@ -10,7 +10,7 @@ use App\Services\Feedback\FeedbackReportResources;
 use App\Services\Feedback\FeedbackReports;
 
 /**
- * Reopen a closed feedback report (docs/design.md ADM-19): it is new again and back in the Feedback list.
+ * Reopen a closed feedback report (ADM-19): it is new again and back in the Feedback list.
  * A screenshot or a recording deleted while it was closed does not come back. One that is new is answered as
  * it stands.
  */

@@ -16,7 +16,7 @@ use Tests\Unit\Api\Catalogue\Tasks;
 use Tests\Unit\Api\Catalogue\VisibilityClasses;
 
 /**
- * The facts the contract's catalogues give, `x-catalogues` (docs/design.md API-10), are the ones written
+ * The facts the contract's catalogues give, `x-catalogues` (API-10), are the ones written
  * by hand in the tables under `Catalogue/`: which relationships hold only while a person is under 18, who
  * sees each visibility class, what each scope carries and whether it reaches another person's records, each
  * refusal code's status, what each rate limit class counts, each task list's starting role and what its items tell

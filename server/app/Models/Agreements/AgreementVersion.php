@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * A version of an agreement as it was kept before agreements became documents that must be signed
- * (docs/design.md CNT-7, OPS-11): a row of the old table `agreement_versions`, which the migration that
+ * (CNT-7, OPS-11): a row of the old table `agreement_versions`, which the migration that
  * moves them into the documents reads and its cleanup drops. It is kept only because committed migrations
  * call it, and nothing outside `database/migrations` uses it; a test fails a use from anywhere else. A
  * version of an agreement now is a {@see DocumentVersion}.

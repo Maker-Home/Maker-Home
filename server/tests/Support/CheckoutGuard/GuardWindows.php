@@ -7,7 +7,7 @@ namespace Tests\Support\CheckoutGuard;
 use Carbon\CarbonImmutable;
 
 /**
- * A window of the checkout guard of each test's own (docs/design.md SEC-12). The guard counts the
+ * A window of the checkout guard of each test's own (SEC-12). The guard counts the
  * declines of every public form together in a window of an hour, in a working table the whole run shares,
  * and past its number closes public checkout for everybody: a test that meets the real guard would be
  * refused by what the run's earlier tests declined. So each such test stops its clock at a moment of its

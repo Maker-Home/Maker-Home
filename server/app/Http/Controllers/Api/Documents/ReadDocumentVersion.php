@@ -14,7 +14,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Read one version of a document (docs/design.md CNT-4, CNT-7, AGR-1): the whole document as that change left it,
+ * Read one version of a document (CNT-4, CNT-7, AGR-1): the whole document as that change left it,
  * how its body is drawn, its files, and who made it. It is read by whoever may read the document now, and by a
  * person signed in who signed it, for themselves or for a child, whoever the document is for now.
  */

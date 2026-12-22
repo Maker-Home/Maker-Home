@@ -19,7 +19,7 @@ use App\Support\Refusal;
 
 /**
  * A plugin connected by OAuth with settings picked from its lists, for the tests of the general mechanism
- * (docs/design.md INT-17). It answers the codes `good` and `renewed` with tokens it keeps as secrets, and
+ * (INT-17). It answers the codes `good` and `renewed` with tokens it keeps as secrets, and
  * refuses any other; its lists are `accounts` and `items`. Its capability is a backup destination only
  * because one must be named, and it stores nothing.
  */

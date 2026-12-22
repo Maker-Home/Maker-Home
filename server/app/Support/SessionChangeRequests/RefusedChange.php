@@ -8,7 +8,7 @@ use App\Support\Refusal;
 
 /**
  * The move or the cancel an approval makes was refused, so the transaction that marked the request
- * approved is undone and nothing is changed (docs/design.md EVT-11). Thrown inside that transaction and
+ * approved is undone and nothing is changed (EVT-11). Thrown inside that transaction and
  * caught just outside it, where the refusal is the answer.
  */
 final class RefusedChange extends \RuntimeException

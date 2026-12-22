@@ -9,7 +9,7 @@ use App\Services\Permissions\RowsAuthorization;
 use App\Support\Api\Caller;
 
 /**
- * The rows of a list a caller reaches, the list form of a record type's read rule (docs/design.md PRM-5,
+ * The rows of a list a caller reaches, the list form of a record type's read rule (PRM-5,
  * PRM-15): the permission function's own answer, which a list puts into its query, so its rows are cut in
  * SQL by the caller's limits and a program limit's students, never dropped one by one after they are read.
  */

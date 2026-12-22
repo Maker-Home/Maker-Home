@@ -14,7 +14,7 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The list of stuck charges as it declares itself (docs/design.md ADM-1, PAY-16, listCharges
+ * The list of stuck charges as it declares itself (ADM-1, PAY-16, listCharges
  * with `stuck=true`, readChargeNeighbors): every charge sent or pending at its payment company past the
  * age the server counts, the newest first. Its page sets `stuck` by its route, so its address holds its page
  * alone: no filter, no search and no order of its own. It draws no bar. A charge's page opened from it steps

@@ -12,7 +12,7 @@ use Tests\Feature\Admin\IntegrationScreenTestCase;
 use Tests\Support\InPlace;
 
 /**
- * The catalogue of notifications' list bar (docs/design.md ADM-1, NTF-1), with the client faked: the search,
+ * The catalogue of notifications' list bar (ADM-1, NTF-1), with the client faked: the search,
  * Group and Status from the start, and the built-in views On and Off; the search and each filter sent to
  * listNotifications by its name from the address, and kept on the next page and by a group's Enable all;
  * a view opened; an address the bar mends sent on; and Apply redrawing the bar and the results in place. The

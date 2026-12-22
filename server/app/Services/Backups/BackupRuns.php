@@ -14,7 +14,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 
 /**
- * The record of the backups and the restore tests (docs/design.md OPS-36), the working table
+ * The record of the backups and the restore tests (OPS-36), the working table
  * `backup_runs`, written here and nowhere else. A row is written once, when its run has ended, and
  * never changed: a backup that is later removed from the destination keeps its row, which says what was
  * made.

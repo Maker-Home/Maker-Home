@@ -9,7 +9,7 @@ use App\Models\Ledger\InvoiceLinePriceChange;
 use App\Support\Ledger\PriceAdjustment;
 
 /**
- * One change a price rule made to a line's price before tax, as the API gives it (docs/design.md PAY-17,
+ * One change a price rule made to a line's price before tax, as the API gives it (PAY-17,
  * INT-10): the amount, below nothing for a discount, why, and the rule that made it.
  */
 final readonly class LedgerPriceChange

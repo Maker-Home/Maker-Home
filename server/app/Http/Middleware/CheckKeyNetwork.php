@@ -21,7 +21,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The rule by network (docs/design.md API-22, SEC-60), straight after the caller's address: a key whose
+ * The rule by network (API-22, SEC-60), straight after the caller's address: a key whose
  * allowed networks are set works only from them. It is the one place the rule is made, it never asks what
  * type a key is, and it takes away and never gives (D104). A key with none set, a person's token and a
  * call with no credential are not held.

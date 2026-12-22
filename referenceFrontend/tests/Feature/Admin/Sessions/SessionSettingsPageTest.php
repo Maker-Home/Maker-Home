@@ -18,7 +18,7 @@ use Tests\Support\Admin\ViolationAnswers;
 use Tests\Support\InPlace;
 
 /**
- * The Session settings page (docs/design.md ADM-21, EVT-7, EVT-44, EVT-47), with the client faked: two tabs,
+ * The Session settings page (ADM-21, EVT-7, EVT-44, EVT-47), with the client faked: two tabs,
  * Defaults and Every program and session, each a page of its own address whose cards stand under the tab's
  * line in the order declared, with no subject headings, last in the menu's sessions group; each tab one form with one Save at its foot, which
  * sends every setting typed otherwise than drawn, by setSetting with that setting's tag, in place, after a

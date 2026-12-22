@@ -23,8 +23,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * The catalogue of notifications (docs/design.md NTF-1, MSG-2), by `listNotifications`, a page at a
- * time, under the list's bar (docs/design.md ADM-1, {@see NotificationList}): the search, Group and Status
+ * The catalogue of notifications (NTF-1, MSG-2), by `listNotifications`, a page at a
+ * time, under the list's bar (ADM-1, {@see NotificationList}): the search, Group and Status
  * from the start, and the built-in views On and Off. Each row says the hook that triggers it, who is told,
  * the channels it may use, when it goes and whether the person can turn it off, and opens the notification's
  * own page with the list's address, so the page steps through the list.

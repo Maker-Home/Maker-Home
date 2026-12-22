@@ -13,7 +13,7 @@ use LogicException;
 use OutOfBoundsException;
 
 /**
- * The permission an operation of the API asks, as the generated client carries it (docs/design.md PRM-1,
+ * The permission an operation of the API asks, as the generated client carries it (PRM-1,
  * PRM-15, API-10): the one place a control learns what the person must hold, or be, to make the call it
  * makes. A page names the operation a control calls, by its id, and never a permission key, so a control is
  * enabled exactly where its call is allowed.

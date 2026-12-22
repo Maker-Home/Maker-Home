@@ -10,7 +10,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * A channel at a chat transport that its members can be kept in (docs/design.md SLK-4, D288), as the
+ * A channel at a chat transport that its members can be kept in (SLK-4, D288), as the
  * chat service gives it now, and whether it is synced here already.
  */
 final readonly class ChatChannel

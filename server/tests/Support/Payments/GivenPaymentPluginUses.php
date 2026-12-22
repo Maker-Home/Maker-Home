@@ -12,7 +12,7 @@ use App\Support\Payments\PaymentsSettings;
 use Tests\Support\StaticSettings;
 
 /**
- * The payment settings' matrix as a test gives it (docs/design.md PAY-4), for every test base that enables
+ * The payment settings' matrix as a test gives it (PAY-4), for every test base that enables
  * a payment plugin: a plugin switched on is given a yes in every column, after those named already, and one
  * switched off is taken out of each first, as an admin would, so the tests of other things
  * pay through it as before. A test of the matrix itself sets it as it needs.

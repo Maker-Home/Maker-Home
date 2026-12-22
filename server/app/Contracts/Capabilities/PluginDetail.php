@@ -7,7 +7,7 @@ namespace App\Contracts\Capabilities;
 use App\Enums\Integrations\DetailTone;
 
 /**
- * One line about a plugin on its page (docs/design.md R575): a plain label and a value, a moment where
+ * One line about a plugin on its page (R575): a plain label and a value, a moment where
  * the line is about one, and a tone where one helps. The plugin itself gives some ({@see PluginStatus})
  * and the part that owns its capability gives others. A line never carries a secret.
  */

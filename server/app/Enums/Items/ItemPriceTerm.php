@@ -7,7 +7,7 @@ namespace App\Enums\Items;
 use App\Enums\Memberships\PlanTerm;
 
 /**
- * How an item's price is paid (docs/design.md D307, POR-20, SVC-1): once, or each month or each year
+ * How an item's price is paid (D307, POR-20, SVC-1): once, or each month or each year
  * while it recurs.
  */
 enum ItemPriceTerm: string

@@ -10,7 +10,7 @@ use App\Support\Kit\NoPermission;
 use Illuminate\Http\Request;
 
 /**
- * The tabs of the treasurer's page of instructor pay (docs/design.md INS-5, INS-6): Waiting, Approved and
+ * The tabs of the treasurer's page of instructor pay (INS-5, INS-6): Waiting, Approved and
  * Paid, each a page of its own, and the permission each one's list asks for. A tab whose permission the
  * person does not hold is drawn disabled and says so (docs/codingStandards.md, Pages). The page opens on Waiting.
  */

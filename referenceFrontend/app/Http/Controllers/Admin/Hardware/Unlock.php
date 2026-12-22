@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/hardware/unlock`: unlock the door or tool chosen for the hours and minutes typed
- * (`unlockHardware`, docs/design.md HW-16), with the version tag the form carried for the piece chosen,
+ * (`unlockHardware`, HW-16), with the version tag the form carried for the piece chosen,
  * so the unlock is sent against the piece as the form showed it. The server asks the person to confirm it is them, and the dialog
  * follows. A refusal goes back to the form, the piece kept; an unlock made goes on to the piece's page,
  * which says until when. Opened from a piece's page, the form carries where that page was opened from,

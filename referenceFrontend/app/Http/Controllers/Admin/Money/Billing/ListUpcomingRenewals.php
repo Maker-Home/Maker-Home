@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/billing/renewals`: the Upcoming renewals page (docs/design.md PAY-6, PAY-33, MIG-27, ADM-1,
+ * `GET /admin/billing/renewals`: the Upcoming renewals page (PAY-6, PAY-33, MIG-27, ADM-1,
  * listUpcomingRenewals): for each payer and day, what falls due then at its list price, the soonest
  * first. It is drawn from what the list declares ({@see UpcomingRenewalList}): its address is read by the
  * list's reader, and the API is asked with that, a day it does not set asked as today's default range,

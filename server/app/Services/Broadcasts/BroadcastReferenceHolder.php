@@ -10,7 +10,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The broadcasts part's references to people, for a merge (docs/design.md MEM-14): who made a broadcast and who
+ * The broadcasts part's references to people, for a merge (MEM-14): who made a broadcast and who
  * ordered its send move to the person kept, through the audit path, and so does each recipient of a send
  * under way. Nothing refuses a merge.
  */

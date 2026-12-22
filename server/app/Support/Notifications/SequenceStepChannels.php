@@ -8,7 +8,7 @@ use App\Enums\Notifications\Channel;
 use Closure;
 
 /**
- * The channels a step of a sequence may go on, while that step is being sent (docs/design.md NTF-4,
+ * The channels a step of a sequence may go on, while that step is being sent (NTF-4,
  * PAY-23): the sender of steps names them for the step's origin around its call of the notifier, and the
  * one decider of channels reads them there, so a step goes on its own channels, of the notification's,
  * and falls back from them as that decider rules. A step that goes on several channels together is sent

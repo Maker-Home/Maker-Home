@@ -18,7 +18,7 @@ use App\Support\Permissions\RoleDefinition;
 use App\Support\Refusal;
 
 /**
- * Gives a person a role that holds exactly the permissions a test names (docs/design.md PRM-1, PRM-3), held with
+ * Gives a person a role that holds exactly the permissions a test names (PRM-1, PRM-3), held with
  * a limit where one is given, so each test names what it tests; a role that holds every permission a role can
  * be given, but the global admin permission and the two marks of a frontend's key, or every one of some areas;
  * or a starting role, by its starting key.

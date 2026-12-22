@@ -15,7 +15,7 @@ use App\Support\Admin\Lists\RecordChoices;
 use Illuminate\Container\Attributes\Scoped;
 
 /**
- * The classes a list of class demand or of instructor pay is filtered by (docs/design.md ADM-1,
+ * The classes a list of class demand or of instructor pay is filtered by (ADM-1,
  * listSessions): the API's classes from ninety days ago on, by the organization's day, each named by its
  * title and the day it starts, asked only of a person who may list sessions, up to
  * the largest page it gives.

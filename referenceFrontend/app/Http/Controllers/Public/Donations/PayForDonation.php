@@ -23,7 +23,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /donate/{purchaseId}/checkouts`: the press on a donation's page that pays it once more, as the
- * joining's page does (docs/design.md PAY-18, PAY-2): it reads the purchase again, for whether it saves
+ * joining's page does (PAY-18, PAY-2): it reads the purchase again, for whether it saves
  * the card entered, starts its checkout ({@see PurchaseCheckouts}) and sends the browser to the checkout
  * page, which comes back to the donation's page once it is paid. Where the giver's credit now covers the
  * whole gift (PAY-32), its `amountDue` is nothing and the press completes it with no card

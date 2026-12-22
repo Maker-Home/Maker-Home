@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A temporary password an admin set (docs/design.md SEC-69): a password keeps the moment it ends, null for a
+ * A temporary password an admin set (SEC-69): a password keeps the moment it ends, null for a
  * password the person chose. A temporary one is kept as a hash in place of the person's password, as any is.
  */
 

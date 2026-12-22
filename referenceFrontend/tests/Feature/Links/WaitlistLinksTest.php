@@ -26,7 +26,7 @@ use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * The pages a waiting list's link opens, for a place joined without signing in (docs/design.md EVT-31,
+ * The pages a waiting list's link opens, for a place joined without signing in (EVT-31,
  * SEC-32), with the client faked. The landing exchanges the secret and goes on to the place's page,
  * keeping the token, and one that does not work leads to the page that says so. The place's page says
  * where the place stands in the server's state alone, with the presses that state offers. Taking the

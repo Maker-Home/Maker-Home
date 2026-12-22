@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The numbered units of extra items (docs/design.md SVC-1, SVC-2, SVC-12): the one place a unit is
+ * The numbered units of extra items (SVC-1, SVC-2, SVC-12): the one place a unit is
  * added, changed, retired, found and listed, and the one answer to which units of an item are free.
  * Who may do each is the permission function's; each change is audited.
  *

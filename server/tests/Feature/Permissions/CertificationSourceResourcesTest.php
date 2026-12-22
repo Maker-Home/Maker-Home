@@ -18,7 +18,7 @@ use Tests\ApiTestCase;
 
 /**
  * The answers that say where a permission comes from name a certification beside the roles
- * (docs/design.md PRM-3, PRM-5, PRM-8, CERT-6, SEC-10): what a person may do and who holds a permission
+ * (PRM-3, PRM-5, PRM-8, CERT-6, SEC-10): what a person may do and who holds a permission
  * list each certification that gives it with where it gives it, until when its holding counts and when it
  * was last used, under the visibility the roles are under, and its name only to a caller who may see the
  * holding; and the admin's list of holdings keeps to the certifications that carry permissions, each

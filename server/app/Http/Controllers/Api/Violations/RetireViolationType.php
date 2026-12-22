@@ -10,7 +10,7 @@ use App\Services\Violations\ViolationTypes;
 use App\Support\Refusal;
 
 /**
- * Retire a violation type (docs/design.md VIO-1), the Delete of its row on the Violation types page: from now on
+ * Retire a violation type (VIO-1), the Delete of its row on the Violation types page: from now on
  * it is offered on no form. It is kept, and the violations of it keep it and go on counting as they did.
  */
 final readonly class RetireViolationType

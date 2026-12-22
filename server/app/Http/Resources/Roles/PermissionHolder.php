@@ -15,7 +15,7 @@ use App\Support\PublicId;
 
 /**
  * One person who holds a permission, with the roles and the certifications that give it to them
- * (docs/design.md PRM-3, PRM-5, PRM-8). A person whom only a certification gives it has no roles.
+ * (PRM-3, PRM-5, PRM-8). A person whom only a certification gives it has no roles.
  */
 final readonly class PermissionHolder implements PersonRecordResource
 {

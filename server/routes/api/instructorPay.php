@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the instructor pay tag (docs/design.md INS-2 to INS-7). How the instructors of a
+ * The operations of the instructor pay tag (INS-2 to INS-7). How the instructors of a
  * program's classes, and of one class, are paid is set in the pay arrangements tag; the
  * arrangements are read on a program and on a class, by a caller who sees money or may set them. What each
  * instructor earned for a class is worked out when its attendance is submitted (INS-4): a role that sees

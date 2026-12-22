@@ -16,7 +16,7 @@ use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
 
 /**
- * The access record as it declares itself (docs/design.md ADM-1, ACC-13, SEC-8, listAccessRecords): the
+ * The access record as it declares itself (ADM-1, ACC-13, SEC-8, listAccessRecords): the
  * days a check was made in, whether it allowed and why it refused, shown from the start, each day sent as
  * the moment it begins in the organization's time zone, from the first and before the second, and whether
  * it was a start or only an ask (ACC-14), shown from the start; and, under

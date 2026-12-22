@@ -20,7 +20,7 @@ use Database\Fixtures\MembershipFixture;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * The one registry of sets of people and the four sets of this phase (docs/design.md MSG-3, CNT-1,
+ * The one registry of sets of people and the four sets of this phase (MSG-3, CNT-1,
  * SLK-4, P6): members in good standing, members in good standing or grace, members on a plan and the
  * holders of a role, each asked whether a person is in it at a moment, now or past, and for its people now.
  *

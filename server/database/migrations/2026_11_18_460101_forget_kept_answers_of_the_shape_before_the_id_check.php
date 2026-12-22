@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The answers kept for a repeat that hold the shape of before (docs/design.md API-4, OPS-11): a
+ * The answers kept for a repeat that hold the shape of before (API-4, OPS-11): a
  * certification's answer gained whether it requires an ID check (CERT-15), so the kept answers of
  * createCertification and changeCertification are forgotten; and the ID check step a roster's row
  * carries gained whether the person has an orientation photo, so those of recordRegistrationIdentityCheck

@@ -10,7 +10,7 @@ use Tests\Support\Standards\Finding;
 use Tests\Support\Standards\StandardsChecker;
 
 /**
- * The catalogue of verbs (docs/design.md API-1, API-10): each verb a custom method's path may end in, in its order,
+ * The catalogue of verbs (API-1, API-10): each verb a custom method's path may end in, in its order,
  * with the words a screen shows for it, and the standards rule that holds every verb's name.
  */
 final class VerbCatalogueTest extends TestCase

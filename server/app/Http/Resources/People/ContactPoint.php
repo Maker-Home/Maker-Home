@@ -12,7 +12,7 @@ use App\Support\Contract\References;
 use App\Support\People\ReachablePoint;
 
 /**
- * One way the person can be reached, and whether it works (docs/design.md MSG-6, SLK-2).
+ * One way the person can be reached, and whether it works (MSG-6, SLK-2).
  */
 final readonly class ContactPoint
 {

@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * After a merge the source keeps bringing the person kept up to date through the link it moved
- * (docs/design.md MEM-14, MIG-3), and where both people came from one source, the older link alone brings
+ * (MEM-14, MIG-3), and where both people came from one source, the older link alone brings
  * their details.
  */
 final class ImportMergeTest extends ImportsTestCase

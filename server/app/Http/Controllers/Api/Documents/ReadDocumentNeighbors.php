@@ -17,7 +17,7 @@ use App\Support\Documents\DocumentForAudience;
 use App\Support\Refusal;
 
 /**
- * Read where a document stands in the list of documents (docs/design.md ADM-1, CNT-1, CNT-7): the documents
+ * Read where a document stands in the list of documents (ADM-1, CNT-1, CNT-7): the documents
  * before and after it under the list's own filters and order, as listing the documents gives them to the caller,
  * its place and the total, so that a document's page can step through the list it was opened from. Each neighbor
  * is named by the title of the version it stands at. The list is worked out afresh and nothing is kept.

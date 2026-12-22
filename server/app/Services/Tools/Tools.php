@@ -27,7 +27,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
- * The tools (docs/design.md ACC-29, ACC-12, R598): the one place a tool is made, changed, retired,
+ * The tools (ACC-29, ACC-12, R598): the one place a tool is made, changed, retired,
  * marked out of service and returned to it, found and listed. Who may do so is the permission
  * function's; each change is audited.
  *
@@ -244,7 +244,7 @@ final readonly class Tools
     /**
      * The query of every tool the list's filters keep, those not retired or the retired ones alone, by name and then by row key,
      * so the order is total. The list as a caller is given it is built on it ({@see ToolList}), and the
-     * tools' report reads its rows through it (docs/design.md REP-3), so a view of the list keeps to what the
+     * tools' report reads its rows through it (REP-3), so a view of the list keeps to what the
      * list does.
      *
      * @param  ?list<int>  $within  Only tools in these areas, by row key; null for every tool.

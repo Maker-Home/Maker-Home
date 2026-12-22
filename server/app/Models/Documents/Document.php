@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A document an admin writes for an audience (docs/design.md CNT-1, CNT-4, CNT-7): its id, its description, who may read it,
+ * A document an admin writes for an audience (CNT-1, CNT-4, CNT-7): its id, its description, who may read it,
  * whether it is listed in the menu, and the moment it was retired. What it says is in its numbered versions
  * ({@see DocumentVersion}), the newest of which is the document as it stands; its files are {@see DocumentFile}s.
  * Who may read it and where it is listed belong to the document and to no version, so changing either writes

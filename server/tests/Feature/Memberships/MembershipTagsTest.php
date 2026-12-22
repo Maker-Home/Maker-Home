@@ -32,7 +32,7 @@ use Tests\Support\Api\GuardedWrites;
 use Tests\Support\Memberships\ShownPlanChange;
 
 /**
- * The writes of memberships and plans take their record's tag (docs/design.md API-26, MEM-6, MEM-7, MEM-9,
+ * The writes of memberships and plans take their record's tag (API-26, MEM-6, MEM-7, MEM-9,
  * MEM-11, PAY-26), the clock stopped: a cancellation, its taking back, an end, an extension of grace and its
  * clearing take the membership's, a change of a plan takes the plan's, and a change of a membership's plan
  * takes the membership's. Each is refused without it and from a tag another's change moved past, with nothing

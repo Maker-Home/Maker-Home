@@ -38,7 +38,7 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\TableText;
 
 /**
- * Finding a person by a scan of their badge at the onboarding desk (docs/design.md MEM-22, ACC-5, ACC-28,
+ * Finding a person by a scan of their badge at the onboarding desk (MEM-22, ACC-5, ACC-28,
  * SEC-7, SEC-10), with a real badge code, signed as a phone signs one: a holder of Membership, of
  * Employee and of the System admin is answered the person as a row of the list of people shows them, never
  * with the fields their own read alone gives, and the answer is not stored; a suspended person is answered

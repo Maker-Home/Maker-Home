@@ -12,7 +12,7 @@ use App\Support\Contract\QueryBoolean;
 use Illuminate\Validation\Rule;
 
 /**
- * The fields that say which programs a list of them keeps and in what order (docs/design.md ADM-1, API-5,
+ * The fields that say which programs a list of them keeps and in what order (ADM-1, API-5,
  * EVT-17, EVT-18, REP-10, EVT-41, CERT-11, EVT-29): words to search for in the name, whether a session is coming,
  * whether it needs a teacher, whether it has unmet demand, whether it has any demand, whether it needs more instructors, a person on
  * its list of instructors, a category it names, its type and the order, each optional, as a list of programs and a program's place in it

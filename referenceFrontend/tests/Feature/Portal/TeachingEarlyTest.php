@@ -14,7 +14,7 @@ use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * A check-in, a scan and Start class too early, on the teacher card (docs/design.md EVT-9, INS-2), with
+ * A check-in, a scan and Start class too early, on the teacher card (EVT-9, INS-2), with
  * the client faked: an answer `tooEarly` draws the kit's confirm box open, marked for the script to show as
  * a modal, with the server's words and one button whose form sends the same press with `allowEarly`, so it
  * works with script off; once confirmed, the class is remembered for the person and the next check-ins,

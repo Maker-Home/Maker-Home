@@ -43,7 +43,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 use Tests\Support\Sessions\PracticeCalls;
 
 /**
- * The practice session the server serves each instructor (docs/design.md EVT-48), through the API: the full set
+ * The practice session the server serves each instructor (EVT-48), through the API: the full set
  * on who reaches it, as permissions are. An instructor and a person who may schedule a class each reach their
  * own; a member who teaches nothing, a key and a call with no credential are answered as an id that names
  * nothing, on a read and on a write; two instructors' presses never meet. It is listed in the list of sessions

@@ -15,7 +15,7 @@ use App\Support\Notifications\NotificationEntry;
 use App\Support\PublicId;
 
 /**
- * What a person chose for one notification, as the API gives it (docs/design.md NTF-3, NTF-9, POR-9): the
+ * What a person chose for one notification, as the API gives it (NTF-3, NTF-9, POR-9): the
  * group a person finds it under, the channels the notification may go on, whether the person may switch
  * it off, whether it goes on every channel whatever was chosen, and the person's choice: whether they want
  * it, and the channels in the order they want them tried. Where they made no choice, the choice read is the

@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Every request has a largest size (docs/design.md SEC-48, SEC-58): the setting
+ * Every request has a largest size (SEC-48, SEC-58): the setting
  * `requestSizeLimitBytes`, set below the front's own limit so that the refusal a person sees is the
  * system's. A larger request is refused as too large, by its stated length before its body is read, or
  * by the body itself when no length was stated.

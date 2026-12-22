@@ -24,7 +24,7 @@ use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
 /**
- * What an admin does to a legacy subscription by hand (docs/design.md PAY-53, PAY-55, PAY-56, R184): make
+ * What an admin does to a legacy subscription by hand (PAY-53, PAY-55, PAY-56, R184): make
  * one, link one to another membership, or record that one ended at the payment company where no report said
  * so. No admin moves a member to a saved method: the move is the member's, and its read says where it stands
  * (PAY-59).

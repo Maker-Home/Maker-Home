@@ -28,7 +28,7 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An agreement signed on paper, recorded by an admin with its scan (docs/design.md AGR-2, AGR-7, AGR-8,
+ * An agreement signed on paper, recorded by an admin with its scan (AGR-2, AGR-7, AGR-8,
  * SEC-10, SEC-17): it is one more signature, with the place `paper`, the day on the paper and the
  * name written there, against any version and any day up to today, announced as any other and recorded
  * in the trail as the admin's act; a child's two parts are {@see MinorPaperSignatureTest}'s. Its scan, a PDF, a JPEG or a PNG,

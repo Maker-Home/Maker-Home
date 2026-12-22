@@ -41,7 +41,7 @@ use Tests\Support\StaticSettings;
 use Tests\TestCase;
 
 /**
- * What every catalogue value holds, so that one a part adds is whole (docs/design.md API-10, PRM-2,
+ * What every catalogue value holds, so that one a part adds is whole (API-10, PRM-2,
  * PRM-14, R190): each has a meaning, each mine key is given by a relationship, the
  * two marks reach the contract, each scope of a link or a hand-over carries nothing of its person's, each
  * task list starts with a starting role, and the two classes now counted by target are counted so.

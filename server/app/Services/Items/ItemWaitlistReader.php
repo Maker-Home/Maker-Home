@@ -23,7 +23,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * The waitlists of extra items as they stand (docs/design.md SVC-10): where each entry stands and its
+ * The waitlists of extra items as they stand (SVC-10): where each entry stands and its
  * position in line, worked out when asked and never stored; the units the waitlist asks of an item, which
  * are free to nobody else; how many units are free to a person; and the pages of a list. It writes nothing.
  *

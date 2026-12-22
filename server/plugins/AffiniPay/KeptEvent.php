@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\IncomingWebhook;
 use App\Support\Integrations\PaymentCardDigits;
 
 /**
- * What is kept of an event the gateway posted (docs/design.md INT-9, R351, PAY-1, PAY-3, LOG-3): its id
+ * What is kept of an event the gateway posted (INT-9, R351, PAY-1, PAY-3, LOG-3): its id
  * and its type, and nothing else. Asking back reads the event from the gateway by that id, and
  * processing reads it again and reports from the gateway's copy, never from the caller's
  * ({@see AffiniPayPlugin::verifyWithSender()}, {@see AffiniPayPlugin::handle()}); so nothing a caller wrote of the

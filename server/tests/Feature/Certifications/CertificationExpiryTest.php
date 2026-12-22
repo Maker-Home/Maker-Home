@@ -30,7 +30,7 @@ use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\StaticSettings;
 
 /**
- * The warning before a certification expires (docs/design.md CERT-8, D150, MIG-23, P6): the daily job
+ * The warning before a certification expires (CERT-8, D150, MIG-23, P6): the daily job
  * announces `certification.expiring` when renewal opens and again 14 days before the end, and
  * `certification.expired` the day after the end, each once for a period however often it runs; a run after
  * missed days announces the moment then current; a renewal starts a period with moments of its own; a

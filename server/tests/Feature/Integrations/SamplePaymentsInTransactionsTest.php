@@ -22,7 +22,7 @@ use Tests\TestRun;
 use Tests\Unit\Integrations\SamplePaymentsTest;
 
 /**
- * The sample payment plugin passes its suite as it runs at the stage (docs/design.md INT-5, INT-6):
+ * The sample payment plugin passes its suite as it runs at the stage (INT-5, INT-6):
  * over the memory the registry gives a plugin, which keeps a value only once the transaction it was
  * asked in has ended ({@see OwnPluginCache}, {@see AfterTransactions}), with each call made inside a
  * transaction of the run's database, as a request's or a job's is. A plugin that read back what it had

@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A message an admin wrote to one person from the person's page (docs/design.md ADM-2, MSG-8): to whom, who
+ * A message an admin wrote to one person from the person's page (ADM-2, MSG-8): to whom, who
  * wrote it, its words, whether it was sent as the admin or as the organization's general sender, and the words
  * the person was shown as its sender, kept as a mail's From line is kept with it. It is the origin its deliveries carry, so whether the person was reached, and how
  * each channel stands, are the messages of that origin and are not kept here (P6). Kept as it was written.

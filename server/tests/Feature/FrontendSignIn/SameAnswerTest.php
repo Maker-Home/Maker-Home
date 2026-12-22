@@ -8,7 +8,7 @@ use App\Services\SignInPages\SignInFlows;
 use Illuminate\Support\Str;
 
 /**
- * No telling who is on file through a first-party frontend (docs/design.md SEC-16): a wrong password for
+ * No telling who is on file through a first-party frontend (SEC-16): a wrong password for
  * an address on file, an address nobody has, and a person with no password are answered with the same
  * status, the same body and the same headers that a person reads, after the same work, one check of a
  * hash; and nothing is signed in.

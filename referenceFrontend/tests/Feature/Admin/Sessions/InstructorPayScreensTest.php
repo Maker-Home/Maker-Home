@@ -15,7 +15,7 @@ use Illuminate\Http\UploadedFile;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * How the instructors of a program and of a class are paid (docs/design.md INS-3), with the client faked:
+ * How the instructors of a program and of a class are paid (INS-3), with the client faked:
  * the Instructor pay card of each page, drawn only where the answer carries the arrangement and, on an
  * session, only for a class, its line for each type, From the program, each instructor's percent and Equal
  * parts, and no press of its own, the old forms gone; Edit enabled for a person who may set the pay alone;

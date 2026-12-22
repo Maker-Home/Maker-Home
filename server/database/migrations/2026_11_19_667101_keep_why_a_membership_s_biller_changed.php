@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Why a membership's biller last changed (docs/design.md MIG-14, MIG-7): an admin who switches a
+ * Why a membership's biller last changed (MIG-14, MIG-7): an admin who switches a
  * membership whose payer has saved no card, or hands one back to the import source, says why, and the
  * membership keeps it beside its biller. So `memberships` gains `biller_reason`, written with the biller
  * by the one place the biller changes, and null where no reason was given. Every row on file keeps none.

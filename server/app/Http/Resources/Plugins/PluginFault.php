@@ -10,7 +10,7 @@ use Carbon\CarbonImmutable;
 
 /**
  * One time a plugin threw, timed out or answered nonsense, caught at the boundary of its contract, as
- * the API gives it (docs/design.md INT-11).
+ * the API gives it (INT-11).
  */
 final readonly class PluginFault
 {

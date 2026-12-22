@@ -14,7 +14,7 @@ use App\Support\Hardware\HardwareSetting;
 use App\Support\HardwareReleases\ReleaseDetails;
 
 /**
- * A check-in tablet left at a class's room or at an entrance (docs/design.md HW-11, HW-12, EVT-9): an
+ * A check-in tablet left at a class's room or at an entrance (HW-11, HW-12, EVT-9): an
  * instructor points it at their own class, and until the session's window ends its key checks people in there
  * by a scan or a typed name. Pointed or not, its key makes a signature request for the person who shows a
  * badge or a session pass. It never reads the roster or takes attendance.

@@ -1,6 +1,6 @@
 {{--
     Who is attending, inside a form of the member's side that registers (public/sessions/memberSide.blade.php)
-    or takes a seat offered (public/sessions/waitlistButtons.blade.php), docs/design.md EVT-3, EVT-12, AGE-6.
+    or takes a seat offered (public/sessions/waitlistButtons.blade.php), EVT-3, EVT-12, AGE-6.
     $who is the list App\Http\Controllers\Public\Sessions\MemberSides::who() reads from the server's
     `yours.others`: "Me, {name}" first, then each other person in the server's order, adults first, each a
     tick. A child's name has "Under 18" under it, or "Under 18. Comes with a guardian."; a person the server

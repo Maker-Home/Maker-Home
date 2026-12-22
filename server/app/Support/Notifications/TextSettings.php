@@ -10,7 +10,7 @@ use App\Support\PublicId;
 use App\Support\SettingDeclaration;
 
 /**
- * The settings of texts (docs/design.md MSG-9, NTF-7, INT-13): which message transport carries them,
+ * The settings of texts (MSG-9, NTF-7, INT-13): which message transport carries them,
  * where more than one does (a plugin's id, or empty for the first that carries text in name order); the
  * wording a person is shown when they consent, whose version is worked out from its words; the words a
  * reply of HELP is answered with and those that confirm a STOP; and the decent hours a text is sent in,

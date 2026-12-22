@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One address on the do-not-send list (docs/design.md MSG-6): an email address, or a chat transport's id
+ * One address on the do-not-send list (MSG-6): an email address, or a chat transport's id
  * for an account, that a transport reported as failing for good or whose owner complained, with the
  * message the report was about. At most one row for an address, ignoring case. Every later send obeys
  * it. Made only through {@see SuppressionListService}.

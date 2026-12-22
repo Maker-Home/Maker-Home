@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Notifications;
 
 /**
- * Where one message stands (docs/design.md MSG-8, MSG-6).
+ * Where one message stands (MSG-8, MSG-6).
  */
 enum MessageState: string
 {

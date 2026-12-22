@@ -16,7 +16,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Reinstate a suspended person (docs/design.md MEM-10): every suspension that holds is lifted, and
+ * Reinstate a suspended person (MEM-10): every suspension that holds is lifted, and
  * standing returns to whatever the recorded facts give, since it is derived. Reinstating a person who is
  * not suspended changes nothing. The person is answered as their read now gives them, with their new tag
  * (API-26). An integration key given the permission reinstates a person, and each

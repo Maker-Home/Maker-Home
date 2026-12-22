@@ -11,7 +11,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\SessionRequests\ConcurrentSessionRequest;
 
 /**
- * Session requests met by asks sent together (docs/design.md EVT-17): each in a process of its own,
+ * Session requests met by asks sent together (EVT-17): each in a process of its own,
  * released together from a gate. Of two asks of one person for one program, one is made and the other is
  * refused as asked already; of two suggestions from a person one short of the most they may have open,
  * one is made and the other is refused as over the limit.

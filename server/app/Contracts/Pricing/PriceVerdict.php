@@ -8,7 +8,7 @@ use App\Enums\Pricing\PriceDenialReason;
 use App\Support\Ledger\PriceAdjustment;
 
 /**
- * A price rule's answer for one line (docs/design.md INT-10): the adjustments it makes, none included, or a
+ * A price rule's answer for one line (INT-10): the adjustments it makes, none included, or a
  * denial with its reason, a case of {@see PriceDenialReason} beside its words. A denial stops the charge:
  * the rule is never skipped.
  */

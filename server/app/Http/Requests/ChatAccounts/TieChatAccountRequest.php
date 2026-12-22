@@ -10,7 +10,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\JudgedAsPath;
 
 /**
- * The input of tying a person to their account at a chat transport by hand (docs/design.md SLK-2): the
+ * The input of tying a person to their account at a chat transport by hand (SLK-2): the
  * transport, and the transport's own id for the account. Whether the transport is a plugin that carries chat
  * is the operation's to answer, as not found.
  */

@@ -15,7 +15,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\TestCase;
 
 /**
- * The public address of the organization's logo (docs/design.md OPS-9) serves nobody in particular: a
+ * The public address of the organization's logo (OPS-9) serves nobody in particular: a
  * member signed in through the browser is answered exactly as a visitor, with the logo kept for a year,
  * no cookie and no session, and the API is called with no token. An earlier logo, which the API no longer
  * gives, is not found for both. The frontend's own transport is used whole, over a faked HTTP client, so

@@ -18,7 +18,7 @@ use Tests\Support\Areas\ConcurrentAreaRetire;
 
 /**
  * A tool, a piece of hardware located at the area, or an area inside it, moved to another area while the
- * area it was in is retired, each in a process of its own (docs/design.md ACC-29, HW-5): the retiring locks
+ * area it was in is retired, each in a process of its own (ACC-29, HW-5): the retiring locks
  * what it moves as it lists it, and the tree for an area, so the move waits for it, and what was moved ends
  * where the move put it, never pulled back out of an area the retiring did not name. A session put in the
  * area while it is retired takes the area's row before it reads it, so it waits for the retiring and is

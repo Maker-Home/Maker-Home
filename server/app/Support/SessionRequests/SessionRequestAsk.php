@@ -9,7 +9,7 @@ use App\Enums\SessionRequests\Weekday;
 use App\Models\Areas\Area;
 
 /**
- * What a person asks for (docs/design.md EVT-17): a program by its id, or a class suggested by a name and a
+ * What a person asks for (EVT-17): a program by its id, or a class suggested by a name and a
  * description, never both, with the days and times that suit them, and the area a suggestion belongs to.
  */
 final readonly class SessionRequestAsk

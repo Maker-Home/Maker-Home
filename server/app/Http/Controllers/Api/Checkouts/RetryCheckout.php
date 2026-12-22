@@ -12,7 +12,7 @@ use App\Services\Checkouts\Checkouts;
 use App\Support\Refusal;
 
 /**
- * Try a declined checkout again (docs/design.md PAY-2, PAY-21, SEC-12): it is begun again at its plugin,
+ * Try a declined checkout again (PAY-2, PAY-21, SEC-12): it is begun again at its plugin,
  * for what it was begun for, and the answer is the checkout, open, with a fresh presentation. It keeps its
  * secret. The checkout guard is asked again first.
  *

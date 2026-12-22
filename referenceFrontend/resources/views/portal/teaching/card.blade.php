@@ -77,7 +77,7 @@
     time the modal shows it, where Walk-in or Show code is offered; and the scripts and the editor's assets the
     sheet's forms use, Links' and Edit the class's, where the person may use them ($loads).
 
-    The practice class (docs/design.md EVT-48, POR-21) is drawn as any class, which the server answers it as,
+    The practice class (EVT-48, POR-21) is drawn as any class, which the server answers it as,
     with $practice given: at the top a one-line banner that says so ($practice['banner']), with the tour's "?"
     button (<x-tour.start>) and Start over at its end, a form to $practice['startOver']; and the guided tour of
     the card ($practice['tour'], App\Support\Portal\TeachingCardTour, <x-tour>), to start by itself the first

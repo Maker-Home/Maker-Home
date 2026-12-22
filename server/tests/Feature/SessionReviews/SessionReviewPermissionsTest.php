@@ -9,7 +9,7 @@ use App\Models\People\Person;
 use App\Support\Permissions\StartingRoles;
 
 /**
- * Who reaches session reviews (docs/design.md EVT-47, PRM-15, SEC-10): a review is read by its own person, the
+ * Who reaches session reviews (EVT-47, PRM-15, SEC-10): a review is read by its own person, the
  * link its notice carries and an admin who views every review; it is answered by its person or the link
  * alone, and its permission to quote withdrawn by its person alone; an instructor reads no review, and the summary
  * of their own program alone; and every refused reach of another's review is answered as an id of none.

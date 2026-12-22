@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The answer writer of the practice session (docs/design.md EVT-48): the one that writes every operation's
+ * The answer writer of the practice session (EVT-48): the one that writes every operation's
  * answer, made in the events part's service provider to ask the permission function as it is asked of the
  * practice session's records ({@see PracticePermissions}) and to read the photos of the people an answer mentions
  * as the practice session has them ({@see PracticePhotoFiles}), so an answer gives the fields an instructor of a

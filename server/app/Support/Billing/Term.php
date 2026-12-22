@@ -7,7 +7,7 @@ namespace App\Support\Billing;
 use App\Enums\Memberships\PlanTerm;
 
 /**
- * One term of something billed (docs/design.md PAY-33, PAY-44): its first day, which is a billing day
+ * One term of something billed (PAY-33, PAY-44): its first day, which is a billing day
  * of the account, and its last, the day before the billing day one month or twelve months on. So a term
  * never moves the billing day, whatever its length: a change between monthly and yearly starts the new
  * length on a billing day and runs from there. Days are `Y-m-d` in the organization's time zone, both

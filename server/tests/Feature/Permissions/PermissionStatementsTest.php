@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * What the permission function costs a caller who holds no certification that carries a permission
- * (docs/design.md PRM-11, P5): a holder of a certification that carries nothing runs the statements a plain
+ * (PRM-11, P5): a holder of a certification that carries nothing runs the statements a plain
  * member does, since it is no holding, and a personal token narrowed to one area without the admin work runs
  * none, since its scope refuses it before anything is read.
  */

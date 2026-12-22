@@ -12,7 +12,7 @@ use Tests\Support\CalendarAnswers as C;
 use Tests\Support\ProgramAnswers;
 
 /**
- * The robots file and the sitemap (docs/design.md POR-24), with the client faked: the robots file allows the
+ * The robots file and the sitemap (POR-24), with the client faked: the robots file allows the
  * public pages, disallows the prefixes of the private ones and names the sitemap; the sitemap lists the home,
  * Classes, each class listed and each coming session by its canonical address, read once an hour.
  */

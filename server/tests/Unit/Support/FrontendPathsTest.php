@@ -9,7 +9,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
- * The server names a page of the frontend in one place (docs/design.md POR-24; docs/codingStandards.md,
+ * The server names a page of the frontend in one place (POR-24; docs/codingStandards.md,
  * Pages): every path of the frontend the server puts in a message, a link or an answer is a constant of
  * {@see FrontendPaths}. So no string written under `app/` outside that class starts with `/` and the first
  * segment of one of its paths. The server's own sign-in pages are the server's, and their paths do not

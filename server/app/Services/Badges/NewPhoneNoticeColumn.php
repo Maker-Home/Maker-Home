@@ -9,7 +9,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * Asks the database whether `badge_enrollment_uses` keeps whether the notice of a new phone is still
- * owed yet (docs/design.md ACC-26), and keeps the answer once it is yes: a migration is never taken
+ * owed yet (ACC-26), and keeps the answer once it is yes: a migration is never taken
  * back, so the column stays. Until the migration that adds it has run, a badge's code is claimed as it
  * was before, the notice told at the first accepted code whoever took it, so a server whose code is
  * newer than its database keeps checking badges.

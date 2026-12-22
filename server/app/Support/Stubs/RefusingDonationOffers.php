@@ -11,7 +11,7 @@ use App\Support\Memberships\Money;
 use App\Support\Refusal;
 
 /**
- * Donations added to a purchase until the items part binds its own (docs/design.md PAY-18): none is
+ * Donations added to a purchase until the items part binds its own (PAY-18): none is
  * taken, so a checkout offers none.
  */
 final readonly class RefusingDonationOffers implements DonationOffers, StubBinding

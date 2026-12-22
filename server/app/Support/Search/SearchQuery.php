@@ -7,7 +7,7 @@ namespace App\Support\Search;
 use App\Enums\Search\SearchFieldType;
 
 /**
- * One ask of a search (docs/design.md ADM-13): a collection, the words typed, the fields they are matched
+ * One ask of a search (ADM-13): a collection, the words typed, the fields they are matched
  * against with their weights, the conditions every document answered must meet (joined by and), and how
  * many documents to answer from which place in the order of best match.
  *

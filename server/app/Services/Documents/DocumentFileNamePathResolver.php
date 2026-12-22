@@ -10,7 +10,7 @@ use App\Support\Documents\DocumentFileName;
 use App\Support\Documents\DocumentForAudience;
 
 /**
- * Resolves `documentFileName` in a path (docs/design.md CNT-1): the name a file is put at on a document, which
+ * Resolves `documentFileName` in a path (CNT-1): the name a file is put at on a document, which
  * need not name a file yet, since putting one there is how a file is added. A name of the wrong shape is
  * not found. It carries whether its document must be signed, and its document, which says whose stewards write
  * it, so that whoever writes the document writes it.

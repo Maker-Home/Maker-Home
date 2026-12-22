@@ -40,7 +40,7 @@ use Tests\Support\Notifications\RecordingTransport;
 use Tests\Support\Notifications\TransportOutbox;
 
 /**
- * An admin messages a person from the Messages section of their page (docs/design.md ADM-2, MSG-8, W-141):
+ * An admin messages a person from the Messages section of their page (ADM-2, MSG-8, W-141):
  * the message is kept with who wrote it, as a person or a key, whom it was sent as and the sender the person
  * was shown, and the person is told by the notification `person.messageFromAdmin` on the channels they chose,
  * naming that sender and carrying no address; its deliveries are the messages of its origin, read in the one

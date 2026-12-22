@@ -20,7 +20,7 @@ use Illuminate\Database\Query\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
- * What the hourly write of the import source's roll did for each person (docs/design.md MIG-42, QUE-2),
+ * What the hourly write of the import source's roll did for each person (MIG-42, QUE-2),
  * in the working table `source_roll_writes`, for the task list Out of step with the source to show on each
  * item: written, what would have been written while writing is off, refused by the source, or left for
  * the membership role, with why. A row is written once for one state: where the person's last row of the

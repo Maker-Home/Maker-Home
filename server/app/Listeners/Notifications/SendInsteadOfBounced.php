@@ -14,7 +14,7 @@ use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
 
 /**
- * Sends a bounced notice on the person's next channel (docs/design.md NTF-6, MSG-6): the notifications
+ * Sends a bounced notice on the person's next channel (NTF-6, MSG-6): the notifications
  * part's listener for `message.bounced`. A message that came back did not arrive, so the notification it
  * was is sent again on the channel after the one it bounced on, filled with the plain values its record
  * kept, and named after the bounced message, so a second report of the same bounce, or the hook

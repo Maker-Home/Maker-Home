@@ -7,7 +7,7 @@ namespace App\Http\Resources\Items;
 use App\Enums\Items\UnitState;
 
 /**
- * How many units of an item stand in each state today (docs/design.md SVC-14), as the units board heads each
+ * How many units of an item stand in each state today (SVC-14), as the units board heads each
  * item with them. The six add up to every unit of the item, retired ones included.
  */
 final readonly class ItemUnitsByState

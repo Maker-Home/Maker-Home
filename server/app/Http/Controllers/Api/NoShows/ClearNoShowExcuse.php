@@ -12,7 +12,7 @@ use App\Support\Api\Caller;
 use Illuminate\Http\Request;
 
 /**
- * Clear a no-show's excuse (docs/design.md EVT-21), so it counts again on its person's ladder: where it
+ * Clear a no-show's excuse (EVT-21), so it counts again on its person's ladder: where it
  * then calls for a block, one waits again. One with no excuse is left as it is. The answer is the
  * registration, as its read gives it.
  */

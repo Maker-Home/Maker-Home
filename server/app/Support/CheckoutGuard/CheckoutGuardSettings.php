@@ -8,7 +8,7 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The settings of the checkout guard (docs/design.md SEC-12): the window it counts over, the two numbers
+ * The settings of the checkout guard (SEC-12): the window it counts over, the two numbers
  * for one source, and the pause's number for every public form together.
  *
  * The pause's number is applied above one source's declines, whatever is stored, so one source never acts

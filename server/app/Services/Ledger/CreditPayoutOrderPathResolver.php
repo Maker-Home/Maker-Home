@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Models\Ledger\CreditPayoutOrder;
 
 /**
- * Resolves `creditPayoutOrderId` in a path (docs/design.md SEC-10): an order to pay credit out, by its
+ * Resolves `creditPayoutOrderId` in a path (SEC-10): an order to pay credit out, by its
  * public id. Whether the caller may reach it is the permission function's, asked next.
  */
 final readonly class CreditPayoutOrderPathResolver implements PathRecordResolver

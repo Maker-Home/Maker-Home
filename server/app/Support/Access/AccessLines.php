@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Access;
 
 /**
- * The two lines a reader shows for an answer (docs/design.md ACC-8): each never empty here, and at most
+ * The two lines a reader shows for an answer (ACC-8): each never empty here, and at most
  * {@see AccessWords::LONGEST} characters, sized for a two-line display.
  */
 final readonly class AccessLines

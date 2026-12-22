@@ -11,7 +11,7 @@ use App\Support\Tasks\TaskListInPath;
 use App\Support\Tasks\TasksSummary;
 
 /**
- * A task list, as a manager reads it (docs/design.md QUE-1, QUE-3, QUE-4): its key, how many of its tasks the
+ * A task list, as a manager reads it (QUE-1, QUE-3, QUE-4): its key, how many of its tasks the
  * caller is given now and when the oldest of those began, the roles it is given to and where it posts.
  */
 final readonly class TaskList

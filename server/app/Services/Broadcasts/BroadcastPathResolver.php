@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Models\Broadcasts\Broadcast;
 
 /**
- * Resolves `broadcastId` in a path (docs/design.md SEC-10, MSG-4, MSG-7): a broadcast by its public id, with its
+ * Resolves `broadcastId` in a path (SEC-10, MSG-4, MSG-7): a broadcast by its public id, with its
  * lists known, so a holding limited to a mailing list reaches it only where every list of it is under the
  * holding's limits. Whether the caller may reach it is the permission function's, asked next.
  */

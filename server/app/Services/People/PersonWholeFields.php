@@ -24,7 +24,7 @@ use App\Support\People\NoShowWarningView;
 use App\Support\People\PersonWhole;
 
 /**
- * Works out what a person's own read says of them beyond a row of a list (docs/design.md R581, R585,
+ * Works out what a person's own read says of them beyond a row of a list (R581, R585,
  * PRM-15), for one caller: each whole field only where the caller sees its visibility class of the
  * person, as the one permission function says, so a field the caller may not see is never read. Their
  * values of the organization's fields are of the classes profile and admin; the household and the

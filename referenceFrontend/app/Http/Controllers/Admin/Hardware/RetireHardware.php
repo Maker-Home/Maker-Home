@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /admin/hardware/{hardwareId}`: retire a piece of hardware that is gone, so it works no more and
- * is kept on record only (`retireHardware`, docs/design.md D38). The server may ask the person to confirm
+ * is kept on record only (`retireHardware`, D38). The server may ask the person to confirm
  * it is them.
  */
 final readonly class RetireHardware

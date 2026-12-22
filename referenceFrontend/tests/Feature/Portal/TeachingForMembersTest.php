@@ -16,7 +16,7 @@ use Tests\Support\CalendarAnswers as C;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * The Teaching page for every person signed in (docs/design.md EVT-41, POR-12), with the client faked: the
+ * The Teaching page for every person signed in (EVT-41, POR-12), with the client faked: the
  * page for a person who teaches nothing, the organization's About teaching drawn as Markdown with the one
  * button under it and their applications beside it, no list of classes that need teachers and nothing of an
  * instructor's; About teaching not drawn while it wrote none; Your applications with Withdraw; Interested in

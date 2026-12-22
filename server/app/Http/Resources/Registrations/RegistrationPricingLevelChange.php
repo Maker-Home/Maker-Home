@@ -14,7 +14,7 @@ use App\Support\Contract\AlwaysPresent;
 use App\Support\PublicId;
 
 /**
- * A change of a registration's pricing level, as the API gives it (docs/design.md EVT-44, PAY-24). Where
+ * A change of a registration's pricing level, as the API gives it (EVT-44, PAY-24). Where
  * the new level costs the same or less, the registration has changed, and what costs less is given back as a
  * cancel gives back: `givenBack` to the method that paid, and `heldAsCredit` as credit the payer can spend at
  * once where it could not go back there. Where it costs more, the registration keeps its level and

@@ -7,7 +7,7 @@ namespace Tests\Support\SignInPages;
 use App\Contracts\SignInPages\RecoveryStamps;
 
 /**
- * Recovery stamps a test sets by hand, in place of the records (docs/design.md SEC-20): an address with
+ * Recovery stamps a test sets by hand, in place of the records (SEC-20): an address with
  * none set has the empty stamp.
  */
 final class SetRecoveryStamps implements RecoveryStamps

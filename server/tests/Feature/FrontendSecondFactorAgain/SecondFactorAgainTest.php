@@ -11,7 +11,7 @@ use App\Support\SecondFactorPages\SecondPress;
 use Tests\Support\Sessions\SessionTaught;
 
 /**
- * The second factor given again on a first-party frontend (docs/design.md SEC-21, SEC-2, R127, R128,
+ * The second factor given again on a first-party frontend (SEC-21, SEC-2, R127, R128,
  * R270): a role holder whose powers paused begins the step, is asked the ways they can give it at the
  * frontend's address, gives one, and the powers come back on the session the token names. A role holder
  * with no second factor is told a set-up is due; anyone else with none is refused, having nothing to give.

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\HardwareReleases;
 
 /**
- * The fixture both the server's tests and the reader's read (docs/design.md HW-15), in
+ * The fixture both the server's tests and the reader's read (HW-15), in
  * `tests/Fixtures/hardwareRelease/`: a fixed seed in the reader's private key form, a stand-in program, its
  * public key as a reader installs it, and two statements the reader's own signing tool made, one moving
  * forward to 0.4.0 and one going back to 0.3.0 from 0.4.0. Its `make.sh` makes them again.

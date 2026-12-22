@@ -20,7 +20,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The admin's pages of closures (docs/design.md EVT-27): the menu's entry, the list, the three pages that
+ * The admin's pages of closures (EVT-27): the menu's entry, the list, the three pages that
  * declare a closure, each carrying what the one before took as hidden fields, the announcement's card
  * filled from the period and the reason, the call as sent, the reauthentication it leads to, each refusal
  * on the page whose field it names, Declare and Lift for a person with both permissions, the closure's

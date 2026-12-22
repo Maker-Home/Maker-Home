@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/taxes/items/{itemId}`: set an item's lines apart in a tax class, or put them back
- * in the class of extra items (docs/design.md PAY-67, PAY-72, setItemTaxClass), with on whose advice.
+ * in the class of extra items (PAY-67, PAY-72, setItemTaxClass), with on whose advice.
  * It asks a recent reauthentication, so the first answer may draw the dialog that confirms it is you, and
  * its one answer sends the form again. On to the table; a refusal goes back to the form in the API's words.
  * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a

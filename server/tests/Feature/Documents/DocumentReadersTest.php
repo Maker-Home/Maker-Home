@@ -29,7 +29,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Who may read a document (docs/design.md CNT-1, CNT-2, CNT-3, API-18, API-25): the one list, the one read and
+ * Who may read a document (CNT-1, CNT-2, CNT-3, API-18, API-25): the one list, the one read and
  * the one read of a file, each asked of every caller against every audience. A document for everyone is read by
  * every caller. A document for members, a role or a plan is read by the people in the set and by a caller who
  * reads every document; a personal token is refused that its scope excludes it, and anyone else, a caller with

@@ -7,7 +7,7 @@ namespace App\Http\Resources\Audit;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One page of the audit trail, newest first (docs/design.md AUD-7, API-5).
+ * One page of the audit trail, newest first (AUD-7, API-5).
  */
 final readonly class AuditEntryList
 {

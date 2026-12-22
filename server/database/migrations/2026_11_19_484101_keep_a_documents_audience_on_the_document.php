@@ -2,7 +2,7 @@
 
 /*
  * Who may read a document, and whether it is listed in the menu, are the document's and in no version
- * (docs/design.md CNT-7). A document now keeps its audience, the set of people with the plan or role the set
+ * (CNT-7). A document now keeps its audience, the set of people with the plan or role the set
  * names, and whether it is listed on the portal's Documents list; changing either writes no version.
  *
  * Each document on file, retired ones included, takes the audience of its newest version, which is who reads

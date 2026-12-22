@@ -8,7 +8,7 @@ use App\Jobs\JobQueue\QueuedJob;
 use App\Services\Memberships\PlanChangeNotices;
 
 /**
- * Sends the notice of a change of plan whose charge did not go through to the payer (docs/design.md MEM-7,
+ * Sends the notice of a change of plan whose charge did not go through to the payer (MEM-7,
  * PAY-40, MSG-2): pushed in the transaction that marked the change failed, so a change rolled back leaves no
  * job, and run in the worker, outside any transaction, as the notifier needs. A notice whose transport cannot
  * take it now throws, and the job is tried again; the notifier sends nothing twice for one change.

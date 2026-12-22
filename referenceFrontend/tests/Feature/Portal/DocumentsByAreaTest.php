@@ -10,7 +10,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * The member's Resources page, one list grouped by area (docs/design.md POR-15, CNT-2, CNT-7, EVT-11),
+ * The member's Resources page, one list grouped by area (POR-15, CNT-2, CNT-7, EVT-11),
  * with the client faked: the organization's group first and each area by name, each item by title, documents
  * before links; a menu document the person is not in the audience of left out, whatever they may read; a holding's
  * documents under its certification's area; a registration's under its session's first area; an item reached two

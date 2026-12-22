@@ -9,7 +9,7 @@ use App\Models\People\Person;
 use App\Support\Memberships\Money;
 
 /**
- * A run's result as one caller may see it (docs/design.md REP-7, REP-9): the rows of the people the
+ * A run's result as one caller may see it (REP-7, REP-9): the rows of the people the
  * permission function gives the caller and of nobody, each cell of a person's field empty where the
  * caller does not see its class on that person, grouped where the run asked, each group with how many
  * rows it holds, the counts added up over those rows alone, and the totals of the period before over the

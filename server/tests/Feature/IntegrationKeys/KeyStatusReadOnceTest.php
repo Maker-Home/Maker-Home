@@ -18,7 +18,7 @@ use Illuminate\Queue\Jobs\SyncJob;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Where a key stands is read once for a request or a job (docs/design.md PRM-12, R71): what its maker
+ * Where a key stands is read once for a request or a job (PRM-12, R71): what its maker
  * holds is read the first time a layer asks and kept for every other, and forgotten when a role changes,
  * when a suspension is saved, when a transaction is rolled back, and when the request or the job ends.
  */

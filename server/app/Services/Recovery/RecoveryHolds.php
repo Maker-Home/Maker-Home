@@ -18,7 +18,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * An admin's hold of a case's sequence, for a hardship or for a promise to pay by a day, and its release
- * (docs/design.md PAY-26): the one writer of a hold. While a hold is in force, no step of its case's
+ * (PAY-26): the one writer of a hold. While a hold is in force, no step of its case's
  * sequence is sent, since every step asks first whether the case is followed up, and the schedule does not
  * retry it; a method the member saves still retries it (PAY-9). A step that came due while the case was
  * held stopped its sequence, so a release starts the case's sequence again from its first step, counted

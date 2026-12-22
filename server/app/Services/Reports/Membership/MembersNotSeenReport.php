@@ -27,7 +27,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The members not seen for a while, on a day (docs/design.md REP-4, ACC-13, REP-1, REP-2): a row for each
+ * The members not seen for a while, on a day (REP-4, ACC-13, REP-1, REP-2): a row for each
  * member at the end of the day whose last entry was more than the days asked before that end, or who has
  * none, with the plan as it is now, the day of the last entry and the days since it. A member is who the
  * one place the reports count members says ({@see MemberCounts}), in good standing or in grace. An entry

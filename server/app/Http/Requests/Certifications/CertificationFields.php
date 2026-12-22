@@ -10,7 +10,7 @@ use App\Support\Api\InputIdNames;
 use Illuminate\Validation\Rule;
 
 /**
- * The fields of a certification as making it and changing it take them (docs/design.md CERT-1, CERT-6,
+ * The fields of a certification as making it and changing it take them (CERT-1, CERT-6,
  * CERT-7, CERT-15), and the words that say what each is for, one set for both. The rules of its list of
  * requirements are stated here once, and both writes check them.
  */

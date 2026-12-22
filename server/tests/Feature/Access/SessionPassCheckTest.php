@@ -80,7 +80,7 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\TableText;
 
 /**
- * The session pass checked at a reader, end to end (docs/design.md EVT-33 to EVT-37, ACC-2, ACC-4, ACC-13,
+ * The session pass checked at a reader, end to end (EVT-33 to EVT-37, ACC-2, ACC-4, ACC-13,
  * SEC-10, SEC-36): a pass opens the area and the tool its class names inside the window, and reads "Not
  * valid here" elsewhere and "Not valid yet" with when the window opens before it; each check is recorded
  * with the pass, and the session's access record lists them with their registration; a moved session moves

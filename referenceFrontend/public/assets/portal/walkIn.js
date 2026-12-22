@@ -1,4 +1,4 @@
-// The codes a person scans with their own phone (docs/design.md EVT-40, AGR-6, POR-12): the session
+// The codes a person scans with their own phone (EVT-40, AGR-6, POR-12): the session
 // walk-in's (#walkInPanel) and the code to sign (#signingPanel), which the teaching card and the admin's
 // attendance page open in the kit's modal, and those a page draws of its own (onboarding's code to sign,
 // an option's code to pay). The page works without this file: it makes the code and says what to do, and

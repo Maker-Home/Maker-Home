@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 
 /**
- * The checks of the writes that take their record's tag (docs/design.md API-26), for a test of an area's
+ * The checks of the writes that take their record's tag (API-26), for a test of an area's
  * guarded writes: each write is described once, by the record it is made on, the call, another caller's
  * change of that record meanwhile and what is stored of it, and each check sends it as a client would.
  *

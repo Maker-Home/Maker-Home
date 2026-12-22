@@ -12,7 +12,7 @@ use App\Support\Contract\Example;
 use App\Support\Memberships\Money;
 
 /**
- * The input of accepting an invitation to take a place on a plan (docs/design.md MEM-2, D271, AGE-1, PAY-41):
+ * The input of accepting an invitation to take a place on a plan (MEM-2, D271, AGE-1, PAY-41):
  * the person's date of birth and, where they pay for a membership of their own that accepting ends, the refund
  * the invitation's read showed, so it is ended only as it was shown. Whether the person pays for one, and
  * whether that is still the refund, are the operation's to answer.

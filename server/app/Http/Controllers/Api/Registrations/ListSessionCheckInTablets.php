@@ -16,7 +16,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * List the check-in tablets for a session's page, to point one at the session (docs/design.md HW-11): every one
+ * List the check-in tablets for a session's page, to point one at the session (HW-11): every one
  * that is not retired, by name, each with whether it reaches this session now and whether it is idle, and
  * where it is located and where it stands only to a caller who may see hardware. An instructor of the
  * session, and an admin who checks people in to every session, may; the list is asked of the session's hardware

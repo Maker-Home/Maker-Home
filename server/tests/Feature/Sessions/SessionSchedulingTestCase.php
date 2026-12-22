@@ -14,7 +14,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * What the tests of an instructor's scheduling of a class share (docs/design.md EVT-11, CERT-11): a program,
+ * What the tests of an instructor's scheduling of a class share (EVT-11, CERT-11): a program,
  * a person put on its list of instructors and signed in with a second factor just proven, and the call
  * that schedules a session of it.
  */

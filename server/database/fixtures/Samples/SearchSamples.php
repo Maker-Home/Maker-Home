@@ -9,7 +9,7 @@ use App\Support\Refusal;
 
 /**
  * A chapter of the sample set: the search engine of a development site, given its copy of the records
- * just loaded, so the site can search at once (docs/design.md ADM-13, D261). It sets nothing up: the
+ * just loaded, so the site can search at once (ADM-13, D261). It sets nothing up: the
  * engine is set up where the server's environment gives its host and its key, as the development file
  * does, and a test run and a host with no engine have none. It makes no record. What it did is said in
  * one line of the load's output.

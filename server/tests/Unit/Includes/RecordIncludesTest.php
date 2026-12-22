@@ -14,7 +14,7 @@ use Tests\Support\Includes\SampleRecordInclude;
 use Tests\TestCase;
 
 /**
- * The registry of includes (docs/design.md API-25, R578): each read's includes in the order of its enum,
+ * The registry of includes (API-25, R578): each read's includes in the order of its enum,
  * each made once and only when its read is asked, and each mistake in what an include declares refused.
  */
 final class RecordIncludesTest extends TestCase

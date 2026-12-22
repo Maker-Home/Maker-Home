@@ -37,7 +37,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Memberships\MembershipsTestCase;
 
 /**
- * Each account's billing day (docs/design.md PAY-33, PAY-29, PAY-44, R186, R245; the plan's decision
+ * Each account's billing day (PAY-33, PAY-29, PAY-44, R186, R245; the plan's decision
  * 29): begun once at the first paid term here, inside that term's transaction, and never moved by
  * another membership of the account; a household's kept by the household through a change of payer; a
  * new one for a member who comes back, after the last day paid for; one carried across with a membership

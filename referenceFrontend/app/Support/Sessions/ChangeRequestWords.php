@@ -10,7 +10,7 @@ use App\Enums\Tone;
 use App\Support\Admin\Words;
 
 /**
- * The words of a request to move or cancel a class (docs/design.md EVT-11), as the instructor's card, the
+ * The words of a request to move or cancel a class (EVT-11), as the instructor's card, the
  * Classes you teach, a session's admin page, the request's own page and the list say them. A type or a state
  * a newer server sends that this frontend does not know has no words, and the page then says nothing of it.
  */

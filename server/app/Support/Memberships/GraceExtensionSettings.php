@@ -8,7 +8,7 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The settings of an admin's extension of a membership's grace (docs/design.md PAY-26): the most days from
+ * The settings of an admin's extension of a membership's grace (PAY-26): the most days from
  * today an extension may run, so that no extension lets a member in for long with nothing paid.
  */
 final readonly class GraceExtensionSettings

@@ -11,7 +11,7 @@ use App\Support\Integrations\PickSettingValue;
 use App\Support\Integrations\PlainSettingValue;
 
 /**
- * The input of changing a plugin's settings (docs/design.md INT-6): the values, by key, each a plain
+ * The input of changing a plugin's settings (INT-6): the values, by key, each a plain
  * value, an object for a pick or a map of picks (INT-17), or null. The keys are the plugin's: which ones it takes, and of which type, is checked against
  * its manifest by the operation.
  */

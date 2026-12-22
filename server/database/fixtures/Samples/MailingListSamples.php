@@ -22,7 +22,7 @@ use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Refusal;
 
 /**
- * A chapter of the sample set: mailing lists and broadcasts to look at (docs/design.md MSG-3, MSG-4). Four
+ * A chapter of the sample set: mailing lists and broadcasts to look at (MSG-3, MSG-4). Four
  * computed lists, the members, the holders of the laser cutter, the instructors and the holders of the
  * front desk's role; two subscribed lists open to the public, each with a dozen addresses that confirmed
  * their sign-up; one list retired; one still in the import source's charge, as the import brings a list

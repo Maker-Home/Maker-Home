@@ -12,7 +12,7 @@ use Tests\Support\Integrations\Conformance\Broken\BrokenTextReplySuite;
 
 /**
  * The cases a text transport's receiver is held to for replies tell a receiver that keeps their rules from
- * one broken on purpose (docs/design.md MSG-9, LOG-3): every case passes for the faithful receiver, and
+ * one broken on purpose (MSG-9, LOG-3): every case passes for the faithful receiver, and
  * each case that holds a rule fails for a receiver that breaks it, by what it hands the core, what it
  * keeps of a reply and how it answers the core's refusal.
  */

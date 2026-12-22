@@ -2,7 +2,7 @@
 
 /*
  * The check-in tablets of a session, on the admins' page of it (App\Http\Controllers\Admin\Sessions\ShowSession,
- * docs/design.md HW-11): Point here and Release, on the card "Check-in tablets", each landing back on the
+ * HW-11): Point here and Release, on the card "Check-in tablets", each landing back on the
  * session's page. Each is behind the sign-in door, and the API says who may.
  */
 

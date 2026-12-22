@@ -30,7 +30,7 @@ use Carbon\CarbonImmutable;
 use Psr\Clock\ClockInterface;
 
 /**
- * The payment plugin of a developer's machine and of the browser stage (docs/design.md INT-5, OPS-6,
+ * The payment plugin of a developer's machine and of the browser stage (INT-5, OPS-6,
  * PAY-1): it plays a payment company that is nowhere but here, and is held to the same contract as any
  * plugin. Its checkout shows plain test fields of its own, mounted by its own script (`checkout.js` in
  * this folder), whose values choose the outcome: `testOutcome` for the checkout's charge, `laterOutcome` for later

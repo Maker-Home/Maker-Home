@@ -25,7 +25,7 @@ use App\Support\Notifications\Wording;
 use App\Support\Permissions\StartingRoles;
 
 /**
- * The three notices of session requests (docs/design.md EVT-17, MSG-2, NTF-5). The person who asked is told
+ * The three notices of session requests (EVT-17, MSG-2, NTF-5). The person who asked is told
  * when a session of the program is published, ahead of every listing, and when an admin closes the request,
  * with the reason; neither can be turned off, and each goes only while the request still ended as it says.
  * The events role is told of each class suggested, by the hook `sessionRequest.created`, naming the person,

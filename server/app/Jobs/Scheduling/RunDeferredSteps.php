@@ -16,7 +16,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Runs a migration's deferred steps that are not yet done, then its cleanup, with the disk guard in
- * force (docs/design.md OPS-11, OPS-12). `mh db upgrade` and `mh db redefer` schedule it once, for the
+ * force (OPS-11, OPS-12). `mh db upgrade` and `mh db redefer` schedule it once, for the
  * next tick ({@see ScheduledDeferredSteps}); a person may schedule it too,
  * which does no more than `mh db redefer`. The migration is found only among the application's own
  * migration files, so no argument can make it read a file from anywhere else, and its steps run only once

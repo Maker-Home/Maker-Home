@@ -19,7 +19,7 @@ use Tests\Support\System\RecordingAlerts;
 use Tests\TestCase;
 
 /**
- * The scheduler's minute says the errors left out (docs/design.md LOG-5): the job is scheduled every
+ * The scheduler's minute says the errors left out (LOG-5): the job is scheduled every
  * minute, and run as the tick runs it, after a post the transport refused, it posts how many errors were
  * logged and not alerted at the alert place, with no further error to carry it.
  */

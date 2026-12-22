@@ -9,7 +9,7 @@ use Illuminate\Validation\Validator;
 use Psr\Clock\ClockInterface;
 
 /**
- * The end of a holding as a form request takes it (docs/design.md PRM-6): `endsAt`, a moment in ISO 8601
+ * The end of a holding as a form request takes it (PRM-6): `endsAt`, a moment in ISO 8601
  * still to come, or null for a holding that lasts until it is ended.
  */
 trait ReadsEnd

@@ -15,7 +15,7 @@ use App\Support\Programs\ProgramForAudience;
 use App\Support\Refusal;
 
 /**
- * Set a program's picture, in place of the one it had (docs/design.md EVT-1, EVT-38, SEC-17): a program has
+ * Set a program's picture, in place of the one it had (EVT-1, EVT-38, SEC-17): a program has
  * one, and every session of it shows it as its own. Its type is read from its bytes, whatever it is said to
  * be, and its width and height from its own header. It has a new id each time, and the earlier picture is
  * removed in the same change. A retired program's is still set. Each session of it still shown is announced

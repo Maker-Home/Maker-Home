@@ -20,7 +20,7 @@ use App\Support\Sessions\CategoryDetails;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Who teaches an event (docs/design.md EVT-11, POR-12, EVT-2, CERT-11): an admin who manages events sets
+ * Who teaches an event (EVT-11, POR-12, EVT-2, CERT-11): an admin who manages events sets
  * them whole, eight at most, a class's from its program's list and an event with no program's from anyone the
  * admin may see; the change is audited and answered on the managed event; a class's
  * page names its instructors to everyone who may read it, a class for members among them; the

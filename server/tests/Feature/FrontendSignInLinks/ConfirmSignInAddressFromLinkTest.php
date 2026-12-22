@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * The operation confirmSignInAddressFromLink (docs/design.md MEM-21, SEC-32, API-13, R96): the press of
+ * The operation confirmSignInAddressFromLink (MEM-21, SEC-32, API-13, R96): the press of
  * a link that confirms a new sign-in address, opened on the frontend, makes the change, signs nobody in
  * and answers 204; a second press moments later is answered as the first; a person's own change confirmed
  * here sends the undo's link to land on this frontend; a press naming an opening replaced since, a browser

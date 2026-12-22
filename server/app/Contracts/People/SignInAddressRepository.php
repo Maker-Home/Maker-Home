@@ -15,7 +15,7 @@ use App\Support\PublicId;
 use App\Support\Refusal;
 
 /**
- * The sign-in address rule (docs/design.md D124, MEM-20, MEM-21): a person signs in with at most one
+ * The sign-in address rule (D124, MEM-20, MEM-21): a person signs in with at most one
  * email address, and no two people sign in with the same one, ignoring case.
  *
  * A change is made here only once it is confirmed from the new address; asking for that confirmation,

@@ -17,7 +17,7 @@ use Tests\Support\InPlace;
 use Tests\Support\PluginAnswers;
 
 /**
- * A notification's page, which is its form (docs/design.md NTF-1, MSG-8, SLK-5, D201, ADM-1, D317): the catalogue
+ * A notification's page, which is its form (NTF-1, MSG-8, SLK-5, D201, ADM-1, D317): the catalogue
  * leads to each with its address and the page steps through it by key (readNotificationNeighbors); the page draws
  * its long and its short version with the channels that carry each, and its chat channels, open as fields, and
  * what it is as text; the head's Save sends only what changed, with the notification's tag, through the

@@ -13,7 +13,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The ledger is only added to, by the database as well as by its models (docs/design.md PAY-5, P7): a
+ * The ledger is only added to, by the database as well as by its models (PAY-5, P7): a
  * statement that the application's guard lets through, as a migration's does, cannot change an amount,
  * delete a row or empty a table of the ledger; the one change a row is ever given, a merge moving the
  * column that names a person, still passes.

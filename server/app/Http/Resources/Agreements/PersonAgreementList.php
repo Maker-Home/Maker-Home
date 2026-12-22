@@ -7,7 +7,7 @@ namespace App\Http\Resources\Agreements;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One page of where a person stands in each agreement, by the agreements' keys (docs/design.md AGR-3,
+ * One page of where a person stands in each agreement, by the agreements' keys (AGR-3,
  * API-5).
  */
 final readonly class PersonAgreementList

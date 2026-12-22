@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The headers every answer of the sign-in pages carries, error pages included (docs/design.md SEC-18,
+ * The headers every answer of the sign-in pages carries, error pages included (SEC-18,
  * SEC-32, SEC-62).
  *
  * The content security policy allows no image and no stylesheet but the server's own, and no script but

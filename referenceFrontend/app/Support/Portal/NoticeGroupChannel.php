@@ -7,7 +7,7 @@ namespace App\Support\Portal;
 use App\ApiClient\Channel;
 
 /**
- * One channel of a group of notifications as the person's choices stand (docs/design.md NTF-3, POR-9): ticked
+ * One channel of a group of notifications as the person's choices stand (NTF-3, POR-9): ticked
  * where every notification of the group that may go that way and is on goes that way, clear where none does,
  * and mixed where they disagree; a notification that goes one way alone is left out of that count, since a
  * group's choice never moves it. Locked where clearing it would leave a notification that must reach the

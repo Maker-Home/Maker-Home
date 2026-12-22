@@ -32,7 +32,7 @@ use Tests\Support\Api\ScriptedCallerIdentifier;
 use Tests\Support\Permissions\FixedScopeSubjectResolver;
 
 /**
- * Signing an agreement and reading where a person stands in each (docs/design.md AGR-2, AGR-3, AGR-5, AGR-8,
+ * Signing an agreement and reading where a person stands in each (AGR-2, AGR-3, AGR-5, AGR-8,
  * AGE-7): a person signs the current version for themselves, a guardian on record and the child each sign
  * their part and nobody else does, a version that is not the current one is refused, and a signature rolled
  * back leaves no row and no hook. Being current is derived: a guardian's signature stops counting on the

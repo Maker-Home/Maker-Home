@@ -8,7 +8,7 @@ use App\Enums\SignIn\SignInFactor;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The factors a session records (docs/design.md API-15, SEC-2): each in a column of its own, and only an
+ * The factors a session records (API-15, SEC-2): each in a column of its own, and only an
  * authenticator code and a passkey or security key are second factors; a development sign-in (OPS-37) is
  * not one.
  */

@@ -9,7 +9,7 @@ use App\Support\SettingDeclaration;
 use App\Support\Settings\SettingChecks;
 
 /**
- * The settings the badges part reads (docs/design.md ACC-26): how many phones one person may have
+ * The settings the badges part reads (ACC-26): how many phones one person may have
  * enrolled for the badge at once, revoked ones not counted.
  */
 final class BadgeSettings

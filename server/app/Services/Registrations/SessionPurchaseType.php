@@ -32,7 +32,7 @@ use Illuminate\Contracts\Bus\Dispatcher;
 use Psr\Log\LoggerInterface;
 
 /**
- * A seat at a session as a type of purchase (docs/design.md EVT-4, EVT-6, EVT-12, AGE-6, AGR-8, R419,
+ * A seat at a session as a type of purchase (EVT-4, EVT-6, EVT-12, AGE-6, AGR-8, R419,
  * R524): what the purchases part asks of the registrations part at each moment of a purchase of seats.
  *
  * Before it is paid or completed the event must still take registrations, nobody on record it names

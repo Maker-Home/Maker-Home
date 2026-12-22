@@ -12,7 +12,7 @@ use App\Services\Imports\ImportRuns;
 use App\Support\Refusal;
 
 /**
- * Link a source's record that a run could not place to a person by hand (docs/design.md MIG-3, R90, W-71),
+ * Link a source's record that a run could not place to a person by hand (MIG-3, R90, W-71),
  * with a standing reauthentication, since the source is then in charge of that person's details as a run's
  * link makes it (MIG-25, SEC-59). The next run brings the person up to date from the record. A person the
  * caller may not reach is refused, as an id that names nobody is.

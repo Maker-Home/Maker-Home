@@ -10,7 +10,7 @@ use App\Support\FirstParty\FirstPartyCall;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The one-time code of a signed-in browser, through a first-party frontend (docs/design.md API-13,
+ * The one-time code of a signed-in browser, through a first-party frontend (API-13,
  * API-14): a browser that is not signed in, or that names no session, is answered `signInNeeded`; the
  * code is for the key's own client only, so another client's return address is refused even where the
  * browser is signed in; a client removed after the first-party step found it, while the call is

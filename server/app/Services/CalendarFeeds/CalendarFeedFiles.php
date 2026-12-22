@@ -29,7 +29,7 @@ use App\Support\Sessions\CalendarFilter;
 use App\Support\System\SystemSettings;
 
 /**
- * What the calendar feeds hold (docs/design.md EVT-14, API-23, EVT-2, EVT-26, D216): the sessions of the
+ * What the calendar feeds hold (EVT-14, API-23, EVT-2, EVT-26, D216): the sessions of the
  * calendar from {@see DAYS_BEFORE} days back to {@see DAYS_AFTER} ahead, days where the organization is, one
  * entry a session that starts in that span, read through the calendar's own list and answers and nothing
  * of the events part's records directly.

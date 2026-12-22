@@ -20,7 +20,7 @@ use Tests\Support\IntegrationKeys\KeyActsTestCase;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * readAreaNeighbors (docs/design.md ADM-1, ACC-29, PRM-5): an area's place in the list of areas under the
+ * readAreaNeighbors (ADM-1, ACC-29, PRM-5): an area's place in the list of areas under the
  * list's own filters, by name. What every neighbors read shares (the pager's neighbors and the answer) is
  * proven once, elsewhere; this holds what is this read's own: the areas on either side are those the list
  * gives beside it under the same filters, and one a filter keeps out holds its place; a steward whose holding

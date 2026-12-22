@@ -8,7 +8,7 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Asks the database whether a private photo keeps who took it and when yet (docs/design.md MEM-13,
+ * Asks the database whether a private photo keeps who took it and when yet (MEM-13,
  * MEM-22), and keeps the answer once it is yes: a migration is never taken back, so the columns stay. The
  * one migration adds both. Until it has run, a photo is kept as it was before, every photo answers that
  * nobody is recorded as having taken it and that it was taken when its record last changed, and a merge

@@ -8,7 +8,7 @@ use App\Enums\Imports\ImportLinkEnd;
 use App\Support\PublicId;
 
 /**
- * A record a run could not place, or a difference it listed beside one placed (docs/design.md MIG-3): its
+ * A record a run could not place, or a difference it listed beside one placed (MIG-3): its
  * type at the source, the source's own reference for it and why, so a person settles it and nothing is
  * guessed; the person here it is about, where there is one; and whether an admin has since linked it.
  */

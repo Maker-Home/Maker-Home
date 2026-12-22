@@ -17,7 +17,7 @@ use Psr\Log\LoggerInterface;
 use Tests\Support\MemoryLogger;
 
 /**
- * A run and its time limit (docs/design.md MIG-3, R86): a run that comes near its limit stops between
+ * A run and its time limit (MIG-3, R86): a run that comes near its limit stops between
  * pages, before the queue would stop its worker, and records itself failed with a sentence that says it
  * ran out of time, the type it was reading and how many of each it had read; nothing is placed, so a dry
  * run leaves nothing behind and a real run changes nothing. A run its worker did not finish does not

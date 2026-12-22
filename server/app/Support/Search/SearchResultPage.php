@@ -7,7 +7,7 @@ namespace App\Support\Search;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One page of a group's lines (docs/design.md ADM-13): the lines, best first, each read through its
+ * One page of a group's lines (ADM-13): the lines, best first, each read through its
  * record's own reader as the caller, and the cursor of the page after, given only where a further line
  * passed that same check; and, where asked for, the count of the lines that passed it within the deepest
  * place a search reaches, with whether the engine holds hits past that place, as it says before any check.

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Capabilities;
 
 /**
- * What the books hold of a record once it is posted (docs/design.md PAY-15, QBO-10): the object made or
+ * What the books hold of a record once it is posted (PAY-15, QBO-10): the object made or
  * found by its reference, the address a person opens it at, its short key, and the ids of the people it
  * made or found.
  */

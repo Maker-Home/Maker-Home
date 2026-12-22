@@ -7,7 +7,7 @@ namespace App\Support\Ledger;
 use App\Models\Ledger\InvoiceLine;
 
 /**
- * What a refund gives back of one line (docs/design.md PAY-10, PAY-69): an amount of what the payment paid
+ * What a refund gives back of one line (PAY-10, PAY-69): an amount of what the payment paid
  * of the line, tax included. The ledger splits it between the line's price and each of its taxes in the
  * shares they hold of the line's total, so the tax goes back with the amount it belonged to.
  */

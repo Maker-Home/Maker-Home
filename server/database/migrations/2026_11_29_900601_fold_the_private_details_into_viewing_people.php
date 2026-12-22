@@ -1,7 +1,7 @@
 <?php
 
 /*
- * One permission shows a person's private details: the permission to view people (docs/design.md SEC-6,
+ * One permission shows a person's private details: the permission to view people (SEC-6,
  * MEM-13, PRM-15). The permissions to see a date of birth and to see a private photo are gone, so each
  * holding of either on a role or a certification is deleted, and each integration key that was given
  * either is left with the rest of what it was given, each written through the record's audit path as the

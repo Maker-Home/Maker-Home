@@ -18,7 +18,7 @@ use Tests\Support\Permissions\FormSamples;
 
 /**
  * Every permission the design's catalogue marks built in can be declared by a form of the route
- * (docs/design.md API-10, PRM-15): for each, a route built in alone or as well for its holders, as the catalogue
+ * (API-10, PRM-15): for each, a route built in alone or as well for its holders, as the catalogue
  * names them, reads back as that key built in for those holders. A holder that is neither a relationship nor one of the other
  * holders, or a key the forms cannot reach, fails the row by its key.
  */

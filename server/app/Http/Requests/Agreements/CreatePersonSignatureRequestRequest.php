@@ -11,7 +11,7 @@ use App\Support\Contract\Example;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of making a signature request for a person at onboarding (docs/design.md MEM-22, AGR-6): the
+ * The input of making a signature request for a person at onboarding (MEM-22, AGR-6): the
  * agreement to sign, how it reaches them, a code shown on the admin's screen or a link sent by email, and
  * for the link an address typed in place of the one on record. Whether the agreement exists is the
  * operation's to answer, with `unknownReference`.

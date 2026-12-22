@@ -35,7 +35,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 /**
- * The memberships, as the billing schedule asks about them (docs/design.md PAY-6, PAY-7, PAY-33, MEM-11,
+ * The memberships, as the billing schedule asks about them (PAY-6, PAY-7, PAY-33, MEM-11,
  * MIG-14, MIG-27): the source of `membershipTerm`. A membership's next term falls due on the day after
  * its last day paid for, and on every day after it until that term is invoiced, so a day the schedule
  * missed is billed by its next run. Who pays is the household's payer where the membership covers a

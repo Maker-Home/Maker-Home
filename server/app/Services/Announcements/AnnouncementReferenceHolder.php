@@ -10,7 +10,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The announcements part's references to people, for a merge (docs/design.md MEM-14): who posted an
+ * The announcements part's references to people, for a merge (MEM-14): who posted an
  * announcement moves to the person kept, through the audit path. Nothing refuses a merge.
  */
 final readonly class AnnouncementReferenceHolder implements PersonReferenceHolder

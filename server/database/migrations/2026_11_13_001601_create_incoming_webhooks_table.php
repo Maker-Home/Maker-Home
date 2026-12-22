@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The webhook queue (docs/design.md OPS-13, INT-9, D164): every call a provider's outside system made,
+ * The webhook queue (OPS-13, INT-9, D164): every call a provider's outside system made,
  * as it arrived, and where its processing stands. A working table, written only by
  * App\Services\IncomingWebhooks\IncomingWebhookRows.
  *

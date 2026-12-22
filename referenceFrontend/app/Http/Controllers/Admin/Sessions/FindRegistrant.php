@@ -19,7 +19,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/sessions/{sessionId}/registrations/people`, and the same by POST, which its box, the kit's combobox, asks as a person types: find the person an admin registers for a session,
- * by the words of their name or email address (`listPeople`, docs/design.md ADM-1), ten at a time.
+ * by the words of their name or email address (`listPeople`, ADM-1), ten at a time.
  * Each person found leads to the form that registers them, which opens in a modal
  * ({@see ShowAddRegistration}). A search the API refuses is shown under the search box, which stays.
  */

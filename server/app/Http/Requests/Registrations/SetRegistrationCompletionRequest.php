@@ -13,7 +13,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of marking a person who came to a session (docs/design.md EVT-10, CERT-3), the mark set whole:
+ * The input of marking a person who came to a session (EVT-10, CERT-3), the mark set whole:
  * completed, with the certifications they earned where the session's program grants several, all that it
  * grants where none is named; or Did not complete, with a note for whoever teaches them next, and nothing
  * earned.

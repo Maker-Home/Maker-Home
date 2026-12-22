@@ -39,7 +39,7 @@ use Illuminate\Routing\Router;
 use Psr\Clock\ClockInterface;
 
 /**
- * Reauthentications (docs/design.md SEC-59, API-13, API-14, API-24): the one place a reauthentication is asked for,
+ * Reauthentications (SEC-59, API-13, API-14, API-24): the one place a reauthentication is asked for,
  * given and counted.
  *
  * A reauthentication is recorded on the sign-in session of the token the call is made with. It counts only for a

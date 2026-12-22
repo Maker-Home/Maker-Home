@@ -15,7 +15,7 @@ use App\Support\Settings\SettingValues;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * What apps keep about people (docs/design.md API-27): the one place their objects are read, changed and
+ * What apps keep about people (API-27): the one place their objects are read, changed and
  * removed. An object belongs to one app and one person. The server reads no meaning into it: nothing here
  * looks inside it but to merge a change into it and to measure it, and nothing of it is logged, put in an
  * error or kept in the trail (its column is of the audit class Secret).

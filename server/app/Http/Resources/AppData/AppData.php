@@ -13,7 +13,7 @@ use App\Support\Contract\AlwaysPresent;
 use App\Support\PublicId;
 
 /**
- * What one app keeps about one person (docs/design.md API-27): one JSON object, the app's own, which the
+ * What one app keeps about one person (API-27): one JSON object, the app's own, which the
  * server stores and gives back and reads no meaning into. Only the person reads it, through that app,
  * or through a personal token. It is no part of the person's record.
  */

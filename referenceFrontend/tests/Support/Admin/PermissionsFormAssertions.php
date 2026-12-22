@@ -7,7 +7,7 @@ namespace Tests\Support\Admin;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * What a test of a form that sets permissions holds it to (docs/design.md PRM-3): every tick box it sends
+ * What a test of a form that sets permissions holds it to (PRM-3): every tick box it sends
  * is one single permission, whose value is its key and whose label is that key's words in the catalogue,
  * and which boxes are drawn disabled, with which words.
  */

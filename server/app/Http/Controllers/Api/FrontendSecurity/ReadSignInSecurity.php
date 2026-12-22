@@ -11,7 +11,7 @@ use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\SignInAddressUndos;
 
 /**
- * Read how the person signs in (docs/design.md SEC-20, MEM-21, R99, R241): their sign-in address, whether
+ * Read how the person signs in (SEC-20, MEM-21, R99, R241): their sign-in address, whether
  * they have a password, the least and the suggested length of a new one, and until when a further change
  * of their own sign-in address waits for the undo of their last one, as the server's own security page
  * shows them. Only the person themselves reads it, from the browser signed in to the session their token

@@ -24,7 +24,7 @@ use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Who reads a version of a document, its PDF and its files (docs/design.md CNT-4, CNT-7, AGR-1, SEC-10): whoever
+ * Who reads a version of a document, its PDF and its files (CNT-4, CNT-7, AGR-1, SEC-10): whoever
  * may read the document now, as its audience, its retirement and the caller's permissions decide; and a person
  * signed in who signed that version, for themselves or as a child's guardian, for as long as the signature is on
  * record, whoever the document is for now. Each agreement here stands at three versions: the first as made, the

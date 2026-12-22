@@ -18,7 +18,7 @@ use App\Support\PublicId;
 
 /**
  * One difference between a legacy subscription on record and the payment company's own, as the API gives
- * it (docs/design.md MIG-35): what is on record of it, what the payment company's payments say of it, and
+ * it (MIG-35): what is on record of it, what the payment company's payments say of it, and
  * how the two differ. A difference of the check of what the listener would have recorded (MIG-37) gives
  * the shadow row's amount and day in place of what is on record, and the one payment's in place of what the
  * company's payments say. Every field is the money of the person it pays for, who is named whole; a

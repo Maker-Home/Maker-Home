@@ -23,7 +23,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The rate limit of a sign-in page that is sent something (docs/design.md SEC-7, SEC-14, SEC-20,
+ * The rate limit of a sign-in page that is sent something (SEC-7, SEC-14, SEC-20,
  * SEC-63): the sign-in class, counted by Laravel's limiter through the rate limits part, by source
  * always, and by target for a page that emails a link, where the target is the address typed.
  *

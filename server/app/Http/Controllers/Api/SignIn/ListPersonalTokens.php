@@ -11,7 +11,7 @@ use App\Services\SignIn\PersonalTokensInclude;
 use App\Support\Refusal;
 
 /**
- * List a person's personal tokens (docs/design.md API-18, SEC-21): each with whose it is, its name, when it
+ * List a person's personal tokens (API-18, SEC-21): each with whose it is, its name, when it
  * was made and last used, and when it ends, the newest first. The tokens themselves are never listed.
  */
 final readonly class ListPersonalTokens

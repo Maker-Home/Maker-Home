@@ -16,7 +16,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/violations/{violationId}/withdraw`: Withdraw, the form that withdraws a violation with a reason
- * (docs/design.md VIO-8, withdrawViolation), opened in a modal from the More of the violation's page and from
+ * (VIO-8, withdrawViolation), opened in a modal from the More of the violation's page and from
  * its row on the person's Violations tab ({@see ViolationModals}), and a page of its own with script off. It
  * reads the violation, whose version tag the form carries.
  */

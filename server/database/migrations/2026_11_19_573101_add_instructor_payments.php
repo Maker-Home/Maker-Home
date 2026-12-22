@@ -1,7 +1,7 @@
 <?php
 
 /*
- * What the treasurer paid instructors outside the system (docs/design.md INS-6, P6, P7, API-22):
+ * What the treasurer paid instructors outside the system (INS-6, P6, P7, API-22):
  * `instructor_payments`, one payment to one instructor, how it was paid, its reference (needed for a
  * check and a transfer), the day it was paid, a note, and who recorded it, a person or an integration key,
  * exactly one of the two; `instructor_payment_lines`, each approved line of earnings a payment covers; and

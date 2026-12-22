@@ -26,7 +26,7 @@ use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * An admin's decisions on a block from registering for missed classes (docs/design.md EVT-21): approving
+ * An admin's decisions on a block from registering for missed classes (EVT-21): approving
  * it, declining it, and ending one that holds before it runs out. Each is one transaction: the person held
  * first, then the block's row for update, so two decisions of one block, or of one person's blocks, are
  * made one after the other and the second meets what the first wrote. Nothing here touches the

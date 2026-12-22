@@ -40,7 +40,7 @@ use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * Session listings (docs/design.md EVT-13, EVT-38, SLK-5, QUE-3): each published session posted to every place
+ * Session listings (EVT-13, EVT-38, SLK-5, QUE-3): each published session posted to every place
  * it is posted to, by program where the place allows it, and waiting in a task list for an admin to post by
  * hand where it does not.
  *

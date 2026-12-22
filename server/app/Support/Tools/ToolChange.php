@@ -8,7 +8,7 @@ use App\Enums\Access\ToolSessionMode;
 use App\Models\Areas\Area;
 
 /**
- * What a general change of a tool changes (docs/design.md ACC-29, D284, ACC-9): its name, where one is
+ * What a general change of a tool changes (ACC-29, D284, ACC-9): its name, where one is
  * given, its area, only where the change names it, to an area or to none, and how its sessions run and for
  * how long, each where given.
  */

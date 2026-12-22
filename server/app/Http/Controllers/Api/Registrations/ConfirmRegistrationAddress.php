@@ -9,7 +9,7 @@ use App\Models\Registrations\Registration;
 use App\Services\Registrations\RegistrationAddressConfirmations;
 
 /**
- * Prove the address a registration's confirmation went to (docs/design.md EVT-4, D214, SEC-32): the page
+ * Prove the address a registration's confirmation went to (EVT-4, D214, SEC-32): the page
  * the button in that email opens calls it when the button there is pressed, with the token of that one
  * link, which reaches nothing else. Opening the link changes nothing; this press is the act. For every
  * registration of the same purchase it marks the address proven, and writes nothing typed into any record

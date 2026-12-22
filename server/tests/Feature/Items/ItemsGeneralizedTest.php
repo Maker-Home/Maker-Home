@@ -41,7 +41,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
- * Items made general (docs/design.md D307, POR-20, PAY-18, PAY-33, SVC-1, SVC-5): an item is a donation or
+ * Items made general (D307, POR-20, PAY-18, PAY-33, SVC-1, SVC-5): an item is a donation or
  * not, and is paid once or recurring. Making and changing an item refuse what only a donation may have, and
  * a price paid once on an item with numbered units, and take one on any other; a
  * price paid once raises one line charged to the saved method and holds nothing; a donation of a chosen

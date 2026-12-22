@@ -36,7 +36,7 @@ use Tests\Support\Access\ScriptedStatuses;
 use Tests\Support\Access\ScriptedStepsFiveAndSix;
 
 /**
- * The decider's certification step (docs/design.md ACC-2 step 7, ACC-3, CERT-2, CERT-6, EVT-36, MEM-5):
+ * The decider's certification step (ACC-2 step 7, ACC-3, CERT-2, CERT-6, EVT-36, MEM-5):
  * a tool's own certifications and every one an area on the way marks as required, each held current or
  * due; at an area on the way that marks none, one of those attached inside it; current and due count,
  * expired, lapsed, revoked and none do not; the reasons and their order; the reader's two lines; a due

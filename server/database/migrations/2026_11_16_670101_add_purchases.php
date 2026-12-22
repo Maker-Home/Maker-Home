@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Purchases (docs/design.md PAY-2, MEM-4, EVT-3): what a person buys before any invoice exists, a seat at
+ * Purchases (PAY-2, MEM-4, EVT-3): what a person buys before any invoice exists, a seat at
  * an event or a membership, paid at a checkout or completed with nothing to pay. Only completing it makes
  * its person, its invoice and its records.
  *

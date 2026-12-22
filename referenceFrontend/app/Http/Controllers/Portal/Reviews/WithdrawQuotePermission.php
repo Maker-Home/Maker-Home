@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PATCH /portal/registrations/{registrationId}/review/{sessionReviewId}`: Withdraw permission to quote,
- * from the "are you sure" box on the person's page of their review (docs/design.md EVT-47,
+ * from the "are you sure" box on the person's page of their review (EVT-47,
  * `changeSessionReview` with `quotable` false, which takes false alone), with the review's version tag. It
  * acts in place: the card is drawn again, saying No and offering nothing more
  * ({@see ShowSessionReview::CARD}). A refusal is drawn in the card in the server's words.

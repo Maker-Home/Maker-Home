@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A note a person wrote on a task (docs/design.md QUE-2), kept by the task list and the record the
+ * A note a person wrote on a task (QUE-2), kept by the task list and the record the
  * task's fact is about, so it is shown again if the same record comes back into the task list. Its text may
  * say something about a person, so the trail keeps it apart as sensitive. Made only through
  * {@see Tasks}; a note is never changed. A migration written before the table had this name writes

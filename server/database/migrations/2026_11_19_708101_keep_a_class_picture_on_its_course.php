@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A class's picture is its course's (docs/design.md EVT-1, EVT-38, SEC-17): `course_pictures`, the record a
+ * A class's picture is its course's (EVT-1, EVT-38, SEC-17): `course_pictures`, the record a
  * course's one picture belongs to in the stored files, with the width and height its header gave when it
  * was kept. A course has at most one; the one course to a picture is checked at the end of the change, so a
  * picture set in place of another may stand beside it until the earlier one is removed in the same change.

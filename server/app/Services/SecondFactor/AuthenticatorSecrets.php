@@ -9,7 +9,7 @@ use App\Models\SecondFactor\Authenticator;
 use App\Support\Settings\StoredSecret;
 
 /**
- * The authenticator apps' secrets as a re-encryptable store (docs/design.md SEC-64): each is named by its
+ * The authenticator apps' secrets as a re-encryptable store (SEC-64): each is named by its
  * authenticator's public id and encrypted again through {@see SecondFactorService} under its row's lock,
  * so the person's app goes on working with the same secret.
  */

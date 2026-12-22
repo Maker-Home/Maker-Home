@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\Api\ClockWalk;
 
 /**
- * The schemas whose version tag the clock walk does not check yet (docs/design.md API-26, P6): one class
+ * The schemas whose version tag the clock walk does not check yet (API-26, P6): one class
  * in this folder for each folder of resources under `app/Http/Resources`, named as the folder, whose
  * `SCHEMAS` lists the schemas of that folder whose tag moves with the clock today, each waiting for its
  * fields worked out at each read to be marked. The walk skips a schema listed and fails one listed that

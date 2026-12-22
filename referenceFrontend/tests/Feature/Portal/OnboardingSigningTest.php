@@ -16,7 +16,7 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\RequirementAnswers as R;
 
 /**
- * The steps of the agreements a person's onboarding requires, the code and the link (docs/design.md MEM-22, AGR-5,
+ * The steps of the agreements a person's onboarding requires, the code and the link (MEM-22, AGR-5,
  * AGR-6, CERT-15, ACC-30), with the client faked: each agreement required a step of its own, titled by it, and no
  * other agreement asked; Show code to sign for that agreement, and the code's panel it draws open,
  * with the steps never reading themselves again; the panel signed and ended; New code and

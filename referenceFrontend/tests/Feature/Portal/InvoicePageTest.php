@@ -12,7 +12,7 @@ use Tests\Support\Admin\MoneyAnswers as M;
 use Tests\Support\CreditAnswers;
 
 /**
- * The member's own invoice page under Billing (docs/design.md PAY-13, POR-6), with the client faked: the
+ * The member's own invoice page under Billing (PAY-13, POR-6), with the client faked: the
  * invoice document under a head that pays it and prints it, the member's own invoice only, a refusal of a
  * form that pays it drawn there, and the printed sheet.
  */

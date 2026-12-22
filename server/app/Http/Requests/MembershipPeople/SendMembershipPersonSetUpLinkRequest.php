@@ -9,7 +9,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of sending a person on a plan their link to set up their sign-in again (docs/design.md MEM-2,
+ * The input of sending a person on a plan their link to set up their sign-in again (MEM-2,
  * D273, MEM-21): an email address to give a child added to the plan who was never given one, or nothing, to
  * send to the one they have.
  */

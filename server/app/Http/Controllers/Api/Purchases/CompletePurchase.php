@@ -12,7 +12,7 @@ use App\Services\Purchases\PurchasePlacing;
 use App\Support\Refusal;
 
 /**
- * Complete a purchase that has nothing to pay (docs/design.md PAY-2): the page that pays a purchase calls
+ * Complete a purchase that has nothing to pay (PAY-2): the page that pays a purchase calls
  * it in place of a checkout where nothing is due, as for a free session, or where the buyer's credit covers its
  * total (PAY-32): that credit is then kept as its hold and spent on its invoice, with no checkout, charge or
  * receipt, and its `amountDue` is nothing. What it bought is made at

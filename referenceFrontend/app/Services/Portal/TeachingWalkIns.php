@@ -24,7 +24,7 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * The session walk-in of a class (docs/design.md EVT-40, POR-12, SEC-18, SEC-19): the card's Walk-in, which
+ * The session walk-in of a class (EVT-40, POR-12, SEC-18, SEC-19): the card's Walk-in, which
  * opens the walk-in's page in the kit's modal ({@see self::page()}), and the count of codes of the session
  * whose person is paying, which the card says; on the page, the kit's code panel for the newest code this
  * person made for the session, read from the session's codes (`listWalkInCodes`), or a code made as the

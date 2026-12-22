@@ -19,7 +19,7 @@ use App\Services\Ledger\LedgerReader;
 use App\Services\Purchases\Purchases;
 
 /**
- * A payment as every operation answers it (docs/design.md PAY-5, PAY-10, PAY-11, PAY-16), one shape for
+ * A payment as every operation answers it (PAY-5, PAY-10, PAY-11, PAY-16), one shape for
  * its read, a row of its lists and the answer of a write to it: what the ledger holds of it, the purchase
  * it paid, the charge through which a plugin here took it and the newest dispute of that charge; and, by
  * the read alone, the payment company's own id for its charge and each order to refund it that is not

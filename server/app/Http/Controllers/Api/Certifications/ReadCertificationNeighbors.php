@@ -12,7 +12,7 @@ use App\Services\Certifications\CertificationList;
 use App\Support\Api\Caller;
 
 /**
- * Read where a certification stands in the list of certifications (docs/design.md ADM-1, CERT-1, PRM-5): the
+ * Read where a certification stands in the list of certifications (ADM-1, CERT-1, PRM-5): the
  * certifications before and after it under the list's own search and filters, by name, its place and the
  * total, so that a certification's page can step through the list it was opened from. Each neighbor is named
  * by its name, as the list's row names it. The list is worked out afresh and nothing is kept.

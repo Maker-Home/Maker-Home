@@ -9,7 +9,7 @@ use App\Models\Registrations\CheckIn;
 use Illuminate\Testing\TestResponse;
 
 /**
- * The roster's older operations and a bad body or query (docs/design.md SEC-10, R129): a write on a
+ * The roster's older operations and a bad body or query (SEC-10, R129): a write on a
  * registration or a check-in is judged by its own permission, so a caller who holds it is told of a bad
  * body, and of an id that names nothing as not found; so is the read of a registration's photo, whose
  * refusal of a photo the caller may not see is its own operation's (RosterPhotoTest).

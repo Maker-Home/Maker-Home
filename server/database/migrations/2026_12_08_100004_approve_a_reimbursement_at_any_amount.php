@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A reimbursement request is approved at any amount not below nothing (docs/design.md PAY-76): the check that
+ * A reimbursement request is approved at any amount not below nothing (PAY-76): the check that
  * an approval has its line holds the amount approved to that alone, whatever was asked. No row changes.
  */
 

@@ -30,7 +30,7 @@ use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\MailingLists\QueuedJobWithId;
 
 /**
- * The base of the tests of signature requests (docs/design.md AGR-6): a class that asks the agreement, its
+ * The base of the tests of signature requests (AGR-6): a class that asks the agreement, its
  * instructor, and a person registered for it who arrived waiting on an agreement they have not signed; and the
  * press, the list, the read and the signing through the API, and the worker that sends an emailed link.
  */

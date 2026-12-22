@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 /**
  * `POST /portal/teaching/{sessionId}/registrations/{registrationId}/messages`: Send, from the messages about
  * a person's registration for a class the person teaches ({@see ShowTeachingMessages})
- * (`sendRegistrationMessage`, docs/design.md EVT-46). It sends the reply as typed, with the key the form
+ * (`sendRegistrationMessage`, EVT-46). It sends the reply as typed, with the key the form
  * carries, so a second press sends once (API-4). Sent, it lands back on the thread, which shows it at the top;
  * refused, it goes back to the form in the server's words, what was typed kept.
  */

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Hardware updates its software from the server (docs/design.md HW-15). Three changes:
+ * Hardware updates its software from the server (HW-15). Three changes:
  *
  * - `hardware_releases`, a record: a program for one type of hardware at one version, kept as a stored file,
  *   with who uploaded it and when. It is never changed once made. `comparable_version` is its version as the

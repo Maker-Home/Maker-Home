@@ -10,7 +10,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\InstructorApplications\ConcurrentApplication;
 
 /**
- * Instructor applications sent together (docs/design.md EVT-41): each in a process of its own, released
+ * Instructor applications sent together (EVT-41): each in a process of its own, released
  * together from a gate. Of two applications of one member for one program, one is made and the other is
  * refused as applied already.
  *

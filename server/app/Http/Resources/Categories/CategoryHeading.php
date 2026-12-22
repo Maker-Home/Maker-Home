@@ -9,7 +9,7 @@ use App\Support\Contract\Derived;
 use App\Support\PublicId;
 
 /**
- * A category of program in the list anyone reads (docs/design.md EVT-29, EVT-2): its id, which the calendar
+ * A category of program in the list anyone reads (EVT-29, EVT-2): its id, which the calendar
  * is filtered by, its name, and how many coming sessions name it, by which a calendar puts the most used
  * first.
  */

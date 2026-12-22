@@ -15,7 +15,7 @@ use App\Support\Sessions\ProgramDetails;
 use App\Support\TeachingOffers\TeachingOfferInput;
 
 /**
- * The chapter of offers to teach (docs/design.md EVT-18), made at the real now through the teaching offers
+ * The chapter of offers to teach (EVT-18), made at the real now through the teaching offers
  * part, as an instructor would offer on the portal: the first three of the set's programs that need a
  * teacher, with the session requests made before it, are offered for by the sample instructor, the first
  * sample member who signs in, who is first put on each program's list of instructors, with two evenings two

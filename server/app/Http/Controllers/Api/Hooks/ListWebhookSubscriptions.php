@@ -13,7 +13,7 @@ use App\Services\Hooks\WebhookSubscriptions;
 use App\Support\Refusal;
 
 /**
- * List the outgoing webhook subscriptions (docs/design.md INT-8, ADM-5): those that hold, the newest
+ * List the outgoing webhook subscriptions (INT-8, ADM-5): those that hold, the newest
  * first, each with when a delivery on it was last taken. A piece of hardware's own is not among them.
  */
 final readonly class ListWebhookSubscriptions

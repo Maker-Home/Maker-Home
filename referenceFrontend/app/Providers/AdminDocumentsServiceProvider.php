@@ -17,7 +17,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * The admin screens for documents (docs/design.md CNT-1 to CNT-4, CNT-7, AGR-1 to AGR-3): the Documents
+ * The admin screens for documents (CNT-1 to CNT-4, CNT-7, AGR-1 to AGR-3): the Documents
  * screen, a document with its files, its forms, its signing and its versions, in
  * routes/web/adminDocuments.php. The menu offers the Documents screen in the group Set up, to a person who
  * may see every document or manage agreements: it is the one place agreements are written too, since an

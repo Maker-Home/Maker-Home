@@ -13,7 +13,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The price quote prices each seat of a party as registering charges it (docs/design.md EVT-3, PAY-17,
+ * The price quote prices each seat of a party as registering charges it (EVT-3, PAY-17,
  * PAY-32), the clock stopped: a nonmember's own seat at the nonmember's price, a member's child priced as a
  * nonmember named by `personId`, and a party of both with the materials fee and the payer's credit, each
  * registered with the saved method for exactly the quoted `amountDue`. A person the caller may not register

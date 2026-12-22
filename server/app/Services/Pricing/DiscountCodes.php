@@ -27,7 +27,7 @@ use Illuminate\Database\Eloquent\Model;
 use Psr\Clock\ClockInterface;
 
 /**
- * Discount codes (docs/design.md PAY-17, R187): the one place a code is made, changed, found and listed.
+ * Discount codes (PAY-17, R187): the one place a code is made, changed, found and listed.
  * Who may make or change one is the permission function's; each change is audited.
  *
  * A code is kept in capitals, so a payer may type it in any case, and two codes never differ only by case.
@@ -210,7 +210,7 @@ final readonly class DiscountCodes
     }
 
     /**
-     * Where a code stands in the list of codes (docs/design.md ADM-1): the codes before and after it, its
+     * Where a code stands in the list of codes (ADM-1): the codes before and after it, its
      * place and the total, as {@see listQuery()} lists them for a page, so nothing is filtered after the
      * rows are read and the read cannot show a code the list would not.
      *

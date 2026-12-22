@@ -15,7 +15,7 @@ use App\Support\PublicId;
 use App\Support\Referrals\PersonReferralDetails;
 
 /**
- * Everything an answer says about one person (docs/design.md MEM-1, MEM-13, SEC-10), read together when
+ * Everything an answer says about one person (MEM-1, MEM-13, SEC-10), read together when
  * asked and never stored: the record, the ways to reach them, their guardians with the ways to reach
  * each, the children they are a guardian of, how they sign in, their household, the suspension that
  * holds, where they stand now, with the plan and the paid-through day of the membership that status

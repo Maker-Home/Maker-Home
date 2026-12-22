@@ -13,7 +13,7 @@ use App\Support\PublicId;
 use App\Support\WebsiteDirectory\ShownEntry;
 
 /**
- * One person as the website directory shows them (docs/design.md DIR-1 to DIR-4, D298): their name and
+ * One person as the website directory shows them (DIR-1 to DIR-4, D298): their name and
  * what they chose to show of the rest, their pronouns among their values where the organization offers
  * such a field, and the programs they have completed, and nothing else. It never holds an email address.
  * What it holds is decided by the person's own choices, read in one place, and not by the caller's roles:

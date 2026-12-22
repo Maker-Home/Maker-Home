@@ -10,7 +10,7 @@ use Tests\Support\Integrations\FakeSessionPublisherPlugin;
 
 /**
  * The fake session publisher made for a place posted by hand passes its contract's conformance suite on the
- * path of such a place (docs/design.md INT-5, EVT-38): every call refuses with words and a code other than
+ * path of such a place (INT-5, EVT-38): every call refuses with words and a code other than
  * `unavailable`, so each listing waits for a person.
  */
 final class FakeSessionPublisherByHandTest extends SessionPublisherInterfaceConformance

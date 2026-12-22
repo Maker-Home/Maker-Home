@@ -7,7 +7,7 @@
 // A 26-bit frame is the standard H10301 format: an even parity bit over the first 12 bits that follow
 // it, an 8-bit facility code, a 16-bit card number, and an odd parity bit over the 12 bits before it.
 // A frame whose parity is wrong was misread, and is dropped. A 26-bit card is sent in the one form the
-// server keeps a card's number in (docs/design.md ACC-6): its facility code, then its card number in
+// server keeps a card's number in (ACC-6): its facility code, then its card number in
 // five digits, so facility 123 and card 4567 are 12304567, which is the card written 123-4567. Any
 // other length from 4 to 64 bits is passed on as the number its bits make. A shorter frame is noise,
 // and a longer one is not read.

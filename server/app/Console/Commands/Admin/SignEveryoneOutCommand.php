@@ -20,7 +20,7 @@ use Illuminate\Console\Command;
 use Psr\Log\LoggerInterface;
 
 /**
- * Signs everyone out (docs/design.md SEC-29, D160, D177, API-18): the one-step response after a breach,
+ * Signs everyone out (SEC-29, D160, D177, API-18): the one-step response after a breach,
  * run on the server, and reachable from nowhere else. It ends every sign-in session and every personal
  * token, and with them every token, renewal value and code issued under them, and uses up every link
  * of the sign-in pages not yet used (R94), and revokes every phone enrolled for a badge, as ending every

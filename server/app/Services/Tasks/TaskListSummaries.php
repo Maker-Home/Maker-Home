@@ -34,7 +34,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Posts each task list's daily summary, or each of its new tasks, to the admin channels it is set to
- * (docs/design.md QUE-4, SLK-6, SLK-9), through the notifications part, which hands it to the message
+ * (QUE-4, SLK-6, SLK-9), through the notifications part, which hands it to the message
  * transport the plugin registry gives for each destination.
  *
  * A summary says the task list's name and how many tasks it has, and nothing about any person. A task list with

@@ -7,7 +7,7 @@ namespace App\Http\Resources\System;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One page of the database's migrations (docs/design.md ADM-17, API-5).
+ * One page of the database's migrations (ADM-17, API-5).
  */
 final readonly class MigrationList
 {

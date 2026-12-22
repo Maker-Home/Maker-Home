@@ -24,7 +24,7 @@ use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * Everything that follows a press on a session's own page is drawn on that page (docs/design.md EVT-3,
+ * Everything that follows a press on a session's own page is drawn on that page (EVT-3,
  * EVT-7, AGR-5): a press goes back to the session's page, which draws what it came to in the registration
  * panel: registered, the card not charged, the wait for the charge with the link the part reads again,
  * canceled, and the agreement signed on its own page, which opens in the modal over the page. What a

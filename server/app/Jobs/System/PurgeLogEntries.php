@@ -10,7 +10,7 @@ use App\Support\System\SystemSettings;
 use Psr\Log\LoggerInterface;
 
 /**
- * Removes the stored log lines older than the setting keeps them (docs/design.md LOG-6). The system
+ * Removes the stored log lines older than the setting keeps them (LOG-6). The system
  * part's service provider schedules it daily; it carries no data, so a run is the same whenever it
  * comes. It is not a queued job: the scheduler runs it in the tick, so the run row the tick writes is
  * the purge's own, with its real end and its error.

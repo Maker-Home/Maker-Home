@@ -8,7 +8,7 @@ use Illuminate\Contracts\Session\Session;
 
 /**
  * The checkouts this browser's session started, kept in the session store on the frontend's own server
- * and encrypted (decisions 23 and 58 of the phase 2 plan, docs/design.md SEC-19). A checkout is found
+ * and encrypted (decisions 23 and 58 of the phase 2 plan, SEC-19). A checkout is found
  * here by its id, or by the value that names it on the way back from a payment company's own page, and by
  * nothing else: a checkout another browser started is not here, so no page and no route of the checkout
  * reaches it, whatever id the address names. The browser never holds a checkout's secret.

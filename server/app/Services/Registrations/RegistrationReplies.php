@@ -23,7 +23,7 @@ use App\Support\Api\RefusalResponse;
 use Psr\Log\LoggerInterface;
 
 /**
- * The replies people send to a notice of a message about a registration (docs/design.md EVT-46): the core's
+ * The replies people send to a notice of a message about a registration (EVT-46): the core's
  * handler of replies, given to a message transport that declares it receives replies. A reply names the notice
  * it answers by the reply token the notice carried or by the external id its transport answered for it, and is
  * placed in that notice's thread as its recipient's own message, Message the class's notice among them (EVT-11), arrived as a reply, and told as a message

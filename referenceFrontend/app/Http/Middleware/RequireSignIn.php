@@ -18,7 +18,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * The portal's and the admin screens' door: a browser with nobody signed in here is sent to the sign-in
  * form, which brings the person back to the page they asked for. Its alias is `signedIn`. Whether the
- * person may see an admin screen is the API's answer, asked by the screen (docs/design.md PRM-11).
+ * person may see an admin screen is the API's answer, asked by the screen (PRM-11).
  *
  * The silent finish (D199): a browser that holds a handle may still be signed in at the server, as after
  * the frontend's own session ran out. For a page that is read (GET or HEAD), the sign-in is finished once
@@ -33,7 +33,7 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * A route whose pages are for members names the option {@see self::FOR_MEMBERS}. There a page read by a
  * browser the silent finish did not sign in is answered, with status 200, by the page that offers joining
- * and the sign-in that comes back to it ({@see MembersOnly}, docs/design.md POR-18), in place of the
+ * and the sign-in that comes back to it ({@see MembersOnly}, POR-18), in place of the
  * sending on to the sign-in form. A form sent there is sent on as anywhere else.
  */
 final readonly class RequireSignIn

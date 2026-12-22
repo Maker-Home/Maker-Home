@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /sessions/{sessionId}/purchases/{purchaseId}/cancel`: "Let my seat go" on the held step of the
- * nonmember's side (docs/design.md EVT-6, `cancelPurchase`). The server cancels the purchase, so its
+ * nonmember's side (EVT-6, `cancelPurchase`). The server cancels the purchase, so its
  * seats are free for someone else at once; this browser forgets it, and the session's page draws the form
  * again and says the seat was let go. A refusal, a payment under way among them, is drawn on the side in
  * the server's words, and the purchase is kept. Where it was completed meanwhile, the page says they are

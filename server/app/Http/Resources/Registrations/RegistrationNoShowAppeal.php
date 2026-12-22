@@ -8,7 +8,7 @@ use App\Enums\NoShows\NoShowAppealStatus;
 use App\Support\PublicId;
 
 /**
- * The appeal of a no-show, as the registration gives it (docs/design.md EVT-22): its id, to read it whole,
+ * The appeal of a no-show, as the registration gives it (EVT-22): its id, to read it whole,
  * and where it stands now.
  */
 final readonly class RegistrationNoShowAppeal

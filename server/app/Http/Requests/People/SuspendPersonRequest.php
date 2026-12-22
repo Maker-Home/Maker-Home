@@ -7,7 +7,7 @@ namespace App\Http\Requests\People;
 use App\Http\Requests\ApiRequest;
 
 /**
- * The input of suspending a person (docs/design.md MEM-10): why.
+ * The input of suspending a person (MEM-10): why.
  */
 final class SuspendPersonRequest extends ApiRequest
 {

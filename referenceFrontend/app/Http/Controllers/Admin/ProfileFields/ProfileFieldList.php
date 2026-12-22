@@ -14,7 +14,7 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The list of profile fields as it declares itself (docs/design.md ADM-1, MEM-13, listProfileFields,
+ * The list of profile fields as it declares itself (ADM-1, MEM-13, listProfileFields,
  * readProfileFieldNeighbors): no filter, no search and no order of its own, by key, its page alone in its
  * address. It draws no bar. A field's page opened from it steps through it, its neighbors read from the server
  * with nothing but the field's key, under the list's own sight.

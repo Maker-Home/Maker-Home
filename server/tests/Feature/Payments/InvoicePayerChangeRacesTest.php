@@ -30,7 +30,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Payments\ConcurrentPaymentsWork;
 
 /**
- * A change of a household's payer while a charge of its invoice is being sent (docs/design.md MEM-2,
+ * A change of a household's payer while a charge of its invoice is being sent (MEM-2,
  * PAY-16): the worker reads who pays the invoice under a shared lock of the household's row, which the
  * change holds for update, so the two never overlap. A send that meets a change waits for it, reads the
  * new payer and drops the charge as `payerChanged`, charging nothing; sent together, either the charge

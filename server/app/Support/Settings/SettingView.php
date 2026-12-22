@@ -8,7 +8,7 @@ use App\Enums\SettingGroup;
 use App\Support\SettingDeclaration;
 
 /**
- * One declared setting as an admin is shown it (docs/design.md OPS-16, SEC-4): the group it is listed under, whether it is a secret,
+ * One declared setting as an admin is shown it (OPS-16, SEC-4): the group it is listed under, whether it is a secret,
  * whether a value has been stored, and its value, which is never given for a secret.
  */
 final readonly class SettingView

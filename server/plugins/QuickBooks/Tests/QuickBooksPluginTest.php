@@ -29,7 +29,7 @@ use Plugins\QuickBooks\QuickBooksPostings;
 use Tests\Support\Integrations\Conformance\AccountingExporterInterfaceConformance;
 
 /**
- * The QuickBooks Online plugin against the recorded company (docs/design.md QBO-1 to QBO-10, PAY-15): it
+ * The QuickBooks Online plugin against the recorded company (QBO-1 to QBO-10, PAY-15): it
  * passes the accounting plugin's conformance suite; it connects by the code that comes back and keeps its
  * tokens as secrets, renewing the access token a minute before it ends and keeping the refresh token each
  * renewal answers; it posts each type of record as the requirements give it, finds an earlier try's object by

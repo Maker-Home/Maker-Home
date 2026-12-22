@@ -35,7 +35,7 @@ use Illuminate\Database\Eloquent\Model;
 use Psr\Clock\ClockInterface;
 
 /**
- * The given roles (docs/design.md PRM-4, PRM-6, PRM-7, D127, D141): the one place a role is given to a
+ * The given roles (PRM-4, PRM-6, PRM-7, D127, D141): the one place a role is given to a
  * person, its end changed, or ended, and where the holdings are found and listed. Whether the caller may
  * use the operation, which is the global admin permission's alone, is the permission function's, asked
  * before.

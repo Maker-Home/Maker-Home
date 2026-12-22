@@ -14,7 +14,7 @@ use App\Support\Memberships\Money;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of voiding or waiving part or all of a line of an invoice (docs/design.md PAY-5, P7): the type,
+ * The input of voiding or waiving part or all of a line of an invoice (PAY-5, P7): the type,
  * the line, the amount and the reason.
  */
 #[Describes('The line of this invoice it corrects.', field: 'lineId')]

@@ -27,7 +27,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A block from registering (docs/design.md EVT-21): the person, the no-show that called for it, where it
+ * A block from registering (EVT-21): the person, the no-show that called for it, where it
  * stands, who decided it and when, an admin's words where it was let go, and for one approved how many
  * days it runs, from when and until when, who ended it early and why, and when its end was announced.
  * The ladder makes one pending and withdraws it ({@see NoShowLadder}); an admin's decisions approve,

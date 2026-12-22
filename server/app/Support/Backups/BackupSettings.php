@@ -9,7 +9,7 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The settings of the backups (docs/design.md OPS-3, OPS-34, OPS-36): which destination they go to, how
+ * The settings of the backups (OPS-3, OPS-34, OPS-36): which destination they go to, how
  * many of each type the destination keeps, when the last good one is stale, and how long storing a
  * backup or giving one back may take.
  */

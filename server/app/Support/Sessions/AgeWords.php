@@ -9,7 +9,7 @@ use App\Support\People\AgeBand;
 
 /**
  * What a session's age lines say to a person, short enough to stand alone as a mark on a line of the
- * calendar (docs/design.md AGE-4, EVT-12): the youngest bands shut out read as the age from which a person
+ * calendar (AGE-4, EVT-12): the youngest bands shut out read as the age from which a person
  * may come ("Ages 16 and up"), a band that comes with a guardian says so ("Ages 16 and 17 come with a
  * guardian", "Under 18 come with a guardian"), and a band shut out above an open one says it is not for
  * them ("Not for ages 65 and up"). A band that comes alone says nothing.

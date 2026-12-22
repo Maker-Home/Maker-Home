@@ -9,7 +9,7 @@ use App\Http\Resources\Calendar\SessionOther;
 use App\Http\Resources\Calendar\SessionToSign;
 
 /**
- * What a walk-in code is to the signed-in caller who reads it (docs/design.md EVT-40), in the types
+ * What a walk-in code is to the signed-in caller who reads it (EVT-40), in the types
  * the session's own answer about the caller uses: whether registering with it now would pass every check
  * before the payment, worked out with what the code lifts, and where not, what is missing; and what the
  * session asks that they have still to sign, which keeps them from nothing; and the other people they may

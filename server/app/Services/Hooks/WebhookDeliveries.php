@@ -26,7 +26,7 @@ use Illuminate\Database\Query\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
- * The delivery log of outgoing webhooks (docs/design.md INT-8, ADM-5, D154): each delivery of one hook to
+ * The delivery log of outgoing webhooks (INT-8, ADM-5, D154): each delivery of one hook to
  * one subscription, in its working table, with the body exactly as it is sent, where it stands, its tries
  * and the status the address last answered. The one place the table is written and read.
  *

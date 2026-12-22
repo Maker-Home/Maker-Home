@@ -16,7 +16,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Who is given the practice session (docs/design.md EVT-48): a person signed in, by a token not issued for one
+ * Who is given the practice session (EVT-48): a person signed in, by a token not issued for one
  * record, to whom teaching is offered, one who teaches a class that counts now or may schedule one, as the read
  * of who is calling says. Each is its instructor, so a permission reaches it where the relationship `instructor`
  * gives it, as on a class they teach. Nobody else reaches it, a key included, and a caller who does not is

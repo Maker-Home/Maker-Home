@@ -12,7 +12,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * A request to move or cancel a session, as the API gives it (docs/design.md EVT-11): the session, who asked,
+ * A request to move or cancel a session, as the API gives it (EVT-11): the session, who asked,
  * what is asked and why, where it stands, whether it was made at once with no admin deciding it, when it was
  * made, and, once decided, who decided it, when, and an admin's words where it was declined.
  */

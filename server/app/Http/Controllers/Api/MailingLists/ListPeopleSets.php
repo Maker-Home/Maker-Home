@@ -13,7 +13,7 @@ use App\Support\PeopleSets\PeopleSets;
 use App\Support\Refusal;
 
 /**
- * List the sets of people a computed mailing list may be (docs/design.md MSG-3): each set some part answers but
+ * List the sets of people a computed mailing list may be (MSG-3): each set some part answers but
  * those a document's audience alone may be ({@see PeopleSetKey::readsWithDocument()}) and those sessions alone follow
  * ({@see PeopleSetKey::sessionsAlone()}), in the catalogue's order,
  * with the type of record it is chosen with and what it is in words. Held whole and paged by the shared

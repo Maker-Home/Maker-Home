@@ -9,7 +9,7 @@ use App\Enums\SessionRequests\Weekday;
 use Illuminate\Validation\Rule;
 
 /**
- * The fields of a session request that its making and its change share (docs/design.md EVT-17): the days
+ * The fields of a session request that its making and its change share (EVT-17): the days
  * and the times that suit, each a list of fixed words, each once.
  */
 trait SessionRequestFields

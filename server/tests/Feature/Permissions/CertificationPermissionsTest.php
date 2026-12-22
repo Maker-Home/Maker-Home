@@ -34,7 +34,7 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\Permissions\GrantedToRoles;
 
 /**
- * A permission held through a certification (docs/design.md PRM-1, PRM-3, PRM-5, CERT-2, CERT-6, CERT-9):
+ * A permission held through a certification (PRM-1, PRM-3, PRM-5, CERT-2, CERT-6, CERT-9):
  * what a holding gives everywhere and within its area or its program, through the same answer a role's
  * does; that it gives while it counts, current or due for renewal, and stops at the next call once it is
  * expired, lapsed or revoked, or the certification is deleted, and gives again on renewal; that a limit

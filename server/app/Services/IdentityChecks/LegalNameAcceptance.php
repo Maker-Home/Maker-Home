@@ -16,7 +16,7 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * An ID check that accepts the legal name (docs/design.md MEM-13, MEM-18): whoever checks a person's
+ * An ID check that accepts the legal name (MEM-13, MEM-18): whoever checks a person's
  * government ID reads the legal name on record and, where the ID shows another, sends it with the check.
  * The name is written first, through the one write path, so the display name follows it, with no reason,
  * and the check after it, in one transaction. The person's row is held first, sent a name or not, so a

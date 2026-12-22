@@ -16,7 +16,7 @@ use App\Services\Violations\ViolationTypes;
 use App\Support\Api\Caller;
 
 /**
- * Read where a violation stands in the list of violations (docs/design.md ADM-1, VIO-10): the violations before
+ * Read where a violation stands in the list of violations (ADM-1, VIO-10): the violations before
  * and after it under the list's own filters, its place and the total, so a violation's page can step through the
  * list it was opened from. Each neighbor is named by its type and its person's name, as `Safety violation, <their
  * name>`. It is read as the list is, under the list's permission and the caller's reach, from the one query both

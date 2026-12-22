@@ -11,7 +11,7 @@ use App\Support\Portal\PictureData;
 use Illuminate\Http\Response;
 
 /**
- * `GET /photos/{path}`: a picture the API gives as the URL of its read (docs/design.md MEM-13, EVT-1, SVC-1,
+ * `GET /photos/{path}`: a picture the API gives as the URL of its read (MEM-13, EVT-1, SVC-1,
  * SEC-62, `photoUrl` and `picture`), passed on with the caller's own credentials, as the signed-in person
  * where there is one and as a visitor otherwise, so the server alone decides who is given it. Its path is the
  * API's path, one of the picture reads alone ({@see PictureUrl::PATTERN}), so nothing else is ever passed

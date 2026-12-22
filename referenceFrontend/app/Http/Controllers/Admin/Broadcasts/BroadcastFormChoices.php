@@ -15,7 +15,7 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\CurrentPerson;
 
 /**
- * What a broadcast's fields choose from (docs/design.md MSG-4, MSG-5), read for New broadcast and for a draft's
+ * What a broadcast's fields choose from (MSG-4, MSG-5), read for New broadcast and for a draft's
  * page: the mailing lists in use that `listMailingLists` answers, each with its recipients, read only for a
  * person whose role views them, its powers live now, since the API's list is open to anyone; and the message
  * transports by name, read only for a person who may list plugins. Where either is not read, or cannot be,

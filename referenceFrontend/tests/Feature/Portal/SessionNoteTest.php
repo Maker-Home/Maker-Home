@@ -16,7 +16,7 @@ use Tests\Support\CalendarAnswers as C;
 use Tests\Support\InPlace;
 
 /**
- * A session's note on an instructor's card of the session (docs/design.md EVT-11; answer 7 of the shape), with
+ * A session's note on an instructor's card of the session (EVT-11; answer 7 of the shape), with
  * the client faked: Note in the card's foot opens the form in the modal, whose Save sends changeSession with
  * the note alone and the session's tag, and lands on the card saying the note was saved; for a person the
  * session's read does not name among its instructors, who may not change every session, Note is drawn

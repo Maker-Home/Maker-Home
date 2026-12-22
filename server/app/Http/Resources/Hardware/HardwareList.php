@@ -7,7 +7,7 @@ namespace App\Http\Resources\Hardware;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One page of the hardware (docs/design.md D38, API-5).
+ * One page of the hardware (D38, API-5).
  */
 final readonly class HardwareList
 {

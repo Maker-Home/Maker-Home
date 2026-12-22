@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One stretch in which the system holds a pinned destination (docs/design.md MSG-12): the message transport
+ * One stretch in which the system holds a pinned destination (MSG-12): the message transport
  * and its own id for the destination, the most characters the destination holds as listed when the stretch began, the
  * text the destination held before, the text last handed to the transport, the text the transport answered it
  * then held, the text being handed while its answer is not kept, when a person was found to have changed

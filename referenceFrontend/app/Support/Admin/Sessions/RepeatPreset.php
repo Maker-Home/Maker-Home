@@ -9,7 +9,7 @@ use App\ApiClient\RecurrenceFrequency;
 use App\ApiClient\RepeatSessionRequestRecurrence;
 
 /**
- * The choices of the session forms' "Repeat" (docs/design.md EVT-15), the usual calendars' list after "Does
+ * The choices of the session forms' "Repeat" (EVT-15), the usual calendars' list after "Does
  * not repeat": weekly on the session's weekday, daily, every weekday, monthly on its numbered weekday, on the
  * last such weekday or on its day of the month, annually, or a custom rule the form's other fields give.
  * Each but custom is a rule of its own, worked out from the session's start ({@see RepeatStart}).

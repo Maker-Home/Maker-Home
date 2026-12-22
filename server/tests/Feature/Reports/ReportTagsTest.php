@@ -16,7 +16,7 @@ use Tests\Support\FakeActorContext;
 
 /**
  * The writes of a saved view and of a report's schedule take the tag of their row, since neither has a read of
- * one (docs/design.md API-26, RPT-6, RPT-9), the clock stopped: changing and removing a view, and removing a
+ * one (API-26, RPT-6, RPT-9), the clock stopped: changing and removing a view, and removing a
  * schedule, are each refused without the tag, and from a tag another change moved past, with nothing written and
  * no audit entry, and taken from the current one, a change answering the view with its new tag.
  *

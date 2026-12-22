@@ -10,7 +10,7 @@ use App\Services\Closures\ClosureResources;
 use Illuminate\Http\Request;
 
 /**
- * Read one closure (docs/design.md EVT-27), as the list answers it.
+ * Read one closure (EVT-27), as the list answers it.
  */
 final readonly class ReadClosure
 {

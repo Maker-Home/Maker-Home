@@ -11,7 +11,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The member's Change plan (docs/design.md MEM-7, PAY-39, PAY-40, D306), with the client faked: the membership's
+ * The member's Change plan (MEM-7, PAY-39, PAY-40, D306), with the client faked: the membership's
  * card on Billing offers it for a membership that renews and is paid up; the plans, only the dearer ones and the
  * yearly ones where they pay monthly, each with Upgrade, and the sentence that says how to move to a
  * lower-priced plan; the review, with what is charged today and its two lines, or that nothing is charged for a

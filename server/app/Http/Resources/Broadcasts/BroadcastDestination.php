@@ -10,7 +10,7 @@ use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
- * A destination a broadcast posts to, as the API gives it (docs/design.md MSG-4, MSG-8, MSG-12): the transport
+ * A destination a broadcast posts to, as the API gives it (MSG-4, MSG-8, MSG-12): the transport
  * that reaches it, the transport's own id for it, the name the transport listed for it when it was written
  * to the broadcast, and where its post stands, worked out from the message the send recorded for it.
  */

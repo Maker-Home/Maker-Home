@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The organization's logo (docs/design.md OPS-9, SEC-17): the record the picture belongs to, kept through
+ * The organization's logo (OPS-9, SEC-17): the record the picture belongs to, kept through
  * the stored files under the purpose {@see OrganizationLogos::PURPOSE}, and drawn in every page's header
  * and on the sign-in pages. There is at most one. Its bytes never change under its id: a logo set in place
  * of another is a new record, and the earlier one is removed, its file first ({@see OrganizationLogos::set()}).

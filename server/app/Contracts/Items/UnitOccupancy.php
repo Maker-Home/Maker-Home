@@ -8,7 +8,7 @@ use App\Models\Items\ItemUnit;
 use App\Support\Items\NoUnitsHeld;
 
 /**
- * Which units of an extra item are held (docs/design.md SVC-2, SVC-8, SVC-12): the one answer the
+ * Which units of an extra item are held (SVC-2, SVC-8, SVC-12): the one answer the
  * items part reads to tell a free unit from a held one, so that "the free units" is right before
  * holdings exist and after. A unit is held from the moment a holding takes it until admins confirm it is
  * empty, whatever the state of the holding's payment. It is derived when asked, never stored on the unit.

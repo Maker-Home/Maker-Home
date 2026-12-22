@@ -18,7 +18,7 @@ use Tests\Support\InPlace;
 use Tests\Support\MemoryLogger;
 
 /**
- * A key's page, which is its form, and the new key's page (docs/design.md API-22, INT-14, SEC-60, ADM-1, D317):
+ * A key's page, which is its form, and the new key's page (API-22, INT-14, SEC-60, ADM-1, D317):
  * the page steps through the list of keys as it was filtered (readIntegrationKeyNeighbors), and its rows lead to
  * it with the list's address; Save sends what the old form sent, the networks first and then the name and how
  * often it calls, each call with the tag the one before it answered, and nothing for a form sent as drawn;

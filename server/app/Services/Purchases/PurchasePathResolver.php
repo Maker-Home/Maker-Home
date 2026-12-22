@@ -9,7 +9,7 @@ use App\Models\Purchases\Purchase;
 use App\Support\PublicId;
 
 /**
- * Resolves `purchaseId` in a path to its purchase (docs/design.md SEC-10). A purchase is read only with its
+ * Resolves `purchaseId` in a path to its purchase (SEC-10). A purchase is read only with its
  * secret too, which its operation checks, so an id that names none and an id sent with the wrong secret are
  * one answer.
  */

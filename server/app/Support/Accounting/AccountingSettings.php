@@ -9,7 +9,7 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The money settings of the accounting export (docs/design.md PAY-15): which accounting plugin the records
+ * The money settings of the accounting export (PAY-15): which accounting plugin the records
  * are posted to, the first day posted, and whether sales read in from a payment company are posted.
  */
 final readonly class AccountingSettings

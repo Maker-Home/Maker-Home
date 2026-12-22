@@ -21,7 +21,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 
 /**
- * A session's access record, as an include of its read (docs/design.md API-25, R577, EVT-37, ACC-13): the first page
+ * A session's access record, as an include of its read (API-25, R577, EVT-37, ACC-13): the first page
  * of listSessionAccessRecords, every check made with start of a pass of the session and every unlock of it, newest
  * first, twenty-five to a page, which the list goes on from. It asks a recent reauthentication, as the list does.
  */

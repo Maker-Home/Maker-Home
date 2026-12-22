@@ -11,7 +11,7 @@ use App\Services\Settings\SettingsStore;
 use App\Support\Refusal;
 
 /**
- * List the system settings (docs/design.md OPS-9, OPS-16, SEC-4): every setting a part declares, in name
+ * List the system settings (OPS-9, OPS-16, SEC-4): every setting a part declares, in name
  * order, with its value in force, or only those of some keys. A secret shows only whether it is set.
  */
 final readonly class ListSettings

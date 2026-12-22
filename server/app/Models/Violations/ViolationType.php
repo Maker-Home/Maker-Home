@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A violation type (docs/design.md VIO-1): one entry of the catalogue the organization keeps of the rules a
+ * A violation type (VIO-1): one entry of the catalogue the organization keeps of the rules a
  * violation can break, with the points a violation of it adds, the days it counts, whether the person is told,
  * and what usually follows. A type is retired and never deleted: a retired one is offered on no form, and the
  * violations of it keep it. Changing a type changes nothing recorded, since a violation keeps its own copy of

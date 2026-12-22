@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the time entries tag (docs/design.md INS-1, INS-2, POR-12): an instructor's Start session
+ * The operations of the time entries tag (INS-1, INS-2, POR-12): an instructor's Start session
  * and End session at a timed class they teach, and a class's list of them. Submitting the class's attendance
  * records the stops still empty. An entry has no id of its own: the path names its class and its person. Loaded under /api/v1 in the api group.
  */

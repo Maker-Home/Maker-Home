@@ -11,7 +11,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A holding of an extra item from its take to its unit found empty (docs/design.md SVC-4, SVC-8,
+ * A holding of an extra item from its take to its unit found empty (SVC-4, SVC-8,
  * SVC-12): its member ends it and it runs to the end of what is paid; it is in grace and then expires,
  * derived from the clock, which the tests move; its unit stays held after it ends until an admin confirms
  * it empty, which is refused while it runs; readItemUnit names the holder only to a caller who may see

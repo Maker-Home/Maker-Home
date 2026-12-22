@@ -16,7 +16,7 @@ use App\Support\Documents\DocumentForAudience;
 
 /**
  * A document as its read gives it to the caller, built again under the document's lock, for the check of a
- * write's `If-Match` (docs/design.md API-26, CNT-4): the lock every change to a document takes, then what
+ * write's `If-Match` (API-26, CNT-4): the lock every change to a document takes, then what
  * {@see ReadDocument} answers, nothing where the read would refuse: a caller who may not read the document drew
  * no version of it, and is asked no tag.
  */

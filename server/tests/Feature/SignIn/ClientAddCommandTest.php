@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FixedOperatorDetails;
 
 /**
- * The command `mh client add` (docs/design.md API-14, OPS-31, D185): a system admin registers a client
+ * The command `mh client add` (API-14, OPS-31, D185): a system admin registers a client
  * from the server, which is how the first client comes to exist; it prints the client's id and its
  * secret once, the write is the command line's for the admin named, and each return address is held to
  * the rule registerClient holds it to.

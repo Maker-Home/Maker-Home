@@ -11,7 +11,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Notifications\ConcurrentChatTie;
 
 /**
- * Two ties by hand of one free chat account to two people at the same moment (docs/design.md SLK-2,
+ * Two ties by hand of one free chat account to two people at the same moment (SLK-2,
  * R78): each runs in a process of its own, released together from a gate, so their writes truly meet.
  * One ties it, and the other is answered that the account is taken, never with a database error.
  *

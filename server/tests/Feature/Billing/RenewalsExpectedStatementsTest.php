@@ -42,7 +42,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\FakeActorContext;
 
 /**
- * What the renewals expected cost (docs/design.md PAY-33, REP-4): the same number of statements for a few
+ * What the renewals expected cost (PAY-33, REP-4): the same number of statements for a few
  * payers as for many, each payer of a set with a case of its own: a monthly renewal, one held by a
  * subscription at the payment company, one a free month covers, a yearly one a free month pushes, one
  * renewing by invoice, a household's, and a taxed item due beside dues.

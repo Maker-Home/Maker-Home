@@ -8,7 +8,7 @@ use App\Support\Contract\Example;
 
 /**
  * The challenge of a sign-in with a passkey alone, as a first-party frontend hands it to the browser
- * (docs/design.md SEC-70, API-13): the options of the browser's passkey call, in WebAuthn's JSON form with
+ * (SEC-70, API-13): the options of the browser's passkey call, in WebAuthn's JSON form with
  * every binary value in base64url, good for one answer. They allow every discoverable passkey of the
  * frontend's address, and require user verification.
  */

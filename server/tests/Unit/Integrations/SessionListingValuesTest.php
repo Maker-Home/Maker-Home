@@ -14,7 +14,7 @@ use App\Enums\Sessions\SessionRegistration;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The session publisher's contract (docs/design.md EVT-13, INT-1, INT-12): the capability names it at its
+ * The session publisher's contract (EVT-13, INT-1, INT-12): the capability names it at its
  * version, a listing is handed what the public may read of a session and nothing more, and a value that
  * breaks the contract's rules is nonsense the guard records (INT-11).
  */

@@ -19,7 +19,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * `POST /registrations/{registrationId}/messages`: Send, in the messages of the page the link that manages
- * a registration opens (docs/design.md EVT-46, SEC-32, `sendRegistrationMessage`). With the link's token, and
+ * a registration opens (EVT-46, SEC-32, `sendRegistrationMessage`). With the link's token, and
  * the form's idempotency key so a second press sends once, it writes to the class's instructors as the
  * registration's person. It goes back to the page, redrawing the messages in place, which then show it; a
  * refusal goes back there in the server's words, what was typed kept. Where the browser holds no token for the

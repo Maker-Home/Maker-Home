@@ -16,7 +16,7 @@ use Illuminate\Routing\Router;
 use Tests\Support\InstructorApplications\WithholdingAuthorizer;
 
 /**
- * Who may call each operation of instructor applications (docs/design.md EVT-41, API-10, P12, PRM-14,
+ * Who may call each operation of instructor applications (EVT-41, API-10, P12, PRM-14,
  * SEC-10): applying and withdrawing are a person's own acts on their own, reading is one's own or every
  * one for a role that sees sessions, and accepting and declining are decided by a person who holds
  * `events.instructorApplication.decide`, accepting also asking `events.program.manage` and a recent

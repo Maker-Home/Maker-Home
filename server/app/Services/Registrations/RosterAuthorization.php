@@ -21,7 +21,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * How far a caller reads a session's roster and changes its marks (docs/design.md EVT-9, EVT-11, PRM-15,
+ * How far a caller reads a session's roster and changes its marks (EVT-9, EVT-11, PRM-15,
  * R129), as the permission function answers it. Whose people a caller is given is decided here alone
  * ({@see shown()}): every person registered, to whoever reads the roster by its own permission, which the step
  * for records asked of the session; a person registered is a mention, which hides no row. The roster's lists, the answers of a check-in and of each mark, and the

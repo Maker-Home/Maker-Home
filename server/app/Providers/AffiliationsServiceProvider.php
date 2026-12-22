@@ -34,7 +34,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The affiliations for a lower price (docs/design.md MEM-23, PAY-17, MEM-14): the affiliation types the
+ * The affiliations for a lower price (MEM-23, PAY-17, MEM-14): the affiliation types the
  * organization names, and the record that a person holds one, until the day it expires, which a
  * discount limited to it reads.
  *

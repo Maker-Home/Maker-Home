@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A course keeps its roster scope (docs/design.md EVT-1): whom its instructors see, the people registered
+ * A course keeps its roster scope (EVT-1): whom its instructors see, the people registered
  * for their classes or with them the members who have not completed it. Every course there already takes
  * `registered` as the column is added, and the column keeps no default, since a course is always made with
  * its roster scope. The answer of createCourse gains the field, so the answers kept for a repeat of it,

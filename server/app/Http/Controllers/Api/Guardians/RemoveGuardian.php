@@ -8,7 +8,7 @@ use App\Contracts\People\GuardianshipRepository;
 use App\Models\People\Person;
 
 /**
- * Take a guardian off a person's record (docs/design.md AGE-8). Taking off one who is not on it changes
+ * Take a guardian off a person's record (AGE-8). Taking off one who is not on it changes
  * nothing.
  */
 final readonly class RemoveGuardian

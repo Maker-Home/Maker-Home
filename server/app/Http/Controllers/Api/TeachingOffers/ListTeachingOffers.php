@@ -10,7 +10,7 @@ use App\Services\TeachingOffers\TeachingOfferLists;
 use App\Support\Refusal;
 
 /**
- * List every offer to teach (docs/design.md EVT-18), newest first: the admins' list of offers, for those
+ * List every offer to teach (EVT-18), newest first: the admins' list of offers, for those
  * who run events. A program or a session named by none on record lists nothing.
  */
 final readonly class ListTeachingOffers

@@ -7,7 +7,7 @@ namespace App\Support\Certifications;
 use App\Enums\Catalogue\Permission;
 
 /**
- * What setting a certification's permissions would do, before it is saved (docs/design.md PRM-3, PRM-7):
+ * What setting a certification's permissions would do, before it is saved (PRM-3, PRM-7):
  * how many hold it now, and what a holder would gain and lose.
  */
 final readonly class CertificationPermissionsPreview

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Programs;
 
 /**
- * The demand for a program, as the API gives it (docs/design.md EVT-18, EVT-20, REP-10, CERT-8): numbers
+ * The demand for a program, as the API gives it (EVT-18, EVT-20, REP-10, CERT-8): numbers
  * and never a name, worked out when asked and never stored. The people who want it are each person with
  * an open request for it and, while no session of it is coming and the setting `demandCountsExpiring`
  * is on, each holder due for renewal or expired in a certification it refreshes, each person once. A coming session is a published session of it, not

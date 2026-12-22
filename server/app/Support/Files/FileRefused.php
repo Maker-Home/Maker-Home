@@ -10,7 +10,7 @@ use App\Enums\Files\StoredFileType;
 use App\Support\Refusal;
 
 /**
- * A file that was not kept, and why (docs/design.md SEC-17, CNT-3): its bytes are of no type its purpose
+ * A file that was not kept, and why (SEC-17, CNT-3): its bytes are of no type its purpose
  * takes, it is too large, or it is empty. Nothing of it was kept anywhere. The operation that took the
  * file answers {@see Refusal()}, with code `fileRefused`.
  */

@@ -8,7 +8,7 @@ use App\Models\People\Person;
 use App\Support\PublicId;
 
 /**
- * One note on a task, with the person who wrote it (docs/design.md QUE-2).
+ * One note on a task, with the person who wrote it (QUE-2).
  */
 final readonly class TaskNoteView
 {

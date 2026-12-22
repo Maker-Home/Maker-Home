@@ -1,4 +1,4 @@
-// The frontend's passkey script (docs/design.md SEC-18, SEC-59, SEC-70, D199): it talks to the browser's
+// The frontend's passkey script (SEC-18, SEC-59, SEC-70, D199): it talks to the browser's
 // passkeys through the WebAuthn API and nothing else.
 //
 // A form marked data-mh-passkey="create" registers a passkey or security key, one marked

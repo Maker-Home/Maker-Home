@@ -16,7 +16,7 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
 /**
- * Adds a system admin and prints their one-time set-up link (docs/design.md OPS-31, D144, SEC-61): the
+ * Adds a system admin and prints their one-time set-up link (OPS-31, D144, SEC-61): the
  * first one, a new one, or one to restore access when no system admin can sign in.
  *
  * The address names the admin: the person who signs in with it, or, with `--person`, a person on file

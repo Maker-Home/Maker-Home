@@ -17,7 +17,7 @@ use App\Support\Memberships\OwnMembershipEnding;
 use App\Support\Memberships\PlanPersonView;
 
 /**
- * Reads the other people on memberships' plans and their invitations (docs/design.md MEM-2, D271, D273), for
+ * Reads the other people on memberships' plans and their invitations (MEM-2, D271, D273), for
  * the membership's read: each person who holds a place in its household now beside its payer, with the band
  * they were added as and where they stand with their own sign-in, worked out each time (P6); and each
  * invitation pending, declined or run out, the latest sent to each address. It reads every membership asked

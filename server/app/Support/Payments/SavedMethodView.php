@@ -8,7 +8,7 @@ use App\Models\Payments\PaymentMethod;
 use App\Support\PublicId;
 
 /**
- * A saved method with what an answer names of it (docs/design.md PAY-3, PAY-20, PAY-32): whose it is, the
+ * A saved method with what an answer names of it (PAY-3, PAY-20, PAY-32): whose it is, the
  * plugin of the payment company that keeps it with that plugin's name, and whether it expires before the
  * next renewal it would pay.
  */

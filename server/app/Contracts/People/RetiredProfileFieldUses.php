@@ -8,7 +8,7 @@ use App\Models\People\ProfileField;
 
 /**
  * What another part keeps that names one of the organization's fields, told when the field is retired
- * (docs/design.md MEM-13): inside the change that retires it, so nothing names a retired field after.
+ * (MEM-13): inside the change that retires it, so nothing names a retired field after.
  */
 interface RetiredProfileFieldUses
 {

@@ -19,7 +19,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * The fields that say which sessions the list of sessions keeps (docs/design.md EVT-2, EVT-28, EVT-29, ADM-1,
+ * The fields that say which sessions the list of sessions keeps (EVT-2, EVT-28, EVT-29, ADM-1,
  * API-5): a span of days, open on a side left out, or a preset of days, words to search for in the name,
  * and the filters, each optional, as the list and a session's place in it both read them.
  */

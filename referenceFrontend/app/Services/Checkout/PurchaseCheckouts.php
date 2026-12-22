@@ -16,7 +16,7 @@ use App\Support\Payments\AmountShown;
 use Illuminate\Http\Request;
 
 /**
- * How a page starts the checkout of a purchase this browser's session keeps (docs/design.md PAY-2, PAY-4): it
+ * How a page starts the checkout of a purchase this browser's session keeps (PAY-2, PAY-4): it
  * picks the payment plugin of those offered for the purchase's `checkoutUse`, the one the form chose where it
  * drew a choice ({@see PaymentChoice}), only one that saves the card where the purchase saves it, starts the checkout
  * with `startPurchaseCheckout` and the purchase's secret, and keeps it for the checkout page with the

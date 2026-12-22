@@ -19,7 +19,7 @@ use Tests\Support\Admin\MoneyAnswers as M;
 use Tests\Support\InPlace;
 
 /**
- * A dispute's and a case of a failed payment's pages under the record head (docs/design.md ADM-1, PAY-11,
+ * A dispute's and a case of a failed payment's pages under the record head (ADM-1, PAY-11,
  * PAY-26, PAY-35): each opened from its list steps through it, its neighbors read with the list's own
  * filters; opened from another page of the admin screens it goes back there, and opened directly Back alone
  * leads to the list of disputes or to the Billing tab of the payer's page. Neither draws Save: a dispute's Record a chargeback

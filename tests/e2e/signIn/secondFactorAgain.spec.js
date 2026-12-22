@@ -1,5 +1,5 @@
 // The second factor given again on the server's own pages, and a change made through the step before it,
-// driven as a person does (docs/design.md SEC-21, SEC-59, R127): an admin signed in on the server's pages
+// driven as a person does (SEC-21, SEC-59, R127): an admin signed in on the server's pages
 // whose role's powers lapsed is sent to the server's step by a client that is not first-party, gives the
 // code there and is sent back to that client's return address with its state and the powers live; and a
 // person removes their authenticator app through the step before a change. The reference frontend asks

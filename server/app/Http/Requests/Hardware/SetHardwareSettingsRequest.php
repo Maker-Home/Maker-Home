@@ -18,7 +18,7 @@ use App\Support\Settings\AnyObject;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of setting a piece of hardware's settings (docs/design.md HW-17): every value by its name, sent
+ * The input of setting a piece of hardware's settings (HW-17): every value by its name, sent
  * whole, which replaces what it had. Each is checked against the list its type states (HW-2), and then
  * against the type's rules across settings; `after()` hands each fault to the setting it is about.
  */

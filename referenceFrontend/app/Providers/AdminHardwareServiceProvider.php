@@ -19,7 +19,7 @@ use Illuminate\View\View as BladeView;
 
 /**
  * The admin screen of the hardware: its menu entry in the Ops Settings group, offered to a person the API says
- * may view the hardware (docs/design.md D38), the list of hardware's declaration ({@see HardwareList}), so a
+ * may view the hardware (D38), the list of hardware's declaration ({@see HardwareList}), so a
  * piece's page steps through it, and the admin home's shortcut Unlock, which opens the Unlock form in a modal (HW-16). The routes are routes/web/adminHardware.php, which the
  * application loads with every route file.
  */

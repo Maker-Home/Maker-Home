@@ -16,7 +16,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PATCH /admin/broadcasts/{broadcastId}`: save a draft from its page by the head's Save (docs/design.md MSG-4,
+ * `PATCH /admin/broadcasts/{broadcastId}`: save a draft from its page by the head's Save (MSG-4,
  * changeBroadcast), with the version tag the page was drawn with, and come back to the page, which the press
  * redraws in place, keeping the place it was opened from. Save writes the draft and nothing else: it never
  * sends the broadcast or a test. A form sent as it was drawn (the hidden field {@see self::DRAWN}, as

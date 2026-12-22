@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * An area's line for one age band (docs/design.md AGE-4, PRM-13): the band, named by the age it starts at,
+ * An area's line for one age band (AGE-4, PRM-13): the band, named by the age it starts at,
  * and whether a person of it may enter the area by themselves, only while their guardian is present, or
  * not at all. The line holds for everything inside the area too, where it is stricter than theirs. An area
  * has at most one for a band, and a band with none reads alone. A change of a line is a change of a

@@ -12,7 +12,7 @@ use App\Support\Contract\Example;
 use App\Support\Contract\NotARecord;
 
 /**
- * The input of beginning a reauthentication in a first-party frontend's dialog (docs/design.md SEC-59, API-13):
+ * The input of beginning a reauthentication in a first-party frontend's dialog (SEC-59, API-13):
  * the operation and the record it is for, as that operation's path parameters by name, each of the
  * characters an id or a key has, so the dialog never shows a sentence a caller wrote beside the action.
  * Whether the operation asks for a reauthentication is the operation's to answer.

@@ -24,7 +24,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A link the sign-in pages emailed, or the command line printed (docs/design.md SEC-20, SEC-32, MEM-21,
+ * A link the sign-in pages emailed, or the command line printed (SEC-20, SEC-32, MEM-21,
  * SEC-59, OPS-31): made and used only through {@see SignInLinks}.
  *
  * It holds the fingerprint of the link's secret and never the secret, which lives only in the message

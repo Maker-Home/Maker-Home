@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A walk-in code (docs/design.md EVT-40): the code an instructor's press makes, good for one seat of
+ * A walk-in code (EVT-40): the code an instructor's press makes, good for one seat of
  * their class until it runs out. It keeps its class, who made it, the fingerprint of its secret and when it
  * runs out; the secret itself is shown once and never kept. Where it stands is worked out each time
  * ({@see WalkInCodes::statusesOf()}), never stored. Written only through {@see WalkInCodes}.

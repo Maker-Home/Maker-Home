@@ -19,7 +19,7 @@ use App\Support\Pricing\QuotableThings;
 use App\Support\Pricing\QuoteAsk;
 
 /**
- * An item as a thing anyone may ask the price of (docs/design.md SVC-1, SVC-3, PAY-17, PAY-67), the
+ * An item as a thing anyone may ask the price of (SVC-1, SVC-3, PAY-17, PAY-67), the
  * items part's entries in {@see QuotableThings} for the types `itemTerm` and `fee`: one price of an item
  * that is no donation, named by the price's id, at its amount, its line set apart in the item's own tax
  * class where it has one. A recurring price is of the type `itemTerm`, for its days from the day asked

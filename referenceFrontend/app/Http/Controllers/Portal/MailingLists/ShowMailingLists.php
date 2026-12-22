@@ -18,7 +18,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /portal/lists`: the mailing lists the person may join or leave, and which they are on
- * (docs/design.md MSG-3, MSG-5, POR-9, `listPersonSubscriptions`), one call. Each list with what it is
+ * (MSG-3, MSG-5, POR-9, `listPersonSubscriptions`), one call. Each list with what it is
  * for, whether they get it, and one button that joins it or leaves it; a list the old member system still
  * keeps is shown and not offered to change. With no email address known to be theirs nothing is sent to
  * them and no list is shown, and the page says where to set one. Join and Leave act in place

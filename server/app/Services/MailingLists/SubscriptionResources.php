@@ -16,7 +16,7 @@ use App\Support\Api\Caller;
 use App\Support\MailingLists\MailingListChoice;
 
 /**
- * What an address's owner is shown of the mailing lists (docs/design.md MSG-5, R56): on the page a link to
+ * What an address's owner is shown of the mailing lists (MSG-5, R56): on the page a link to
  * manage an address's subscriptions opens, and on a person's own page; and which address a link's token
  * stands for.
  */

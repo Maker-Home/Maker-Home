@@ -9,7 +9,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 
 /**
- * The plugin's settings as saved, read and checked once for each call (docs/design.md INT-6): the
+ * The plugin's settings as saved, read and checked once for each call (INT-6): the
  * account's secret key, which every call to the gateway is made with; its public key, which the hosted
  * fields are started with and which the page may read; and, where the account has more than one, the
  * card account a charge goes to. Nothing here comes from Laravel's configuration or the environment.

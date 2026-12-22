@@ -13,7 +13,7 @@ use App\Support\Integrations\PaymentCardDigits;
 use App\Support\Refusal;
 
 /**
- * A feedback report as a page sent it (docs/design.md ADM-19), read from the JSON text of the Feedback
+ * A feedback report as a page sent it (ADM-19), read from the JSON text of the Feedback
  * widget's protocol, version 1, and held to that protocol's caps on arrival: a text longer than its cap is
  * cut, a list longer than its cap keeps its newest entries, and what the server does not know is left out.
  * Everything here is the page's claim. A report that is not a JSON object, that nests deeper than the

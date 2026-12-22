@@ -13,7 +13,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Set the types of credential a piece of hardware reads (docs/design.md ACC-24, SEC-59): what it reads is a
+ * Set the types of credential a piece of hardware reads (ACC-24, SEC-59): what it reads is a
  * fact on its own record, and a credential of a type it does not read is answered at it as a code that
  * belongs to nobody. A reader whose maker fitted a card reader is set to read access cards here, and no
  * other reader reads a card's number. An admin sets it on the Hardware page.

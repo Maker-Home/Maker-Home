@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The entries of the admin home's What's new, read from `git log` as `mh changelog` asks for it
- * (docs/design.md QUE-1, docs/codingStandards.md Git).
+ * (QUE-1, docs/codingStandards.md Git).
  */
 final class ChangelogEntriesTest extends TestCase
 {

@@ -11,7 +11,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Get a person's referral code (docs/design.md REF-1, SEC-10): the member's portal calls it when the member
+ * Get a person's referral code (REF-1, SEC-10): the member's portal calls it when the member
  * presses to get their link. It makes the person's code where they have none, and answers the one they have
  * otherwise, with the link to the join page that carries it. A repeat makes nothing and answers the same
  * code, so it takes no version tag and no idempotency key. The code is random and tells nothing of the

@@ -17,7 +17,7 @@ use App\Support\People\ImportCharge;
 use App\Support\Refusal;
 
 /**
- * Set a person's legal name (docs/design.md MEM-1, MEM-13): under a role's permission only, as the
+ * Set a person's legal name (MEM-1, MEM-13): under a role's permission only, as the
  * operation's permission says. The display name follows it while the two were the same, and the reason
  * sent is kept with the change, or none. Refused while the import source is in charge of the person's
  * details (MIG-25). Once an ID check has accepted the name, changing it asks a reason, and nobody changes

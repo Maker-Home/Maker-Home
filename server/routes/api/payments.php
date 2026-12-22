@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the payments tag (docs/design.md PAY-10, PAY-12, PAY-19, P7): payments with their receipts, a
+ * The operations of the payments tag (PAY-10, PAY-12, PAY-19, P7): payments with their receipts, a
  * payment made outside recorded, the payment company's reference of a payment the old system took, and a
  * payment's credit awaiting a decision released. Loaded under /api/v1 in the api group.
  */

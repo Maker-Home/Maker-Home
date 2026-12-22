@@ -1,5 +1,5 @@
 {{--
-    The kit's gallery (docs/design.md POR-8, EVT-47): a row of pictures at one height that wraps, each one
+    The kit's gallery (POR-8, EVT-47): a row of pictures at one height that wraps, each one
     <x-gallery.picture> in the slot. `label` names the list for a screen reader; `testid` names it for the tests.
     The stylesheet holds the measurements (.mh-gallery).
 

@@ -11,7 +11,7 @@ use App\Support\Api\Caller;
 use Illuminate\Http\Request;
 
 /**
- * Read a piece of hardware (docs/design.md D38, INT-14): where it stands, when it was last seen and what it
+ * Read a piece of hardware (D38, INT-14): where it stands, when it was last seen and what it
  * shows. A page of the piece reads it when it opens.
  */
 final readonly class ReadHardware

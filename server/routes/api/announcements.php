@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the announcements tag (docs/design.md MSG-12): a title and a body shown on the homes from
+ * The operations of the announcements tag (MSG-12): a title and a body shown on the homes from
  * its start to its end, and sent once beyond them at its start, where that is ticked, by one broadcast. Anyone may read and
  * list them, and is given what they may read. Posting, changing and retiring ask the permission to send a
  * broadcast held with no limit to a mailing list, which the layer asks for every record of an operation whose

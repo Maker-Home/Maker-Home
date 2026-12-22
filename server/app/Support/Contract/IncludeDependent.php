@@ -8,7 +8,7 @@ use App\Contracts\Includes\RecordIncludeName;
 use App\Support\Api\ResponseWriter;
 
 /**
- * A field of a record that its read carries only for a call that sent `include` (docs/design.md API-25,
+ * A field of a record that its read carries only for a call that sent `include` (API-25,
  * R579): what was given, what may be, and what waits. `#[IncludeDependent(PersonInclude::class)]`.
  *
  * Its PHP type is nullable, and it is null unless the call sent `include`. The answer writer

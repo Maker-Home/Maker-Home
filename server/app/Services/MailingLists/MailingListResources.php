@@ -12,7 +12,7 @@ use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\PeopleSets\PeopleSets;
 
 /**
- * The answer of a mailing list (docs/design.md MSG-3, API-25): for a caller who reads every list, the list
+ * The answer of a mailing list (MSG-3, API-25): for a caller who reads every list, the list
  * whole, with its size now, which is worked out when asked, and the record its set names by its name, read for
  * a whole page in a fixed number of statements; for anyone else what it is called, what it is for and whether
  * it takes a sign-up, with nothing else worked out.

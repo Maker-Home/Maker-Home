@@ -6,7 +6,7 @@ namespace App\Support\Admin\Sessions;
 
 /**
  * The day a session starts, where the organization is, as the repeat form words its
- * choices from it (docs/design.md EVT-15): its weekday, its day of the month, the weekday's place in the
+ * choices from it (EVT-15): its weekday, its day of the month, the weekday's place in the
  * month, and whether it is the last such weekday of its month. It judges nothing: the server places each
  * date by the rule sent.
  *

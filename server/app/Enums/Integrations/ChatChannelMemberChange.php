@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\ChatChannelMembership;
 
 /**
  * What a {@see ChatChannelMembership} answers to a change of a chat channel's members that it could ask for
- * (docs/design.md SLK-4).
+ * (SLK-4).
  */
 enum ChatChannelMemberChange: string
 {

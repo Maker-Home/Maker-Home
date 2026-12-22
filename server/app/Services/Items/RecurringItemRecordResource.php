@@ -15,7 +15,7 @@ use App\Support\Api\ResolvedPath;
 
 /**
  * A holding of an extra item as its read gives it to the caller, built again under its row's lock, for the
- * check of a write's `If-Match` (docs/design.md API-26, SVC-4): its item's row locked `FOR UPDATE` and then
+ * check of a write's `If-Match` (API-26, SVC-4): its item's row locked `FOR UPDATE` and then
  * its own, the order a renewal takes them in, and what {@see ReadRecurringItem} answers. A caller without
  * the permission the read declares for it ({@see ReadPermission}) drew no version, and is asked no tag.
  */

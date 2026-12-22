@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Psr\Log\LoggerInterface;
 
 /**
- * Recording a referral when a join is placed (docs/design.md REF-1, MEM-4, SEC-10), inside the charge's own
+ * Recording a referral when a join is placed (REF-1, MEM-4, SEC-10), inside the charge's own
  * transaction and under the locks placing already holds, so it takes none of its own: one joining of a
  * person is placed at a time, and so one referral of them is written at a time. It is never refused and
  * never fails placing, and nothing it decides is told to the person who joined.

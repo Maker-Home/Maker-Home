@@ -26,7 +26,7 @@ use Illuminate\Support\Arr;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The session of the browser a first-party call is made for (docs/design.md API-16, SEC-21, R128): a
+ * The session of the browser a first-party call is made for (API-16, SEC-21, R128): a
  * session of the session manager's default store, the store the sign-in pages run on, started from the
  * handle stated in `MH-Browser-Session` alone and reached by `$request->session()`, so the services of
  * the sign-in part and the `signIn` guard find it with no change. No cookie is read and none is set: the

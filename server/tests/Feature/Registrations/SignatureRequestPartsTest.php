@@ -15,7 +15,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The parts a signature request's agreement takes for its person (docs/design.md AGR-8, MEM-22):
+ * The parts a signature request's agreement takes for its person (AGR-8, MEM-22):
  * `signers`, `person` alone for an adult and `person` then `guardian` for a person under 18, given beside
  * `stillToSign` whatever is signed, to the holder of the code as to the admin who made it. A request for
  * a person is refused `ageNeeded` exactly where the person's `under18` is null: a child known only by the

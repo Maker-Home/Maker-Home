@@ -7,7 +7,7 @@ namespace App\Enums\Pricing;
 use App\Support\Pricing\ClaimingOrders;
 
 /**
- * The types of order that claim a use of a discount code (docs/design.md PAY-17; the plan's decision 11).
+ * The types of order that claim a use of a discount code (PAY-17; the plan's decision 11).
  * A claim names its order's type beside the order's own reference, and the part that makes orders of a
  * type registers how that type answers whether an order is still live ({@see ClaimingOrders}), so the
  * claim of an order that was dropped, failed or abandoned stops counting as a use without anything

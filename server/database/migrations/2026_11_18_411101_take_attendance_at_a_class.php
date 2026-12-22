@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Taking attendance at a class (docs/design.md EVT-9, EVT-10, CERT-3, AGR-6): a check-in of a registration
+ * Taking attendance at a class (EVT-9, EVT-10, CERT-3, AGR-6): a check-in of a registration
  * at one of its event's meetings, once for each, with when the person arrived and when they were checked
  * in, which waits for the waiver where they are not current in it, and whether they came late or left
  * early; a registration marked a no-show at a meeting, never also checked in at it; the moment a registration was marked

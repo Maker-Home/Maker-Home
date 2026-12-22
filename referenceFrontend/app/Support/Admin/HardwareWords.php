@@ -15,7 +15,7 @@ use App\ApiClient\HardwareType;
 use App\Support\Hardware\PresenceWords;
 
 /**
- * What the Hardware page says of a piece of hardware (docs/design.md D38, INT-14, ACC-24): its type,
+ * What the Hardware page says of a piece of hardware (D38, INT-14, ACC-24): its type,
  * the types of credential it reads, its location, its status, the tool session its key holds open (ACC-9), when it was last seen, its version, its screen and what it says it shows, in plain words;
  * and of the releases it takes and the faults it reports (HW-15); and whether it is unlocked, and why it cannot be (HW-16). Every word is worked out from what the
  * API answered, and decides nothing.
@@ -309,7 +309,7 @@ final readonly class HardwareWords
 
     /**
      * The tool session a piece's key opened, in words: "In use until 6:04 PM", by when it ends, in the
-     * organization's time zone; null where none is open (docs/design.md ACC-9).
+     * organization's time zone; null where none is open (ACC-9).
      *
      * @param  Hardware  $hardware  The piece.
      * @param  \DateTimeZone  $zone  The organization's time zone.
@@ -320,7 +320,7 @@ final readonly class HardwareWords
     }
 
     /**
-     * What a piece said it shows, from its last report, in words (docs/design.md HW-14, HW-15): "Showing Who's
+     * What a piece said it shows, from its last report, in words (HW-14, HW-15): "Showing Who's
      * here since 2:14 PM", naming the screen its record names where the address is the piece's own page, or
      * the site's hardware page while the screen is Sign an agreement, and the address shortened to fit
      * otherwise; for a piece that is not online, "Last reported showing … at …". Null where it said nothing,
@@ -349,7 +349,7 @@ final readonly class HardwareWords
     }
 
     /**
-     * The words of a piece's fault that its page is not answering (docs/design.md HW-14): "Not answering since
+     * The words of a piece's fault that its page is not answering (HW-14): "Not answering since
      * 2:40 PM" as the piece wrote it; null where it reports no such fault.
      *
      * @param  Hardware  $hardware  The piece.

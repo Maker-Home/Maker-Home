@@ -59,7 +59,7 @@ use Database\Fixtures\Samples\SampleSetWords;
 use Illuminate\Database\ConnectionInterface;
 
 /**
- * The samples a reader on a bench needs (docs/design.md ACC-4, ACC-8, D209, D38): a reader, which is
+ * The samples a reader on a bench needs (ACC-4, ACC-8, D209, D38): a reader, which is
  * hardware with a key of a known text, and one sample person in each standing the check answers for a
  * person, each but the member under 16 with one access card of a known number ({@see CARDS}). Each is
  * reached at the bench by their card, or by their badge once they enroll a phone, as any member is.
@@ -555,7 +555,7 @@ final readonly class AccessBenchFixture
 
     /**
      * Sign, for a sample person, each of these agreements they are not current in: every agreement the bench
-     * reader's area and each area above it list (docs/design.md ACC-30), which the door asks; with every guardian of theirs on record beside a person under 18. The
+     * reader's area and each area above it list (ACC-30), which the door asks; with every guardian of theirs on record beside a person under 18. The
      * caller's transaction is open.
      *
      * @param  Person  $person  The person.

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The free months given to a membership (docs/design.md PAY-73): one row for each act of giving, with how
+ * The free months given to a membership (PAY-73): one row for each act of giving, with how
  * many months, why, in words written for the member, and who gave them, a person or an integration key, or
  * neither where the system gave them. A giving the system made for a record elsewhere names that record,
  * once. A grant taken back keeps its row and says when and by whom. How many months are left is never

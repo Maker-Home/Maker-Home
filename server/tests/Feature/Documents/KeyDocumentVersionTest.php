@@ -14,7 +14,7 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key writes a document (docs/design.md CNT-4, API-22, AUD-1): a key given the permission to
+ * An integration key writes a document (CNT-4, API-22, AUD-1): a key given the permission to
  * manage documents makes one, publishes a version, puts a file and removes it, and each version names the key
  * and no person, with the key as its audit entry's actor. A repeat of the same press writes once. The key is
  * given only to a reader who may see integration keys.

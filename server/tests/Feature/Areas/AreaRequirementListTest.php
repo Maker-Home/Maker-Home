@@ -18,7 +18,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Agreements\TestAgreements;
 
 /**
- * An area's list of requirements (docs/design.md ACC-30): what a person must have to be in it or to use anything
+ * An area's list of requirements (ACC-30): what a person must have to be in it or to use anything
  * inside it, an agreement signed or the ID check, set whole by the write that sets what the area requires and
  * answered by the area's read and the write's answer, its own first in order, then what each area above lists,
  * the nearest first, each agreement and the ID check once. A tool's read answers what its area and each area

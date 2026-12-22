@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the discount code claims tag (docs/design.md PAY-17): the claims of a discount
+ * The operations of the discount code claims tag (PAY-17): the claims of a discount
  * code listed, and one released. Loaded under /api/v1 in the api group.
  */
 

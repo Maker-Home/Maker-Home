@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Documents;
 
 /**
- * How a document's title and body are kept (docs/design.md CNT-1, CNT-7, SEC-19; decision 50 of the plan). A
+ * How a document's title and body are kept (CNT-1, CNT-7, SEC-19; decision 50 of the plan). A
  * body is written in Markdown ({@see MARKDOWN}), which only a client turns into markup of its own; the server
  * keeps it as the admin wrote it, markup included, never reads it, and answers it as a JSON string and never
  * as a document. The one thing done to it is that every line ends in a line feed, whatever the admin's machine

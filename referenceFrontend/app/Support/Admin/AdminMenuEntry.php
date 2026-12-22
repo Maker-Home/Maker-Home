@@ -12,11 +12,11 @@ use App\ApiClient\PermissionKey;
  * read also asks a permission no operation asks as its own (`x-alsoAsks`), that permission, as data. The
  * entry is enabled exactly where the page's read answers the person. Whether the person may call one is
  * the permission the generated client states for it, held as the API answers (readCurrentToken, the read
- * of who is calling), asked once a request; the menu decides nothing itself (docs/design.md PRM-11).
+ * of who is calling), asked once a request; the menu decides nothing itself (PRM-11).
  *
  *     (new AdminMenuEntry('Sessions', 'admin.sessions.index', 'readSessionNeighbors'))->in(AdminMenuGroup::Programs)->marked()
  *
- * Inside its group it stands by its label, the marked ones first (docs/design.md ADM-22).
+ * Inside its group it stands by its label, the marked ones first (ADM-22).
  */
 final readonly class AdminMenuEntry
 {
@@ -69,7 +69,7 @@ final readonly class AdminMenuEntry
     /**
      * The same entry marked by its group as one most come for, as Programs marks Programs and Sessions:
      * it stands first in the group, with the other marked ones by label, and is drawn in the kit's marked
-     * colour (docs/design.md ADM-22).
+     * colour (ADM-22).
      */
     public function marked(): self
     {

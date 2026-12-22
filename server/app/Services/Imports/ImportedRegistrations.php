@@ -26,7 +26,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder;
 
 /**
- * Brings the registrations a source holds for its sessions (docs/design.md MIG-2, MIG-3, MIG-6, MIG-22,
+ * Brings the registrations a source holds for its sessions (MIG-2, MIG-3, MIG-6, MIG-22,
  * MIG-23, EVT-6): each registration of a session read in full is a real registration here, brought through
  * the registrations part's one way in for an import ({@see Registrations::bring()}): it takes a seat, and one
  * for each guest, shows on the roster and on its person's page, and is given at no charge with its reason,

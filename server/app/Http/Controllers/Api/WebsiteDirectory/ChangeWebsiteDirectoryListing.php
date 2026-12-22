@@ -11,7 +11,7 @@ use App\Services\WebsiteDirectory\WebsiteDirectoryListings;
 use App\Support\Refusal;
 
 /**
- * Make a person's own choices for the website directory, in place of those they had (docs/design.md DIR-1):
+ * Make a person's own choices for the website directory, in place of those they had (DIR-1):
  * whether they are listed, and what of their photo, their certifications and their own fields' values
  * shows. Only the person chooses. The website directory shows them only while they are in good
  * standing or grace (DIR-4).

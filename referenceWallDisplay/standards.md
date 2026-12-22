@@ -1,6 +1,6 @@
 # The reference wall display: standards
 
-How the reference wall display is written. It is a Go program, as the reference reader is, and `referenceReader/standards.md` holds here section by section. This file names what does not apply and states only what differs. `docs/design.md` HW-14 says what the display must do.
+How the reference wall display is written. It is a Go program, as the reference reader is, and `referenceReader/standards.md` holds here section by section. This file names what does not apply and states only what differs. HW-14 says what the display must do.
 
 ## What holds as the reader's
 - **What still comes from the project**, **Go**, **Logging** and the rules under **Tests** that are not about hardware hold as written, with "the display" for "the reader".

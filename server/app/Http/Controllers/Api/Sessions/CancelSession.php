@@ -13,7 +13,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Cancel a session, with a reason (docs/design.md EVT-8, EVT-15): it frees its area, a published one stays on
+ * Cancel a session, with a reason (EVT-8, EVT-15): it frees its area, a published one stays on
  * the calendar, marked canceled with the reason, until it is over, and `session.canceled` is announced for a
  * published one, whose listener cancels and refunds each registration and tells each person, in the worker.
  * One canceled already is answered as it stands. With a range, this and following sessions or all sessions of its

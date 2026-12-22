@@ -19,7 +19,7 @@ use Illuminate\Routing\Router;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The version tag of a record, as one caller was given it (docs/design.md API-26, D314, P6): the one
+ * The version tag of a record, as one caller was given it (API-26, D314, P6): the one
  * place a tag is made, called by the answer writer alone ({@see ResponseWriter}).
  *
  * A tag is a mark of the shape it was made from, `r` for a read or a nested record and `l` for a row of a

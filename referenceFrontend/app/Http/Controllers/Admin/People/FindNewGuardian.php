@@ -21,7 +21,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/people/new/guardian`, and the same by POST: Find a person, for the Guardian group of a new person's page
- * (docs/design.md ADM-2, AGE-8), which its Find a person opens in a modal: a search of the roll
+ * (ADM-2, AGE-8), which its Find a person opens in a modal: a search of the roll
  * (listPeople, the view the other searches of a person draw, admin/people/find.blade.php), each person found a link back to New person with them as the guardian
  * ({@see CreatePerson::GUARDIAN_FIELD}). With script public/assets/newPerson.js takes the press and puts the
  * person in the group, sending nothing; with script off the link opens New person with them in it. Nothing

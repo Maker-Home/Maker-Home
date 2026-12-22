@@ -31,7 +31,7 @@ use App\Support\Recovery\RecoveryCaseView;
 use App\Support\Recovery\RecoveryFollowUp;
 
 /**
- * A case of a failed payment, as the API gives it (docs/design.md PAY-21, PAY-22, PAY-24, PAY-26, PAY-35):
+ * A case of a failed payment, as the API gives it (PAY-21, PAY-22, PAY-24, PAY-26, PAY-35):
  * what it is for and what that is, why it opened, where it stands now, what it still owes, the day it was
  * due, and the day its next retry is due. Where it stands is worked out when it is read. A client shows a
  * banner while one is open, and the page its link opens pays the invoices it names. Every field is the

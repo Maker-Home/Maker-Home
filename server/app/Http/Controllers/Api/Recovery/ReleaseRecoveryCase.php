@@ -17,7 +17,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Release the hold of an open case of a failed payment (docs/design.md PAY-26): its messages start again,
+ * Release the hold of an open case of a failed payment (PAY-26): its messages start again,
  * from the first, counted from the release, and the schedule may retry it again. An admin presses it on
  * the case's page. A case with no hold is answered as it stands. The admin who releases it is named on the
  * hold. A case recovered or ended is refused.

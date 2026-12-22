@@ -20,7 +20,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The demand for each program over a span of days (docs/design.md REP-10, REP-1, REP-2): for each program
+ * The demand for each program over a span of days (REP-10, REP-1, REP-2): for each program
  * with a class that started in the span, or a request made in it while no session of it was coming, how
  * many of its classes started, how many were full when they started, the median hours from publishing
  * to full of those not brought in by an import (whose publishing is the import's), how many places were still on the waiting list at the start, how many offers from a waiting

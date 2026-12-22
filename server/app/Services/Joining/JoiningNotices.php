@@ -17,7 +17,7 @@ use App\Support\Notifications\Wording;
 use App\Support\Permissions\StartingRoles;
 
 /**
- * The notices a membership's start sends (docs/design.md MSG-2, SLK-5, MEM-5, SLK-3): the welcome to the
+ * The notices a membership's start sends (MSG-2, SLK-5, MEM-5, SLK-3): the welcome to the
  * new member, which says the one thing still ahead of them, an orientation, after which they are given
  * their access card; a new member's welcome posted to the channels an admin chose, which names nobody,
  * since nothing personal goes to a destination; and, sent by {@see ChatInvitations} where a new member has

@@ -18,7 +18,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * What refunds wait on a payment company, handed back to the worker (docs/design.md PAY-10, PAY-16): the
+ * What refunds wait on a payment company, handed back to the worker (PAY-10, PAY-16): the
  * work of {@see SettlePendingRefunds}. A refund pending is pushed each run, since sending it again under
  * its key is how its outcome is learnt; one sent, or confirmed and not sent, longer ago than the payments
  * part's setting is pushed too, so a worker waiting on its plugin is never overtaken. A refund stuck past

@@ -10,7 +10,7 @@ use App\Models\People\Person;
 use App\Support\PublicId;
 
 /**
- * A charge with what an answer names of it (docs/design.md PAY-16): its payer, each line it pays with
+ * A charge with what an answer names of it (PAY-16): its payer, each line it pays with
  * its invoice, the method it is charged to, the payment it made, the admin who ordered it and the
  * purchase it pays, and whether it is stuck.
  */

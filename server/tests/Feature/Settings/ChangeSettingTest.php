@@ -13,7 +13,7 @@ use Tests\ApiTestCase;
 use Tests\Feature\System\SystemTestCase;
 
 /**
- * The operation changeSetting (docs/design.md OPS-16): a structured setting is changed in place, the
+ * The operation changeSetting (OPS-16): a structured setting is changed in place, the
  * patch applied to the value as stored now, so a process holding an older copy cannot overwrite an edit
  * made since; a single value is refused as not structured.
  */

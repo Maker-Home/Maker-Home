@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A line can give back part of a line already charged (docs/design.md PAY-42, PAY-16, P6, P7): the credit
+ * A line can give back part of a line already charged (PAY-42, PAY-16, P6, P7): the credit
  * line of a change of plan gives back the unused days of the term's line, or of the charge line of a change
  * made earlier in the same term. Which line it gives back part of is a new fact that nothing else records,
  * so the new line names it, written when the line is raised and never changed.

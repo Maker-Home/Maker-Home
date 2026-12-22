@@ -20,7 +20,7 @@ use Plugins\PayPal\PayPalTranslation;
 use Plugins\PayPal\SignedNoticeProof;
 
 /**
- * PayPal's signed notifications (docs/design.md SEC-26, INT-9, INT-16, R102, R205): each is proven at the
+ * PayPal's signed notifications (SEC-26, INT-9, INT-16, R102, R205): each is proven at the
  * door by PayPal's signature for the webhook in the settings, with the certificate fetched only from the
  * environment's own host and kept, named by PayPal's own id for it, and translated, as PayPal shows the
  * thing it names when it is read back, into a report of a charge, a refund, a dispute with where it

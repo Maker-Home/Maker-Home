@@ -12,7 +12,7 @@ use Tests\Support\TableText;
 
 /**
  * A personal token's name, and the device and network address a session was made from, are sensitive
- * fields of the person signed in (docs/design.md AUD-7, AUD-9, R159, SEC-21): each value is kept apart
+ * fields of the person signed in (AUD-7, AUD-9, R159, SEC-21): each value is kept apart
  * from the entry and removed with the record's kept-apart values. The name and the device are read in
  * the trail by whoever may see how the person signs in; the address is in no answer, and nobody reads it.
  */

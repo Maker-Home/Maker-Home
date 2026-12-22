@@ -15,7 +15,7 @@ use App\Support\Hooks\HookAnnouncement;
 use Illuminate\Contracts\Bus\Dispatcher;
 
 /**
- * Tells the people registered for a session the organization moved (docs/design.md EVT-8, MSG-2; proposal N8
+ * Tells the people registered for a session the organization moved (EVT-8, MSG-2; proposal N8
  * of the plan): the registrations part's listener on `session.changed`, for a change of its start, its end, its
  * areas or its place. Each registration not canceled is sent the notice Changed, with the new time and place and the
  * reason. Its words say that it may be canceled for a full refund until the session starts only where its own

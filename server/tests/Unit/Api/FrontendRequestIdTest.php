@@ -21,7 +21,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The id a frontend gives its own request (docs/design.md LOG-2): kept as a log field when a frontend's
+ * The id a frontend gives its own request (LOG-2): kept as a log field when a frontend's
  * key vouches for the call, in the shape of an id, and never from any other caller.
  */
 final class FrontendRequestIdTest extends TestCase

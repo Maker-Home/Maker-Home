@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\SignInPages;
 
 /**
- * The check a sign-in page draws while a step of signing in asks one of its caller (docs/design.md SEC-15):
+ * The check a sign-in page draws while a step of signing in asks one of its caller (SEC-15):
  * the challenge's id, which the answer starts with, the address of the script that draws the widget, the
  * class of the element it is drawn into, the script's function that draws it and the one that removes it,
  * and the widget's options by their own names. Where the step asks a check and none can be drawn, it holds

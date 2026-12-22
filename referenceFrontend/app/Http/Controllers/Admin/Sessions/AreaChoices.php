@@ -12,7 +12,7 @@ use App\Support\Admin\Lists\RecordChoices;
 use Illuminate\Container\Attributes\Scoped;
 
 /**
- * The areas the list of sessions is filtered by (docs/design.md ADM-1, listAreas): the API's, asked only
+ * The areas the list of sessions is filtered by (ADM-1, listAreas): the API's, asked only
  * of a person who may see areas, up to the largest page it gives.
  */
 #[Scoped]

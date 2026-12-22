@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Recovery;
 
 /**
- * Where a case of a failed payment stands (docs/design.md PAY-22, PAY-26), worked out from its lines, the
+ * Where a case of a failed payment stands (PAY-22, PAY-26), worked out from its lines, the
  * charges that pay them, a hold and a closing whenever it is asked, and never stored (P6). The first three
  * are open: the case is followed up. The last two are not.
  */

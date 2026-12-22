@@ -10,7 +10,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The documents part's references to people, for a merge (docs/design.md MEM-14): each version of a document names
+ * The documents part's references to people, for a merge (MEM-14): each version of a document names
  * the person who made it, and that moves to the person kept. A version is never removed, so a merge
  * refuses nothing and removes nothing.
  */

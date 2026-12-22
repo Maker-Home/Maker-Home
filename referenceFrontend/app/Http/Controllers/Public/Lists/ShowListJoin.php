@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /lists/join`: the card a visitor joins a mailing list from (docs/design.md MSG-3), alone on a page
+ * `GET /lists/join`: the card a visitor joins a mailing list from (MSG-3), alone on a page
  * of the public area, so the organization's website can link to it. `?list={mailingListId}` chooses that
  * list where it is open to the public. Where none is, the page says {@see self::NONE}; where the lists
  * cannot be read, it says why. A person signed in sees the same page. The page is kept by nobody, so a

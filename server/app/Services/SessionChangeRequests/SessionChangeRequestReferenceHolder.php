@@ -10,7 +10,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The references of requests to move or cancel a class to people, for a merge (docs/design.md MEM-14): a
+ * The references of requests to move or cancel a class to people, for a merge (MEM-14): a
  * request names who asked and who decided it, and each moves to the person kept. One request of a class
  * waits at a time whoever asked it, so a merge never makes two.
  */

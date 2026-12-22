@@ -23,7 +23,7 @@ use App\Support\System\SystemSettings;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * How the instructors of a class are paid (docs/design.md INS-3): the one writer of the arrangements of
+ * How the instructors of a class are paid (INS-3): the one writer of the arrangements of
  * programs and classes and of a class's shares. A program's arrangement holds for every session of it that
  * states none of its own. A class's own arrangement is set with its shares, which name exactly the people
  * who teach it now, each a whole percent, totaling 100; shares left out are equal parts. Clearing a class's

@@ -17,7 +17,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * `DELETE /waitlist/{sessionWaitlistEntryId}`: "No thanks" or "Leave the list" on the page a waiting list's
- * link opens (docs/design.md EVT-31, SEC-32, `leaveSessionWaitlist`), behind the kit's "are you sure" box.
+ * link opens (EVT-31, SEC-32, `leaveSessionWaitlist`), behind the kit's "are you sure" box.
  * With the link's token it ends that one place; with a seat offered this declines it, and the server
  * passes the seat on at once. The browser goes back to the place's page, which draws it ended; a press
  * made in place (public/assets/parts.js) is answered with that page, whose place is drawn again. What was

@@ -13,7 +13,7 @@ use App\Support\Api\Caller;
 use App\Support\Programs\ProgramForAudience;
 
 /**
- * Set the links a program lists of its own (docs/design.md EVT-11): a video every session of it uses, a page to
+ * Set the links a program lists of its own (EVT-11): a video every session of it uses, a page to
  * read before coming, each a title and a web address, with no limit on their count, sent whole, so one call adds,
  * edits, removes and orders them. Whoever manages programs sets them, and a key given the permission does too; no
  * permission an instructor holds reaches them. Every session of the program shows them, after the program's

@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Validator;
 
 /**
- * The filters of a read of the audit trail (docs/design.md AUD-7), as a list of its entries and a list of
+ * The filters of a read of the audit trail (AUD-7), as a list of its entries and a list of
  * its transactions both take them: a span of time or a preset of days, who acted, where the work that acted
  * started, the integration key or personal token it was done with, the record, the type of entry, the
  * operation, the request, the transaction, the person the entries are about and the system setting they

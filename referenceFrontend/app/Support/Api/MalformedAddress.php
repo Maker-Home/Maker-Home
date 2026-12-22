@@ -6,7 +6,7 @@ namespace App\Support\Api;
 
 /**
  * The refusal of a request whose believed address header holds something that is not an address: what
- * vouched for it is broken, so the request is answered 400 and calls nothing (docs/design.md SEC-54).
+ * vouched for it is broken, so the request is answered 400 and calls nothing (SEC-54).
  */
 final readonly class MalformedAddress
 {

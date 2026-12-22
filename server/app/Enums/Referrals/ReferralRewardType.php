@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Referrals;
 
 /**
- * The type of reward a referral gives the referring member (docs/design.md REF-2): never cash.
+ * The type of reward a referral gives the referring member (REF-2): never cash.
  */
 enum ReferralRewardType: string
 {

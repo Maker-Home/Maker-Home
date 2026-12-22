@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Capabilities;
 
 /**
- * What a plugin's own test found (docs/design.md ADM-4).
+ * What a plugin's own test found (ADM-4).
  */
 final readonly class SelfTestResult
 {

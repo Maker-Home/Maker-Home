@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\People;
 
 /**
- * What became of a request to make an address a person's sign-in address (docs/design.md MEM-20).
+ * What became of a request to make an address a person's sign-in address (MEM-20).
  *
  * It is not a refusal, because no operation may tell its caller that another record already signs in
  * with an address (SEC-16): the operation answers the same for each, and only the server knows which.

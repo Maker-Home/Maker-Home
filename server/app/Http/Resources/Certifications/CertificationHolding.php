@@ -18,7 +18,7 @@ use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
 
 /**
- * A person's holding of a certification, as the API gives it (docs/design.md CERT-6, CERT-7, CERT-9,
+ * A person's holding of a certification, as the API gives it (CERT-6, CERT-7, CERT-9,
  * CERT-10, PRM-8): who holds what, where it stands today and the days of its latest period, worked out when asked
  * and never stored (P6), its last grant, how it is refreshed and, once revoked, its revocation. It is given only to a caller who
  * may see the holder's name. The permissions its certification carries, with their summaries, its last use and the roles that need it are given only

@@ -14,7 +14,7 @@ use Tests\Support\Agreements\ConcurrentAgreementCall;
 use Tests\Support\Agreements\ConcurrentAgreementWrite;
 
 /**
- * Writes about agreements sent together (docs/design.md AGR-1, AGR-2, MEM-14): each runs in a process of its
+ * Writes about agreements sent together (AGR-1, AGR-2, MEM-14): each runs in a process of its
  * own, released together from a gate, so they truly meet. A signature that meets a merge of its signer
  * either lands before it and is moved to the person kept, or finds its signer merged and records
  * nothing, so no signature is left on a record that is nobody. A signature of the version an agreement

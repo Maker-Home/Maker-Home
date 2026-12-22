@@ -25,7 +25,7 @@ use App\Support\Refusal;
 use Illuminate\Routing\Router;
 
 /**
- * Whether a caller may move what uses an area as it is retired (docs/design.md ACC-29, HW-5, PRM-7, P12):
+ * Whether a caller may move what uses an area as it is retired (ACC-29, HW-5, PRM-7, P12):
  * nobody does through retiring what they could not do by itself. Each type of thing that moves asks what
  * the operation that moves one of it by hand declares, read from that operation's own route and never
  * copied: an area inside what changing an area declares, a tool what changing a tool declares, a piece of

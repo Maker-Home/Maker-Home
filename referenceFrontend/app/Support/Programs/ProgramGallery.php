@@ -9,7 +9,7 @@ use App\ApiClient\ProgramReviewPicture;
 use App\Support\Portal\SessionReviewForm;
 
 /**
- * The card Pictures from classes on a program's page, a visitor's and a member's alike (docs/design.md POR-8,
+ * The card Pictures from classes on a program's page, a visitor's and a member's alike (POR-8,
  * EVT-47): the approved pictures of its classes' reviews as the program's answer gives them, newest first, each
  * as the kit's gallery draws it, and the picture's own page. The card is left out where the program has none.
  */

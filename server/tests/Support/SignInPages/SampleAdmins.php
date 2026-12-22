@@ -11,7 +11,7 @@ use Database\Fixtures\SampleAdminFixture;
 use Tests\TestCase;
 
 /**
- * The two sample admins of a development machine (docs/design.md OPS-37), for a test that pins what holds
+ * The two sample admins of a development machine (OPS-37), for a test that pins what holds
  * for both: the system admin and the second sample sign-in, who holds the Membership role alone. A test
  * takes {@see sampleAdmins()} for its data and is given each one's sign-in address, short name,
  * password and a read their role gives, and makes the person with {@see sampleAdminAt()}, as the sample

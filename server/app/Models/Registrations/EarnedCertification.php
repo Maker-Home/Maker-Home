@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A certification a registration's person earned by completing its class (docs/design.md EVT-10, CERT-3):
+ * A certification a registration's person earned by completing its class (EVT-10, CERT-3):
  * one of those its program grants, kept with the mark of completion and granted when attendance is
  * submitted. Written only through {@see Completions}.
  *

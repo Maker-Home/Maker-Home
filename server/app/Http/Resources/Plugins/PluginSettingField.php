@@ -8,7 +8,7 @@ use App\Enums\Integrations\PluginSettingType;
 use App\Support\Integrations\ManifestSetting;
 
 /**
- * One field each entry of a map of picks holds (docs/design.md INT-17), as the manifest declares it.
+ * One field each entry of a map of picks holds (INT-17), as the manifest declares it.
  */
 final readonly class PluginSettingField
 {

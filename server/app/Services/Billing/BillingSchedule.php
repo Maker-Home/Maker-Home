@@ -39,7 +39,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The one decider of what is due and when (docs/design.md PAY-6, PAY-7, PAY-13, PAY-33, PAY-41, MIG-27;
+ * The one decider of what is due and when (PAY-6, PAY-7, PAY-13, PAY-33, PAY-41, MIG-27;
  * decision 30 of the plan). Each part that bills something answers through its source what falls due
  * ({@see DueItemSources}); for a payer and a day the schedule asks every source, prices what they answer,
  * raises one invoice and orders one charge. A job asks it and decides nothing.

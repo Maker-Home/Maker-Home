@@ -2,7 +2,7 @@
 
 /*
  * An item of a queue answers what the import source should show of a membership out of step with it,
- * `sourceRoll` (docs/design.md MIG-42, QUE-2), so the answers kept for a repeat of adding a note to a
+ * `sourceRoll` (MIG-42, QUE-2), so the answers kept for a repeat of adding a note to a
  * queue's item, which hold the shape of before, are forgotten.
  */
 

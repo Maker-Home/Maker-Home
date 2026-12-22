@@ -12,7 +12,7 @@ use App\Support\Tasks\TaskListDeclaration;
 use App\Support\Tasks\TaskListDeclarations;
 
 /**
- * The events role's task list of class demand (docs/design.md EVT-20, REP-10, QUE-2, QUE-3): a program is an
+ * The events role's task list of class demand (EVT-20, REP-10, QUE-2, QUE-3): a program is an
  * item while it needs a teacher or has unmet demand, about the program and no person, and leaves by
  * itself when that is no longer so. A retired program is never one.
  */

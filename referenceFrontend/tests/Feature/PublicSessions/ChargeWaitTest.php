@@ -21,7 +21,7 @@ use Tests\Support\CreditAnswers;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * The press that registers and charges the saved card waits for the charge (docs/design.md PAY-16,
+ * The press that registers and charges the saved card waits for the charge (PAY-16,
  * EVT-3): the server orders it and a worker carries it out, so the press reads it, a short pause apart,
  * and answers only once it is settled. Settled on a later read, the panel says the person is registered;
  * failed, that the card was not charged and what to do; never settled while the press waits, that it is

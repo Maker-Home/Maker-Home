@@ -10,7 +10,7 @@ use App\Support\Contract\Example;
 use Carbon\CarbonImmutable;
 
 /**
- * The input of setting a broadcast's send (docs/design.md MSG-4): when it is to start, or now.
+ * The input of setting a broadcast's send (MSG-4): when it is to start, or now.
  */
 #[Describes('When the send is to start; null to start it now. A time that has passed is refused.', field: 'sendAt')]
 #[Example(['sendAt' => null])]

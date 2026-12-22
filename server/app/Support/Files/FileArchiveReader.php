@@ -6,7 +6,7 @@ namespace App\Support\Files;
 
 /**
  * Reads the stored files of a backup, in the form {@see FileArchiveWriter} writes, one file at a time
- * (docs/design.md OPS-30, OPS-35). Each file's bytes are handed on as they are read and never held whole,
+ * (OPS-30, OPS-35). Each file's bytes are handed on as they are read and never held whole,
  * and their size and SHA-256 are taken as they pass, so what a backup holds of a file is proven against
  * the size and the fingerprint its record holds. A stream that is not of the form, cut short or running on
  * after its end is said plainly.

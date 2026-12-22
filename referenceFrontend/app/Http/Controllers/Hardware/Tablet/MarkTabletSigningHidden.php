@@ -12,7 +12,7 @@ use Illuminate\Http\Response;
 
 /**
  * `POST /hardware/sign/{signatureRequestId}/hidden`: the signing page at a check-in tablet says it was
- * hidden (docs/design.md HW-11, AGR-6), sent once by its own script (public/assets/parts.js) each time
+ * hidden (HW-11, AGR-6), sent once by its own script (public/assets/parts.js) each time
  * it becomes hidden, as when the agreement's PDF is opened in the device's viewer. The code the tablet
  * keeps for the request is then kept until {@see TabletSigningPlace::HIDDEN_SECONDS} after the first such
  * mark and no longer ({@see TabletSigning::hidden()}). It takes nothing but the request's id, does

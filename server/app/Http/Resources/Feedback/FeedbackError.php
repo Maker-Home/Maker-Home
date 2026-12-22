@@ -8,7 +8,7 @@ use App\Enums\Feedback\FeedbackErrorType;
 use App\Support\Feedback\FeedbackMoment;
 
 /**
- * An error the page had before a feedback report was sent, as the page said (docs/design.md ADM-19).
+ * An error the page had before a feedback report was sent, as the page said (ADM-19).
  */
 final readonly class FeedbackError
 {

@@ -16,7 +16,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * A token a member made for their own scripts (docs/design.md API-18), named by its id, never by the
+ * A token a member made for their own scripts (API-18), named by its id, never by the
  * token, which is shown once when it is made, with whose it is and what it may do as its person chose it
  * then.
  */

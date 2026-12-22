@@ -9,7 +9,7 @@ use App\Support\PublicId;
 use App\Support\SignIn\ExchangedLink;
 
 /**
- * The token a single-purpose link was exchanged for (docs/design.md API-19, SEC-32): shown this once and
+ * The token a single-purpose link was exchanged for (API-19, SEC-32): shown this once and
  * never again, good only for the operations of its type's scope and only for the record it is for and
  * what is under it.
  */

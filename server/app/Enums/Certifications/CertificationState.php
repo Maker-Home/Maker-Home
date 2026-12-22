@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Certifications;
 
 /**
- * Where a person's holding of a certification stands on a day (docs/design.md CERT-6, CERT-7, CERT-9),
+ * Where a person's holding of a certification stands on a day (CERT-6, CERT-7, CERT-9),
  * worked out from its last grant's period and the certification's figures, and never stored (P6).
  */
 enum CertificationState: string

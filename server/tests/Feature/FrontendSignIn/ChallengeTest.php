@@ -12,7 +12,7 @@ use Tests\Support\Challenges\ChallengeOn;
 use Tests\Support\CheckoutGuard\TestChallengePlugin;
 
 /**
- * The challenge on a first-party frontend's sign-in (docs/design.md SEC-15, API-13): while a challenge
+ * The challenge on a first-party frontend's sign-in (SEC-15, API-13): while a challenge
  * plugin is on, the frontend reads a challenge for the form `signIn` through its key, and a password is
  * refused `challengeNeeded` without a passing answer, unchecked and uncounted; an answer drawn on a
  * checkout does not pass; one that cannot be judged refuses the sign-in `unavailable` and is written as a

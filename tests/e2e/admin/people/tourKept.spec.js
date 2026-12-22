@@ -1,4 +1,4 @@
-// That a guided tour was taken is kept with the person (docs/design.md POR-21, API-27), in the
+// That a guided tour was taken is kept with the person (POR-21, API-27), in the
 // frontend's app data for them, beside the browser's own note: a tour taken in one browser is not offered
 // in another; a browser's note of a tour taken before is sent up once, so another browser does not offer
 // it either; and a version raised past the one the person took is offered again. Each test signs a

@@ -26,7 +26,7 @@ use Tests\TestCase;
 
 /**
  * An operation about the person its path names declares every class of that person its own code asks
- * (docs/design.md SEC-10, R129): the step that resolves the path judges an id of none by what the route declares,
+ * (SEC-10, R129): the step that resolves the path judges an id of none by what the route declares,
  * asking the caller for every record the operation's keys and the key that shows each class declared, so a class
  * the code asks whose key is none of those is asked of a person who exists and not of an id of none, and the two
  * are told apart by a caller who does not hold it. The code asks a class where its controller refuses naming it,

@@ -21,7 +21,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Log\LoggerInterface;
 
 /**
- * The one place a refund is ordered at once, with nobody asked (docs/design.md PAY-24): what a payment taken
+ * The one place a refund is ordered at once, with nobody asked (PAY-24): what a payment taken
  * through a plugin could not apply waits as a credit awaiting a decision, and is given back at once to the
  * method that paid, of that credit alone and of no line, by the system. The order and its confirmation are
  * {@see RefundOrders}'s, made in a savepoint, and carried out by {@see RefundWorker} as any refund is. Where

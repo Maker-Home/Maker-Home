@@ -7,7 +7,7 @@ namespace App\Http\Resources\Documents;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One page of a document's versions, the first first (docs/design.md CNT-4, API-5).
+ * One page of a document's versions, the first first (CNT-4, API-5).
  */
 final readonly class DocumentVersionList
 {

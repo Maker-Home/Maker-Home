@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The type of purchase `donation` (docs/design.md PAY-18, R617): a donation given at the donate page buys
+ * The type of purchase `donation` (PAY-18, R617): a donation given at the donate page buys
  * from nothing, so its subject is null, the three columns of the subject together. Every other type names
  * its subject. Completing it may make a donation.
  */

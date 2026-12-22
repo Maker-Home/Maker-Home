@@ -14,7 +14,7 @@ use App\Support\Badges\BadgeCode;
 use App\Support\PublicIdGenerator;
 
 /**
- * Whose a scanned text is, as a badge's code, and its use once (docs/design.md ACC-5, ACC-28, SEC-10,
+ * Whose a scanned text is, as a badge's code, and its use once (ACC-5, ACC-28, SEC-10,
  * LOG-3). It answers that and decides nothing else, leaving to the check whether the person still stands
  * and to the one decider whether they may come in.
  *

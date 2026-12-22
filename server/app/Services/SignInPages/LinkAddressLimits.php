@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * The longer brakes on links emailed to one address at a page's asking (docs/design.md SEC-14, NTF-7,
+ * The longer brakes on links emailed to one address at a page's asking (SEC-14, NTF-7,
  * SEC-63, R240): beside the sign-in class's count a minute, links asked by strangers for one address are
  * held to a number an hour and a number a day, both settings, kept for the address whatever source asks,
  * so nobody can flood one inbox all day from many sources. A browser that has signed in with the address

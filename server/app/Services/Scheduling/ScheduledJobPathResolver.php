@@ -9,7 +9,7 @@ use App\Models\Scheduling\ScheduledJob;
 use App\Support\PublicId;
 
 /**
- * Resolves `scheduledJobId` in a path (docs/design.md SEC-10): a row of `scheduled_jobs`, by its public
+ * Resolves `scheduledJobId` in a path (SEC-10): a row of `scheduled_jobs`, by its public
  * id. A built-in job has no id, so none is ever found here.
  */
 final readonly class ScheduledJobPathResolver implements PathRecordResolver

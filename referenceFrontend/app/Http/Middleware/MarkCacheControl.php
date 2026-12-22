@@ -23,7 +23,7 @@ use Illuminate\Routing\Route;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * How a browser and everything between may keep each answer of the web group (docs/design.md SEC-62).
+ * How a browser and everything between may keep each answer of the web group (SEC-62).
  *
  * - An answer of the admin area, every route named `admin.*` (each route file under /admin names its
  *   routes so, the files they serve included), is never stored: `no-store`, whoever asked. A page shared

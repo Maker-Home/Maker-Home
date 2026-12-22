@@ -9,7 +9,7 @@ use App\Enums\FrontendSignIn\FrontendSignInState;
 use App\Support\SecondFactorPages\StepOffer;
 
 /**
- * The step after the first factor as a first-party frontend draws it (docs/design.md SEC-2, SEC-59,
+ * The step after the first factor as a first-party frontend draws it (SEC-2, SEC-59,
  * API-13): the ways the person can give their second factor at the frontend's address, the options of the
  * passkey challenge the step began where a passkey is one of them, and whether the person's passkeys all
  * belong to another address, which the page says beside the recovery code it offers.

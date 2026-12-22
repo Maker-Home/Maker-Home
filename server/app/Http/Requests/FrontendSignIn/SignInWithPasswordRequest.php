@@ -12,7 +12,7 @@ use App\Support\Contract\Example;
 use App\Support\Contract\SecretInput;
 
 /**
- * The input of signing a browser in with a password on a first-party frontend (docs/design.md API-13,
+ * The input of signing a browser in with a password on a first-party frontend (API-13,
  * SEC-16, SEC-20): the address and the password a person typed, passed on as typed, for every address
  * alike. The password is a secret.
  */

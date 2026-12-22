@@ -2,7 +2,7 @@
 
 /*
  * The pages of mailing lists for a person who need not be signed in. The page a visitor joins a list from
- * (docs/design.md MSG-3), and its press, which asks the API for the email that confirms; the same card stands
+ * (MSG-3), and its press, which asks the API for the email that confirms; the same card stands
  * on the visitor's home. Then the pages a list's emails lead to (MSG-5, SEC-32, SEC-14): the two landings at
  * /lists/confirm and /lists/manage, whose query carries the link's secret once, as the server writes the link,
  * which is exchanged and sent on; the page that confirms a sign-up, with its press; and the page that chooses

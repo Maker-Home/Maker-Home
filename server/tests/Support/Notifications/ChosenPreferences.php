@@ -10,7 +10,7 @@ use App\Models\People\Person;
 use App\Support\Notifications\NotificationEntry;
 
 /**
- * Preferences a test chooses for everyone (docs/design.md NTF-3): the notifications switched off, and
+ * Preferences a test chooses for everyone (NTF-3): the notifications switched off, and
  * the channels chosen for one, in order. Anything not chosen is the notification's own default.
  */
 final class ChosenPreferences implements NotificationPreferences

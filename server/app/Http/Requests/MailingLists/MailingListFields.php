@@ -8,7 +8,7 @@ use App\Http\Requests\OneLine;
 use App\Support\Api\InputIdNames;
 
 /**
- * What the mailing lists part's form requests share (docs/design.md MSG-3): the shape of a list's name, of
+ * What the mailing lists part's form requests share (MSG-3): the shape of a list's name, of
  * what it is for, and of an id.
  */
 final class MailingListFields

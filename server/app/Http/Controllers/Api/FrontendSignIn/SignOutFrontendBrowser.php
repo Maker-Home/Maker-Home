@@ -8,7 +8,7 @@ use App\Services\SignInPages\SignIns;
 use Illuminate\Http\Request;
 
 /**
- * Sign the browser a first-party frontend calls for out (docs/design.md SEC-21, API-13, API-15): the
+ * Sign the browser a first-party frontend calls for out (SEC-21, API-13, API-15): the
  * sign-in session the stated handle's browser is signed in to ends, and every token issued under it with
  * it, and the browser's session starts afresh under a new handle, as signing out on the server's page does.
  *

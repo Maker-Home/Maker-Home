@@ -39,7 +39,7 @@ use Tests\Support\Certifications\CarriedPermissions;
 
 /**
  * The groups a source's people are in bring the certifications the certification map says each stands
- * for (docs/design.md CERT-12, CERT-13, MIG-21, MIG-22): a person placed here who never held one is granted
+ * for (CERT-12, CERT-13, MIG-21, MIG-22): a person placed here who never held one is granted
  * it by the method `import`, from the group's day or the run's, and nothing is announced. A group the map
  * does not name gets a certification made, managed from the area its name holds, linked and granted in the
  * same run, and made once; an empty entry makes none, a hand entry wins over the link, and a made one an

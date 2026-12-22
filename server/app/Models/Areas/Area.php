@@ -27,7 +27,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * An area (docs/design.md ACC-29, ACC-12, D284, D285): a place that access is controlled to, such as a
+ * An area (ACC-29, ACC-12, D284, D285): a place that access is controlled to, such as a
  * site, a building, a shop or a room, by the name an admin typed. It sits inside one other area or inside
  * none, and one inside none is a building or a site. Areas nest four levels deep at most, and never in a
  * loop. It can have an address of its own, and it can be marked out of service. Hardware is located at

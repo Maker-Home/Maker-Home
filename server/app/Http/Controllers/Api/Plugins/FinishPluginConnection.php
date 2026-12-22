@@ -13,7 +13,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
- * Finish connecting a plugin by OAuth (docs/design.md INT-17, D127): with what the company sent back to
+ * Finish connecting a plugin by OAuth (INT-17, D127): with what the company sent back to
  * the return address. The state is taken back once, and must be this plugin's and this caller's, within
  * its ten minutes; the plugin then exchanges the code for tokens and keeps them as secrets. Connecting is a
  * change of the plugin's keys, told to the board. It answers the plugin's page.

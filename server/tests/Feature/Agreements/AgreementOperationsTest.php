@@ -32,7 +32,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Agreements as documents that must be signed (docs/design.md CNT-7, AGR-1, AGR-3, MEM-6, D183): the five
+ * Agreements as documents that must be signed (CNT-7, AGR-1, AGR-3, MEM-6, D183): the five
  * operations of agreements themselves are gone, so each, and a repeat of one with a key kept from before,
  * is answered as a path the API does not have; whoever may read an agreement reads every version of it, as
  * any document's; an agreement for a set of people is signed only for the people in it, on every path a

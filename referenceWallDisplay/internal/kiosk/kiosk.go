@@ -1,4 +1,4 @@
-// Package kiosk points the kiosk browser at one address (docs/design.md HW-14): the program's own page, the
+// Package kiosk points the kiosk browser at one address (HW-14): the program's own page, the
 // site's hardware page or a web page. It writes the address to a run file, which the kiosk service starts
 // the browser on, and the browser's allow-list to the managed policy file the program owns, so that a path
 // unit restarts the browser on a change and the browser reads both together. It checks that an address

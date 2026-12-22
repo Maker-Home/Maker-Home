@@ -34,7 +34,7 @@ use Tests\Support\Files\LocalStorageInTest;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * The photos a session's roster and its page are given (docs/design.md POR-12, MEM-13, EVT-11, PRM-15,
+ * The photos a session's roster and its page are given (POR-12, MEM-13, EVT-11, PRM-15,
  * SEC-10). The roster's photo of a person is their private photo, or where there is none the one they
  * gave, given to an admin who reads the roster and to an instructor of that class, only for a
  * registration confirmed, and the list says of each row whether it is given. It is the one way an

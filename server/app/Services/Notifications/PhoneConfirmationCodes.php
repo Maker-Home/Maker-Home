@@ -13,7 +13,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder;
 
 /**
- * The codes that confirm phone numbers (docs/design.md SEC-14, MSG-9, D154): the working table
+ * The codes that confirm phone numbers (SEC-14, MSG-9, D154): the working table
  * `phone_confirmation_codes`, at most one row for a person, and the one writer and reader of it.
  *
  * A code asked for takes the place of the one the person had, so one code stands for a person at a time.

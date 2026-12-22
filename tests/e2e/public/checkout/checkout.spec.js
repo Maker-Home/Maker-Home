@@ -1,4 +1,4 @@
-// Paying through the checkout page (docs/design.md PAY-2, PAY-16, D222, D228, SEC-18; decisions 23 and 58
+// Paying through the checkout page (PAY-2, PAY-16, D222, D228, SEC-18; decisions 23 and 58
 // of the phase 2 plan), with the development payment plugin, whose fields are plain test fields that
 // choose the outcome: a member with an open invoice, made by the memberPaymentsScreens fixture, presses
 // Pay with a new card on their Billing page and the checkout page mounts the plugin's own fields, served

@@ -9,7 +9,7 @@ use App\Support\PublicId;
 use App\Support\Recovery\RecoveryCaseLineView;
 
 /**
- * One line of the ledger a case of a failed payment is about, as the API gives it (docs/design.md PAY-22,
+ * One line of the ledger a case of a failed payment is about, as the API gives it (PAY-22,
  * PAY-34): its invoice, the line, what it says and what it still owes.
  */
 final readonly class RecoveryCaseLine

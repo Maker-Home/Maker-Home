@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A piece's screen may be a web page, and a piece reports what it shows (docs/design.md HW-9, HW-14, HW-15).
+ * A piece's screen may be a web page, and a piece reports what it shows (HW-9, HW-14, HW-15).
  *
  * hardware.screen_url is the web page address a piece of a type that states its layouts is told to show, in
  * place of a layout: null for none, and never beside a layout. hardware_health.showing_url and

@@ -13,7 +13,7 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The list of directory syncs as it declares itself (docs/design.md ADM-1, SLK-4, listDirectorySyncs,
+ * The list of directory syncs as it declares itself (ADM-1, SLK-4, listDirectorySyncs,
  * readDirectorySyncNeighbors): no filter, no search and no order of its own, by the channel's name, its page
  * alone in its address. It draws no bar. A directory sync's page opened from it steps through it, its
  * neighbors read from the server with nothing but the directory sync's id.

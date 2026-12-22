@@ -20,7 +20,7 @@ use App\Support\Admin\Lists\NeighborsRead;
 use App\Support\Admin\ViolationWords;
 
 /**
- * The list of violations as it declares itself (docs/design.md ADM-1, VIO-10, listViolations): its filters,
+ * The list of violations as it declares itself (ADM-1, VIO-10, listViolations): its filters,
  * the type and the status shown from the start, then the period it happened in, the person, whether the person
  * is at a threshold, the area and the tool; and the built-in views Counting, At a threshold and Withdrawn. It
  * has no search and no orders, since the API has neither for violations: the newest that happened come first.

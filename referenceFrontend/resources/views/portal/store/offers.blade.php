@@ -1,5 +1,5 @@
 {{--
-    The card Offered to you, first on the member's Store (docs/design.md SVC-10,
+    The card Offered to you, first on the member's Store (SVC-10,
     App\Http\Controllers\Portal\Store\ShowStore), inside its part ShowStore::OFFERS, which is drawn empty
     where nothing is offered, so No thanks can redraw it: a row for each entry the server says holds a unit
     offered to the person ($offers['entries']), "A unit of {item} is held for you until {when}.", with

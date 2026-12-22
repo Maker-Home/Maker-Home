@@ -1,6 +1,6 @@
 # Driver.js
 
-The library that draws a page's guided tour (`docs/design.md` POR-21): it dims the page, lights one control, and shows the step's popover beside it, with the keys, the focus and a live region for a screen reader. It is one plain script with no dependency, which defines `driver.js.driver`, and its stylesheet. Only the frontend's own `public/assets/tour.js` calls it, and it is loaded only by a page that draws `<x-tour>`. The files are committed exactly as the package publishes them and are never edited.
+The library that draws a page's guided tour (POR-21): it dims the page, lights one control, and shows the step's popover beside it, with the keys, the focus and a live region for a screen reader. It is one plain script with no dependency, which defines `driver.js.driver`, and its stylesheet. Only the frontend's own `public/assets/tour.js` calls it, and it is loaded only by a page that draws `<x-tour>`. The files are committed exactly as the package publishes them and are never edited.
 
 | | |
 |---|---|

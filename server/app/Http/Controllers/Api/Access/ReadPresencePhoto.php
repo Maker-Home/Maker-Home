@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * Read the photo of a person on the roster of who is in the building, as the file (docs/design.md HW-10,
+ * Read the photo of a person on the roster of who is in the building, as the file (HW-10,
  * HW-14, MEM-13, SEC-62): the photo a person known to be 18 or older gave, by the id of its file that the
  * roster carries, under the roster's own permission, so a wall display showing who's here reads it with its
  * own key. A file that is not such a photo of a person on the roster now is not found, the same in every

@@ -25,7 +25,7 @@ use Tests\Support\StaticSettings;
 
 /**
  * Two acts on a release, or on the order for one, at the same moment, each in a process of its own,
- * released together from a gate (docs/design.md HW-15, API-28). An order and the removal of its release at
+ * released together from a gate (HW-15, API-28). An order and the removal of its release at
  * once end with the release gone and the piece ordered to run nothing, whichever came first: the order
  * done and then ended, or refused as naming no release. Two uploads of one version keep one release: two
  * programs, one is refused; one program sent twice, both are answered with the one release. Two orders for

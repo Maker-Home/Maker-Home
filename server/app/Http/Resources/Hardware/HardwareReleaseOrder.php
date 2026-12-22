@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Hardware;
 
 /**
- * An order for a piece of hardware to run a release (docs/design.md HW-15): the release's version, exactly
+ * An order for a piece of hardware to run a release (HW-15): the release's version, exactly
  * as it was uploaded, and when the order was made. A piece that reads it in its own state read fetches the
  * program and its signed statement at that version.
  */

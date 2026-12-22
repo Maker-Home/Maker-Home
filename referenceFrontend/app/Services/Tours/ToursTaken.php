@@ -9,7 +9,7 @@ use Illuminate\Container\Attributes\Scoped;
 
 /**
  * Which guided tours the signed-in person has taken, and whether they have done the practice class, as
- * this frontend keeps them in its app data for the person (docs/design.md POR-21, API-27):
+ * this frontend keeps them in its app data for the person (POR-21, API-27):
  * `{"tours": {"<name>": <version>}, "practiceDone": true}`, beside the other keys the app data holds.
  *
  * It reads the app data through {@see FrontendAppData}, once a request, the first time a tour's component

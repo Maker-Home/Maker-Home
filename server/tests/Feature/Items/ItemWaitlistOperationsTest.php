@@ -8,7 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Models\Items\ItemWaitlistEntry;
 
 /**
- * The operations of the waitlists of extra items (docs/design.md SVC-10): joinItemWaitlist answers
+ * The operations of the waitlists of extra items (SVC-10): joinItemWaitlist answers
  * the entry it made, or the one that stands, and refuses as joining does; a person's entries and a
  * item's are listed, the item's for admins with the offers each let run out; an entry is read and
  * left; and each answers another person's entry or person as one that does not exist, refuses a field it

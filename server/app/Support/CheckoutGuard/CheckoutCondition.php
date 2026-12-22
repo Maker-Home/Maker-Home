@@ -8,7 +8,7 @@ use App\Enums\CheckoutGuard\CheckoutGuardState;
 use App\Models\CheckoutGuard\CheckoutPause;
 
 /**
- * How public checkout stands at one moment, as the counts and the pauses give it (docs/design.md SEC-12):
+ * How public checkout stands at one moment, as the counts and the pauses give it (SEC-12):
  * open or paused, with the pause that holds.
  */
 final readonly class CheckoutCondition

@@ -15,7 +15,7 @@ use App\Support\Memberships\MembershipView;
 use App\Support\Refusal;
 
 /**
- * Read where a membership stands in a list of memberships (docs/design.md ADM-1, R526): the memberships
+ * Read where a membership stands in a list of memberships (ADM-1, R526): the memberships
  * before and after it under the list's own filters and order, its place and the total, so that a
  * membership's page can step through the list it was opened from. Each neighbor is named by its holder,
  * as a row of the list names it. The list is worked out afresh and nothing is kept. It is read as the list

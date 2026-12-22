@@ -10,7 +10,7 @@ use App\Support\Contract\Example;
 use App\Support\Contract\SecretInput;
 
 /**
- * The input of an answer to the code that confirms a phone number (docs/design.md SEC-14, MSG-9): the code
+ * The input of an answer to the code that confirms a phone number (SEC-14, MSG-9): the code
  * as the person typed it from the text, which is a secret.
  */
 #[Describes('The six digits texted to the number, spaces allowed between them. Counted as an answer to the code before it is checked, and against the caller\'s address when it is wrong.', field: 'code')]

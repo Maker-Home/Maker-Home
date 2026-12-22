@@ -28,7 +28,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A line of what one instructor earned for one class (docs/design.md INS-4, INS-5, P7): a `pay` line,
+ * A line of what one instructor earned for one class (INS-4, INS-5, P7): a `pay` line,
  * worked out when the session's attendance was submitted, or a `correction`, which names the line it
  * corrects and says why, worked out again after a fact changed or made by the treasurer. Its amount has
  * its sign. A line the system worked out keeps the facts it was worked from; one made by hand keeps none.

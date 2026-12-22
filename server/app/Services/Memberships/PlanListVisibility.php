@@ -14,7 +14,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Which plans a caller is given (docs/design.md MEM-3, MEM-4, ADM-1, R581): the one answer for the list of
+ * Which plans a caller is given (MEM-3, MEM-4, ADM-1, R581): the one answer for the list of
  * plans, a plan's read and a plan's place in the list. A caller who holds `members.plan.view` is given every
  * plan made; any other caller, a visitor among them, the plans joined online, which the public can buy and
  * which need no approval, and is refused any other plan, naming that permission, the refusal counted as a

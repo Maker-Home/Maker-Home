@@ -8,7 +8,7 @@ use App\Enums\Integrations\MessageTransportAbility;
 use App\Support\Refusal;
 
 /**
- * The calls of {@see MessageTransportAbility::PostsToDestinations} (docs/design.md MSG-12, SLK-1): a
+ * The calls of {@see MessageTransportAbility::PostsToDestinations} (MSG-12, SLK-1): a
  * message transport that posts to destinations lists the destinations a post may go to, so that a form can
  * offer each as a choice of its own.
  *

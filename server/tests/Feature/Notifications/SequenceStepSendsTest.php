@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The claims of a sequence's steps, and the reads of the choices part while its migration is pending
- * (docs/design.md NTF-4, D154; Database changes, code survives a pending migration): a step is claimed by
+ * (NTF-4, D154; Database changes, code survives a pending migration): a step is claimed by
  * one run at a time, taken over once its claim lapses, let go for the next run, and never claimed once
  * sent or stopped; and while a table of the part is not there yet, no step waits, nobody may be texted
  * and nobody has chosen anything, so the job and the sender go on as before the part was there.

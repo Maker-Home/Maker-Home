@@ -13,7 +13,7 @@ use Tests\Support\Items\ConcurrentItemTake;
 use Tests\Support\Items\ConcurrentItemWaitlistAct;
 
 /**
- * The waitlist of an extra item under things sent together (docs/design.md SVC-10): each act runs in a
+ * The waitlist of an extra item under things sent together (SVC-10): each act runs in a
  * process of its own, released together from a gate, so they truly meet. Of the person offered the last
  * unit and another taking it at once, the person offered holds it and the other is refused before any
  * charge of theirs is ordered; and an offer taken as it runs out is either taken, its entry standing and

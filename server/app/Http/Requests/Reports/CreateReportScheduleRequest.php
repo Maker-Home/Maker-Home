@@ -16,7 +16,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of scheduling a report (docs/design.md REP-5, SLK-10): the report, or a saved view of it,
+ * The input of scheduling a report (REP-5, SLK-10): the report, or a saved view of it,
  * how often, and where it goes: a role, whose holders are worked out each time it is sent, or a shared
  * destination, one and not both.
  */

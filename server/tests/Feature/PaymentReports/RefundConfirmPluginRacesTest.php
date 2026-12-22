@@ -19,7 +19,7 @@ use Tests\Support\Payments\GivenPaymentPluginUses;
 
 /**
  * A refund's confirmation and Disable of the plugin that took the payment, sent at one moment
- * (docs/design.md INT-15, PAY-50): the confirmation reads the plugin's row under a shared lock first, and
+ * (INT-15, PAY-50): the confirmation reads the plugin's row under a shared lock first, and
  * Disable locks it for update before its checks. A Disable that comes first holds the confirmation until it
  * commits, and the confirmation is then refused; a confirmation that comes first holds Disable, which then
  * counts the refund and is refused. Two writes that hold the plugin at once do not wait on each other. The

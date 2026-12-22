@@ -15,7 +15,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * What the PayPal plugin keeps of a legacy notification, as the core is handed its receiver: through the
- * real registry and the guard's card check (docs/design.md PAY-1, R317, INT-9, R350). A notice kept whole
+ * real registry and the guard's card check (PAY-1, R317, INT-9, R350). A notice kept whole
  * is read field by field, PayPal's receipt id set apart as PayPal's own id, so a genuine notice of a
  * payment by card is stored; a card's number in any other field is the plugin's nonsense, recorded as a
  * fault, and nothing of the call is kept.

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The referrals (docs/design.md REF-1, REF-3, REF-4): a person who joined with a member's referral code,
+ * The referrals (REF-1, REF-3, REF-4): a person who joined with a member's referral code,
  * written once when the join is placed. A person is referred once at most. The row names the membership
  * the join opened and the code as it was used; the day it was made is the day of the referral. Where a
  * referral stands is never stored (P6): it is worked out at each read. Its settlement, written once by the

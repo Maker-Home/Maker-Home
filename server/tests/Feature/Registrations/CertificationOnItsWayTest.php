@@ -18,7 +18,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Purchases\ShownPurchaseTotal;
 
 /**
- * A certification on its way counts as held (docs/design.md CERT-5, EVT-12): a person who holds a
+ * A certification on its way counts as held (CERT-5, EVT-12): a person who holds a
  * confirmed seat in an earlier session of the program that grants what a later session's program requires,
  * ending before the later one starts, takes a seat in the later one by every way they come to one, and
  * without that seat is refused `certificationRequired`. A seat that ends too late, one canceled, a

@@ -73,7 +73,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Changes of a membership's plan (docs/design.md MEM-7, PAY-38 to PAY-44, D306): the one place a change is
+ * Changes of a membership's plan (MEM-7, PAY-38 to PAY-44, D306): the one place a change is
  * previewed, made, removed, applied and failed.
  *
  * Every change is prorated for today by {@see Proration::change()}, and which way it goes is worked out from
@@ -824,7 +824,7 @@ final readonly class MembershipPlanChanges
      * Take the locks a change of a membership's plan takes before it reads anything, in the ledger's one
      * order ({@see held()}): the payer's payment-methods lock, the ledger locks of every payer of the lines that
      * may pay for today's term and of the membership's payer, the holder's row and those payers', then the
-     * membership's. What the check of the change's `If-Match` takes first (docs/design.md API-26).
+     * membership's. What the check of the change's `If-Match` takes first (API-26).
      *
      * @param  Membership  $membership  The membership as the caller holds it.
      * @return Membership The membership as stored, its row locked.

@@ -21,7 +21,7 @@ use Illuminate\Http\Response;
 
 /**
  * `POST /admin/closures/{closureId}/reopening/new`: lift a closure, with the reopening announcement
- * (liftClosure, docs/design.md EVT-27), from its review, and go to the closure's page, which says so
+ * (liftClosure, EVT-27), from its review, and go to the closure's page, which says so
  * once. Every address it leads to keeps the place the closure's page was opened from ({@see self::kept()}).
  * Ends is read again as the review read it
  * ({@see AnnouncementInput::toReopening()}). The form's one idempotency key goes with it, and the closure's

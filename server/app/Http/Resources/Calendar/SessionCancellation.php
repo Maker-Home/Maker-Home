@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Calendar;
 
 /**
- * A session's canceling, and why (docs/design.md EVT-8). A published session that is canceled stays on the
+ * A session's canceling, and why (EVT-8). A published session that is canceled stays on the
  * calendar, marked so, until it is over.
  */
 final readonly class SessionCancellation

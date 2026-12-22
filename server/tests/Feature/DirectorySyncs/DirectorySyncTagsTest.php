@@ -13,7 +13,7 @@ use Tests\Support\Api\GuardedWrites;
 use Tests\Support\FakeActorContext;
 
 /**
- * Deleting a directory sync takes its tag (docs/design.md API-26, SLK-6), the clock stopped: it is refused
+ * Deleting a directory sync takes its tag (API-26, SLK-6), the clock stopped: it is refused
  * without the tag, and from a tag a rename at the chat service moved past, with nothing removed and no audit
  * entry, and taken from the current one. When its last run finished, and what stopped it, are worked out by
  * its runs, so a run leaves its tag.

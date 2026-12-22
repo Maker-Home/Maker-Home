@@ -25,7 +25,7 @@ use Tests\ApiTestCase;
 use Tests\Support\Badges\PhoneKey;
 
 /**
- * What tools and areas require, and the decider's certification step at a reader (docs/design.md CERT-2,
+ * What tools and areas require, and the decider's certification step at a reader (CERT-2,
  * CERT-6, CERT-9, CERT-10, ACC-2 step 7, ACC-3, ACC-29, MEM-5, SEC-59): a tool's list and an area's are
  * set whole behind a recent reauthentication, each certification once and ten at most, one not found or
  * deleted refused; a certification's read names the tools and areas that require it, those the caller may

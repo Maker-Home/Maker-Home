@@ -15,7 +15,7 @@ use Illuminate\Contracts\Session\Session;
 use Psr\Clock\ClockInterface;
 
 /**
- * The session walk-in codes this browser was let in with (docs/design.md EVT-40, SEC-19): the code's id, its
+ * The session walk-in codes this browser was let in with (EVT-40, SEC-19): the code's id, its
  * secret and when it runs out, by the session, kept in the session store on the frontend's own server and
  * encrypted, as a held purchase is ({@see HeldPurchases}). The browser never holds the secret after the
  * landing. A code is kept across a sign-in, since a member scans it and then signs in to register; signing
@@ -145,7 +145,7 @@ final readonly class WalkInCodes
 
     /**
      * What registering with a code charges the person's card, from the code's own read: its `amountDue`, the
-     * price less the person's credit that comes off (docs/design.md PAY-32), where the read gives a price;
+     * price less the person's credit that comes off (PAY-32), where the read gives a price;
      * otherwise as {@see amount()} answers it.
      *
      * @param  WalkInCode  $code  The code, as its read answered it with its secret.

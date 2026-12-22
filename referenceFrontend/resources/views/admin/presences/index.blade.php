@@ -1,5 +1,5 @@
 {{--
-    The admin's Who's here page (App\Http\Controllers\Admin\Presences\ListPresences, docs/design.md HW-10,
+    The admin's Who's here page (App\Http\Controllers\Admin\Presences\ListPresences, HW-10,
     SEC-67): everyone the server answers as in the building, in its order. $presences is the rows, or null
     where the API refused, with $listRefusal then, drawn in the list's place. Each row is the person's name,
     a link to their page only where the answer gives their id; the area they are in; and their last scan.

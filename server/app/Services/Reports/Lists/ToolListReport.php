@@ -24,7 +24,7 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * The list of tools, declared as a report (docs/design.md REP-3, ADM-1, ACC-29), so it can be saved as a
+ * The list of tools, declared as a report (REP-3, ADM-1, ACC-29), so it can be saved as a
  * view, exported and sent on a schedule: every tool on file by the end of a day, those not retired or the retired
  * ones alone, by name, under the filters of the list `listTools` by the same names. It reads its rows through the
  * list's own query ({@see Tools::listQuery()}), each value checked by the list's own rules, and each row

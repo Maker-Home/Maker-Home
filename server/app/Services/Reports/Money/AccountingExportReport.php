@@ -34,7 +34,7 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * The accounting file (docs/design.md PAY-15, PAY-69, REP-1, D310): one row for each amount of a payment,
+ * The accounting file (PAY-15, PAY-69, REP-1, D310): one row for each amount of a payment,
  * a refund, a payout of credit or a move of credit over a period, the very amounts income by type adds up
  * ({@see LedgerPeriods::movements()}), so its rows of an account and a month add up to that row of
  * income by type. Each names its day, its payer, how it was paid and through which payment company, the

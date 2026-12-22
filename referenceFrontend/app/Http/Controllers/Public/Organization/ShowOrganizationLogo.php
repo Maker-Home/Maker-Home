@@ -13,7 +13,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /organization/logos/{organizationLogoId}`: the organization's logo, as anyone may see it
- * (docs/design.md OPS-9, `readOrganizationLogo`), as an item's picture is given ({@see ShowPublicPicture}).
+ * (OPS-9, `readOrganizationLogo`), as an item's picture is given ({@see ShowPublicPicture}).
  * Its route stands outside the web group's steps (routes/web/organizationLogos.php), so it starts and
  * reads no session and no sign-in, and its one call carries the frontend's key and no person's token,
  * whoever's browser asks ({@see LinkApi::client()} given no token). So it answers a signed-in member

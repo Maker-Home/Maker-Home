@@ -12,7 +12,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * readPluginNeighbors (docs/design.md ADM-1, INT-2, INT-15, R575, SEC-6): a plugin's place in the list of
+ * readPluginNeighbors (ADM-1, INT-2, INT-15, R575, SEC-6): a plugin's place in the list of
  * installed plugins as the caller is given it, in name order under the list's own filters. The plugins on either
  * side are those beside it in that list, each named as the list names it and by nothing of its settings; a plugin
  * that is on whose files are missing is listed but is never a neighbor and is not counted, and its own place is

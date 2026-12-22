@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /hardware/sign/{signatureRequestId}/signature`: Sign, on a document at a check-in tablet
- * (docs/design.md HW-11, AGR-6, AGR-8): the frontend's one Sign ({@see SignSignatureRequest}), with the
+ * (HW-11, AGR-6, AGR-8): the frontend's one Sign ({@see SignSignatureRequest}), with the
  * code the tablet keeps, which the press keeps for {@see TabletSigning::WAIT_SECONDS} more. A part still
  * to sign comes back to the page; the last goes back to the class's screen, which says the person is
  * checked in.

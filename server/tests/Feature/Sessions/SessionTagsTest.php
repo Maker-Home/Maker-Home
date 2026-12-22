@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Api\GuardedWrites;
 
 /**
- * The writes of a session take its tag (docs/design.md API-26, EVT-1, EVT-8, EVT-11, EVT-38), the clock
+ * The writes of a session take its tag (API-26, EVT-1, EVT-8, EVT-11, EVT-38), the clock
  * stopped: each is refused from a tag another admin's change moved past, with nothing written and no audit
  * entry, and taken from the current one, answering the session with its new tag. Its seats, its counts and
  * its registrations, worked out from its registrations and its check-ins, leave the tag.

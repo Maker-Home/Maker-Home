@@ -14,7 +14,7 @@ use Tests\Support\Permissions\Holders\HolderWorldTestCase;
 
 /**
  * A personal token its person narrowed reaches exactly the operations whose declared scopes it holds, and every
- * other operation refuses it `scopeExcludes`, whatever its person may do (docs/design.md API-18, API-24): each
+ * other operation refuses it `scopeExcludes`, whatever its person may do (API-18, API-24): each
  * token here is the system admin's, who may do everything. Every operation that declares a scope (`x-scopes`; a
  * public operation lists none and consults none) is asked by a token narrowed to each area's entry of the choice,
  * with the admin work and without it, and by one narrowed to the admin work alone. What it should answer is read

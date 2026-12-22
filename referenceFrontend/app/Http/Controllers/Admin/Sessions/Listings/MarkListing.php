@@ -20,7 +20,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PUT /admin/sessions/{sessionId}/listings/{publisherId}/posting`: the save of the form that marks a listing
- * posted by hand ({@see ShowMarkListing}; markSessionListingPosted, docs/design.md EVT-38), with the
+ * posted by hand ({@see ShowMarkListing}; markSessionListingPosted, EVT-38), with the
  * listing's address at the place where one was typed. The session's page then says what was marked, and its
  * card "Posted to" is redrawn; a refusal goes back to the form in the server's words, what was typed kept.
  * The operation is a PUT that writes once, so it takes no idempotency key: a second press marks nothing

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Contract;
 
 /**
- * The one field of a POST's input that travels in the query and not in the body (docs/design.md API-1,
+ * The one field of a POST's input that travels in the query and not in the body (API-1,
  * LOG-3; decision 47 of the plan): `#[InQuery('token')]` on the form request, once. It is for a value
  * that must stay out of the web server's log, which writes the path and never the query, where the body
  * belongs to a caller of a fixed form, such as the secret of a one-click unsubscribe.

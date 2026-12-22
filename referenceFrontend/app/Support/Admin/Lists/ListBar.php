@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Admin\Lists;
 
 /**
- * What the bar over an admin list draws (docs/design.md ADM-1, <x-list-bar>), made by {@see ListBars}
+ * What the bar over an admin list draws (ADM-1, <x-list-bar>), made by {@see ListBars}
  * from the list's declaration and its address. One row: Views; then the bar's one form, which holds the
  * search field, a pill for each filter shown from the start and for each other one that is set, Sort, Add
  * filter with the rest, and Apply; then Clear all while anything is set. Nothing set in the form is sent

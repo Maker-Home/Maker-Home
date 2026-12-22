@@ -10,7 +10,7 @@ use App\Support\PublicId;
 use Illuminate\Http\Request;
 
 /**
- * Where a request came from, as four facts (docs/design.md SEC-54, SEC-60, AUD-1): the address of the
+ * Where a request came from, as four facts (SEC-54, SEC-60, AUD-1): the address of the
  * connection itself, the address stated for the caller when something vouched for one, what vouched: the
  * front, on the connector's own listener, or a frontend's key, and whether the request came on the
  * connector's listener, through the tunnel, at all. Beside them, the first-party frontend the request came

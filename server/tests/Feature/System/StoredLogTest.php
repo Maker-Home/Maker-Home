@@ -20,7 +20,7 @@ use Tests\Support\StaticSettings;
 use Tests\TestCase;
 
 /**
- * The stored log (docs/design.md LOG-3, LOG-4, LOG-6, LOG-7): one more destination of the configured
+ * The stored log (LOG-3, LOG-4, LOG-6, LOG-7): one more destination of the configured
  * channel, beside it and not in its place, at the level a setting gives; a line logged inside a
  * transaction that rolls back is still kept; a failure is kept as its description, never with a row's
  * values; and lines older than the setting keeps are purged.

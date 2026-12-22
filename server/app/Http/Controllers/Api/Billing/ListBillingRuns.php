@@ -13,7 +13,7 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List what the billing runs of some days did (docs/design.md PAY-33): for each day and payer, whether
+ * List what the billing runs of some days did (PAY-33): for each day and payer, whether
  * what fell due was charged, invoiced, left out or not invoiced, and why, with the invoice and the charge
  * and where that charge stands now, a failed one among them. A payer is named whole only to a caller who
  * may be given that person; anyone else's row is listed with no payer (R129).

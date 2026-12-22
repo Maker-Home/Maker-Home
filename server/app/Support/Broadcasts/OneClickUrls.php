@@ -7,7 +7,7 @@ namespace App\Support\Broadcasts;
 use App\Services\MailingLists\SubscriptionLinks;
 
 /**
- * The one-click unsubscribe address an email of a broadcast names (docs/design.md MSG-5, SEC-32): the API's own
+ * The one-click unsubscribe address an email of a broadcast names (MSG-5, SEC-32): the API's own
  * one-click operation at the server's own address, with the secret of the link to manage subscriptions the
  * email carries in its query, and never in its path.
  */

@@ -43,7 +43,7 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /programs/{programId}/{words?}`: a program's one page (docs/design.md POR-8, POR-24, EVT-17), from
+ * `GET /programs/{programId}/{words?}`: a program's one page (POR-8, POR-24, EVT-17), from
  * readProgram and listSessions, read in one round, which a card of the Classes page, a card of the member's
  * Classes page and every other link to a program lead to. It is one page for a visitor and a person signed
  * in alike, drawn in the public layout for a visitor and in the member's for a person signed in, as a

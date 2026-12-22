@@ -9,7 +9,7 @@ use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Database\ConnectionInterface;
 
 /**
- * Where a plugin's claims are taken (docs/design.md SEC-45, INT-6, AUD-1): Laravel's atomic locks, on a
+ * Where a plugin's claims are taken (SEC-45, INT-6, AUD-1): Laravel's atomic locks, on a
  * store whose writes neither wait for the request's transaction nor are undone by it. In production that
  * is the cache's lock table on a database connection of its own, so a claim taken inside the door's
  * transaction stands at once for every other process, and stands though the transaction rolls back; on

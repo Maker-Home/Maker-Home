@@ -11,7 +11,7 @@ use App\Models\Referrals\ReferralCode;
 use App\Support\Referrals\PersonReferralDetails;
 
 /**
- * What a person's record says of their referrals (docs/design.md REF-1, REF-4, P6): their code, the counts of
+ * What a person's record says of their referrals (REF-1, REF-4, P6): their code, the counts of
  * the referrals they made by where each stands now, and the referral they joined by with its referrer, each
  * worked out at each read. For a page of people it reads their codes, the referrals they made, the referrals
  * they joined by and those referrers once each, with where every referral stands asked of

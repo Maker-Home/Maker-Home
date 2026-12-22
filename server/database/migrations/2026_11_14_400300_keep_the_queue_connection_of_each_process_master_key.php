@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Which queue connection each worker that says its master key drains (docs/design.md SEC-64, R214). A
+ * Which queue connection each worker that says its master key drains (SEC-64, R214). A
  * worker says its key only between jobs, and a job may run for as long as its connection waits before it
  * hands the job to another worker: an hour's import run on its own connection. So a row is counted for
  * its own connection's time, and the row names the connection. The scheduler drains none, and its row

@@ -42,7 +42,7 @@ use Tests\Support\Permissions\SentToLists;
 use Tests\Support\Permissions\SwitchedRolePowers;
 
 /**
- * A holding of a role limited to one record (docs/design.md PRM-5, MSG-7): what the permission function
+ * A holding of a role limited to one record (PRM-5, MSG-7): what the permission function
  * gives under the limit and outside it, that what a person holds everywhere keeps it apart, how it
  * is given, changed and listed through the operations, and that a merge never folds two limits into one.
  * The type of record is a mailing list, whose part is not built yet, so the lists are named by ids this

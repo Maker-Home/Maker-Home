@@ -22,7 +22,7 @@ use App\Support\Permissions\StartingRoles;
 use App\Support\Refusal;
 
 /**
- * Who may set how the instructors of a class are paid, and who reads it (docs/design.md INS-3, PRM-2,
+ * Who may set how the instructors of a class are paid, and who reads it (INS-3, PRM-2,
  * PRM-3, PRM-12): setting stands apart from the levels and is given to the starting events and treasurer
  * roles, and to the system admin through every permission; reading is the view level of money. An
  * instructor of the class, a member and a key set nothing, and the field is left out for a reader without

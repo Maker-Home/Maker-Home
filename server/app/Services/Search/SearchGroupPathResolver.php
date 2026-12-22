@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Enums\Catalogue\SearchGroup;
 
 /**
- * Resolves `searchGroupKey` in a path (docs/design.md ADM-13): a group of search, by its key. A key the
+ * Resolves `searchGroupKey` in a path (ADM-13): a group of search, by its key. A key the
  * catalogue does not hold is not found. A group is the same for every caller and no record.
  */
 final readonly class SearchGroupPathResolver implements PathRecordResolver

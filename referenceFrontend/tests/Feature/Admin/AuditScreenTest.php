@@ -12,7 +12,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The audit trail's screen (docs/design.md AUD-7, ADM-1) through the whole frontend, the API
+ * The audit trail's screen (AUD-7, ADM-1) through the whole frontend, the API
  * answering as the contract describes listAuditEntries: the list drawn from what it declares, under the
  * list's bar, with Entry type and When shown from the start and the other filters under Add filter, each
  * day sent as the moment it begins, a link that sets a filter drawing its pill, the built-in views, a

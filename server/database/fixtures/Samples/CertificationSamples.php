@@ -34,7 +34,7 @@ use App\Support\Requirements\RequirementToSet;
 use Database\Fixtures\AccessBenchFixture;
 
 /**
- * The sample set's certifications (docs/design.md CERT-1, CERT-4, CERT-6, CERT-7, CERT-9): one for the
+ * The sample set's certifications (CERT-1, CERT-4, CERT-6, CERT-7, CERT-9): one for the
  * orientation and one for each of the shops' machines, each in the sample area the machine
  * stands in, or from none, with the programs that grant and refresh them; and holdings of them, granted
  * by hand through the walk, so that today some are current, some due for renewal, some expired, some

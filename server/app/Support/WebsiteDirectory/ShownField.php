@@ -7,7 +7,7 @@ namespace App\Support\WebsiteDirectory;
 use App\Enums\People\ProfileFieldType;
 
 /**
- * One value a website directory entry shows (docs/design.md DIR-1): the field's key, name and type, and the
+ * One value a website directory entry shows (DIR-1): the field's key, name and type, and the
  * value its person chose to show, in its type's form.
  */
 final readonly class ShownField

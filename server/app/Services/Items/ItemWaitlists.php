@@ -35,7 +35,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Psr\Log\LoggerInterface;
 
 /**
- * The waitlists of extra items (docs/design.md SVC-10): the one place an entry is made, offered a unit,
+ * The waitlists of extra items (SVC-10): the one place an entry is made, offered a unit,
  * and ended. An entry makes no holding and no invoice. The units the waitlist asks are free to nobody else
  * ({@see ItemWaitlistReader}); a unit that frees is offered to the first entry with no offer whose person
  * is in good standing, for that entry alone, for the time a setting gives. An offer that runs out is

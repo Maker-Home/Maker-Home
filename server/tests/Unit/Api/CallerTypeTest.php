@@ -15,7 +15,7 @@ use App\Support\PublicId;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Who a caller is, decided once from what the identifying step holds (docs/design.md SEC-10): a person signed in
+ * Who a caller is, decided once from what the identifying step holds (SEC-10): a person signed in
  * whose token reaches beyond one record, a general key alone, a frontend's key alone, which calls for a visitor,
  * and nobody for every other.
  */

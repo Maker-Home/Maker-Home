@@ -32,7 +32,7 @@ use Psr\Clock\ClockInterface;
  * The ground every part stands on: the random source, the clock, the keyring, the setting declarations
  * and the settings reader, and a request id for every command run.
  *
- * The keyring starts the server (docs/design.md SEC-4, SEC-64). It is made from `config/app.php`'s
+ * The keyring starts the server (SEC-4, SEC-64). It is made from `config/app.php`'s
  * `keyring` block, and a process without `MH_ENCRYPTION_KEY` stops at boot with the reason, never with a
  * fallback key, and one outside development refuses the development key that the repository holds; so
  * does one without any of the database's host, name, account and password. The

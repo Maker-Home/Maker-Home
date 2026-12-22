@@ -18,7 +18,7 @@ use Database\Fixtures\AreaFixture;
 use Tests\ApiTestCase;
 
 /**
- * The first slice of events end to end, on the parts joined (docs/design.md EVT-1, EVT-2, EVT-25,
+ * The first slice of events end to end, on the parts joined (EVT-1, EVT-2, EVT-25,
  * EVT-26, EVT-28, EVT-29, D305): an admin who holds the starting role Events is refused making an area,
  * which whoever manages areas makes; the events admin makes a category and a program, and a class of the
  * program held in the area, all through the API, and publishes it; the public calendar answers it with the

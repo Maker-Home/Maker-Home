@@ -16,7 +16,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Withdraw a session request (docs/design.md EVT-17): its person withdraws it from the portal's list of
+ * Withdraw a session request (EVT-17): its person withdraws it from the portal's list of
  * requests, and it ends as withdrawn; an admin who runs events closes it from the admins' list with a
  * reason, and its person is told why. One ended already is answered as it stands.
  *

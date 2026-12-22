@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /admin/limits/checkout/pause`: resume public checkout, in one step (`resumePublicCheckout`,
- * docs/design.md SEC-12, SEC-29), whether an admin or the guard paused it. With no pause holding the API
+ * SEC-12, SEC-29), whether an admin or the guard paused it. With no pause holding the API
  * changes nothing.
  * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
  * change made since is refused in the server's words.

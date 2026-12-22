@@ -15,7 +15,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\CheckoutGuard\ConcurrentCheckoutGuardWork;
 
 /**
- * The checkout guard under requests at once (docs/design.md SEC-12, SEC-29, R228): each piece of work
+ * The checkout guard under requests at once (SEC-12, SEC-29, R228): each piece of work
  * runs in a process of its own, released together from a gate, so their writes truly meet. Declines
  * released together past the pause's number are each counted once, and make one pause and one alert of
  * the pause; two admins pausing at once, both past their read before either

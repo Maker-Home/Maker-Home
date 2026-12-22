@@ -1,4 +1,4 @@
-// A member registers for a session from its panel and cancels (docs/design.md EVT-3, EVT-7, EVT-12, POR-8),
+// A member registers for a session from its panel and cancels (EVT-3, EVT-7, EVT-12, POR-8),
 // on the sessions the memberRegisterScreens fixture makes, on a desktop: a free class, whose "are you
 // sure" box opens as the modal over the page and Keep my registration closes it alone; a priced class that
 // asks an agreement, which opens in the modal over the session and is signed on its own page and never by

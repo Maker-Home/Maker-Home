@@ -12,7 +12,7 @@ use App\ApiClient\TaskListKey;
 use App\Support\Portal\OnItsWayWords;
 
 /**
- * What a task of the task lists of class demand says (docs/design.md QUE-3, EVT-18, EVT-20, EVT-41): a
+ * What a task of the task lists of class demand says (QUE-3, EVT-18, EVT-20, EVT-41): a
  * program with unmet demand, or one that needs a teacher, by its name; a class that needs a teacher by its
  * title and first day, "Router Table, Saturday, March 14."; an open offer to teach by what it is for,
  * "Offer to teach: Router Table, Saturday, March 14." for a class, "Offer to teach: Woodshop basics" for a

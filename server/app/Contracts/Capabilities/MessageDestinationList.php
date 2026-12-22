@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Capabilities;
 
 /**
- * The destinations a message transport lists ({@see MessageDestinations}, docs/design.md MSG-12, SLK-1): at
+ * The destinations a message transport lists ({@see MessageDestinations}, MSG-12, SLK-1): at
  * most {@see MessageDestinations::MOST_LISTED}, and whether its outside system holds more than were listed.
  */
 final readonly class MessageDestinationList

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Areas;
 
 /**
- * An area's steward, whose role is limited to one area (docs/design.md D126, D284, D285, ACC-29, PRM-5):
+ * An area's steward, whose role is limited to one area (D126, D284, D285, ACC-29, PRM-5):
  * the holding reaches the area and everything inside it, two levels down among them; each list holds those
  * alone; a sibling, the area above and a record in no area are refused as an id of none is; the area above is still named as
  * the parent; making one elsewhere is refused as an unknown reference, and making one at the top or in no

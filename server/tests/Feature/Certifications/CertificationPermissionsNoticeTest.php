@@ -26,7 +26,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Feature\Notifications\NotificationsTestCase;
 
 /**
- * The notice of a change to what a certification carries (docs/design.md PRM-7, CERT-1, NTF-5): a set made
+ * The notice of a change to what a certification carries (PRM-7, CERT-1, NTF-5): a set made
  * through the part's own service announces its hook, and the notifications part's own listener, given that
  * hook, tells every system admin on every channel they have, the one who made it included, who changed
  * which certification and how many hold it now, and tells nobody else: neither a holder nor a bystander.

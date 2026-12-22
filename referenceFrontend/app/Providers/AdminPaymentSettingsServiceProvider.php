@@ -15,7 +15,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * The admin's Payment settings page (docs/design.md ADM-18), in routes/web/adminPaymentSettings.php. The
+ * The admin's Payment settings page (ADM-18), in routes/web/adminPaymentSettings.php. The
  * menu offers it in the Money group, to a person who may view settings. The page is given what its
  * last form left ({@see FormFaults}).
  */

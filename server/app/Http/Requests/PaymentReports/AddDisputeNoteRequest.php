@@ -10,7 +10,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of noting a dispute (docs/design.md PAY-11): what the admin writes.
+ * The input of noting a dispute (PAY-11): what the admin writes.
  */
 #[Describes('The note: what was sent to the payment company, or what the payer said.', field: 'words')]
 #[Example(['words' => 'Sent the class sign-in sheet to the payment company.'])]

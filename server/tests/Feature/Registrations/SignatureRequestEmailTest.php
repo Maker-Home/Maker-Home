@@ -36,7 +36,7 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\TableText;
 
 /**
- * Email the link (docs/design.md AGR-6, AGR-8, EVT-11, MEM-21, SEC-14, SEC-32): the full set, as for a
+ * Email the link (AGR-6, AGR-8, EVT-11, MEM-21, SEC-14, SEC-32): the full set, as for a
  * credential that signs a legal agreement. An instructor of the class and an admin who takes any class's
  * attendance send it; an instructor of another class, the attendee, a personal token and a key are
  * refused. It goes to the address on record, or to one typed for that one message, which changes nothing

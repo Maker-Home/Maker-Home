@@ -9,7 +9,7 @@ use App\ApiClient\MembershipStatus;
 use App\Support\Admin\MembershipWords;
 
 /**
- * A member's standing in plain words, as the portal tells it (docs/design.md POR-6, MEM-6). Which
+ * A member's standing in plain words, as the portal tells it (POR-6, MEM-6). Which
  * membership is told is the newest that has not ended, since the API lists a person's memberships, those
  * of their household among them, the newest first; with none that stands, the newest that ended. The
  * standing itself is the API's, derived there and never here.

@@ -24,7 +24,7 @@ use Illuminate\Routing\Route;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Step nine, declared by an operation that takes one (docs/design.md API-4, R64): an `Idempotency-Key`,
+ * Step nine, declared by an operation that takes one (API-4, R64): an `Idempotency-Key`,
  * and a repeat of the call with the same key answered with the first answer. It runs ahead of the
  * reauthentication, so a repeat of a call that asked for a reauthentication each time is answered with the first answer and
  * not refused for a reauthentication already used.

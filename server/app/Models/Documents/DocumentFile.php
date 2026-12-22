@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A file attached to a document (docs/design.md CNT-1, CNT-3): the name an admin put it at, unique on its document,
+ * A file attached to a document (CNT-1, CNT-3): the name an admin put it at, unique on its document,
  * and the stored file it stands for, which the files part keeps for the document. Its id is what a document's body
  * names it by, and is kept when a file is put again at the same name. It is reached only through its
  * document, by someone who may see the document. Written only through {@see DocumentFiles}.

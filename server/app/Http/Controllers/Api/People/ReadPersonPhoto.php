@@ -17,7 +17,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Read a person's photo, as the file (docs/design.md MEM-13, SEC-17, SEC-62): an attachment that nothing
+ * Read a person's photo, as the file (MEM-13, SEC-17, SEC-62): an attachment that nothing
  * along the way may keep. The photo is part of the person's profile, so it is given to whoever sees that
  * class of the person: the person, a guardian, and the roles that see contact details. Anyone else the path
  * gives the person to, a household's payer or another adult on the account among them, is refused naming the

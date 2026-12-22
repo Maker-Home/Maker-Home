@@ -8,7 +8,7 @@ use App\Services\Contract\DeclaredTypes;
 use App\Support\Permissions\PermissionDetails;
 
 /**
- * The permission keys (docs/design.md API-10, PRM-1, PRM-15): the catalogue `x-catalogues.permissions`, one case
+ * The permission keys (API-10, PRM-1, PRM-15): the catalogue `x-catalogues.permissions`, one case
  * for each key some operation declares, by its route or by `AlsoAsks`. A key is `area.resource.action` for every
  * record, or `area.resource.mine.action` for a record that is the caller's, built in for the people its
  * operations name.

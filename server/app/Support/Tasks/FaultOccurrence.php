@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Tasks;
 
 /**
- * One occurrence a task list that counts repeats groups (docs/design.md QUE-2): its fingerprint, its place in
+ * One occurrence a task list that counts repeats groups (QUE-2): its fingerprint, its place in
  * the order the occurrences came, the id of its record, when it began and when it was last counted, and
  * how many it weighs: one for a line or a job, the count of a window of security events.
  */

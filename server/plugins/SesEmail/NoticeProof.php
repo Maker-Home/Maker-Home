@@ -14,7 +14,7 @@ use Aws\Sns\MessageValidator;
 use Psr\Log\LoggerInterface;
 
 /**
- * Proves a notice Amazon's notice service posted (docs/design.md SEC-26), as Amazon documents it: the
+ * Proves a notice Amazon's notice service posted (SEC-26), as Amazon documents it: the
  * notice is one of its three types, from the topic in the settings, signed within the window around its
  * arrival, and its signature (version 1 or 2) verifies under the certificate at the address in the
  * settings. The signature is checked by Amazon's own validator, which is given the certificate this

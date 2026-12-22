@@ -19,7 +19,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 
 /**
- * `GET /hardware/tablet`: a check-in tablet that is not pointed at a class (docs/design.md HW-11, HW-12,
+ * `GET /hardware/tablet`: a check-in tablet that is not pointed at a class (HW-11, HW-12,
  * HW-7, AGR-5): "Sign an agreement", full screen with no menu and nothing a touch could follow, and
  * nothing of anyone. A person scans their badge or session pass, and signs what the tablet's place asks
  * that they have not signed ({@see ScanToSignAtTablet}). Where the tablet's read of itself says it is

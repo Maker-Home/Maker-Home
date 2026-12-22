@@ -16,7 +16,7 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List the cases of failed payments across people (docs/design.md PAY-35, ADM-12, PAY-26): the payments
+ * List the cases of failed payments across people (PAY-35, ADM-12, PAY-26): the payments
  * board, everyone who is behind on anything, membership or service, the oldest first. Each row says who,
  * what is affected, what is owed, the day it was due, where the case stands, and for the admins what comes
  * next, when its link was last opened, the last message and the last contact, and whether it is held; its

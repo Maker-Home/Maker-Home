@@ -16,7 +16,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * New session in two steps (docs/design.md EVT-1, W-39, W-54, D317), with the client faked: the pick, one card
+ * New session in two steps (EVT-1, W-39, W-54, D317), with the client faked: the pick, one card
  * Program with New program… unfolding a new program's fields, whose Next goes on to the second step for the
  * program chosen or made; and the second step, drawn by the session's own view with no session, for every way
  * in (New session, Duplicate, Book an area, Schedule a session), under the record head with its title and the

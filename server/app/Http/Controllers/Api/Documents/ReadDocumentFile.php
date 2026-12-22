@@ -21,7 +21,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Fetch a file of a document (docs/design.md CNT-3): the file itself, as an attachment that must not be stored
+ * Fetch a file of a document (CNT-3): the file itself, as an attachment that must not be stored
  * and is never shown as a page, where the body of a document a client draws names it.
  *
  * Anyone may call it. Files obey the document, and the document is judged before the file is looked for: a

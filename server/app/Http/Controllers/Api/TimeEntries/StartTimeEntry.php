@@ -16,7 +16,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Start session: record now as when the caller started a timed session they teach (docs/design.md INS-2,
+ * Start session: record now as when the caller started a timed session they teach (INS-2,
  * POR-12), where no start is recorded and the session is not ended already. No moment is taken from the
  * caller. It is taken without a word from the organization's minutes before the session starts; one earlier
  * is answered `tooEarly`, with the session's start, and taken once it is sent again with

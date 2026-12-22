@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Two facts of the notifications part (docs/design.md NTF-1, MSG-8, SLK-2, R78, R81).
+ * Two facts of the notifications part (NTF-1, MSG-8, SLK-2, R78, R81).
  *
  * A message records whether it was a test an admin sent themselves, a fact nothing else holds: a test is
  * shown as one on the person's page and counts toward no cap. Every message recorded before was a real

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * An instructor's reimbursement requests (docs/design.md PAY-74 to PAY-77): `reimbursement_requests`, a record
+ * An instructor's reimbursement requests (PAY-74 to PAY-77): `reimbursement_requests`, a record
  * that belongs to the instructor who asked, naming the class, the amount asked and what it was for, and how it
  * ended once: approved, declined or withdrawn, when, by a person or an integration key (at most one of the two,
  * API-22), the reason of a decline, the amount approved and the line of pay the approval wrote. A request that

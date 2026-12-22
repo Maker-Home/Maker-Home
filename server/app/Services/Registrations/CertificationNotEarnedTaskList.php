@@ -16,7 +16,7 @@ use App\Support\Tasks\TaskDetails;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The tasks of the list of certifications not earned (docs/design.md QUE-2, QUE-3, CERT-5): each
+ * The tasks of the list of certifications not earned (QUE-2, QUE-3, CERT-5): each
  * confirmed registration, in a class not canceled, that was taken without a certification its program
  * requires, whose person now neither holds that certification nor has it on its way, or no longer counts
  * it on its way because the session has started. A class that has started is judged by the

@@ -18,7 +18,7 @@ use Illuminate\Routing\Redirector;
 
 /**
  * The page the link sent to a new sign-in address opens, where no first-party frontend is registered
- * (docs/design.md MEM-21, SEC-32, API-13): it says which address is about to become the sign-in address,
+ * (MEM-21, SEC-32, API-13): it says which address is about to become the sign-in address,
  * and the press confirms it from that address, which makes the change, and sends the undo's link to the
  * old address once it is made. It signs nobody in. It says that messages will go to the new address too
  * only where the change will move them, which is read from the person's record alone, so it reads the

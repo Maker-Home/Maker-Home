@@ -10,7 +10,7 @@ use App\Support\PublicId;
 use App\Support\SettingDeclaration;
 
 /**
- * The settings of sending notifications (docs/design.md NTF-7, SEC-14, OPS-16, R80): how many
+ * The settings of sending notifications (NTF-7, SEC-14, OPS-16, R80): how many
  * notifications a person may switch off are sent to one person in one day, and how many messages of any
  * type go to one email address that is not known to be the person's in one day, each counted from
  * midnight UTC. Notices a person may not switch off are never capped at an address known to be theirs.

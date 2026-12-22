@@ -19,7 +19,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Who writes a document a certification carries (docs/design.md CNT-7, PRM-5, PRM-11): a document that goes with
+ * Who writes a document a certification carries (CNT-7, PRM-5, PRM-11): a document that goes with
  * certifications, need not be signed and is not in the menu is written by whoever manages every one of those
  * certifications, as well as by the admins who manage documents; only they put it in the menu or retire it, and
  * only an admin who manages agreements makes it one. Each write is called by each type of caller on four

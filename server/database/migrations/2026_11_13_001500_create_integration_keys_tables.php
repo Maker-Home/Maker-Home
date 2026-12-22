@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration keys part (docs/design.md API-17, API-22, PRM-12, INT-14, AUD-1, D154).
+ * The integration keys part (API-17, API-22, PRM-12, INT-14, AUD-1, D154).
  *
  * integration_keys is a record, audited, with a public id: a named key for something that is not a
  * person. Beside the public id it has a short id of its own (short_code), part of the key's text, so that a

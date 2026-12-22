@@ -8,7 +8,7 @@ use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
 
 /**
- * The input of reading what one instructor is owed and was paid (docs/design.md INS-6, INS-7): the year
+ * The input of reading what one instructor is owed and was paid (INS-6, INS-7): the year
  * whose payments are added up, where asked.
  */
 #[Describes('The calendar year, in the organization\'s time zone, whose payments are added up; this year when left out.', field: 'year')]

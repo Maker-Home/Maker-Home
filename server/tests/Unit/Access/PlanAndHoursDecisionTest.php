@@ -38,7 +38,7 @@ use Tests\Support\Access\ScriptedStatuses;
 use Tests\Support\Access\ScriptedStepsFiveAndSix;
 
 /**
- * The decider's step 4 for a membership in good standing or grace (docs/design.md ACC-2, ACC-3, ACC-16,
+ * The decider's step 4 for a membership in good standing or grace (ACC-2, ACC-3, ACC-16,
  * MEM-3, EVT-34, EVT-36, D303): a plan that grants an area covers it, the areas inside it, the tools in
  * them and the areas above it, and not an area beside it; a tool in no area only by a plan of every area,
  * and hardware nowhere by every plan; `planNotValidHere` where no plan covers the place, and `outsideHours`

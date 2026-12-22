@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /portal/security/passkeys/{passkeyId}`: remove one of the person's passkeys or security keys,
- * of this frontend's address or of another (docs/design.md POR-16, SEC-2, `removePasskey`), which asks a
+ * of this frontend's address or of another (POR-16, SEC-2, `removePasskey`), which asks a
  * reauthentication each time, asked as for any portal form ({@see FormOutcome}). What follows from it, recovery
  * codes going with the last second factor and a role's powers off until another is set up, is the
  * server's to do and to tell. The answer, and a refusal, go back to How you sign in.

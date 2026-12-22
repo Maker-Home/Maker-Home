@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The pages the two links in a registration's confirmation open (docs/design.md EVT-4, EVT-7, SEC-32): the
+ * The pages the two links in a registration's confirmation open (EVT-4, EVT-7, SEC-32): the
  * landings at /registrations/manage and /registrations/confirm-address, whose query carries the link's secret
  * once, as the server writes the links, which is exchanged and sent on; the registration's page, which shows
  * it and cancels it; and the page that confirms the address, with its press. A link that does not work is said

@@ -14,7 +14,7 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The list of stuck refunds as it declares itself (docs/design.md ADM-1, PAY-10, PAY-16, listRefundOrders
+ * The list of stuck refunds as it declares itself (ADM-1, PAY-10, PAY-16, listRefundOrders
  * with `stuck=true`, readRefundOrderNeighbors): every refund sent or pending at its payment company past the
  * age the server counts, the newest first. Its page sets `stuck` by its route, so its address holds its page
  * alone: no filter, no search and no order of its own. It draws no bar. A refund's page opened from it steps

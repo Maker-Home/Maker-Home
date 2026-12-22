@@ -15,7 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PATCH /admin/categories/{categoryId}`: rename a category (docs/design.md EVT-29, changeCategory), and go back to the
+ * `PATCH /admin/categories/{categoryId}`: rename a category (EVT-29, changeCategory), and go back to the
  * list. The sessions in the category show its new name from then on, as the API keeps it. A refusal
  * goes back to the form with the API's words and the name as it was typed. It goes with the version tag of
  * the category's row as the list drew it ({@see RecordTags}).

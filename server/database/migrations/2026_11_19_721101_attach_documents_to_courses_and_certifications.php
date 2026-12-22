@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A course and a certification each carry documents (docs/design.md CNT-7): `course_documents` and
+ * A course and a certification each carry documents (CNT-7): `course_documents` and
  * `certification_documents`, one row for each document a record carries, at its place in the record's list,
  * from 1. A record carries a document once, and one document at each place; the place is checked when the
  * change commits, so a list put in another order is written row by row. One document may go with a course

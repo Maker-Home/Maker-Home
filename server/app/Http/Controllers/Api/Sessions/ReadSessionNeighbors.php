@@ -17,7 +17,7 @@ use App\Services\Sessions\SessionRules;
 use App\Support\Api\Caller;
 
 /**
- * Read where a session stands in the list of sessions (docs/design.md ADM-1, R526, API-25): the sessions before
+ * Read where a session stands in the list of sessions (ADM-1, R526, API-25): the sessions before
  * and after it under the list's own span, states, filters and order, as listing sessions gives them to the
  * caller, its place and the total, so that a session's page can step through the list it was opened from,
  * drafts and private sessions included where the list holds them. Each neighbor is named by its title. The

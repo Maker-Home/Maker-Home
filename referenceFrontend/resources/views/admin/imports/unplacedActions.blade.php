@@ -1,5 +1,5 @@
 {{--
-    How one line a run could not place is settled (docs/design.md MIG-3, MIG-25), each offered where the
+    How one line a run could not place is settled (MIG-3, MIG-25), each offered where the
     API says the line takes it, and drawn disabled, with the kit's sentence, where the person may not make
     its call (unlinkImportedRecord, linkImportedRecord, settleGoneImportRecord):
     - a person's record linked by hand says so, with its person, and offers the undo of a link made by

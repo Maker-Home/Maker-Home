@@ -24,7 +24,7 @@ use Tests\Support\InPlace;
 use Tests\Support\ItemAnswers as S;
 
 /**
- * The Store's record pages (docs/design.md SVC-1, SVC-3, SVC-4, SVC-12, ADM-1, D317), with the client faked:
+ * The Store's record pages (SVC-1, SVC-3, SVC-4, SVC-12, ADM-1, D317), with the client faked:
  * an item's page, which is its form, under the record head, stepping through the Store; its Save, each call
  * sent only where it changed, the tax class first with its dialog, then the item's own fields with the tag
  * the call before answered, the prices whole as the old form sent them, and a later call refused after an

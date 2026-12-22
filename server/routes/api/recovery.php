@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the recovery tag (docs/design.md PAY-21 to PAY-26, PAY-35, SEC-32): a case of a
+ * The operations of the recovery tag (PAY-21 to PAY-26, PAY-35, SEC-32): a case of a
  * failed payment, read by its payer or through the link its messages carry, and closed by an admin; the
  * cases across people, and what admins do to follow one through: its notes and logged contacts, its
  * messages, a hold and a reminder; and the cases a person pays for. Loaded under /api/v1 in the api group.

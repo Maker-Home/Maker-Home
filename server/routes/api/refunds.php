@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the refunds tag (docs/design.md PAY-10, PAY-11, PAY-16, SEC-59): a refund of a payment
+ * The operations of the refunds tag (PAY-10, PAY-11, PAY-16, SEC-59): a refund of a payment
  * ordered, then confirmed with a reauthentication, read until it settles, listed with those stuck, and settled
  * by hand where it is stuck; and a refund made outside recorded. Loaded under /api/v1 in the api group.
  */

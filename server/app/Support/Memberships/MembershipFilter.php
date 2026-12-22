@@ -8,7 +8,7 @@ use App\Enums\Memberships\MembershipSort;
 use App\Enums\Memberships\MembershipStatus;
 
 /**
- * Which memberships a list asks for, and in what order (docs/design.md ADM-1, API-5).
+ * Which memberships a list asks for, and in what order (ADM-1, API-5).
  */
 final readonly class MembershipFilter
 {

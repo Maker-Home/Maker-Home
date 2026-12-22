@@ -18,7 +18,7 @@ use App\Support\Api\InputRecords;
 use App\Support\Refusal;
 
 /**
- * Set who teaches a session (docs/design.md EVT-11, PRM-15), called by the Instructors card of a session's
+ * Set who teaches a session (EVT-11, PRM-15), called by the Instructors card of a session's
  * admin page when an admin who manages events adds or removes a person: every instructor of a session of a class,
  * or host of a session of an event, eight at most, sent whole, replacing those it had. A session of a class
  * takes its instructors from its program's list: a person named newly who is not on it is refused, and one named already stays

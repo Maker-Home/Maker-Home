@@ -22,7 +22,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/roles/people/{personId}/{roleGrantId}/change`: the form that changes one holding of a role,
- * what it is limited to and when it ends (docs/design.md PRM-5, PRM-6, PRM-7). It is a form's own page: the
+ * what it is limited to and when it ends (PRM-5, PRM-6, PRM-7). It is a form's own page: the
  * person's roles open it in a modal over themselves, and it is a page of its own with script off. The
  * holding is drawn from the person's own record (`readPerson`'s `roles`), with its version tag; a holding
  * the record does not hold is not found. Reaches offers what giving a role offers ({@see RoleLimitChoices}),

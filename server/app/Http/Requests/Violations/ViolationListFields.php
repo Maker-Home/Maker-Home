@@ -9,7 +9,7 @@ use App\Http\Requests\Ledger\LedgerFields;
 use App\Support\Contract\QueryBoolean;
 
 /**
- * The fields that say which violations the list of them keeps (docs/design.md VIO-10, ADM-1): a person, a
+ * The fields that say which violations the list of them keeps (VIO-10, ADM-1): a person, a
  * type, some statuses, whether at a threshold, a span of moments, an area and a tool, each optional, as the
  * list and a violation's place in it both read them.
  */

@@ -31,7 +31,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * `GET /portal/household/people/{personId}`: one person on the signed-in person's family account, as an
- * adult on it sees them (docs/design.md PRM-15, D142): their standing, plan and last paid day from their
+ * adult on it sees them (PRM-15, D142): their standing, plan and last paid day from their
  * record (`readPerson`), read with two includes (API-25): what recurs for them now, the first page of
  * `listPersonRecurringItems`, and their registrations, the first page of `listPersonRegistrations`, from
  * which the registrations they have coming are drawn. The page is offered only for a person the
@@ -43,7 +43,7 @@ use Psr\Clock\ClockInterface;
  * first from the record's include, and the others from the list, from the include's cursor.
  *
  * A registration the signed-in person made for this person (`registeredBy`) offers Cancel while the server
- * says it may be canceled (`mayCancel`) and it is not waiting for its payment (docs/design.md EVT-7,
+ * says it may be canceled (`mayCancel`) and it is not waiting for its payment (EVT-7,
  * PRM-15): behind a box that says what is given back, from the session's terms, which its read gives
  * (`readSession`, once for each such session). Whether the cancel goes through is the server's
  * ({@see CancelHouseholdRegistration}); where the session cannot be read, no Cancel is offered.

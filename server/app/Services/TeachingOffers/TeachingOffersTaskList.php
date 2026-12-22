@@ -16,7 +16,7 @@ use App\Support\Tasks\TeachingOfferDetails;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The events role's task list of offers to teach (docs/design.md EVT-18, QUE-2, QUE-3): each open offer, about
+ * The events role's task list of offers to teach (EVT-18, QUE-2, QUE-3): each open offer, about
  * its instructor, since it was made, oldest first, with the program's name, the class and its day for an
  * offer for a class, and how many starts an offer for a program gives. It leaves by itself when it is
  * accepted, declined or withdrawn; nothing is stored to say it is in the task list. A page is read in four

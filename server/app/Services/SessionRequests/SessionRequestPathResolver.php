@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Models\SessionRequests\SessionRequest;
 
 /**
- * Resolves `sessionRequestId` in a path to its session request (docs/design.md SEC-10): one the caller may not
+ * Resolves `sessionRequestId` in a path to its session request (SEC-10): one the caller may not
  * reach is then answered as one that names nothing.
  */
 final readonly class SessionRequestPathResolver implements PathRecordResolver

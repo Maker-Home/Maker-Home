@@ -27,7 +27,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The payer's legal name in the money reports (docs/design.md MEM-13, SEC-10, REP-1): the lists of
+ * The payer's legal name in the money reports (MEM-13, SEC-10, REP-1): the lists of
  * invoices and of payments, the accounting file, what is owed by age, and refunds and disputes each give
  * the column `payerLegalName` beside `payer`. It is filled for a runner who sees the payer's profile, and
  * empty for one who does not: an adult of the payer's household, who sees the payer's money and name and

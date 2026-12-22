@@ -9,7 +9,7 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Where a count of the rate limits is written (docs/design.md SEC-7, SEC-28): never inside a transaction,
+ * Where a count of the rate limits is written (SEC-7, SEC-28): never inside a transaction,
  * and once.
  *
  * A count is a fact of a call that was made, so it stands whatever becomes of the transaction it was

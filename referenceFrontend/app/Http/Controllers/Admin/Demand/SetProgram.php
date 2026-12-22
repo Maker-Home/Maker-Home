@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PATCH /admin/demand/suggestions/{sessionRequestId}/program`: Set program, from its form
- * ({@see ShowSetProgram}) (`changeSessionRequest`, docs/design.md EVT-17), with the program chosen, and the area
+ * ({@see ShowSetProgram}) (`changeSessionRequest`, EVT-17), with the program chosen, and the area
  * chosen where it differs from the suggestion's own, No area sent as none. The
  * Suggestions tab then says "Program set" once; a refusal goes back to the form in the server's words,
  * the choice kept. It goes with the version tag of the suggestion's row as the list drew it ({@see

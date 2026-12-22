@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The chat accounts an admin untied from a person by hand (docs/design.md SLK-2, R206): a record of the
+ * The chat accounts an admin untied from a person by hand (SLK-2, R206): a record of the
  * notifications part, so that the match by email never ties that account to that person again, by the
  * daily run or by a new sign-in address. A tie of the account to the person by hand clears it. One row
  * for each person, transport and account. Nothing was recorded before, so no row is filled.

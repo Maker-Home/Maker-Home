@@ -30,7 +30,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The joining funnel, over a period (docs/design.md REP-4, MEM-5, MEM-22, MIG-24, REP-1, REP-9): of the
+ * The joining funnel, over a period (REP-4, MEM-5, MEM-22, MIG-24, REP-1, REP-9): of the
  * people first granted the tour's certification on a day of the period, how many had reached each step of
  * joining by the moment the run is for, whatever the order they reached it in. The steps are the tour; the
  * paperwork, a signature of every agreement a door at the top asks, those required for entering the building

@@ -11,7 +11,7 @@ use App\Models\People\Person;
 use App\Support\Memberships\PersonStatus;
 
 /**
- * The members whose standing is good or in grace (docs/design.md MEM-6): everyone who is a member that
+ * The members whose standing is good or in grace (MEM-6): everyone who is a member that
  * day ({@see MembershipStatus::isMember()}). A person lapsed or suspended is not in it.
  */
 final readonly class MembersInGoodStandingOrGrace implements PeopleSetOfStatus

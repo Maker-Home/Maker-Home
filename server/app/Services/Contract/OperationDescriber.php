@@ -31,7 +31,7 @@ use Illuminate\Routing\Route;
 
 /**
  * One operation as the contract writes it, from what its route, controller, form request and resource
- * classes declare (docs/design.md API-1, API-10).
+ * classes declare (API-1, API-10).
  *
  * The route gives the method, the path and the declarations; the controller's folder gives the tag and
  * its name the id; its class header gives the summary, its first sentence up to a colon, and the

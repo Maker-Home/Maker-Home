@@ -8,7 +8,7 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The settings of the ledger (docs/design.md PAY-41): how long an order to pay credit out can still be
+ * The settings of the ledger (PAY-41): how long an order to pay credit out can still be
  * confirmed.
  */
 final readonly class LedgerSettings

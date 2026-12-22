@@ -15,7 +15,7 @@ use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\Wording;
 
 /**
- * The certifications part's notices (docs/design.md CERT-4, CERT-8, CERT-9, NTF-1, NTF-3): the holder is
+ * The certifications part's notices (CERT-4, CERT-8, CERT-9, NTF-1, NTF-3): the holder is
  * told when a certification is granted to them, renewed or not, when one is revoked, when one can be
  * renewed or ends soon, and when one has expired, by email or a chat direct message; the last two name
  * the refresher program and its next session, and the grant names the documents the certification carries that they

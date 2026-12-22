@@ -14,7 +14,7 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Imports\ConcurrentHandLink;
 
 /**
- * Two links by hand of one undone record to two people at the same moment (docs/design.md MIG-3, R229,
+ * Two links by hand of one undone record to two people at the same moment (MIG-3, R229,
  * R253): each runs in a process of its own, released together from a gate, so their writes truly meet.
  * The ended row is read under a lock, so one links it and the other is answered that the record is linked
  * since, as a later link would be; the row leads to the person the first named.

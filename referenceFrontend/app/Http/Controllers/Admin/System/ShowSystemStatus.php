@@ -22,7 +22,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/system`: the System status page (docs/design.md ADM-17, OPS-12, SEC-59): where the
+ * `GET /admin/system`: the System status page (ADM-17, OPS-12, SEC-59): where the
  * database's migrations stand, and how the server's background work is doing. Nothing on it changes the
  * database.
  *

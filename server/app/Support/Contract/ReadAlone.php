@@ -7,7 +7,7 @@ namespace App\Support\Contract;
 use App\Support\Api\Page;
 
 /**
- * A whole field of a record that its read gives and a row of a list leaves out (docs/design.md R581,
+ * A whole field of a record that its read gives and a row of a list leaves out (R581,
  * R585): a list of what is so now, or a field that needs a statement of its own that cannot serve a
  * whole page. `#[ReadAlone] public array $roles`.
  *

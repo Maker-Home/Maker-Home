@@ -7,7 +7,7 @@ namespace App\Support\Admin;
 use Illuminate\Http\Request;
 
 /**
- * What an admin form or page hands over in case the API asks for a reauthentication (docs/design.md SEC-59):
+ * What an admin form or page hands over in case the API asks for a reauthentication (SEC-59):
  * the record the reauthentication is for, and the request, which is offered to send again once the reauthentication is given
  * (App\Services\Admin\Reauthentications).
  */

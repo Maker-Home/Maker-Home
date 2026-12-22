@@ -16,7 +16,7 @@ use Illuminate\Routing\Route;
 
 /**
  * A purchase as its read gives it, built again under the locks its writes take, for the check of a write's
- * `If-Match` (docs/design.md API-26, PAY-16): so a buyer pays, or completes, the purchase as they were shown it,
+ * `If-Match` (API-26, PAY-16): so a buyer pays, or completes, the purchase as they were shown it,
  * its lines, its discount and its donation.
  *
  * The read gives a purchase to a caller who holds its secret, whoever they are, so the secret the write sends

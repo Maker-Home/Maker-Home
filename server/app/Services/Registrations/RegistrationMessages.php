@@ -40,7 +40,7 @@ use Illuminate\Database\Eloquent\Model;
 use Psr\Log\LoggerInterface;
 
 /**
- * The messages about a registration (docs/design.md EVT-46, P6, P12): the one writer and reader of
+ * The messages about a registration (EVT-46, P6, P12): the one writer and reader of
  * {@see RegistrationMessage}. A registration's messages are its thread, between its person's side (the
  * person, a guardian, whoever registered and paid for them, and the link that manages it) and the
  * instructors named on its class; an admin who manages events writes to both.
@@ -430,7 +430,7 @@ final readonly class RegistrationMessages implements MessageOriginReader
 
     /**
      * The refusal of a message past a number in the hour, with the seconds until the oldest message of the hour
-     * that counts ages out of it; null while under it. The practice session answers by it too (docs/design.md EVT-48).
+     * that counts ages out of it; null while under it. The practice session answers by it too (EVT-48).
      *
      * @param  list<\DateTimeImmutable>  $written  When each message of the hour was written, the oldest first.
      * @param  int  $most  The number in the hour.

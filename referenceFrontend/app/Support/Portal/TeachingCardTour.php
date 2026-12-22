@@ -9,7 +9,7 @@ use App\Support\Tours\Tour;
 use App\Support\Tours\TourStep;
 
 /**
- * The guided tour of the instructor's card (docs/design.md POR-21, POR-12), in the card's order. It runs
+ * The guided tour of the instructor's card (POR-21, POR-12), in the card's order. It runs
  * on the practice class alone (EVT-48), never over a real class: the practice class's card draws it, and Take
  * the tour first has the server put the class in the one state in which every step's control is on the page
  * ({@see PracticeResets::tour()}). A real class's card offers it once, and then keeps a link to it.

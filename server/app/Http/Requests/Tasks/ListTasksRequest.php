@@ -14,7 +14,7 @@ use App\Support\PublicId;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of listing a task list's tasks (docs/design.md QUE-2): only the tasks assigned to one person, or to
+ * The input of listing a task list's tasks (QUE-2): only the tasks assigned to one person, or to
  * nobody, if wanted, the order, and the page.
  */
 #[Describes('Only the tasks assigned to the person of this id, or `none` for the tasks assigned to nobody.', field: 'assigneeId')]

@@ -21,7 +21,7 @@ use App\Support\Search\SearchResult;
 use App\Support\Search\SearchWeight;
 
 /**
- * Plans, for search (docs/design.md ADM-13, MEM-3): found by name. A document holds the name alone. Only a
+ * Plans, for search (ADM-13, MEM-3): found by name. A document holds the name alone. Only a
  * caller who may view plans asks, as their list asks, and each line is the plan as its list reads it now.
  * A plan is never removed or retired, so none is past.
  */

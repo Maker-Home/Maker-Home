@@ -10,7 +10,7 @@ use App\Models\Certifications\Certification;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The operations of the certifications as admins define them (docs/design.md CERT-1, CERT-6, CERT-7,
+ * The operations of the certifications as admins define them (CERT-1, CERT-6, CERT-7,
  * CERT-12, PRM-5, SEC-10, SEC-17): an admin defines one with the figures it takes by default, reads it,
  * changes it and deletes it, and the trail says who; a new validity period takes effect today; a deleted
  * one is kept and takes no change. An area's steward defines and keeps those managed from their own area

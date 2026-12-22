@@ -26,7 +26,7 @@ use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 
 /**
- * The holder a moment of a certification's period is told to (docs/design.md CERT-8, NTF-1): who the
+ * The holder a moment of a certification's period is told to (CERT-8, NTF-1): who the
  * hook `certification.expiring` or `certification.expired` names, with the certification's name, its
  * last day, the last day it can be renewed, how to renew it: the refresher program and its next session
  * with a link to the class, or that none is scheduled, and the permissions it carries, which stop with it

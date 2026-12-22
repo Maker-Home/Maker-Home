@@ -6,7 +6,7 @@ namespace App\Http\Resources\System;
 
 /**
  * A public constant of a typed object of the plugin interfaces, such as a longest length, or a case of an
- * enum (docs/design.md INT-19).
+ * enum (INT-19).
  */
 final readonly class PluginObjectConstant
 {

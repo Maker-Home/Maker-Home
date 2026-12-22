@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Each place in a household is kept with its first and last day (docs/design.md MEM-2, MEM-17), so the
+ * Each place in a household is kept with its first and last day (MEM-2, MEM-17), so the
  * system can say who was in a household on any day, and standing for a past day reads the household as
  * it was then. A person who leaves keeps their row, with the last day they were in it; the place they
  * hold now is the one with no last day, and a person holds at most one of those, which a partial unique

@@ -1,5 +1,5 @@
 {{--
-    Each payment company's clearing balance here beside the books' own (docs/design.md QBO-8, W-150): a card
+    Each payment company's clearing balance here beside the books' own (QBO-8, W-150): a card
     of the accounting plugin's page and of the page Accounting postings. $balances is listAccountingBalances'
     items, null where it was refused ($balancesRefusal, drawn in the server's words). Each row: the payment
     plugin by its name, what it holds here and has not paid out, and the books' balance of its clearing

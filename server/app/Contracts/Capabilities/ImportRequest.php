@@ -8,7 +8,7 @@ use App\Enums\Integrations\ImportType;
 use App\Support\Imports\ImportFields;
 
 /**
- * Which page of which records an import asks a source for (docs/design.md MIG-2, MIG-29). A refresh of
+ * Which page of which records an import asks a source for (MIG-2, MIG-29). A refresh of
  * one person names the people it wants by the source's own ids: their records of people, or the records
  * of memberships whose person is one of them. A source may read only those, as few calls as it can; one
  * that reads everything is still right, since the import keeps only what it asked for.

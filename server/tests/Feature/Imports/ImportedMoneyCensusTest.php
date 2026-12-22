@@ -15,7 +15,7 @@ use Tests\TestCase;
 
 /**
  * What the import keeps of a payment beyond the ledger, and of each document it read in full, passes the
- * audit census (docs/design.md AUD-9, R51), and the first's table holds a card to its last four digits by
+ * audit census (AUD-9, R51), and the first's table holds a card to its last four digits by
  * a check of its own (PAY-1).
  */
 final class ImportedMoneyCensusTest extends TestCase

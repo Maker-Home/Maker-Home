@@ -12,7 +12,7 @@ use App\Support\Admin\Closures\PeriodSession;
 use App\Support\Admin\Sessions\SessionStates;
 
 /**
- * The sessions in a closure's period (docs/design.md EVT-27), read with the operation that lists sessions,
+ * The sessions in a closure's period (EVT-27), read with the operation that lists sessions,
  * `listSessions`, in every state, as it lists them to an admin who reads every session, over a span of days,
  * page after page. A session is in the period where it starts before the period ends and ends after it
  * starts, as the server reads it. The span asked starts the day before the period's first day, where the

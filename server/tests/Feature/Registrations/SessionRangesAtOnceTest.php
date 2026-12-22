@@ -22,7 +22,7 @@ use Tests\Support\Sessions\ConcurrentSessionChange;
 use Tests\Support\TestClock;
 
 /**
- * Two changes of one run at once (docs/design.md EVT-15, EVT-8, API-28): each call runs in a process of its
+ * Two changes of one run at once (EVT-15, EVT-8, API-28): each call runs in a process of its
  * own, released together from a gate, so the two truly meet on the real locks of the sessions' rows. Of two
  * cancels of all sessions named from two sessions of the run, one cancels the run and the other, whose session
  * has changed since it was read, is refused, run again by the API layer where the database stopped it for

@@ -14,7 +14,7 @@ use App\Support\Refusal;
 use Tests\Support\Integrations\RecordingMessageReplies;
 
 /**
- * The cases a message transport that receives replies is held to (docs/design.md INT-5, EVT-46): the test of
+ * The cases a message transport that receives replies is held to (INT-5, EVT-46): the test of
  * every plugin that declares it uses this beside the webhook receiver's conformance suite. A reply that names
  * the message it answers is handed to the core's {@see RecordingMessageReplies} with that reference, its sender
  * and its words; one that names none is handed with no reference, for the core to answer; a message a program

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A refund the system orders and confirms itself names no person (docs/design.md PAY-10, EVT-8): the
+ * A refund the system orders and confirms itself names no person (PAY-10, EVT-8): the
  * refund of a registration that an event's cancel reaches, where no person canceled the event.
  * `refund_orders.ordered_by_person_id` may now be null, for an order nobody made, and the check
  * `refund_orders_confirmed` is made again: an order awaits its confirmation exactly while it has no moment

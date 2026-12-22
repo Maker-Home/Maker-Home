@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /admin/documents`: create a document from its form (docs/design.md CNT-1, CNT-4, CNT-7,
+ * `POST /admin/documents`: create a document from its form (CNT-1, CNT-4, CNT-7,
  * createDocument), as its first version, with who can read it and whether it is shown in the menu, and go
  * to its page, where its files are added. The form carries the idempotency key its page drew, so a second
  * press creates no second document (API-4). Sent with Preview, nothing is created: the

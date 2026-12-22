@@ -13,7 +13,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * The fields that say which invoices a list of them keeps (docs/design.md ADM-1, PAY-5): the payer, the
+ * The fields that say which invoices a list of them keeps (ADM-1, PAY-5): the payer, the
  * type, where they stand, when they were raised, by two moments or by a preset of days, and whether
  * something on them is overdue, each optional, as the list and an invoice's place in it both read them.
  */

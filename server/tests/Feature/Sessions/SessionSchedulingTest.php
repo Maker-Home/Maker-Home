@@ -28,7 +28,7 @@ use Database\Fixtures\SessionFixture;
 use Illuminate\Support\Facades\DB;
 
 /**
- * An instructor of a program schedules a session of it themselves (docs/design.md EVT-11, POR-12, EVT-1, EVT-25,
+ * An instructor of a program schedules a session of it themselves (EVT-11, POR-12, EVT-1, EVT-25,
  * CERT-11, PRM-15, SEC-2), through `scheduleClass` and the relationship `programInstructor`: a person on the
  * program's list makes a session of it, published at once, with themselves its one instructor, that carries
  * nothing but its start, its end, its areas and what its program states; a person on another program's list, on none,

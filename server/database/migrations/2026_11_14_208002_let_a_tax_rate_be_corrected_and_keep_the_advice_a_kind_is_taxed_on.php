@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Two corrections to the tax table (docs/design.md PAY-66, PAY-72).
+ * Two corrections to the tax table (PAY-66, PAY-72).
  *
  * taxes: a rate is still only ever added, but a rate entered wrongly for a day that has not passed is
  * corrected by adding another of the same class, name and day, and the newest of them is the one in force.

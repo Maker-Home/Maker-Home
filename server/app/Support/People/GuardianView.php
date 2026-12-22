@@ -7,7 +7,7 @@ namespace App\Support\People;
 use App\Models\People\Person;
 
 /**
- * A guardian with the ways to reach them, as a child's record names them (docs/design.md AGE-8, D186):
+ * A guardian with the ways to reach them, as a child's record names them (AGE-8, D186):
  * read together when asked and never stored. A value object.
  */
 final readonly class GuardianView

@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * What the tax table's forms share (docs/design.md PAY-66, PAY-72): the table read once for a form's page,
+ * What the tax table's forms share (PAY-66, PAY-72): the table read once for a form's page,
  * the class a path names in it, the advice typed, and the key a new class is given, made from its name,
  * since a person never types a key. A form's page is drawn by {@see self::page()}.
  */

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Capabilities;
 
 /**
- * A plugin's settings as saved, secrets decrypted (docs/design.md INT-6): read-only, handed to the
+ * A plugin's settings as saved, secrets decrypted (INT-6): read-only, handed to the
  * plugin in its {@see PluginContext}. Only the keys its manifest declares are here, and a key that
  * has no value is not set. The values are kept out of dumps, so a secret is not written to a log by
  * accident (LOG-3).

@@ -5,7 +5,7 @@ How the reference reader for an Arduino is written, for the people who write it 
 ## It is a legacy reader
 
 - The board cannot speak HTTPS. It has 2,048 bytes of memory and 32,256 bytes of program space, and the library that adds TLS to its Ethernet part needs 7 kB and 110 kB and does not support this family of boards. An SD card adds neither.
-- So it calls the server over plain HTTP, which the server takes only for legacy hardware, only for three calls, only from the building's network, and only while a setting allows it (`docs/design.md` SEC-68).
+- So it calls the server over plain HTTP, which the server takes only for legacy hardware, only for three calls, only from the building's network, and only while a setting allows it (SEC-68).
 - **This is not secure, and that is known.** It is a bad design, kept only so that boards already at doors keep working until they are replaced, and it is not a pattern for anything new. What crosses the network, below, says what is left unprotected.
 - A reader for a new door is the reference reader on a Raspberry Pi, `referenceReader/`, which speaks HTTPS.
 
@@ -13,7 +13,7 @@ How the reference reader for an Arduino is written, for the people who write it 
 
 - The rules of `CLAUDE.md` hold here: the vocabulary, no dates, no names of people, and the documents as the authority.
 - These sections of `docs/codingStandards.md` hold here as written: **Comments, documentation and voice**, and **Git**.
-- What the server does for a legacy reader is `docs/design.md` ACC-21, HW-2, HW-4, HW-17 and SEC-68, the access check ACC-8, and the state read and the hook HW-7 and HW-16. This file says how the program is built, and never what the access check answers.
+- What the server does for a legacy reader is ACC-21, HW-2, HW-4, HW-17 and SEC-68, the access check ACC-8, and the state read and the hook HW-7 and HW-16. This file says how the program is built, and never what the access check answers.
 
 ## The board
 
@@ -52,7 +52,7 @@ How the reference reader for an Arduino is written, for the people who write it 
 ## Settings come from the server
 
 - Every setting comes from the server, and none is typed at the board. The board keeps the key, the server's address and the settings the server sends.
-- The settings are one JSON object, `settings`, with these names (`docs/design.md` HW-17): `lockPin`, `lockOnLevel`, `greenLedPin`, `greenLedOnLevel`, `redLedPin`, `redLedOnLevel`, `exitButtonPin`, `openSeconds`. A pin is an integer or null, a level is `"high"` or `"low"`, and `openSeconds` is 1 to 60.
+- The settings are one JSON object, `settings`, with these names (HW-17): `lockPin`, `lockOnLevel`, `greenLedPin`, `greenLedOnLevel`, `redLedPin`, `redLedOnLevel`, `exitButtonPin`, `openSeconds`. A pin is an integer or null, a level is `"high"` or `"low"`, and `openSeconds` is 1 to 60.
 - They come two ways: in every state read, as `hardware.settings`, and with the key, by `/setUp`.
 - A set is taken whole or not at all. Every name must come, each value of its type and in its range. The board refuses, and keeps what it had, a set that cannot be right: a pin outside 4 to 9 and 14 to 19, two names on one pin, a light on the lock's pin, a level that is neither. The server checks the same, so this is the board's own guard.
 - Each answered state read that gives settings different from the ones kept saves them. One that gives the same ones writes nothing.
@@ -87,7 +87,7 @@ How the reference reader for an Arduino is written, for the people who write it 
 - Both lines are pulled up by the board, so a board with no card reader connected reads no cards.
 - Each line has an interrupt on its falling edge. The interrupts only store the bit and the time. Everything else happens in the loop.
 - At most 64 bits are kept. A longer burst is dropped whole. So is one shorter than 26 bits: no card is shorter, and a few stray pulses on the lines must never go out as a card.
-- A 26-bit card is the standard format: a parity bit, an 8-bit facility code, a 16-bit card number and a parity bit. Both parity bits are checked, and a card that fails is a misread and is dropped. It is sent as the facility code, then the card number in five digits: facility 123 and card 4567 are `12304567`, the one form the server keeps a card's number in (`docs/design.md` ACC-6).
+- A 26-bit card is the standard format: a parity bit, an 8-bit facility code, a 16-bit card number and a parity bit. Both parity bits are checked, and a card that fails is a misread and is dropped. It is sent as the facility code, then the card number in five digits: facility 123 and card 4567 are `12304567`, the one form the server keeps a card's number in (ACC-6).
 - A card of any other length is sent as the number its bits make.
 - The same card read again within 2 seconds is ignored.
 - A card's number is never written to the serial port or kept after its check.

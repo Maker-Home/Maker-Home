@@ -20,7 +20,7 @@ use App\Support\Notifications\Wording;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The notices and sequences of recovery (docs/design.md PAY-21, PAY-23, PAY-24, MSG-9, NTF-3, NTF-4, D94,
+ * The notices and sequences of recovery (PAY-21, PAY-23, PAY-24, MSG-9, NTF-3, NTF-4, D94,
  * R178): only the payment problem and the final notice may go by text, and the boot check refuses a text
  * for any other key; none may be switched off; each names the check that its
  * reason still holds; every notice about a case carries its link as a secret; a case's sequence widens

@@ -9,7 +9,7 @@ use App\Models\NoShows\RegistrationBlock as RegistrationBlockRecord;
 use App\Services\NoShows\RegistrationBlockResources;
 
 /**
- * Read one block from registering (docs/design.md EVT-21), as the list answers it. It is read by its own
+ * Read one block from registering (EVT-21), as the list answers it. It is read by its own
  * permission, whoever its person is (SEC-10).
  */
 final readonly class ReadRegistrationBlock

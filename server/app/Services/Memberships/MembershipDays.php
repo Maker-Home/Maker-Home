@@ -9,7 +9,7 @@ use App\Support\System\SystemSettings;
 use Psr\Clock\ClockInterface;
 
 /**
- * The days memberships are counted in (docs/design.md MEM-6): the organization's, the setting
+ * The days memberships are counted in (MEM-6): the organization's, the setting
  * `organizationTimeZone` the system part declares. A membership's spans and end are whole days
  * there, and a moment's day is the day it falls on there. A reader without the setting fails rather
  * than count in another zone.
@@ -45,7 +45,7 @@ final readonly class MembershipDays
     }
 
     /**
-     * Whether a membership may end on a day: today or later (docs/design.md MEM-11). The one rule, which
+     * Whether a membership may end on a day: today or later (MEM-11). The one rule, which
      * the request that assigns a membership and the service run alike.
      *
      * @param  string  $endsOn  The last day asked, `Y-m-d`.

@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/payments/{paymentId}/refund`: the first step of a refund (docs/design.md PAY-10, W-15
+ * `GET /admin/payments/{paymentId}/refund`: the first step of a refund (PAY-10, W-15
  * step 2, W-123 step 3, orderRefund): the amount, whole or part, why, and where the admin chooses, what
  * goes back of each line the payment paid. For a refund that may give back the whole of a term's dues
  * it asks whether the member's paid-through day moves back, with no chosen (D223). Nothing moves on

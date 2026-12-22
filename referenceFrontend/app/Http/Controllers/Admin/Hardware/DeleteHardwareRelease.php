@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /admin/hardware/releases/{hardwareReleaseId}`: Delete, behind its "are you sure", on a release
- * in the card Releases on the Hardware page (docs/design.md HW-15): `removeHardwareRelease`, and back to
+ * in the card Releases on the Hardware page (HW-15): `removeHardwareRelease`, and back to
  * the Hardware page, which says so, or draws the refusal in the card in the server's words, as for a
  * release a reader states it runs. Deleting asks a recent reauthentication, so the person may first
  * confirm it is them, and the press is then sent again.

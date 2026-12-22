@@ -17,7 +17,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The alert as a destination of the one logger (docs/design.md LOG-5, SLK-6, codingStandards Logging):
+ * The alert as a destination of the one logger (LOG-5, SLK-6, codingStandards Logging):
  * every line at error or above is also posted to the place the settings name, beside the configured
  * destination, which keeps every line whatever happens here. It always lets a line pass on.
  *

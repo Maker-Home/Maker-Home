@@ -10,7 +10,7 @@ use App\Enums\InstructorPay\PayArrangementType;
 use App\Models\Sessions\Session;
 
 /**
- * Whether a class is timed, from the pay arrangement in force for it (docs/design.md INS-2, INS-3): by
+ * Whether a class is timed, from the pay arrangement in force for it (INS-2, INS-3): by
  * the hour, by the hours really taught, and for a class whose attendance is submitted the one it kept then.
  * Read in a fixed number of statements for any number of classes; while the tables are not there, nothing
  * is set and no class is timed.

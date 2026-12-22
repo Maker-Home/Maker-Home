@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\ImportedRecord;
 use App\Enums\Memberships\MembershipStatus;
 
 /**
- * A membership as a source gives it (docs/design.md MIG-2, MIG-14), read from a record by
+ * A membership as a source gives it (MIG-2, MIG-14), read from a record by
  * {@see ImportFields}. A record may give its last paid day and no first day of that span, as a source
  * that keeps only the day the present term runs to does: the import then brings the span it saw itself.
  * Whether it is in force is a yes or no, and a record that does not carry it is in force; a record that

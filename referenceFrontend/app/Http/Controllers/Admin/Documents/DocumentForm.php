@@ -21,7 +21,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * The pages that write a new document's text and its other fields, and an agreement's next version
- * (docs/design.md CNT-1, CNT-7, AGR-1, AGR-3), each drawn from the field views they share with the
+ * (CNT-1, CNT-7, AGR-1, AGR-3), each drawn from the field views they share with the
  * document's own page ({@see ShowDocument}): admin.documents.textFields, linkField, audienceFields,
  * menuField, signAgain:
  *

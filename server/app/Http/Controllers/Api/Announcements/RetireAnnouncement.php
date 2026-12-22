@@ -12,7 +12,7 @@ use App\Support\Api\Caller;
 use Illuminate\Http\Request;
 
 /**
- * Retire an announcement (docs/design.md MSG-12): its page's Retire. It ends at once, off the homes and the
+ * Retire an announcement (MSG-12): its page's Retire. It ends at once, off the homes and the
  * website, and stays on record with its broadcast, so what was sent is kept. A send of its broadcast that has not
  * started, even where the start has come, is canceled, and the broadcast is a draft again. It takes the
  * version tag the page was drawn from, and answers the announcement, ended, with its new tag. One ended

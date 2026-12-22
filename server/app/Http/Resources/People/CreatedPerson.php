@@ -8,7 +8,7 @@ use App\Http\Resources\Reference;
 use App\Support\Contract\References;
 
 /**
- * A new person's record and the people already on record whom they look like (docs/design.md MEM-14):
+ * A new person's record and the people already on record whom they look like (MEM-14):
  * a warning, not a refusal.
  */
 final readonly class CreatedPerson

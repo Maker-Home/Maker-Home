@@ -10,7 +10,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * Who is active for each program, as a holder of references to people (docs/design.md MEM-14, CERT-11): a
+ * Who is active for each program, as a holder of references to people (MEM-14, CERT-11): a
  * merge moves each program the person merged is active for to the person kept, and removes the row where
  * the person kept is active for that program already. While the migration that adds the table is pending,
  * there is nothing to move.

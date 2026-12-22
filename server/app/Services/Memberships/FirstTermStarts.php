@@ -29,7 +29,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The start of a first term that waited for a program (docs/design.md MEM-24, MEM-6, PAY-33): the one writer
+ * The start of a first term that waited for a program (MEM-24, MEM-6, PAY-33): the one writer
  * of it. A start is two records written once, in one transaction: a correction that ends the open span on the
  * start day plus one term less a day, recorded by what started it, and the account's billing day begun from
  * the start day ({@see BillingDays::begin()}). From then on the membership reads as any other: paid through
@@ -316,7 +316,7 @@ final readonly class FirstTermStarts
     /**
      * Take the ledger locks a cancel of a membership whose first term waits takes before anything else, in the
      * ledger's one order: those of the payers of the first term's line, then the start's own lock. What the check of
-     * the cancel's `If-Match` takes first (docs/design.md API-26); nothing for a membership whose first term does not wait.
+     * the cancel's `If-Match` takes first (API-26); nothing for a membership whose first term does not wait.
      *
      * @param  Membership  $membership  The membership the path names.
      *

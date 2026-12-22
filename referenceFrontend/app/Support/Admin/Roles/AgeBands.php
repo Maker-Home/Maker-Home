@@ -8,7 +8,7 @@ use App\ApiClient\Permission;
 use App\ApiClient\Relationship;
 
 /**
- * The age bands as a permission screen shows them, read only (docs/design.md AGE-2, AGE-3, PRM-9): the
+ * The age bands as a permission screen shows them, read only (AGE-2, AGE-3, PRM-9): the
  * bands the setting `ageBands` draws, each from the age it starts at to the year before the next one
  * starts, each with the line a new device, area or program starts at for it (the setting
  * `ageBandDefaultLines`, alone where it gives none), and the permissions of the catalogue that a

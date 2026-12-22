@@ -11,7 +11,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * Your pay, the instructor's own page of pay (docs/design.md INS-7), with the client faked: the three
+ * Your pay, the instructor's own page of pay (INS-7), with the client faked: the three
  * figures, each the server's amount for each currency, and the year chooser redrawing them and the
  * classes in place; the lines' columns and each status; the classes taught, with times for a timed class, "Not recorded"
  * for a time missing and no time columns for a class not timed; the payments; and a person who never

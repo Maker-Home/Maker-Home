@@ -35,7 +35,7 @@ use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
- * `GET /admin`: the admin's home, in four bands (docs/design.md QUE-1, D262, R582). Under the head,
+ * `GET /admin`: the admin's home, in four bands (QUE-1, D262, R582). Under the head,
  * which says the day and how many things need attention, come the shortcuts, every one registered
  * ({@see HomeShortcuts}): a link each, drawn disabled where the person may not make the call its page
  * reads by, as the read of who is calling answers (docs/codingStandards.md, Pages). Then, under the heading

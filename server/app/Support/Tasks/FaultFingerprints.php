@@ -7,7 +7,7 @@ namespace App\Support\Tasks;
 use App\Support\PublicId;
 
 /**
- * The fingerprint of a fault or a security event (docs/design.md QUE-2, LOG-5, SEC-28): what repeats of
+ * The fingerprint of a fault or a security event (QUE-2, LOG-5, SEC-28): what repeats of
  * one problem share, so that the two task lists that count repeats show them as one task. The one place the
  * key of each type and the normalization are written, so the stored log, which keeps a line's fingerprint
  * beside it, and the task lists agree.

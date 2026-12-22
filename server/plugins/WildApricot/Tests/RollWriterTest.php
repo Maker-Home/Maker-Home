@@ -19,7 +19,7 @@ use Plugins\WildApricot\WildApricotImportSource;
 use Tests\Support\Integrations\MemoryPluginStore;
 
 /**
- * The plugin's writes of the account's member roll (docs/design.md MIG-42) on the account faked in the
+ * The plugin's writes of the account's member roll (MIG-42) on the account faked in the
  * shapes the vendor's specification gives ({@see RecordedAccount}): each of the three writes sends exactly
  * the fields the specification names for it and nothing more, with the key that writes and only that one;
  * every look-up goes with the key that reads; a record is found by its id and then by the email address,

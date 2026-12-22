@@ -16,7 +16,7 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The times areas are taken by private sessions (docs/design.md EVT-25, EVT-26): for each area a private
+ * The times areas are taken by private sessions (EVT-25, EVT-26): for each area a private
  * session held in areas books, while the session is not canceled, the area and the span it is held for, its
  * part or else the session, and nothing else of the session. A session is in a span where it starts on one of
  * its days, a day where the organization is, as the calendar reckons days

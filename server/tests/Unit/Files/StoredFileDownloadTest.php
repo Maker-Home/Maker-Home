@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A download is an attachment that must not be stored (docs/design.md SEC-17, SEC-62): its type is the
+ * A download is an attachment that must not be stored (SEC-17, SEC-62): its type is the
  * one its bytes decided, the browser is told not to guess another and to run nothing of it, and its name
  * carries its type's extension and nothing that could break the header or name a folder.
  */

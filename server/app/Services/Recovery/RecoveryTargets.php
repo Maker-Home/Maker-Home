@@ -22,7 +22,7 @@ use App\Support\System\SystemSettings;
 use Psr\Log\LoggerInterface;
 
 /**
- * Who a message about a case goes to, and with what values (docs/design.md PAY-23, PAY-24, PAY-28,
+ * Who a message about a case goes to, and with what values (PAY-23, PAY-24, PAY-28,
  * PAY-29, SEC-32, R42): the payer, with what is owed, for what, what to do, and the case's own link,
  * which is made here, as the message is sent, by the worker that sends it. The link's secret goes into
  * the message's secret parameter and nowhere else: never a job's payload, a hook, the log or the

@@ -7,7 +7,7 @@ namespace App\Support\Billing;
 use App\Support\Memberships\Money;
 
 /**
- * One prorated amount, with what it was worked from (docs/design.md PAY-42): a price for a whole term,
+ * One prorated amount, with what it was worked from (PAY-42): a price for a whole term,
  * the days that term has, and the days of it the amount is for. So anyone can check the sum: the amount
  * is the price times the days over the term's days, rounded to a whole minor unit in the member's favor.
  * An amount for no days is nothing, and names no days.

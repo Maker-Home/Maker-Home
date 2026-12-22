@@ -243,7 +243,7 @@ services:
         restart: unless-stopped
 
     # The search engine: Typesense, which holds a copy of what can be found and answers the server's
-    # searches (docs/design.md ADM-13, D212, D261), a service of the system's own as the database is. The
+    # searches (ADM-13, D212, D261), a service of the system's own as the database is. The
     # copy is never the record: the server draws every line
     # from the record itself, and rebuilds the copy whenever it is lost.
     # Depends on: nothing at start, and nothing depends on it: while it is down, search says it is not

@@ -22,7 +22,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/people/{personId}/invoices`: raise an invoice by hand from its form (docs/design.md PAY-19,
+ * `POST /admin/people/{personId}/invoices`: raise an invoice by hand from its form (PAY-19,
  * D268, raiseInvoice), and go on to the invoice's page, where it can be charged to the saved card. A line
  * left empty is not sent; a line with words and no amount, or an amount that cannot be read, is marked and
  * nothing is sent, as is a form with no line. The due day is sent only where one was typed, and blocking

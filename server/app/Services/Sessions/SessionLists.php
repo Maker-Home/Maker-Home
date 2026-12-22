@@ -27,7 +27,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * The lists of sessions (docs/design.md EVT-2, ADM-1, API-5): the calendar, and every session for the admins.
+ * The lists of sessions (EVT-2, ADM-1, API-5): the calendar, and every session for the admins.
  *
  * The calendar holds the published sessions that start on a day of the span, a day where the organization is
  * ({@see SessionDays}), so a session late in the evening there is on that evening's day whatever the day is
@@ -131,7 +131,7 @@ final readonly class SessionLists implements ComingSessionCounts
     }
 
     /**
-     * Where a session stands in the list of sessions a filter keeps (docs/design.md ADM-1, R526), as
+     * Where a session stands in the list of sessions a filter keeps (ADM-1, R526), as
      * {@see calendar()} lists them to the same caller: the sessions on either side, its place and the total.
      * It is placed by its start, whether or not the filter keeps it now.
      *

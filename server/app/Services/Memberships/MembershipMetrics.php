@@ -14,7 +14,7 @@ use App\Support\Metrics\MetricDefinition;
 use App\Support\Metrics\MetricValue;
 
 /**
- * The memberships' metrics (docs/design.md REP-1, MEM-6, P6): how many people stand good now, and how
+ * The memberships' metrics (REP-1, MEM-6, P6): how many people stand good now, and how
  * many are in their grace period, both counted in one pass and asked with `members.membership.view`.
  *
  * A person counts as the list of people kept to that standing would keep them: standing is decided for

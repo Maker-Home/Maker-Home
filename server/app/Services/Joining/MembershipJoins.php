@@ -37,7 +37,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Starting to join online (docs/design.md MEM-4, D224, SEC-13, SEC-14): a purchase of one plan's first
+ * Starting to join online (MEM-4, D224, SEC-13, SEC-14): a purchase of one plan's first
  * term, which saves the card entered and stays payable for a setting's seconds. Nothing of a person is
  * made until it is paid ({@see MembershipPurchaseType}).
  *

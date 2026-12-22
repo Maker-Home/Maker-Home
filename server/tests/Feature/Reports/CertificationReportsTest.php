@@ -24,7 +24,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
 
 /**
- * The certification reports (docs/design.md REP-4, REP-2, REP-9, CERT-6): holders by certification counts
+ * The certification reports (REP-4, REP-2, REP-9, CERT-6): holders by certification counts
  * each certification's holdings by where they stand on the day, every certification on file listed, and a
  * past day counts what stood then, a revoked holding staying revoked beside a later one; the grants are
  * counted by month, certification, method and granter, a grant by hand naming its granter and one brought

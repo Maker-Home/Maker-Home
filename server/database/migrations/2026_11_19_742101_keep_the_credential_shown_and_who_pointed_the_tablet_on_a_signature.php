@@ -2,7 +2,7 @@
 
 /*
  * A signature made at a check-in tablet says whether the person showed a credential, and names the person
- * who had pointed the tablet at the class (docs/design.md AGR-2, HW-11). `agreement_signatures` gains
+ * who had pointed the tablet at the class (AGR-2, HW-11). `agreement_signatures` gains
  * `credential_type`, the type of credential the check-in was made by, never its code, held to the types of
  * credential there are, and `pointed_by_person_id`, copied from the hardware's record at the moment of
  * signing. Both are written once and never changed; every signature on file keeps null. The answers kept

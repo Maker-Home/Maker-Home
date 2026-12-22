@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\SignIn;
 
 /**
- * The reauthentications given for one call that the call is about to use (docs/design.md SEC-59): the API layer's
+ * The reauthentications given for one call that the call is about to use (SEC-59): the API layer's
  * reauthentication step names each here, and the claim that it is used is written as the call's own
  * transaction commits, so a call that is refused or fails afterwards leaves its reauthentication unused.
  *

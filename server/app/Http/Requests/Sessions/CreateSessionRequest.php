@@ -16,7 +16,7 @@ use App\Support\Sessions\SessionTimesInput;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of making a session of the program its path names (docs/design.md EVT-1, EVT-5, EVT-11, EVT-12,
+ * The input of making a session of the program its path names (EVT-1, EVT-5, EVT-11, EVT-12,
  * EVT-15, EVT-26, EVT-28, EVT-29, R570, R392, R412): its own facts, a previous session to start from, its
  * place, its start, its end and the areas it books. Its name, text, categories, who can come, prices, seats
  * and picture are the program's. What is left out is filled from the previous session, else from the

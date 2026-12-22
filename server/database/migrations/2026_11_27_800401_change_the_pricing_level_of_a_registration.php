@@ -2,7 +2,7 @@
 
 /*
  * courses.pricing_level_change_hours_before, events.pricing_level_change_hours_before and
- * `pricing_level_change_purchases`, a record (docs/design.md EVT-44).
+ * `pricing_level_change_purchases`, a record (EVT-44).
  *
  * A course, for every class of it, and a general event say until how many hours before the first meeting a
  * person may change the pricing level of their own registration, null where a person may not change it. A

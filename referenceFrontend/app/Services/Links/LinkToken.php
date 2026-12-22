@@ -9,7 +9,7 @@ use App\Enums\SignInRefusal;
 
 /**
  * The token a single-purpose link was exchanged for, as the API transport sends it in place of the
- * signed-in person's (docs/design.md SEC-32, decision 57 of the phase 2 plan). It is never renewed: a link's
+ * signed-in person's (SEC-32, decision 57 of the phase 2 plan). It is never renewed: a link's
  * token that the API no longer takes has ended with its link's session, and the answer goes to the page
  * as it came, which says the link no longer works. Nothing the person signed in through this browser holds
  * is read or ended by it.

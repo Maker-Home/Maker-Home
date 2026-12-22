@@ -24,7 +24,7 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Where a session is posted (docs/design.md EVT-13, EVT-38, EVT-15, EVT-1): a place's default by type of
+ * Where a session is posted (EVT-13, EVT-38, EVT-15, EVT-1): a place's default by type of
  * session, which a choice on the session beats either way and a place left out follows; the choices of the
  * session a new one starts from; a repeat and a place that is no option refused; a place switched off after
  * publishing canceled there and posted afresh when switched back on; and the listings an admin reads of an

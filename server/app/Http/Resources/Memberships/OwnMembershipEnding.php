@@ -11,7 +11,7 @@ use App\Support\PublicId;
 
 /**
  * The membership of their own that a person ends by accepting a place on another payer's plan, as the API
- * gives it (docs/design.md MEM-2, PAY-38, PAY-41): the membership and its plan, what is left of its present
+ * gives it (MEM-2, PAY-38, PAY-41): the membership and its plan, what is left of its present
  * term from today, tax included, how much of that is refunded to the payment method that paid the term, and
  * how much is kept as the person's credit because it cannot go back there, which pays what they are invoiced
  * later. No choice is offered between the two. Read before accepting, it says what accepting does; in the

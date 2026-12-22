@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/list-views/new`: Save as new view, from the Views menu of a list's bar (docs/design.md ADM-1,
+ * `GET /admin/list-views/new`: Save as new view, from the Views menu of a list's bar (ADM-1,
  * REP-3), a form's own page that the list opens in a modal. It takes a name and whether the view is
  * shared with everyone who can open the list, ticked to start, and saves the filters and order of the
  * list's address, which its query carries ({@see ListViewForms}). Cancel goes back to the list.

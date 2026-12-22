@@ -15,7 +15,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Clock\ClockInterface;
 
 /**
- * When each integration key last called, and whether it has gone quiet (docs/design.md INT-14): the one
+ * When each integration key last called, and whether it has gone quiet (INT-14): the one
  * place both are stamped and told.
  *
  * A call is stamped in the working table `key_activity`, never on the key's record, and at most once
@@ -76,7 +76,7 @@ final readonly class KeyHealth
 
     /**
      * Stamp a call of a key now that its own program did not make, as a frontend's call for the browser
-     * that carries the key (docs/design.md HW-13), leaving what the key's program last said of itself as
+     * that carries the key (HW-13), leaving what the key's program last said of itself as
      * it was, unless it was stamped in the last ten seconds.
      *
      * @param  IntegrationKey  $key  The key that called.

@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * An address has one canonical text however it arrives, and a limit counts an IPv6 address by its /64
- * (docs/design.md SEC-7, SEC-54).
+ * (SEC-7, SEC-54).
  */
 final class IpAddressTest extends TestCase
 {

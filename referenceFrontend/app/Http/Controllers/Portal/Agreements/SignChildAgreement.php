@@ -21,7 +21,7 @@ use Illuminate\Http\Response;
 
 /**
  * `POST /portal/profile/children/{personId}/agreements/{documentId}/versions/{versionNumber}/signature`:
- * a parent or guardian signs their part of their child's agreement (docs/design.md AGR-8, W-87,
+ * a parent or guardian signs their part of their child's agreement (AGR-8, W-87,
  * `signAgreement`), with the full name they typed, the version the page drew and the form's idempotency
  * key, so a second press signs once. The server reads that the guardian signs from the relationship it
  * finds between them and the child. The box that says they agree must be ticked: without it nothing is

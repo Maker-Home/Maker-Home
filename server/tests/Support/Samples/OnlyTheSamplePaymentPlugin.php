@@ -19,7 +19,7 @@ use Tests\Support\FakeActorContext;
 /**
  * For the tests of what the sample set makes through the development payment plugin: the set saves cards
  * through it only where no other payment plugin has a yes in a column of the payment settings, as on a
- * fresh development site (docs/design.md PAY-4). Other tests of the same run leave yeses of their own
+ * fresh development site (PAY-4). Other tests of the same run leave yeses of their own
  * plugins in the matrix, so such a test sets the matrix to the development plugin alone, as an admin
  * would, before it loads the set. The other plugins stay as they are, on or off.
  */

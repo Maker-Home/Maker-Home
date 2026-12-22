@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the itemWaitlists tag (docs/design.md SVC-10): waiting for a unit of an extra
+ * The operations of the itemWaitlists tag (SVC-10): waiting for a unit of an extra
  * item, a person's entries and an item's, reading one and leaving it. A unit offered is taken by
  * takeItem. Loaded under /api/v1 in the api group.
  */

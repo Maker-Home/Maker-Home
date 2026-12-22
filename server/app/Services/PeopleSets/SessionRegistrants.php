@@ -14,7 +14,7 @@ use App\Services\Sessions\SessionRules;
 use Psr\Clock\ClockInterface;
 
 /**
- * The people registered for one session (docs/design.md MSG-3, EVT-3, AGE-8): a person whose registration
+ * The people registered for one session (MSG-3, EVT-3, AGE-8): a person whose registration
  * for it is confirmed and not canceled, as the registrations part says who is registered, a seat canceled
  * for a refund among the canceled. The person registered is in it, never whoever paid for the seat. A
  * person registered who is under 18 is reached as every notice about a person under 18 is: they and each

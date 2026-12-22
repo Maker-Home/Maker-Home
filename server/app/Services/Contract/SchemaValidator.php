@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Contract;
 
 /**
- * Checks a decoded JSON value against a schema of the forms the generator writes (docs/design.md API-1):
+ * Checks a decoded JSON value against a schema of the forms the generator writes (API-1):
  * references to named schemas, `oneOf`, `type` (one or a list), `enum`, `const`, `format` (`date-time`,
  * `date`, `email`, `uri`, `binary`), `pattern`, the length, number, item and field bounds, `uniqueItems`,
  * `properties` with `required` and `additionalProperties`, and `items`. Anything else in a schema says

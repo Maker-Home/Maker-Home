@@ -23,7 +23,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 
 /**
- * The answers of time entries (docs/design.md INS-1, INS-2): one entry, and a class's entries, each worked
+ * The answers of time entries (INS-1, INS-2): one entry, and a class's entries, each worked
  * out from who teaches it and its start and end, with the row stored where one is. A class's list holds an
  * entry for each instructor, by name, whether or not a row is stored, and the stored entry of a person since
  * taken off the class, so no recorded time is lost from it. The list is read in a few statements whatever
@@ -47,7 +47,7 @@ final readonly class TimeEntryResources
     ) {}
 
     /**
-     * The one person whose entries of a class a reader is given (docs/design.md INS-7): their own, for an
+     * The one person whose entries of a class a reader is given (INS-7): their own, for an
      * instructor who reaches the class only through teaching it, since another's times with the class's rate
      * are their pay; null for a reader given every instructor's.
      *

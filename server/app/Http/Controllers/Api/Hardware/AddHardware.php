@@ -16,7 +16,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Add a piece of hardware (docs/design.md D38, R586, SEC-59, HW-5, ACC-24): its name and its type, where it
+ * Add a piece of hardware (D38, R586, SEC-59, HW-5, ACC-24): its name and its type, where it
  * is located if wanted, and the types of credential it reads, its type's starting list where none are
  * chosen, behind a recent reauthentication. The area it belongs to
  * follows from where it is located (P6). An admin presses New hardware on the Hardware page, or New hardware here

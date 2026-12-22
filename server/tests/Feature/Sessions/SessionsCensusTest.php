@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Audit\AuditedModelCensus;
 
 /**
- * The events part's records pass the audit census (docs/design.md AUD-9, R51): every column has its audit
+ * The events part's records pass the audit census (AUD-9, R51): every column has its audit
  * class and every reference is declared, no column has a default, and no reference acts by itself. An
  * session keeps no status, no count of seats and no day (P6), and a pricing level no count of what it sold
  * (EVT-43): its seats taken are counted when asked.

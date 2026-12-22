@@ -29,7 +29,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/keys`: the integration keys, a page at a time, with when each last called and whether one
- * expected to call has gone quiet (docs/design.md API-22, INT-14, ADM-1), drawn from what the list
+ * expected to call has gone quiet (API-22, INT-14, ADM-1), drawn from what the list
  * declares ({@see IntegrationKeyList}): its address is read by the list's reader, which keeps what the
  * operation allows and drops the rest, and the API is asked with that, paged by its cursor. Over the keys
  * stands the list's bar ({@see ListBars}): Views, with the saved views of the report `integrationKeyList`;
@@ -42,7 +42,7 @@ use Illuminate\Http\Response;
  * the client it serves, named where the caller may list the clients; the clients are read only where a
  * key on the page serves one.
  *
- * Under the keys, the personal tokens of people (`listAllPersonalTokens`, docs/design.md API-18), a page
+ * Under the keys, the personal tokens of people (`listAllPersonalTokens`, API-18), a page
  * at a time by a cursor of their own, each with whose it is and what it may do in the words of the
  * server's list of the choices, read only where a token on the page is limited, and Revoke. They are read
  * only for a caller who may call `listAllPersonalTokens`; for anyone else the section is drawn saying they

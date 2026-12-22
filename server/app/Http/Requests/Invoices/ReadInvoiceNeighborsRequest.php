@@ -11,7 +11,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of an invoice's place in a list of invoices (docs/design.md ADM-1, R526): the list's own
+ * The input of an invoice's place in a list of invoices (ADM-1, R526): the list's own
  * filters, each optional, as {@see InvoiceListFields} reads them, and no page.
  */
 #[Describes('Only invoices this person pays.', field: 'personId')]

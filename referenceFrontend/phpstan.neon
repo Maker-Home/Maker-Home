@@ -5,7 +5,7 @@ includes:
 
 parameters:
     level: 8
-    # A method that overrides a parent's or implements an interface's carries #[\Override] (docs/design.md D173).
+    # A method that overrides a parent's or implements an interface's carries #[\Override] (D173).
     checkMissingOverrideMethodAttribute: true
     paths:
         - app

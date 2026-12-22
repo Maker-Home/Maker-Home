@@ -18,7 +18,7 @@ use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
 
 /**
- * What the form of a new announcement sent (docs/design.md MSG-12), as postAnnouncement takes it: the
+ * What the form of a new announcement sent (MSG-12), as postAnnouncement takes it: the
  * title and the body as typed; Starts as typed, with the value the field was drawn with; Ends as typed;
  * Website, one of two radios; each channel ticked, a box of its own (`channels[email]`); each destination
  * ticked (`destinations[]`, {@see AnnouncementDestination}); and each pinned destination ticked (`pinnedDestinations[]`,

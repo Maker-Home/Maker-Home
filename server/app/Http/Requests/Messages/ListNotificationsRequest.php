@@ -10,7 +10,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of listing the catalogue of notifications (docs/design.md NTF-1, ADM-1): the search and the
+ * The input of listing the catalogue of notifications (NTF-1, ADM-1): the search and the
  * filters of group and status, each optional, as {@see NotificationListFields} reads them, and the page.
  */
 #[Describes('Words to find in the notification\'s key or its long version\'s default subject, case ignored. A notification is listed where every word is found.', field: 'search')]

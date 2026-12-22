@@ -30,7 +30,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The phones enrolled for people's badges (docs/design.md ACC-5, ACC-26, ACC-28, POR-5, MEM-14): the one
+ * The phones enrolled for people's badges (ACC-5, ACC-26, ACC-28, POR-5, MEM-14): the one
  * place an enrollment is made, listed, revoked and read for a check, and where its use is claimed.
  *
  * Enrolling takes the person's lock and the key's for the rest of the transaction, so the count against
@@ -233,7 +233,7 @@ final readonly class BadgeEnrollments
 
     /**
      * Of some people, those with an enrollment not revoked whose badge has been accepted at least once, in one
-     * statement (docs/design.md CERT-15): a use is the row {@see claimUse()} writes at an enrollment's first
+     * statement (CERT-15): a use is the row {@see claimUse()} writes at an enrollment's first
      * accepted code.
      *
      * @param  list<int>  $personKeys  The people's row keys.

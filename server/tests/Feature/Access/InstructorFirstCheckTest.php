@@ -53,7 +53,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
  * A place that waits for an instructor of the class, checked at a reader end to end, the clock stopped
- * (docs/design.md EVT-34, EVT-36, EVT-9, ACC-13): an outside door set to wait refuses a pass and a
+ * (EVT-34, EVT-36, EVT-9, ACC-13): an outside door set to wait refuses a pass and a
  * member's registration, a member's whose plan does not cover the door among them,
  * `instructorNotPresent` until an instructor of the class is let in, inside the window, at that door or at
  * an area inside it, and not for an instructor of another class, a scan of theirs refused, an ask, a scan

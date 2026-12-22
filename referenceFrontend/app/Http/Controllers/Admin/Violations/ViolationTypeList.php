@@ -13,7 +13,7 @@ use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
 
 /**
- * The list of violation types as it declares itself (docs/design.md ADM-1, VIO-1, listViolationTypes): the one
+ * The list of violation types as it declares itself (ADM-1, VIO-1, listViolationTypes): the one
  * filter of the retired, shown from the start, with its built-in view Deleted, and no search, no order and no
  * stepping, since the API gives no neighbors of a type. It asks the API for a page of the list with the query
  * as the list's reader kept it.

@@ -8,7 +8,7 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The settings of confirming a phone number by a texted code (docs/design.md SEC-14, MSG-9): how long a
+ * The settings of confirming a phone number by a texted code (SEC-14, MSG-9): how long a
  * code works, and how many codes may be asked for in an hour and in a day for one person and for one
  * number, whoever asks, and in an hour from one address. Each number is a count of codes asked for.
  *

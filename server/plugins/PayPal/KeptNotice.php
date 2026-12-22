@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\IncomingWebhook;
 use App\Support\IncomingWebhooks\KeptFields;
 
 /**
- * What is kept of a notification PayPal posted (docs/design.md PAY-1, PAY-3, LOG-3), by its type, as this
+ * What is kept of a notification PayPal posted (PAY-1, PAY-3, LOG-3), by its type, as this
  * plugin's processing tells them apart.
  *
  * A signed notification keeps only what its processing reads ({@see SignedNotice}): its id, its event's

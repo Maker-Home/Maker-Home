@@ -43,7 +43,7 @@ use Tests\Support\Api\ScriptedReauthentications;
 use Tests\Support\SignInPages\RecordingNotifier;
 
 /**
- * Changing the pricing level of a registration (docs/design.md EVT-44, W-134), a payments path tested
+ * Changing the pricing level of a registration (EVT-44, W-134), a payments path tested
  * whole: a change that costs the same changes at once; one that costs less changes at once and gives the
  * difference back to the card, or as credit where it was paid in cash; one that costs more answers a
  * purchase of the difference, holds a seat of the new level while it is open, and changes the registration

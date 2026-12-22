@@ -1,5 +1,5 @@
 {{--
-    The card Pictures from the class (docs/design.md EVT-47), which the person's page of their review in the
+    The card Pictures from the class (EVT-47), which the person's page of their review in the
     portal and the page its link opens share, the part sessionReviewPictures: the person's grant under the title
     (App\Support\Portal\SessionReviewPictureWords::grant(), naming $organization), Add picture in its head and each
     picture of $review as a thumbnail with Remove behind the kit's "are you sure" box, acting in place.

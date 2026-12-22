@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that granted a certification (docs/design.md CERT-3, API-22): a key given the
+ * The integration key that granted a certification (CERT-3, API-22): a key given the
  * permission grants one, by hand or by the act that grants it, adding an instructor, accepting an
  * application or giving effect to a class's attendance, and the grant records the key as who granted it.
  * The table gains `granted_by_integration_key_id`, the key, null for a grant a person made or one by nobody

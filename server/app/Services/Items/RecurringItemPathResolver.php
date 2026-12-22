@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Models\Items\RecurringItem;
 
 /**
- * Resolves `recurringItemId` in a path (docs/design.md SEC-10): a holding of an extra item, by its
+ * Resolves `recurringItemId` in a path (SEC-10): a holding of an extra item, by its
  * public id, whatever it stands at. Whether the caller may reach it is the permission function's, asked
  * next, through its holder.
  */

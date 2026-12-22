@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * A person suspended, merged away or whose second factor was reset between the first factor and the
- * step is answered as nobody (docs/design.md SEC-2, SEC-61, S-19 of the plan): the step can no longer be
+ * step is answered as nobody (SEC-2, SEC-61, S-19 of the plan): the step can no longer be
  * begun or answered, it is ended with `signInRanOut` in the same words as one that waited too long, and
  * nobody is signed in, the person the merge kept included.
  */

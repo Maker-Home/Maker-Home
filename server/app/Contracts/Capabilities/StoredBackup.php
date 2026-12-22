@@ -7,7 +7,7 @@ namespace App\Contracts\Capabilities;
 use App\Enums\Integrations\BackupType;
 
 /**
- * A backup a destination holds (docs/design.md OPS-34).
+ * A backup a destination holds (OPS-34).
  */
 final readonly class StoredBackup
 {

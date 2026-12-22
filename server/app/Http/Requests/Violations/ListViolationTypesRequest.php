@@ -12,7 +12,7 @@ use App\Support\Contract\Filter;
 use App\Support\Contract\InputDefault;
 
 /**
- * The input of listing the violation types (docs/design.md VIO-1, ADM-1): the offered ones, or the retired ones
+ * The input of listing the violation types (VIO-1, ADM-1): the offered ones, or the retired ones
  * alone, and the page.
  */
 #[Describes(RetiredFilter::WORDS, field: RetiredFilter::FIELD)]

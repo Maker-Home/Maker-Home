@@ -7,7 +7,7 @@ namespace App\Enums\Documents;
 use App\Contracts\Includes\RecordIncludeName;
 
 /**
- * The includes of the read of a document (docs/design.md API-25, R577, CNT-4): what a caller may ask for by name in
+ * The includes of the read of a document (API-25, R577, CNT-4): what a caller may ask for by name in
  * `include`, answered beside the document under `included`.
  */
 enum DocumentInclude: string implements RecordIncludeName

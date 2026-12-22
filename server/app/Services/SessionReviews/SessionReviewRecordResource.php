@@ -14,7 +14,7 @@ use App\Support\Api\ResolvedPath;
 
 /**
  * A session review as its read gives it to the caller, built again under the review's lock, for the check of
- * an answer's or a change's `If-Match` (docs/design.md API-26, EVT-47): the review's row is the one each write
+ * an answer's or a change's `If-Match` (API-26, EVT-47): the review's row is the one each write
  * of it locks, and the check takes it first. A caller without the read's permission drew no version, and is
  * asked no tag.
  */

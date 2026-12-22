@@ -14,7 +14,7 @@ use App\Support\People\EmergencyContact;
 use App\Support\People\ProfileFieldValueToSet;
 
 /**
- * The input of setting a student's fields through their program (docs/design.md EVT-1, MEM-13): the program,
+ * The input of setting a student's fields through their program (EVT-1, MEM-13): the program,
  * and at least one of the date of birth, the emergency contact and values of the organization's fields,
  * each with the rules of its own set. Only what is sent is set.
  */

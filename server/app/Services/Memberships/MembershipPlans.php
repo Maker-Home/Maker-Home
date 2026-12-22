@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 /**
- * The plan a membership is on, on a day (docs/design.md MEM-7, PAY-41, P6): the plan it was opened on, then
+ * The plan a membership is on, on a day (MEM-7, PAY-41, P6): the plan it was opened on, then
  * each change of plan in effect by that day, the latest winning. A change is in effect from its day once it
  * is applied, and a change scheduled for the next billing day is in effect from that day whether or not the
  * daily job has marked it yet; a change pending its charge, failed or removed never is. Nothing stores the

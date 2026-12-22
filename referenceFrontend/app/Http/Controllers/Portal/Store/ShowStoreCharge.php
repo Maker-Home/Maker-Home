@@ -21,7 +21,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /portal/store/charges/{chargeId}`: what came of the charge for an item just bought or a gift just
- * given (docs/design.md POR-20, SVC-2, W-20, `readCharge`). The page reads the charge a few times, a
+ * given (POR-20, SVC-2, W-20, `readCharge`). The page reads the charge a few times, a
  * moment apart ({@see CheckoutWait}). Paid, the browser goes back to the Store with a line that says so, or
  * to the Billing page where the charge was begun from the card Recurring there (`from`, {@see RecurringPage}),
  * where a recurring one stands under Recurring and one paid once holds nothing. Not paid, it says why in

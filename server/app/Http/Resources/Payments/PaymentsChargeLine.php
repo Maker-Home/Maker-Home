@@ -8,7 +8,7 @@ use App\Http\Resources\Memberships\Money;
 use App\Support\PublicId;
 
 /**
- * One line of an invoice a charge pays, as the API gives it (docs/design.md PAY-33, PAY-34): the invoice,
+ * One line of an invoice a charge pays, as the API gives it (PAY-33, PAY-34): the invoice,
  * the line and what the charge pays of it.
  */
 final readonly class PaymentsChargeLine

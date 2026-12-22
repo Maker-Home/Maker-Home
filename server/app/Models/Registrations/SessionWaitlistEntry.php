@@ -24,7 +24,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A place on a session's waitlist (docs/design.md EVT-31): a person's, or an address's alone for one made
+ * A place on a session's waitlist (EVT-31): a person's, or an address's alone for one made
  * without signing in, with the seats it asks, the digest of the caller's address it was made from, the
  * offer of a seat while one stands, how many offers it let run out, and how it ended, by whom, with the
  * purchase it opened. Where it stands and its place in line are worked out when asked, never stored.

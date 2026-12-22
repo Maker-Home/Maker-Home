@@ -20,7 +20,7 @@ use Tests\Support\CalendarAnswers as C;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * One session's own page, `/sessions/{sessionId}` (docs/design.md EVT-2, EVT-12, EVT-28, SEC-16), drawn from
+ * One session's own page, `/sessions/{sessionId}` (EVT-2, EVT-12, EVT-28, SEC-16), drawn from
  * readSession as the scripted answers give it: for a visitor the two sides, each with its price, the
  * nonmember's form, the member's sign-in that comes back to the session, and the closing line under both;
  * for a person signed in one side with the price the server says they pay; one line in place of the sides

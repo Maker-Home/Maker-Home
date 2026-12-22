@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The private calendar feeds (docs/design.md EVT-14, API-23): `calendar_feeds`, a record, one row a person
+ * The private calendar feeds (EVT-14, API-23): `calendar_feeds`, a record, one row a person
  * at most, which says that the person has a feed address and when it was made.
  *
  * The address holds a secret, which is stored nowhere: the row keeps its fingerprint alone, the SHA-256

@@ -19,7 +19,7 @@ use App\Support\Reports\ReportQuery;
 
 /**
  * The differences between the ledger and what a payment company's own connection wrote in the books
- * (docs/design.md QBO-9, PAY-14), for each payment company that is on and whose sales the accounting plugin
+ * (QBO-9, PAY-14), for each payment company that is on and whose sales the accounting plugin
  * does not post. Each entry the plugin reads from the company's clearing account over the period is matched
  * to a payment of that company here by its reference and amount, else by its day and amount where exactly one
  * pairs; what is left on either side is a difference. Read when the report is run, nothing stored (P6). Only

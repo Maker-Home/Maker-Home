@@ -11,7 +11,7 @@ use App\Support\Sessions\CategoryDetails;
 use Carbon\CarbonImmutable;
 
 /**
- * The calendar's filter on a class that needs a teacher (docs/design.md EVT-18, EVT-2, API-5): `true` keeps
+ * The calendar's filter on a class that needs a teacher (EVT-18, EVT-2, API-5): `true` keeps
  * only the coming sessiones of a program with nobody named to teach them, `false` every other session, by the
  * rule the admins' list of events filters by, in the query so that its pages stay whole. A class is
  * published only with an instructor, so a class that needs one here had its instructor taken off after.

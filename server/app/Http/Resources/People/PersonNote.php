@@ -14,7 +14,7 @@ use App\Support\Contract\AlwaysPresent;
 use App\Support\PublicId;
 
 /**
- * An admin's note on a person, as the API gives it (docs/design.md ADM-2): free text that admins keep for their
+ * An admin's note on a person, as the API gives it (ADM-2): free text that admins keep for their
  * own work, given only with the note's own permission and never to the person, whose own reads and tokens are
  * given none of it.
  */

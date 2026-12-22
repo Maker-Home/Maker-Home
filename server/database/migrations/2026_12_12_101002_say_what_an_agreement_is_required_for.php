@@ -1,7 +1,7 @@
 <?php
 
 /*
- * An agreement says what it is required for (docs/design.md AGR-4, CNT-7): membership, classes and events, and
+ * An agreement says what it is required for (AGR-4, CNT-7): membership, classes and events, and
  * entering the building and using tools. Membership is the day it holds memberships from,
  * `documents.signing_holds_memberships_from`; the other two are the switches `documents.signing_required_for_events`
  * and `documents.signing_required_for_access`, false on every row, with no default. A course says nothing of the

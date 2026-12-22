@@ -24,7 +24,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /portal/registrations/{registrationId}/review`: the person's page of the review their
- * registration was asked for (docs/design.md EVT-47, POR-8), which Registrations leads to, read with
+ * registration was asked for (EVT-47, POR-8), which Registrations leads to, read with
  * their own token: the registration (`readRegistration`), then the review it names (`readSessionReview`).
  * It says "Review: <class>" with the class's day and the words that say the review is confidential, and
  * its one card ({@see self::CARD}) holds, while the review is open, the same form as the page its link

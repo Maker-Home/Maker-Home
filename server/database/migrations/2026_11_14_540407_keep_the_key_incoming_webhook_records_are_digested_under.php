@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The webhook queue's record keys are digested under a secret of their own (docs/design.md INT-9, R352,
+ * The webhook queue's record keys are digested under a secret of their own (INT-9, R352,
  * SEC-64), kept encrypted in a working table of one row, so a replacement of the master key leaves every
  * record's digest as it was: the calls about one record, waiting, failed or still to come, keep one
  * digest, and a failed one still holds the later ones. Its first value is the key the digests were made

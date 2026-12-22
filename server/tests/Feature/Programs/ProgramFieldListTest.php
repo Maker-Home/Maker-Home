@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 
 /**
- * A program's list of the fields its instructors may set (docs/design.md EVT-1, MEM-13, PRM-7): set whole
+ * A program's list of the fields its instructors may set (EVT-1, MEM-13, PRM-7): set whole
  * by a manager of programs who holds, for every person, each field's own set; every answer of a program gives
  * it; each field added asks that permission, and nobody gives what they do not hold; a field named twice,
  * one of the organization's not in use and one retired are refused; removing asks nothing more; retiring

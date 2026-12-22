@@ -7,7 +7,7 @@ namespace App\Support\Permissions;
 use App\Enums\Catalogue\Permission;
 
 /**
- * The roles the system starts with (docs/design.md PRM-3): ordinary roles, made once at install, which a system
+ * The roles the system starts with (PRM-3): ordinary roles, made once at install, which a system
  * admin then changes or retires like any other. Each holds the permissions PRM-3's table gives it, one by one,
  * found by its starting key: a cell of the table held is every permission drawn in it, and an extra tick held is
  * every permission under it. The system admin holds the global admin permission, which gives every permission a

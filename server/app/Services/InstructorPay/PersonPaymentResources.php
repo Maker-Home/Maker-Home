@@ -19,7 +19,7 @@ use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Support\Memberships\Money as Amount;
 
 /**
- * The answers of the person payments (docs/design.md INS-6, P6): each payment with its lines in
+ * The answers of the person payments (INS-6, P6): each payment with its lines in
  * full, its amount, their total, who recorded it and its void; and what each instructor is owed and not
  * paid yet, by currency. Each is read in a fixed number of statements however many payments or lines it
  * holds.

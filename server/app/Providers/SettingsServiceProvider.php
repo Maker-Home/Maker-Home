@@ -36,7 +36,7 @@ use Illuminate\Support\ServiceProvider;
 use Psr\Clock\ClockInterface;
 
 /**
- * The settings part (docs/design.md OPS-9, OPS-16, SEC-4, SEC-64): the stored settings and the one
+ * The settings part (OPS-9, OPS-16, SEC-4, SEC-64): the stored settings and the one
  * reader of them, which takes the place of the ground's reader of declared defaults, the store every
  * write goes through, the checks the parts add to their settings, the list of stores of values kept
  * under the master key that `mh oneoff reencrypt-secrets` walks, with the settings' own first (every

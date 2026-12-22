@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Declared by an operation whose success is not 200 with a body or 204 without (docs/design.md API-1):
+ * Declared by an operation whose success is not 200 with a body or 204 without (API-1):
  * 201 for something made, 202 for something taken to be done later. It sets the status of a successful
  * answer and leaves a refusal's alone.
  *

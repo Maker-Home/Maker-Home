@@ -7,7 +7,7 @@ namespace App\Support\Billing;
 use App\Enums\Billing\BillingRunOutcome;
 
 /**
- * One row of a billing run, as read (docs/design.md PAY-33): the day, the payer, what the schedule did,
+ * One row of a billing run, as read (PAY-33): the day, the payer, what the schedule did,
  * the invoice and the charge it made, and why.
  */
 final readonly class BillingRunRow

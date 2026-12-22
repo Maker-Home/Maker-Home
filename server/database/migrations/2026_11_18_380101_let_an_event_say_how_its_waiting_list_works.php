@@ -1,7 +1,7 @@
 <?php
 
 /*
- * How an event's waiting list works (docs/design.md EVT-31): an event may state which of two ways
+ * How an event's waiting list works (EVT-31): an event may state which of two ways
  * (`events.waitlist_mode`): `everyone`, where each person waiting is told when a seat opens and whoever
  * signs up first has it, or `inTurn`, where the seat is offered to the next in line. Null follows the
  * organization's default, a setting, read when asked. A place on a waiting list records when it was told

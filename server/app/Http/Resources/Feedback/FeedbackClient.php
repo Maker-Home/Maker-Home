@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Feedback;
 
 /**
- * The browser a feedback report was sent from, as the page said (docs/design.md ADM-19). Each field is null
+ * The browser a feedback report was sent from, as the page said (ADM-19). Each field is null
  * where the page said nothing of it.
  */
 final readonly class FeedbackClient

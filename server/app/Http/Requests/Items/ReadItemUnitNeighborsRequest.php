@@ -11,7 +11,7 @@ use App\Support\Contract\Filter;
 use App\Support\Contract\InputDefault;
 
 /**
- * The input of a unit's place in the list of its item's units (docs/design.md ADM-1, SVC-14): the list's own
+ * The input of a unit's place in the list of its item's units (ADM-1, SVC-14): the list's own
  * filters, each optional, as {@see ItemUnitListFields} reads them for the list, and no page.
  */
 #[Describes(self::STATE_WORDS, field: 'state')]

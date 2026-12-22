@@ -15,7 +15,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of the access check (docs/design.md ACC-8, ACC-14, API-11, LOG-3), in one of two forms: the
+ * The input of the access check (ACC-8, ACC-14, API-11, LOG-3), in one of two forms: the
  * credential as it was scanned, with what the caller is doing; or a person asked about at a tool or an
  * area, with `ask`. The credential is a secret, taken exactly as sent: any text of the right length is a
  * credential to decide on, and never a fault of the input, but for one of spaces alone, which the API

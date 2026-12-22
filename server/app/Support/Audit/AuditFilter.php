@@ -8,7 +8,7 @@ use App\Enums\ActorOrigin;
 use App\Enums\AuditEntryType;
 
 /**
- * Which entries a read of the trail asks for (docs/design.md AUD-7): every condition given must hold.
+ * Which entries a read of the trail asks for (AUD-7): every condition given must hold.
  *
  * The three common reads have makers: one record's history, one person's (what was done to their
  * record, what they did, and what was done for them), and a span of time.

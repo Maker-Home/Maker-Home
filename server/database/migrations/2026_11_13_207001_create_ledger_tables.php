@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The money ledger (docs/design.md PAY-5, PAY-12, PAY-19, PAY-41, PAY-42, PAY-68, PAY-69, P7): invoices
+ * The money ledger (PAY-5, PAY-12, PAY-19, PAY-41, PAY-42, PAY-68, PAY-69, P7): invoices
  * with their lines, each line's price changes and taxes, a void or a waiver of a line, payments and what
  * each paid, refunds and what each gave back, credits in a payer's favor, and a payout of credit made
  * outside the system, ordered and then confirmed. Every table is a record, audited, with a public id; no

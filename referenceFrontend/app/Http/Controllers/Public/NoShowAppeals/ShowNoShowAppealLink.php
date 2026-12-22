@@ -22,7 +22,7 @@ use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
- * `GET /no-show-appeals/{registrationId}`: the page a no-show's appeal link opens (docs/design.md EVT-22,
+ * `GET /no-show-appeals/{registrationId}`: the page a no-show's appeal link opens (EVT-22,
  * SEC-32). With the link's token, never a signed-in person's, it reads that one registration
  * (`readRegistration`), and the class as anyone may read it (`readSession`), and shows the class, the day it
  * ended and the last day to appeal, and nothing else of the person or the registration; then the field Reason

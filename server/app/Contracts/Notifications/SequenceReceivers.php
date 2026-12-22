@@ -9,7 +9,7 @@ use App\Support\Notifications\NotificationTarget;
 use App\Support\PublicId;
 
 /**
- * Who a step of a sequence tells about its record, and with what values (docs/design.md NTF-4, PAY-23,
+ * Who a step of a sequence tells about its record, and with what values (NTF-4, PAY-23,
  * PAY-28): named by a {@see NotificationSequence}, made by the container when a step is due, so it takes
  * its collaborators by its constructor. It reads the record as it stands now, and writes nothing. The
  * values carry what the step's reason check reads to say whether the step should still go.

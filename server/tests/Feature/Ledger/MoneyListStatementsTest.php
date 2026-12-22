@@ -34,7 +34,7 @@ use Tests\Support\Database\ClassDatabaseOfItsOwn;
 use Tests\Support\Roles\GrantsPermissions;
 
 /**
- * What a page of the money lists costs and gives (docs/design.md PAY-5, ADM-1, API-5): the invoices and the
+ * What a page of the money lists costs and gives (PAY-5, ADM-1, API-5): the invoices and the
  * payments, of everyone and of one person, each read each fact of their rows once for the page, so a page
  * of twenty costs what a page of two does, within {@see ALLOWANCE}; and each caller is given, in a page of
  * twenty, exactly the rows and the fields it is given one row at a time. The callers are the sample admin,

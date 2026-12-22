@@ -2,7 +2,7 @@
 
 /*
  * The cap on scanned codes that belong to nobody, and the separate limit on refused credentials, are gone
- * (docs/design.md SEC-7, SEC-28): every rate limit class limits failures by a number of its own, and a
+ * (SEC-7, SEC-28): every rate limit class limits failures by a number of its own, and a
  * refused scan or a refused credential is a failure of its class. What was stored for them goes.
  *
  * As the system's doing, through the records' audit path, so the trail says it went: the stored values of

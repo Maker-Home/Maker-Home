@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The type of code scanned to check a person in at a class (docs/design.md EVT-9, POR-12): a badge, a
+ * The type of code scanned to check a person in at a class (EVT-9, POR-12): a badge, a
  * class pass or another type of credential, never the code itself. Null for a check-in made by a tap on a
  * name, as every check-in before this was. The answer of checkInRegistration gains the field, so the
  * answers kept for a repeat of it, which hold the shape of before, are forgotten.

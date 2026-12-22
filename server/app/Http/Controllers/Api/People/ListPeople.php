@@ -20,7 +20,7 @@ use App\Support\Refusal;
 use Psr\Clock\ClockInterface;
 
 /**
- * List and search the people on record (docs/design.md ADM-1, API-5, MEM-1, EVT-1): the roll, with words
+ * List and search the people on record (ADM-1, API-5, MEM-1, EVT-1): the roll, with words
  * to search for, filters and an order. A list names no record in its path, so it filters and sorts only on
  * fields whose visibility class the caller may see for everyone, as the permission function says; a
  * filter or an order on any other is refused, naming the permission that would show its field, and the

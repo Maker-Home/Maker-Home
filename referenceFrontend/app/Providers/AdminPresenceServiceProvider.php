@@ -12,7 +12,7 @@ use Illuminate\Support\ServiceProvider;
 
 /**
  * The admin's Who's here page: its menu entry in the Access group, between the access record and the
- * tools, offered to a person the API says may read who is in the building (docs/design.md SEC-67) and
+ * tools, offered to a person the API says may read who is in the building (SEC-67) and
  * drawn disabled for anyone else. The route is routes/web/adminPresences.php, which the application loads
  * with every route file.
  */

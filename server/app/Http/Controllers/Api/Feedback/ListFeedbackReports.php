@@ -11,7 +11,7 @@ use App\Services\Feedback\FeedbackReportResources;
 use App\Support\Refusal;
 
 /**
- * List the feedback reports (docs/design.md ADM-19), newest first: the admin's page Feedback, which opens on
+ * List the feedback reports (ADM-19), newest first: the admin's page Feedback, which opens on
  * the new ones. A sender named by nobody on record lists nothing.
  */
 final readonly class ListFeedbackReports

@@ -30,7 +30,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\SignInPages\SampleAdmins;
 
 /**
- * The development sign-in (docs/design.md OPS-37, D192, SEC-21, SEC-59): on a development machine anyone
+ * The development sign-in (OPS-37, D192, SEC-21, SEC-59): on a development machine anyone
  * signing in with their password, the sample admin with the sample password among them, has the role's
  * powers live at once, with no second factor asked, recorded as a development sign-in and never as a
  * second factor, and a second factor they set up stays in place; the two timers still run, and signing in

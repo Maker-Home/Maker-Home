@@ -37,7 +37,7 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\StaticSettings;
 
 /**
- * The daily counts of each key's calls, read and kept (docs/design.md SEC-28, PRM-12, D154): a key whose
+ * The daily counts of each key's calls, read and kept (SEC-28, PRM-12, D154): a key whose
  * calls on a day just ended pass the factor times its own recent days counts a security event of its own
  * type, once for that key and day however often the job runs, and a system admin is given it in the
  * security events task list as an item about the key, with the key named in the log; a day the job did not

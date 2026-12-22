@@ -13,7 +13,7 @@ use App\Services\Admin\CurrentPerson;
 
 /**
  * Whether a page of class demand draws the holders whose certification is due for renewal or expired
- * (docs/design.md CERT-8, EVT-20, REP-10): only while the setting that counts them as demand is on. A
+ * (CERT-8, EVT-20, REP-10): only while the setting that counts them as demand is on. A
  * person who may read the settings is answered by the setting itself (readSetting). For one who may
  * not, or where it cannot be read, the demand shown answers it: while the setting is off the server
  * counts none, so the column is drawn only where some program on the page counts one.

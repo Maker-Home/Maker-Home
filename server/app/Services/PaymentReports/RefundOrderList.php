@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The orders to give money back, as their list reads them (docs/design.md PAY-10, PAY-16): the newest
+ * The orders to give money back, as their list reads them (PAY-10, PAY-16): the newest
  * first, kept to some states and to those stuck or not. Where an order stands is worked out as its read
  * works it out: one stored as awaiting its confirmation has lapsed once the days to confirm it have passed
  * ({@see RefundOrders::lapsedBefore()}), and whether one is stuck is {@see StuckAge}'s. Nothing is stored.
@@ -52,7 +52,7 @@ final readonly class RefundOrderList
     }
 
     /**
-     * Where an order stands in the list of orders (docs/design.md ADM-1, PAY-16): the orders on either side,
+     * Where an order stands in the list of orders (ADM-1, PAY-16): the orders on either side,
      * its place and the total, placed by its own row whether or not the filters keep it now.
      *
      * @param  list<PaymentReportsRefundState>  $states  Only orders that stand in one of these now; none for every state.

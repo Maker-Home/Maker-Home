@@ -6,7 +6,7 @@ namespace App\Support\Contract;
 
 /**
  * What a field of an operation's input means to a client, said on the form request where its rules are
- * (docs/design.md API-1): `#[Describes('Only memberships on this plan.', field: 'planId')]` for one
+ * (API-1): `#[Describes('Only memberships on this plan.', field: 'planId')]` for one
  * field of the query or the body, and `#[Describes('Only the fields sent are changed.')]`, with no
  * field, for a JSON body as a whole. The contract writes it as the field's `description`, and the
  * generator stops at one that names a field the rules do not declare.

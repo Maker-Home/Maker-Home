@@ -22,7 +22,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Records a refund or a reversal a payment company reports of a payment it took for a subscription it runs
- * itself (docs/design.md PAY-56, PAY-10, PAY-11, D223, INT-16). Nothing here orders a refund: the money has
+ * itself (PAY-56, PAY-10, PAY-11, D223, INT-16). Nothing here orders a refund: the money has
  * already gone back, so it is recorded.
  *
  * The payment is found by the payment company's own id for it. Where the ledger holds it, the refund is

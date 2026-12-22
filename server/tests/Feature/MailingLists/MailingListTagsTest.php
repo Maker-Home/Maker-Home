@@ -13,7 +13,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Api\GuardedWrites;
 
 /**
- * The writes of a mailing list and of an address's subscriptions take their tag (docs/design.md API-26, MSG-3,
+ * The writes of a mailing list and of an address's subscriptions take their tag (API-26, MSG-3,
  * MSG-5), the clock stopped: changing a list, and choosing an address's lists on the page a link opens, are each
  * refused without the tag and from a tag another change moved past, with nothing written, and taken from the
  * current one, answering the record with its new tag. How many addresses a list goes to is worked out at each

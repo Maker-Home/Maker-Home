@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The kit's time with a unit (docs/design.md EVT-7, ADM-21): a time before a start drawn in days where the
+ * The kit's time with a unit (EVT-7, ADM-21): a time before a start drawn in days where the
  * hours are a whole number of days of one or more, else in hours, and read from the amount and the unit as
  * whole hours; a time kept in seconds drawn in the largest of days, hours and minutes that holds it whole, and
  * read as seconds.

@@ -9,7 +9,7 @@ use Carbon\CarbonImmutable;
 use Closure;
 
 /**
- * The blocks that held when a request or a job first asked (docs/design.md SEC-7, SEC-29), each with its
+ * The blocks that held when a request or a job first asked (SEC-7, SEC-29), each with its
  * end, read once, so every step of one request that asks whether an address is blocked reads the table
  * once. Whether a block still holds is worked out from its end at each ask. It is emptied at the end of
  * every request and after every job, and whenever a block is saved or deleted in this process or a

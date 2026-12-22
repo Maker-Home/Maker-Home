@@ -27,7 +27,7 @@ use Illuminate\Http\Response;
 
 /**
  * `PATCH /admin/plugins/{pluginId}`: the Save of a plugin's page, which is its form ({@see ShowPlugin};
- * docs/design.md INT-6, SEC-4), by `changePluginSettings`, one call, which asks for a reauthentication each
+ * INT-6, SEC-4), by `changePluginSettings`, one call, which asks for a reauthentication each
  * time.
  *
  * Only what the person changed is sent. The form carries each field's value as the page drew it

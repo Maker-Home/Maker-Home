@@ -10,7 +10,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of a case's place in the list of cases of failed payments across people (docs/design.md ADM-1,
+ * The input of a case's place in the list of cases of failed payments across people (ADM-1,
  * PAY-35): the list's own filters, each optional, as {@see RecoveryCaseListFields} reads them for the list,
  * and no page.
  */

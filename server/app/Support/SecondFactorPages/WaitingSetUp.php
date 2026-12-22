@@ -11,7 +11,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Session\Session;
 
 /**
- * A second factor being set up in one browser (docs/design.md SEC-2, SEC-59): the reauthentication for the change
+ * A second factor being set up in one browser (SEC-2, SEC-59): the reauthentication for the change
  * was given when it began, so what follows needs none, but only in that browser, for that sign-in
  * session, and for a few minutes.
  *

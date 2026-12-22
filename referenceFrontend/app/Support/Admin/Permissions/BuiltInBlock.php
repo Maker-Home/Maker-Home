@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Admin\Permissions;
 
 /**
- * The built-in permissions of one API group (docs/design.md PRM-1, PRM-15), which Advanced shows in grey:
+ * The built-in permissions of one API group (PRM-1, PRM-15), which Advanced shows in grey:
  * one line for each holder, or for holders of exactly the same things named together. Nothing in it is a
  * tick box, and no count, All, None or row tick reaches it.
  */

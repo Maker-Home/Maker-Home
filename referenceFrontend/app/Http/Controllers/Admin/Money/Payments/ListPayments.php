@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/payments`: the Payments page (docs/design.md PAY-5, ADM-1, listPayments), the newest
+ * `GET /admin/payments`: the Payments page (PAY-5, ADM-1, listPayments), the newest
  * first, drawn from what the list declares ({@see PaymentList}): its address is read by the list's
  * reader, and the API is asked with that, paged by its cursor. Over the list stands the list's bar
  * ({@see ListBars}): Views, with the saved views of the report `paymentList`, and Clear all. The page's header leads to the stuck charges and refunds ({@see ListStuckCharges},

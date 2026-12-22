@@ -13,7 +13,7 @@ use App\ApiClient\TeachingOfferStatus;
 
 /**
  * One open suggestion or one open offer to teach, found by its id in the admins' lists
- * (`listSessionRequests`, `listTeachingOffers`, docs/design.md EVT-17, EVT-18), since the API reads
+ * (`listSessionRequests`, `listTeachingOffers`, EVT-17, EVT-18), since the API reads
  * neither by itself. The lists are read page by page, as large as a page gives, until it is found.
  */
 final readonly class OpenRecords

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Challenges;
 
 /**
- * A challenge to draw on a public form before it is sent (docs/design.md SEC-15): a checkout's, or a step
+ * A challenge to draw on a public form before it is sent (SEC-15): a checkout's, or a step
  * of signing in.
  */
 final readonly class Challenge

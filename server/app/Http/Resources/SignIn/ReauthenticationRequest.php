@@ -9,7 +9,7 @@ use App\Support\Contract\Format;
 use App\Support\PublicId;
 
 /**
- * A reauthentication asked for (docs/design.md SEC-59): where to send the person's browser to give it, and
+ * A reauthentication asked for (SEC-59): where to send the person's browser to give it, and
  * until when it can be given.
  */
 final readonly class ReauthenticationRequest

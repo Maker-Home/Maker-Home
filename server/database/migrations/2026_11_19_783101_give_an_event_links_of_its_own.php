@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The links an event lists of its own (docs/design.md EVT-11, EVT-15): each a title and a web address, an
+ * The links an event lists of its own (EVT-11, EVT-15): each a title and a web address, an
  * instructor's slides or a video, twenty at most for an event, in their order. An event holds each place once.
  * Like every record table, it has no default but its key and public id, and its reference acts on nothing (R51).
  */

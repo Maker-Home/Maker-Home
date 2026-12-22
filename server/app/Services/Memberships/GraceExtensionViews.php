@@ -11,7 +11,7 @@ use App\Support\Memberships\GraceExtensionView;
 use App\Support\Memberships\MembershipDetails;
 
 /**
- * The extensions of grace in force for a page of memberships, with who made each (docs/design.md PAY-26):
+ * The extensions of grace in force for a page of memberships, with who made each (PAY-26):
  * the rows, the admins and the keys each read once for the page, so a page costs a fixed number of
  * statements whatever its length.
  */

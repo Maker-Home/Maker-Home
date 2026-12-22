@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PUT /admin/sessions/posting-defaults`: the save of the posting defaults ({@see ShowListingDefaults};
- * setSessionPublisherDefaults, docs/design.md EVT-38): for each place whose ticks were changed from how the
+ * setSessionPublisherDefaults, EVT-38): for each place whose ticks were changed from how the
  * form drew them, both its defaults, written whole. The list of sessions then says they were saved; a
  * refusal goes back to the form in the server's words, with the places before it saved and what was
  * ticked kept. Each call is a PUT that writes whole, so it takes no idempotency key: a second press writes

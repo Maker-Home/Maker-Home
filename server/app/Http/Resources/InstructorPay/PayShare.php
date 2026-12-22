@@ -8,7 +8,7 @@ use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
- * One instructor's share of a session's pay, as in force (docs/design.md INS-3): the person by id and name,
+ * One instructor's share of a session's pay, as in force (INS-3): the person by id and name,
  * and nothing else of them, as a session's page names its instructors to everyone who may read the session,
  * with their whole percent.
  */

@@ -16,7 +16,7 @@ use App\Support\Sessions\ChangeRequestWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
 
 /**
- * What a task of the list "Requests from instructors" says (docs/design.md QUE-3, EVT-11): what the
+ * What a task of the list "Requests from instructors" says (QUE-3, EVT-11): what the
  * instructor named at its head asked, move or cancel, and the class with its first day, "Asked to move
  * Router Table, Saturday, March 14."; and where it opens: the request's page, for an admin who may read
  * the requests. The task names only the request, so each request is read by itself

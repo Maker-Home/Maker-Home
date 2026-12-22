@@ -23,7 +23,7 @@ use App\Support\Sessions\SessionAccess;
 use App\Support\Sessions\SessionAccessInput;
 
 /**
- * The places a session's or a program's access names (docs/design.md EVT-34, SEC-10, PRM-5): each area and
+ * The places a session's or a program's access names (EVT-34, SEC-10, PRM-5): each area and
  * tool sent is found, not retired, and in the caller's reach by `access.area.view`: an area itself, and a
  * tool by its area, or for a tool in no area for every record. What a class opens is named by someone with
  * a say over the place, so `access.tool.view`, which every member in good standing holds, reaches no tool

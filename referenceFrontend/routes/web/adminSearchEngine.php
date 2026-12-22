@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin screen for how search stands, and rebuilding its copy (docs/design.md ADM-13, R602). Under
+ * The admin screen for how search stands, and rebuilding its copy (ADM-13, R602). Under
  * /admin, behind the sign-in door; the menu entry is App\Providers\AdminSearchEngineServiceProvider's.
  */
 

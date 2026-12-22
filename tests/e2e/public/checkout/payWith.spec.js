@@ -1,4 +1,4 @@
-// Choosing the way to pay (docs/design.md PAY-4): where the payment settings offer two plugins for what a
+// Choosing the way to pay (PAY-4): where the payment settings offer two plugins for what a
 // checkout pays, the paying form draws "Pay with" with both in the settings' order, the first chosen, and
 // the member who picks the second reaches that plugin's checkout. On a phone's width. A member with an open
 // invoice and two payment plugins offered for it is made by the memberPaymentsScreens fixture

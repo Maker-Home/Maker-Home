@@ -14,7 +14,7 @@ use App\Support\Notifications\SequenceStep;
 use App\Support\Notifications\Wording;
 
 /**
- * The notice that asks a person for a review of a class they came to (docs/design.md EVT-47, NTF-1, NTF-4):
+ * The notice that asks a person for a review of a class they came to (EVT-47, NTF-1, NTF-4):
  * `registration.reviewAsked`, sent by the sequence of the same key that each review starts. Its first
  * step goes at once by email, and its second, the one reminder, three days after by email and a direct chat
  * message; each first asks that the review is still open and unanswered ({@see SessionReviewStillOpen}), so a

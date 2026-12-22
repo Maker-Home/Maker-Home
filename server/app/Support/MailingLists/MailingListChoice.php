@@ -7,7 +7,7 @@ namespace App\Support\MailingLists;
 use App\Models\MailingLists\MailingList;
 
 /**
- * One mailing list as an address's owner sees it (docs/design.md MSG-5): the list, whether the address is
+ * One mailing list as an address's owner sees it (MSG-5): the list, whether the address is
  * sent it now, and whether the owner may change that here, which they may not for a list the import source
  * is still in charge of (MIG-25).
  */

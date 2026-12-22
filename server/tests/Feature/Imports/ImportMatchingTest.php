@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
- * How the import matches a source's person with no link to someone on record (docs/design.md MIG-3,
+ * How the import matches a source's person with no link to someone on record (MIG-3,
  * D189, R90): an email address is the key, and only an address known to be the person's matches, so an
  * address someone typed and never confirmed, or that two people hold, matches nobody and the record is
  * listed for an admin; with no email address the name is compared as the duplicate finder compares it,

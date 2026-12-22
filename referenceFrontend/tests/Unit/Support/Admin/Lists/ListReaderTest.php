@@ -11,7 +11,7 @@ use App\Support\Admin\Lists\ListReader;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The one reader of a list's address (docs/design.md ADM-1): it keeps each field the list declares whose
+ * The one reader of a list's address (ADM-1): it keeps each field the list declares whose
  * value the operation allows, in the order the list's address writes them, and drops everything else,
  * a filter offered only beside another among it where that other is not kept.
  */

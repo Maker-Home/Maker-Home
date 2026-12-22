@@ -9,7 +9,7 @@ use App\Support\SettingDeclaration;
 use Closure;
 
 /**
- * The settings of calls out (docs/design.md SEC-65): how long a call may take, how large an answer may
+ * The settings of calls out (SEC-65): how long a call may take, how large an answer may
  * be, and the host names a person has named as allowed to resolve to a private address, such as a
  * listener on the building's own network. The list starts empty, so nothing private is reached until
  * someone names it on purpose.

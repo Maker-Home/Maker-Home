@@ -13,7 +13,7 @@ use App\Support\Imports\ImportFields;
 use App\Support\Refusal;
 
 /**
- * The writes of the account's member roll (docs/design.md MIG-42), as the vendor's API specification
+ * The writes of the account's member roll (MIG-42), as the vendor's API specification
  * documents an update of a contact and the making of one (section 21), and no others: nothing is deleted.
  *
  * The record is looked up first with the key that reads: by its id where the person has a link, and a

@@ -28,7 +28,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The directory syncs (docs/design.md SLK-4, D96, D288, INT-15): the one way one is made, found, listed,
+ * The directory syncs (SLK-4, D96, D288, INT-15): the one way one is made, found, listed,
  * changed and deleted.
  *
  * A channel is made a directory sync at a chat transport in use that keeps the members of its channels, for a

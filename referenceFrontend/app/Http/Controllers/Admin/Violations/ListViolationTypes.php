@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/violation-types`: the Violation types page (docs/design.md VIO-1, VIO-10, ADM-1,
+ * `GET /admin/violation-types`: the Violation types page (VIO-1, VIO-10, ADM-1,
  * listViolationTypes). The card Thresholds says the points at which the board is asked to suspend a person
  * and to end their membership ({@see ViolationThresholds}), with Edit in its head, a form of two fields that
  * opens in a modal ({@see ShowThresholds}). The card Violation types is a page of the API's list, by name,

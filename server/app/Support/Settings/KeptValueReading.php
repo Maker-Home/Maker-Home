@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Settings;
 
 /**
- * What one kept value looks like to the keys this process holds (docs/design.md SEC-64), for the one-off
+ * What one kept value looks like to the keys this process holds (SEC-64), for the one-off
  * that removes a value no key decrypts: whether it decrypts and, where it does not, why, which master key
  * it names and whether this process holds that key, with the record and field it belongs to.
  */

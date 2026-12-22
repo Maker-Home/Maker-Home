@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The family account (docs/design.md MEM-2, PRM-15, D142, D187): the page of the account, and the page of
+ * The family account (MEM-2, PRM-15, D142, D187): the page of the account, and the page of
  * one person on it as an adult on the account sees them, with the form on it that cancels a registration
  * the adult made and paid for that person. Every route passes the sign-in door.
  * App\Providers\PortalHouseholdServiceProvider adds the page to the member's menu.

@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PUT /portal/profile/message-email`: send one's own messages to an address other than the one they sign
- * in with (docs/design.md POR-9, MEM-21, SEC-14, `changePerson` with `email` alone). The address is sent as
+ * in with (POR-9, MEM-21, SEC-14, `changePerson` with `email` alone). The address is sent as
  * typed, and left empty as none, which sends the messages to the sign-in address again; nothing is checked
  * here that the API checks. The server sends the new address its confirming link, and the messages go there
  * once it is opened, so the profile says that, or, where the answer leaves no separate address, that the

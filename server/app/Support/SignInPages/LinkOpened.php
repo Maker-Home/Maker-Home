@@ -7,7 +7,7 @@ namespace App\Support\SignInPages;
 use App\Enums\SignInPages\LinkType;
 
 /**
- * A link a browser opened, now kept in its session by its public id (docs/design.md API-13, SEC-20,
+ * A link a browser opened, now kept in its session by its public id (API-13, SEC-20,
  * SEC-32, R191): its type, which an operation answers and by which a first-party frontend draws its own
  * page of the link; the page of that type on the server's pages, whose address carries no secret, which
  * a page of the server sends the browser on to; and the id of this opening, which a first-party

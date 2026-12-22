@@ -8,7 +8,7 @@ use App\Enums\Sessions\AgeLine;
 use App\Services\Sessions\AgeLineCheck;
 
 /**
- * The age lines of a program or a session (docs/design.md AGE-4): for each age band that has a line, the
+ * The age lines of a program or a session (AGE-4): for each age band that has a line, the
  * line, keyed by the age the band starts at. A band with no line reads alone, so a program or a session
  * with no lines lets every band attend by themselves. These are only the lines as recorded: whether a
  * key starts a band as the bands are set now is {@see AgeLineCheck}'s question, asked before a line is

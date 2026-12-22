@@ -28,7 +28,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * The undo of a person's own change of sign-in address, pressed from the link sent to the address it
- * replaced (docs/design.md MEM-21, SEC-21, R95): whoever moved the address, the owner of the old one
+ * replaced (MEM-21, SEC-21, R95): whoever moved the address, the owner of the old one
  * can take it back for a set time.
  *
  * The press, in any browser, does all of it in one transaction: uses the link up; puts the old address

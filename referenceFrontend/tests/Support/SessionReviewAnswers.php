@@ -7,7 +7,7 @@ namespace Tests\Support;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * Session reviews as the API answers them (docs/design.md EVT-47), for the tests of the pages that draw them:
+ * Session reviews as the API answers them (EVT-47), for the tests of the pages that draw them:
  * a review with its questions, a question, the review a registration names, and a program's summary.
  */
 final class SessionReviewAnswers

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\People;
 
 /**
- * One age band (docs/design.md AGE-2, PRM-9): the ages from `from` up to, but not including, `until`.
+ * One age band (AGE-2, PRM-9): the ages from `from` up to, but not including, `until`.
  * The last band has no upper end. A band is named by the age it starts at, since the lines are
  * settings and a name would go stale when one moves.
  */

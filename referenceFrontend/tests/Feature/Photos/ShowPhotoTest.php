@@ -12,7 +12,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 
 /**
  * The frontend's one address of the pictures the API gives as the URL of their read, `/photos/{path}`
- * (docs/design.md MEM-13, EVT-1, SVC-1, SEC-62, `photoUrl` and `picture`): one call of the read the path names, as the caller, its bytes
+ * (MEM-13, EVT-1, SVC-1, SEC-62, `photoUrl` and `picture`): one call of the read the path names, as the caller, its bytes
  * passed on inline with the type the server read from them, kept by the person's own browser for a year; not
  * found, with nothing in the answer and nothing kept, where the server says so and for a file that is no
  * picture a page draws. A path that is no picture read is never passed on.

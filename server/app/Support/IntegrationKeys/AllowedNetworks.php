@@ -8,7 +8,7 @@ use App\Support\RateLimits\IpAddress;
 use App\Support\RateLimits\IpRange;
 
 /**
- * Where an integration key may be used from (docs/design.md API-22, SEC-60): the building's network, by
+ * Where an integration key may be used from (API-22, SEC-60): the building's network, by
  * reference to the setting `buildingNetworkRanges`, and ranges of the key's own, each an address or a range
  * in canonical text. A key with no setting, null where this is asked, is used from anywhere. A setting
  * always names something: the building's network, a range, or both. It limits where a key works from and

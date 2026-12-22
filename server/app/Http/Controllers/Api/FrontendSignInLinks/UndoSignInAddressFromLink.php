@@ -11,7 +11,7 @@ use App\Support\SignInPages\LinkActOutcome;
 
 /**
  * Undo a person's own change of sign-in address from the link sent to the address it replaced, which the
- * browser opened on a first-party frontend (docs/design.md MEM-21, SEC-20, SEC-32, API-13, R95). The press
+ * browser opened on a first-party frontend (MEM-21, SEC-20, SEC-32, API-13, R95). The press
  * puts that address back, with the messages on it, ends every sign-in session of the person and uses up
  * their other links, in any browser; it signs nobody in, and afterwards the password that stood no longer
  * signs anyone in, until a reset link sets a new one. The answer is 204 with no body.

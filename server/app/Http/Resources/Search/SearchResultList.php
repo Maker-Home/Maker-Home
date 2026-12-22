@@ -8,7 +8,7 @@ use App\Support\Contract\MayBeLeftOut;
 use App\Support\Search\SearchResultPage;
 
 /**
- * One page of a group's lines of a search (docs/design.md ADM-13, API-5): best first. Its total, where it is
+ * One page of a group's lines of a search (ADM-13, API-5): best first. Its total, where it is
  * asked for, counts the lines that passed the check within the 250 places of the engine's order a search
  * reaches; that it is more is the engine's own word that it holds hits past those places, given before any
  * of them is checked.

@@ -9,7 +9,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Who is calling (docs/design.md SSO-13, SSO-14, API-16, API-17): the API layer's first step after
+ * Who is calling (SSO-13, SSO-14, API-16, API-17): the API layer's first step after
  * routing, and the one place a credential is read.
  *
  * It reads a person's token from `Authorization: Bearer` and an integration key from

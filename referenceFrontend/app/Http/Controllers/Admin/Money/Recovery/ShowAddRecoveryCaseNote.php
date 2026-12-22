@@ -16,7 +16,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/recovery-cases/{recoveryCaseId}/note`: the form that adds a note to a case of a failed payment
- * (docs/design.md PAY-26, PAY-35, addRecoveryCaseNote), a form's own page that opens in the modal from Add
+ * (PAY-26, PAY-35, addRecoveryCaseNote), a form's own page that opens in the modal from Add
  * note on the case's Notes card: the note, for the admins, and whether the admin contacted the payer. A note
  * is a record of its own, attached to the case, so it is added from its card (docs/codingStandards.md,
  * Pages). Its Save is drawn disabled, with the kit's words, for a person who may not add one. It makes one

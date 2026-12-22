@@ -15,7 +15,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The facts the attendance pages read from the events' answers and the roster (docs/design.md EVT-9,
+ * The facts the attendance pages read from the events' answers and the roster (EVT-9,
  * EVT-10, CERT-3, POR-12): what completing a class grants, on the calendar and the admins' read; the
  * attendance facts on the admins' read of an event, a draft's as a published one's, and none of them to
  * a caller who may not read the roster; each person's check-in on their row of the roster; and a page of

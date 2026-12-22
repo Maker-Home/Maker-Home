@@ -33,7 +33,7 @@ use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\StaticSettings;
 
 /**
- * A task list's daily summary (docs/design.md QUE-4, SLK-6, SLK-9): the scheduled job posts each task list set to
+ * A task list's daily summary (QUE-4, SLK-6, SLK-9): the scheduled job posts each task list set to
  * a daily summary to its admin channels, through the notifications part and the message transport the
  * plugin registry gives. It says the task list's name and its count and nothing about a person, posts once
  * a day however often it runs, and posts nothing for a task list set to post nothing.

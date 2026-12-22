@@ -1,4 +1,4 @@
-// The page a registration's confirmation leads to that manages it (docs/design.md EVT-4, EVT-7, SEC-32), on
+// The page a registration's confirmation leads to that manages it (EVT-4, EVT-7, SEC-32), on
 // a registration that a nonmember made, which the nonmemberRegisterScreens fixture makes with the links
 // its confirmation carries: the link lands on an address with no secret, shows that one registration and
 // cancels it behind a box that says first what is refunded.

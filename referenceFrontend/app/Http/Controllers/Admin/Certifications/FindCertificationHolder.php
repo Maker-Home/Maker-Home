@@ -20,7 +20,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/certifications/{certificationId}/holders/new`, and the same by POST: Grant, from a certification's page
- * (docs/design.md CERT-4): the certification (readCertification), and a search of the roll by the words of
+ * (CERT-4): the certification (readCertification), and a search of the roll by the words of
  * a name or an email address (listPeople), ten at a time by its own cursor, only once enough is typed
  * and only where the caller may search the roll. Each person found leads to the form on their own page
  * that grants it, with this certification chosen. A caller who may not search the roll is drawn the box and

@@ -21,7 +21,7 @@ use App\Support\Search\SearchResult;
 use App\Support\Search\SearchWeight;
 
 /**
- * Registered clients, for search (docs/design.md ADM-13, API-14): found by name. A document holds the name
+ * Registered clients, for search (ADM-13, API-14): found by name. A document holds the name
  * alone, never the secret or its fingerprint, of a client that has not been removed: a removed client is
  * read by no operation, so it has no document and draws no line. Only a caller who may view clients asks,
  * as their list asks, and each line is the client as its list reads it now, which works.

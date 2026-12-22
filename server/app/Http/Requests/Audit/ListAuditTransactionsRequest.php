@@ -12,7 +12,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of reading the audit trail by transaction (docs/design.md AUD-1, AUD-7): the filters of
+ * The input of reading the audit trail by transaction (AUD-1, AUD-7): the filters of
  * searching its entries, as {@see AuditTrailFields} reads them, each finding the transactions that hold an
  * entry it asks for, and the page.
  */

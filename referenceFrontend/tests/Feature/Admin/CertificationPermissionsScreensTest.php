@@ -14,7 +14,7 @@ use Tests\Support\Admin\PermissionsFormAssertions;
 use Tests\Support\InPlace;
 
 /**
- * The screens of a certification that carries permissions (docs/design.md PRM-3, PRM-5, PRM-7, PRM-8,
+ * The screens of a certification that carries permissions (PRM-3, PRM-5, PRM-7, PRM-8,
  * CERT-2, CERT-4), with the client faked: the section App permissions granted on its page, with what it opens and
  * what it carries, or that it carries nothing, open to a system admin alone and drawn disabled for anyone
  * else, and within an area what can't be limited to one drawn disabled (its save through the review is

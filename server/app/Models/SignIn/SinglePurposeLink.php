@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A single-purpose link sent in a message (docs/design.md SEC-32, API-19, R56): made and exchanged only
+ * A single-purpose link sent in a message (SEC-32, API-19, R56): made and exchanged only
  * through {@see SinglePurposeLinkService}.
  *
  * It is of one type, for one record of that type's subject, named by the record's public id, and was

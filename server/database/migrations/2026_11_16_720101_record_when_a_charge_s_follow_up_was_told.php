@@ -1,7 +1,7 @@
 <?php
 
 /*
- * What follows a charge's outcome is tried again until it is told (docs/design.md PAY-16, PAY-21).
+ * What follows a charge's outcome is tried again until it is told (PAY-16, PAY-21).
  *
  * A charge keeps the moment its follow-up was told, written in the transaction that tells it. A follow-up
  * that fails after a charge succeeded is tried again by a job, which tells it only while the moment is

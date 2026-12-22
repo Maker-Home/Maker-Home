@@ -11,7 +11,7 @@ use App\ApiClient\Session;
 use App\Support\Admin\MoneyAmount;
 
 /**
- * The words of changing the option of a registration, its pricing level (docs/design.md EVT-44, W-134), on
+ * The words of changing the option of a registration, its pricing level (EVT-44, W-134), on
  * a person's registrations, an admin's list of who is registered and an instructor's card: what each other
  * option costs or gives back, as the server answers it, why the change is not offered now, and what was done.
  * A person reads "option" where the API says pricing level.

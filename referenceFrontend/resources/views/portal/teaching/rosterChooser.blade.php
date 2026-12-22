@@ -3,7 +3,7 @@
     the Utilities card opens it in a modal, by the element marked data-mh-modal-body; with script off it is a
     page of its own, with a way back ($back). $classes are the classes the person teaches, as the page of
     classes lists them, each a link to its roster with its title, when and where, and its counts; a class
-    closed to its instructors says so and is not a link. The practice class (docs/design.md EVT-48) is the last. For none, "No classes to teach"; $refusal is the
+    closed to its instructors says so and is not a link. The practice class (EVT-48) is the last. For none, "No classes to teach"; $refusal is the
     list refused, in the server's words.
 --}}
 <x-layouts.portal :title="$title" width="reading">

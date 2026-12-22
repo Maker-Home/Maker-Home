@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A tool's line for one age band (docs/design.md AGE-4, PRM-13): the band, named by the age it starts at,
+ * A tool's line for one age band (AGE-4, PRM-13): the band, named by the age it starts at,
  * and whether a person of it may use the tool by themselves, only while their guardian is present, or not
  * at all. A tool has at most one for a band, and a band with none reads alone. A change of a line is a
  * change of a record, in the audit trail. Written only through {@see PlaceAgeLines}.

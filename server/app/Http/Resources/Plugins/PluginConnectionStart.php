@@ -9,7 +9,7 @@ use App\Support\Contract\Format;
 use App\Support\Contract\NotARecord;
 
 /**
- * Where to send the admin to grant a plugin access at its company (docs/design.md INT-17).
+ * Where to send the admin to grant a plugin access at its company (INT-17).
  */
 #[NotARecord('url', 'The URL is the company\'s page where access is granted.')]
 final readonly class PluginConnectionStart

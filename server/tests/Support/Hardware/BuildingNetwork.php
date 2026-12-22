@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\StaticSettings;
 
 /**
- * The building's network for a test (docs/design.md SEC-60): a hardware's key works only from an
+ * The building's network for a test (SEC-60): a hardware's key works only from an
  * address the setting `buildingNetworkRanges` lists, and a test's own calls come from loopback. Every
  * test case that calls with a hardware's key lets loopback in with {@see allowLoopback()} as it sets up,
  * since the run's database keeps what another test set, and a test of the rule sets the list it needs

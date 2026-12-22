@@ -17,7 +17,7 @@ use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * Who is registered, on the admins' page of a session (docs/design.md ADM-1, EVT-7): each person with how
+ * Who is registered, on the admins' page of a session (ADM-1, EVT-7): each person with how
  * their registration stands and what they still have to sign, drawn only for an admin the API says may
  * see every registration; Add a person and Cancel offered only to one it says may manage them; finding
  * the person, the form that registers them in a modal, what it sends, and a cancel with its reason. Under

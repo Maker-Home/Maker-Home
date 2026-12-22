@@ -17,7 +17,7 @@ use App\Support\Tasks\TaskDetails;
 use Illuminate\Database\Query\Builder;
 
 /**
- * The treasurer's task list of postings to mend (docs/design.md PAY-15, QBO-5, QUE-2, QUE-3): each posting of
+ * The treasurer's task list of postings to mend (PAY-15, QBO-5, QUE-2, QUE-3): each posting of
  * an accounting plugin that is on which needs a person, whose object was deleted in the books, or which has
  * failed until its wait before the next try reached the longest, about the person the posting is of, since
  * its last refusal, with the type and id of the record it posts. Retry or Post again puts the posting back to wait, and it leaves the task list by itself;

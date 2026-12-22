@@ -7,7 +7,7 @@ namespace App\Http\Resources\ShadowBilling;
 use App\Http\Resources\Memberships\Money;
 
 /**
- * What this system would have charged for a term, priced on the day it fell due (docs/design.md MIG-15,
+ * What this system would have charged for a term, priced on the day it fell due (MIG-15,
  * MIG-40): the price before tax, the tax as its own amount, and the total.
  */
 final readonly class ShadowChargeExpected

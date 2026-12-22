@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Hooks;
 
 /**
- * Turns a host name into the addresses it resolves to now (docs/design.md SEC-65): asked at every call
+ * Turns a host name into the addresses it resolves to now (SEC-65): asked at every call
  * out, so a name that is pointed elsewhere after it was saved is checked again.
  */
 interface HostResolver

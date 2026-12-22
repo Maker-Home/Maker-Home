@@ -47,7 +47,7 @@ use Square\Types\Payout;
 use Square\Types\PayoutEntry;
 
 /**
- * What Square reports over a period, read for the core (docs/design.md PAY-51, PAY-61, PAY-62, SEC-45),
+ * What Square reports over a period, read for the core (PAY-51, PAY-61, PAY-62, SEC-45),
  * through its Payouts, Payments, Orders, Customers and Locations APIs, each call made through Square's
  * SDK ({@see SquareSdk}) by its request types and read from its typed answers. It only reads.
  *

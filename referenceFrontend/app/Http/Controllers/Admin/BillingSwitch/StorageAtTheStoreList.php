@@ -16,7 +16,7 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\ListReader;
 
 /**
- * The storage billed at the store as it declares itself, a list of recurring items (docs/design.md ADM-1,
+ * The storage billed at the store as it declares itself, a list of recurring items (ADM-1,
  * MIG-28, listRecurringItems): where a holding stands today and whether its latest term was included,
  * shown from the start; the item, by its id, and the day the paid days end before, under Add filter; and
  * who bills it, which the page fixes to the store ({@see fixed()}), as a record's page fixes its record,

@@ -33,7 +33,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * The reading of the access record (docs/design.md ACC-13, SEC-8, PRM-5, R608): a page of its
+ * The reading of the access record (ACC-13, SEC-8, PRM-5, R608): a page of its
  * entries, newest first, kept to what the caller's limits reach, and the answer for each, put together
  * in a fixed number of statements for the whole page. It reads and never writes an entry.
  *

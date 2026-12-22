@@ -11,7 +11,7 @@ use App\Support\Reports\KeptReportRun;
 use Illuminate\Http\Request;
 
 /**
- * Read a run of a report (docs/design.md REP-8): how far it has come and, once done, its result as the
+ * Read a run of a report (REP-8): how far it has come and, once done, its result as the
  * caller may see it now, worked out again through the permission function. A run is the caller's own:
  * another caller's is refused exactly as an id of no run is refused the caller (SEC-10): not found to a
  * holder of the permission, since no permission gives another caller's run. A key's reading of a done run is recorded as running it is (REP-7).

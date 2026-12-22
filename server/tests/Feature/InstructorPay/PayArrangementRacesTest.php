@@ -11,7 +11,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\InstructorPay\ConcurrentPaySet;
 
 /**
- * Sets of how the instructors of a class are paid sent together (docs/design.md INS-3): each in a process
+ * Sets of how the instructors of a class are paid sent together (INS-3): each in a process
  * of its own, released together from a gate. Of two sets at once of a class submitted with none set, the
  * class's lock lets one write what the class keeps and the other is refused as submitted, so its shares
  * are kept once.

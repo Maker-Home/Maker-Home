@@ -7,7 +7,7 @@ namespace App\Support\Activity;
 use App\Support\PublicId;
 
 /**
- * One line of a person's activity as its source gives it (docs/design.md ADM-2, R525), read from a
+ * One line of a person's activity as its source gives it (ADM-2, R525), read from a
  * record its part already keeps: what happened, when, which record says so, a few plain details, and,
  * where known, the place and the key that asked. Its type is its source's, so a line does not repeat it.
  *

@@ -15,7 +15,7 @@ use App\Models\People\Person;
 use App\Support\Memberships\Money;
 
 /**
- * listDisputes, readDispute and addDisputeNote through the whole API layer (docs/design.md PAY-11, SEC-10,
+ * listDisputes, readDispute and addDisputeNote through the whole API layer (PAY-11, SEC-10,
  * R129, API-4): an admin lists the disputes, every one or only those open, and reads one with every report
  * and its notes; a note is written once for one key and names its admin; a list is refused to a caller who
  * may not see every payer, and a payer the caller may not be given is answered as an unknown id; a member,

@@ -13,7 +13,7 @@ use App\Services\Payments\ChargeWorker;
 use Illuminate\Support\Facades\DB;
 
 /**
- * What follows a payment is tried again (docs/design.md PAY-16, PAY-21): a follow-up that throws after a
+ * What follows a payment is tried again (PAY-16, PAY-21): a follow-up that throws after a
  * charge succeeded keeps the payment and is told by a job, once, under the charge's lock; the settling job
  * pushes that job for a charge settled long ago whose follow-up is not told; and the tries wait 60 seconds
  * and then twice as long each time.

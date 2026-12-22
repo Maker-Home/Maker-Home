@@ -21,7 +21,7 @@ use League\OAuth2\Server\AuthorizationServer;
 use League\OAuth2\Server\Exception\OAuthServerException;
 
 /**
- * The one-time code for a browser that is signed in (docs/design.md API-13, API-14, D167, D199): what
+ * The one-time code for a browser that is signed in (API-13, API-14, D167, D199): what
  * the authorization address would send back to a client, issued without sending the browser anywhere,
  * so that a first-party frontend that signed the person in on its own pages makes the same exchange at
  * the token address as any other client.

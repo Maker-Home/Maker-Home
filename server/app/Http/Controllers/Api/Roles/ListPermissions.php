@@ -15,7 +15,7 @@ use App\Support\Api\SectionPager;
 use App\Support\Refusal;
 
 /**
- * List the catalogue of permissions (docs/design.md PRM-1, PRM-8): every row of `x-catalogues.permissions`,
+ * List the catalogue of permissions (PRM-1, PRM-8): every row of `x-catalogues.permissions`,
  * in the catalogue's order, for the screen that sets what a role may do.
  *
  * The list names no record, so a relationship reaches none of it: only a caller who holds

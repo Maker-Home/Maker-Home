@@ -15,7 +15,7 @@ use App\Support\Feedback\SentReport;
 use App\Support\Refusal;
 
 /**
- * Send a feedback report (docs/design.md ADM-19): what a signed-in person sends with the Feedback button on a
+ * Send a feedback report (ADM-19): what a signed-in person sends with the Feedback button on a
  * page of a frontend, which passes the Feedback widget's request on as the person. The report is the
  * widget's JSON text and is read here, held to the protocol's caps; its screenshot and recording are kept with
  * it, each refused for a type or a size a report does not take, and then nothing is stored. The sender, the

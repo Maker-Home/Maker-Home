@@ -11,7 +11,7 @@ use App\Services\Memberships\MembershipDays;
 use App\Support\Agreements\AgreementsSettings;
 
 /**
- * The one answer to which agreements a membership's cover is held to (docs/design.md MEM-4, MEM-6,
+ * The one answer to which agreements a membership's cover is held to (MEM-4, MEM-6,
  * MIG-24, the plan's decision 44): what joining asks to be signed and what the standing condition holds a
  * cover at pending for both ask it here.
  *

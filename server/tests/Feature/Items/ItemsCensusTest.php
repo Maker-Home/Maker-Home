@@ -14,7 +14,7 @@ use Tests\Support\Audit\AuditedModelCensus;
 use Tests\TestCase;
 
 /**
- * The items part's records pass the audit census (docs/design.md AUD-9, R51): every column and every
+ * The items part's records pass the audit census (AUD-9, R51): every column and every
  * reference declared, no column the database fills, no foreign key that acts; and the database holds a
  * price and a grace to nothing or more, a unit's number to its own within its item, and a row of included
  * units to one unit or more, offered once for an item and a plan.

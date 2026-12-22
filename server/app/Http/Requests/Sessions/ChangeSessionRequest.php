@@ -17,7 +17,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of changing a session's own facts (docs/design.md EVT-1, EVT-5, EVT-12, EVT-15, EVT-28, EVT-29):
+ * The input of changing a session's own facts (EVT-1, EVT-5, EVT-12, EVT-15, EVT-28, EVT-29):
  * only the facts sent change, and a change that sends none is refused. Its name, text, who can come, prices,
  * seats and picture are its program's, and are changed there. What its registrations open (EVT-34, EVT-39)
  * is one of them, sent whole in the one shape a program's is. Its start, its end, its areas and its place

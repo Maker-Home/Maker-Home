@@ -9,7 +9,7 @@ use App\Support\Access\CredentialUse;
 use App\Support\Access\ResolvedCredential;
 
 /**
- * What finds whose one type of credential is, and uses it (docs/design.md ACC-4, ACC-5, SEC-10, LOG-3):
+ * What finds whose one type of credential is, and uses it (ACC-4, ACC-5, SEC-10, LOG-3):
  * the part that owns a type implements one and adds it to {@see CredentialResolvers} under that type.
  *
  * {@see resolve()} answers whose the text is. Text that is no credential of the type, one never made and

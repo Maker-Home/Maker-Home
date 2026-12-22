@@ -1,4 +1,4 @@
-// A member's own choices, on a phone (docs/design.md MSG-5, MSG-9, POR-9, POR-15): the consent to texts,
+// A member's own choices, on a phone (MSG-5, MSG-9, POR-9, POR-15): the consent to texts,
 // for a member who has just saved a phone number, confirmed by a code in one modal; and their mailing
 // lists, with a list open to the public made first. Each press acts in place
 // (public/assets/parts.js): a mark set on the window before it survives, so the page was not loaded

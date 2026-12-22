@@ -13,7 +13,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Make a document (docs/design.md CNT-1, CNT-4, CNT-6, CNT-7): its title and its body, kept as its first version
+ * Make a document (CNT-1, CNT-4, CNT-6, CNT-7): its title and its body, kept as its first version
  * under the person who made it, and its description, who may read it and whether it is listed in the menu, kept on the document. A document that was kept before is entered this way, by hand.
  * The idempotency key is required, so a document sent twice is made once.
  */

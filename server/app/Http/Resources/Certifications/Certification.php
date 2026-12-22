@@ -23,7 +23,7 @@ use App\Support\Includes\Included;
 use App\Support\PublicId;
 
 /**
- * A certification, as the API gives it (docs/design.md CERT-1, CERT-6, CERT-7, CERT-15, PRM-3, PRM-5): the record
+ * A certification, as the API gives it (CERT-1, CERT-6, CERT-7, CERT-15, PRM-3, PRM-5): the record
  * that a person has completed something, as an admin defines it, with the permissions it carries. One
  * shape for its read, a row of its list and every write to it; a row leaves out what requires it. It carries
  * documents, such as a tool's procedure, each given to a caller who may read it, and every one to whoever

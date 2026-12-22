@@ -11,7 +11,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of listing sessions (docs/design.md EVT-2, EVT-28, EVT-29, ADM-1, API-5): a span of days, open on
+ * The input of listing sessions (EVT-2, EVT-28, EVT-29, ADM-1, API-5): a span of days, open on
  * a side left out, or a preset of days, words to search for in the name, the filters, each optional, whether
  * only what is still to come is listed, and the page.
  */

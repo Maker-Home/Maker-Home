@@ -36,7 +36,7 @@ use Tests\Support\Certifications\CarriedPermissions;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * A grant by hand sent past the requirements a person does not meet (docs/design.md CERT-15, CERT-4, PRM-5, PRM-7):
+ * A grant by hand sent past the requirements a person does not meet (CERT-15, CERT-4, PRM-5, PRM-7):
  * only a caller whose roles alone give the permission to grant the certification, held everywhere or under a limit
  * the certification is under, a personal token as its person, or a key that holds the permission itself sends it.
  * Anyone else is refused `permissionNotHeld` and nothing is written, a holder of the permission through a

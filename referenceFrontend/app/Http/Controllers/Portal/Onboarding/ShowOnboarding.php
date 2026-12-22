@@ -36,7 +36,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /portal/onboarding`, and the same by POST: the first page of onboarding (docs/design.md MEM-22,
+ * `GET /portal/onboarding`, and the same by POST: the first page of onboarding (MEM-22,
  * POR-12), for the people who onboard a new member, made for a phone. At the top, Type a name, the kit's
  * combobox (<x-combobox>), whose source is this page, with the words in `search`, and Scan a code beside
  * it, which reads the member's badge ({@see IdentifyByScan}). Under it, the people found by the name, from

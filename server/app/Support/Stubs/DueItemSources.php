@@ -8,7 +8,7 @@ use App\Contracts\Billing\DueItemSource;
 use App\Enums\Ledger\InvoiceLineType;
 
 /**
- * The parts that bill something (docs/design.md PAY-33): each registers its {@see DueItemSource} here once,
+ * The parts that bill something (PAY-33): each registers its {@see DueItemSource} here once,
  * from its own service provider's `boot()`, with the types of line it answers, and the billing schedule
  * asks every one. No list of sources is kept in one file, and a source of a later round adds itself
  * without editing this.

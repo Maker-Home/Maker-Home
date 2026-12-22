@@ -8,7 +8,7 @@ use App\Services\Permissions\RecordPermissions;
 use Illuminate\Http\Request;
 
 /**
- * That an operation's whole answer was not given to its caller (docs/design.md SEC-10, SEC-28): the
+ * That an operation's whole answer was not given to its caller (SEC-10, SEC-28): the
  * answer writer refused a record the caller may not be given, or an operation's own code refused its caller a
  * record ({@see RecordPermissions::notPermitted()}, {@see RecordPermissions::asMissing()}), or an operation that
  * decides by itself whom it gives, as the directory does, answered a person it does not give as not found. A

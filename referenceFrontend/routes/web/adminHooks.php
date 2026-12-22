@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin screens for hooks and webhooks (docs/design.md ADM-5, INT-8, INT-9, OPS-13), behind the
+ * The admin screens for hooks and webhooks (ADM-5, INT-8, INT-9, OPS-13), behind the
  * sign-in door: the outgoing subscriptions under /admin/webhooks, each a page that is its form, with the form
  * that adds one at /admin/webhooks/new, which posts to its own address; their delivery log under
  * /admin/webhook-deliveries and the stored incoming calls under /admin/incoming-webhooks, each with a page of

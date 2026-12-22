@@ -20,7 +20,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /admin/sessions/{sessionId}/attendance/registrations/{registrationId}`: one
- * person's sheet on a session's roster on the admin's side (docs/design.md EVT-9, EVT-10), which More on
+ * person's sheet on a session's roster on the admin's side (EVT-9, EVT-10), which More on
  * their row opens: No-show and its Undo, Late, Left early, how many guests came and Undo check-in, each a
  * form to the route the row's marks always had ({@see AttendanceMarks}, {@see RosterSheet}). The session is read
  * as the roster reads it (`readSession`); the acts are drawn as the roster draws its marks: to press where

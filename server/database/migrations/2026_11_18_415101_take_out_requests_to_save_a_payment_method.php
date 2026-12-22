@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Nobody is sent a request to save a payment method (docs/design.md PAY-9): a member saves, replaces and
+ * Nobody is sent a request to save a payment method (PAY-9): a member saves, replaces and
  * removes their own, signed in, in the portal, and no link saves one where nothing is owed. What was stored
  * for the requests goes.
  *

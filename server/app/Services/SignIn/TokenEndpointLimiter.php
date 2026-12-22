@@ -26,7 +26,7 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The limits of the token address, under the sign-in rate limit class (docs/design.md SEC-7, SEC-54,
+ * The limits of the token address, under the sign-in rate limit class (SEC-7, SEC-54,
  * SEC-55, API-14, API-17, R109, R203): counted by the browser a call is made for, never by the frontend
  * that makes it, so one browser cannot spend what everyone signed in through that frontend shares.
  *

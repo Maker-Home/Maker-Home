@@ -21,7 +21,7 @@ use App\ApiClient\UnmetRequirement;
  */
 final class RequirementWords
 {
-    /** What an area's requirements ask, and where, said under them on its page and its form (docs/design.md ACC-30). */
+    /** What an area's requirements ask, and where, said under them on its page and its form (ACC-30). */
     public const string AREA_RULE = 'Every door and tool here, and in every area inside, asks each agreement of everyone. The ID check is asked before a certification marked as required here, or in an area inside, is granted, and never at a door or a tool.';
 
     /**

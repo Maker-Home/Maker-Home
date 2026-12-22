@@ -12,7 +12,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * A saved view (docs/design.md REP-3): a named set of a report's parameters, its group and its list's
+ * A saved view (REP-3): a named set of a report's parameters, its group and its list's
  * order, its maker's own and shared with everyone who may open its list unless its maker turns that off.
  * A reader is given only the parameters and the order on fields they may see for everyone, as the list
  * refuses any other ({@see SavedViewResources}).

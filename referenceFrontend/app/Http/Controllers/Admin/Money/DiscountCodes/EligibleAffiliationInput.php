@@ -12,7 +12,7 @@ use App\Support\Admin\FormInput;
 use Illuminate\Http\Request;
 
 /**
- * Whom a discount code applies to, as its create and edit forms send it (docs/design.md PAY-17, MEM-23):
+ * Whom a discount code applies to, as its create and edit forms send it (PAY-17, MEM-23):
  * the affiliation type it is limited to, empty for anyone, and whether it applies by itself,
  * a tick sent only where it is ticked.
  */

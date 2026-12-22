@@ -8,7 +8,7 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Asks the database whether a person keeps why their legal name last changed yet (docs/design.md MEM-13),
+ * Asks the database whether a person keeps why their legal name last changed yet (MEM-13),
  * and keeps the answer once it is yes: a migration is never taken back, so the column stays. Until the
  * migration that adds it has run, a change of the legal name writes no reason, and a change of a locked
  * legal name, which must keep its reason, is refused until the update finishes.

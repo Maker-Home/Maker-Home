@@ -16,7 +16,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Read where an announcement stands in the list of announcements (docs/design.md ADM-1, MSG-12): the
+ * Read where an announcement stands in the list of announcements (ADM-1, MSG-12): the
  * announcements before and after it under the list's own filter, the newest start first, its place and the
  * total, so that an announcement's page can step through the list. Each neighbor is named by its title, as the
  * list's row names it. The list is worked out afresh and nothing is kept.

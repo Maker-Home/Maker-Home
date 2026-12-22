@@ -9,7 +9,7 @@ use App\Support\FrontendPaths;
 use App\Support\SignIn\SignInPageUrls;
 
 /**
- * The paths of the server's sign-in pages (docs/design.md API-13, R37), and the full address of a link
+ * The paths of the server's sign-in pages (API-13, R37), and the full address of a link
  * the pages send, on the server's own address, which is set at install.
  *
  * A link's address carries its secret in its query string, never in its path (SEC-32, R191, LOG-3), so

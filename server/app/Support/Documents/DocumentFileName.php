@@ -9,7 +9,7 @@ use App\Contracts\Permissions\CertificationStewardedRecord;
 use App\Models\Documents\Document;
 
 /**
- * The name a file is put at on a document, as a path names it (docs/design.md CNT-1): letters, digits, dots,
+ * The name a file is put at on a document, as a path names it (CNT-1): letters, digits, dots,
  * hyphens and underscores, beginning with a letter or a digit, so it is one plain path segment and a name
  * a browser saves a download under as it is. As a path names it, it is a name on the document the path names,
  * and is written by whoever writes that document: by whoever manages agreements where it must be signed.

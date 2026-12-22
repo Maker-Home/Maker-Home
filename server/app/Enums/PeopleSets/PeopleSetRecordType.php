@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\PeopleSets;
 
 /**
- * The type of record a set of people is chosen with (docs/design.md MSG-3, CNT-1, SLK-4): the plan, role,
+ * The type of record a set of people is chosen with (MSG-3, CNT-1, SLK-4): the plan, role,
  * certification, session or program whose id the set names.
  */
 enum PeopleSetRecordType: string

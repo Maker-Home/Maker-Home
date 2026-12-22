@@ -12,7 +12,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The section Reimbursements of the member's Billing (docs/design.md PAY-74, PAY-78), with the client faked: it
+ * The section Reimbursements of the member's Billing (PAY-74, PAY-78), with the client faked: it
  * lists the person's own requests, newest first, each with its amount, what it was for with its class, its way,
  * where it stands and the reason, and Withdraw beside one that waits; Ask for a reimbursement opens the one form,
  * which names no class from here, sends the way chosen and the receipt for the person signed in, and comes back to

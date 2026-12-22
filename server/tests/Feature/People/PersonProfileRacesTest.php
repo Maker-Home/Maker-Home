@@ -14,7 +14,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\People\ConcurrentPersonProfileWrite;
 
 /**
- * A write of the directory part sent with a merge of its person (docs/design.md MEM-14, DIR-1, MEM-13):
+ * A write of the directory part sent with a merge of its person (MEM-14, DIR-1, MEM-13):
  * each runs in a process of its own, released together from a gate, so they truly meet. A listing's
  * choice, a value and a photo each either land before the merge and are moved to the person kept, or
  * find their person merged and are answered as not found, so nothing is left on a record that is

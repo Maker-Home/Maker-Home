@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One admin channel a task list posts to (docs/design.md QUE-4, SLK-6, SLK-9): the message transport that
+ * One admin channel a task list posts to (QUE-4, SLK-6, SLK-9): the message transport that
  * reaches it and the transport's own name for it. Only counts and the task list's name are posted there,
  * never anything personal. Made and removed only through {@see TaskListSettings}.
  *

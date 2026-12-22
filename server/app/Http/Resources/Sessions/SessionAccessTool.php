@@ -9,7 +9,7 @@ use App\Support\Contract\References;
 
 /**
  * One tool that a session's registrations open, with whether it waits for an instructor, and how long it
- * is kept switched on for anyone (docs/design.md EVT-34, EVT-39).
+ * is kept switched on for anyone (EVT-34, EVT-39).
  */
 final readonly class SessionAccessTool
 {

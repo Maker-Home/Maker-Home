@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * What one refund gave back of one line (docs/design.md PAY-69): of its price, or of one of its taxes.
+ * What one refund gave back of one line (PAY-69): of its price, or of one of its taxes.
  * Written only through {@see Ledger}.
  *
  * @property int $id

@@ -13,7 +13,7 @@ use Tests\Support\CalendarAnswers as C;
 
 /**
  * A line's button and its mark from what the server says the session is to the caller (`yours`,
- * docs/design.md EVT-3): "Register", leading, where the server says they may register; "Details"
+ * EVT-3): "Register", leading, where the server says they may register; "Details"
  * otherwise and for a visitor; and "You are registered" where the server names a registration of theirs,
  * confirmed or still being paid.
  */

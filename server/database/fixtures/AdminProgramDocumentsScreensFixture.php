@@ -21,7 +21,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * What the browser spec of putting a program's documents in order builds with (docs/codingStandards.md,
- * Browser tests; docs/design.md CNT-7), through the production services as an operation would: an admin who
+ * Browser tests; CNT-7), through the production services as an operation would: an admin who
  * signs in with a password and an authenticator app and holds a role of their own that manages sessions, and
  * so programs, and views messages, and so reads every document; and a program carrying two documents, in
  * order, each titled with the caller's own word.

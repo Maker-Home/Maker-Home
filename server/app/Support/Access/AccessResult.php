@@ -8,7 +8,7 @@ use App\Enums\Access\AccessNotice;
 use App\Enums\Access\AccessReason;
 
 /**
- * The one decider's answer (docs/design.md ACC-1, ACC-2, ACC-3): allowed or not, every reason it found
+ * The one decider's answer (ACC-1, ACC-2, ACC-3): allowed or not, every reason it found
  * in the order of ACC-2's steps, and what an allowed answer also tells the person. An answer that allows
  * holds no reason; one that refuses holds at least one, and no notice. A session pass refused for its time
  * also says when its next window opens, or that none is left, and one refused for its registration says

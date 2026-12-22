@@ -11,7 +11,7 @@ use Tests\Feature\Portal\PortalTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The base of the tests of the pages that sign a document on a person's own phone (docs/design.md AGR-6):
+ * The base of the tests of the pages that sign a document on a person's own phone (AGR-6):
  * the frontend whole, with the API faked by answers shaped as the contract describes them, one request,
  * which gives the version it asks with that version's text, and what a landing keeps for it.
  */

@@ -59,7 +59,7 @@ use Illuminate\Support\ServiceProvider;
 use Psr\Clock\ClockInterface;
 
 /**
- * The access part (docs/design.md ACC-1, ACC-2, ACC-8, ACC-13): the one decider, the access check and
+ * The access part (ACC-1, ACC-2, ACC-8, ACC-13): the one decider, the access check and
  * its record, each made by the container as it is asked for, none keeping state. It gives the decider
  * which doors are outside doors, what it reads of certifications ({@see AccessCertificationReader}) and
  * of age lines ({@see PlaceAgeLines}), the hours of areas ({@see AreaAccessHours}), and who is present ({@see AccessRecordPresence}), declares how long a

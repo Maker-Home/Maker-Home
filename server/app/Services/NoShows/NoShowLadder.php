@@ -23,7 +23,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The ladder of no-shows (docs/design.md EVT-21), worked out and never stored (P6). A registration is a
+ * The ladder of no-shows (EVT-21), worked out and never stored (P6). A registration is a
  * no-show as attendance says ({@see AttendanceReader}). It counts where it is not excused and its session has
  * a seat limit as read now, or the setting counts one without. Its step is one more than the person's other
  * counted no-shows whose session ended in the window's days before its own class ended: a session ends when it

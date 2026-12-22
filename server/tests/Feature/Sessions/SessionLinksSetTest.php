@@ -17,7 +17,7 @@ use Tests\Feature\Documents\LinkDocumentsTest;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Who sets the links a session lists of its own (docs/design.md EVT-11, EVT-15, PRM-15): the full set, as
+ * Who sets the links a session lists of its own (EVT-11, EVT-15, PRM-15): the full set, as
  * permissions are. An instructor of the class adds, edits, orders and removes them, each change audited as a
  * change of the event and nothing announced; an instructor of another session of the same program, an instructor of
  * the program who does not teach this class, a registrant, a former instructor, an instructor after the class's

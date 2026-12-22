@@ -11,7 +11,7 @@ use App\ApiClient\DocumentVersionPdf;
 use App\Http\Controllers\Public\Documents\ShowVersionPdf;
 
 /**
- * The PDF of a version given as one (docs/design.md AGR-1, AGR-2, SEC-17), as <x-feature::documents.version-body> draws it in
+ * The PDF of a version given as one (AGR-1, AGR-2, SEC-17), as <x-feature::documents.version-body> draws it in
  * the place of the text: the version's title, its size, and the address on the frontend that opens the
  * whole file in the device's own viewer ({@see ShowVersionPdf}). The
  * PDF itself is never drawn inside a page. `agreement` says whether the document is an agreement, which

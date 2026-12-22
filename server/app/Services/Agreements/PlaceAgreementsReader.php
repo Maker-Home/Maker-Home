@@ -14,7 +14,7 @@ use App\Support\Access\AgreementNotCurrent;
 use App\Support\Areas\AreaChain;
 
 /**
- * The agreements a place requires, as the access part reads them (docs/design.md ACC-30, ACC-2 step 5, AGR-4,
+ * The agreements a place requires, as the access part reads them (ACC-30, ACC-2 step 5, AGR-4,
  * AGR-8, HW-12): those required for entering the building and using tools, then those the areas of its chain list,
  * read by {@see AreaRequirements::agreementsOfEach()}, each once, kept to those asked of the person ({@see AskedAgreements}), and whether the person is current in each, by the one rule of
  * {@see AgreementSignatures::currentIn()}. An agreement not asked of them is not missing. Where the place

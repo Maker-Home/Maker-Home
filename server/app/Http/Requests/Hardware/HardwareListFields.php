@@ -12,7 +12,7 @@ use App\Services\Hardware\HardwareListFilters;
 use Illuminate\Validation\Rule;
 
 /**
- * The fields that say which hardware the list of hardware keeps (docs/design.md HW-5, INT-14, ADM-1): only
+ * The fields that say which hardware the list of hardware keeps (HW-5, INT-14, ADM-1): only
  * hardware of one type, only hardware that stands in one of some states, only that of one area and every
  * area inside it, and only that located at one tool or area, each optional, as the list and a piece's place
  * in it both read them ({@see listFilters()}).

@@ -18,7 +18,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\TestCase;
 
 /**
- * The installed portal's icon made from the organization's logo (docs/design.md POR-2), at its address
+ * The installed portal's icon made from the organization's logo (POR-2), at its address
  * beside the logo's: a square PNG of the size asked, answered to anyone with no session and kept for a
  * year, made once and then read from the frontend's storage with no second call to the API; an unknown
  * logo and a size not made are not found. The frontend's own transport is used whole, over a faked HTTP

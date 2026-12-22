@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Each audit entry names the transaction it was committed in (docs/design.md AUD-1, AUD-7): every entry of
+ * Each audit entry names the transaction it was committed in (AUD-1, AUD-7): every entry of
  * one commit carries the same transaction id, so one act that changed several records is read as one. An
  * entry written before the column has none, and its fingerprint is unchanged: the column is chained only
  * where it holds a value. The index finds a transaction's entries in the trail's order.

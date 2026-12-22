@@ -1,6 +1,6 @@
 {{--
     A message transport's section of its plugin's page (App\Http\Controllers\Admin\Plugins\ShowPlugin,
-    docs/design.md INT-6, MSG-12, SLK-1): the card Channels, the channels a post may go to as
+    INT-6, MSG-12, SLK-1): the card Channels, the channels a post may go to as
     `listDestinations` answers them ($destinations), under the one line that says how a private channel is
     added, in the plugin's own name. A table of each channel's name, whether it is private, and how many
     characters a pin there holds; on a phone the table stacks. Where the transport holds more than it lists,

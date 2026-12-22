@@ -7,7 +7,7 @@ namespace App\Support\Sessions;
 use App\Support\PublicId;
 
 /**
- * The fixed ids of the practice session and of every record under it (docs/design.md EVT-48), the same for every
+ * The fixed ids of the practice session and of every record under it (EVT-48), the same for every
  * instructor, and the one place the prefix they begin with is read. Each is {@see PublicId::LENGTH} characters of
  * 0-9, A-Z and a-z, the shape {@see PublicId::fromText()} takes, and begins with {@see self::PREFIX}: the prefix,
  * a word of three letters for the type of record, and a number of three digits. No record is ever given an id

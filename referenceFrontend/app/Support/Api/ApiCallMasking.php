@@ -11,7 +11,7 @@ use Illuminate\Http\Client\Response;
 
 /**
  * What the development bar keeps of a call that can be opened, made from the call as it was sent and
- * answered, so that it never holds a credential (docs/design.md D275, R665).
+ * answered, so that it never holds a credential (D275, R665).
  *
  * - The headers that carry the caller's token or key, and every cookie, are kept as their name and the
  *   word "hidden" ({@see HIDDEN_HEADERS}); an `Authorization` header keeps its scheme readable, as does

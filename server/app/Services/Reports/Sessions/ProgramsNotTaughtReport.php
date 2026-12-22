@@ -19,7 +19,7 @@ use App\Support\Reports\ReportRowValues;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The programs not taught for a while, on a day (docs/design.md REP-4, REP-1, REP-2): each program on file
+ * The programs not taught for a while, on a day (REP-4, REP-1, REP-2): each program on file
  * and not retired by the moment the run is for whose last session started more than the days
  * asked before it, or that has never had one, with the day its last session started, how many classes it
  * ever had, and its open requests then. A class counts as the demand by program counts one: published, not

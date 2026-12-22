@@ -36,7 +36,7 @@ use Tests\Support\Api\ScriptedCallerIdentifier;
 use Tests\Support\StaticSettings;
 
 /**
- * The API layer reads a JSON body once (docs/design.md SEC-17, SEC-48, API-4): the input check and every
+ * The API layer reads a JSON body once (SEC-17, SEC-48, API-4): the input check and every
  * later step take the fields Laravel decoded for the request, and the idempotency fingerprint hashes the
  * body where the request keeps it. A body goes through every step of the layer, an idempotency key with
  * it, to an operation that only reads its fields.

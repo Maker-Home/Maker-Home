@@ -36,7 +36,7 @@ use Database\Fixtures\CheckoutFixture;
 use Illuminate\Support\Facades\DB;
 
 /**
- * What follows a checkout (docs/design.md PAY-1, PAY-2, PAY-9, PAY-16, PAY-24, D130, SEC-12; decisions 19,
+ * What follows a checkout (PAY-1, PAY-2, PAY-9, PAY-16, PAY-24, D130, SEC-12; decisions 19,
  * 23 and 24 of the plan): the worker completes it at its plugin under its reference, and a completion whose
  * answer was lost is settled by reading it with that completion, charging once; one the payer walked away
  * from past its life is dropped unsent; a method the checkout saves becomes the saved one; each outcome

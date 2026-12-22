@@ -18,7 +18,7 @@ use App\Support\Api\ShownRefusal;
 use Psr\Clock\ClockInterface;
 
 /**
- * The card Past sessions of a program's tab Sessions (docs/design.md EVT-1, REP-3; decision 3 of the shape):
+ * The card Past sessions of a program's tab Sessions (EVT-1, REP-3; decision 3 of the shape):
  * the sessions of the program that are over, newest first, each with its day, its instructors, and how many
  * registered, checked in and completed, the counts the session's own answer gives (registeredCount,
  * checkedInCount, completedCount), and under them one row of the totals across them, a total drawn as a dash

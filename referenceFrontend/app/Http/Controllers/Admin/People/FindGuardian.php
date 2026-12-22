@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/people/{personId}/guardians/new`, and the same by POST, which the box's script asks as a person types: Add guardian (docs/design.md AGE-8), opened from the
+ * `GET /admin/people/{personId}/guardians/new`, and the same by POST, which the box's script asks as a person types: Add guardian (AGE-8), opened from the
  * Guardians card of a person under 18: a search of the roll ({@see PersonSearch}) whose every person found
  * has Add, which ties them to the person as their guardian ({@see AddGuardian}).
  */

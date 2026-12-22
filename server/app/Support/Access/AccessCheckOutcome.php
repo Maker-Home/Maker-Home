@@ -7,7 +7,7 @@ namespace App\Support\Access;
 use App\Enums\Catalogue\HardwareType;
 
 /**
- * What one access check came to (docs/design.md ACC-8, ACC-9): the decider's answer, the two lines a
+ * What one access check came to (ACC-8, ACC-9): the decider's answer, the two lines a
  * reader shows for it, the session at a tool it opened, extended or ended, and the type of the hardware
  * the key that asked stands for, which decides whether its answer is the bare one (SEC-68). It holds
  * nothing of what was scanned.

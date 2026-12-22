@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A purchase claims a discount code's use (docs/design.md PAY-17, R341, R622).
+ * A purchase claims a discount code's use (PAY-17, R341, R622).
  *
  * discount_redemptions.person_id may be null: a purchase by a buyer not yet on record claims the code when
  * its charge is ordered, and the claim is given its payer in the transaction that completes the purchase.

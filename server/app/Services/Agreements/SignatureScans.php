@@ -19,7 +19,7 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The scan of a signature on paper (docs/design.md AGR-2, AGR-7, SEC-17): a PDF, a JPEG or a PNG, kept
+ * The scan of a signature on paper (AGR-2, AGR-7, SEC-17): a PDF, a JPEG or a PNG, kept
  * encrypted through the stored files under the purpose {@see PURPOSE}, whose files belong to the
  * signature. A signature on paper takes one scan, once: the scan is the evidence of what was signed, so it
  * is never replaced and never removed, as the signature is not, and it stays when the person's other

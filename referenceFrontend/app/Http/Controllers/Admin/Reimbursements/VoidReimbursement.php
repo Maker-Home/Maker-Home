@@ -16,7 +16,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/reimbursements/{reimbursementRequestId}/void`: Void's save (docs/design.md PAY-77,
+ * `POST /admin/reimbursements/{reimbursementRequestId}/void`: Void's save (PAY-77,
  * voidReimbursementRequest): the reason, with the key the form carries and the request's version tag as the form
  * drew it. No reason is marked and nothing is sent. Back to the All tab of Reimbursements, or the Approved tab of
  * Instructor pay where it was opened there, where the request reads voided: its line and the line that voids it

@@ -17,7 +17,7 @@ use Tests\Feature\SignIn\SignInTestCase;
 use Tests\Support\FixedOperatorDetails;
 
 /**
- * A marked key names a client the first-party step can match (docs/design.md API-17): a return address
+ * A marked key names a client the first-party step can match (API-17): a return address
  * on a host in brackets, with an underscore or in letters other than a to z is one the rule for return
  * addresses takes and the step gives no origin for, so every call through a marked key for a client with
  * only such addresses would be refused. Making one is refused when the key is made, with the reason, by

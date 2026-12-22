@@ -9,7 +9,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
- * A record mentioned inside another is given in one shape, the reference, for every type (docs/design.md API-1):
+ * A record mentioned inside another is given in one shape, the reference, for every type (API-1):
  * every field that holds one, alone or in a list, names the type it mentions in `x-references`, and no other
  * shape of the contract is only an id and a name or a title, nor gives a name beside an id of the same stem. The committed file is read, which other tests hold
  * to what the code generates.

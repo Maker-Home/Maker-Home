@@ -19,7 +19,7 @@ use Tests\Support\Billing\ConcurrentBillingRun;
 use Tests\Support\Memberships\ConcurrentFreeMonths;
 
 /**
- * A free month given or taken back at the moment a renewal is raised (docs/design.md PAY-73, PAY-33), each in
+ * A free month given or taken back at the moment a renewal is raised (PAY-73, PAY-33), each in
  * a process of its own: the run and a taking back take the payer's lock of the billing schedule in turn, so
  * either the renewal uses the month and the taking back is refused, or the grant is taken back and the renewal
  * is charged its price; and a month given as the run raises the renewal is either used by it or left whole for

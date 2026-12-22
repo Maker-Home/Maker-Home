@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\FrontendAuthenticators;
 
 /**
- * An authenticator app's set-up begun (docs/design.md SEC-2): the new secret, as text to type into the
+ * An authenticator app's set-up begun (SEC-2): the new secret, as text to type into the
  * app and as a QR code for it to scan, answered this once. It waits, in the browser's session at the
  * sign-in part and for that sign-in session alone, for the first code the app makes from it; nothing is
  * stored until then. A set-up begun again replaces this one.

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The hooks part (docs/design.md INT-7, INT-8, AUD-1, D154).
+ * The hooks part (INT-7, INT-8, AUD-1, D154).
  *
  * hook_outbox is a working table: one row for each hook announced, written in the transaction of the
  * change behind it, beside the job that fans it out, so a hook exists if and only if its change does. The

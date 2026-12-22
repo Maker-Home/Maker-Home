@@ -33,7 +33,7 @@ use Illuminate\Database\Query\Expression;
 use Psr\Log\LoggerInterface;
 
 /**
- * Reads the audit trail (docs/design.md AUD-7, AUD-9): one record's history, one person's, a span of
+ * Reads the audit trail (AUD-7, AUD-9): one record's history, one person's, a span of
  * time, or any mix of the contract's filters, newest first, a page at a time.
  *
  * A page ends where the next begins: it is paged by the shared pager on the entries' positions, and the
@@ -276,7 +276,7 @@ final readonly class AuditReader
     /**
      * What an integration key vouched for since a moment, of some types of records made or changed: the
      * history the written response to a frontend's host that was read takes, to find who typed or was
-     * shown a secret through that frontend (docs/design.md SEC-29, SEC-19). Each entry is given with the
+     * shown a secret through that frontend (SEC-29, SEC-19). Each entry is given with the
      * person whose record it was: the `personId` its own changes name, else the one the record's earliest
      * entry named, else the person who acted. A secret field is never read. One query answers, oldest
      * first.

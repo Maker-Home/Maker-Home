@@ -12,7 +12,7 @@ use App\ApiClient\StartMembershipPurchaseRequest;
 use Illuminate\Http\Request;
 
 /**
- * A visitor's joining form as `startMembershipPurchase` takes it (docs/design.md MEM-4, MEM-13): the
+ * A visitor's joining form as `startMembershipPurchase` takes it (MEM-4, MEM-13): the
  * legal name, the email address and the date of birth, which it asks, and the display name, the phone,
  * the postal address and the emergency contact, which it takes when given. The inputs are named as the
  * operation names its fields (`postalAddress[city]`), so a field the API finds at fault is marked on its

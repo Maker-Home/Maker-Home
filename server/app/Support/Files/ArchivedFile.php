@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Files;
 
 /**
- * One stored file as a backup holds it (docs/design.md OPS-30, OPS-35): which plugin kept it and where,
+ * One stored file as a backup holds it (OPS-30, OPS-35): which plugin kept it and where,
  * the size and SHA-256 its record held of what is kept, what the backup said of the bytes it read, and the
  * size and SHA-256 of the bytes the backup holds.
  */

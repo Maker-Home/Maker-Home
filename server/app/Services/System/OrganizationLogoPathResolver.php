@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Models\System\OrganizationLogo;
 
 /**
- * Resolves `organizationLogoId` in a path (docs/design.md SEC-10, OPS-9): the organization's logo now, by
+ * Resolves `organizationLogoId` in a path (SEC-10, OPS-9): the organization's logo now, by
  * its public id, so a logo since replaced or removed is not found. Whether the caller may reach it is the
  * operation's to answer, asked next; the logo is public.
  */

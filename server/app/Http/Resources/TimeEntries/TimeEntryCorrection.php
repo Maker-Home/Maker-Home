@@ -9,7 +9,7 @@ use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\References;
 
 /**
- * The last correction of a time entry (docs/design.md INS-2): why, when, and who made it.
+ * The last correction of a time entry (INS-2): why, when, and who made it.
  */
 final readonly class TimeEntryCorrection
 {

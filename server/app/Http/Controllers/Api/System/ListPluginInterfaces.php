@@ -8,7 +8,7 @@ use App\Http\Resources\System\PluginInterfaceList;
 use App\Services\System\PluginInterfaces;
 
 /**
- * List the server's plugin interfaces (docs/design.md INT-19): the specification someone writes a plugin from,
+ * List the server's plugin interfaces (INT-19): the specification someone writes a plugin from,
  * read from the code as the contract is. What every plugin implements and the fields of its manifest; each
  * capability's interface with its version, the part of the server that calls it, its methods with their
  * signatures, the refusals each may answer and the ability it needs, its abilities with the PHP interface

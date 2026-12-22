@@ -11,7 +11,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The purchases' references to people, moved when two records are merged (docs/design.md MEM-14): the
+ * The purchases' references to people, moved when two records are merged (MEM-14): the
  * buyer and the person who started each purchase, and the person a line of one is for.
  */
 final readonly class PurchasesReferenceHolder implements PersonReferenceHolder

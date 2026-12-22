@@ -13,7 +13,7 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The units of one Store item, as the Units card on the item's page declares them (docs/design.md ADM-1,
+ * The units of one Store item, as the Units card on the item's page declares them (ADM-1,
  * SVC-12, listItemUnits, readItemUnitNeighbors): every unit of the item, retired ones among them, the item
  * by its id in the page's path, the filter of the record set elsewhere, with no filter, search or order of
  * its own, since the operation takes none. Its page is read by the card's own cursor

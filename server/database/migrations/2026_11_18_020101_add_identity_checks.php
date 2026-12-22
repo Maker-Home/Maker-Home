@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The identity checks made at orientation (docs/design.md MEM-18): `identity_checks`, a record, one row
+ * The identity checks made at orientation (MEM-18): `identity_checks`, a record, one row
  * for each time a person's identity document was looked at in person.
  *
  * A check is the person whose document it was, the type of document, who checked it and when. Nothing

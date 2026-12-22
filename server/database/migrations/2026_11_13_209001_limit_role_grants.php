@@ -1,7 +1,7 @@
 <?php
 
 /*
- * A holding of a role can carry a limit (docs/design.md PRM-5): one record of one kind, so that the
+ * A holding of a role can carry a limit (PRM-5): one record of one kind, so that the
  * permissions of its role that may be limited to that kind are given on that record alone.
  *
  * role_grants.limit_kind: the kind of record, a value of HoldingLimitKind; null for a holding with no

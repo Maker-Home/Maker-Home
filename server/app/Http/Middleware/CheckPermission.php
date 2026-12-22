@@ -21,7 +21,7 @@ use Illuminate\Routing\Route;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Step five, and one of the four declarations (docs/design.md SEC-1, API-10, PRM-11): the permission the
+ * Step five, and one of the four declarations (SEC-1, API-10, PRM-11): the permission the
  * operation requires, or that it is public. A call with no credential to an operation that is not
  * public is refused for its missing credential; any other caller is asked of the one permission
  * function, before any record is looked at, and a refusal is counted as a security event (SEC-28).

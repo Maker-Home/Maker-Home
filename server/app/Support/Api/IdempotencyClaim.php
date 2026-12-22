@@ -7,7 +7,7 @@ namespace App\Support\Api;
 use Illuminate\Http\Request;
 
 /**
- * One caller's use of one `Idempotency-Key` on one operation (docs/design.md API-4), with the
+ * One caller's use of one `Idempotency-Key` on one operation (API-4), with the
  * fingerprint of the request it came with: a repeat must be the same request to be answered with the
  * first answer. Kept on the request while the operation runs, so its transaction keeps the answer.
  */

@@ -1,4 +1,4 @@
-// The session pass's page (docs/design.md EVT-33), on the sample pass that `mh db load-samples` makes
+// The session pass's page (EVT-33), on the sample pass that `mh db load-samples` makes
 // (SessionPassSampleFixture), at 390 pixels wide. The link's pass is the part after `#`: the page draws it as
 // a QR code that the scanner's committed decoder (public/assets/vendor/jsqr/) reads back as the pass, no
 // request the page makes carries it, and Print is shown. Printed, the code is 6 cm wide, and the header,

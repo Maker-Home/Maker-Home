@@ -8,7 +8,7 @@ use App\Enums\FrontendSignIn\AuthenticationWay;
 use App\Enums\FrontendSignIn\SecondFactorAgainState;
 
 /**
- * What a signed-in browser's person is to do to bring a role's powers back (docs/design.md SEC-21, SEC-2,
+ * What a signed-in browser's person is to do to bring a role's powers back (SEC-21, SEC-2,
  * R127): give their second factor again in one of the ways listed, or set one up first.
  */
 final readonly class SecondFactorAgain

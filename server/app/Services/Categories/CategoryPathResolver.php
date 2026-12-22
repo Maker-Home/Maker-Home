@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Models\Categories\Category;
 
 /**
- * Resolves `categoryId` in a path (docs/design.md SEC-10, EVT-29): a category of session by its public
+ * Resolves `categoryId` in a path (SEC-10, EVT-29): a category of session by its public
  * id, retired or not, since a retired category is still renamed and retiring it again answers as the
  * first time did. Whether the caller may reach it is the permission function's, asked next.
  */

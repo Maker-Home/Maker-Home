@@ -9,7 +9,7 @@ use App\Services\CheckoutGuard\CheckoutConditions;
 use App\Services\CheckoutGuard\CheckoutPauses;
 
 /**
- * Resume public checkout, in one step (docs/design.md SEC-12, SEC-29, W-69): the pause that holds ends
+ * Resume public checkout, in one step (SEC-12, SEC-29, W-69): the pause that holds ends
  * now, whether an admin or the guard made it. Declines counted before the resume no longer count toward
  * a new pause, so the resume opens public checkout. With no pause holding nothing changes. Who resumed is recorded in the
  * audit trail. It is made from how checkout stood when the admin read it (API-26), and answers how it

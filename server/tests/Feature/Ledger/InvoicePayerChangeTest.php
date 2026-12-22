@@ -26,7 +26,7 @@ use App\Support\People\UpdateDetailsRequest;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Whose a household's invoice is after the household's payer changes (docs/design.md MEM-2, PAY-5, PRM-15,
+ * Whose a household's invoice is after the household's payer changes (MEM-2, PAY-5, PRM-15,
  * SEC-10, MEM-13), read through the API with the clock stopped: an invoice with nothing owed that money or
  * credit paid stays with whoever paid it last, for good; any other, unpaid, paid in part, or voided with no
  * money, passes to the household's present payer. Nothing is written at the change. Each case is read as

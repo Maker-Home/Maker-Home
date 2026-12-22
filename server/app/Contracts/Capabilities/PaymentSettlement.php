@@ -9,7 +9,7 @@ use App\Support\Integrations\PaymentFields;
 use App\Support\Memberships\Money;
 
 /**
- * One payout of a payment company (docs/design.md PAY-14, PAY-51): what the charges it carried came to,
+ * One payout of a payment company (PAY-14, PAY-51): what the charges it carried came to,
  * what it took back of earlier ones (refunds, and disputes lost or held back), the fees it kept, any other
  * adjustment it made, and what it paid out. What it paid out is what the charges came to, less what it
  * took back and its fees, with the adjustments: so a payout that carries refunds can come to less than

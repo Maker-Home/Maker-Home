@@ -2,7 +2,7 @@
 
 /*
  * A certification answers the permissions it carries, `levels`, `permissionsApart` and
- * `permissionsWithin` (docs/design.md PRM-3, PRM-5), so the answers kept for a repeat of making and
+ * `permissionsWithin` (PRM-3, PRM-5), so the answers kept for a repeat of making and
  * changing a certification, which hold the shape of before, are forgotten.
  */
 

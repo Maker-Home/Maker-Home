@@ -9,7 +9,7 @@ use App\Http\Requests\Memberships\PlanFields;
 use App\Support\Contract\Describes;
 
 /**
- * The input of merging two records where neither has a sign-in (docs/design.md MEM-14): the record
+ * The input of merging two records where neither has a sign-in (MEM-14): the record
  * merged into the one in the path. Whether it exists is the operation's to answer, with
  * `unknownReference`.
  */

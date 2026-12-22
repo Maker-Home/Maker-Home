@@ -16,7 +16,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Fetch the PDF of a version of a document given as one (docs/design.md AGR-1, AGR-2, SEC-17): the file itself, as
+ * Fetch the PDF of a version of a document given as one (AGR-1, AGR-2, SEC-17): the file itself, as
  * an attachment of type PDF that must not be stored and is never shown as a page, exactly as it was published and
  * signed. Who may read it is exactly who may read the version: whoever may read the document now, and a person
  * signed in who signed the version. A version of text has no PDF.

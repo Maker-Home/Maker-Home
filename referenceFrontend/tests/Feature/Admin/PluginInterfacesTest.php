@@ -7,7 +7,7 @@ namespace Tests\Feature\Admin;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The admin's Plugin interfaces pages (docs/design.md INT-19, ADM-20), drawn from listPluginInterfaces alone:
+ * The admin's Plugin interfaces pages (INT-19, ADM-20), drawn from listPluginInterfaces alone:
  * the index shows how a plugin is written and lists every interface by its group, each leading to its own
  * page; the page of an interface draws it alone, with a card each of the objects its methods name and those
  * they hold, which a signature's typed object leads to, and an id the server does not have is not found;

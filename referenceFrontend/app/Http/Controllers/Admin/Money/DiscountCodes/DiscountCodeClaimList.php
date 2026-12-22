@@ -12,7 +12,7 @@ use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
 
 /**
- * The claims of one discount code as the list declares itself (docs/design.md ADM-1, PAY-17,
+ * The claims of one discount code as the list declares itself (ADM-1, PAY-17,
  * listDiscountCodeClaims): the order a claim was made for, as text, shown from the start. Its route is the
  * code's page ({@see ShowDiscountCode}), whose section Claims draws it, so the list's filter and page stand
  * in the query of the code's own address; the route takes the code's id, the filter of the code, set

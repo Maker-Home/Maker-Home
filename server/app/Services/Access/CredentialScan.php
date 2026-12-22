@@ -11,7 +11,7 @@ use App\Support\Access\ScannedCredential;
 use App\Support\PublicIdGenerator;
 
 /**
- * Whose a scanned text is (docs/design.md ACC-4, ACC-5, SEC-10, LOG-3): it asks the registry of
+ * Whose a scanned text is (ACC-4, ACC-5, SEC-10, LOG-3): it asks the registry of
  * credentials whose the text is, reads that person if they still stand and, for a person's credential
  * that works, has the registry use it once. It answers a {@see ScannedCredential}: nobody's; a person's
  * credential that does not work now, with its reason; or a person's credential, used once, with what

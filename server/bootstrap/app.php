@@ -6,7 +6,7 @@
  * Two departures from Laravel's skeleton hold for every package. The framework's own configuration
  * files are not merged under ours, so a value the server runs on is one of config/*.php and reads only
  * MH_* variables; a setting a framework part needs is added to those files. And there is no .env file:
- * the environment comes from compose or the host (docs/design.md SEC-4).
+ * the environment comes from compose or the host (SEC-4).
  *
  * Routes. An operation is a route in routes/api/<part>.php, one file per part, every file loaded by
  * listing the folder, under /api/v1 and in the `api` group; a file named routes/api/frontend*.php is

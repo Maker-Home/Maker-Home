@@ -20,7 +20,7 @@ use App\Support\Api\TokenChoice;
 use App\Support\Refusal;
 
 /**
- * Saved views as a caller is given them (docs/design.md REP-3, SEC-10, API-5). A view names its maker
+ * Saved views as a caller is given them (REP-3, SEC-10, API-5). A view names its maker
  * whole, or not at all where the caller may not see the maker's name, and says whether the caller may
  * change it, as the permission function answers: only its maker may. A view holds filters and an order
  * on people's fields, so a caller is given each parameter and the order only where they may filter or
@@ -120,7 +120,7 @@ final readonly class SavedViewResources
     }
 
     /**
-     * What a change of a view takes from its caller (docs/design.md API-26): a write takes only what its caller
+     * What a change of a view takes from its caller (API-26): a write takes only what its caller
      * is given. The parameters sent replace those the caller is given, and every parameter stored that the
      * caller is not given keeps its value beside them. A parameter or an order the caller may not use, and an
      * order sent over a stored one they are not given, are refused.

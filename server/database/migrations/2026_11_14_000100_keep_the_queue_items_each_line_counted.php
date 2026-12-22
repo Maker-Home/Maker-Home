@@ -2,7 +2,7 @@
 
 /*
  * What a queue that posts each item knows it has told a place without a post of the item's own
- * (docs/design.md QUE-4, SEC-28, SLK-6, AUD-1, D154).
+ * (QUE-4, SEC-28, SLK-6, AUD-1, D154).
  *
  * queue_items_counted: a working table, written only by App\Services\Queues\CountedQueueItems. One row
  * says one item, by the origin its own post would have, needs no post of its own at one place: either a

@@ -16,7 +16,7 @@ use App\Support\Contract\Derived;
 use App\Support\PublicId;
 
 /**
- * A person's consent to texts, as the API gives it (docs/design.md MSG-9, POR-9): the wording a person is
+ * A person's consent to texts, as the API gives it (MSG-9, POR-9): the wording a person is
  * shown before they agree, with its version, which agreeing names; whether they hold a consent, and if so
  * at which number, with which version of the wording, where and when; and whether they may be texted now,
  * which they may only while the number consented at is still their own number for messages, confirmed.

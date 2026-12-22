@@ -8,7 +8,7 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The settings of purchases (docs/design.md SEC-13, PAY-2): how many purchases one email and one caller's
+ * The settings of purchases (SEC-13, PAY-2): how many purchases one email and one caller's
  * address may hold open at once, and how long what was typed for a purchase is kept past its end.
  */
 final readonly class PurchasesSettings

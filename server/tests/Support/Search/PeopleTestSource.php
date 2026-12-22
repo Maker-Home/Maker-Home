@@ -25,7 +25,7 @@ use App\Support\Search\SearchResult;
 use App\Support\Search\SearchWeight;
 
 /**
- * A source of the group People for the search part's own tests (docs/design.md ADM-13), over real people
+ * A source of the group People for the search part's own tests (ADM-13), over real people
  * and the real permission function, kept to the people a test names, so a run's residue is not searched.
  * It holds the three rules a real source keeps. A document holds the name and the email address messages
  * go to, recorded facts both; a merged person has none. The ask is made only for a caller who may list

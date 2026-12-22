@@ -22,7 +22,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * The pricing levels of programs, and the copies a session over or canceled keeps of its program's
- * (docs/design.md EVT-43, EVT-5, EVT-1): the one reader and the one writer of them. A record's levels are given whole: a level named by its id is kept and changed, one
+ * (EVT-43, EVT-5, EVT-1): the one reader and the one writer of them. A record's levels are given whole: a level named by its id is kept and changed, one
  * with no id is new, and one of the record left out is retired, never deleted, since a registration names
  * it. A retired level named again is offered again. The levels sent stand in the order sent. A record
  * always keeps one level not retired, since the list sent holds one at least. The tax class a level's lines

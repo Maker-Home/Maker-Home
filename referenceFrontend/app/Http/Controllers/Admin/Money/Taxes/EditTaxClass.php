@@ -18,7 +18,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/taxes/classes/{taxClassKey}`: edit a tax class (docs/design.md PAY-66, PAY-72,
+ * `POST /admin/taxes/classes/{taxClassKey}`: edit a tax class (PAY-66, PAY-72,
  * changeTaxClass): its name, whether it is taxed, and on whose advice. A name left empty sends nothing. The
  * API refuses a class switched to taxed with no rate, and one taxed with nobody's advice, in its own words.
  * It asks a recent reauthentication, so the first answer may draw the dialog that confirms it is you, and

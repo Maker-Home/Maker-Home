@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The audit trail (docs/design.md AUD-1, AUD-6): one row for each change to a record, written by the
+ * The audit trail (AUD-1, AUD-6): one row for each change to a record, written by the
  * audit path just before the change's transaction commits, each chained to the one before by its
  * fingerprint. Entries are only ever added. The application's write guard refuses any other write, and
  * the database refuses it too: a trigger that only refuses stops every UPDATE, DELETE and TRUNCATE of the

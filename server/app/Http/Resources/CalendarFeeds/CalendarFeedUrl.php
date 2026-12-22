@@ -8,7 +8,7 @@ use App\Enums\Contract\StringFormat;
 use App\Support\Contract\Format;
 
 /**
- * The secret URL of a person's own calendar feed, just made (docs/design.md EVT-14, API-23, LOG-3):
+ * The secret URL of a person's own calendar feed, just made (EVT-14, API-23, LOG-3):
  * the one answer that ever carries it. The server keeps a fingerprint of its secret alone, so it is shown
  * this once, and a new one stops it.
  */

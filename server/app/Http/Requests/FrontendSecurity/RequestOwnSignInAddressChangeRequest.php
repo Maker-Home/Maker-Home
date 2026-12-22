@@ -9,7 +9,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of asking to change one's own sign-in address (docs/design.md MEM-21, SEC-16): the new
+ * The input of asking to change one's own sign-in address (MEM-21, SEC-16): the new
  * address, which must confirm the change from a link sent to it.
  */
 #[Describes('The new sign-in address. Nothing changes until the change is confirmed from a link sent to it.', field: 'address')]

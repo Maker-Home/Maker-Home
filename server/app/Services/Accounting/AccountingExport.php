@@ -23,7 +23,7 @@ use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
 /**
- * The accounting export (docs/design.md PAY-15, QBO-5, QBO-10): posts each record of money to the accounting
+ * The accounting export (PAY-15, QBO-5, QBO-10): posts each record of money to the accounting
  * plugin the money setting names, from the first day it names, once recorded, and retries.
  *
  * A run finds what waits ({@see AccountingRecords::waiting()}), makes each a posting, and posts the postings

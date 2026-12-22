@@ -12,7 +12,7 @@ use App\Support\Admin\Lists\RecordChoices;
 use Illuminate\Container\Attributes\Scoped;
 
 /**
- * The programs the list of sessions and the list of people are filtered by (docs/design.md ADM-1, listPrograms):
+ * The programs the list of sessions and the list of people are filtered by (ADM-1, listPrograms):
  * the API's, asked only of a person who may see programs, up to the largest page it gives.
  */
 #[Scoped]

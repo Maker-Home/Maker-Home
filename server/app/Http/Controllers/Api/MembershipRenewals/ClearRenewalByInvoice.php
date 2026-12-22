@@ -11,7 +11,7 @@ use App\Services\Memberships\MembershipService;
 use Illuminate\Http\Request;
 
 /**
- * Have a membership that renews by invoice be charged again (docs/design.md MIG-27): from its next billing
+ * Have a membership that renews by invoice be charged again (MIG-27): from its next billing
  * day on, what falls due for it is charged to its payer's saved method. Clearing it again changes nothing.
  * It is made from the membership as the caller read it (API-26), and answers the membership as its read
  * gives it, with its new tag.

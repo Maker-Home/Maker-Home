@@ -21,7 +21,7 @@ use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\FirstParty\OnlyFrontends;
 
 /**
- * An address a person's messages go to, confirmed by a link sent to it (docs/design.md SEC-14, NTF-7,
+ * An address a person's messages go to, confirmed by a link sent to it (SEC-14, NTF-7,
  * R80, R242): an address typed here is sent the link, which names nobody, and the page it opens says
  * what pressing does and names nobody; its press, in any browser, confirms it, but for an address
  * another person signs in with, which is confirmed for nobody and answered the same; a sign-in address, an address already confirmed, a change that

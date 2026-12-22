@@ -1,5 +1,5 @@
 {{--
-    The fields of a role, for a new role and on a role's page, which is its form (docs/design.md PRM-3): its name, then its
+    The fields of a role, for a new role and on a role's page, which is its form (PRM-3): its name, then its
     permissions in the permissions component (<x-feature::permissions.permissions>), a tick box form whose every input is a
     single permission, sent under `permissions[]`, with Advanced, and at the right of each opened
     permission a chip for each other role that holds it ($chips). All permissions sits above the cards; a

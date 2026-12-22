@@ -1,6 +1,6 @@
 {{--
     The choice of a pricing level for each person being registered, inside a form of the member's side or the
-    nonmember's side (docs/design.md EVT-43, App\Support\Sessions\PricingLevelChoices), drawn only where the session
+    nonmember's side (EVT-43, App\Support\Sessions\PricingLevelChoices), drawn only where the session
     offers several levels: one group of radio buttons for each person, by their key, each option the level's
     name, its line of description and what the person pays, a level sold out drawn disabled and marked "Sold
     out", never left out. A group starts on what the last press chose, or on the first level not sold out.

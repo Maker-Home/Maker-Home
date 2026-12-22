@@ -18,7 +18,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The base of the tests of confirming a phone number by a texted code (docs/design.md SEC-14, MSG-9): the
+ * The base of the tests of confirming a phone number by a texted code (SEC-14, MSG-9): the
  * base of what people choose about notifications, a text transport of the test's own in use unless a test
  * says otherwise, and the person asking for a code through its operation, the job that texts it run as the
  * worker runs it, and the answer given through the service, as the first-party operation gives it, from an

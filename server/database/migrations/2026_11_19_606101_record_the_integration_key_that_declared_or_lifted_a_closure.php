@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The integration key that declared or lifted a closure (docs/design.md EVT-27, API-22): a key given the
+ * The integration key that declared or lifted a closure (EVT-27, API-22): a key given the
  * permission to declare closures declares and lifts one, and the closure records the key.
  * `declared_by_person_id` may now be null, and the table gains `declared_by_integration_key_id` and
  * `lifted_by_integration_key_id`. A closure is always declared by someone, so exactly one of its declarers

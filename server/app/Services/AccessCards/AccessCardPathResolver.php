@@ -9,7 +9,7 @@ use App\Models\AccessCards\AccessCard;
 use App\Models\People\Person;
 
 /**
- * Resolves `accessCardId` in a path (docs/design.md SEC-10, ACC-6): a person's card, unassigned or not, by
+ * Resolves `accessCardId` in a path (SEC-10, ACC-6): a person's card, unassigned or not, by
  * its public id, under the person the path named before it. A card of another person is none, so it is
  * answered not found. Whether the caller may reach it is the permission function's, asked next.
  */

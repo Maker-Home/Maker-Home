@@ -19,7 +19,7 @@ use App\Support\System\OrganizationLogoRefused;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The organization's logo (docs/design.md OPS-9, SEC-17), which every page's header and the sign-in pages
+ * The organization's logo (OPS-9, SEC-17), which every page's header and the sign-in pages
  * draw in place of its name: kept, replaced, removed and given through the stored files as a program's
  * picture is, under the purpose {@see PURPOSE}, whose file belongs to its {@see OrganizationLogo} record. It
  * takes a PNG, a JPEG or a WebP picture of at most {@see MAX_BYTES} bytes and {@see MAX_SIDE} pixels on a

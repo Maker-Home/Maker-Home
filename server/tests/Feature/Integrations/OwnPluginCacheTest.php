@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * A plugin's memory as production keeps it (docs/design.md INT-6, R102, SEC-45): in Laravel's cache
+ * A plugin's memory as production keeps it (INT-6, R102, SEC-45): in Laravel's cache
  * store in the database, with the real writer outside transactions. Each plugin reads only its own
  * keys; a value put inside a transaction that then rolls back, as the door's refusal does, is read by the
  * next call; a value runs out when its time is up; a claim stands at once for every call, inside an

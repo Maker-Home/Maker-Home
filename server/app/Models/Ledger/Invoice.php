@@ -27,7 +27,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A bill to one payer (docs/design.md PAY-5, PAY-19): where it came from, why, when it was raised and
+ * A bill to one payer (PAY-5, PAY-19): where it came from, why, when it was raised and
  * is due, and who raised it by hand. Its lines say
  * what it is for; whether it is open, part paid, paid or void, and what is still owed on it, are
  * worked out from the ledger's rows when asked (P6). An invoice brought by an import announces nothing

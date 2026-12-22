@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Reimbursements for anyone (docs/design.md PAY-74 to PAY-77). A reimbursement request names a class only where
+ * Reimbursements for anyone (PAY-74 to PAY-77). A reimbursement request names a class only where
  * it is asked on one, so its class may be empty, and it keeps the way its person asked to be paid back, paid out
  * or credit: every request on file was asked on a class and paid out, which the column's default fills before it
  * goes. An approval writes either the line owed to the person or a credit on the ledger, never both, and the

@@ -16,7 +16,7 @@ use Tests\Support\ItemAnswers as S;
 use Tests\Support\RefundStates;
 
 /**
- * The public Donate page and the page after the payment (docs/design.md PAY-18), with the client faked:
+ * The public Donate page and the page after the payment (PAY-18), with the client faked:
  * the donation items anyone may give, drawn with a button for each set price and, where the giver chooses,
  * an amount, how often and Give; a visitor's name and address asked once, a person signed in asked
  * nothing; the press that starts the purchase under its key and goes to the checkout page; a refusal

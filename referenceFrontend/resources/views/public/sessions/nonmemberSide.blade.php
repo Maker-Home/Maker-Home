@@ -1,6 +1,6 @@
 {{--
     The nonmember's side of a session's panel, for a visitor (public/sessions/panel.blade.php), headed "Not a
-    member? Register here" and never "guest" (docs/design.md D214), with the nonmember's price on the
+    member? Register here" and never "guest" (D214), with the nonmember's price on the
     right; then, as $side says (App\Http\Controllers\Public\Sessions\NonmemberSide):
 
     - the form, for exactly what the session asks: name, the email address typed twice, "Email" and
@@ -33,7 +33,7 @@
     - paid and not given: the server's words, and "Done";
     - the session's waiting list open: "This class is full." where its seats stand full, the email address
       typed twice, "Email" and "Confirm email", at a session that waits by pricing level the sold-out level
-      whose list is joined (docs/design.md EVT-31), and "Join the waiting list"; once joined, the side says so
+      whose list is joined (EVT-31), and "Join the waiting list"; once joined, the side says so
       (public.events.visitorWaitlistForm). Where the form registers at a session that waits by pricing level
       and some of its levels are sold out, the same form stands under it, after one line that says so, so a
       visitor joins a sold-out level's list while another level still has seats.

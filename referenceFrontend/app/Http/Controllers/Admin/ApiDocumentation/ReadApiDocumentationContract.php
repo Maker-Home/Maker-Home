@@ -13,7 +13,7 @@ use Illuminate\Http\Response;
 /**
  * `GET /admin/api-documentation/openapi.json`: the contract of the server the frontend runs beside, as
  * readSpecification answers it, for the API documentation page's viewer and its Download button
- * (docs/design.md API-9, SEC-19). The client decodes the answer, so it is written again here: the same
+ * (API-9, SEC-19). The client decodes the answer, so it is written again here: the same
  * values, not the same bytes, and the whole stays an object even when it is empty. A refusal is the
  * admin's page for a refused read.
  */

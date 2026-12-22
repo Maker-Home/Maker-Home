@@ -17,7 +17,7 @@ use App\Support\Sessions\SeatsTaken;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Registering for a session (docs/design.md EVT-3, EVT-6, PAY-16; proposals N2 and N4 of the plan):
+ * Registering for a session (EVT-3, EVT-6, PAY-16; proposals N2 and N4 of the plan):
  * registerForSession takes the seat at once and orders the charge of the member's price to the member's own
  * saved method; a repeat with the same key registers nothing more; the payment confirms it; a charge that
  * fails cancels it, frees the seat and voids its lines, and the member is told; a charge not yet settled

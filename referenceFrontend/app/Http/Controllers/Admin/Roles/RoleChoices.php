@@ -12,7 +12,7 @@ use App\Support\Admin\Lists\RecordChoices;
 use Illuminate\Container\Attributes\Scoped;
 
 /**
- * The roles the list of who has which role is filtered by (docs/design.md ADM-1, listRoles): the API's,
+ * The roles the list of who has which role is filtered by (ADM-1, listRoles): the API's,
  * asked only of a person who may list roles, up to the largest page it gives.
  */
 #[Scoped]
