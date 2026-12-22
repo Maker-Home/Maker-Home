@@ -107,8 +107,6 @@ final class LayoutTest extends AdminScreenTestCase
         foreach (['//elsewhere.example/admin', 'https://elsewhere.example/'] as $returnTo) {
             $this->assertSame('/portal/security/sign-in', $this->get('/sign-in-and-security?returnTo='.rawurlencode($returnTo))->headers->get('Location'), 'Whatever it is given, it leads to the frontend\'s own page.');
         }
-        $this->get('/reauthentication/return')->assertNotFound();
-        $this->get('/reauthentication/prove')->assertNotFound();
     }
 
     public function test_no_layout_writes_the_address_it_was_drawn_at_into_a_link(): void

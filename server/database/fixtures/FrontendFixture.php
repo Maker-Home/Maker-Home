@@ -29,9 +29,9 @@ use App\Support\SignIn\FrontendRedirectUris;
  * on its own pages with no step by hand. Whoever reaches the development server may call those
  * operations with it, since its text is in the repository.
  *
- * The client is registered with the two addresses a frontend sends a browser back to on the server's
- * pages: its sign-in's return and, on the same host, its reauthentication's return (SEC-59,
- * {@see FrontendRedirectUris}), as `mh client add --frontend-key` registers a real frontend.
+ * The client is registered with the addresses a frontend has a browser sent back to: its sign-in's
+ * return and, on the same host, the two a checkout brings the payer back to ({@see FrontendRedirectUris}),
+ * as `mh client add --frontend-key` registers a real frontend.
  *
  * Built through the client service and the key service, each in the one way they take an id, a secret or
  * a text that is given, which production refuses. Asked again for a client or a key that is already
@@ -78,9 +78,6 @@ final readonly class FrontendFixture
 
     /** The address the development frontend's sign-in comes back to, through the development web server. */
     public const string DEVELOPMENT_RETURN_URL = 'https://frontend.localhost:8191'.FrontendPaths::SIGN_IN_RETURN;
-
-    /** The path on a frontend a reauthentication comes back to, on the host its sign-in comes back to. */
-    public const string REAUTHENTICATION_RETURN_PATH = FrontendRedirectUris::REAUTHENTICATION_PATH;
 
     /** The name the frontend's client and key are given. */
     private const string NAME = 'Reference frontend';
@@ -141,10 +138,10 @@ final readonly class FrontendFixture
      * @param  string  $clientId  Its client id, a public id.
      * @param  string  $clientSecret  Its client secret.
      * @param  string  $frontendKey  Its integration key's text.
-     * @param  string  $returnUrl  The exact address its sign-in comes back to; its reauthentication comes
-     *                             back to {@see self::REAUTHENTICATION_RETURN_PATH} on the same host.
+     * @param  string  $returnUrl  The exact address its sign-in comes back to; it is registered with the
+     *                             two checkout addresses on the same host ({@see FrontendRedirectUris}).
      * @param  list<string>  $otherReturnUrls  Other addresses its sign-in comes back to, each with its
-     *                                         own host's reauthentication return.
+     *                                         own host's two checkout addresses.
      * @param  ?Person  $maker  Who a new key is recorded as made by; null for a sample person of its own.
      * @return array{client: Client, integrationKey: IntegrationKey}
      *
@@ -158,7 +155,7 @@ final readonly class FrontendFixture
         if ($id instanceof Refusal || $text === null) {
             throw new \InvalidArgumentException('A frontend is registered with a client id the shape of a public id and a key the shape of a key.');
         }
-        $returnUrls = FrontendRedirectUris::withReauthentications([$returnUrl, ...$otherReturnUrls]);
+        $returnUrls = FrontendRedirectUris::withCheckoutAddresses([$returnUrl, ...$otherReturnUrls]);
         $client = $this->clients->registerKnown($id, $clientSecret, self::NAME, $returnUrls)->client;
         $missing = array_values(array_diff($returnUrls, $client->redirect_uris));
         if ($missing !== []) {
@@ -185,19 +182,6 @@ final readonly class FrontendFixture
         $registered = $this->clients->register(self::OTHER_CLIENT_NAME, [$returnUrl]);
 
         return ['client' => $registered->client, 'secret' => $registered->secret, 'redirectUri' => $returnUrl];
-    }
-
-    /**
-     * The address a frontend's reauthentication comes back to: the reauthentication's path on the host of its
-     * sign-in's return address.
-     *
-     * @param  string  $returnUrl  The address its sign-in comes back to.
-     *
-     * @throws \InvalidArgumentException When it is not an absolute address.
-     */
-    public static function reauthenticationReturnUrl(string $returnUrl): string
-    {
-        return FrontendRedirectUris::reauthentication($returnUrl);
     }
 
     /**

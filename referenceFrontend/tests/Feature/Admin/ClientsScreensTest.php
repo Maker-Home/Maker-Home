@@ -176,7 +176,7 @@ final class ClientsScreensTest extends AdminScreenTestCase
     public function test_this_sites_own_client_says_so_on_the_page_and_in_the_remove_dialog(): void
     {
         $this->signInHolding(['system.client.view', 'system.client.create', 'system.client.delete', 'system.client.edit']);
-        $this->api->respond('GET', '/api/v1/clients/'.A::id('frontendClient'), 200, A::client('frontendClient', 'Reference frontend', ['http://localhost/sign-in/return', 'http://localhost/reauthentication/return']));
+        $this->api->respond('GET', '/api/v1/clients/'.A::id('frontendClient'), 200, A::client('frontendClient', 'Reference frontend', ['http://localhost/sign-in/return', 'http://localhost/checkout/return']));
 
         $page = $this->get('/admin/clients/'.A::id('frontendClient'));
 
@@ -185,7 +185,7 @@ final class ClientsScreensTest extends AdminScreenTestCase
         $page->assertDontSee('mh client')->assertSee('registers the site again on the server')->assertSeeInOrder(['data-testid="ownClientAddresses">Keep these redirect URIs, or nobody can sign in here, you included:', '<li><code>http://localhost/sign-in/return</code></li>'], false);
         $page->assertSee("Removing it revokes this site's key, so every page here stops, for you and everyone else.", false);
         $page->assertDontSee('stops everyone signing in here');
-        $page->assertDontSee('<li><code>http://localhost/reauthentication/return</code></li>', false);
+        $page->assertDontSee('<li><code>http://localhost/checkout/return</code></li>', false);
     }
 
     public function test_this_sites_own_return_addresses_are_one_for_each_of_its_own_addresses_and_never_the_requests_host(): void

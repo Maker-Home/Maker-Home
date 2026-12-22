@@ -21,7 +21,6 @@ use App\Support\Database\RuntimeEnvironment;
 use App\Support\PublicId;
 use App\Support\SecondFactor\SecondFactorSettings;
 use App\Support\SecondFactorPages\AgainReturn;
-use App\Support\SignIn\FrontendRedirectUris;
 use App\Support\SignIn\SignInSettings;
 use App\Support\SignInPages\SampleAdmin;
 use App\Support\SignInPages\SignInPagesSettings;
@@ -70,12 +69,12 @@ final class AgainStepTest extends SecondFactorPagesTestCase
         $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('GET', '/signIn/secondFactor/again')), 'The way back is used up.');
     }
 
-    public function test_a_frontends_address_as_it_builds_it_is_taken_and_the_browser_goes_back_to_its_reauthentication_return(): void
+    public function test_a_frontends_address_as_it_builds_it_is_taken_and_the_browser_goes_back_to_that_address(): void
     {
         $made = $this->withAuthenticator();
         $this->signInWithCode($made);
-        $frontend = $this->app->make(ClientService::class)->register('Sample frontend', FrontendRedirectUris::withReauthentications(['https://frontend.example.org/sign-in/return']))->client;
-        $returnUrl = 'https://frontend.example.org'.FrontendRedirectUris::REAUTHENTICATION_PATH;
+        $returnUrl = 'https://frontend.example.org/second-factor/return';
+        $frontend = $this->app->make(ClientService::class)->register('Sample frontend', ['https://frontend.example.org/sign-in/return', $returnUrl])->client;
         // As the reference frontend writes it: its client id, its one return address and a state of 24 random bytes, RFC 3986.
         $state = 'Ab-Cd_Ef0123456789GhIjKlMnOpQrSt';
         $url = '/signIn/secondFactor/again?'.http_build_query(['client' => $frontend->public_id, 'redirectUri' => $returnUrl, 'state' => $state], '', '&', PHP_QUERY_RFC3986);

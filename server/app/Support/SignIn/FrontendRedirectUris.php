@@ -8,36 +8,18 @@ use App\Support\FrontendPaths;
 
 /**
  * The addresses a frontend registers as a client (docs/design.md API-14, SEC-59, R62; decision 23 of the
- * plan): the one its sign-in comes back to, and, on the same host, the one its reauthentication comes back to
- * and the two a checkout that sends the payer away brings them back to, which the server checks exactly
- * as it checks the first. A frontend registered with only the first cannot ask for a reauthentication, so
- * every change that needs one is refused, and cannot send a payer to a payment company's own page. The
- * sample data's frontend and a frontend registered from the command line are given all of them by this
- * one rule.
+ * plan): the one its sign-in comes back to, and, on the same host, the two a checkout that sends the payer
+ * away brings them back to, which the server checks exactly as it checks the first. A frontend registered
+ * with only the first cannot send a payer to a payment company's own page. The sample data's frontend and a
+ * frontend registered from the command line are given all three by this one rule.
  */
 final class FrontendRedirectUris
 {
-    /** The path on a frontend a reauthentication comes back to, on the host its sign-in comes back to. */
-    public const string REAUTHENTICATION_PATH = '/reauthentication/return';
-
     /** The path on a frontend a payer comes back to from a payment company's page after going through with it. */
     public const string CHECKOUT_RETURN_PATH = FrontendPaths::CHECKOUT_RETURN;
 
     /** The path on a frontend a payer comes back to from a payment company's page after turning back. */
     public const string CHECKOUT_CANCEL_PATH = FrontendPaths::CHECKOUT_CANCEL;
-
-    /**
-     * The address a frontend's reauthentication comes back to: the reauthentication's path on the host of its
-     * sign-in's return address.
-     *
-     * @param  string  $returnUrl  The address its sign-in comes back to.
-     *
-     * @throws \InvalidArgumentException When it is not an absolute address.
-     */
-    public static function reauthentication(string $returnUrl): string
-    {
-        return self::onHostOf($returnUrl, self::REAUTHENTICATION_PATH);
-    }
 
     /**
      * The address a frontend's payer comes back to from a payment company's page after going through with
@@ -65,20 +47,19 @@ final class FrontendRedirectUris
     }
 
     /**
-     * The addresses given, each followed by its host's reauthentication address and its two checkout addresses
-     * where they are not given already, every address once, in order.
+     * The addresses given, each followed by its host's two checkout addresses where they are not given
+     * already, every address once, in order.
      *
      * @param  list<string>  $returnUrls  The absolute addresses given.
      * @return list<string>
      *
      * @throws \InvalidArgumentException When one is not an absolute address.
      */
-    public static function withReauthentications(array $returnUrls): array
+    public static function withCheckoutAddresses(array $returnUrls): array
     {
         $all = [];
         foreach ($returnUrls as $url) {
             $all[] = $url;
-            $all[] = self::reauthentication($url);
             $all[] = self::checkoutReturn($url);
             $all[] = self::checkoutCancel($url);
         }

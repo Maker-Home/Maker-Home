@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Production;
 
 use App\Console\Front\CommandCatalogue;
-use App\Support\SignIn\FrontendRedirectUris;
 use Illuminate\Contracts\Console\Kernel;
 use Tests\TestCase;
 
@@ -74,7 +73,6 @@ final class WrittenInstallTest extends TestCase
             $this->assertStringContainsString("Route::get('{$path}', ", $routes);
             $this->assertMatchesRegularExpression("#Route::get\\('".preg_quote($path, '#')."', [^\n]*->name\\('signIn\\.return'\\)#", $routes);
         }
-        $this->assertStringNotContainsString(FrontendRedirectUris::REAUTHENTICATION_PATH, $readme, 'The install names only the return address a page serves: the frontend confirms a reauthentication in its own dialog, and serves no page at the reauthentication\'s address.');
         foreach (self::mhCommands() as $line) {
             if (str_starts_with($line, 'client add ')) {
                 $this->assertStringContainsString('--frontend-key', $line, 'A frontend is registered with its key.');

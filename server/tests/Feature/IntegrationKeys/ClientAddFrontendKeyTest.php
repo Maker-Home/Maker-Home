@@ -32,8 +32,8 @@ use Tests\Support\MemoryLogger;
  * The key holds the one permission a frontend's key holds, is made for the system admin named, is
  * printed once beside the client's id and secret, and is written on the audit path as the command line's
  * for that person, its secret reaching neither the audit trail, the hook's outbox row nor the log; the
- * frontend then states a caller's address with it. The client is registered with the frontend's
- * reauthentication's return address beside its sign-in's. A person the grant rules would not let make it, or who is
+ * frontend then states a caller's address with it. The client is registered with the frontend's two
+ * checkout addresses beside its sign-in's. A person the grant rules would not let make it, or who is
  * suspended, gets neither client nor key; a key that fails leaves no client; every live frontend's key is
  * named, whatever it is called; a name a client or a live frontend's key has already is refused off a
  * terminal and asked about on one, where the live frontend's keys of that name are revoked in the same
@@ -123,7 +123,7 @@ final class ClientAddFrontendKeyTest extends IntegrationKeysTestCase
         $this->assertSame([$before[0] + 1, $before[1] + 1], $this->counts(), 'Only the run without the mark made a client and a key.');
     }
 
-    public function test_a_frontend_is_registered_with_its_reauthentications_return_address_beside_its_sign_ins(): void
+    public function test_a_frontend_is_registered_with_its_checkout_addresses_beside_its_sign_ins(): void
     {
         $admin = $this->app->make(PersonFixture::class)->withSignIn();
         $this->app->make(SystemAdmins::class)->grant($admin);
@@ -134,7 +134,7 @@ final class ClientAddFrontendKeyTest extends IntegrationKeysTestCase
 
         $this->assertSame([0, 0], [$exit, $plainExit], $output.$plainOutput);
         $registered = static fn (string $id): mixed => json_decode((string) DB::table('oauth_clients')->where('public_id', $id)->value('redirect_uris'), true);
-        $this->assertSame([$host.'/sign-in/return', $host.'/reauthentication/return', $host.'/checkout/return', $host.'/checkout/cancel'], $registered($this->printed('Client id', $output)));
+        $this->assertSame([$host.'/sign-in/return', $host.'/checkout/return', $host.'/checkout/cancel'], $registered($this->printed('Client id', $output)));
         $this->assertSame([$host.'/back'], $registered($this->printed('Client id', $plainOutput)), 'A client that is not a frontend gets what it was given.');
     }
 

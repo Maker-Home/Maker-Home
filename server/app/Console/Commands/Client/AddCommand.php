@@ -55,9 +55,9 @@ use Illuminate\Database\ConnectionInterface;
  * person (OPS-31). The transaction holds a named lock from the check of the name to the commit, and
  * makes nothing where what has the name changed since it was shown, so two runs at once never both pass
  * the check. The client is a frontend
- * then, so beside each return address given it is registered with the address its reauthentication comes back
- * to on the same host ({@see FrontendRedirectUris}), as the sample data's frontend is, since a
- * reauthentication is refused for an address the client did not register. Without the option nothing but the
+ * then, so beside each return address given it is registered with the two addresses a checkout brings the
+ * payer back to on the same host ({@see FrontendRedirectUris}), as the sample data's frontend is, since a
+ * checkout is refused for an address the client did not register. Without the option nothing but the
  * client is made.
  *
  * With `--own-sign-in-pages` beside `--frontend-key`, the key is a first-party frontend's (API-13): it
@@ -75,7 +75,7 @@ use Illuminate\Database\ConnectionInterface;
     {--name= : The client\'s name, as people will see it}
     {--return-address=* : An exact redirect URI it may send people back to; give it once for each}
     {--for= : The id of the system admin the client is registered for}
-    {--frontend-key : Also create the frontend\'s API key for this client and print it once, and register its reauthentication\'s redirect URI beside each one given}
+    {--frontend-key : Also create the frontend\'s API key for this client and print it once, and register its two checkout redirect URIs beside each one given}
     {--own-sign-in-pages : With --frontend-key, let that key pass on what people type to sign in on the frontend\'s own pages, for this client alone}')]
 #[Description('Register a client and print its id and its secret once, and with --frontend-key the frontend\'s key as well')]
 final class AddCommand extends Command
@@ -155,9 +155,9 @@ final class AddCommand extends Command
             return $this->refuse('None of the redirect URIs is on a host a frontend can state as its own address, so a key that passes on sign-ins could never be used: give one on a plain host name.');
         }
         if ($withKey) {
-            $urls = FrontendRedirectUris::withReauthentications($urls);
+            $urls = FrontendRedirectUris::withCheckoutAddresses($urls);
             if (count($urls) > self::RETURN_URLS_MAX) {
-                return $this->refuse('A client has 1 to '.self::RETURN_URLS_MAX.' redirect URIs, its reauthentications\' among them: give fewer --return-address.');
+                return $this->refuse('A client has 1 to '.self::RETURN_URLS_MAX.' redirect URIs, its checkout addresses among them: give fewer --return-address.');
             }
         }
 

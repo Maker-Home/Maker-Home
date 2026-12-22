@@ -151,7 +151,7 @@ final class CheckoutOperationsTest extends CheckoutsTestCase
         $this->provider->presents = PaymentPresentationType::Redirect;
         $plugin = $this->fakePlugin(['presents' => 'redirect', 'checkoutScript' => null, 'scriptHosts' => [], 'frameHosts' => [], 'connectHosts' => [], 'redirectHosts' => [FakePaymentGateway::PAGE_HOST]]);
         $host = 'https://checkout-'.strtolower($this->unknownId()->value).'.example.org';
-        DB::transaction(fn (): mixed => $this->app->make(ClientService::class)->register('Checkout frontend', FrontendRedirectUris::withReauthentications([$host.'/sign-in/return'])));
+        DB::transaction(fn (): mixed => $this->app->make(ClientService::class)->register('Checkout frontend', FrontendRedirectUris::withCheckoutAddresses([$host.'/sign-in/return'])));
         [$payer, $as] = $this->signedIn();
         $invoice = $this->ledgerRows->invoice($payer, [700]);
         $state = 'state-'.bin2hex(random_bytes(12));
@@ -170,7 +170,7 @@ final class CheckoutOperationsTest extends CheckoutsTestCase
     {
         $plugin = $this->fakePlugin();
         $host = 'https://checkout-'.strtolower($this->unknownId()->value).'.example.org';
-        DB::transaction(fn (): mixed => $this->app->make(ClientService::class)->register('Checkout frontend', FrontendRedirectUris::withReauthentications([$host.'/sign-in/return'])));
+        DB::transaction(fn (): mixed => $this->app->make(ClientService::class)->register('Checkout frontend', FrontendRedirectUris::withCheckoutAddresses([$host.'/sign-in/return'])));
         [$payer, $as] = $this->signedIn();
         $state = 'state-'.bin2hex(random_bytes(12));
         $wayBack = ['returnUrl' => $host.FrontendRedirectUris::CHECKOUT_RETURN_PATH, 'cancelUrl' => $host.FrontendRedirectUris::CHECKOUT_CANCEL_PATH, 'state' => $state];
