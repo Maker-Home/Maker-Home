@@ -168,7 +168,7 @@ jobs:
             - run: test -z "$(gofmt -l . | tee /dev/stderr)"
             - run: go vet ./...
             - run: go test -coverprofile=coverage.out ./...
-            - uses: codecov/codecov-action@v5.5.5
+            - uses: codecov/codecov-action@v7.1.1
               with:
                   token: ${{ secrets.CODECOV_TOKEN }}
                   files: ${{ matrix.program }}/coverage.out
@@ -216,14 +216,14 @@ jobs:
             # Both apps' unit and integration suites, each app writing an HTML report and clover.xml in
             # its tests/coverage.
             - run: ./mh test phpunit --coverage --runs 4
-            - uses: codecov/codecov-action@v5.5.5
+            - uses: codecov/codecov-action@v7.1.1
               with:
                   token: ${{ secrets.CODECOV_TOKEN }}
                   files: server/tests/coverage/clover.xml
                   flags: server
                   disable_search: true
                   fail_ci_if_error: false
-            - uses: codecov/codecov-action@v5.5.5
+            - uses: codecov/codecov-action@v7.1.1
               with:
                   token: ${{ secrets.CODECOV_TOKEN }}
                   files: referenceFrontend/tests/coverage/clover.xml
