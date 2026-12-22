@@ -35,9 +35,11 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * class of a program's page lead to. A visitor sees it in the public layout, a person signed in in the
  * member's.
  *
- * The head: the way back to the home, whose calendar it is, the title, and the marks. The main column:
- * the picture, the facts, the description as plain text, what it asks in the server's words, and a move
- * or a canceling. Every caller reads the session whole, a session for members among them (EVT-2). The side, for a visitor where people register here, the
+ * It is laid out as a program's page is (POR-8): the head, the way back to the home, whose calendar it is,
+ * the title, and the marks; then one column, the picture, the facts, what it asks in the server's words, a
+ * move or a canceling, and the description with the session's note; and below them, the column's width, the
+ * card of registering, then the documents. Every caller reads the session whole, a session for members
+ * among them (EVT-2). The card, for a visitor where people register here, holds the
  * two sides: the nonmember's, with its price, its short form and the steps after it, as the seats this
  * browser holds stand ({@see NonmemberSides}), and the member's price with the frontend's own sign-in
  * form, which comes back to this page (SEC-16, SEC-19); under both, the closing line. For a person signed in, one side with the price the server says

@@ -1,7 +1,7 @@
 // One session's own page, /sessions/{sessionId}/{words}, opened by its id alone, which redirects to it (docs/design.md EVT-2, EVT-12, EVT-28, SEC-16, SEC-19), on the
 // sessions the publicSessionScreens fixture makes: each state passes the accessibility check and fits 360
-// pixels; for a visitor the registration panel stands beside the facts on a wide screen and above them at
-// 360 pixels, its two sides one above the other, each with its price, the nonmember's form on one and the sign-in on the other; a sign-in from the member's side comes back to the session, which then shows the member's side
+// pixels; for a visitor the registration panel stands under the facts, the column's width, its two sides
+// side by side on a wide screen and one above the other at 360 pixels, each with its price, the nonmember's form on one and the sign-in on the other; a sign-in from the member's side comes back to the session, which then shows the member's side
 // alone; an open night and a fair held elsewhere, which nobody registers for, each say so on one line; an
 // session for members is drawn whole, with the plans and the way to join beside the member's price and the
 // sign-in in place of registering; a draft and a private booking are not
@@ -56,7 +56,7 @@ async function signInOnPanel(panel, address) {
     await side.getByRole('button', { name: 'Sign in' }).click();
 }
 
-test('on a wide screen a visitor sees the registration panel beside the facts, each price, the nonmember\'s form and the closing line', async ({ page, request }) => {
+test('on a wide screen a visitor sees the registration panel under the facts with its sides side by side, each price, the nonmember\'s form and the closing line', async ({ page, request }) => {
     const events = await makeEvents(request);
     await page.setViewportSize({ width: WIDE, height: 900 });
     await openPage(page, pathOf(events.twoPriceClass));
@@ -64,11 +64,11 @@ test('on a wide screen a visitor sees the registration panel beside the facts, e
 
     const side = await panel.getByTestId('eventSide').boundingBox();
     const facts = await panel.getByTestId('eventFacts').boundingBox();
-    expect(side.x, 'the registration panel stands to the right of the facts').toBeGreaterThanOrEqual(facts.x + facts.width);
+    expect(side.y, 'the registration panel stands under the facts').toBeGreaterThanOrEqual(facts.y + facts.height);
     const nonmember = await panel.getByTestId('eventRegisterNonmember').boundingBox();
     const member = await panel.getByTestId('eventRegisterMember').boundingBox();
-    expect(member.y, 'the member\'s side is under the nonmember\'s').toBeGreaterThanOrEqual(nonmember.y + nonmember.height);
-    await expect(panel.getByTestId('eventRegisterJump')).toBeVisible();
+    expect(member.x, 'the member\'s side is beside the nonmember\'s').toBeGreaterThanOrEqual(nonmember.x + nonmember.width);
+    await expect(panel.getByTestId('eventRegisterJump')).toBeHidden();
 
     await expect(panel.getByRole('heading', { name: /^Make and take class /, level: 1 })).toBeVisible();
     await expect(panel.getByTestId('eventFacts')).toContainText('8 of 8 left');
@@ -96,7 +96,7 @@ test('at 360 pixels the sides stand one above the other and the link jumps to th
     await expect(panel.getByTestId('eventRegisterMember')).toContainText('for members');
 
     const facts = await panel.getByTestId('eventFacts').boundingBox();
-    expect(facts.y, 'the registration panel stands above the facts').toBeGreaterThanOrEqual(member.y + member.height);
+    expect(nonmember.y, 'the registration panel stands under the facts').toBeGreaterThanOrEqual(facts.y + facts.height);
 
     await panel.getByTestId('eventRegisterJump').click();
     await expect(panel.getByTestId('eventRegisterMember').getByLabel('Email address')).toBeInViewport();

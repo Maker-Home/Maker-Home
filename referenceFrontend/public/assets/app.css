@@ -3877,7 +3877,7 @@ dialog.mh-confirm .modal-content {
  * to the member's side), the sides and the closing line. It is the member's page of a program, which the
  * page of classes opens in the dialog, and the kit's approved sketches of a panel with one side and with
  * two, which the components page opens there. An event's own page is no panel: its registration stands in
- * a card beside its facts (`.mh-session-page`). Opened by its own address the box stands at the top of the
+ * a card under its facts and its text (`.mh-session-page`). Opened by its own address the box stands at the top of the
  * page. assets/modal.js moves the same nodes into the dialog's frame, so the rules below are written for
  * both places: the box itself, and the frame that holds a panel's top. The dialog takes its width from
  * what it holds, by these rules and no script: 58rem with two sides, 34rem with one or none. It scrolls as
@@ -6002,11 +6002,12 @@ body.mh-devbar-on .mh-feedback-button {
     min-width: 10rem;
 }
 
-/* A program's page for a visitor and an event's own page: the marks in the head's line, the main column
+/* A program's page and an event's own page, laid out alike: the marks in the head's line, one column
    stacked, the picture at the column's width at sixteen to nine (a program's plain tile too), and the
-   description at reading width. The program's page is one column, its two cards of registering under the
-   description, side by side from 48rem and one above the other below it. On the event's page a part of the
-   main column that shows nothing takes no gap, and the lines under the facts stand close under them. */
+   description at reading width. The program's two cards of registering stand under the description, side
+   by side from 48rem and one above the other below it; the event's one card of registering stands there
+   the column's width. On the event's page a part of the column that shows nothing takes no gap, and the
+   lines under the facts stand close under them. */
 .mh-program-page__marks,
 .mh-session-page__marks {
     display: flex;
@@ -6015,7 +6016,7 @@ body.mh-devbar-on .mh-feedback-button {
 }
 
 .mh-program-page__main,
-.mh-session-page .mh-split__main {
+.mh-session-page__main {
     display: flex;
     flex-direction: column;
     gap: var(--mh-gutter);
@@ -6055,7 +6056,7 @@ body.mh-devbar-on .mh-feedback-button {
     margin-bottom: 0;
 }
 
-.mh-session-page .mh-split__main > [data-mh-part]:not(:has(*)) {
+.mh-session-page__main > [data-mh-part]:not(:has(*)) {
     display: none;
 }
 

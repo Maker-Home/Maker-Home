@@ -50,14 +50,15 @@ final class SessionPageTest extends PortalTestCase
             'class="mh-page-header__back" href="http://localhost/"', 'Calendar</a>',
             '<h1 class="page-title" id="eventPanelTitle">Sample class</h1>',
             'badge bg-primary-lt">Sample category</span>',
+            'When', 'Location', 'Area one', 'Length', '3 hours', 'Price', '$35.00', 'Member price', '$20.00', 'Seats', '8 of 8 left', 'Materials', '$15.00',
+            '<p>Three hours at the bench.</p>', '<p>Bring closed shoes.</p>',
+            'data-testid="eventActions"',
             'href="#eventRegisterMember" data-testid="eventRegisterJump">I am a member: sign in</a>',
             'data-testid="eventRegisterNonmember"', NonmemberSide::TITLE, NonmemberSide::LINE, '$35.00',
             'action="http://localhost/sessions/'.$this->sessionId.'/purchases"', 'Your name', '>Email</label>', '>Confirm email</label>', NonmemberSide::CONTINUE_PAID, NonmemberSide::AFTER_PAID,
             'data-testid="eventRegisterRule"', 'id="eventRegisterMember"', 'I am a member', 'Members pay the member price.', '$20.00',
             'Email address', 'Password', 'Sign in', 'Send me a sign-in link', 'Forgot your password?',
             'data-testid="eventPanelFoot">Cancel up to a day before for a full refund.',
-            'When', 'Location', 'Area one', 'Length', '3 hours', 'Price', '$35.00', 'Member price', '$20.00', 'Seats', '8 of 8 left', 'Materials', '$15.00',
-            '<p>Three hours at the bench.</p>', '<p>Bring closed shoes.</p>',
         ]);
         $this->assertStringNotContainsString('data-mh-modal', $panel, 'The session\'s page is a page of its own, never a modal\'s.');
         $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost/sign-in/password" data-testid="eventSignIn">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="returnTo" value="'.preg_quote($here, '#').'">#', $panel);
@@ -140,7 +141,7 @@ final class SessionPageTest extends PortalTestCase
 
         $panel = self::part(self::assertPublicEventPage($this->get($this->sessionPage($this->path()))), 'eventPanel');
 
-        $this->assertSeeInOrder($panel, ['badge bg-success-lt">Drop-in</span>', 'badge bg-secondary-lt">Sample category</span>', '<p class="card-body mb-0" data-testid="eventWay">No sign-up needed. Just come.</p>', 'Seats', 'No sign-up needed']);
+        $this->assertSeeInOrder($panel, ['badge bg-success-lt">Drop-in</span>', 'badge bg-secondary-lt">Sample category</span>', 'Seats', 'No sign-up needed', '<p class="card-body mb-0" data-testid="eventWay">No sign-up needed. Just come.</p>']);
         $this->assertStringNotContainsString('data-testid="eventRegister"', $panel);
         $this->assertStringNotContainsString('<form', $panel);
         $this->assertStringNotContainsString('I am a member', $panel);
@@ -243,9 +244,9 @@ final class SessionPageTest extends PortalTestCase
         $panel = self::part(self::assertPublicEventPage($this->get($this->sessionPage($this->path()))), 'eventPanel');
 
         $this->assertSeeInOrder($panel, [
-            NonmemberSide::TITLE,
             '<p class="mh-session-page__line" data-testid="eventAsks">Ages 16 and up. Ages 16 and 17 come with a guardian. You sign the liability waiver first.</p>',
             '<p class="fw-medium mb-0" data-testid="eventPanelNotice">Moved: The room is being painted.</p>',
+            NonmemberSide::TITLE,
         ]);
     }
 
@@ -304,12 +305,12 @@ final class SessionPageTest extends PortalTestCase
         $response->assertSee('<title>Members night · Sample organization</title>', false);
         $this->assertSeeInOrder($panel, [
             '<h1 class="page-title" id="eventPanelTitle">Members night</h1>', CalendarTone::Teaching->classes().'">'.PublicProgramCard::MEMBERS.'</span>',
+            'data-testid="eventFacts"', 'When', '6:30 pm to 9:00 pm', 'Location', 'Area one', 'Member price', '$20.00', 'Seats', '8 of 8 left',
+            'data-testid="eventText"', 'An evening at the bench.',
             'data-testid="eventRegisterNonmember"', JoinSide::TITLE, JoinSide::LINE, 'Sample monthly plan', '$50.00 a month', 'Sample yearly plan', '$500.00 a year',
             'href="/join" data-testid="eventJoinButton">'.JoinSide::BUTTON.'</a>',
             'data-testid="eventRegisterRule"',
             'data-testid="eventRegisterMember"', 'I am a member', '$20.00', SessionPanel::FOR_MEMBERS, 'Email address', 'Password', 'Sign in', 'Send me a sign-in link', 'Forgot your password?',
-            'data-testid="eventFacts"', 'When', '6:30 pm to 9:00 pm', 'Location', 'Area one', 'Member price', '$20.00', 'Seats', '8 of 8 left',
-            'data-testid="eventText"', 'An evening at the bench.',
         ]);
         $this->assertStringContainsString('name="returnTo" value="'.$here.'"', $panel, 'The sign-in comes back to this session.');
         foreach (['>Price<', NonmemberSide::TITLE, 'Sample approved plan', 'Sample desk plan', 'eventJoinReasons'] as $absent) {
@@ -366,7 +367,7 @@ final class SessionPageTest extends PortalTestCase
         self::assertPortalPage($response);
         $panel = self::part((string) $response->getContent(), 'eventPanel');
 
-        $this->assertSeeInOrder($panel, ['Members night', JoinSide::TITLE, 'Sample monthly plan', '$50.00 a month', JoinSide::BUTTON, 'When', 'Location', 'Area one']);
+        $this->assertSeeInOrder($panel, ['Members night', 'When', 'Location', 'Area one', JoinSide::TITLE, 'Sample monthly plan', '$50.00 a month', JoinSide::BUTTON]);
         $this->assertStringNotContainsString('<form', $panel);
         foreach (['I am a member', 'Password', 'mh-register__rule', 'eventRegisterNonmember', 'Register and pay'] as $absent) {
             $this->assertStringNotContainsString($absent, $panel, 'The left side alone: '.$absent);
