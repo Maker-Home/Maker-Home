@@ -116,19 +116,22 @@ jobs:
             - run: ./mh test phpunit --coverage --runs 4
             # The tests of more than two seconds each, which the suite's own run leaves out.
             - run: ./mh test phpunit integration --runs 4 --group slow
-            # A pull request from a fork may not upload, so its coverage is not reported.
+            # A pull request from a fork may not upload, so its coverage is not reported. An upload that fails,
+            # as before code quality is enabled for the repository, warns and fails no job.
             - uses: actions/upload-code-coverage@v1.4.4
               if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
               with:
                   file: server/tests/coverage/cobertura.xml
                   language: php
                   label: code-coverage/server
+                  fail-on-error: false
             - uses: actions/upload-code-coverage@v1.4.4
               if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
               with:
                   file: referenceFrontend/tests/coverage/cobertura.xml
                   language: php
                   label: code-coverage/frontend
+                  fail-on-error: false
             # The badge: both apps' covered lines over their lines, in shields.io's endpoint schema, as the
             # one file of the branch badges, whose one commit is replaced each time.
             - if: github.event_name == 'push' && github.ref == 'refs/heads/master'
@@ -226,13 +229,15 @@ jobs:
             - run: go test -coverprofile=coverage.out ./...
             # Go's coverage profile as Cobertura XML, the one format GitHub's code coverage reads.
             - run: go run github.com/boumenot/gocover-cobertura@v1.6.0 < coverage.out > cobertura.xml
-            # A pull request from a fork may not upload, so its coverage is not reported.
+            # A pull request from a fork may not upload, so its coverage is not reported. An upload that fails,
+            # as before code quality is enabled for the repository, warns and fails no job.
             - uses: actions/upload-code-coverage@v1.4.4
               if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
               with:
                   file: ${{ matrix.program }}/cobertura.xml
                   language: go
                   label: code-coverage/${{ matrix.program }}
+                  fail-on-error: false
 
     arduino:
         name: Arduino reader tests

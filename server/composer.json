@@ -19,7 +19,7 @@
         "paypal/paypal-server-sdk": "^2.4",
         "pragmarx/google2fa": "^9.1",
         "rlanvin/php-rrule": "^3.0",
-        "square/square": "^47.0",
+        "square/square": "^48.0",
         "web-auth/webauthn-lib": "^5.3"
     },
     "require-dev": {
