@@ -60,12 +60,12 @@
                                 @if ($group->switch === null)
                                     <input type="hidden" name="{{ ChangeNotificationGroup::DRAWN_SWITCH_FIELD }}" value="none">
                                     <x-status tone="success" data-testid="noticeGroupAlwaysOn">Always on</x-status>
-                                    <div class="form-hint mt-1">None of these can be turned off. Each is about your own business, so it always reaches you one way.</div>
+                                    <div class="form-hint mt-1">None of these can be turned off. Each is about your membership, so it always reaches you one way.</div>
                                 @else
                                     @php
                                         $others = $total - $group->switchable;
                                         $hint = SystemWords::number($group->switchable).' of '.SystemWords::number($total).' can be turned off.'
-                                            .($others > 0 ? ' The other '.SystemWords::number($others).' are about your own business and always reach you one way.' : '')
+                                            .($others > 0 ? ' The other '.SystemWords::number($others).' are about your membership and always reach you one way.' : '')
                                             .($group->switch === NoticeGroups::MIXED ? ' '.SystemWords::number($group->switchedOn).' of them are on now: set them one by one below, or all at once here.' : '');
                                     @endphp
                                     <input type="hidden" name="{{ ChangeNotificationGroup::DRAWN_SWITCH_FIELD }}" value="{{ $group->switch }}">
@@ -169,7 +169,7 @@
                 </x-confirm-action>
             </div>
         @else
-            <p data-testid="textConsentNone">You have not agreed to texts. A few notifications about your own business can go by text once you agree.</p>
+            <p data-testid="textConsentNone">You have not agreed to texts. A few notifications about your membership can go by text once you agree.</p>
             <x-button variant="primary" :href="route('portal.notifications.texts')" modal :target="\App\Http\Controllers\Portal\Notifications\ShowNotifications::TEXTS_AND_GROUPS" testid="agreeToTexts">Agree to texts</x-button>
         @endif
     </x-card>

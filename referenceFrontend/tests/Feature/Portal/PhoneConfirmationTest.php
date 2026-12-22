@@ -65,7 +65,7 @@ final class PhoneConfirmationTest extends PortalTestCase
      */
     private static function consent(): array
     {
-        return ['etag' => '"r6b8f03b62e9efa03c4b20975c49f6e46"', 'wording' => 'Texts about your own business only.', 'wordingVersion' => '0123456789abcdef', 'consented' => false,
+        return ['etag' => '"r6b8f03b62e9efa03c4b20975c49f6e46"', 'wording' => 'Texts about your membership only.', 'wordingVersion' => '0123456789abcdef', 'consented' => false,
             'phone' => null, 'consentedWordingVersion' => null, 'place' => null, 'givenAt' => null, 'mayBeTexted' => false];
     }
 
@@ -140,7 +140,7 @@ final class PhoneConfirmationTest extends PortalTestCase
 
         $this->post('/portal/notifications/texts/confirmations', ['idempotencyKey' => str_repeat('b', 32)])->assertRedirect(self::PAGE);
 
-        $this->get(self::PAGE)->assertOk()->assertSee('data-testid="textConsentForm"', false)->assertSeeText('Texts about your own business only.')
+        $this->get(self::PAGE)->assertOk()->assertSee('data-testid="textConsentForm"', false)->assertSeeText('Texts about your membership only.')
             ->assertSee('I agree to texts')->assertSee('name="wordingVersion" value="0123456789abcdef"', false)->assertDontSee('name="code"', false);
     }
 

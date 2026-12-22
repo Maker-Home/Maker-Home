@@ -61,7 +61,7 @@ final class NotificationsTest extends PortalTestCase
      */
     private static function consent(bool $consented): array
     {
-        return ['etag' => '"ra3da215006bc96cb4f8f8436663569f5"', 'wording' => "Texts about your own business only.\nReply STOP to stop them.", 'wordingVersion' => '3', 'consented' => $consented,
+        return ['etag' => '"ra3da215006bc96cb4f8f8436663569f5"', 'wording' => "Texts about your membership only.\nReply STOP to stop them.", 'wordingVersion' => '3', 'consented' => $consented,
             'phone' => $consented ? '15555550100' : null, 'consentedWordingVersion' => $consented ? '3' : null, 'place' => $consented ? 'portal' : null,
             'givenAt' => $consented ? A::MOMENT : null, 'mayBeTexted' => $consented];
     }
@@ -240,7 +240,7 @@ final class NotificationsTest extends PortalTestCase
         $this->post('/portal/notifications/texts/confirmations', ['idempotencyKey' => str_repeat('a', 32)])->assertRedirect('/portal/notifications/texts');
         $this->api->respond('GET', $this->person().'/textConsent', 200, self::consent(false));
 
-        $this->get('/portal/notifications/texts')->assertOk()->assertSeeText('Texts about your own business only.')->assertSeeText('Reply STOP to stop them.')
+        $this->get('/portal/notifications/texts')->assertOk()->assertSeeText('Texts about your membership only.')->assertSeeText('Reply STOP to stop them.')
             ->assertSeeText('Texts go to +15555550100.')->assertSee('I agree to texts');
 
         $this->api->respond('PUT', $this->person().'/textConsent', 200, self::consent(true));

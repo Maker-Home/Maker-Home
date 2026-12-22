@@ -40,7 +40,7 @@
                     <label class="form-check-label" for="{{ $boxId }}">{{ NoticeWords::channel($channel, $chat) }}</label>
                     @if ($isLocked)
                         <input type="hidden" name="{{ ChangeNotification::CHANNELS_FIELD }}[]" value="{{ $value }}">
-                        <div class="form-hint" id="{{ $boxId }}-hint" data-testid="noticeLocked">This notification is about your own business, so it always reaches you one way. Tick another way first to stop this one.</div>
+                        <div class="form-hint" id="{{ $boxId }}-hint" data-testid="noticeLocked">This notification is about your membership, so it always reaches you one way. Tick another way first to stop this one.</div>
                     @elseif (! $offered)
                         <div class="form-hint" id="{{ $boxId }}-hint" data-testid="noticeTextNeedsConsent">Agree to texts on the Notifications page first.</div>
                     @endif
