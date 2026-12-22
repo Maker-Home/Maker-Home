@@ -60,7 +60,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-31 | A broken tool: reported, out of service, back in service | Member, shop steward |
 | W-32 | Putting a new reader into service | Shop steward, system admin |
 | W-89 | An admin builds a reader for the laser cutter | Admin, shop steward, system admin |
-| W-117 | An admin types what a reader shows while it waits (*Proposed*) | Admin |
+| W-117 | An admin types what a reader shows while it waits | Admin |
 | W-119 | A wall display shows who is in the building | Everyone who comes in, admin |
 | W-120 | A person signs at the entrance tablet | Visitor, member |
 | W-133 | An admin updates the readers | Admin, system admin |
@@ -727,7 +727,7 @@ The laser's tool sessions are kept from its first allowed scan, and Done ends on
 **Goes wrong:** the scanner changes characters (it is in keyboard mode; switch it to serial); the badge will not scan (the phone's clock is wrong, or its screen is dim); the reader is tried away from the building, as on a bench at home (refused: its key's allowed network is the building's); the reader is taken (the steward revokes it, W-70).
 **Needs:** ACC-7, ACC-8, ACC-9, ACC-11, ACC-23, ACC-24, ACC-29, HW-3, HW-4, INT-14, SEC-22, SEC-24, SEC-57, SEC-59, SEC-60.
 
-### W-117 An admin types what a reader shows while it waits (*Proposed*)
+### W-117 An admin types what a reader shows while it waits
 **Who:** an admin who may manage hardware. **Starts when:** a reader with a screen should say something while nobody is scanning, such as where the person is and what to do there.
 1. The admin opens the reader's page and types, under Screen, what its screen shows while it waits: the name of a screen that the reader's program knows, and a few short lines of words for it.
 2. The words are kept with the hardware, and the change is recorded as any change to hardware is.
