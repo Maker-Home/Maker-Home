@@ -1,6 +1,6 @@
 # MakerHome, the Tampa Hackerspace member system: read this first
 
-**Status: draft, for review.** MakerHome replaces Wild Apricot. This page starts with the table of every feature and when it is planned. After it come what is left out, the order of work, the move off Wild Apricot, and what is still undecided. The appendices hold the other lists, and the last one says why it is built the way it is.
+MakerHome replaces Wild Apricot. This page starts with the table of every feature and when it is planned. After it come what is left out, the order of work, the move off Wild Apricot, and what is still undecided. The appendices hold the other lists, and the last one says why it is built the way it is.
 
 ## 1. Every feature, and when it is planned
 
@@ -195,8 +195,8 @@ Built: 31 of 39.
 | A refusal always gives a reason and a way forward | Launch | Useful | ACC-3 | ✓ |
 | A simple access check that a small reader can call: one request with a scanned credential, true or false back | Launch | Asked | ACC-7, ACC-8, API-11 | ✓ |
 | The reference reader: a program for a small computer, a Raspberry Pi, that scans a code, asks the access check and switches a latch. A screen, lights and a buzzer are each optional | Launch | Asked | ACC-23, ACC-8 | ✓ |
-| A first slice of access, built ahead of the rest so that the reference reader on a bench asks the real server: the answer worked out from a person's status, a record of each check, and a read by which a key learns its own state. The rest of access is built in phase 4, and nothing changes at the hackerspace's doors until then | Launch | Asked | ACC-1, ACC-4, ACC-8, ACC-13, INT-14, section 18 | ✓ |
-| A second slice of access, built now and landed part by part: hardware, then tools and areas as records, then who is in the building, then the wall display | Launch | Asked | section 18, section 10.8 | ✓ |
+| A first slice of access, so that the reference reader on a bench asks the real server: the answer worked out from a person's status, a record of each check, and a read by which a key learns its own state. The rest of access is phase 4's, and nothing changes at the hackerspace's doors until then | Launch | Asked | ACC-1, ACC-4, ACC-8, ACC-13, INT-14, section 18 | ✓ |
+| A second slice of access, in parts: hardware, then tools and areas as records, then who is in the building, then the wall display | Launch | Asked | section 18, section 10.8 | ✓ |
 | One reader guarding several tools | Launch | Useful | ACC-20 | |
 | Rotating badge on the phone, made offline. The code that a member shows is always this rotating one | Launch | Asked | ACC-5 | ✓ |
 | Let in by either the QR badge, where the reader has a camera, or the assigned access card | Launch | Asked | ACC-4 | Part: the badge and the session pass let a person in at a reader that reads codes, and an access card at a reader whose record says it reads cards; the server takes the calls of the readers in place (ACC-21), which are not switched over to it yet |
@@ -239,7 +239,7 @@ Built: 32 of 40.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
-| Classes and events on one public calendar, each a program with a type, Class or Event, and each dated sitting of one a session of it. Its first slice is built ahead of the rest, beside membership and billing, so that the calendar on the landing page shows real sessions: categories, programs and sessions for admins, the public list of sessions and the page of one session. A session on the calendar opens as a page of its own, as a program does: its registration beside its program's picture, its facts and its program's description, with the session's note beneath. A program's description is written in the documents' editor and drawn as a document is. The calendar's filters keep to one line, the categories most used first and the rest behind More, and a day of the month shows its sessions when it is pointed at, reached by keyboard or tapped. A session takes its prices, materials fee, length and seats from its program and states none of its own, and a program may be made by the import from an import source's events (MIG-2) | Launch | Asked | EVT-1, EVT-2, `design.md` section 18 | ✓ |
+| Classes and events on one public calendar, each a program with a type, Class or Event, and each dated sitting of one a session of it. The calendar on the landing page shows the sessions to come. A session on the calendar opens as a page of its own, as a program does: its registration beside its program's picture, its facts and its program's description, with the session's note beneath. A program's description is written in the documents' editor and drawn as a document is. The calendar's filters keep to one line, the categories most used first and the rest behind More, and a day of the month shows its sessions when it is pointed at, reached by keyboard or tapped. A session takes its prices, materials fee, length and seats from its program and states none of its own, and a program may be made by the import from an import source's events (MIG-2) | Launch | Asked | EVT-1, EVT-2, `design.md` section 18 | ✓ |
 | A class has a roster type, which chooses the page its sessions' instructors use for their people: Standard roster, or Onboarding, whose roster says who is already onboarded and opens a person's onboarding steps. Everything else is as for any session, and a plugin may declare another type | Launch | Asked | EVT-1, POR-12, MEM-22 | ✓ |
 | A class says whom its instructors see: the people registered for their sessions, or members who have not completed the class. Every instructor sees and searches their students, by name and photo, and nothing else of the member roll. A class lists the personal fields its instructors may set for their students: the private photo, date of birth, emergency contact and the organization's own fields; an instructor reads and sets only those, for their students | Launch | Asked | EVT-1, POR-12, PRM-5, PRM-15, MEM-13 | ✓ |
 | A program has one picture, shown for every session of it on its page and the calendar and handed to each place it is posted | Launch | Asked | EVT-1, EVT-38 | ✓ |
@@ -570,9 +570,9 @@ A future feature is not scheduled. The design leaves room for it.
 
 ## 3. The order of work
 
-Phase 2, Membership and billing, is being built, with a first slice of programs and sessions and two slices of access beside it (`design.md` section 18). The foundation, phase 1, is built. What is built of each feature is the Built column of section 1, which is the one place that says so.
+The launch features of phases 2, 3 and 4 are built side by side, and not one phase after another (`design.md` section 18, D304). What is built of each feature is the Built column of section 1, which is the one record of it. Nothing is released to the public between the phases (D183).
 
-Nothing has taken money. No real payment has been taken through any payment plugin, not at a real account and not in a sandbox. Two independent reviews have read the money side and buying before there is an account (`threatReview.md` sections 21 and 22). The second answered that no real payment is to be taken yet, and none is taken until what it found is closed and read again. The phases are built back to back, and nothing is released to the public between them (D183).
+Nothing has taken money. No real payment has been taken through any payment plugin, not at a real account and not in a sandbox. Two independent reviews have read the money side and buying before there is an account (`threatReview.md` sections 21 and 22). The second answered that no real payment is to be taken yet, and none is taken until what it found is closed and read again.
 
 One small test came before the work that leans on its answer. **What is in Wild Apricot?** Run, reading only, and its result is in `design.md` section 16.2. It counted what is there and confirmed the fields the import brings, the one that ties a member to their PayPal subscription among them. It found no sales tax on the newest invoices. The treasurer still confirms on Wild Apricot's own tax screen whether any tax is set up.
 
@@ -584,17 +584,11 @@ The phases, in the order decided (D151):
 |---|---|---|
 | 1. Foundation | Sign-in, roles, messages, the to-do lists, backups, and a copy of Wild Apricot's people, plans and memberships kept up to date. The copy grows as each later phase is built | In use |
 | 2. Membership and billing | Joining, dues, storage, failed payments, the member page, mailing lists, money reports | Billing moves, in groups |
-| 3. Events | The calendar, registration, check-in, agreements, sign-offs, no-shows. Its first slice is built beside phase 2 (section 18) | Events move |
-| 4. Access | Doors, machines, the phone badge. A first slice is built ahead of the phase, for the reference reader (section 18), and so are the first two parts of a second: hardware, then tools and areas as records (section 18) | Until now the access cards work as they do today |
+| 3. Events | The calendar, registration, check-in, agreements, sign-offs, no-shows | Events move |
+| 4. Access | Doors, machines, the phone badge, hardware, tools and areas as records | Until then the access cards work as they do today |
 | 5. Shutdown | Old web addresses redirected, an archive kept | Gone |
 
-Three slices are taken ahead of their phases:
-
-- **The first slice of programs and sessions,** beside phase 2, so that the calendar on the landing page shows real sessions (`design.md` section 18).
-- **A first slice of access,** so that the reference reader on a bench scans a code, asks the real server and acts on a real answer (`design.md` section 18).
-- **A second slice of access,** landed part by part and built: hardware, then tools and areas as records, then who is in the building, then the wall display (`design.md` section 18).
-
-The rest of each phase keeps its place, and the order of the move off Wild Apricot does not change. Nothing changes at the hackerspace's doors until phase 4.
+Nothing changes at the hackerspace's doors until phase 4.
 
 ## 4. Moving off Wild Apricot
 
@@ -620,7 +614,7 @@ What could go wrong, and the answer to each:
 
 ## 5. What is still open, and where the detail is
 
-The decisions made so far are listed in `design.md` section 19, and the open questions in section 20. The whole draft, decisions included, is for review. The open questions that shape the most:
+The decisions made so far are listed in `design.md` section 19, and the open questions in section 20. The open questions that shape the most:
 
 - Who builds it, who looks after it, and on what budget.
 - Whether members on a PayPal subscription are asked to move to a saved card, and when.

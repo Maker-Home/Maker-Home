@@ -1,6 +1,6 @@
 # MakerHome, the Tampa Hackerspace member system: migration plan
 
-**Status: draft, for review.** A high-level plan for moving Tampa Hackerspace off Wild Apricot: the stages in order, what each is for, and how to tell it is done. It is not a runbook and it has no timetable. It adds no requirement and makes no decision: anything it suggests beyond the design is marked "proposed". Where it depends on something not yet settled it says so. Section 8 lists what the design did not answer when this plan was written, and where each of those gaps stands now.
+A high-level plan for moving Tampa Hackerspace off Wild Apricot: the stages in order, what each is for, and how to tell it is done. It is not a runbook and it has no timetable. It adds no requirement and makes no decision: anything it suggests beyond the design is marked "proposed". Where it depends on something not yet settled it says so. Section 8 lists what the design did not answer when this plan was written, and where each of those gaps stands now.
 
 Companion documents: `design.md` (the specification), `workflows.md` and `overview.md`. An id such as MIG-14 is a requirement in `design.md`. W-78 is a workflow in `workflows.md`. "Question 43" is a question in `design.md` section 20. "Gap 5" is a row in section 8.1 of this plan.
 
