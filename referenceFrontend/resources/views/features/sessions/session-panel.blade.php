@@ -1,6 +1,5 @@
 {{--
-    A page about one program as one box, the member's page of a program and the kit's approved sketches of a
-    panel, which public/assets/modal.js shows over the page that opened it (a session's own page is no panel): it writes the one element marked data-mh-modal-body, with the title's words
+    A page about one program as one box, the kit's approved sketches of a panel, which public/assets/modal.js shows over the page that opened it (a session's own page is no panel): it writes the one element marked data-mh-modal-body, with the title's words
     and the title's id that the script reads, so a link marked data-mh-modal opens it in the dialog. Opened
     by its own address, with script off too, it is the same box at the top of the page.
 

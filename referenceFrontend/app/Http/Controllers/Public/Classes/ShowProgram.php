@@ -44,48 +44,49 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /programs/{programId}/{words?}`: a program's one page (docs/design.md POR-8, POR-24, EVT-17), from
- * readProgram, which a card of the Classes page, the member's Classes page and every other link to a program
- * lead to. A visitor sees it in the public layout, a person signed in in the member's, as a session's own
- * page is drawn for both. The words after the id are the program's name's ({@see Addresses}); an address
- * whose words differ, or that has none, is answered with a permanent redirect to the address with the right
- * words, the query kept.
+ * readProgram and listSessions, read in one round, which a card of the Classes page, a card of the member's
+ * Classes page and every other link to a program lead to. It is one page for a visitor and a person signed
+ * in alike, drawn in the public layout for a visitor and in the member's for a person signed in, as a
+ * session's own page is drawn for both, and it is never opened in the modal. The words after the id are the
+ * program's name's ({@see Addresses}); an address whose words differ, or that has none, is answered with a
+ * permanent redirect to the address with the right words, the query kept. Any program not retired draws
+ * whole, a program for members too, since nothing on it is secret.
  *
- * For a visitor, read with listSessions in one round, with no token, and drawn as a page of its own. Any
- * program not retired draws whole, a program for members too, since nothing on it is secret. The head:
- * "All classes", the way back; the program's name; and as marks its first category, or "Class", and who can
- * come, "Members" first for a program for members, as its card marks it. The main column: its picture where
- * it has one, or the plain tile; the facts Length, Who can come, Price and Member price, a fact with nothing
- * to say not drawn, and no Price for a program for members, since no visitor pays it; and its description as
- * text. The side: "Coming classes", with the price a visitor pays large and the member's small under it,
- * or "From" the least where several levels are offered, or for a program for members the member's price
- * with "For members" under it; then each class of it still to come, the soonest first, its day and time,
- * with the seats as the calendar's line says them and Register, which opens the class's own page, or for a
- * program for members Sign in, which signs the visitor in and comes back to the class's page. The list is
- * kept to the program alone, with no filter by type, which would leave a class for members out (EVT-2).
- * Under it "Request a date" with Sign in to ask, which signs the visitor in and comes back to this page,
- * where they ask (EVT-17): secondary while a class is coming, and primary where none is, since then it is
- * the page's one act. The head carries the page's canonical address, a sentence of its description and its
- * Open Graph tags (POR-24).
+ * The head: "All classes", the way back to the Classes page, the visitor's or the member's; the program's
+ * name; and as marks its first category, or "Class", and who can come, "Members" first for a program for
+ * members, as its card marks it. Then its picture where it has one, or the plain tile; the facts Length,
+ * Who can come, Price and Member price, a fact with nothing to say not drawn, and no Price for a visitor
+ * reading a program for members, since no visitor pays it; for a person signed in, Next class, a link to
+ * that class's own page; and its description as text.
  *
- * For a person signed in, drawn as one <x-feature::sessions.session-panel> with one side, which the modal
- * shows over the member's Classes page and which stands as a page of its own when opened by its address,
- * with script off too. The top: the mark "Class", the name, the description as text, and the facts Length,
- * Member price, Price, Who can come and Next class, a link to that class's own page; a fact with nothing to
- * say is not drawn. The side, "I'm interested!", is one of four, by what the server's `yours` answers: the
- * person is interested, and it says "You're interested" with the days and times and Not interested
- * (WithdrawSessionRequest); a class is coming, and it names its day with Details, to the class's page; the
- * person may ask, and it is the form ({@see RequestSession}); or anything else that stops them, in the
- * server's words, and nothing to press. A person the server says is outside who the program is for
- * (`yours.missing` with the code `audienceExcludes`) sees the page whole, with "I'm interested!" drawn
- * disabled in the server's words (D312); on a program for members, with a class coming, its day and Register
- * drawn disabled so, in place of Details. What the last press did, or its refusal, is drawn at the top of the
- * side. In the modal the page draws the answers of its forms in itself; opened as a page of its own, each
- * press redraws the side in place ({@see self::SIDE}). Under the description, for a person the summary of
- * the program's reviews is given to, as an instructor of it or by a role that reads every program's
- * (readProgramReviewSummary, EVT-47), the card Reviews; a summary refused draws nothing.
+ * Under it two cards. "Coming classes": each class of it still to come, the soonest first, its day and
+ * time, with the seats as the calendar's line says them and Register, which opens the class's own page.
+ * For a visitor the card carries the price a visitor pays large and the member's small under it, or "From"
+ * the least where several levels are offered, or for a program for members the member's price with "For
+ * members" under it, and a class of a program for members offers Sign in, which signs the visitor in and
+ * comes back to the class's page. For a person signed in the facts carry the prices, and a person the server
+ * says is outside who the program is for (`yours.missing` with the code `audienceExcludes`) sees Register
+ * drawn disabled in the server's words (D312). The list is kept to the program alone, with no filter by
+ * type, which would leave a class for members out (EVT-2).
+ *
+ * The second card, for a visitor, is "Request a date" with Sign in to ask, which signs the visitor in and
+ * comes back to this page, where they ask (EVT-17): secondary while a class is coming, and primary where none
+ * is, since then it is the page's one act. For a person signed in it is "I'm interested!", one of four, by
+ * what the server's `yours` answers: the person is interested, and it says "You're interested" with the
+ * days and times and Not interested (WithdrawSessionRequest); a class is coming, and it names its day with
+ * Details, to the class's page; the person may ask, and it is the form ({@see RequestSession}); or anything
+ * else that stops them, in the server's words, and nothing to press. A person outside who the program is
+ * for sees "I'm interested!" drawn disabled in the server's words, and on a program for members, with a
+ * class coming, its day and Register drawn disabled so, in place of Details. What the last press did, or
+ * its refusal, is drawn at the top of that card, and each press redraws it in place ({@see self::SIDE}).
+ *
+ * For a person the summary of the program's reviews is given to, as an instructor of it or by a role that
+ * reads every program's (readProgramReviewSummary, EVT-47), the card Reviews follows; a summary refused draws
+ * nothing. Last, for both, the gallery Pictures from classes. For a visitor the head carries the page's
+ * canonical address, a sentence of its description and its Open Graph tags (POR-24).
  *
  * A program the server does not have is the not-found page; any other refusal is drawn in the server's
- * words, for a visitor with the sign-in that comes back here.
+ * words, for a visitor with the sign-in that comes back here, for a person signed in in the member's layout.
  */
 final readonly class ShowProgram
 {
@@ -153,31 +154,16 @@ final readonly class ShowProgram
      */
     public function __invoke(Request $request, string $programId): Response|RedirectResponse
     {
-        return $this->signedIn->isSignedIn() ? $this->forMember($request, $programId) : $this->forVisitor($request, $programId);
-    }
-
-    /**
-     * The visitor's page.
-     *
-     * @param  Request  $request  The request.
-     * @param  string  $programId  The program's id.
-     *
-     * @throws NotFoundHttpException When the API answers that there is no such program.
-     */
-    private function forVisitor(Request $request, string $programId): Response|RedirectResponse
-    {
+        $signedIn = $this->signedIn->isSignedIn();
+        if ($signedIn) {
+            $this->access->token();
+        }
         $asked = $this->pool->readProgram($programId);
         $listed = $this->pool->listSessions(state: 'published', programId: $programId, coming: true, limit: CalendarFeed::PAGE);
         $this->pool->send();
         $program = $asked->answer();
-        $page = ['organizationName' => $this->organization->name(), 'signInReturnTo' => $request->getPathInfo(), 'back' => $this->urls->route('public.classes')];
         if ($program instanceof Refusal) {
-            $shown = $this->refusals->forPerson($program, 'readProgram');
-            if ($shown->knownCode() === RefusalCode::NotFound) {
-                throw new NotFoundHttpException;
-            }
-
-            return new Response($this->views->make('public.classes.refused', [...$page, 'refusal' => $shown])->render(), AdminResponses::statusOf($shown));
+            return $this->refused($request, $program, $signedIn);
         }
         $canonical = $this->addresses->program($program);
         $redirect = $this->addresses->redirect($request, $canonical);
@@ -185,59 +171,84 @@ final readonly class ShowProgram
             return $redirect;
         }
         $classes = $listed->answer();
-        $first = $program->categories[0]->name ?? null;
         $members = $program->whoCanCome->audience === ProgramAudience::Members;
-        $lines = $classes instanceof SessionList ? $this->lines($classes, $members) : [];
-        $prices = $members ? PublicProgramCard::membersPrices($program->pricingLevels) : PublicProgramCard::prices($program->pricingLevels);
         $who = SessionRequestWords::whoCanCome($program->whoCanCome);
         if ($members) {
             $who = [PublicProgramCard::MEMBERS, ...array_values(array_filter($who, static fn (string $words): bool => $words !== SessionRequestWords::FOR_MEMBERS))];
         }
-
-        return new Response($this->views->make('public.classes.program', [
-            ...$page,
-            'signInReturnTo' => $this->addresses->program($program, false),
-            'canonical' => $canonical,
-            'description' => Description::of($program->descriptionText, $program->name.'.'),
+        $page = [
+            'signedIn' => $signedIn,
             'program' => $program,
-            'mark' => $first ?? ProgramCard::CLASS_MARK,
+            'mark' => ($program->categories[0]->name ?? null) ?? ProgramCard::CLASS_MARK,
             'who' => $who,
             'picture' => $program->picture,
             'text' => VersionBody::description($program->description),
-            'facts' => self::visitorFacts($program),
+            'facts' => self::facts($program, $signedIn),
+            'classes' => $classes instanceof SessionList ? $this->lines($classes, $members && ! $signedIn) : [],
+            'classesUnavailable' => ! $classes instanceof SessionList,
+            'gallery' => $this->gallery($program),
+        ];
+        if ($signedIn) {
+            return new Response($this->views->make('public.classes.program', [...$page, ...$this->memberParts($request, $program)])->render());
+        }
+        $prices = $members ? PublicProgramCard::membersPrices($program->pricingLevels) : PublicProgramCard::prices($program->pricingLevels);
+
+        return new Response($this->views->make('public.classes.program', [
+            ...$page,
+            'organizationName' => $this->organization->name(),
+            'signInReturnTo' => $this->addresses->program($program, false),
+            'back' => $this->urls->route('public.classes'),
+            'canonical' => $canonical,
+            'description' => Description::of($program->descriptionText, $program->name.'.'),
             'price' => $prices['price'],
             'otherPrice' => $prices['otherPrice'],
-            'classes' => $lines,
-            'classesUnavailable' => ! $classes instanceof SessionList,
-            'askVariant' => $lines === [] ? ButtonVariant::Primary : ButtonVariant::Secondary,
+            'askVariant' => $page['classes'] === [] ? ButtonVariant::Primary : ButtonVariant::Secondary,
             'signIn' => $this->urls->route('signIn.start'),
-            'gallery' => $this->gallery($program),
         ])->render(), 200, ['Cache-Control' => 'max-age=60, private']);
     }
 
     /**
-     * The page of a person signed in.
+     * A refusal of readProgram: the not-found page for a program the server does not have, else the
+     * refusal in the server's words, in the layout of who is reading.
      *
      * @param  Request  $request  The request.
-     * @param  string  $programId  The program's id.
+     * @param  Refusal  $refusal  The server's refusal.
+     * @param  bool  $signedIn  Whether a person is signed in.
      *
      * @throws NotFoundHttpException When the API answers that there is no such program.
      */
-    private function forMember(Request $request, string $programId): Response|RedirectResponse
+    private function refused(Request $request, Refusal $refusal, bool $signedIn): Response
     {
-        $this->access->token();
-        $program = $this->pool->readProgram($programId)->answer();
-        if ($program instanceof Refusal) {
-            if ($program->error->code === RefusalCode::NotFound->value) {
+        if ($signedIn) {
+            if ($refusal->error->code === RefusalCode::NotFound->value) {
                 throw new NotFoundHttpException;
             }
 
-            return $this->responses->refusedPage($program, 'readProgram', ShowMembersClasses::TITLE);
+            return $this->responses->refusedPage($refusal, 'readProgram', ShowMembersClasses::TITLE);
         }
-        $redirect = $this->addresses->redirect($request, $this->addresses->program($program));
-        if ($redirect !== null) {
-            return $redirect;
+        $shown = $this->refusals->forPerson($refusal, 'readProgram');
+        if ($shown->knownCode() === RefusalCode::NotFound) {
+            throw new NotFoundHttpException;
         }
+
+        return new Response($this->views->make('public.classes.refused', [
+            'organizationName' => $this->organization->name(),
+            'signInReturnTo' => $request->getPathInfo(),
+            'back' => $this->urls->route('public.classes'),
+            'refusal' => $shown,
+        ])->render(), AdminResponses::statusOf($shown));
+    }
+
+    /**
+     * What the page draws for a person signed in alone: Next class, the card "I'm interested!" in one of
+     * its four states, and the card Reviews where the summary is given.
+     *
+     * @param  Request  $request  The request.
+     * @param  Program  $program  The program, as readProgram answers it to the person.
+     * @return array<string, mixed>
+     */
+    private function memberParts(Request $request, Program $program): array
+    {
         // The summary of its reviews is asked once the program says the person teaches it, or where their role reads every program's.
         $relationships = $program->yours?->instructor !== null ? [Relationship::ProgramInstructor] : [];
         $summary = $this->access->mayCallAs('readProgramReviewSummary', $relationships) ? $this->pool->readProgramReviewSummary($program->id)->answer() : null;
@@ -247,12 +258,11 @@ final readonly class ShowProgram
         // The server says a person outside who the program is for may not ask, in its own words; the page draws the controls disabled with them.
         $excluded = $yours?->missing?->code === RefusalCode::AudienceExcludes->value;
 
-        return new Response($this->views->make('public.classes.programMember', [
-            'program' => $program,
-            'text' => VersionBody::description($program->description),
-            'facts' => self::memberFacts($program),
+        return [
+            'back' => $this->urls->route('portal.classes'),
+            'price' => null,
+            'otherPrice' => null,
             'reviews' => $summary instanceof SessionReviewSummary ? $summary : null,
-            'gallery' => $this->gallery($program),
             'nextSession' => $next === null ? null : [
                 'day' => $next->startsAt->setTimezone($zone)->format(ProgramCard::DAY),
                 'href' => $this->addresses->sessionNamed($next->id, $program->name, $next->startsAt),
@@ -272,10 +282,9 @@ final readonly class ShowProgram
             'excluded' => $excluded,
             'cannotCome' => $excluded && $program->whoCanCome->audience === ProgramAudience::Members,
             'action' => $this->urls->route('portal.classes.request', ['programId' => $program->id]),
-            'back' => $this->urls->route('portal.classes'),
             'faults' => FormFaults::fromSession($this->flashed),
             'key' => $this->keys->forForm($request, RequestSession::FORM),
-        ])->render());
+        ];
     }
 
     /**
@@ -290,10 +299,10 @@ final readonly class ShowProgram
     }
 
     /**
-     * Each coming class as the calendar draws its line, the soonest first, as a row of the visitor's side.
+     * Each coming class as the calendar draws its line, the soonest first, as a row of the card Coming classes.
      *
      * @param  SessionList  $classes  The classes, as listSessions answers them, the soonest first.
-     * @param  bool  $members  Whether the program is for members, whose rows offer Sign in in place of Register.
+     * @param  bool  $members  Whether the rows offer Sign in in place of Register: a visitor's, of a program for members.
      * @return list<array{starts: \DateTimeImmutable, seatsWords: ?string, seats: CalendarSeats, href: string, signIn: bool}>
      */
     private function lines(SessionList $classes, bool $members): array
@@ -309,42 +318,25 @@ final readonly class ShowProgram
     }
 
     /**
-     * The visitor's facts under the picture, each with something to say: Length, Who can come, Price and
-     * Member price; no Price for a program for members, since no visitor pays it.
+     * The facts under the picture, each with something to say: Length, Who can come, Price and Member price;
+     * no Price for a visitor reading a program for members, since no visitor pays it. Next class, which is a
+     * link, is drawn after them for a person signed in.
      *
      * @param  Program  $program  The program.
+     * @param  bool  $signedIn  Whether a person signed in reads it.
      * @return list<array{label: string, value: string|list<string>}>
      */
-    private static function visitorFacts(Program $program): array
+    private static function facts(Program $program, bool $signedIn): array
     {
         $levels = $program->pricingLevels;
         $who = SessionRequestWords::whoCanCome($program->whoCanCome);
-        $members = $program->whoCanCome->audience === ProgramAudience::Members;
+        $visitorOfMembers = ! $signedIn && $program->whoCanCome->audience === ProgramAudience::Members;
 
         return array_values(array_filter([
             $program->lengthSeconds === null ? null : ['label' => 'Length', 'value' => ProgramWords::length($program->lengthSeconds)],
             $who === [] ? null : ['label' => 'Who can come', 'value' => $who],
-            $members || ($levels[0] ?? null)?->nonmemberPrice === null ? null : ['label' => 'Price', 'value' => ProgramWords::across($levels, 'nonmemberPrice')],
+            $visitorOfMembers || ($levels[0] ?? null)?->nonmemberPrice === null ? null : ['label' => 'Price', 'value' => ProgramWords::across($levels, 'nonmemberPrice')],
             ($levels[0] ?? null)?->memberPrice === null ? null : ['label' => 'Member price', 'value' => ProgramWords::across($levels, 'memberPrice')],
-        ]));
-    }
-
-    /**
-     * The member's facts across the top, each with something to say: Length, Member price, Price and Who
-     * can come. Next class, which is a link, is drawn after them.
-     *
-     * @param  Program  $program  The program.
-     * @return list<array{label: string, value: string|list<string>}>
-     */
-    private static function memberFacts(Program $program): array
-    {
-        $who = SessionRequestWords::whoCanCome($program->whoCanCome);
-
-        return array_values(array_filter([
-            $program->lengthSeconds === null ? null : ['label' => 'Length', 'value' => ProgramWords::length($program->lengthSeconds)],
-            ($program->pricingLevels[0] ?? null)?->memberPrice === null ? null : ['label' => 'Member price', 'value' => ProgramWords::across($program->pricingLevels, 'memberPrice')],
-            ($program->pricingLevels[0] ?? null)?->nonmemberPrice === null ? null : ['label' => 'Price', 'value' => ProgramWords::across($program->pricingLevels, 'nonmemberPrice')],
-            $who === [] ? null : ['label' => 'Who can come', 'value' => $who],
         ]));
     }
 }

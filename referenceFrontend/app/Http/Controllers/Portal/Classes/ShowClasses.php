@@ -25,7 +25,7 @@ use Illuminate\Http\Response;
  * under every category it names, "Other classes" last, with the two views, All classes and Coming up, and
  * the chips of the groups, each kept in the address. It has no search by name, since the header's search box
  * finds a class (ADM-13), and words searched for in the address are ignored. Each program is a card
- * ({@see ProgramCard}), one link to the program's page in the modal. Where none is listed, "No classes to
+ * ({@see ProgramCard}), one link to the program's page, a page of its own. Where none is listed, "No classes to
  * show"; where the address narrows them to none, "No results." with Show all classes. The programs are read
  * whole ({@see ClassesReader}). A refusal of the list is drawn in its place, in the server's words.
  *
@@ -33,16 +33,15 @@ use Illuminate\Http\Response;
  * a class, which opens its form in the modal ({@see ShowSuggestProgram}). The page holds nothing else of
  * teaching and lists no requests of the person's own.
  *
- * Every press acts in place (public/assets/parts.js): a view and a chip, and the program's page and Suggest
- * a class, each opened in the modal, redraw the catalog ({@see self::CATALOG}), whose cards say whether the
- * person is interested.
+ * Every press acts in place (public/assets/parts.js): a view, a chip, and Suggest a class, opened in the
+ * modal, redraw the catalog ({@see self::CATALOG}), whose cards say whether the person is interested.
  */
 final readonly class ShowClasses
 {
     /** The page's title, which is its entry in the member's menu. */
     public const string TITLE = 'Classes';
 
-    /** The part that holds the catalog, which a view, a chip and a press in the modal redraw. */
+    /** The part that holds the catalog, which a view, a chip and a suggestion sent from the modal redraw. */
     public const string CATALOG = 'classPrograms';
 
     /**

@@ -62,8 +62,8 @@ final class AddressesTest extends PortalTestCase
         $this->signInAsMember();
         $member = $this->get($address)->assertOk();
 
-        $visitor->assertSee('data-testid="publicProgramPage"', false)->assertDontSee('data-testid="programPanel"', false);
-        $member->assertSee('data-testid="programPanel"', false)->assertSee('data-testid="portalNavigation"', false)->assertDontSee('data-testid="publicProgramPage"', false);
+        $visitor->assertSee('data-testid="publicProgramPage"', false)->assertDontSee('data-testid="portalNavigation"', false);
+        $member->assertSee('data-testid="publicProgramPage"', false)->assertSee('data-testid="portalNavigation"', false);
         $this->get('/portal/classes/'.A::id('lathe'))->assertNotFound();
     }
 

@@ -9,6 +9,7 @@ use App\Http\Controllers\Public\Classes\ShowProgram;
 use App\Http\Middleware\RespondToModal;
 use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\CalendarAnswers as C;
 use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers;
 
@@ -149,13 +150,14 @@ final class ClassesTest extends PortalTestCase
     }
 
     /**
-     * Script a program's page.
+     * Script a program's page: the program, and its coming classes, none unless a test scripts them.
      *
      * @param  array<string, mixed>  $program  The program.
      */
     private function scriptProgram(array $program): void
     {
         $this->api->respond('GET', self::PROGRAMS.'/'.$program['id'], 200, $program);
+        $this->api->fallback('GET', '/api/v1/sessions', 200, A::list([]));
     }
 
     public function test_the_menu_offers_classes_to_every_person_signed_in(): void
@@ -189,7 +191,7 @@ final class ClassesTest extends PortalTestCase
         ]);
         $html = (string) $page->getContent();
         $this->assertSame(3, substr_count($html, 'data-testid="program"'));
-        $this->assertStringContainsString('href="'.url('/programs/'.A::id('coming').'/laser-basics').'" data-mh-modal data-mh-target="'.ShowClasses::CATALOG.'" data-testid="program"', $html);
+        $this->assertStringContainsString('href="'.url('/programs/'.A::id('coming').'/laser-basics').'" data-mh-page data-testid="program"', $html, 'A card leads to the program\'s page, a page of its own.');
         $page->assertSee('<span class="mh-seats" data-testid="programLine">', false)
             ->assertSee('<span class="mh-seats mh-seats--few" data-testid="programLine">You&#039;re interested</span>', false)
             ->assertSee('<span class="mh-seats mh-seats--none" data-testid="programLine">Nothing scheduled</span>', false);
@@ -309,13 +311,13 @@ final class ClassesTest extends PortalTestCase
         $page = $this->get($this->programAddress(A::id('quiet')));
 
         self::assertPortalPage($page);
-        $page->assertSeeTextInOrder(['Class', 'Welding basics', 'How to use the sample machine safely.', 'Bring closed shoes.',
-            'Length', '2 hours', 'Member price', 'Free', 'Price', '$40.00', 'Who can come', 'Ages 16 and up',
+        $page->assertSeeTextInOrder(['All classes', 'Welding basics', 'Class', 'Length', '2 hours', 'Who can come', 'Ages 16 and up', 'Price', '$40.00', 'Member price', 'Free',
+            'How to use the sample machine safely.', 'Bring closed shoes.', 'Coming classes', 'No dates scheduled',
             'I\'m interested!', 'Days that suit you', 'Monday', 'Sunday', 'Times that suit you', 'Morning', 'Afternoon', 'Evening', 'Send',
             'You will be told first if it is scheduled.']);
         $page->assertSee('action="'.url('/portal/classes/'.A::id('quiet').'/requests').'" data-testid="programAskForm" data-mh-target="'.ShowProgram::SIDE.'"', false)
-            ->assertSee('data-mh-modal-stays', false)
-            ->assertSee('href="'.url('/portal/classes').'" data-mh-modal-close', false)
+            ->assertSee('<a class="mh-page-header__back" href="'.url('/portal/classes').'">', false)
+            ->assertDontSee('data-testid="publicProgramAsk"', false)
             ->assertDontSeeText('Next class');
         $this->assertSame(7, substr_count((string) $page->getContent(), 'name="weekdays[]"'));
         $this->assertSame(3, substr_count((string) $page->getContent(), 'name="timesOfDay[]"'));
@@ -352,6 +354,25 @@ final class ClassesTest extends PortalTestCase
             ->assertDontSeeText('A class is coming. Register for it.');
     }
 
+    public function test_a_program_page_is_the_visitors_page_in_the_members_layout_with_register_on_each_coming_class(): void
+    {
+        $this->signInAsMember();
+        $this->scriptProgram(self::program('coming', 'Laser basics', ['nextSession' => $this->nextClass(), 'yours' => self::yours(null, false, ['code' => 'sessionScheduled', 'words' => 'A class is coming. Register for it.'])]));
+        $class = C::session('nextClass', 'Laser basics', $this->now->addDay()->setTime(18, 0));
+        $this->api->respond('GET', '/api/v1/sessions', 200, A::list([$class]));
+
+        $page = $this->get($this->programAddress(A::id('coming')));
+
+        self::assertPortalPage($page);
+        $page->assertSeeTextInOrder(['Laser basics', 'Coming classes', 'Pick a day and register', 'Register', 'I\'m interested!']);
+        $html = (string) $page->getContent();
+        $this->assertStringContainsString('data-testid="publicProgramPage"', $html);
+        $this->assertStringNotContainsString('data-mh-modal-body', $html, 'The program\'s page is never the modal\'s panel.');
+        $this->assertStringContainsString('href="'.$this->sessionAddress($class).'" data-mh-page data-testid="publicProgramRegister">Register</a>', $html);
+        $this->assertStringNotContainsString('data-testid="price"', $html, 'The facts carry both prices, so the card draws none.');
+        $this->assertSame(['state' => 'published', 'programId' => A::id('coming'), 'coming' => 'true', 'limit' => '200'], $this->api->callsTo('GET', '/api/v1/sessions')[0]['query']);
+    }
+
     public function test_a_program_page_says_what_stops_the_person_in_the_servers_words_and_offers_nothing(): void
     {
         $this->signInAsMember();
@@ -372,6 +393,7 @@ final class ClassesTest extends PortalTestCase
         $members = ['whoCanCome' => ['audience' => 'members', 'ageLines' => []], 'yours' => self::yours(null, false, ['code' => 'audienceExcludes', 'words' => 'This is for members.'])];
         $this->scriptProgram(self::program('members', 'Members basics', $members));
         $this->api->respond('GET', self::PROGRAMS.'/'.A::id('coming'), 200, self::program('coming', 'Members lathe', ['nextSession' => $this->nextClass(), ...$members]));
+        $this->api->fallback('GET', '/api/v1/sessions', 200, A::list([C::session('nextClass', 'Members lathe', $this->now->addDay()->setTime(18, 0))]));
 
         $page = $this->get($this->programAddress(A::id('members')));
         $coming = $this->get($this->programAddress(A::id('coming')));
@@ -382,7 +404,8 @@ final class ClassesTest extends PortalTestCase
             ->assertDontSee('data-testid="programAskForm"', false);
         $coming->assertSeeText('A class is scheduled')
             ->assertSee('disabled title="This is for members." data-testid="programScheduledRegister">Register', false)
-            ->assertDontSee('data-testid="programScheduledDetails"', false);
+            ->assertDontSee('data-testid="programScheduledDetails"', false)
+            ->assertSee('disabled title="This is for members." data-testid="publicProgramRegister">Register', false);
     }
 
     public function test_a_program_the_server_does_not_give_the_person_is_not_found(): void
