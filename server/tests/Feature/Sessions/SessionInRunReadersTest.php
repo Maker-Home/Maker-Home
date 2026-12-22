@@ -66,8 +66,8 @@ final class SessionInRunReadersTest extends InstructorSessionActsTestCase
         [, $admin] = $this->signedIn(self::everyPermissionOf([Area::Events]));
         $this->repeated($session, $admin);
 
-        $this->read($session, $this->signedIn(person: $teacher)[1])->assertJsonPath('whole', true)->assertJsonPath('yours.maySetLinks', true)->assertJsonPath('inRun', true);
-        $stranger = $this->read($session, $this->signedIn()[1])->assertJsonPath('whole', false);
+        $this->read($session, $this->signedIn(person: $teacher)[1])->assertJsonPath('yours.maySetLinks', true)->assertJsonPath('inRun', true);
+        $stranger = $this->read($session, $this->signedIn()[1]);
         $this->assertArrayNotHasKey('inRun', (array) $stranger->json());
     }
 

@@ -7,6 +7,7 @@ namespace Tests\Unit\Support\Calendar;
 use App\ApiClient\Session as Answer;
 use App\Enums\CalendarSeats;
 use App\Enums\CalendarTone;
+use App\Http\Controllers\Public\Sessions\SessionPanel;
 use App\Support\Calendar\CalendarLines;
 use App\Support\Calendar\CalendarMark;
 use App\Support\Calendar\CalendarSession;
@@ -82,28 +83,14 @@ final class CalendarLinesTest extends TestCase
         $this->assertSame(['Registration required'], self::marks($line));
     }
 
-    public function test_an_event_for_members_answered_short_reads_its_title_and_time_under_for_members_with_no_place_seats_price_or_register(): void
+    public function test_an_event_for_members_read_by_a_caller_outside_it_is_drawn_whole_at_the_members_price_for_members(): void
     {
-        $whole = C::session('members', 'Members night', self::at(2), zone: self::ZONE);
-        $short = ['id' => $whole['id'], 'etag' => '"r66d6341541996b16fb0a8076309f0619"', 'title' => $whole['title'], 'whoCanCome' => ['audience' => 'members', 'ageLines' => []], 'startsAt' => $whole['startsAt'], 'endsAt' => $whole['endsAt'], 'startsOn' => $whole['startsOn'], 'whole' => false, 'type' => $whole['type'], 'program' => $whole['program']];
+        $line = self::line(C::session('members', 'Members night', self::at(2), ['audience' => 'members'], zone: self::ZONE));
 
-        $line = self::line($short);
-
-        $this->assertSame([CalendarLines::FOR_MEMBERS, CalendarTone::Plain, 'Members night'], [$line->type, $line->typeTone, $line->title]);
-        $this->assertSame('6:30 pm to 8:30 pm', $line->whenAndWhere(), 'No place.');
-        $this->assertSame([null, null, null, CalendarSeats::NoSignUp], [$line->price, $line->otherPrice, $line->seatsWords, $line->seats]);
-        $this->assertSame([CalendarLines::ACTION, false, false], [$line->action, $line->actionLeads, $line->mine]);
-        $this->assertSame([[], [], []], [$line->asks, $line->lacks, $line->marks]);
-        $this->assertSame(self::at(2)->format('Y-m-d'), $line->day());
-    }
-
-    public function test_an_event_for_members_answered_short_and_canceled_is_marked_canceled(): void
-    {
-        $whole = C::session('members', 'Members night', self::at(2), zone: self::ZONE);
-        $short = ['id' => $whole['id'], 'etag' => '"r66d6341541996b16fb0a8076309f0619"', 'title' => $whole['title'], 'whoCanCome' => ['audience' => 'members', 'ageLines' => []], 'startsAt' => $whole['startsAt'], 'endsAt' => $whole['endsAt'], 'startsOn' => $whole['startsOn'], 'whole' => false, 'type' => $whole['type'], 'program' => $whole['program'],
-            'cancellation' => ['canceledAt' => self::at(-1)->setTimezone(new \DateTimeZone('UTC'))->format(C::MOMENT), 'reason' => 'The room is flooded.']];
-
-        $this->assertSame(['Canceled'], self::marks(self::line($short)));
+        $this->assertSame(['Sample category', 'Members night'], [$line->type, $line->title]);
+        $this->assertSame('6:30 pm to 8:30 pm · Area one', $line->whenAndWhere(), 'Its place is drawn.');
+        $this->assertSame(['$20.00', SessionPanel::FOR_MEMBERS, '8 seats left'], [$line->price, $line->otherPrice, $line->seatsWords]);
+        $this->assertSame([CalendarLines::ACTION, false], [$line->action, $line->actionLeads]);
     }
 
     public function test_a_member_reads_the_members_price_as_the_price_because_the_server_says_so(): void

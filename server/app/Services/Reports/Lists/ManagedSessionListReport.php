@@ -262,7 +262,7 @@ final readonly class ManagedSessionListReport implements ListReport, WholeReport
         $rows = [];
         $cursor = null;
         do {
-            $page = $this->lists->calendar($filter, true, new PageRequest($cursor, self::BATCH), everySession: true);
+            $page = $this->lists->calendar($filter, new PageRequest($cursor, self::BATCH), everySession: true);
             if ($page instanceof Refusal) {
                 return $rows;
             }

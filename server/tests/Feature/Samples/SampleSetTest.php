@@ -434,7 +434,7 @@ final class SampleSetTest extends SampleSetTestCase
         }
     }
 
-    public function test_a_visitor_sees_the_nights_to_come_to_the_classes_with_two_prices_and_the_members_classes_short_and_nothing_private_or_draft(): void
+    public function test_a_visitor_sees_the_nights_to_come_to_the_classes_with_two_prices_and_the_members_classes_whole_and_nothing_private_or_draft(): void
     {
         $items = $this->calendar([]);
         $titles = array_unique(array_column($items, 'title'));
@@ -443,13 +443,12 @@ final class SampleSetTest extends SampleSetTestCase
         $twoPrices = SampleSetWords::SESSIONS['woodshopSafety']['title'];
         $this->assertContains($openNight, $titles);
         $this->assertContains($twoPrices, $titles);
-        $short = 0;
+        $forMembers = 0;
         foreach ($items as $item) {
             $this->assertContains($item['whoCanCome']['audience'], ['everyone', 'members'], $item['title']);
+            $this->assertArrayHasKey('registration', $item, $item['title'].': answered whole.');
             if ($item['whoCanCome']['audience'] === 'members') {
-                $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'startsAt', 'endsAt', 'startsOn', 'whole', 'type', 'over'], array_values(array_diff(array_keys($item), ['cancellation', 'move', 'program'])), $item['title']);
-                $this->assertFalse($item['whole']);
-                $short++;
+                $forMembers++;
 
                 continue;
             }
@@ -467,8 +466,8 @@ final class SampleSetTest extends SampleSetTestCase
         foreach (['privateSession', 'privateMeeting', 'privateMeetingDay'] as $row) {
             $this->assertNotContains(SampleSetWords::SESSIONS[$row]['title'], $titles);
         }
-        $this->assertContains(SampleSetWords::SESSIONS['newMemberOrientation']['title'], $titles, 'A class for members is shown to a visitor, short.');
-        $this->assertGreaterThan(0, $short);
+        $this->assertContains(SampleSetWords::SESSIONS['newMemberOrientation']['title'], $titles, 'A class for members is shown to a visitor, whole.');
+        $this->assertGreaterThan(0, $forMembers);
     }
 
     public function test_the_sample_member_sees_the_members_classes_at_the_members_price(): void
@@ -925,7 +924,7 @@ final class SampleSetTest extends SampleSetTestCase
         $sessions = [];
         foreach (SampleSetWords::CATEGORIES as $name) {
             $category = DB::table('categories')->where('name', $name)->whereNull('retired_at')->value('public_id');
-            foreach (AreaSamples::every(fn (PageRequest $page): Page|Refusal => $lists->calendar(new CalendarFilter(null, null, categoryId: (string) $category, states: $state === null ? SessionState::cases() : [$state]), true, $page, everySession: true)) as $session) {
+            foreach (AreaSamples::every(fn (PageRequest $page): Page|Refusal => $lists->calendar(new CalendarFilter(null, null, categoryId: (string) $category, states: $state === null ? SessionState::cases() : [$state]), $page, everySession: true)) as $session) {
                 $sessions[$session->id] = $session;
             }
         }

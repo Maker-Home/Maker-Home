@@ -14,8 +14,8 @@ use Tests\Support\CalendarAnswers as C;
  * that shows a link draw it, and small beside each line of the calendar's list. A visitor's pages and the
  * tags draw from the public address, the one the server hands to each place, and the tags are written for
  * a session open to everyone alone. A signed-in person's pages draw through the pictures' one address, by
- * their own credentials, so a member draws the picture of a session for members. A session answered in its
- * short form has none, and the month and the week draw none.
+ * their own credentials. A session for members draws its picture to everyone and has no og:image, and the
+ * month and the week draw none.
  */
 final class SessionPicturePageTest extends PortalTestCase
 {
@@ -50,13 +50,14 @@ final class SessionPicturePageTest extends PortalTestCase
     }
 
     /**
-     * The drop-in for members, answered whole with its picture, as the server answers a member.
+     * The drop-in for members, with its picture, as the server answers every caller.
      *
+     * @param  string  $priceFor  Which price the server says the caller pays: `member` for a member.
      * @return array<string, mixed>
      */
-    private static function forMembers(): array
+    private static function forMembers(string $priceFor = 'member'): array
     {
-        return ['etag' => '"r4f185399d15e262846057410bb924e57"', ...self::openNight(true), 'whoCanCome' => ['audience' => 'members', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]]];
+        return ['etag' => '"r4f185399d15e262846057410bb924e57"', ...self::openNight(true), 'whoCanCome' => ['audience' => 'members', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]], 'priceFor' => $priceFor];
     }
 
     public function test_the_events_page_draws_the_picture_under_its_title_with_its_open_graph_tags(): void
@@ -77,23 +78,24 @@ final class SessionPicturePageTest extends PortalTestCase
         $this->assertStringContainsString('<meta property="og:image:height" content="360">', $head);
     }
 
-    public function test_an_event_with_no_picture_and_an_event_answered_short_draw_none_and_no_og_image(): void
+    public function test_an_event_with_no_picture_draws_none_and_no_og_image(): void
     {
         $this->api->respond('GET', '/api/v1/sessions/'.A::id('openNight'), 200, self::openNight(false));
-        $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+3 days')->setTime(18, 0);
-        $this->api->respond('GET', '/api/v1/sessions/'.A::id('members'), 200, [
-            'id' => A::id('members'),
-            'etag' => '"rc37b0703050106ea07c80b55affac81e"', 'title' => 'Members night',
-            'whoCanCome' => ['audience' => 'members', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]],
-            'startsAt' => $starts->format('Y-m-d\TH:i:s\Z'), 'endsAt' => $starts->modify('+2 hours')->format('Y-m-d\TH:i:s\Z'), 'startsOn' => $starts->format('Y-m-d'),
-            'whole' => false, 'type' => 'event', 'program' => ['id' => A::id('program'), 'etag' => '"ra0ec854759d61788ed30f63c514af78b"', 'name' => 'Sample program'], 'forWhom' => 'This is for members.',
-        ]);
+
+        $response = $this->get($this->sessionPage('/sessions/'.A::id('openNight')))->assertOk();
+
+        $response->assertSee('<meta property="og:title" content="Open night">', false)->assertDontSee('og:image', false)->assertDontSee('data-testid="eventPicture"', false);
+    }
+
+    public function test_a_visitor_at_an_event_for_members_sees_its_picture_at_its_public_address_and_no_og_image(): void
+    {
+        $this->api->respond('GET', '/api/v1/sessions/'.A::id('openNight'), 200, self::forMembers('nonmember'));
         $this->api->respond('GET', '/api/v1/plans', 200, A::list([]));
 
-        foreach (['openNight' => 'Open night', 'members' => 'Members night'] as $word => $title) {
-            $response = $this->get($this->sessionPage('/sessions/'.A::id($word)))->assertOk();
-            $response->assertSee('<meta property="og:title" content="'.$title.'">', false)->assertDontSee('og:image', false)->assertDontSee('data-testid="eventPicture"', false);
-        }
+        $response = $this->get($this->sessionPage('/sessions/'.A::id('openNight')))->assertOk();
+
+        $response->assertSee('<img class="mh-session-picture mh-session-page__picture" src="'.self::url().'" width="640" height="360" alt="" data-testid="eventPicture">', false);
+        $response->assertDontSee('og:image', false);
     }
 
     public function test_a_members_page_of_an_event_for_members_draws_its_picture_by_their_session_and_no_og_image(): void

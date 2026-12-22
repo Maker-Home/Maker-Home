@@ -4,7 +4,8 @@
 
     The head: "Calendar", the way back to the caller's home, whose calendar it is ($home); the session's title
     as the page's h1; and in its line the marks: the first ($panel->mark, in its colour), the further
-    categories and who can come, in the plain colour, and for a person signed in whose registration is
+    categories and who can come, in the plain colour but "Members" first for a session for members, in the
+    teaching colour, as its program's page marks it, and for a person signed in whose registration is
     confirmed "You are registered" after them, the one place the page says it.
 
     The side, where there is one: the registration panel, one card, which scrolls with the page, since a
@@ -18,7 +19,12 @@
     (public/sessions/memberSide.blade.php); for a session whose waiting list is open, the nonmember's side
     joins it with the email address and the member's side with a press, and a person on it reads their
     place or the seat offered on the member's side (public/sessions/waitlistButtons.blade.php); one line in
-    place of the sides for a session nobody registers for. A session canceled or over has no side.
+    place of the sides for a session nobody registers for. A session canceled or over has no side. To a
+    caller outside the audience of a session for members ($panel->outside), the sides offer joining
+    (POR-18, D299), the refusal the last press left at their top: for a visitor, "Become a member or sign in",
+    the side that offers joining (public/sessions/joinSide.blade.php, $join) and the member's side with the
+    member's price, "for members" under it, and the frontend's own sign-in, which comes back here; for a
+    person signed in, "Become a member", the side that offers joining alone.
 
     The main column: the session's picture where it has one the caller may see, drawn by <x-picture> through
     the pictures' one address for a person signed in and from the one anyone may fetch for a visitor, at
@@ -42,15 +48,21 @@
     $session is readSession's answer, $panel its words, $signedIn whether a person is signed in, $personName
     their name as readPerson answers it, $side the member's side (null for a visitor, or where no sides
     are drawn), $nonmember the nonmember's side (null for a person signed in, or where no sides are
-    drawn), $faults what the last press left, $here this page's path, and $home the caller's home.
+    drawn), $join the side that offers joining (null but for a caller outside the audience of a session for
+    members), $faults what the last press left, $here this page's path, and $home the caller's home.
 --}}
 @use('App\Enums\CalendarTone')
+@use('App\Http\Controllers\Public\Classes\PublicProgramCard')
+@use('App\Http\Controllers\Public\Sessions\SessionPanel')
 <div class="mh-session-page" id="eventPanel" data-testid="eventPanel">
     <x-page-header :title="$session->title" :back="$home" back-label="Calendar" title-id="eventPanelTitle" data-testid="eventHead">
         <span class="mh-session-page__marks" data-testid="eventMarks">
             <span class="{{ $panel->tone->classes() }}">{{ $panel->mark }}</span>
-            @foreach ([...$panel->marks, ...$panel->who] as $words)
+            @foreach ($panel->marks as $words)
                 <span class="{{ CalendarTone::Plain->classes() }}">{{ $words }}</span>
+            @endforeach
+            @foreach ($panel->who as $words)
+                <span class="{{ ($words === PublicProgramCard::MEMBERS ? CalendarTone::Teaching : CalendarTone::Plain)->classes() }}">{{ $words }}</span>
             @endforeach
             @if ($side !== null && $side->confirmed())
                 <span class="{{ CalendarTone::Open->classes() }}" data-testid="eventYoursMark">You are registered</span>
@@ -63,6 +75,28 @@
                 <div class="card" data-testid="eventSide">
                     @if ($panel->line !== null)
                         <p class="card-body mb-0" data-testid="eventWay">{{ $panel->line }}</p>
+                    @elseif ($panel->outside)
+                        @if ($faults->refusal !== null)
+                            <div class="card-body pb-0" data-testid="eventMembersRefused"><x-refusal :refusal="$faults->refusal" /></div>
+                        @endif
+                        @if ($signedIn)
+                            <x-feature::sessions.register id="eventRegister" label="Become a member" testid="eventRegister" :signed-in="true">
+                                <x-slot:member>
+                                    @include('public.sessions.joinSide')
+                                </x-slot:member>
+                            </x-feature::sessions.register>
+                        @else
+                            <x-feature::sessions.register id="eventRegister" label="Become a member or sign in" testid="eventRegister" :signed-in="false">
+                                <x-slot:nonmember>
+                                    @include('public.sessions.joinSide')
+                                </x-slot:nonmember>
+                                <x-slot:member>
+                                    <x-feature::sessions.register.side id="eventMemberTitle" title="I am a member" :price="$panel->memberPrice" :price-note="SessionPanel::FOR_MEMBERS" level="2" :good="$panel->memberFree">
+                                        <x-feature::sessions.register.sign-in id="eventSignIn" :return-to="$here" level="3" />
+                                    </x-feature::sessions.register.side>
+                                </x-slot:member>
+                            </x-feature::sessions.register>
+                        @endif
                     @elseif (! $signedIn)
                         <x-feature::sessions.register id="eventRegister" :label="'Register for '.$session->title" testid="eventRegister" :signed-in="false">
                             <x-slot:nonmember>

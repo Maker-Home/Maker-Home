@@ -274,7 +274,7 @@ final readonly class InstructorSamples implements SampleChapter
     {
         $until = $context->dayOf($context->morningOf($from)->modify('+'.$days.' days'));
         $filter = new CalendarFilter($from, $until, type: ProgramType::ClassProgram, comingOnly: $comingOnly);
-        $found = array_values(array_filter(AreaSamples::every(fn (PageRequest $page): Page|Refusal => $this->lists->calendar($filter, true, $page)), static fn (Session $session): bool => $session->canceled_at === null));
+        $found = array_values(array_filter(AreaSamples::every(fn (PageRequest $page): Page|Refusal => $this->lists->calendar($filter, $page)), static fn (Session $session): bool => $session->canceled_at === null));
 
         return self::ownOf($context, $found, $this->rules);
     }

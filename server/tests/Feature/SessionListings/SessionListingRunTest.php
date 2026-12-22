@@ -41,7 +41,7 @@ use Tests\Support\FakeActorContext;
  * a private session; to the destinations in use when it was published and no others; a run of repeats as one
  * listing; once though a job runs twice; changed only where what it says changed; canceled when it is; a
  * destination that is down tried again, one that takes it only by hand waiting in the task list, and a throw holding
- * nothing back; a plugin that is off asked nothing; a session for members in the short form, and nothing of a person in any listing; and a plugin
+ * nothing back; a plugin that is off asked nothing; a session for members whole, and nothing of a person in any listing; and a plugin
  * held on a developer's machine no destination.
  *
  * Repeating a session 52 times and working each repeat's jobs takes seconds, so that test is in the group
@@ -297,7 +297,7 @@ final class SessionListingRunTest extends SessionListingsTestCase
         $this->assertSame(SessionListingStatus::Posted, $this->viewAt($session, $publisher)->status);
     }
 
-    public function test_an_event_for_members_is_posted_in_the_short_form_and_no_listing_carries_a_person(): void
+    public function test_an_event_for_members_is_posted_whole_and_no_listing_carries_a_person(): void
     {
         $publisher = $this->publisher();
         $members = $this->event('Members social', ['audience' => ProgramAudience::Members, 'registration' => SessionRegistration::None, 'prices.nonmember' => null]);
@@ -313,11 +313,11 @@ final class SessionListingRunTest extends SessionListingsTestCase
 
         $handed = $this->script->listings[$publisher->name()];
         $this->assertCount(2, $handed);
-        [$short, $whole] = $handed[0]->title === 'Members social' ? $handed : array_reverse($handed);
-        $this->assertSame(['Members social', ''], [$short->title, $short->location]);
-        $this->assertStringContainsString('members', strtolower($short->text), 'It says who it is for, as a visitor is told.');
-        $this->assertSame('Online', $whole->location);
-        $said = (string) json_encode([$short, $whole]);
+        [$forMembers, $online] = $handed[0]->title === 'Members social' ? $handed : array_reverse($handed);
+        $this->assertSame('Members social', $forMembers->title);
+        $this->assertNotSame('', $forMembers->location, 'Its place is posted, as a visitor reads it.');
+        $this->assertSame('Online', $online->location);
+        $said = (string) json_encode([$forMembers, $online]);
         foreach ($instructors as $instructor) {
             $this->assertStringNotContainsString($instructor->display_name, $said, 'No instructor is named.');
         }

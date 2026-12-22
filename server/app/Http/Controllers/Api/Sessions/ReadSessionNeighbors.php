@@ -29,7 +29,7 @@ final readonly class ReadSessionNeighbors
     /**
      * @param  SessionLists  $lists  The list.
      * @param  SessionRules  $rules  Each neighbor's title, a session's its program's name.
-     * @param  ProgramAudiences  $audiences  Whether the caller is a member, and whether they read every session, as the list asks them.
+     * @param  ProgramAudiences  $audiences  Whether the caller reads every session, as the list asks it.
      * @param  PersonRepository  $people  The person signed in.
      * @param  RegistrationDetails  $registrations  The sessions the caller is registered for, for the filter of their own.
      * @param  DayRanges  $ranges  Resolves a preset of days.
@@ -56,7 +56,7 @@ final readonly class ReadSessionNeighbors
         $person = $personId === null ? null : $this->people->find($personId->value);
         $filter = $request->filter($this->ranges);
         $own = $filter->mine && $person !== null ? $this->registrations->listRegisteredSessionKeys($person) : [];
-        $neighbors = $this->lists->calendarNeighbors($filter, $sessionId, $this->audiences->viewerOf($caller)->isMember(), $own, $this->audiences->readsEverySession($caller));
+        $neighbors = $this->lists->calendarNeighbors($filter, $sessionId, $own, $this->audiences->readsEverySession($caller));
         $rules = $this->rules->of(array_values(array_filter([$neighbors->previous, $neighbors->next], static fn (mixed $session): bool => $session instanceof Session)));
 
         return ListNeighbors::of($neighbors->map(static fn (Session $session): ListNeighbor => new ListNeighbor($session->publicId(), $rules[$session->id]->title)));

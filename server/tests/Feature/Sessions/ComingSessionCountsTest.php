@@ -10,14 +10,14 @@ use Database\Fixtures\SessionFixture;
 
 /**
  * How many coming events name each category, as the list of categories gives it (docs/design.md EVT-29,
- * EVT-2): the events every caller sees whole on the calendar, published, not private, not canceled, for
- * everyone, not yet over, a class counted under its program's categories, each event once
- * however it names a category. A draft, a private session, a canceled one, one for members and one that is
- * over are not counted, and every caller is answered the same.
+ * EVT-2): the events every caller sees on the calendar, published, not private, not canceled, of any
+ * audience, not yet over, a class counted under its program's categories, each event once
+ * however it names a category. A draft, a private session, a canceled one and one that is over are not
+ * counted, and every caller is answered the same.
  */
 final class ComingSessionCountsTest extends SessionsTestCase
 {
-    public function test_the_list_of_categories_counts_the_coming_events_every_caller_sees_whole(): void
+    public function test_the_list_of_categories_counts_the_coming_events_every_caller_sees_one_for_members_among_them(): void
     {
         $counted = $this->ground->category('Counted');
         $other = $this->ground->category('Other');
@@ -37,7 +37,7 @@ final class ComingSessionCountsTest extends SessionsTestCase
 
         $visitor = $this->counts();
 
-        $this->assertSame([3, 1, 0], [$visitor[$counted->id] ?? null, $visitor[$other->id] ?? null, $visitor[$empty->id] ?? null], 'The open nights and the class, each once; not the draft, the one for members, the one over or the one canceled.');
+        $this->assertSame([4, 1, 0], [$visitor[$counted->id] ?? null, $visitor[$other->id] ?? null, $visitor[$empty->id] ?? null], 'The open nights, the class and the one for members, each once; not the draft, the one over or the one canceled.');
         $this->assertSame($visitor, $this->counts($admin), 'Every caller is answered the same.');
     }
 

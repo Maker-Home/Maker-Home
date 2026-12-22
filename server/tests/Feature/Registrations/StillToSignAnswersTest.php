@@ -44,7 +44,7 @@ use Tests\Support\Registrations\ProgramAgreementsAsked;
  * not ended, what is still to sign, to the person and to a guardian reading a child's, while either part of a child's
  * is missing, and only to a caller who may read that person's agreements: never to another adult of the household,
  * its payer who is not the guardian, or a caller that views registrations and not agreements; every other answer of a registration says null. An
- * session says whether it has started, and leaves it out of the short answer. What a session is to the
+ * session says whether it has started. What a session is to the
  * caller says whether they may message the people registered, as the send itself would let them. What is still to
  * sign costs a person's list of registrations the same statements for three as for thirty.
  *
@@ -183,10 +183,9 @@ final class StillToSignAnswersTest extends AttendanceTestCase
         $this->assertSame($both, $toSign($adult, $role), 'A role that views both.');
     }
 
-    public function test_an_event_says_whether_it_has_started_and_leaves_it_out_of_the_short_answer(): void
+    public function test_an_event_says_whether_it_has_started(): void
     {
         $session = $this->classAsking(3);
-        $forMembers = $this->aClass(4);
         $as = $this->signedIn(person: $this->people->withSignIn())[1];
         $started = fn (): mixed => $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $as)->assertStatus(200)->json('started');
 
@@ -195,9 +194,6 @@ final class StillToSignAnswersTest extends AttendanceTestCase
         $this->assertFalse($started(), 'A second before.');
         $this->travelTo($session->starts_at);
         $this->assertTrue($started(), 'From its start.');
-
-        $short = $this->callOperation('GET', '/api/v1/sessions/'.$forMembers->public_id, headers: $as)->assertStatus(200)->assertJsonPath('whole', false);
-        $this->assertArrayNotHasKey('started', (array) $short->json());
     }
 
     public function test_may_message_follows_the_send_s_own_permission_for_the_class(): void

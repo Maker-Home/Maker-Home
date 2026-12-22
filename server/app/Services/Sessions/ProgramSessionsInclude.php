@@ -63,7 +63,7 @@ final readonly class ProgramSessionsInclude implements RecordInclude
         $everySession = $this->audiences->readsEverySession($caller);
         $filter = new CalendarFilter(from: $this->days->today(), until: null, programId: $program->publicId()->value, states: $everySession ? SessionState::cases() : []);
         $viewer = $this->audiences->viewerOf($caller);
-        $found = $this->lists->calendar($filter, $viewer->isMember(), $page, [], $everySession);
+        $found = $this->lists->calendar($filter, $page, [], $everySession);
         if ($found instanceof Refusal) {
             return $found;
         }

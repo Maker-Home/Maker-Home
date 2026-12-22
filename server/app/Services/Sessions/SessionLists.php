@@ -33,14 +33,11 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * ({@see SessionDays}), so a session late in the evening there is on that evening's day whatever the day is
  * in UTC. Each session is listed once, in the order of its start, so two pages neither repeat nor skip one. A class is listed under its
  * program's categories and for its program's audience (R570). A canceled session is listed,
- * marked, until it is over. An event for members is listed to a member, and to anyone else only where
- * the list is filtered on nothing but what its short form gives, the span of days, whether it is still to
- * come and a class's program, which anyone reads (API-5, R402, EVT-17): a filter by category, type, free or
- * how a person comes, or of the caller's own, leaves it out for them. A draft and a private session are on no calendar. Asked for states,
+ * marked, until it is over. A session for members is listed and filtered as any session, to every caller. A draft and a private session are on no calendar. Asked for states,
  * the list keeps the sessions in them, and lists drafts and private sessions to a caller who reads every session
  * alone. Without a span, a session is placed by its start.
  *
- * It also counts the coming sessions that name each category, as every caller sees them whole
+ * It also counts the coming sessions that name each category, as every caller is listed them
  * ({@see ComingSessionCounts}).
  */
 final readonly class SessionLists implements ComingSessionCounts
@@ -76,9 +73,6 @@ final readonly class SessionLists implements ComingSessionCounts
      * them, drafts and private sessions for a caller who reads every session alone.
      *
      * @param  CalendarFilter  $filter  The span, the states and the filters.
-     * @param  bool  $members  Whether the caller is a member, who sees the sessions for members whole; anyone
-     *                         else is given them in the short form, and only where the filter asks
-     *                         nothing that form leaves out.
      * @param  PageRequest  $request  The page of the list asked for.
      * @param  list<int>  $ownKeys  For a filter of the caller's own, the row keys of the sessions they hold a
      *                              registration for, as the registrations part answers them; none for a
@@ -87,9 +81,9 @@ final readonly class SessionLists implements ComingSessionCounts
      *                              sessions where a state asks for them, and every session whole.
      * @return ListPage<Session>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
-    public function calendar(CalendarFilter $filter, bool $members, PageRequest $request, array $ownKeys = [], bool $everySession = false): ListPage|Refusal
+    public function calendar(CalendarFilter $filter, PageRequest $request, array $ownKeys = [], bool $everySession = false): ListPage|Refusal
     {
-        $inner = $this->calendarSessions($filter, $members, $ownKeys, $everySession);
+        $inner = $this->calendarSessions($filter, $ownKeys, $everySession);
         if ($inner === null) {
             return ListPage::empty($request);
         }
@@ -98,8 +92,8 @@ final readonly class SessionLists implements ComingSessionCounts
     }
 
     /**
-     * How many coming events name each of some categories: published, not private, not canceled, for
-     * everyone by their own audience or their program's, not yet over by the server's clock,
+     * How many coming events name each of some categories: published, not private, not canceled, of any
+     * audience, not yet over by the server's clock,
      * each named by its own categories or, for a class that follows its program, its program's (R570).
      *
      * @param  list<int>  $categoryKeys  The categories' row keys.
@@ -115,9 +109,6 @@ final readonly class SessionLists implements ComingSessionCounts
         $connection = $this->connections->connection();
         $shown = static function (QueryBuilder $sessions) use ($now): void {
             $sessions->whereNotNull('sessions.published_at')->where('sessions.private', false)->whereNull('sessions.canceled_at')
-                ->where(static function (QueryBuilder $forThem): void {
-                    self::forAudiences($forThem, [ProgramAudience::Everyone->value]);
-                })
                 ->where('sessions.ends_at', '>', $now);
         };
         $ofProgram = $connection->table('sessions')
@@ -146,14 +137,13 @@ final readonly class SessionLists implements ComingSessionCounts
      *
      * @param  CalendarFilter  $filter  The span, the states and the filters.
      * @param  Session  $session  The session.
-     * @param  bool  $members  Whether the caller is a member, as {@see calendar()} takes it.
      * @param  list<int>  $ownKeys  For a filter of the caller's own, the row keys of the sessions they hold a registration for.
      * @param  bool  $everySession  Whether the caller reads every session.
      * @return Neighbors<Session>
      */
-    public function calendarNeighbors(CalendarFilter $filter, Session $session, bool $members, array $ownKeys = [], bool $everySession = false): Neighbors
+    public function calendarNeighbors(CalendarFilter $filter, Session $session, array $ownKeys = [], bool $everySession = false): Neighbors
     {
-        $inner = $this->calendarSessions($filter, $members, $ownKeys, $everySession);
+        $inner = $this->calendarSessions($filter, $ownKeys, $everySession);
         if ($inner === null) {
             return Neighbors::none();
         }
@@ -185,11 +175,10 @@ final readonly class SessionLists implements ComingSessionCounts
      * a category, a program, an area, a person who teaches or a run's first session that is not on file.
      *
      * @param  CalendarFilter  $filter  The span, the states and the filters.
-     * @param  bool  $members  Whether the caller is a member, as {@see calendar()} takes it.
      * @param  list<int>  $ownKeys  For a filter of the caller's own, the row keys of the sessions they hold a registration for.
      * @param  bool  $everySession  Whether the caller reads every session.
      */
-    private function calendarSessions(CalendarFilter $filter, bool $members, array $ownKeys, bool $everySession): ?QueryBuilder
+    private function calendarSessions(CalendarFilter $filter, array $ownKeys, bool $everySession): ?QueryBuilder
     {
         if ($filter->mine && $ownKeys === []) {
             return null;
@@ -197,11 +186,7 @@ final readonly class SessionLists implements ComingSessionCounts
         $from = $filter->from === null ? null : $this->days->startOf($filter->from)->format(self::MOMENT);
         $until = $filter->until === null ? null : $this->days->startOf(SessionDays::daysAfter($filter->until, 1))->format(self::MOMENT);
         $now = CarbonImmutable::instance($this->days->now())->format(self::MOMENT);
-        $audiences = $members || $everySession || ! self::filtersUnseen($filter) ? [ProgramAudience::Everyone->value, ProgramAudience::Members->value] : [ProgramAudience::Everyone->value];
-        $inner = $this->connections->connection()->table('sessions')
-            ->where(static function (QueryBuilder $forThem) use ($audiences): void {
-                self::forAudiences($forThem, $audiences);
-            });
+        $inner = $this->connections->connection()->table('sessions');
         if ($from !== null) {
             $inner->where('sessions.starts_at', '>=', $from);
         }
@@ -487,19 +472,5 @@ final readonly class SessionLists implements ComingSessionCounts
                         ->whereRaw('COALESCE(pricing_levels.nonmember_price_amount, 0) <> 0')
                         ->where('sessions.private', false)
                         ->whereRaw('(CASE WHEN sessions.recorded_at IS NOT NULL THEN sessions.audience ELSE (SELECT programs.audience FROM programs WHERE programs.id = sessions.program_id) END) = ?', [$everyone])))));
-    }
-
-    /**
-     * Whether a filter of the calendar asks about what the short form of a session for members leaves out:
-     * its category, type or area, whether it is free, how a person comes, whether the caller holds a
-     * registration for it, who teaches it, or whether it needs a teacher.
-     *
-     * @param  CalendarFilter  $filter  The span and the filters.
-     */
-    private static function filtersUnseen(CalendarFilter $filter): bool
-    {
-        return $filter->categoryId !== null || $filter->type !== null
-            || $filter->registration !== null || $filter->free !== null || $filter->mine || $filter->instructorId !== null
-            || $filter->needsTeacher !== null || $filter->areaId !== null;
     }
 }

@@ -28,12 +28,12 @@ use PHPUnit\Framework\Attributes\Group;
 
 /**
  * The calendar as anyone reads it (docs/design.md EVT-2, EVT-6, EVT-12, EVT-26, EVT-28, EVT-29, SEC-62;
- * decisions 3, 11 to 15 and 25 of the plan): a visitor sees on today's mix the open nights and the classes
- * for everyone and nothing for members and nothing private; a member, in good standing or in grace, sees
- * the events for members too, and pays the member's price; a draft and a private event are on no calendar,
- * and refused by their ids but to a caller who reads every session; an event for members is answered to anyone else in the short form, its title,
- * audience, start and end alone, kept by a filter of the span and left out by a filter on what that form
- * does not give, and by its id with the words that say who it is for; a key alone and a link's token for an address are
+ * decisions 3, 11 to 15 and 25 of the plan): a visitor is listed and filtered on today's mix as a member
+ * is, the events for members among them, and nothing private; a member, in good standing or in grace, pays
+ * the member's price; a draft and a private event are on no calendar,
+ * and refused by their ids but to a caller who reads every session; an event for members is answered whole to
+ * anyone else, its place and why it moved among it, and a person outside its audience is told they may not
+ * register; a key alone and a link's token for an address are
  * visitors, and a personal token sees what its person sees. The span is of the organization's days, a session is listed once in the order of its
  * start, and pages neither repeat nor skip one. Seats left are the limit less what the
  * registry of seats taken sums. The list is searched by the session's name, case ignored, together with its
@@ -44,22 +44,25 @@ use PHPUnit\Framework\Attributes\Group;
  */
 final class CalendarTest extends SessionsTestCase
 {
-    public function test_on_todays_mix_a_visitor_sees_the_open_nights_and_the_classes_for_everyone_and_nothing_for_members_or_private(): void
+    public function test_on_todays_mix_a_visitor_is_listed_and_filtered_as_a_member_is_the_events_for_members_among_them_and_nothing_private(): void
     {
         $category = $this->ground->category();
         $mix = $this->sessions->todaysMix($this->ground->area(), $this->ground->area('Area two'), $category, $this->ground->membersProgram($this->money(0), seats: 4), $this->ground->twoPriceProgram($this->money(1500), $this->money(3000), $this->money(500)), $this->at(0, 0));
+        [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
 
         $listed = $this->listed($this->span($category->id));
 
         $public = [...array_map(static fn (Session $session): string => $session->public_id, $mix['openNights']), $mix['twoPriceClass']->public_id, ...array_map(static fn (Session $session): string => $session->public_id, $mix['meetups']), $mix['onlineClass']->public_id];
-        $this->assertEqualsCanonicalizing($public, $listed);
-        foreach ([$mix['membersClass'], $mix['membersSocial'], $mix['privateBooking'], ...$mix['workDays']] as $hidden) {
-            $this->assertNotContains($hidden->public_id, $listed);
+        foreach ([...$public, $mix['membersClass']->public_id, $mix['membersSocial']->public_id, $mix['workDays'][0]->public_id] as $shown) {
+            $this->assertContains($shown, $listed);
         }
-        $justCome = $this->listed($this->span($category->id).'&registration=none');
-        $this->assertEqualsCanonicalizing([...array_map(static fn (Session $session): string => $session->public_id, $mix['openNights']), ...array_map(static fn (Session $session): string => $session->public_id, $mix['meetups'])], $justCome);
-        $this->assertEqualsCanonicalizing($justCome, $this->listed($this->span($category->id).'&free=true'));
-        $this->assertEqualsCanonicalizing([$mix['twoPriceClass']->public_id, $mix['onlineClass']->public_id], $this->listed($this->span($category->id).'&type=class'));
+        $this->assertNotContains($mix['privateBooking']->public_id, $listed);
+        $this->assertEqualsCanonicalizing($this->listed($this->span($category->id), $member), $listed, 'A visitor is listed what a member is.');
+        foreach (['&registration=none', '&free=true', '&type=class', '&type=event'] as $filter) {
+            $this->assertEqualsCanonicalizing($this->listed($this->span($category->id).$filter, $member), $this->listed($this->span($category->id).$filter), 'Filtered as a member is: '.$filter);
+        }
+        $this->assertEqualsCanonicalizing([$mix['twoPriceClass']->public_id, $mix['onlineClass']->public_id, $mix['membersClass']->public_id], $this->listed($this->span($category->id).'&type=class'));
+        $this->assertContains($mix['membersSocial']->public_id, $this->listed($this->span($category->id).'&registration=none'));
         $priced = $this->callOperation('GET', '/api/v1/sessions/'.$mix['twoPriceClass']->public_id)->assertStatus(200);
         $priced->assertJsonPath('priceFor', 'nonmember')->assertJsonPath('pricingLevels.0.memberPrice.amount', 1500)->assertJsonPath('pricingLevels.0.nonmemberPrice.amount', 3000)->assertJsonPath('pricingLevels.0.materialsFee.amount', 500);
         $this->callOperation('GET', '/api/v1/sessions/'.$mix['openNights'][0]->public_id)->assertStatus(200)->assertJsonPath('registration', 'none')->assertJsonPath('seats.status', 'notNeeded');
@@ -83,7 +86,7 @@ final class CalendarTest extends SessionsTestCase
     }
 
     #[Group('slow')]
-    public function test_an_event_for_members_is_answered_to_anyone_else_by_its_title_audience_and_times_alone_and_by_its_id_with_who_it_is_for(): void
+    public function test_an_event_for_members_is_answered_whole_to_anyone_else_and_filtered_as_any_event(): void
     {
         $area = $this->ground->area();
         $category = $this->ground->category();
@@ -95,26 +98,18 @@ final class CalendarTest extends SessionsTestCase
 
         foreach ([[], $lapsed, $nobody, $this->key(Permission::EventsProgramView)] as $visitor) {
             $listed = array_values(array_filter($this->calendarItems($span, $visitor), static fn (array $item): bool => $item['id'] === $social->public_id));
-            $this->assertCount(1, $listed, 'The span of days alone keeps it.');
-            $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'startsAt', 'endsAt', 'startsOn', 'whole', 'type', 'program', 'over'], array_keys($listed[0]));
-            $this->assertSame([$this->stored(Program::class)->whereKey($social->program_id)->firstOrFail()->name, 'members', false], [$listed[0]['title'], $listed[0]['whoCanCome']['audience'], $listed[0]['whole']]);
-            $this->assertContains($social->public_id, $this->listed($span.'&coming=true', $visitor), 'Whether it is still to come is seen, so that filter keeps it.');
-            $this->assertSame([], $this->listed($days, $visitor), 'Its category is not seen, so a filter by category leaves it out.');
-            foreach (['&free=true', '&type=event', '&registration=none'] as $unseen) {
-                $this->assertNotContains($social->public_id, $this->listed($span.$unseen, $visitor), 'A filter on what is not seen leaves it out: '.$unseen);
+            $this->assertCount(1, $listed);
+            $this->assertSame([$this->stored(Program::class)->whereKey($social->program_id)->firstOrFail()->name, 'members', $area->id, 'none'], [$listed[0]['title'], $listed[0]['whoCanCome']['audience'], $listed[0]['place']['area']['id'], $listed[0]['registration']]);
+            foreach (['&categoryId='.$category->id, '&free=true', '&type=event', '&registration=none', '&coming=true'] as $filter) {
+                $this->assertContains($social->public_id, $this->listed($span.$filter, $visitor), 'Filtered as any event: '.$filter);
             }
 
             $read = $this->callOperation('GET', '/api/v1/sessions/'.$social->public_id, headers: $visitor)->assertStatus(200);
-            $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'startsAt', 'endsAt', 'startsOn', 'whole', 'type', 'program', 'forWhom', 'over'], array_keys((array) $read->json()));
-            $this->assertSame('This is for members.', $read->json('forWhom'));
+            $read->assertJsonPath('place.area.id', $area->id)->assertJsonPath('categories.0.id', $category->id)->assertJsonMissingPath('whole')->assertJsonMissingPath('forWhom');
         }
-        [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
-        $whole = $this->callOperation('GET', '/api/v1/sessions/'.$social->public_id, headers: $member)->assertStatus(200);
-        $whole->assertJsonPath('whole', true)->assertJsonPath('priceFor', 'member')->assertJsonMissingPath('forWhom');
-        $this->assertContains($social->public_id, $this->listed($days, $member), 'A member is filtered on all of it.');
     }
 
-    public function test_an_instructor_outside_the_audience_is_answered_the_class_they_teach_whole_and_nobody_else_gains(): void
+    public function test_a_class_for_members_is_answered_whole_to_its_instructor_and_to_a_person_outside_its_audience_who_may_not_register(): void
     {
         $area = $this->app->make(AreaFixture::class)->area('Area with address', address: new PostalAddress(['1 Sample Street'], 'Sample City', 'Sample Region', '00000', 'US'));
         $category = $this->ground->category();
@@ -124,75 +119,34 @@ final class CalendarTest extends SessionsTestCase
         [, $teaching] = $this->signedIn(person: $teacher);
         [, $outsider] = $this->signedIn();
 
-        foreach (['the read' => $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $teaching)->assertStatus(200)->json(), 'the list' => $this->listedWhole($session, $teaching)] as $where => $answer) {
-            $this->assertTrue($answer['whole'], $where.': the instructor is answered the class whole.');
+        foreach (['the instructor\'s read' => $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $teaching)->assertStatus(200)->json(), 'the instructor\'s list' => $this->listedWhole($session, $teaching), 'the outsider\'s read' => $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $outsider)->assertStatus(200)->json()] as $where => $answer) {
             $this->assertSame('1 Sample Street', $answer['place']['address']['lines'][0] ?? null, $where.': with its place.');
+            $this->assertSame(1000, $answer['pricingLevels'][0]['memberPrice']['amount'] ?? null, $where.': with its prices.');
         }
-        $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $outsider)->assertStatus(200)->assertJsonPath('whole', false)->assertJsonPath('place', null);
+        $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $outsider)->assertStatus(200)
+            ->assertJsonPath('yours.mayRegister', false)->assertJsonPath('yours.missing.code', 'audienceExcludes');
     }
 
-    public function test_a_visitors_list_kept_to_a_program_gives_its_class_for_members_short_with_its_program(): void
-    {
-        $category = $this->ground->category();
-        $program = $this->ground->membersProgram($this->money(1000), seats: 4);
-        $session = $this->sessions->event('Members class', [$category], self::elsewhere(), $this->at(3), ['programId' => $program->id, 'audience' => ProgramAudience::Members]);
-        $days = $this->span($category->id);
-        $span = substr($days, 0, (int) strpos($days, '&categoryId='));
-
-        $listed = array_values(array_filter($this->calendarItems($span.'&programId='.$program->id), static fn (array $item): bool => $item['id'] === $session->public_id));
-        $this->assertCount(1, $listed, 'A program is read by anyone, so a filter by it keeps the class.');
-        $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'startsAt', 'endsAt', 'startsOn', 'whole', 'type', 'program', 'over'], array_keys($listed[0]));
-        $this->assertSame([false, $program->id, $program->name], [$listed[0]['whole'], $listed[0]['program']['id'], $listed[0]['program']['name']]);
-        $this->assertNotContains($session->public_id, $this->listed($span.'&programId='.$program->id.'&type=class'), 'A filter by type still leaves it out.');
-    }
-
-    public function test_an_event_for_members_canceled_is_marked_canceled_in_its_short_form(): void
-    {
-        $category = $this->ground->category();
-        $social = $this->sessions->membersSocial($this->ground->area(), $category, $this->at(3));
-        [, $admin] = $this->admin();
-        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$social->public_id.'/cancel', ['reason' => 'The room is flooded.'], $admin)->assertStatus(200);
-
-        $read = $this->callOperation('GET', '/api/v1/sessions/'.$social->public_id)->assertStatus(200);
-
-        $read->assertJsonPath('whole', false)->assertJsonPath('cancellation.reason', 'The room is flooded.');
-        $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'startsAt', 'endsAt', 'startsOn', 'whole', 'type', 'program', 'cancellation', 'forWhom', 'over'], array_keys((array) $read->json()));
-    }
-
-    public function test_the_short_form_says_whether_an_event_is_over_and_when_it_moved_and_nothing_of_where_it_is_held_or_why_it_moved(): void
+    public function test_every_caller_is_told_where_an_event_for_members_is_held_why_it_moved_and_whether_it_is_over(): void
     {
         $area = $this->app->make(AreaFixture::class)->area('Area with address', address: new PostalAddress(['1 Sample Street'], 'Sample City', 'Sample Region', '00000', 'US'));
         $category = $this->ground->category();
         $social = $this->sessions->membersSocial($area, $category, $this->at(3));
         $away = $this->sessions->event('Members away', [$category], self::elsewhere(), $this->at(3), ['audience' => ProgramAudience::Members, 'registration' => SessionRegistration::None]);
-        $open = $this->sessions->event('Open night', [$category], SessionFixture::area($area), $this->at(6), ['registration' => SessionRegistration::None]);
         [, $admin] = $this->admin();
-        foreach ([4 => $social, 7 => $open] as $day => $session) {
-            $later = ['startsAt' => self::iso($this->at($day)), 'endsAt' => self::iso($this->at($day, 20)), 'areas' => [['areaId' => $area->id]], 'place' => ['type' => 'area'], 'reason' => 'The room is being painted.'];
-            $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$session->public_id, $later, $admin)->assertStatus(200);
-        }
+        $later = ['startsAt' => self::iso($this->at(4)), 'endsAt' => self::iso($this->at(4, 20)), 'areas' => [['areaId' => $area->id]], 'place' => ['type' => 'area'], 'reason' => 'The room is being painted.'];
+        $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$social->public_id, $later, $admin)->assertStatus(200);
         [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
         [, $outsider] = $this->signedIn();
 
-        foreach (['visitor' => [], 'member outside the audience' => $outsider, 'member' => $member, 'admin' => $admin] as $who => $headers) {
-            $whole = $who === 'member' || $who === 'admin';
+        foreach (['visitor' => [], 'person outside the audience' => $outsider, 'member' => $member, 'admin' => $admin] as $who => $headers) {
             $read = $this->callOperation('GET', '/api/v1/sessions/'.$social->public_id, headers: $headers)->assertStatus(200);
-            $read->assertJsonPath('whole', $whole)->assertJsonPath('over', false);
-            $this->assertNotNull($read->json('move.movedAt'), $who.': when it moved is given to every caller.');
-            $this->assertSame($whole ? $area->id : null, $read->json('place.area.id'), $who.': the area only with the whole answer.');
-            $this->assertSame($whole ? '1 Sample Street' : null, $read->json('place.address.lines.0'), $who.': the address only with the whole answer.');
-            $this->assertSame($whole ? 'The room is being painted.' : null, $read->json('move.reason'), $who.': the reason only with the whole answer.');
-            $listed = $this->listedWhole($social, $headers);
-            $this->assertSame($whole ? $area->id : null, $listed['place']['area']['id'] ?? null, $who.': the list gives the area only with the whole answer.');
-            $elsewhere = $this->callOperation('GET', '/api/v1/sessions/'.$away->public_id, headers: $headers)->assertStatus(200);
-            $this->assertSame($whole ? 'elsewhere' : null, $elsewhere->json('place.type'), $who.': a place elsewhere only with the whole answer.');
-            $this->assertSame($whole ? 'The parking lot' : null, $elsewhere->json('place.words'), $who.': the words only with the whole answer.');
-            $public = $this->callOperation('GET', '/api/v1/sessions/'.$open->public_id, headers: $headers)->assertStatus(200);
-            $public->assertJsonPath('whole', true)->assertJsonPath('place.address.lines.0', '1 Sample Street')->assertJsonPath('move.reason', 'The room is being painted.');
+            $read->assertJsonPath('over', false)->assertJsonPath('place.area.id', $area->id)->assertJsonPath('place.address.lines.0', '1 Sample Street')->assertJsonPath('move.reason', 'The room is being painted.');
+            $this->assertSame($area->id, $this->listedWhole($social, $headers)['place']['area']['id'] ?? null, $who.': the list gives the area.');
+            $this->callOperation('GET', '/api/v1/sessions/'.$away->public_id, headers: $headers)->assertStatus(200)->assertJsonPath('place.type', 'elsewhere')->assertJsonPath('place.words', 'The parking lot');
         }
-        $this->assertNull($this->callOperation('GET', '/api/v1/sessions/'.$social->public_id)->json('seats'), 'Nothing else is given.');
         $this->travelTo($this->at(5));
-        $this->callOperation('GET', '/api/v1/sessions/'.$social->public_id)->assertStatus(200)->assertJsonPath('whole', false)->assertJsonPath('over', true);
+        $this->callOperation('GET', '/api/v1/sessions/'.$social->public_id)->assertStatus(200)->assertJsonPath('over', true);
     }
 
     public function test_a_draft_and_a_private_event_are_on_no_calendar_and_refused_by_their_ids_but_to_a_caller_who_reads_every_event(): void

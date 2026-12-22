@@ -70244,7 +70244,7 @@
                     "calendar"
                 ],
                 "summary": "Read one session's page",
-                "description": "The session as the calendar answers it. A draft and a private session are refused, naming the permission to read every session, to every caller but one who reads every session and a person named to teach it, who reads it to see why they take no attendance at it (`teachingClosedReason`, EVT-11); an id that names no session is not found. A session for members is answered to a caller outside its audience in the short form, its id, title, audience, start and end, with the words that say who it is for, since its being there is no secret; nothing else of it is given. A whole answer names the people who teach it, to everyone, and no other person. A whole answer gives the session's terms, and to a signed-in caller what the session is to them: registered, free to register, or what is missing, in the words registering would refuse with, and whether they may take its attendance.\n\nA caller who reads every session, an admin who runs events by a role whose powers are live, their personal token, or a key given the permission, reads any session whole, a draft and a private one included, with the facts that manage it: its state, whether it is private, its online link, its length, when it was recorded, made and published, its run, what its registrations open, whether its waiting list follows the organization's, its instructors not certified to teach it, whether they may take its attendance, where it is posted, and, to one who sees money or reads the tax table, how its instructors are paid and which of its lines are set apart in a tax class. No other caller is given any of these, an online link included.\n\nA caller names in `include` what to give beside it (API-25, R577, R579): who is registered for it, the first page of its roster with each person's check-in, which listSessionRegistrations goes on from; the instructors' time entries; its walk-in codes; and its signature requests, each the first page of its own list. The answer then carries `included`, `includable` and `includeWaiting`. An include the caller may not be given is left out, and the call is never refused for it. To a person signed in, `yours` also gives their own reimbursement requests on the session (PAY-78), so a teaching card reads the class in this one call (POR-12).\n\nThe read is public, so every call of it, an instructor's load of their card among them, is counted in its class against the caller's address, whoever is signed in, and the includes add nothing to the count (SEC-48).",
+                "description": "The session as the calendar answers it. A draft and a private session are refused, naming the permission to read every session, to every caller but one who reads every session and a person named to teach it, who reads it to see why they take no attendance at it (`teachingClosedReason`, EVT-11); an id that names no session is not found. A published session is answered whole to every caller, a session for members to a caller outside its audience among them: what they may not do there is said by `yours` and by the refusal of the act. The answer names the people who teach it, to everyone, and no other person. It gives the session's terms, and to a signed-in caller what the session is to them: registered, free to register, or what is missing, in the words registering would refuse with, and whether they may take its attendance.\n\nA caller who reads every session, an admin who runs events by a role whose powers are live, their personal token, or a key given the permission, reads any session whole, a draft and a private one included, with the facts that manage it: its state, whether it is private, its online link, its length, when it was recorded, made and published, its run, what its registrations open, whether its waiting list follows the organization's, its instructors not certified to teach it, whether they may take its attendance, where it is posted, and, to one who sees money or reads the tax table, how its instructors are paid and which of its lines are set apart in a tax class. No other caller is given any of these, an online link included.\n\nA caller names in `include` what to give beside it (API-25, R577, R579): who is registered for it, the first page of its roster with each person's check-in, which listSessionRegistrations goes on from; the instructors' time entries; its walk-in codes; and its signature requests, each the first page of its own list. The answer then carries `included`, `includable` and `includeWaiting`. An include the caller may not be given is left out, and the call is never refused for it. To a person signed in, `yours` also gives their own reimbursement requests on the session (PAY-78), so a teaching card reads the class in this one call (POR-12).\n\nThe read is public, so every call of it, an instructor's load of their card among them, is counted in its class against the caller's address, whoever is signed in, and the includes add nothing to the count (SEC-48).",
                 "operationId": "readSession",
                 "x-permission": "public",
                 "x-alsoAsks": [
@@ -72868,7 +72868,7 @@
                     "calendar"
                 ],
                 "summary": "List sessions",
-                "description": "Without a state it is the calendar: the published sessions that are not private, canceled ones included and marked until they are over. A state, or several, keeps the sessions in one of them; drafts and private sessions are listed only to a caller who reads every session, and any other caller gets only the published and canceled sessions they could read. A span of days, days where the organization is, keeps the sessions that start on one of them, at most 92 days where both ends are sent to a caller who does not read every session, and either end may be left out for a span open on that side. Each session is listed once, in the order of its start, then by its id. The list is searched by the session's name, every word found in it, case ignored, and filtered by state, audience, category, type, program, area, who teaches them, whether they are free and how a person comes, and, where asked, only those not yet over by the server's clock. Anyone may read it, and any site may. Sessions for members are listed whole for a member, and for anyone else in the short form, its id, title, audience, start, end and a session's program alone; a filter on what the short form does not give leaves them out for that caller, and the filter by program keeps them, since anyone reads a program (R402, API-5, EVT-17). Each whole answer gives both prices and says which the caller would pay; none names a person but those who teach it. Each gives the session's terms in force: when registration closes, until when a cancel gives back everything, and the share after that. To a signed-in caller each also says what the session is to them, as registering would answer it: registered, with where it stands; free to register; or what is missing, in the words registering would refuse with, and whether they may take its attendance. Where asked, the list holds only the sessions the caller is registered for.\n\nFiltered to the caller as the instructor, on a span that holds today, the first page also holds the caller's practice session, in its place by its start, and the total counts it, for a person to whom teaching is offered (EVT-48); no other list holds it.\n\nA caller who reads every session, an admin who runs events by a role whose powers are live, their personal token, or a key given the permission, is listed every session whole whatever its audience, with the facts that manage it as the read gives them, where it is posted aside: its state, whether it is private, its online link and the rest. No other caller is given any of these, an online link included, and the filter by run, which reads the session's run that only such a caller is shown, is refused to any other.",
+                "description": "Without a state it is the calendar: the published sessions that are not private, canceled ones included and marked until they are over. A state, or several, keeps the sessions in one of them; drafts and private sessions are listed only to a caller who reads every session, and any other caller gets only the published and canceled sessions they could read. A span of days, days where the organization is, keeps the sessions that start on one of them, at most 92 days where both ends are sent to a caller who does not read every session, and either end may be left out for a span open on that side. Each session is listed once, in the order of its start, then by its id. The list is searched by the session's name, every word found in it, case ignored, and filtered by state, audience, category, type, program, area, who teaches them, whether they are free and how a person comes, and, where asked, only those not yet over by the server's clock. Anyone may read it, and any site may. Every session is listed whole to every caller, and filtered as any, a session for members among them (EVT-2). Each answer gives both prices and says which the caller would pay; none names a person but those who teach it. Each gives the session's terms in force: when registration closes, until when a cancel gives back everything, and the share after that. To a signed-in caller each also says what the session is to them, as registering would answer it: registered, with where it stands; free to register; or what is missing, in the words registering would refuse with, and whether they may take its attendance. Where asked, the list holds only the sessions the caller is registered for.\n\nFiltered to the caller as the instructor, on a span that holds today, the first page also holds the caller's practice session, in its place by its start, and the total counts it, for a person to whom teaching is offered (EVT-48); no other list holds it.\n\nA caller who reads every session, an admin who runs events by a role whose powers are live, their personal token, or a key given the permission, is listed every session, with the facts that manage it as the read gives them, where it is posted aside: its state, whether it is private, its online link and the rest. No other caller is given any of these, an online link included, and the filter by run, which reads the session's run that only such a caller is shown, is refused to any other.",
                 "operationId": "listSessions",
                 "x-permission": "public",
                 "x-alsoAsks": [
@@ -73150,7 +73150,7 @@
                     "calendar"
                 ],
                 "summary": "Read the photo an instructor of a session gave, as the file",
-                "description": "The photo a session's page shows beside each instructor's name, so a person signing up sees who teaches it. It is given to every caller who may read the session whole, signed in or not, for each person named on the session as one who teaches it, as the page names them: a session nobody registers for here, a canceled one and a session over and submitted among them, and of any session to a caller who reads every session, as its read answers them. It is never the private photo. Otherwise a draft, a private session, a session for members to a caller outside its audience, a person not named on it and an instructor who gave no photo are all not found, the same in every case.",
+                "description": "The photo a session's page shows beside each instructor's name, so a person signing up sees who teaches it. It is given to every caller who may read the session, signed in or not, for each person named on the session as one who teaches it, as the page names them: a session for members, a session nobody registers for here, a canceled one and a session over and submitted among them, and of any session to a caller who reads every session, as its read answers them. It is never the private photo. Otherwise a draft, a private session, a person not named on it and an instructor who gave no photo are all not found, the same in every case.",
                 "operationId": "readSessionInstructorPhoto",
                 "x-permission": "public",
                 "x-alsoAsks": [
@@ -166538,7 +166538,7 @@
                     "everyone",
                     "members"
                 ],
-                "description": "Who a session is for: everyone, or members. It is part of who can come, which a program states for every session of it. Whether a session is private is a fact of the session apart from this.\n\n- `everyone`: Anyone may see it on the calendar.\n- `members`: Members in good standing or in grace see it whole; anyone else is given it in a short form, and may not register."
+                "description": "Who a session is for: everyone, or members. It is part of who can come, which a program states for every session of it. Whether a session is private is a fact of the session apart from this.\n\n- `everyone`: Anyone may see it on the calendar.\n- `members`: Anyone sees it whole; members in good standing or in grace alone register for it."
             },
             "programDemand": {
                 "type": "object",
@@ -175717,7 +175717,6 @@
                     "startsAt",
                     "endsAt",
                     "startsOn",
-                    "whole",
                     "type",
                     "program"
                 ],
@@ -175753,82 +175752,74 @@
                         "type": "string",
                         "description": "The day it starts on in the organization's time zone, `Y-m-d`, which is the day the calendar lists it under."
                     },
-                    "whole": {
-                        "type": "boolean",
-                        "description": "Whether the whole session is answered; false for a session for members answered to a caller outside its audience, which carries no field but its id, title, who can come, its start and end, its program and its type, its canceling, where it is held without its address or words, whether it is over, its last move without its reason, read by its id the words that say who it is for, and to a caller who teaches it what it is to them."
-                    },
                     "type": {
                         "$ref": "#/components/schemas/programType",
-                        "description": "The type of its program, a class or an event, read from the program; given to every caller who reads the session, in the short answer too."
+                        "description": "The type of its program, a class or an event, read from the program."
                     },
                     "program": {
                         "$ref": "#/components/schemas/sessionNamed",
-                        "description": "The program it is a session of, given in the short answer too, since anyone reads a program (EVT-17); given to every caller who reads the session."
+                        "description": "The program it is a session of, which anyone reads (EVT-17)."
                     },
                     "cancellation": {
                         "$ref": "#/components/schemas/sessionCancellation",
                         "description": "Its canceling; left out while it is not canceled."
                     },
-                    "forWhom": {
-                        "type": "string",
-                        "description": "The plain sentence that says who it is for; given only in the short answer of the read by its id."
-                    },
                     "description": {
                         "type": "string",
-                        "description": "What it is, written in Markdown as a document's text is (CNT-7): a session's is its program's; left out of the short answer."
+                        "description": "What it is, written in Markdown as a document's text is (CNT-7): a session's is its program's."
                     },
                     "descriptionText": {
                         "type": "string",
-                        "description": "The description as plain text, for a place that takes no Markdown: each block on a line of its own, the marks removed and a link's text kept; empty where the description is; left out of the short answer."
+                        "description": "The description as plain text, for a place that takes no Markdown: each block on a line of its own, the marks removed and a link's text kept; empty where the description is."
                     },
                     "categories": {
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/sessionNamed"
                         },
-                        "description": "Its categories, one or more; left out of the short answer."
+                        "description": "Its categories, one or more."
                     },
                     "place": {
                         "$ref": "#/components/schemas/sessionPlace",
-                        "description": "Where it is; left out for a draft with no place yet, and of the short answer."
+                        "description": "Where it is; left out for a draft with no place yet."
                     },
                     "areas": {
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/calendarArea"
                         },
-                        "description": "The areas it books, in the order named, each with its part; none for a place that is no area; left out of the short answer, which gives no place."
+                        "description": "The areas it books, in the order named, each with its part; none for a place that is no area."
                     },
                     "registration": {
                         "$ref": "#/components/schemas/sessionRegistration",
-                        "description": "How a person comes: registration none is a thing to simply come to, and free; left out of the short answer."
+                        "description": "How a person comes: registration none is a thing to simply come to, and free."
                     },
                     "seats": {
                         "$ref": "#/components/schemas/sessionSeats",
-                        "description": "How its seats stand; left out of the short answer."
+                        "description": "How its seats stand."
                     },
                     "pricingLevels": {
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/pricingLevel"
                         },
-                        "description": "Its pricing levels, in order, each with the member's price and the nonmember's both and whether it is sold out (EVT-43): a session's its program's. A retired level is answered only to a caller who reads every session. Where there is one, no page names it. Left out of the short answer."
+                        "description": "Its pricing levels, in order, each with the member's price and the nonmember's both and whether it is sold out (EVT-43): a session's its program's. A retired level is answered only to a caller who reads every session. Where there is one, no page names it."
                     },
                     "priceFor": {
                         "$ref": "#/components/schemas/sessionPriceFor",
-                        "description": "Which of each level's two prices the caller would pay today; left out of the short answer."
+                        "description": "Which of each level's two prices the caller would pay today."
                     },
                     "lowestPrice": {
                         "$ref": "#/components/schemas/money",
-                        "description": "The least the caller would pay for a seat with its materials, across the levels not retired and not sold out, which a list shows as \"from\" that amount where there are several; null where every level is sold out. Left out of the short answer."
+                        "description": "The least the caller would pay for a seat with its materials, across the levels not retired and not sold out, which a list shows as \"from\" that amount where there are several; null where every level is sold out."
                     },
                     "severalPricingLevels": {
                         "type": "boolean",
-                        "description": "Whether it offers several levels, so a person chooses one; left out of the short answer."
+                        "description": "Whether it offers several levels, so a person chooses one."
                     },
                     "checkoutUse": {
                         "$ref": "#/components/schemas/paymentPluginUse",
-                        "description": "What the checkout of a purchase of seats at this session is for, the use listPaymentPlugins is asked with: singlePayments, since a purchase of seats saves no card; the purchase of seats opened answers the same. The same for every caller: given where registration is here and a seat at it can cost anything, a member's price, a nonmember's price or a materials fee of a level above zero; left out otherwise, and of the short answer."
+                        "description": "What the checkout of a purchase of seats at this session is for, the use listPaymentPlugins is asked with: singlePayments, since a purchase of seats saves no card; the purchase of seats opened answers the same. The same for every caller: given where registration is here and a seat at it can cost anything, a member's price, a nonmember's price or a materials fee of a level above zero; left out otherwise."
                     },
                     "savesMethod": {
                         "type": "boolean",
@@ -175839,22 +175830,22 @@
                         "items": {
                             "$ref": "#/components/schemas/sessionAsk"
                         },
-                        "description": "What it asks of a person who comes, in the server's words; left out of the short answer."
+                        "description": "What it asks of a person who comes, in the server's words."
                     },
                     "agreementsAsked": {
                         "type": "boolean",
-                        "description": "Whether it asks the agreements required for classes and events, then those the place it is held in requires: its area's and each area's above it; held elsewhere or with no place, what the areas at the top list; online, none. Its program's, always true for a session of a class; a session's program's documents are asked either way. Left out of the short answer."
+                        "description": "Whether it asks the agreements required for classes and events, then those the place it is held in requires: its area's and each area's above it; held elsewhere or with no place, what the areas at the top list; online, none. Its program's, always true for a session of a class; a session's program's documents are asked either way."
                     },
                     "agreements": {
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/sessionToSign"
                         },
-                        "description": "What it asks to be signed, in order, each document once at its current version: where agreementsAsked is true and it is not held online, the agreements required for classes and events, then those its place requires; then a session's program's documents that must be signed. Empty where it asks nothing; left out of the short answer."
+                        "description": "What it asks to be signed, in order, each document once at its current version: where agreementsAsked is true and it is not held online, the agreements required for classes and events, then those its place requires; then a session's program's documents that must be signed. Empty where it asks nothing."
                     },
                     "dateOfBirthAsked": {
                         "type": "boolean",
-                        "description": "Whether a person who registers without signing in is asked their date of birth: true where some age band's line is not alone; left out of the short answer."
+                        "description": "Whether a person who registers without signing in is asked their date of birth: true where some age band's line is not alone."
                     },
                     "over": {
                         "type": "boolean",
@@ -175862,30 +175853,30 @@
                     },
                     "started": {
                         "type": "boolean",
-                        "description": "Whether it has started, read at the moment of the answer: true from its start on; left out of the short answer."
+                        "description": "Whether it has started, read at the moment of the answer: true from its start on."
                     },
                     "move": {
                         "$ref": "#/components/schemas/sessionMove",
-                        "description": "Its last move after it was published; left out for none. The short answer gives no reason."
+                        "description": "Its last move after it was published, with why; left out for none."
                     },
                     "yours": {
                         "$ref": "#/components/schemas/sessionYours",
-                        "description": "What it is to the signed-in caller; left out for a caller nobody signed in, on the admins' answer, and of the short answer but to a caller who teaches the session."
+                        "description": "What it is to the signed-in caller; left out for a caller nobody signed in and on the admins' answer. To a caller outside the audience of a session for members it says they may not register, in the words registering would refuse with."
                     },
                     "note": {
                         "type": "string",
-                        "description": "A word for this one session, as plain text; left out for none, and of the short answer."
+                        "description": "A word for this one session, as plain text; left out for none."
                     },
                     "guestLimit": {
                         "type": "integer",
-                        "description": "How many guests one registration may bring now, 0 to 8: the number set, or 0 while the session takes none; left out of the short answer."
+                        "description": "How many guests one registration may bring now, 0 to 8: the number set, or 0 while the session takes none."
                     },
                     "requiredCertifications": {
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/reference"
                         },
-                        "description": "The certifications a person must hold, current or due for renewal, before registering for a session: its program's, by name; empty for a session of an event, and left out of the short answer.",
+                        "description": "The certifications a person must hold, current or due for renewal, before registering for a session: its program's, by name; empty for a session of an event.",
                         "x-references": "certification"
                     },
                     "grantedCertifications": {
@@ -175893,19 +175884,19 @@
                         "items": {
                             "$ref": "#/components/schemas/reference"
                         },
-                        "description": "The certifications completing a session grants: its program's, by name; empty for a session of an event or of a program that grants none, and left out of the short answer.",
+                        "description": "The certifications completing a session grants: its program's, by name; empty for a session of an event or of a program that grants none.",
                         "x-references": "certification"
                     },
                     "waitlistMode": {
                         "$ref": "#/components/schemas/waitlistMode",
-                        "description": "How its waiting list gives out a seat that frees, the way in force: its own, or the organization's default; left out of the short answer."
+                        "description": "How its waiting list gives out a seat that frees, the way in force: its own, or the organization's default."
                     },
                     "instructors": {
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/sessionInstructor"
                         },
-                        "description": "The people who teach it, by name, eight at most; empty for none, and left out of the short answer."
+                        "description": "The people who teach it, by name, eight at most; empty for none."
                     },
                     "registeredCount": {
                         "type": "integer",
@@ -175955,21 +175946,21 @@
                     },
                     "picture": {
                         "$ref": "#/components/schemas/programPicture",
-                        "description": "Its program's picture, which its page and the calendar show: the URL of the program's picture, with its id, width and height. Left out where it has none, of the short answer and of the answer a walk-in code gives."
+                        "description": "Its program's picture, which its page and the calendar show: the URL of the program's picture, with its id, width and height. Left out where it has none, and of the answer a walk-in code gives."
                     },
                     "documents": {
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/documentSummary"
                         },
-                        "description": "The documents a session's program carries, such as a handout, that the caller may read, in the program's order, beside its program's picture: empty where there are none or the caller may read none; left out of the short answer (CNT-7)."
+                        "description": "The documents a session's program carries, such as a handout, that the caller may read, in the program's order, beside its program's picture: empty where there are none or the caller may read none (CNT-7)."
                     },
                     "links": {
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/sessionLink"
                         },
-                        "description": "The links it lists of its own, such as an instructor's slides or a video, in order, after its program's documents: given to a person whose registration for it is confirmed and not canceled, the guardian of such a person under 18, the people named to teach it and a caller who reads every session, and once it is canceled to the last alone; empty where it lists none, and left out for every other caller and of the short answer (EVT-11)."
+                        "description": "The links it lists of its own, such as an instructor's slides or a video, in order, after its program's documents: given to a person whose registration for it is confirmed and not canceled, the guardian of such a person under 18, the people named to teach it and a caller who reads every session, and once it is canceled to the last alone; empty where it lists none, and left out for every other caller (EVT-11)."
                     },
                     "programLinks": {
                         "type": "array",
@@ -175980,7 +175971,7 @@
                     },
                     "inRun": {
                         "type": "boolean",
-                        "description": "Whether it is one of a repeating run, so that a change of its links may reach this and following sessions or all sessions (EVT-15): true where its run holds another session, or it keeps a recurrence that has made no other session yet. Given to a caller who reads every session, and to one who may set its links now (`yours.maySetLinks`), the short answer to its instructor included; left out for every other caller, who is told nothing of a run (EVT-11)."
+                        "description": "Whether it is one of a repeating run, so that a change of its links may reach this and following sessions or all sessions (EVT-15): true where its run holds another session, or it keeps a recurrence that has made no other session yet. Given to a caller who reads every session, and to one who may set its links now (`yours.maySetLinks`); left out for every other caller, who is told nothing of a run (EVT-11)."
                     },
                     "state": {
                         "oneOf": [
@@ -176173,47 +176164,47 @@
                     },
                     "pricingLevelChangeHoursBefore": {
                         "type": "integer",
-                        "description": "Until how many hours before it starts a person changes the pricing level of their own registration, their child's, or one they registered and paid for, as its program states it (EVT-44); left out where it states none, for the setting sessionPricingLevelChangeHoursBefore where pricingLevelChangeAllowed is true, and of the short answer. A registration's mayChangePricingLevel gives the rule in force."
+                        "description": "Until how many hours before it starts a person changes the pricing level of their own registration, their child's, or one they registered and paid for, as its program states it (EVT-44); left out where it states none, for the setting sessionPricingLevelChangeHoursBefore where pricingLevelChangeAllowed is true. A registration's mayChangePricingLevel gives the rule in force."
                     },
                     "pricingLevelChangeAllowed": {
                         "type": "boolean",
-                        "description": "Whether a person changes the pricing level of their own registration at all, as its program says; false allows no change, whatever the setting says (EVT-44). Left out of the short answer."
+                        "description": "Whether a person changes the pricing level of their own registration at all, as its program says; false allows no change, whatever the setting says (EVT-44)."
                     },
                     "registrationClosesHoursBefore": {
                         "type": "integer",
-                        "description": "How many hours before it starts registration closes, as the session states it (EVT-7); left out where it states none, for the setting sessionRegistrationClosesHoursBefore, and of the short answer. `effectiveTerms` gives the hours in force."
+                        "description": "How many hours before it starts registration closes, as the session states it (EVT-7); left out where it states none, for the setting sessionRegistrationClosesHoursBefore. `effectiveTerms` gives the hours in force."
                     },
                     "cancelHoursBefore": {
                         "type": "integer",
-                        "description": "The hours before it starts until which a cancel gives back everything, as the session states them (EVT-7); left out where it states none, for the setting sessionCancelHoursBefore, and of the short answer."
+                        "description": "The hours before it starts until which a cancel gives back everything, as the session states them (EVT-7); left out where it states none, for the setting sessionCancelHoursBefore."
                     },
                     "cancellationFeePercent": {
                         "type": "integer",
-                        "description": "The cancellation fee after that, in whole percent of what was paid, as the session states it (EVT-7); left out where it states none, for the setting sessionCancellationFeePercent, and of the short answer."
+                        "description": "The cancellation fee after that, in whole percent of what was paid, as the session states it (EVT-7); left out where it states none, for the setting sessionCancellationFeePercent."
                     },
                     "itemIds": {
                         "type": "array",
                         "items": {
                             "type": "string"
                         },
-                        "description": "The ids of the Store items it lists, in the order they are shown, those the Store does not show among them: its program's; empty where it lists none (EVT-45). listItems kept to it answers them. Given by the read of the session and by the list kept to the caller's own sessions (`mine`), which Registrations reads; left out of every other list and of the short answer."
+                        "description": "The ids of the Store items it lists, in the order they are shown, those the Store does not show among them: its program's; empty where it lists none (EVT-45). listItems kept to it answers them. Given by the read of the session and by the list kept to the caller's own sessions (`mine`), which Registrations reads; left out of every other list."
                     },
                     "keepsMaterialsFee": {
                         "type": "boolean",
-                        "description": "Whether a person's cancel after the full-refund deadline gives back nothing of the materials fee, in force: its program's, or the setting sessionKeepsMaterialsFee's where its program states none (EVT-7). Left out of the short answer."
+                        "description": "Whether a person's cancel after the full-refund deadline gives back nothing of the materials fee, in force: its program's, or the setting sessionKeepsMaterialsFee's where its program states none (EVT-7)."
                     },
                     "effectiveTerms": {
                         "$ref": "#/components/schemas/effectiveTerms",
-                        "description": "Its terms for registering and canceling in force, worked out at each answer from what it and its program state and the organization's settings, so a client draws what applies without reading a setting (EVT-7, EVT-44, P6), with the moments its deadline and the close of registration fall on: its own, which a move changes nothing of; what holds for a registration is its own answer (EVT-8). Given with every whole answer, and left out of the short answer."
+                        "description": "Its terms for registering and canceling in force, worked out at each answer from what it and its program state and the organization's settings, so a client draws what applies without reading a setting (EVT-7, EVT-44, P6), with the moments its deadline and the close of registration fall on: its own, which a move changes nothing of; what holds for a registration is its own answer (EVT-8). Given with every answer."
                     },
                     "effectiveReviewsAsked": {
                         "type": "boolean",
-                        "description": "Whether it asks the people checked in for a review once its attendance is handed in, in force: its program's, or the setting reviewsAsked's where its program states none (EVT-47). Given with the whole answer of a session of a class, and left out for an event's and of the short answer."
+                        "description": "Whether it asks the people checked in for a review once its attendance is handed in, in force: its program's, or the setting reviewsAsked's where its program states none (EVT-47). Given for a session of a class, and left out for an event's."
                     },
                     "checkInOpensAt": {
                         "type": "string",
                         "format": "date-time",
-                        "description": "When check-in at it opens, and its instructor's Start class is taken, without a word: its start less the setting sessionEarlyCheckInMinutes, the moment a check-in too early names as `opensAt` (EVT-9). Given with every whole answer, and left out of the short answer."
+                        "description": "When check-in at it opens, and its instructor's Start class is taken, without a word: its start less the setting sessionEarlyCheckInMinutes, the moment a check-in too early names as `opensAt` (EVT-9). Given with every answer."
                     },
                     "included": {
                         "$ref": "#/components/schemas/sessionIncluded"
@@ -176991,11 +176982,8 @@
                         "description": "When it was moved."
                     },
                     "reason": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "description": "Why, as people read it; null in the short answer."
+                        "type": "string",
+                        "description": "Why, as people read it."
                     }
                 }
             },

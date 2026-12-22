@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\DB;
  * Who teaches an event (docs/design.md EVT-11, POR-12, EVT-2, CERT-11): an admin who manages events sets
  * them whole, eight at most, a class's from its program's list and an event with no program's from anyone the
  * admin may see; the change is audited and answered on the managed event; a class's
- * page names its instructors to everyone who may read it whole and leaves them out of the short answer; the
+ * page names its instructors to everyone who may read it, a class for members among them; the
  * calendar lists only what one person teaches when asked; each event says whether the caller may take its
  * attendance; and the read of who is calling says whether the person teaches and whether they are on a
  * family account.
@@ -143,7 +143,7 @@ final class SessionInstructorsTest extends SessionsTestCase
         $this->assertSame(0, $this->stored(SessionInstructor::class)->where('session_id', $session->id)->count());
     }
 
-    public function test_a_class_page_names_its_instructors_to_everyone_who_may_read_it_whole_and_the_short_answer_leaves_them_out(): void
+    public function test_a_class_page_names_its_instructors_to_everyone_who_may_read_it_a_class_for_members_among_them(): void
     {
         $category = $this->ground->category();
         $open = $this->aClass($category);
@@ -156,9 +156,7 @@ final class SessionInstructorsTest extends SessionsTestCase
 
         $this->callOperation('GET', '/api/v1/sessions/'.$open->public_id)->assertStatus(200)->assertJsonPath('instructors', $named);
         $this->callOperation('GET', '/api/v1/sessions/'.$open->public_id, headers: $nonmember)->assertStatus(200)->assertJsonPath('instructors', $named);
-        $short = $this->callOperation('GET', '/api/v1/sessions/'.$forMembers->public_id, headers: $nonmember)->assertStatus(200)->assertJsonPath('whole', false);
-        $this->assertArrayNotHasKey('instructors', (array) $short->json());
-        $this->assertStringNotContainsString('Casey Example', (string) $short->getContent());
+        $this->callOperation('GET', '/api/v1/sessions/'.$forMembers->public_id, headers: $nonmember)->assertStatus(200)->assertJsonPath('instructors', $named);
         $listed = $this->callOperation('GET', '/api/v1/sessions?'.$this->span($category->id))->assertStatus(200);
         $listed->assertJsonPath('items.0.instructors', $named);
         $this->callOperation('GET', '/api/v1/sessions/'.$this->aClass($category)->public_id)->assertStatus(200)->assertJsonPath('instructors', []);

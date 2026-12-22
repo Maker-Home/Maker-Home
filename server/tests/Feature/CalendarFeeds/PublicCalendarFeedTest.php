@@ -15,8 +15,7 @@ use Tests\Support\FirstParty\MarkedFrontends;
  * The public calendar feed (docs/design.md EVT-14, EVT-2, EVT-26, D216): an iCalendar file anyone reads,
  * with no credential, of the published sessions from 30 days back to 366 ahead, one entry a session, named by
  * the session's id; each with its title, times in UTC, status, place and the address
- * of its page, an online one with no link; a session for members by its title, times and status alone, to a
- * member too; a canceled session marked cancelled until it is over; no draft and no private session; filtered
+ * of its page, an online one with no link, a session for members among them, to anyone; a canceled session marked cancelled until it is over; no draft and no private session; filtered
  * by category where asked, and named for it; and an undeclared field refused.
  */
 final class PublicCalendarFeedTest extends CalendarFeedsTestCase
@@ -54,17 +53,17 @@ final class PublicCalendarFeedTest extends CalendarFeedsTestCase
         }
     }
 
-    public function test_an_event_for_members_is_given_by_its_title_times_and_status_alone_to_anyone_a_member_too(): void
+    public function test_an_event_for_members_is_given_with_its_place_and_page_to_anyone_a_member_too(): void
     {
         $this->app->make(MarkedFrontends::class)->onFile('https://frontend.example.org');
-        $social = $this->sessions->membersSocial($this->ground->area('Sample lounge'), $this->category, $this->at(3));
+        $lounge = $this->ground->area('Sample lounge');
+        $social = $this->sessions->membersSocial($lounge, $this->category, $this->at(3));
         [, $member] = $this->signedIn(person: $this->member());
 
         foreach ([[], $member] as $headers) {
             $entries = array_values(self::entriesOfSession(self::entriesOf((string) $this->callOperation('GET', '/api/v1/calendarFeed', headers: $headers)->assertStatus(200)->getContent()), $social->public_id));
             $this->assertCount(1, $entries);
-            $this->assertSame(['UID', 'DTSTAMP', 'DTSTART', 'DTEND', 'SUMMARY', 'STATUS'], array_keys($entries[0]));
-            $this->assertSame(['Members social', 'CONFIRMED'], [$entries[0]['SUMMARY'], $entries[0]['STATUS']]);
+            $this->assertSame(['Members social', 'CONFIRMED', $lounge->name, 'https://frontend.example.org/sessions/'.$social->public_id], [$entries[0]['SUMMARY'], $entries[0]['STATUS'], $entries[0]['LOCATION'] ?? null, $entries[0]['URL'] ?? null]);
         }
     }
 

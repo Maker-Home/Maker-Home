@@ -158,106 +158,30 @@ final readonly class SessionResources
     ) {}
 
     /**
-     * Sessions as the calendar answers them: whole, but for an event for members to a caller outside its
-     * audience who does not teach it, which is answered short (docs/design.md EVT-2, EVT-11, R402): its id, title, who can come, its start and end, canceling,
-     * whether it is over and its last move without its reason, a class's program, which anyone reads (EVT-17),
-     * and, read by its id, the words that say who it is for. The short answer gives nothing of where it is held.
+     * Sessions as the calendar answers them, each whole to every caller, a session for members to a caller
+     * outside its audience among them (docs/design.md EVT-2, EVT-11): what that caller may not do there is said
+     * by what each is to them (`yours`) and by the refusal of registering, never by leaving a fact out.
      *
      * @param  list<Session>  $sessions  The sessions.
-     * @param  CalendarViewer  $viewer  Who reads them, for the price they would pay and whether they are in the audience of the sessions for members.
+     * @param  CalendarViewer  $viewer  Who reads them, for the price they would pay.
      * @param  ?Person  $caller  The person signed in, who is told what each session is to them; null for none.
-     * @param  bool  $byId  Whether the session was read by its id, so a short answer also says who it is for.
+     * @param  bool  $byId  Whether the session was read by its id, which gives where it is posted to a caller who reads every session and the Store items it lists.
      * @param  ?Caller  $asking  The call, which says whether the person may take each session's attendance; null to answer that they may not.
      * @param  bool  $submitted  Whether the caller has just submitted the events' attendance, and so is told when, even where their right over the session ended with it.
-     * @param  bool  $audienceLifted  Whether a walk-in code lifts the audience for this read (EVT-40), so a session for members is answered whole to a caller outside it, at the price they would pay, and with no picture, whose bytes such a reader is not given.
-     * @param  bool  $everySession  Whether the caller reads every session ({@see ProgramAudiences::readsEverySession()}), and so is answered each session whole, whatever its audience, with the facts that manage it (ADM-1, EVT-26): where each is posted where it was read by its id.
-     * @param  bool  $withOthers  Whether what each session answered whole is to the caller also names the other people they may register (EVT-3): for the read of one session alone.
-     * @param  bool  $withItems  Whether each session answered whole gives the Store items it lists (EVT-45), as the list kept to the caller's own sessions gives them; a read by id gives them either way.
+     * @param  bool  $audienceLifted  Whether a walk-in code lifts the audience for this read (EVT-40), so each session is answered at the price the caller would pay and with no picture, whose bytes such a reader is not given.
+     * @param  bool  $everySession  Whether the caller reads every session ({@see ProgramAudiences::readsEverySession()}), and so is answered each session with the facts that manage it (ADM-1, EVT-26): where each is posted where it was read by its id.
+     * @param  bool  $withOthers  Whether what each session is to the caller also names the other people they may register (EVT-3): for the read of one session alone.
+     * @param  bool  $withItems  Whether each session gives the Store items it lists (EVT-45), as the list kept to the caller's own sessions gives them; a read by id gives them either way.
      * @return list<SessionResource> In the order given.
      */
     public function calendar(array $sessions, CalendarViewer $viewer, ?Person $caller = null, bool $byId = false, ?Caller $asking = null, bool $submitted = false, bool $audienceLifted = false, bool $everySession = false, bool $withOthers = false, bool $withItems = false): array
     {
-        $outside = $audienceLifted || $everySession ? null : $viewer->excluded;
-        $audiences = [];
         $rules = $this->rules->of($sessions);
-        foreach ($rules as $key => $set) {
-            $audiences[$key] = $set->whoCanCome->audience;
-        }
-        // A person who teaches a session for members is answered it whole, wherever they stand (EVT-11).
-        $taught = $outside === null || $caller === null ? [] : $this->instructors->taughtBy($caller, array_values(array_filter($sessions, static fn (Session $session): bool => $audiences[$session->id] === ProgramAudience::Members)));
-        $shown = $outside === null ? $sessions : array_values(array_filter($sessions, static fn (Session $session): bool => $audiences[$session->id] !== ProgramAudience::Members || in_array($session->id, $taught, true)));
-        $whole = [];
-        $rights = $asking === null || $shown === [] ? [[], [], [], [], [], [], []] : $this->rosterRights($asking, $shown, $caller !== null);
-        $managed = $everySession ? $this->getManagedDetails($shown, $rules, $rights, rows: ! $byId) : [];
+        $rights = $asking === null || $sessions === [] ? [[], [], [], [], [], [], []] : $this->rosterRights($asking, $sessions, $caller !== null);
+        $managed = $everySession ? $this->getManagedDetails($sessions, $rules, $rights, rows: ! $byId) : [];
+
         // A walk-in code's answer carries no picture: its reader is not given the bytes (EVT-40, EVT-38).
-        foreach ($this->whole($shown, $viewer, $caller, rules: $everySession ? $rules : null, rights: $rights, submitted: $submitted ? array_map(static fn (Session $session): int => $session->id, $shown) : [], withPictures: ! $audienceLifted, presentedTo: $asking ?? Caller::nobody(), managed: $managed, everySession: $everySession, withOthers: $withOthers && $caller !== null, withItems: $byId || $withItems) as $index => $answer) {
-            $whole[$shown[$index]->id] = $answer;
-        }
-        if ($outside === null) {
-            return array_values($whole);
-        }
-        $short = array_values(array_filter($sessions, static fn (Session $session): bool => ! isset($whole[$session->id])));
-        $rules = $this->rules->of($short);
-        $teaching = $this->teachingYours($short, $caller, $asking);
-        $shortTaught = $caller === null ? [] : $this->instructors->of($short);
-        $closed = $this->teachingClosed($short, $caller, $shortTaught, $rules);
-        $reasons = $this->teachingClosedReasons($short, $caller, $shortTaught, $rules, $closed, array_keys(array_filter($teaching, static fn (SessionYours $one): bool => $one->mayTakeAttendance)));
-        // A class's program is read by anyone, so the short answer names it (EVT-2, EVT-17).
-        $programs = $this->programs->getByKeys(array_values(array_unique(array_map(static fn (Session $session): int => $session->program_id, $short))));
-
-        return array_map(fn (Session $session): SessionResource => $whole[$session->id] ?? new SessionResource(
-            $session->publicId(),
-            $rules[$session->id]->title,
-            $this->whoCanCome($rules[$session->id]),
-            $session->starts_at,
-            $session->ends_at,
-            $this->days->dayOf($session->starts_at),
-            false,
-            type: ($programs[$session->program_id] ?? throw new \LogicException('A session names a program that is on record.'))->type,
-            program: new SessionNamed($programs[$session->program_id]->id, $programs[$session->program_id]->name),
-            cancellation: self::cancellation($session),
-            forWhom: $byId ? $outside->message : null,
-            over: $this->repository->isOver($session),
-            move: self::move($session, false),
-            yours: $teaching[$session->id] ?? null,
-            teachingClosedAt: $closed[$session->id] ?? null,
-            teachingClosedReason: $reasons[$session->id] ?? null,
-            inRun: ($teaching[$session->id] ?? null)?->maySetLinks === true ? self::inRun($session) : null,
-        ), $sessions);
-    }
-
-    /**
-     * What each session answered short is to a caller who teaches it (EVT-11): what concerns teaching it,
-     * whether they may take its attendance and whether a move or a cancel of theirs would be made at once,
-     * and of registering what is so for them as for any person outside its audience. Nothing for a session
-     * they do not teach, and nothing asked at all where they teach none.
-     *
-     * @param  list<Session>  $sessions  The sessions answered short.
-     * @param  ?Person  $caller  The person signed in; null for none.
-     * @param  ?Caller  $asking  The call; null to tell nothing.
-     * @return array<int, SessionYours> By the sessions' row keys.
-     */
-    private function teachingYours(array $sessions, ?Person $caller, ?Caller $asking): array
-    {
-        if ($caller === null || $asking === null || $sessions === []) {
-            return [];
-        }
-        $keys = $this->instructors->taughtBy($caller, $sessions);
-        $taught = array_values(array_filter($sessions, static fn (Session $session): bool => in_array($session->id, $keys, true)));
-        if ($taught === []) {
-            return [];
-        }
-        $details = $this->registrations->listForPerson($caller, $taught, $asking);
-        [$takers, , , $askers, $messagers, $setters, $submitters] = $this->rosterRights($asking, $taught, true);
-        $movable = $this->movable($taught, $askers);
-        $resources = [];
-        foreach ($taught as $session) {
-            if (isset($details[$session->id])) {
-                $resources[$session->id] = self::getYoursResource($details[$session->id], in_array($session->id, $takers, true), in_array($session->id, $submitters, true), in_array($session->id, $movable, true), self::mayMessage($session, $messagers), self::mayMessage($session, $setters));
-            }
-        }
-
-        return $resources;
+        return $this->whole($sessions, $viewer, $caller, rules: $rules, rights: $rights, submitted: $submitted ? array_map(static fn (Session $session): int => $session->id, $sessions) : [], withPictures: ! $audienceLifted, presentedTo: $asking ?? Caller::nobody(), managed: $managed, everySession: $everySession, withOthers: $withOthers && $caller !== null, withItems: $byId || $withItems);
     }
 
     /**
@@ -345,7 +269,7 @@ final readonly class SessionResources
     }
 
     /**
-     * Sessions answered whole, as a caller in their audience and the admins read them.
+     * Sessions answered whole, as every caller reads them, with the facts that manage them to the admins.
      *
      * @param  list<Session>  $sessions  The sessions.
      * @param  CalendarViewer  $viewer  Who reads them, for the price they would pay.
@@ -445,7 +369,6 @@ final readonly class SessionResources
                 $session->starts_at,
                 $session->ends_at,
                 $this->days->dayOf($session->starts_at),
-                true,
                 type: $set->program->type,
                 program: new SessionNamed($program->id, $program->name),
                 cancellation: self::cancellation($session),
@@ -475,7 +398,7 @@ final readonly class SessionResources
                 dateOfBirthAsked: $this->ageLines->asksAge($set->whoCanCome->ageLines),
                 over: $this->repository->isOver($session),
                 started: $this->repository->hasStarted($session),
-                move: self::move($session, true),
+                move: self::move($session),
                 effectiveTerms: $this->effectiveTerms($session, $set),
                 effectiveReviewsAsked: $set->program->isClass() ? $set->program->reviewsAsked : null,
                 yours: isset($yours[$session->id]) ? self::getYoursResource($yours[$session->id], in_array($session->id, $takers, true), in_array($session->id, $submitters, true), in_array($session->id, $movable, true), self::mayMessage($session, $messagers), self::mayMessage($session, $setters), $others[$session->id] ?? null) : null,
@@ -639,9 +562,8 @@ final readonly class SessionResources
     }
 
     /**
-     * Where a session is held, as its whole answer gives it: the area with its address, online, or the words
-     * of a place elsewhere; null for a draft with no place yet. The short answer, which {@see calendar()}
-     * gives a caller outside the audience of a session for members, gives no place at all (EVT-2).
+     * Where a session is held, as its answer gives it: the area with its address, online, or the words
+     * of a place elsewhere; null for a draft with no place yet.
      *
      * @param  Session  $session  The session.
      * @param  ?AreaDetails  $area  The area it is held in; null where it names none.
@@ -657,16 +579,13 @@ final readonly class SessionResources
     }
 
     /**
-     * A session's last move after it was published, as the calendar gives it; null for none. Its reason is
-     * given only with the whole answer, which {@see calendar()} gives a caller in the session's audience
-     * (EVT-2); the short answer says when it moved.
+     * A session's last move after it was published, as the calendar gives it, with its reason; null for none.
      *
      * @param  Session  $session  The session.
-     * @param  bool  $whole  Whether the session is answered whole to this caller.
      */
-    private static function move(Session $session, bool $whole): ?SessionMove
+    private static function move(Session $session): ?SessionMove
     {
-        return $session->moved_at === null || $session->move_reason === null ? null : new SessionMove($session->moved_at, $whole ? $session->move_reason : null);
+        return $session->moved_at === null || $session->move_reason === null ? null : new SessionMove($session->moved_at, $session->move_reason);
     }
 
     /**
@@ -696,7 +615,7 @@ final readonly class SessionResources
     }
 
     /**
-     * A session's terms in force as its whole answer gives them (EVT-7, EVT-44): its own deadlines and fee with
+     * A session's terms in force as its answer gives them (EVT-7, EVT-44): its own deadlines and fee with
      * the moments they fall on, and its program's change of pricing level and materials fee, each the setting's
      * where it states none, as the one reader of the terms and the session's rules work them out.
      *

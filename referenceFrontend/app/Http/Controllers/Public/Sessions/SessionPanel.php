@@ -7,7 +7,9 @@ namespace App\Http\Controllers\Public\Sessions;
 use App\ApiClient\CalendarArea;
 use App\ApiClient\Money;
 use App\ApiClient\PricingLevel;
+use App\ApiClient\ProgramAudience;
 use App\ApiClient\ProgramType;
+use App\ApiClient\RefusalCode;
 use App\ApiClient\Session;
 use App\ApiClient\SessionAsk;
 use App\ApiClient\SessionInstructor;
@@ -19,6 +21,7 @@ use App\ApiClient\SessionSeatsStatus;
 use App\ApiClient\WaitlistMode;
 use App\Enums\CalendarTone;
 use App\Http\Controllers\Admin\Programs\ProgramWords;
+use App\Http\Controllers\Public\Classes\PublicProgramCard;
 use App\Support\Admin\MoneyAmount;
 use App\Support\Admin\Sessions\SessionWords;
 use App\Support\Portal\SessionRequestWords;
@@ -34,25 +37,28 @@ use App\Support\Sessions\PricingLevelChoices;
  *
  * The first mark says how the session stands: "Drop-in" for one nobody registers for; otherwise its first
  * category, or its type where it names none. Its other
- * categories follow as plain marks, two at most, then who can come, as the program's page says it. A program
+ * categories follow as plain marks, two at most, then who can come, as the program's page says it: for a
+ * session for members "Members" first, in the teaching colour, as its program's page marks it. A program
  * is the definition of a class, so the mark says Class and never Program.
  *
  * Under the top, the panel draws the two sides only where people register here and the session is neither
  * canceled nor over; one line in place of them for a session nobody registers for; and nothing for one that is canceled or over, whose sentence stands in the top. What the
  * nonmember's side holds for a visitor is {@see NonmemberSide}; what the member's side holds for a person
- * signed in is {@see MemberSide}. A session for members that the server answers
- * in its short form is its title and when it is alone ({@see self::forMembers()}).
+ * signed in is {@see MemberSide}.
+ *
+ * A session for members is read whole by every caller (docs/design.md EVT-2). To a caller outside its
+ * audience, a visitor or a person the server says it is not for (`yours.missing` with the code
+ * `audienceExcludes`), the panel is the same with no Price among the facts, since they do not pay it, and in
+ * place of the two sides, wherever it is neither canceled nor over, the side that offers joining
+ * ({@see JoinSide}), for a visitor beside the member's price with "For members" and the sign-in.
  */
 final readonly class SessionPanel
 {
     /** The line in place of the sides for a session nobody registers for. */
     public const string JUST_COME = 'No sign-up needed. Just come.';
 
-    /** The one mark of a session for members that the server answers in its short form. */
-    public const string FOR_MEMBERS = 'For members';
-
-    /** What the panel says of a session for members where the server gives no words of its own. */
-    public const string MEMBERS_ONLY = 'This is for members.';
+    /** What is said under the member's price to a caller outside the audience of a session for members. */
+    public const string FOR_MEMBERS = 'for members';
 
     /** The seats fact for a session nobody registers for. */
     public const string NO_SIGN_UP = 'No sign-up needed';
@@ -92,6 +98,8 @@ final readonly class SessionPanel
      * @param  bool  $yourFree  Whether that price is nothing.
      * @param  ?string  $waitlist  To a person on its waiting list, how a seat that opens is given out; to anyone
      *                             else, until when a seat open is for the waiting list alone; null for neither.
+     * @param  bool  $outside  Whether the caller is outside the audience of a session for members, so the
+     *                         sides are the side that offers joining.
      */
     public function __construct(
         public string $mark,
@@ -111,6 +119,7 @@ final readonly class SessionPanel
         public bool $yourPriceIsMembers,
         public bool $yourFree,
         public ?string $waitlist = null,
+        public bool $outside = false,
     ) {}
 
     /**
@@ -128,19 +137,20 @@ final readonly class SessionPanel
         $yours = $session->priceFor === SessionPriceFor::Member ? $level?->memberPrice : $level?->nonmemberPrice;
         $registration = $session->registration;
         $open = $session->cancellation === null && $session->over !== true;
+        $outside = self::outside($session);
 
         return new self(
             mark: $mark,
             tone: $tone,
             marks: $marks,
-            who: SessionRequestWords::whoCanCome($session->whoCanCome),
+            who: self::who($session),
             text: VersionBody::description($session->description),
-            details: self::getDetails($session, $times),
+            details: self::getDetails($session, $times, $outside),
             asks: ($session->asks ?? []) === [] ? null : implode(' ', array_map(static fn (SessionAsk $ask): string => self::sentence($ask->words), $session->asks ?? [])),
             notice: self::notice($session),
-            sides: $open && $registration === SessionRegistration::Here,
+            sides: $open && ($outside || $registration === SessionRegistration::Here),
             line: match (true) {
-                ! $open => null,
+                ! $open || $outside => null,
                 $registration === SessionRegistration::None => self::JUST_COME,
                 default => null,
             },
@@ -150,20 +160,54 @@ final readonly class SessionPanel
             yourPrice: $several ? ($session->lowestPrice === null ? null : 'From '.self::price($session->lowestPrice)) : self::price($yours),
             yourPriceIsMembers: $session->priceFor === SessionPriceFor::Member,
             yourFree: ! $several && $yours?->amount === 0,
-            waitlist: $open ? self::waitlist($session, $zone) : null,
+            waitlist: $open && ! $outside ? self::waitlist($session, $zone) : null,
+            outside: $outside,
         );
     }
 
     /**
+     * Whether the caller is outside the audience of a session for members: a visitor, whom the server
+     * prices as a nonmember, or a person signed in whom the server says it is not for.
+     *
+     * @param  Session  $session  The answer.
+     */
+    public static function outside(Session $session): bool
+    {
+        if ($session->whoCanCome->audience !== ProgramAudience::Members) {
+            return false;
+        }
+
+        return $session->yours === null
+            ? $session->priceFor === SessionPriceFor::Nonmember
+            : $session->yours->registration === null && $session->yours->missing?->code === RefusalCode::AudienceExcludes->value;
+    }
+
+    /**
+     * Who can come, as plain marks: as the program's page says it, "Members" first for a session for members.
+     *
+     * @param  Session  $session  The answer.
+     * @return list<string>
+     */
+    private static function who(Session $session): array
+    {
+        $who = SessionRequestWords::whoCanCome($session->whoCanCome);
+        if ($session->whoCanCome->audience !== ProgramAudience::Members) {
+            return $who;
+        }
+
+        return [PublicProgramCard::MEMBERS, ...array_values(array_filter($who, static fn (string $words): bool => $words !== SessionRequestWords::FOR_MEMBERS))];
+    }
+
+    /**
      * The panel for a person an instructor lets in with a session walk-in code (docs/design.md EVT-40),
-     * which lifts registration that has closed, a session that has started or ended, a full session and an
+     * which lifts registration that has closed, a session that has started or ended, a full session and a
      * session for members: both sides are drawn wherever the session is not canceled and people register here,
-     * or the server's short answer does not say how they register; that it is over is not said, and
+     * or the answer does not say how they register; that it is over is not said, and
      * nothing of its waiting list. Where the code's read gives the price of its seat, that price is the
      * one drawn beside the person's side, the nonmember's and their own, "Free" for nothing. Where the
      * price cannot be said, no amount is drawn on either and nothing is called free.
      *
-     * @param  Session  $session  The answer, whole or short.
+     * @param  Session  $session  The answer.
      * @param  ?Money  $seat  What the code's read says its seat costs this person, 0 for nothing; null
      *                        where the read gives no session, so the prices drawn are the session's own.
      * @param  bool  $unknown  Whether the read gives the session and no price that can be shown.
@@ -212,38 +256,6 @@ final readonly class SessionPanel
         $today = (new \DateTimeImmutable('now', $zone))->format('Y-m-d') === $local->format('Y-m-d');
 
         return 'A seat is open for the waiting list until '.$local->format($today ? self::TIME : 'l j F \a\t '.self::TIME).'.';
-    }
-
-    /**
-     * The page's words for a session for members that the server answered in its short form, to a caller
-     * outside its audience (docs/design.md EVT-2, R402): the one mark "For members", and when it is; no
-     * place, no seats, no price and no sides, which the answer does not hold.
-     *
-     * @param  Session  $session  The short answer.
-     * @param  \DateTimeZone  $zone  The organization's time zone, in which every time is shown.
-     */
-    public static function forMembers(Session $session, \DateTimeZone $zone): self
-    {
-        $when = self::when([$session->startsAt->setTimezone($zone), $session->endsAt->setTimezone($zone)]);
-
-        return new self(
-            mark: self::FOR_MEMBERS,
-            tone: CalendarTone::Plain,
-            marks: [],
-            who: array_values(array_diff(SessionRequestWords::whoCanCome($session->whoCanCome), [self::FOR_MEMBERS])),
-            text: VersionBody::description(null),
-            details: [$when],
-            asks: null,
-            notice: null,
-            sides: false,
-            line: null,
-            nonmemberPrice: null,
-            memberPrice: null,
-            memberFree: false,
-            yourPrice: null,
-            yourPriceIsMembers: false,
-            yourFree: false,
-        );
     }
 
     /**
@@ -316,13 +328,15 @@ final readonly class SessionPanel
     /**
      * The facts under the picture: when, where, how long it lasts, the price and the member's price
      * of a session people register for, who can come, who teaches it, by name in the order answered, with each instructor as answered so the
-     * page can draw the photo they gave, the seats and the materials fee, each where the answer holds it.
+     * page can draw the photo they gave, the seats and the materials fee, each where the answer holds it. No
+     * Price for a caller outside the audience of a session for members, who does not pay it.
      *
      * @param  Session  $session  The answer.
      * @param  array{0: \DateTimeImmutable, 1: \DateTimeImmutable}  $times  Its start and its end, in the organization's zone.
+     * @param  bool  $outside  Whether the caller is outside the audience of a session for members.
      * @return list<array{label: string, value: string|list<string>, attention: bool, instructors?: list<SessionInstructor>}>
      */
-    private static function getDetails(Session $session, array $times): array
+    private static function getDetails(Session $session, array $times, bool $outside): array
     {
         $details = [self::when($times)];
         $where = self::where($session);
@@ -338,7 +352,7 @@ final readonly class SessionPanel
         // A session nobody registers for has no price to pay.
         $registers = $session->registration !== SessionRegistration::None;
         $price = $several ? self::fromLeast($session, 'nonmemberPrice') : self::price($level?->nonmemberPrice);
-        if ($registers && $price !== null) {
+        if ($registers && ! $outside && $price !== null) {
             $details[] = ['label' => 'Price', 'value' => $price, 'attention' => false];
         }
         $memberPrice = $several ? self::fromLeast($session, 'memberPrice') : self::price($level?->memberPrice);
@@ -458,7 +472,7 @@ final readonly class SessionPanel
         return match (true) {
             $session->cancellation !== null => 'Canceled: '.$session->cancellation->reason,
             $session->over === true => 'This session is over.',
-            $session->move !== null => $session->move->reason === null ? 'This session has moved.' : 'Moved: '.$session->move->reason,
+            $session->move !== null => 'Moved: '.$session->move->reason,
             default => null,
         };
     }

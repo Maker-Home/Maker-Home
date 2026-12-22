@@ -99,8 +99,7 @@ final class SendSessionMessageTest extends InstructorSessionActsTestCase
 
     public function test_may_message_on_the_event_s_answer_is_what_the_send_answers_the_same_caller(): void
     {
-        // Classes for everyone: a class for members is answered short to an instructor outside its audience, who
-        // is told nothing of what it is to them once it is canceled or their reach has ended.
+        // Classes for everyone, so that the answer and the send are compared for the instructor alone.
         [$session, $teacher] = $this->classForEveryone(3);
         $this->registered($session);
         [$canceled, $other] = $this->classForEveryone(5);

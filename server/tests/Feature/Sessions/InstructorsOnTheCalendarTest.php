@@ -14,14 +14,14 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Instructors on the calendar, through the API (docs/design.md EVT-2, EVT-11, PRM-8, SEC-2): listing what one
- * person teaches leaves out an event for members to a caller outside its audience; an instructor whose
+ * person teaches keeps an event for members for every caller; an instructor whose
  * second factor is not live is told on each class that they may not take its attendance; reading the
  * calendar stamps no role as used; a page costs as many statements whether its caller teaches one or all
  * of its classes, reads no roster's counts for a caller given none and asks who teaches once; and taking an instructor off a class is in the audit trail.
  */
 final class InstructorsOnTheCalendarTest extends SessionsTestCase
 {
-    public function test_listing_what_one_person_teaches_leaves_out_an_event_for_members_to_a_caller_outside_its_audience(): void
+    public function test_listing_what_one_person_teaches_keeps_an_event_for_members_for_every_caller(): void
     {
         $category = $this->ground->category();
         $open = $this->aClass($category, 2);
@@ -31,8 +31,8 @@ final class InstructorsOnTheCalendarTest extends SessionsTestCase
         $this->teach($forMembers, [$teacher]);
         [, $nonmember] = $this->signedIn();
 
-        $this->assertSame([$open->public_id], $this->listed($this->span($category->id).'&instructorId='.$teacher->public_id, $nonmember));
-        $this->assertSame([$open->public_id], $this->listed($this->span($category->id).'&instructorId='.$teacher->public_id));
+        $this->assertSame([$open->public_id, $forMembers->public_id], $this->listed($this->span($category->id).'&instructorId='.$teacher->public_id, $nonmember));
+        $this->assertSame([$open->public_id, $forMembers->public_id], $this->listed($this->span($category->id).'&instructorId='.$teacher->public_id));
     }
 
     public function test_an_instructor_whose_second_factor_is_not_live_may_not_take_attendance(): void

@@ -22,7 +22,7 @@ use Tests\Support\Files\LocalStorageInTest;
  * A listing carries its session's picture, its program's (docs/design.md EVT-38, EVT-13, EVT-2, EVT-1): a
  * publisher is handed it by the frontend's URL of it, at the program's address, with its media type, width and
  * height, and a new picture is a change it is posted again; a transport, whose post shows no picture, posts
- * nothing for it; a session for members is listed in the short form, with none; a session of a class and of an
+ * nothing for it; a session for members is listed with its picture as any; a session of a class and of an
  * event alike is listed with its program's; and a listing that waits to be posted by hand gives the picture
  * beside its words. On a local disk store of files in the test's own plugin folders.
  */
@@ -74,7 +74,7 @@ final class SessionListingPictureTest extends SessionListingsTestCase
         $this->assertSame([self::FRONTEND.PictureUrls::programPicturePath($details->id, $picture->publicId()), 24, 12], [$handed->url, $handed->width, $handed->height]);
     }
 
-    public function test_an_event_for_members_is_listed_with_no_picture(): void
+    public function test_an_event_for_members_is_listed_with_its_picture_as_any_event(): void
     {
         $publisher = $this->publisher();
         $members = $this->event('Members social', ['audience' => ProgramAudience::Members, 'registration' => SessionRegistration::None, 'prices.nonmember' => null]);
@@ -84,7 +84,7 @@ final class SessionListingPictureTest extends SessionListingsTestCase
         $this->work([$members]);
 
         $this->assertSame('Members social', $this->lastListing($publisher)->title);
-        $this->assertNull($this->lastListing($publisher)->picture);
+        $this->assertNotNull($this->lastListing($publisher)->picture);
     }
 
     public function test_a_listing_that_waits_to_be_posted_by_hand_gives_the_picture_beside_its_words(): void

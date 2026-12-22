@@ -97,6 +97,7 @@ final class AddressesTest extends PortalTestCase
         $this->api->respond('GET', '/api/v1/organization', 200, ['etag' => '"r4d9a4d14aac852e304bbee7801e7dcbe"', ...A::organization(), 'postalAddress' => ['1 Sample Street', 'Sample City, FL 33601']]);
         $this->api->fallback('GET', '/api/v1/sessions/'.A::id('event'), 200, self::sampleSession([]));
         $this->api->fallback('GET', '/api/v1/sessions/'.A::id('members'), 200, self::sampleSession(['id' => A::id('members'), 'etag' => '"r08e6ee8ab1e9b1b70aa60ec26dfd9674"', 'audience' => 'members']));
+        $this->api->fallback('GET', '/api/v1/plans', 200, A::list([]));
 
         $html = (string) $this->get('/sessions/'.A::id('event').'/sample-program-'.self::DAY)->assertOk()->getContent();
         $members = (string) $this->get('/sessions/'.A::id('members').'/sample-program-'.self::DAY)->assertOk()->getContent();

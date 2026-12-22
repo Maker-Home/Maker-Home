@@ -171,7 +171,7 @@ final readonly class SessionRequestSamples implements SampleChapter
     {
         $filter = new CalendarFilter($context->today(), null, programId: $programId, states: [SessionState::Published]);
 
-        return AreaSamples::every(fn (PageRequest $page): Page|Refusal => $this->lists->calendar($filter, true, $page, everySession: true)) !== [];
+        return AreaSamples::every(fn (PageRequest $page): Page|Refusal => $this->lists->calendar($filter, $page, everySession: true)) !== [];
     }
 
     /**

@@ -124,7 +124,7 @@ final class WallDisplayScreensTest extends HardwareTestCase
         $forMembers = $sessions->membersClass($area, $category, $ground->membersProgram($sessions->money(1000)), $start);
         $query = '/api/v1/sessions?from='.CarbonImmutable::now()->utc()->format('Y-m-d').'&until='.CarbonImmutable::now()->utc()->addDays(14)->format('Y-m-d');
         $visitor = $this->calendar($query, []);
-        $this->assertContains($forMembers->public_id, array_column($visitor, 'id'), 'A visitor sees an event for members in its short form.');
+        $this->assertContains($forMembers->public_id, array_column($visitor, 'id'), 'A visitor sees an event for members.');
 
         foreach (['', 'whosHere', 'upcomingSessions'] as $layout) {
             $this->setScreen($display['id'], $layout, $admin['headers'])->assertStatus(200);

@@ -40,7 +40,7 @@ final readonly class SampleSessionsFound
     {
         $sessions = [];
         foreach ($categories as $category) {
-            foreach (AreaSamples::every(fn (PageRequest $page): Page|Refusal => $this->lists->calendar(new CalendarFilter(null, null, categoryId: $category->id, states: SessionState::cases()), true, $page, everySession: true)) as $session) {
+            foreach (AreaSamples::every(fn (PageRequest $page): Page|Refusal => $this->lists->calendar(new CalendarFilter(null, null, categoryId: $category->id, states: SessionState::cases()), $page, everySession: true)) as $session) {
                 $sessions[$session->id] = $session;
             }
         }

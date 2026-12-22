@@ -46,18 +46,18 @@ use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Who reads what of a session (docs/design.md API-25, ADM-1, EVT-2, EVT-26, EVT-29, INS-3, R402): the one read
+ * Who reads what of a session (docs/design.md API-25, ADM-1, EVT-2, EVT-26, EVT-29, INS-3): the one read
  * and the one list, each asked by every type of caller of every type of session, the clock stopped. A caller
  * who reads every session, by a role whose powers are live, by that person's personal token, narrowed or not
  * where it was given the events area, or by a key given the permission, reads every session whole, a draft and a private one included, with the facts that manage it,
  * how its instructors are paid where they also see that, and where it is posted on the read alone. Every other
  * caller, a link's token of such a person and a token narrowed to another area among them, is answered as the calendar answers: a draft and a
- * private session are refused and listed nowhere, a session for members is short outside its audience, and no
+ * private session are refused and listed nowhere, every other session is whole, a session for members too, and no
  * fact that manages a session, an online link included, is given. Without a state the list is the calendar's
  * for every caller; each state keeps exactly what it says, drafts and private sessions for a caller who reads
  * every session alone. The span may be open on either side, and lasts past 92 days only for a caller who reads
  * every session. The list is by the start, then by id,
- * across its cursor. A filter by area leaves a short session out. A page costs the
+ * across its cursor. A filter by area keeps a session for members for every caller. A page costs the
  * same for three sessions as for thirty. A signed-in caller's answers are not stored.
  *
  * Its tests of every caller against every session take seconds, so they are in the group slow, which the
@@ -79,9 +79,6 @@ final class SessionReadersTest extends SessionsTestCase
 
     /** The callers who read every session and are shown how its instructors are paid: by setting it, or by seeing money with a token given that area. */
     private const array PAY_READERS = ['payHolder', 'moneyHolder'];
-
-    /** The callers in the audience of a session for members who do not read every session. */
-    private const array MEMBERS = ['member', 'registeredMember'];
 
     /** The sessions no caller but one who reads every session is given. */
     private const array HIDDEN = ['draft', 'private'];
@@ -200,7 +197,7 @@ final class SessionReadersTest extends SessionsTestCase
             ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.fields.datePreset', 'Choose a range of '.(ListSessionsRequest::MOST_DAYS + 1).' days or fewer.');
     }
 
-    public function test_a_filter_by_area_leaves_an_event_answered_short_out_and_keeps_it_for_who_reads_it_whole(): void
+    public function test_a_filter_by_area_keeps_an_event_for_members_for_every_caller(): void
     {
         $area = $this->ground->area();
         $category = $this->ground->category();
@@ -209,8 +206,7 @@ final class SessionReadersTest extends SessionsTestCase
         [, $holder] = $this->admin();
         $span = $this->days(-1, 30);
 
-        $this->assertContains($social->public_id, $this->listed($span), 'Unfiltered, a visitor is listed it short.');
-        $this->assertNotContains($social->public_id, $this->listed($span.'&areaId='.$area->id), 'By area, a visitor is not.');
+        $this->assertSame([$social->public_id], $this->listed($span.'&areaId='.$area->id), 'A visitor.');
         $this->assertSame([$social->public_id], $this->listed($span.'&areaId='.$area->id, $member));
         $this->assertSame([$social->public_id], $this->listed($span.'&areaId='.$area->id, $holder));
     }
@@ -373,8 +369,8 @@ final class SessionReadersTest extends SessionsTestCase
     }
 
     /**
-     * Hold one session's answer to what its caller is given: whole or short, and exactly the facts that manage
-     * it that the caller may be given.
+     * Hold one session's answer to what its caller is given: whole, and exactly the facts that manage it
+     * that the caller may be given.
      *
      * @param  array<array-key, mixed>  $answer  The session as answered.
      * @param  string  $who  The caller.
@@ -385,8 +381,7 @@ final class SessionReadersTest extends SessionsTestCase
     private function assertCut(array $answer, string $who, string $what, string $cell, bool $read): void
     {
         $holder = in_array($who, self::HOLDERS, true);
-        $whole = $what !== 'members' || $holder || in_array($who, self::MEMBERS, true);
-        $this->assertSame($whole, $answer['whole'] ?? null, $cell.': whole.');
+        $this->assertArrayHasKey('registration', $answer, $cell.': whole.');
         $given = array_values(array_intersect(self::MANAGED, array_keys($answer)));
         if (! $holder) {
             $this->assertSame([], $given, $cell.': no fact that manages it.');

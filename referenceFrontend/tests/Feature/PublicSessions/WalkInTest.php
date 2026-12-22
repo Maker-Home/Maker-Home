@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\PublicSessions;
 
 use App\Http\Controllers\Public\Sessions\HeldPurchases;
-use App\Http\Controllers\Public\Sessions\SessionPanel;
+use App\Http\Controllers\Public\Sessions\JoinSide;
 use App\Http\Controllers\Public\Sessions\ShowSession;
 use App\Http\Controllers\Public\Sessions\ShowWalkInNotWorking;
 use App\Http\Controllers\Public\Sessions\WalkInCodes;
@@ -627,10 +627,10 @@ final class WalkInTest extends PortalTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/walkInCodes/'.$this->codeId));
     }
 
-    public function test_a_refusal_of_the_code_is_drawn_on_the_short_page_of_an_event_for_members(): void
+    public function test_a_refusal_of_the_code_is_drawn_at_the_top_of_the_side_that_offers_joining_an_event_for_members(): void
     {
         $this->keepCode();
-        $this->scriptShortMembersEvent();
+        $this->scriptMembersEventRead();
         $this->api->respond('GET', '/api/v1/plans', 200, A::list([]));
         $this->api->respond('POST', '/api/v1/sessions/'.$this->sessionId.'/purchases', 422, A::refusal('walkInCodeRefused', 'This code no longer works. Ask the instructor for a new one.'));
 
@@ -638,7 +638,7 @@ final class WalkInTest extends PortalTestCase
         $page = (string) $this->get($this->sessionPage($this->path()))->assertOk()->getContent();
 
         $this->assertStringContainsString('This code no longer works. Ask the instructor for a new one.', self::part($page, 'eventMembersRefused'));
-        $this->assertStringContainsString(SessionPanel::FOR_MEMBERS, $page);
+        $this->assertStringContainsString(JoinSide::TITLE, self::part($page, 'eventSide'));
     }
 
     public function test_a_read_that_fails_keeps_the_code_and_says_the_page_could_not_be_loaded(): void
@@ -707,7 +707,7 @@ final class WalkInTest extends PortalTestCase
         $page = (string) $this->get($this->sessionPage($this->path()))->assertOk()->getContent();
 
         $this->assertStringContainsString(ShowSession::ON_ROSTER, $page);
-        $this->assertStringNotContainsString(SessionPanel::MEMBERS_ONLY, $page);
+        $this->assertStringNotContainsString(JoinSide::TITLE, $page);
         $this->assertSame([], session(WalkInCodes::SESSION), 'Forgotten once the page has said so.');
     }
 
@@ -720,14 +720,14 @@ final class WalkInTest extends PortalTestCase
         $this->api->respond('POST', '/api/v1/sessions/'.$this->sessionId.'/purchases', 201, ['purchase' => self::purchase($purchaseId, $this->sessionId, ['agreements' => [['documentId' => 'liabc48a', 'versionNumber' => 1, 'title' => 'Liability waiver', 'attendee' => 0, 'signed' => false, 'required' => true, 'guardianSigns' => false]]]), 'secret' => self::PURCHASE_SECRET]);
         $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Person', 'email' => 'person@example.org', 'emailConfirmation' => 'person@example.org'])->assertStatus(303);
         $this->travelTo($this->expiresAt->addMinute());
-        $this->scriptShortMembersEvent();
+        $this->scriptMembersEventRead();
         $this->scriptCode('used', withEvent: false);
         $this->api->respond('GET', '/api/v1/purchases/'.$purchaseId, 200, self::purchase($purchaseId, $this->sessionId, ['state' => 'completed', 'completedAt' => A::MOMENT]));
 
         $page = (string) $this->get($this->sessionPage($this->path()))->assertOk()->getContent();
 
         $this->assertStringContainsString(ShowSession::ON_ROSTER, $page);
-        $this->assertStringNotContainsString(SessionPanel::MEMBERS_ONLY, $page);
+        $this->assertStringNotContainsString(JoinSide::TITLE, $page);
         $this->assertSame([], session(WalkInCodes::SESSION), 'Forgotten once the page has said so.');
     }
 
@@ -742,7 +742,7 @@ final class WalkInTest extends PortalTestCase
 
         $this->assertStringContainsString(ShowSession::ON_ROSTER, $page);
         $this->assertStringContainsString('You are registered', $page);
-        $this->assertStringNotContainsString(SessionPanel::MEMBERS_ONLY, $page);
+        $this->assertStringNotContainsString(JoinSide::TITLE, $page);
         $this->assertSame([], session(WalkInCodes::SESSION));
     }
 
@@ -750,7 +750,7 @@ final class WalkInTest extends PortalTestCase
     {
         $purchaseId = A::id('purchase');
         $this->keepCode([HeldPurchases::SESSION => [$this->sessionId => ['purchaseId' => $purchaseId, 'secret' => self::PURCHASE_SECRET, 'children' => 0, 'email' => 'person@example.org']]]);
-        $this->scriptShortMembersEvent();
+        $this->scriptMembersEventRead();
         $this->scriptCode('used', withEvent: false);
         $this->api->respond('GET', '/api/v1/purchases/'.$purchaseId, 200, self::purchase($purchaseId, $this->sessionId, ['state' => 'completed', 'completedAt' => A::MOMENT]));
 
@@ -814,13 +814,12 @@ final class WalkInTest extends PortalTestCase
     }
 
     /**
-     * Script readSession's short answer of a session for members, to a caller outside its audience.
+     * Script readSession's answer of a session for members to a visitor, whole, priced as a nonmember.
      */
-    private function scriptShortMembersEvent(): void
+    private function scriptMembersEventRead(): void
     {
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0);
-        $short = C::session('event', 'Members night', $starts, ['audience' => 'members', 'whole' => false, 'forWhom' => 'This is for members.']);
-        $this->api->fallback('GET', '/api/v1/sessions/'.$this->sessionId, 200, array_intersect_key($short, array_flip(['id', 'etag', 'title', 'whoCanCome', 'startsAt', 'endsAt', 'startsOn', 'whole', 'type', 'program', 'forWhom'])));
+        $this->api->fallback('GET', '/api/v1/sessions/'.$this->sessionId, 200, C::session('event', 'Members night', $starts, ['audience' => 'members']));
     }
 
     /**

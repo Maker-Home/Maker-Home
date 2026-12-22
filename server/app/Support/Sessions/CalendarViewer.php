@@ -9,9 +9,8 @@ use App\Support\Refusal;
 
 /**
  * Who reads the calendar on one call, as the permission function answered once for it (docs/design.md
- * EVT-2, R402; decision 13 of the plan): a member, who sees the sessions for members whole and pays a
- * member's price, or anyone else, who is given them in the short form, which read by its id carries the
- * words of the refusal that names the members, and is refused with that refusal on registering.
+ * EVT-2): a member, who pays a member's price, or anyone else, who pays a nonmember's and is refused a
+ * session for members with the refusal that names the members.
  */
 final readonly class CalendarViewer
 {

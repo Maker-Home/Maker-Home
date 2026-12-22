@@ -30,8 +30,8 @@ use PHPUnit\Framework\Attributes\Group;
 /**
  * What a class presents of its program's documents (docs/design.md CNT-7, EVT-1): a session's page answers the
  * documents its program carries that the caller may read, beside its program's picture, and a person's registration
- * for it, as the portal lists them, answers the same with its program by its id and name, a session of an event as a class, whose program carries none here; nor does the short answer of
- * a class for members to a caller outside it, and every other answer of a registration answers null, its program as its documents. The
+ * for it, as the portal lists them, answers the same with its program by its id and name, a session of an event as a class, whose program carries none here; a caller outside
+ * the audience of a class for members is presented what they may read of it, and every other answer of a registration answers null, its program as its documents. The
  * registration, as the portal lists it, names the areas its session is held in, in the session's order (POR-15). A list costs the same statements however many classes and documents it holds.
  *
  * Its test of the statements takes seconds, so it is in the group slow, which the default run leaves out and a
@@ -50,8 +50,7 @@ final class PresentedClassDocumentsTest extends AttendanceTestCase
         $general = $this->sessions->event('Open night', [$this->category], SessionFixture::area($this->ground->area()), $this->at(6), ['registration' => SessionRegistration::None]);
 
         $this->assertSame([$forMembers->public_id, $forEveryone->public_id], $this->ids((array) $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $asMember)->assertStatus(200)->json('documents')), 'The class, to a member.');
-        // A class for members is answered short to nobody signed in, and its short answer presents nothing.
-        $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id)->assertStatus(200)->assertJsonMissingPath('documents');
+        $this->assertSame([$forEveryone->public_id], $this->ids((array) $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id)->assertStatus(200)->json('documents')), 'The class for members, to a visitor: what anyone may read.');
         $listed = $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/registrations', headers: $asMember)->assertStatus(200);
         $this->assertSame([$forMembers->public_id, $forEveryone->public_id], $this->ids((array) $listed->json('items.0.documents')), 'The registration, as the portal lists it.');
         $this->assertSame('Handout', substr((string) $listed->json('items.0.documents.0.title'), 0, 7));

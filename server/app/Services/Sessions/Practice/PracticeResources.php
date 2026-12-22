@@ -142,7 +142,6 @@ final readonly class PracticeResources
             startsAt: $starts,
             endsAt: $starts->modify('+'.self::LENGTH.' seconds'),
             startsOn: $this->dayOf($starts),
-            whole: true,
             description: $this->description($state),
             descriptionText: MarkdownText::plain($this->description($state)),
             type: ProgramType::ClassProgram,

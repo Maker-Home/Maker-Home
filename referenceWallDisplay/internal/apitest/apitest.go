@@ -394,7 +394,7 @@ func (a *API) sessions(w http.ResponseWriter, query url.Values) {
 		if session.Members {
 			audience = "members"
 		}
-		item := map[string]any{"id": "se" + strconv.Itoa(from+i), "etag": `"1"`, "title": session.Title, "type": "class", "program": map[string]any{"id": "pr" + strconv.Itoa(from+i), "etag": `"1"`, "name": session.Title}, "whoCanCome": map[string]any{"audience": audience, "ageLines": []any{}}, "startsAt": session.StartsAt.UTC().Format(time.RFC3339), "endsAt": session.StartsAt.Add(time.Hour).UTC().Format(time.RFC3339), "startsOn": session.Day, "whole": !session.Members}
+		item := map[string]any{"id": "se" + strconv.Itoa(from+i), "etag": `"1"`, "title": session.Title, "type": "class", "program": map[string]any{"id": "pr" + strconv.Itoa(from+i), "etag": `"1"`, "name": session.Title}, "whoCanCome": map[string]any{"audience": audience, "ageLines": []any{}}, "startsAt": session.StartsAt.UTC().Format(time.RFC3339), "endsAt": session.StartsAt.Add(time.Hour).UTC().Format(time.RFC3339), "startsOn": session.Day}
 		if session.Canceled {
 			item["cancellation"] = map[string]string{"canceledAt": stamp(), "reason": "Canceled"}
 		}

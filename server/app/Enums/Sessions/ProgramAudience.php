@@ -14,6 +14,6 @@ enum ProgramAudience: string
     /** Anyone may see it on the calendar. */
     case Everyone = 'everyone';
 
-    /** Members in good standing or in grace see it whole; anyone else is given it in a short form, and may not register. */
+    /** Anyone sees it whole; members in good standing or in grace alone register for it. */
     case Members = 'members';
 }

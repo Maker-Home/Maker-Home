@@ -19,13 +19,14 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Read one session's page (docs/design.md EVT-2, EVT-12, EVT-16, R402, ADM-1, API-25): the session as the
+ * Read one session's page (docs/design.md EVT-2, EVT-12, EVT-16, ADM-1, API-25): the session as the
  * calendar answers it. A draft and a private session are refused, naming the permission to read every session, to
  * every caller but one who reads every session and a person named to teach it, who reads it to see why they
- * take no attendance at it (`teachingClosedReason`, EVT-11); an id that names no session is not found. A session for members is answered to a caller outside its audience in the short form, its id,
- * title, audience, start and end, with the words that say who it is for, since its being there is no secret;
- * nothing else of it is given. A whole answer names the people who teach it, to everyone, and no other
- * person. A whole answer gives the session's terms, and to a signed-in caller what the session is to them:
+ * take no attendance at it (`teachingClosedReason`, EVT-11); an id that names no session is not found. A
+ * published session is answered whole to every caller, a session for members to a caller outside its
+ * audience among them: what they may not do there is said by `yours` and by the refusal of the act. The
+ * answer names the people who teach it, to everyone, and no other person. It gives the session's terms,
+ * and to a signed-in caller what the session is to them:
  * registered, free to register, or what is missing, in the words registering would refuse with, and
  * whether they may take its attendance.
  *
@@ -51,7 +52,7 @@ final readonly class ReadSession
 {
     /**
      * @param  SessionResources  $resources  The answer.
-     * @param  ProgramAudiences  $audiences  Whether the caller is a member, and whether they read every session, each asked once, and the stamp of a use where a draft or a private session is given.
+     * @param  ProgramAudiences  $audiences  Which price the caller would pay, and whether they read every session, each asked once, and the stamp of a use where a draft or a private session is given.
      * @param  PersonRepository  $people  The person signed in.
      * @param  IncludeReader  $includes  Gives the includes named.
      * @param  SessionInstructors  $instructors  Whether the person signed in is named to teach a draft or a private session.

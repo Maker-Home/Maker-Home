@@ -27,8 +27,7 @@ use App\Support\SessionListings\SessionListingDestination;
  * What a listing of a session says (docs/design.md EVT-13, EVT-38, EVT-2, EVT-28, EVT-29, R421), built
  * from what a caller who is nobody is answered of the session, and from nothing else, so nothing of a person
  * goes to any place: the title, the text, the link to the session's page here, its start and end, its place in
- * words and how a person comes. A session for members is posted in the short form a visitor is given: its
- * title, its start and end and the words that say who it is for, with no place and no picture. A run of repeats
+ * words and how a person comes, a session for members among them. A run of repeats
  * names the dates of its sessions that still stand and are still to come, and is told from the first of those.
  * The listing carries the session's picture, where a visitor is given one, by the frontend's URL of it,
  * which anyone can read. The digest is of exactly what is said, the picture by its id, so a new picture is a
@@ -90,9 +89,9 @@ final readonly class SessionListingContent
         }
         usort($dates, static fn (SessionListingDate $one, SessionListingDate $other): int => $one->startsAt <=> $other->startsAt);
         $title = $answer->title;
-        $text = $answer->whole ? (string) $answer->descriptionText : (string) $answer->forWhom;
+        $text = (string) $answer->descriptionText;
         $link = $frontend->to(CalendarFeedFiles::EVENT_PAGE_PATH.$answer->id->value);
-        $place = $answer->whole ? self::placeOf($answer) : '';
+        $place = self::placeOf($answer);
         $registration = $answer->registration ?? $this->rules->one($session)->program->registration;
         $shown = $answer->picture === null ? null : ($this->pictures->of([$session->program_id])[$session->program_id] ?? null);
         $picture = $shown === null ? null : new SessionListingPicture($frontend->to(PictureUrls::programPicturePath($answer->program->id, $shown[0]->publicId())), $shown[1]->file_type->mediaType(), $shown[0]->width, $shown[0]->height);
@@ -172,10 +171,10 @@ final readonly class SessionListingContent
     }
 
     /**
-     * Where a session answered whole is, in words: its area's name, the words of a place elsewhere, or that
+     * Where a session is, in words: its area's name, the words of a place elsewhere, or that
      * it is online, whose link a listing never holds; empty for none.
      *
-     * @param  SessionResource  $answer  The session, answered whole.
+     * @param  SessionResource  $answer  The session.
      */
     private static function placeOf(SessionResource $answer): string
     {

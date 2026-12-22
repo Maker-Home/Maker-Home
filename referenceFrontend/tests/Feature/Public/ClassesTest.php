@@ -141,19 +141,18 @@ final class ClassesTest extends PortalTestCase
         $this->api->respond('GET', '/api/v1/programs/'.A::id('cnc'), 200, self::program('cnc', 'Router sign-off', [
             'whoCanCome' => ['audience' => 'members', 'ageLines' => []], 'description' => 'Cutting sheet goods.', 'nextSession' => self::next('cncClass', self::at(5)),
         ]));
-        // A visitor is listed a class for members short, with its program.
-        $short = static fn (string $word, int $days): array => [
-            ...array_intersect_key(C::session($word, 'Router sign-off', self::at($days)), array_flip(['id', 'etag', 'title', 'startsAt', 'endsAt', 'startsOn'])),
-            'whoCanCome' => ['audience' => 'members', 'ageLines' => []], 'whole' => false, 'over' => false, 'type' => 'class', 'program' => ['id' => A::id('cnc'), 'etag' => '"r6644c9a55dd376ee2f01a9c1bcda90c1"', 'name' => 'Router sign-off'],
-        ];
-        $this->api->respond('GET', '/api/v1/sessions', 200, A::list([$short('cncClass', 5), $short('cncLater', 12)]));
+        // A visitor is listed a class for members whole, with its program.
+        $class = static fn (string $word, int $days): array => C::session($word, 'Router sign-off', self::at($days), [
+            'audience' => 'members', 'program' => ['id' => A::id('cnc'), 'etag' => '"r6644c9a55dd376ee2f01a9c1bcda90c1"', 'name' => 'Router sign-off'],
+        ]);
+        $this->api->respond('GET', '/api/v1/sessions', 200, A::list([$class('cncClass', 5), $class('cncLater', 12)]));
 
         $page = $this->get($this->programAddress(A::id('cnc')));
 
         $page->assertOk();
         $page->assertSeeInOrder(['Router sign-off', 'Members', 'Member price', '$25', 'Cutting sheet goods.', 'Coming classes', '$25', 'For members', 'Sign in', 'Request a date']);
         $html = (string) $page->getContent();
-        $this->assertStringContainsString('href="http://localhost/sign-in?returnTo='.rawurlencode($this->sessionAddress($short('cncClass', 5), false)).'" data-mh-page data-testid="publicProgramClassSignIn"', $html, 'Sign in comes back to the class\'s page.');
+        $this->assertStringContainsString('href="http://localhost/sign-in?returnTo='.rawurlencode($this->sessionAddress($class('cncClass', 5), false)).'" data-mh-page data-testid="publicProgramClassSignIn"', $html, 'Sign in comes back to the class\'s page.');
         $this->assertSame(2, substr_count($html, 'data-testid="publicProgramClassSignIn"'), 'Every coming class of it is listed.');
         $this->assertStringNotContainsString('data-testid="publicProgramRegister"', $html);
         $this->assertStringNotContainsString('$40', $html, 'No visitor pays the visitor\'s price of a program for members.');

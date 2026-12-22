@@ -52,7 +52,6 @@ final class CalendarAnswers
             'asks' => [],
             'ageLines' => [],
             'agreementsAsked' => false,
-            'whole' => true,
             'over' => false,
             'move' => null,
             'cancellation' => null,
@@ -84,8 +83,7 @@ final class CalendarAnswers
     /**
      * A session's answer as the server writes it: who it is for and its age lines in who can come, where a
      * test names them apart; each field the contract leaves out where it has nothing
-     * to say (a program, a place, a move, a canceling, what it is to the caller, the words that say who it
-     * is for) left out where it is null.
+     * to say (a program, a place, a move, a canceling, what it is to the caller) left out where it is null.
      *
      * @param  array<string, mixed>  $session  The session, with nulls where the server leaves fields out.
      * @return array<string, mixed>
@@ -97,7 +95,7 @@ final class CalendarAnswers
             $session['whoCanCome'] = ['audience' => $session['audience'], 'ageLines' => $lines === [] ? [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']] : $lines];
         }
         unset($session['audience'], $session['ageLines']);
-        foreach (['forWhom', 'description', 'type', 'program', 'categories', 'place', 'registration', 'seats', 'prices', 'priceFor', 'asks', 'ageLines', 'agreementsAsked', 'agreements', 'over', 'move', 'cancellation', 'terms', 'yours'] as $field) {
+        foreach (['description', 'type', 'program', 'categories', 'place', 'registration', 'seats', 'prices', 'priceFor', 'asks', 'ageLines', 'agreementsAsked', 'agreements', 'over', 'move', 'cancellation', 'terms', 'yours'] as $field) {
             if (array_key_exists($field, $session) && $session[$field] === null) {
                 unset($session[$field]);
             }

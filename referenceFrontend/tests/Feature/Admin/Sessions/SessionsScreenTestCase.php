@@ -277,7 +277,6 @@ abstract class SessionsScreenTestCase extends AdminScreenTestCase
             'asks' => [['type' => 'agreements', 'words' => 'You sign the liability waiver.']],
             'ageLines' => [['fromAge' => 0, 'untilAge' => 18, 'line' => 'withGuardian'], ['fromAge' => 18, 'untilAge' => null, 'line' => 'alone']],
             'agreementsAsked' => true,
-            'whole' => true,
             'over' => false,
             'move' => null,
             'cancellation' => null,

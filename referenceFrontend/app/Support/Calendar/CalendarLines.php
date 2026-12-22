@@ -18,6 +18,7 @@ use App\ApiClient\SessionRegistration;
 use App\ApiClient\SessionSeatsStatus;
 use App\Enums\CalendarSeats;
 use App\Enums\CalendarTone;
+use App\Http\Controllers\Public\Sessions\SessionPanel;
 use App\Support\Admin\MoneyAmount;
 
 /**
@@ -37,9 +38,9 @@ use App\Support\Admin\MoneyAmount;
  *   signed-in caller may register; "Details" otherwise, and always for a visitor.
  * - **Registered:** the line carries "You are registered" where `yours` names a registration of the
  *   caller's, whether it is confirmed or its payment is still going through.
- * - **For members:** a session for members that the server answers in its short form, to a caller outside
- *   its audience, is its title and its time under the one mark "For members", with "Canceled" after it where
- *   it is canceled, no place, no seats, no price and the button "Details", which opens its page.
+ * - **For members:** a session for members is drawn whole to every caller. To a caller outside its audience
+ *   ({@see SessionPanel::outside()}), the price is the member's, with "for members" under it, as its
+ *   program's card says it.
  * - **The picture:** the session's own, as the API gives it, which the list draws small beside the line, at
  *   its public address for a visitor (App\Support\Kit\PictureUrl).
  */
@@ -50,9 +51,6 @@ final class CalendarLines
 
     /** What the one button of a line says where the server says the caller may register. */
     public const string REGISTER = 'Register';
-
-    /** The one mark of a session for members that the server answers in its short form. */
-    public const string FOR_MEMBERS = 'For members';
 
     /** The mark of a session a person must register for. */
     public const string REGISTRATION_REQUIRED = 'Registration required';
@@ -71,12 +69,9 @@ final class CalendarLines
      */
     public static function line(Answer $session, string $href, \DateTimeZone $zone, ?ProgramPicture $picture = null, bool $publicPicture = false): CalendarSession
     {
-        if (! $session->whole) {
-            return new CalendarSession($href, self::FOR_MEMBERS, CalendarTone::Plain, $session->title, $session->startsAt->setTimezone($zone), $session->endsAt->setTimezone($zone), '', null, CalendarSeats::NoSignUp, null, null, self::ACTION, false,
-                marks: $session->cancellation === null ? [] : [new CalendarMark('Canceled', CalendarTone::Stopped)]);
-        }
         [$type, $tone, $usedCategory] = self::firstMark($session);
-        $member = $session->priceFor === SessionPriceFor::Member;
+        $outside = SessionPanel::outside($session);
+        $member = $outside || $session->priceFor === SessionPriceFor::Member;
         [$seatsWords, $seats] = self::seats($session);
         $mayRegister = $session->yours !== null && $session->yours->mayRegister;
 
@@ -90,8 +85,8 @@ final class CalendarLines
             self::place($session),
             $seatsWords,
             $seats,
-            self::price($session, $member),
-            self::otherPrice($session, $member),
+            self::price($session, $member, $outside),
+            $outside ? (self::price($session, true, true) === null ? null : SessionPanel::FOR_MEMBERS) : self::otherPrice($session, $member),
             $mayRegister ? self::REGISTER : self::ACTION,
             $mayRegister,
             $session->yours?->registration !== null,
@@ -190,11 +185,15 @@ final class CalendarLines
      * several pricing levels, "From" the least the caller would pay.
      *
      * @param  Answer  $session  The session.
-     * @param  bool  $member  Whether the server says the caller pays the member's price.
+     * @param  bool  $member  Whether the server says the caller pays the member's price, or the caller is outside the audience of a session for members, who is shown it.
+     * @param  bool  $outside  Whether the caller is outside the audience of a session for members, who is shown the least member's price where it offers several levels.
      * @return ?string Null where the price is not stated.
      */
-    private static function price(Answer $session, bool $member): ?string
+    private static function price(Answer $session, bool $member, bool $outside = false): ?string
     {
+        if ($outside && $session->severalPricingLevels === true) {
+            return SessionPanel::fromLeast($session, 'memberPrice');
+        }
         if ($session->severalPricingLevels === true) {
             // Several levels: the least the caller would pay, as "From" that amount (EVT-43).
             return $session->lowestPrice === null ? null : 'From '.self::amount($session->lowestPrice);

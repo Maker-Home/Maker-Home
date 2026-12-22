@@ -107,13 +107,25 @@ final class SessionPanelTest extends TestCase
     {
         $moved = self::panel(['move' => ['movedAt' => '2030-01-01T00:00:00Z', 'reason' => 'Painting.']]);
         $this->assertSame(['Moved: Painting.', true], [$moved->notice, $moved->sides]);
-        $this->assertSame('This session has moved.', self::panel(['move' => ['movedAt' => '2030-01-01T00:00:00Z', 'reason' => null]])->notice, 'The short answer gives no reason.');
 
         $canceled = self::panel(['registration' => 'none', 'move' => ['movedAt' => '2030-01-01T00:00:00Z', 'reason' => 'Painting.'], 'cancellation' => ['canceledAt' => '2030-01-01T00:00:00Z', 'reason' => 'Snow.']]);
         $this->assertSame(['Canceled: Snow.', false, null], [$canceled->notice, $canceled->sides, $canceled->line]);
 
         $over = self::panel(['over' => true]);
         $this->assertSame(['This session is over.', false, null], [$over->notice, $over->sides, $over->line]);
+    }
+
+    public function test_a_session_for_members_offers_joining_to_a_caller_outside_it_with_no_price_they_do_not_pay(): void
+    {
+        $visitor = self::panel(['audience' => 'members', 'pricingLevels' => self::prices(2000, 3500, null)]);
+        $this->assertSame([true, true, null, '$20.00'], [$visitor->outside, $visitor->sides, $visitor->line, $visitor->memberPrice]);
+        $this->assertSame(['When', 'Location', 'Length', 'Member price', 'Who can come', 'Seats'], array_column($visitor->details, 'label'), 'No Price.');
+        $this->assertSame('Members', $visitor->who[0]);
+
+        $missing = ['registration' => null, 'mayRegister' => false, 'missing' => ['code' => 'audienceExcludes', 'words' => 'This event is for members.'], 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false];
+        $this->assertTrue(self::panel(['audience' => 'members', 'yours' => $missing])->outside, 'A person signed in whom the server says it is not for.');
+        $this->assertFalse(self::panel(['audience' => 'members', 'priceFor' => 'member', 'yours' => [...$missing, 'mayRegister' => true, 'missing' => null]])->outside, 'A member.');
+        $this->assertFalse(self::panel(['audience' => 'members', 'registration' => 'none'])->forWalkIn(self::session(['audience' => 'members']))->outside, 'A walk-in code lifts it.');
     }
 
     public function test_each_side_has_its_price_and_the_caller_pays_the_one_the_server_names(): void
@@ -180,7 +192,7 @@ final class SessionPanelTest extends TestCase
             ...self::times('2030-01-02T18:00:00Z'),
             'registration' => 'here', 'seats' => ['limit' => 8, 'left' => 8, 'status' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
             'pricingLevels' => self::prices(0, 4000, null), 'priceFor' => 'nonmember', 'asks' => [], 'ageLines' => [],
-            'whole' => true, 'agreementsAsked' => false, 'over' => false, 'move' => null, 'cancellation' => null,
+            'agreementsAsked' => false, 'over' => false, 'move' => null, 'cancellation' => null,
             'effectiveTerms' => ['pricingLevelChangeAllowed' => false, 'keepsMaterialsFee' => false, 'cancelHoursBefore' => 24, 'cancellationFeePercent' => 100, 'registrationClosesHoursBefore' => 0], 'yours' => null,
             ...$fields,
         ]));

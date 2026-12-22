@@ -25,7 +25,7 @@ final readonly class TermsInForce
     ) {}
 
     /**
-     * The terms an answer gives; null where it gives none, as a short answer.
+     * The terms an answer gives; null where it gives none.
      *
      * @param  EffectiveTerms|OrganizationSessionTerms|null  $terms  A record's terms in force, or the organization's.
      */

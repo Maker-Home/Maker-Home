@@ -342,10 +342,10 @@ final class SessionChangeMadeAtOnceTest extends SessionChangeRequestsTestCase
         [, $as] = $this->signedIn(person: $teacher);
 
         $read = $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $as)->assertStatus(200)
-            ->assertJsonPath('whole', true)->assertJsonPath('yours.mayMoveOrCancel', true)->assertJsonPath('yours.mayRegister', false);
+            ->assertJsonPath('yours.mayMoveOrCancel', true)->assertJsonPath('yours.mayRegister', false);
         $this->assertNotNull($read->json('yours.missing'), 'Registering is refused as for anyone outside the audience.');
         $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $this->signedIn(person: $this->people->withSignIn())[1])->assertStatus(200)
-            ->assertJsonPath('whole', false)->assertJsonMissingPath('yours');
+            ->assertJsonPath('yours.mayMoveOrCancel', false)->assertJsonPath('yours.missing.code', 'audienceExcludes');
     }
 
     /**

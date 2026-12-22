@@ -253,7 +253,7 @@ Built: 32 of 40.
 | A parent with no account registers a child, with themselves or alone, and is put on record as the child's guardian | Launch | Useful | EVT-4, AGE-8 | ✓ |
 | A member pays for a session with a card that is not saved, at the member's price | Launch | Useful | EVT-3 | ✓ |
 | A session can let each registration bring a number of guests, who take a seat each and are not named. A guest is never checked in alone: the roster shows a guest count beside a person who is checked in, which the instructor lowers where fewer came | Launch | Asked | EVT-4 | ✓ |
-| Members-only programs; classes free to members. A visitor sees a members-only session on the calendar by its title, day and time, marked as for members, and nothing more | Launch | WA | EVT-2, EVT-5, EVT-12 | ✓ |
+| Members-only programs; classes free to members. A visitor sees a members-only session whole, on the calendar and on its page, with the way to join and the sign-in in place of registering | Launch | Asked | EVT-2, EVT-5, EVT-12 | ✓ |
 | Seat holds, and waitlists that offer a freed seat by themselves | Launch | WA | EVT-6 | ✓ |
 | A waitlist offer must be confirmed in time, or it passes to the next person | Launch | Asked | EVT-31 | ✓ |
 | First come, first served on a waiting list: when a person leaves a session that has one, everyone waiting is told at once and asked to sign up, and whoever signs up first has the seat, which is for those waiting alone for a set time, 30 minutes to start with, before anyone may take it. Each session says which way its list works, this one or the offer in turn, and the organization's default, a setting, is this one | Launch | Asked | EVT-31 | ✓ |
@@ -659,7 +659,7 @@ The hackerspace uses nearly every feature of Wild Apricot, so every row below ha
 | Sales tax on invoices | Replaced: PAY-65 to PAY-72. The account inventory found no tax on the newest invoices. Whether any tax is set up is to confirm on Wild Apricot's own tax screen (MIG-40) |
 | Event calendar and event pages | Replaced: EVT-1, EVT-2 |
 | Event registration with member prices | Replaced: EVT-3 to EVT-5 |
-| Members-only events, which a visitor is asked to log in to see | Replaced: EVT-12. A visitor sees one by its title, day and time, marked as for members (EVT-2) |
+| Members-only events, which a visitor is asked to log in to see | Replaced: EVT-12. A visitor sees one whole, with the way to join in place of registering (EVT-2) |
 | Waitlists | Replaced: EVT-6, EVT-31 |
 | An event made by copying an earlier one, which is how every event is made today | Replaced: EVT-15 |
 | Free events answered by an RSVP, events nobody registers for, and outside events listed with registration off | Replaced: EVT-5, EVT-28. An outside event is listed as a drop-in session, and its description says how to sign up |

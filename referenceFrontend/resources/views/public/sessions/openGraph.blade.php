@@ -3,8 +3,8 @@
     docs/design.md EVT-1, EVT-38), so a chat place or a social network that shows a link draws the session:
     its title, the type `website` and the page's canonical address ($canonical, POR-24), and, for a session open to everyone that has a
     picture, the picture's absolute public address, read as nobody whoever asks, the same that the server
-    hands to each place the session is posted (App\Support\Kit\PictureUrl), with its width and height. An
-    session answered in its short form has no picture and no og:image. $session is readSession's answer.
+    hands to each place the session is posted (App\Support\Kit\PictureUrl), with its width and height. A
+    session for members has no og:image. $session is readSession's answer.
 --}}
 @use('App\ApiClient\ProgramAudience')
 @use('App\Support\Kit\PictureUrl')

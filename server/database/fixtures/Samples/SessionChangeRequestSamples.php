@@ -130,7 +130,7 @@ final readonly class SessionChangeRequestSamples implements SampleChapter
         }
         $from = $context->today();
         $filter = new CalendarFilter($from, $context->dayOf($context->morningOf($from)->modify('+'.self::DAYS_AHEAD.' days')), type: ProgramType::ClassProgram, comingOnly: true);
-        $found = InstructorSamples::ownOf($context, array_values(array_filter(AreaSamples::every(fn (PageRequest $page): Page|Refusal => $this->lists->calendar($filter, true, $page)), static fn (Session $session): bool => $session->canceled_at === null)), $this->rules);
+        $found = InstructorSamples::ownOf($context, array_values(array_filter(AreaSamples::every(fn (PageRequest $page): Page|Refusal => $this->lists->calendar($filter, $page)), static fn (Session $session): bool => $session->canceled_at === null)), $this->rules);
         $taught = $this->instructors->taughtBy($person, $found);
         if ($taught === [] || $this->reader->pendingOf($taught) !== []) {
             return 0;

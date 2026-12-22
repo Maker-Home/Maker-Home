@@ -37,7 +37,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  *
  * The head: the way back to the home, whose calendar it is, the title, and the marks. The main column:
  * the picture, the facts, the description as plain text, what it asks in the server's words, and a move
- * or a canceling. The side, for a visitor where people register here, the
+ * or a canceling. Every caller reads the session whole, a session for members among them (EVT-2). The side, for a visitor where people register here, the
  * two sides: the nonmember's, with its price, its short form and the steps after it, as the seats this
  * browser holds stand ({@see NonmemberSides}), and the member's price with the frontend's own sign-in
  * form, which comes back to this page (SEC-16, SEC-19); under both, the closing line. For a person signed in, one side with the price the server says
@@ -53,14 +53,15 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * An id that names nothing is the not-found page. A draft or a private session, which the server refuses a
  * caller without the permission to view every session, is the refused page in the server's words: in the
  * public layout for a visitor, with its sign-in that comes back here, in the member's for a person
- * signed in. A session for
- * members, which the server answers a caller outside its audience in its short form, draws its title, when
- * it is and the server's one sentence that says who it is for, and nothing else of the session
- * ({@see SessionPanel::forMembers()}); then, for a visitor, two sides (POR-18, D299): the organization's
- * reasons to join as readOrganization gives them, where it has written them, the plans joined online, as
- * listPlans gives them, with the way to the join page ({@see JoinSide}), and the member's
- * sign-in, which comes back to this page; for a person signed in, the plans alone. Any other refusal is
- * drawn in the server's words.
+ * signed in. Any other refusal is drawn in the server's words.
+ *
+ * A session for members is drawn whole to a caller outside its audience ({@see SessionPanel::outside()}),
+ * with its side in place of registering wherever it is neither canceled nor over (POR-18, D299): for a
+ * visitor, the organization's reasons to join as readOrganization gives them, where it has written them,
+ * the plans joined online, as listPlans gives them, with the way to the join page ({@see JoinSide}), and
+ * the member's price with "for members" under it and the member's sign-in, which comes back to this page;
+ * for a person signed in, the plans alone. The refusal the last press left is drawn at the top of that
+ * side: a refusal of a session walk-in code forgets the code, and the page is then drawn so.
  *
  * Where this browser keeps a session walk-in code for the session ({@see WalkInCodes}), the code is read
  * again with its secret (docs/design.md EVT-40). Where the read gives the session, which it does while the
@@ -74,9 +75,6 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * forgotten once that page is drawn. A code the server says is not there, or that is neither open nor
  * this person's, is forgotten and the page drawn as it is for anybody. Where the read fails for any other
  * reason the code stays kept, and the page says it could not be loaded.
- *
- * Where a refusal forgot the code and the session is drawn in its short form, the refusal's words are drawn
- * at the top of that page.
  *
  * A press on the page that is a step of registering or paying loads it again. The others act in place
  * (public/assets/parts.js): the member's Join and Leave of the waiting list redraw the member's side and
@@ -192,29 +190,16 @@ final readonly class ShowSession
             'description' => Description::of($result->descriptionText, $result->title.'.'),
         ];
         $faults = FormFaults::fromSession($this->flashed);
-        if (! $result->whole && $code === null) {
-            if ($signedIn) {
-                // Who is calling, which the members' page draws, before the plans it offers.
-                $this->person->token();
-            }
-
-            return new Response($this->views->make('public.sessions.members', [
-                ...$page,
-                'session' => $result,
-                'panel' => SessionPanel::forMembers($result, $this->organization->zone()),
-                'forWhom' => $result->forWhom ?? SessionPanel::MEMBERS_ONLY,
-                'join' => JoinSide::of($this->pool->listPlans()->answer(), $signedIn ? null : $this->organization->organization()?->reasonsToJoin),
-                'refusal' => $faults->refusal,
-            ])->render());
-        }
         $record = $signedIn ? $this->person->record() : null;
         $panel = SessionPanel::of($result, $this->organization->zone());
         $amount = $code === null ? null : WalkInCodes::amount($code);
         if ($code !== null) {
             $panel = $panel->forWalkIn($result, $amount, $code->session !== null && $amount === null);
         }
-        $side = $signedIn && $panel->sides ? $this->sides->of($request, $result, $panel, $faults, $code) : null;
-        $nonmember = ! $signedIn && $panel->sides ? $this->nonmembers->of($request, $result, $faults, $code !== null, $amount) : null;
+        $acting = $panel->sides && ! $panel->outside;
+        $side = $signedIn && $acting ? $this->sides->of($request, $result, $panel, $faults, $code) : null;
+        $nonmember = ! $signedIn && $acting ? $this->nonmembers->of($request, $result, $faults, $code !== null, $amount) : null;
+        $join = $panel->sides && $panel->outside ? JoinSide::of($this->pool->listPlans()->answer(), $signedIn ? null : $this->organization->organization()?->reasonsToJoin) : null;
         $onRoster = $code !== null && ($side?->state === MemberSide::REGISTERED || $nonmember?->state === NonmemberSide::DONE);
         $drawn = new Response($this->views->make('public.sessions.show', [
             ...$page,
@@ -223,6 +208,7 @@ final readonly class ShowSession
             'personName' => $record instanceof Person ? $record->displayName : null,
             'side' => $side,
             'nonmember' => $nonmember,
+            'join' => $join,
             'eventMarkup' => $signedIn || $code !== null ? null : EventMarkup::of($result, $this->organization->organization(), $canonical, $this->urls->to('/').'/'),
             'walkIn' => $code !== null,
             'walkInLine' => match (true) {

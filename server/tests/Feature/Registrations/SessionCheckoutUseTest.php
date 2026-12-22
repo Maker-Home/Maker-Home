@@ -21,8 +21,8 @@ use Symfony\Component\HttpFoundation\Response;
  * its nonmember's price or its materials fee above zero), the read and the list of sessions give the use the
  * checkout asks and that the purchase saves no card, and the purchase of seats then opened answers the
  * same, whether a visitor, a nonmember or a member starts it (the member's register with another card) or a
- * waiting list's offer is taken. A free session with no fee, one registered for elsewhere or not at all, and
- * the short answer say nothing of it. Money moves, so each case has its test.
+ * waiting list's offer is taken. A free session with no fee and one registered for elsewhere or not at all
+ * say nothing of it, and an event for members says the same to every caller. Money moves, so each case has its test.
  */
 final class SessionCheckoutUseTest extends WaitlistTestCase
 {
@@ -109,14 +109,12 @@ final class SessionCheckoutUseTest extends WaitlistTestCase
         $this->assertSame([null, null], $this->checkoutOf($read));
     }
 
-    public function test_the_short_answer_says_nothing_of_a_checkout(): void
+    public function test_an_event_for_members_says_the_same_checkout_to_a_visitor_as_to_a_member(): void
     {
         $session = $this->membersClass();
 
-        $read = $this->readSession($session);
-        $this->assertFalse($read->json('whole'));
-        $this->assertSame([null, null], $this->checkoutOf($read));
-        $this->assertSame(['singlePayments', false], $this->checkoutOf($this->readSession($session, $this->signedIn(person: $this->member())[1])), 'A member is answered the whole event.');
+        $this->assertSame(['singlePayments', false], $this->checkoutOf($this->readSession($session)), 'A visitor.');
+        $this->assertSame(['singlePayments', false], $this->checkoutOf($this->readSession($session, $this->signedIn(person: $this->member())[1])), 'A member.');
     }
 
     /**

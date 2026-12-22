@@ -3,8 +3,8 @@
 // pixels; for a visitor the registration panel stands beside the facts on a wide screen and above them at
 // 360 pixels, its two sides one above the other, each with its price, the nonmember's form on one and the sign-in on the other; a sign-in from the member's side comes back to the session, which then shows the member's side
 // alone; an open night and a fair held elsewhere, which nobody registers for, each say so on one line; an
-// session for members draws its title, when it is, the server's sentence, and the plans with the way to join beside the
-// sign-in; a draft and a private booking are not
+// session for members is drawn whole, with the plans and the way to join beside the member's price and the
+// sign-in in place of registering; a draft and a private booking are not
 // found. A line of the calendar opens it as a page of its own, and Back goes back to the calendar. With
 // script off its way back leads to the calendar.
 //
@@ -159,14 +159,13 @@ test('a long class says when it is and how long it lasts, and a canceled class s
     await expect(page.getByTestId('eventRegister')).toHaveCount(0);
 });
 
-test('a session for members draws its title, when it is, the server\'s sentence, the way to join beside the sign-in, and a draft and a private booking are refused with the way to sign in', async ({ page, request }) => {
+test('a session for members is drawn whole to a visitor with the way to join beside the sign-in, and a draft and a private booking are refused with the way to sign in', async ({ page, request }) => {
     const events = await makeEvents(request);
 
     expect((await page.goto(pathOf(events.forMembers))).status()).toBe(200);
     await expect(page.getByTestId('eventPanel').getByRole('heading', { level: 1 })).toBeVisible();
     await expect(page.getByTestId('eventFacts')).toContainText('When');
-    await expect(page.getByTestId('eventFacts')).not.toContainText('Seats');
-    await expect(page.getByTestId('eventPanelNotice')).toHaveText('This is for members.');
+    await expect(page.getByTestId('eventFacts')).toContainText('Member price');
     await expect(page.getByTestId('eventRegisterMember').getByLabel('Password')).toBeVisible();
     const join = page.getByTestId('eventRegisterNonmember');
     await expect(join.getByRole('heading', { name: 'Not a member yet?', level: 2 })).toBeVisible();

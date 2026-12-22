@@ -24,7 +24,7 @@ use Tests\ApiTestCase;
  * program held in the area, all through the API, and publishes it; the public calendar answers it with the
  * names of the area and the category, the address the area takes from the building it is inside, and the
  * program's defaults; the area then refuses a clash, and once retired is offered to no new event and still
- * named on the class. A session for members is shown to a member alone, an open night repeated weekly is on
+ * named on the class. A session for members is shown to a visitor and a member alike, an open night repeated weekly is on
  * the calendar each week, and a private session holds its area and is answered to nobody.
  */
 final class SessionsJoinedTest extends SessionsTestCase
@@ -96,7 +96,7 @@ final class SessionsJoinedTest extends SessionsTestCase
         $this->callOperation('GET', "/api/v1/sessions/{$sessionId}")->assertStatus(200)->assertJsonPath('place.area.name', $area->name);
     }
 
-    public function test_an_event_for_members_is_shown_to_a_member_alone_and_an_open_night_repeated_weekly_is_on_the_calendar_each_week(): void
+    public function test_an_event_for_members_is_shown_to_a_visitor_and_a_member_alike_and_an_open_night_repeated_weekly_is_on_the_calendar_each_week(): void
     {
         $as = $this->sessionsAdmin();
         $categoryId = (string) $this->callOperationFromRead('POST', '/api/v1/categories', ['name' => 'Sample category'], $this->making($as))->assertStatus(201)->json('id');
@@ -111,7 +111,7 @@ final class SessionsJoinedTest extends SessionsTestCase
         ]);
         [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
 
-        $this->assertNotContains($social, $this->listed($this->span($categoryId)));
+        $this->assertContains($social, $this->listed($this->span($categoryId)));
         $this->assertContains($social, $this->listed($this->span($categoryId), $member));
 
         $night = $this->published($as, [
@@ -134,7 +134,7 @@ final class SessionsJoinedTest extends SessionsTestCase
             $days[] = (string) $this->callOperation('GET', "/api/v1/sessions/{$id}")->assertStatus(200)->json('startsOn');
         }
         $this->assertSame([$this->at(4)->format('Y-m-d'), $this->at(11)->format('Y-m-d'), $this->at(18)->format('Y-m-d'), $this->at(25)->format('Y-m-d')], $days, 'One open night each week.');
-        $this->assertNotContains($social, $justCome, 'The filter is asked by a visitor, who is not in the audience.');
+        $this->assertContains($social, $justCome, 'A visitor is filtered on it as on any event.');
     }
 
     public function test_a_private_event_holds_its_area_against_a_class_and_is_answered_to_no_visitor_and_no_member(): void

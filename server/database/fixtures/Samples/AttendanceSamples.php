@@ -274,7 +274,7 @@ final readonly class AttendanceSamples implements SampleChapter
     {
         $from = $context->dayOf($context->now->modify('-'.self::DAYS_BACK.' days'));
         $until = $context->dayOf($context->now->modify('+1 day'));
-        $found = AreaSamples::every(fn (PageRequest $page): Page|Refusal => $this->lists->calendar(new CalendarFilter($from, $until, type: ProgramType::ClassProgram), true, $page));
+        $found = AreaSamples::every(fn (PageRequest $page): Page|Refusal => $this->lists->calendar(new CalendarFilter($from, $until, type: ProgramType::ClassProgram), $page));
         // Only the set's own classes are taken, and only one the teacher teaches counts as taken already:
         // another class on record, of a test or of an admin, is left as it is and stops nothing.
         $titles = array_column(SampleSetWords::SESSIONS, 'title');

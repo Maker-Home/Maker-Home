@@ -45,7 +45,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  * nobody, and a visitor is refused, and so is an instructor once their right over the session has ended. A
  * caller who does not teach the class is given only a person whose name they may see, and each read of an
  * private photo is recorded. A session's page says of each person named on it whether they gave a
- * photo, and gives it, never their private photo, to every caller who may read the class whole.
+ * photo, and gives it, never their private photo, to every caller who may read the class.
  */
 final class RosterPhotoTest extends RegistrationsTestCase
 {
@@ -195,7 +195,7 @@ final class RosterPhotoTest extends RegistrationsTestCase
         $this->photoOf($registration, $this->live($teacher))->assertStatus(200);
     }
 
-    public function test_a_class_page_gives_each_instructors_own_photo_to_whoever_reads_it_whole_and_never_the_private_photo(): void
+    public function test_a_class_page_gives_each_instructors_own_photo_to_whoever_reads_it_and_never_the_private_photo(): void
     {
         [$session] = $this->twoClasses();
         $givingTeacher = $this->people->person();
@@ -221,8 +221,8 @@ final class RosterPhotoTest extends RegistrationsTestCase
         $this->assertSame($given, $this->instructorPhoto($session, $givingTeacher, [])->assertStatus(200)->streamedContent(), 'A visitor is given it.');
         $this->instructorPhoto($session, $orientedTeacher, [])->assertStatus(404);
         $this->instructorPhoto($session, $notTeaching, [])->assertStatus(404);
-        $this->instructorPhoto($forMembers, $givingTeacher, [])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->assertSame($given, $this->instructorPhoto($forMembers, $givingTeacher, $asMember)->assertStatus(200)->streamedContent(), 'A member reads a class for members whole.');
+        $this->assertSame($given, $this->instructorPhoto($forMembers, $givingTeacher, [])->assertStatus(200)->streamedContent(), 'A visitor reads a class for members whole.');
+        $this->assertSame($given, $this->instructorPhoto($forMembers, $givingTeacher, $asMember)->assertStatus(200)->streamedContent(), 'A member too.');
     }
 
     public function test_a_caller_who_does_not_teach_the_class_is_refused_a_photo_they_may_not_see(): void

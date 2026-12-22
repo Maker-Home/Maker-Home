@@ -23,7 +23,7 @@ use Illuminate\Support\HtmlString;
  * schema.org Event that a search engine reads from the session's own page, built as Google's guidance for
  * events lists its properties (docs/design.md section 21).
  *
- * Only a session anyone may come to has it: one answered whole, for everyone, not private, at a place, where
+ * Only a session anyone may come to has it: one for everyone, not private, at a place, where
  * people register here or simply come. A session for members, which needs a membership before a seat is
  * bought, is not eligible, nor is one held online, since the guidance takes only events at a physical place.
  *
@@ -91,14 +91,13 @@ final class EventMarkup
     }
 
     /**
-     * Whether anyone may come: answered whole, for everyone, not private, and registering here or simply coming.
+     * Whether anyone may come: for everyone, not private, and registering here or simply coming.
      *
      * @param  Session  $session  The session.
      */
     private static function eligible(Session $session): bool
     {
-        return $session->whole
-            && $session->private !== true
+        return $session->private !== true
             && $session->whoCanCome->audience === ProgramAudience::Everyone
             && in_array($session->registration, [SessionRegistration::Here, SessionRegistration::None], true);
     }

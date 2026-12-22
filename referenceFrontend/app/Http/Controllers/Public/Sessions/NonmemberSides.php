@@ -60,9 +60,7 @@ use Psr\Clock\ClockInterface;
  * - **A session walk-in** (EVT-40): for a person an instructor lets in with a code, the form registers
  *   whatever the waiting list says, and brings no guest; it offers "Add a child" and its rows as without a
  *   code, and the held step shows the total before Pay. Whether there is something to pay is the code's
- *   read's own amount ({@see WalkInCodes::amount()}). Where the page is drawn from the session's short form,
- *   which says neither its price nor whether a date of birth is asked, the date of birth is asked and the
- *   button goes on to payment, and the server decides both.
+ *   read's own amount ({@see WalkInCodes::amount()}).
  */
 final readonly class NonmemberSides
 {

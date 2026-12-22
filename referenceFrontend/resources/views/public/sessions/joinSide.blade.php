@@ -1,6 +1,6 @@
 {{--
     The side of a session for members that offers joining (App\Http\Controllers\Public\Sessions\JoinSide),
-    in the panel of public/sessions/membersPanel.blade.php: "Not a member yet?", one sentence under it, the
+    in the panel of public/sessions/panel.blade.php for a caller outside its audience: "Not a member yet?", one sentence under it, the
     organization's reasons to join where it wrote them, as plain text with each line kept, each plan joined
     online with its price, and "See membership", which leads to the join page. $join is the
     side.

@@ -30,10 +30,8 @@ use App\Support\Refusal;
  * either end may be left out for a span open on that side. Each session is listed once, in the order of its start, then by its id. The list is searched by
  * the session's name, every word found in it, case ignored, and filtered by state, audience, category, type, program, area, who teaches them, whether they are free and how a person
  * comes, and, where asked, only those not yet over by the server's clock. Anyone may read it, and any site
- * may. Sessions for members are listed whole for a member, and for anyone else in the short form, its id,
- * title, audience, start, end and a session's program alone; a filter on what the short form does not give
- * leaves them out for that caller, and the filter by program keeps them, since anyone reads a program
- * (R402, API-5, EVT-17). Each whole answer gives both prices and says which the caller would pay; none
+ * may. Every session is listed whole to every caller, and filtered as any, a session for members among them
+ * (EVT-2). Each answer gives both prices and says which the caller would pay; none
  * names a person but those who teach it. Each gives the session's terms in force: when registration closes, until
  * when a cancel gives back everything, and the share after that. To a signed-in caller each also says what
  * the session is to them, as registering would answer it: registered, with where it stands; free to register;
@@ -45,7 +43,7 @@ use App\Support\Refusal;
  * (EVT-48); no other list holds it.
  *
  * A caller who reads every session, an admin who runs events by a role whose powers are live, their personal
- * token, or a key given the permission, is listed every session whole whatever its audience, with the facts
+ * token, or a key given the permission, is listed every session, with the facts
  * that manage it as the read gives them, where it is posted aside: its state, whether it is private, its
  * online link and the rest. No other caller is given any of these, an online link included, and the filter
  * by run, which reads the session's run that only such a caller is shown, is refused to any other.
@@ -55,7 +53,7 @@ final readonly class ListSessions
     /**
      * @param  SessionLists  $lists  The calendar.
      * @param  SessionResources  $resources  The answer for each.
-     * @param  ProgramAudiences  $audiences  Whether the caller is a member, and whether they read every session, each asked once, and the stamp of a use where a draft or a private session is given.
+     * @param  ProgramAudiences  $audiences  Which price the caller would pay, and whether they read every session, each asked once, and the stamp of a use where a draft or a private session is given.
      * @param  PersonRepository  $people  The person signed in.
      * @param  RegistrationDetails  $registrations  The sessions the caller is registered for, for the filter of their own.
      * @param  DayRanges  $ranges  Resolves a preset of days.
@@ -104,7 +102,7 @@ final readonly class ListSessions
         $personId = $caller->signedInPersonId();
         $person = $personId === null ? null : $this->people->find($personId->value);
         $own = $filter->mine && $person !== null ? $this->registrations->listRegisteredSessionKeys($person) : [];
-        $page = $this->lists->calendar($filter, $viewer->isMember(), $request->page(), $own, $everySession);
+        $page = $this->lists->calendar($filter, $request->page(), $own, $everySession);
         if ($page instanceof Refusal) {
             return $page;
         }

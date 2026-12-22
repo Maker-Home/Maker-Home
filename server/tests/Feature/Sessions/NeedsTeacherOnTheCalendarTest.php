@@ -15,8 +15,7 @@ use Carbon\CarbonImmutable;
  * only the coming sessiones of a program with nobody named to teach them, `false` every other session, by the
  * rule the admins' list of events filters by, in the query so that its pages stay whole. A class is
  * published only with an instructor, so a class that needs one here had its instructor taken off after.
- * The filter reads who teaches, which the short form of a session for members leaves out, so a caller
- * given that form is not listed such a session when they ask for it.
+ * A session for members is filtered so for every caller, as any session is.
  */
 final class NeedsTeacherOnTheCalendarTest extends SessionsTestCase
 {
@@ -34,7 +33,7 @@ final class NeedsTeacherOnTheCalendarTest extends SessionsTestCase
         $this->callOperation('GET', '/api/v1/sessions?'.$query.'&needsTeacher=maybe')->assertStatus(400);
     }
 
-    public function test_a_caller_given_the_short_form_is_not_listed_an_event_for_members_by_the_filter(): void
+    public function test_an_event_for_members_that_needs_a_teacher_is_kept_by_the_filter_for_every_caller(): void
     {
         $category = $this->ground->category();
         $forMembers = $this->sessions->withoutInstructors($this->sessions->membersClass($this->ground->area(), $category, $this->ground->membersProgram($this->money(0)), $this->at(5)));
@@ -44,8 +43,7 @@ final class NeedsTeacherOnTheCalendarTest extends SessionsTestCase
         $span = 'from='.$today->addDays(4)->format('Y-m-d').'&until='.$today->addDays(6)->format('Y-m-d');
         $mine = fn (string $query, array $as): bool => in_array($forMembers->public_id, $this->listed($query, $as), true);
 
-        $this->assertTrue($mine($span, $nonmember), 'Given in the short form without the filter.');
-        $this->assertFalse($mine($span.'&needsTeacher=true', $nonmember));
+        $this->assertTrue($mine($span.'&needsTeacher=true', $nonmember));
         $this->assertTrue($mine($span.'&needsTeacher=true', $member));
     }
 

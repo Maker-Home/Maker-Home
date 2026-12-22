@@ -35,8 +35,8 @@ use App\Support\System\SystemSettings;
  * of the events part's records directly.
  *
  * The public feed holds the published sessions as a visitor's calendar gives them, filtered by category
- * where asked: each session's title, times, status, place and the address of the session's page, and an
- * session for members its title, times and status alone. The private feed holds the sessions the person holds
+ * where asked: each session's title, times, status, place and the address of the session's page, a session
+ * for members among them. The private feed holds the sessions the person holds
  * a registration for that is not canceled or is named on as an instructor, each once, for members ones
  * included, by their titles, times and status alone, and nothing that says which are taught. A draft and a private session are in neither, and a canceled session is marked so until it is over,
  * as the calendar lists it.
@@ -98,8 +98,8 @@ final readonly class CalendarFeedFiles
         $frontend = FrontendLinks::of($this->frontendHome);
         $entries = [];
         foreach ($this->events($categoryId, false, []) as [$session, $answer]) {
-            $page = ! $frontend->isSet() || ! $answer->whole ? null : $frontend->to(self::EVENT_PAGE_PATH.$answer->id->value);
-            foreach ($this->entries($session, $answer, $answer->whole ? self::placeOf($answer) : null, $page) as $entry) {
+            $page = $frontend->isSet() ? $frontend->to(self::EVENT_PAGE_PATH.$answer->id->value) : null;
+            foreach ($this->entries($session, $answer, self::placeOf($answer), $page) as $entry) {
                 $entries[] = $entry;
             }
         }
@@ -147,7 +147,7 @@ final readonly class CalendarFeedFiles
         $found = [];
         $cursor = null;
         do {
-            $page = $this->lists->calendar($filter, $own, new PageRequest($cursor, PageRequest::MAXIMUM_LIMIT), $ownKeys);
+            $page = $this->lists->calendar($filter, new PageRequest($cursor, PageRequest::MAXIMUM_LIMIT), $ownKeys);
             if ($page instanceof Refusal) {
                 throw new \LogicException('The calendar refused a cursor it gave: '.$page->devMessage);
             }
@@ -162,8 +162,8 @@ final readonly class CalendarFeedFiles
     }
 
     /**
-     * A session's entry where it starts in the span, where its first area is, for a session in areas answered
-     * whole; none where it starts outside the span.
+     * A session's entry where it starts in the span, where its first area is for a session in areas; none
+     * where it starts outside the span.
      *
      * @param  Session  $session  The session.
      * @param  SessionResource  $answer  The session as a visitor is given it.
@@ -195,10 +195,10 @@ final readonly class CalendarFeedFiles
     }
 
     /**
-     * Where a session answered whole is, in words: its area's name, the words of a place elsewhere, or
+     * Where a session is, in words: its area's name, the words of a place elsewhere, or
      * that it is online, whose link a feed never holds; null for none.
      *
-     * @param  SessionResource  $answer  The session, answered whole.
+     * @param  SessionResource  $answer  The session.
      */
     private static function placeOf(SessionResource $answer): ?string
     {
