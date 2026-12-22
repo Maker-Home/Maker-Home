@@ -2,6 +2,8 @@ module makerhome/referenceRTSPBarcodeReader
 
 go 1.26.0
 
+toolchain go1.27.5
+
 require (
 	// An RTSP client in pure Go that speaks the ONVIF audio backchannel, to speak through a camera.
 	github.com/bluenviron/gortsplib/v5 v5.7.1

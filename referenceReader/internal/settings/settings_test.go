@@ -87,10 +87,10 @@ func TestAFileWrittenWithTypeWithKindOrWithBothIsReadAlike(t *testing.T) {
 	mixed := strings.Replace(strings.Replace(writtenWithKind, `{"kind": "log"}`, `{"type": "log"}`, 1), `"kind": "screen"`, `"type": "screen"`, 1)
 	both := strings.ReplaceAll(writtenWithKind, `"kind": "pin"`, `"kind": "pin", "type": "pin"`)
 	for what, text := range map[string]string{
-		"all in type":                    string(example),
-		"all in kind, as a bench has it": writtenWithKind,
+		"all in type":                                        string(example),
+		"all in kind, as a bench has it":                     writtenWithKind,
 		"mixed, with a screen in type and its panel in kind": mixed,
-		"both, the same": both,
+		"both, the same":                                     both,
 	} {
 		s, err := Read(write(t, text))
 		if err != nil {
