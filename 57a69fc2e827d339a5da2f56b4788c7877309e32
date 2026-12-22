@@ -1,1 +1,0 @@
-Changelog: The Wild Apricot import keeps its mirror current by itself: an incremental run every few minutes and a full run every few days, on a built-in schedule an admin turns on.
