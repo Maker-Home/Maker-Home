@@ -115,11 +115,11 @@ func TestAMissingPolicyFileIsLoggedOnceAndTheAddressIsWrittenAllTheSame(t *testi
 }
 
 func TestAnIPAddressIsAllowedAsItIsAndAPortIsKept(t *testing.T) {
-	text, err := kiosk.Policy(own, "https://192.0.2.1:8443/board")
+	text, err := kiosk.Policy(own, "https://192.0.2.20:8443/board")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(text), `"https://192.0.2.1:8443"`) || strings.Contains(string(text), "/board") {
+	if !strings.Contains(string(text), `"https://192.0.2.20:8443"`) || strings.Contains(string(text), "/board") {
 		t.Fatalf("the policy is %s", text)
 	}
 }

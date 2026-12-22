@@ -38,10 +38,10 @@ use Tests\Support\TableText;
 final class HardwareKeySendTest extends HardwareTestCase
 {
     /** The server's address for legacy hardware in these tests. */
-    private const string SERVER = 'http://192.0.2.1:8193';
+    private const string SERVER = 'http://198.51.100.1:8193';
 
     /** The piece's address on the building's network. */
-    private const string PIECE = '192.0.2.1';
+    private const string PIECE = '198.51.100.7';
 
     private FakeBuildingHttp $building;
 
@@ -53,7 +53,7 @@ final class HardwareKeySendTest extends HardwareTestCase
         if ($this->name() !== 'test_an_address_outside_the_buildings_network_is_refused_by_the_real_check') {
             $this->app->when(HardwareKeySend::class)->needs(BuildingHttp::class)->give(fn (): FakeBuildingHttp => $this->building);
         }
-        BuildingNetwork::allowLoopback($this->address, '192.0.2.1/16');
+        BuildingNetwork::allowLoopback($this->address, '198.51.100.0/24');
         PlainHttpSetting::serverUrl(self::SERVER);
     }
 
@@ -66,9 +66,9 @@ final class HardwareKeySendTest extends HardwareTestCase
         $made = $this->setUpWithKey($admin['headers'], $pieceId, HardwareType::LegacyReader, ['sendTo' => self::PIECE])->assertStatus(201)->assertJsonPath('send', ['taken' => true, 'reason' => null, 'message' => null]);
         $key = (string) $made->json('key');
         $this->assertCount(2, $this->building->calls);
-        $this->assertSame(['GET', 'http://192.0.2.1:8437/setUp', CheckedBuildingHttp::PROBE_SECONDS], [$this->building->calls[0]['method'], $this->building->calls[0]['address'], $this->building->calls[0]['seconds']], 'The piece is asked first.');
+        $this->assertSame(['GET', 'http://198.51.100.7:8437/setUp', CheckedBuildingHttp::PROBE_SECONDS], [$this->building->calls[0]['method'], $this->building->calls[0]['address'], $this->building->calls[0]['seconds']], 'The piece is asked first.');
         $call = $this->building->calls[1];
-        $this->assertSame(['POST', 'http://192.0.2.1:8437/setUp'], [$call['method'], $call['address']]);
+        $this->assertSame(['POST', 'http://198.51.100.7:8437/setUp'], [$call['method'], $call['address']]);
         $this->assertSame(CheckedBuildingHttp::SET_UP_SECONDS, $call['seconds']);
         $this->assertSame(['key' => $key, 'server' => self::SERVER, 'settings' => ['lockPin' => null, 'lockOnLevel' => 'high', 'greenLedPin' => null, 'greenLedOnLevel' => 'low', 'redLedPin' => null, 'redLedOnLevel' => 'low', 'exitButtonPin' => null, 'openSeconds' => 5]], json_decode($call['body'], true));
 
@@ -88,7 +88,7 @@ final class HardwareKeySendTest extends HardwareTestCase
         $this->assertCount(10, $this->building->calls);
 
         $trail = (string) json_encode(DB::table('audit_entries')->where('record_type', 'integrationKey')->where('record_public_id', $keyId)->where('action', 'updated')->get(), JSON_UNESCAPED_SLASHES);
-        $this->assertStringContainsString('http://192.0.2.1:8437/setUp', $trail, 'Each send is recorded on the key, with where it went.');
+        $this->assertStringContainsString('http://198.51.100.7:8437/setUp', $trail, 'Each send is recorded on the key, with where it went.');
         $this->assertStringContainsString('pastFirstHour', $trail, 'And why it was not taken.');
         $this->assertFalse(TableText::anyHolds(['audit_entries', 'audit_sensitive_values', 'jobs', 'hook_outbox', 'idempotency_keys'], substr($key, (int) strrpos($key, '_') + 1)), 'The key\'s text is in no table.');
     }
@@ -129,7 +129,7 @@ final class HardwareKeySendTest extends HardwareTestCase
         $this->replace($admin['headers'], $readerKey, ['sendTo' => self::PIECE])->assertStatus(400)->assertJsonPath('error.fields.sendTo', 'This hardware takes its key from the page, so it is not sent.');
         $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Loose key', 'permissions' => ['access.access.check'], 'sendTo' => self::PIECE], $admin['headers'])->assertStatus(400)->assertJsonPath('error.fields.sendTo', 'A key tied to no hardware is not sent.');
         $keys = (new IntegrationKey)->newQuery()->count();
-        $this->setUpWithKey($admin['headers'], $pieceId, HardwareType::LegacyReader, ['sendTo' => '192.0.2.1'])->assertStatus(201);
+        $this->setUpWithKey($admin['headers'], $pieceId, HardwareType::LegacyReader, ['sendTo' => '203.0.113.5'])->assertStatus(201);
 
         PlainHttpSetting::serverUrl('');
         $other = $this->addLegacyReader($admin['headers']);
@@ -168,7 +168,7 @@ final class HardwareKeySendTest extends HardwareTestCase
         $this->assertCount(3, $this->building->calls);
         $this->assertSame($keys, (new IntegrationKey)->newQuery()->count(), 'No key is made.');
 
-        $this->assertSame([[$pieceId, 'http://192.0.2.1:8437/setUp', 403], [$pieceId, 'http://192.0.2.1:8437/setUp', null], [$pieceId, 'http://192.0.2.1:8437/setUp', 200]], array_map(static fn (array $record): array => [$record['context']['hardwareId'], $record['context']['asked'], $record['context']['status']], array_values(array_filter($log->entries(), static fn (array $record): bool => $record['level'] === 'warning' && $record['message'] === 'Hardware did not say it will take a key'))), 'Each refusal is told to the log, with the address asked and what it answered.');
+        $this->assertSame([[$pieceId, 'http://198.51.100.7:8437/setUp', 403], [$pieceId, 'http://198.51.100.7:8437/setUp', null], [$pieceId, 'http://198.51.100.7:8437/setUp', 200]], array_map(static fn (array $record): array => [$record['context']['hardwareId'], $record['context']['asked'], $record['context']['status']], array_values(array_filter($log->entries(), static fn (array $record): bool => $record['level'] === 'warning' && $record['message'] === 'Hardware did not say it will take a key'))), 'Each refusal is told to the log, with the address asked and what it answered.');
 
         // Replacing a key asks the piece first too.
         $keyId = (string) $this->setUpWithKey($admin['headers'], $pieceId, HardwareType::LegacyReader, ['sendTo' => self::PIECE])->assertStatus(201)->json('integrationKey.id');
@@ -184,7 +184,7 @@ final class HardwareKeySendTest extends HardwareTestCase
         $pieceId = $this->addLegacyReader($admin['headers']);
         PlainHttpSetting::set(true);
 
-        $this->setUpWithKey($admin['headers'], $pieceId, HardwareType::LegacyReader, ['sendTo' => '192.0.2.1'])->assertStatus(400)->assertJsonPath('error.fields.sendTo', 'That isn\'t an IP address. Type one like 192.0.2.1.');
+        $this->setUpWithKey($admin['headers'], $pieceId, HardwareType::LegacyReader, ['sendTo' => '192.0.2.999'])->assertStatus(400)->assertJsonPath('error.fields.sendTo', 'That isn\'t an IP address. Type one like 192.0.2.25.');
         $this->assertSame([], $this->building->calls);
     }
 
@@ -195,7 +195,7 @@ final class HardwareKeySendTest extends HardwareTestCase
         PlainHttpSetting::set(true);
         $keys = (new IntegrationKey)->newQuery()->count();
 
-        $this->setUpWithKey($admin['headers'], $pieceId, HardwareType::LegacyReader, ['sendTo' => '192.0.2.1'])->assertStatus(400)->assertJsonPath('error.fields.sendTo', 'That address isn\'t on the building\'s network.');
+        $this->setUpWithKey($admin['headers'], $pieceId, HardwareType::LegacyReader, ['sendTo' => '203.0.113.5'])->assertStatus(400)->assertJsonPath('error.fields.sendTo', 'That address isn\'t on the building\'s network.');
         $this->assertSame($keys, (new IntegrationKey)->newQuery()->count(), 'No key is made.');
     }
 

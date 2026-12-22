@@ -224,7 +224,7 @@ final class HardwarePageTest extends AdminScreenTestCase
         $this->assertSame([], $this->changes(), 'A secret left empty and nothing else changed sends nothing.');
 
         $this->api->respond('PUT', '/api/v1/hardware/'.A::id('front').'/settings', 200, $camera);
-        $fields['settings']['address'] = '192.0.2.1';
+        $fields['settings']['address'] = '192.0.2.21';
         $this->patch(self::page(), $fields)->assertRedirect(self::page());
         $sent = (array) ($this->api->callsTo('PUT', '/api/v1/hardware/'.A::id('front').'/settings')[0]['body']['settings'] ?? null);
         $this->assertArrayNotHasKey('password', $sent, 'A secret left empty is left out, so the server keeps it.');
@@ -253,7 +253,7 @@ final class HardwarePageTest extends AdminScreenTestCase
         $this->assertStringContainsString('Used only when "When someone is turned away, the camera" is set to "Plays a quick reply".', self::element($html, '[data-testid="hardwareSettingUsedrefusedQuickReply"]')->textContent ?? '');
 
         $fields = self::fieldsOf($html);
-        $fields['settings']['address'] = '192.0.2.1';
+        $fields['settings']['address'] = '192.0.2.21';
         $this->api->respond('PUT', '/api/v1/hardware/'.A::id('front').'/settings', 200, $camera);
         $this->patch(self::page(), $fields)->assertRedirect(self::page());
         $sent = (array) ($this->api->callsTo('PUT', '/api/v1/hardware/'.A::id('front').'/settings')[0]['body']['settings'] ?? null);
@@ -672,7 +672,7 @@ final class HardwarePageTest extends AdminScreenTestCase
      */
     private static function camera(): array
     {
-        $settings = (object) ['cameraType' => 'rtsp', 'address' => '192.0.2.1', 'user' => 'admin', 'password' => true, 'streamPath' => null, 'framesPerSecond' => 4, 'decodeFrames' => 'all', 'door' => A::id('back'), 'openSeconds' => 10,
+        $settings = (object) ['cameraType' => 'rtsp', 'address' => '192.0.2.20', 'user' => 'admin', 'password' => true, 'streamPath' => null, 'framesPerSecond' => 4, 'decodeFrames' => 'all', 'door' => A::id('back'), 'openSeconds' => 10,
             'allowedSays' => 'quickReply', 'allowedQuickReply' => 3, 'allowedSpeech' => null, 'refusedSays' => 'nothing', 'refusedQuickReply' => null, 'refusedSpeech' => null];
 
         return ['type' => 'cameraBarcodeReader', 'credentialTypes' => ['badge', 'sessionPass'], 'screen' => ['layout' => '', 'values' => new \stdClass, 'url' => null], 'settings' => $settings] + self::piece();

@@ -47,7 +47,7 @@ use Tests\Support\Hardware\PlainHttpSetting;
 final class LegacyPlainHttpTest extends AreasTestCase
 {
     /** An address outside the building's network. */
-    private const string OUTSIDE = '192.0.2.1';
+    private const string OUTSIDE = '203.0.113.77';
 
     public function test_each_of_the_three_is_taken_from_a_legacy_key_while_on_and_refused_while_off(): void
     {

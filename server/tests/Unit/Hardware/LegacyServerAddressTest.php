@@ -23,7 +23,7 @@ final class LegacyServerAddressTest extends TestCase
     {
         return [
             'empty' => [''],
-            'a host and a port' => ['http://192.0.2.1:8193'],
+            'a host and a port' => ['http://192.0.2.5:8193'],
             'a name and a slash' => ['http://members.example.org/'],
         ];
     }
@@ -37,9 +37,9 @@ final class LegacyServerAddressTest extends TestCase
     {
         return [
             'https' => ['https://members.example.org'],
-            'a path' => ['http://192.0.2.1:8193/api'],
-            'a query' => ['http://192.0.2.1:8193/?a=1'],
-            'a user' => ['http://user:pass@192.0.2.1'],
+            'a path' => ['http://192.0.2.5:8193/api'],
+            'a query' => ['http://192.0.2.5:8193/?a=1'],
+            'a user' => ['http://user:pass@192.0.2.5'],
             'a space in the host' => ['http://a b'],
             'longer than 63' => ['http://'.str_repeat('a', 57).'.org'],
         ];

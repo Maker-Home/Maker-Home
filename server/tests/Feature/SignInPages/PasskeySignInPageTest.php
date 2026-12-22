@@ -45,7 +45,7 @@ final class PasskeySignInPageTest extends SecondFactorPagesTestCase
 
     public function test_a_page_reached_by_an_ip_address_offers_no_passkey(): void
     {
-        $page = $this->browse('GET', 'http://192.0.2.1/signIn');
+        $page = $this->browse('GET', 'http://192.0.2.7/signIn');
 
         $page->assertStatus(200)->assertDontSee('Sign in with a passkey')->assertDontSee('data-passkey=', false);
         $page->assertSee('Email address');

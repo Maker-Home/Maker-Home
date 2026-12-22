@@ -23,7 +23,7 @@ use Closure;
  * to be counted as a security event.
  *
  * The building's network (SEC-60): the addresses and ranges a key that names it works from, at most
- * {@see MOST_BUILDING_NETWORK_RANGES}, each as `192.0.2.1/24` or a single address. The list starts
+ * {@see MOST_BUILDING_NETWORK_RANGES}, each as `192.0.2.0/24` or a single address. The list starts
  * empty, so no such key works until someone names the network on purpose, and it is not emptied while a
  * working key names it.
  */
@@ -93,7 +93,7 @@ final readonly class IntegrationKeySettings
             }
             foreach ($value as $range) {
                 if (! is_string($range) || IpRange::parse($range) === null) {
-                    return 'Each entry is an IP address or a range of them, such as 192.0.2.1/24.';
+                    return 'Each entry is an IP address or a range of them, such as 192.0.2.0/24.';
                 }
             }
 

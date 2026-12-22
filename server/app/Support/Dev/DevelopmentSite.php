@@ -171,7 +171,7 @@ final readonly class DevelopmentSite
         if ($given !== null && $first === null) {
             $lines[] = self::SECOND." is {$given}, but it is used only beside ".self::FIRST.', which is not set, so the web server does not start: set '.self::FIRST.' too, or take '.self::SECOND.' out.';
         } elseif ($given !== null && ! self::isAddress($given)) {
-            $lines[] = self::SECOND." is an IPv4 address of this machine, such as 192.0.2.1, not \"{$given}\", so the web server does not start.";
+            $lines[] = self::SECOND." is an IPv4 address of this machine, such as 203.0.113.4, not \"{$given}\", so the web server does not start.";
         } elseif ($second !== null && self::signInAllowed($second) === null) {
             $lines[] = self::loopback(self::SECOND, $second);
         }

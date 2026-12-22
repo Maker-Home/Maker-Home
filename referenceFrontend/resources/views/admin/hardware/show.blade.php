@@ -131,7 +131,7 @@
                                 <x-confirm-action item id="setUpHardware" testid="setUpHardware" label="Set up" :title="'Set up '.$piece->name.'?'" confirm="Send" tone="primary" page :opens="$sendToFault !== null"
                                                   :action="route('admin.hardware.setUp', ['hardwareId' => $piece->id, ...$kept])">
                                     <x-slot:fields>@foreach ($kept as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
-                                    <x-field field="sendTo" id="setUpSendTo" label="Its address" width="medium" required maxlength="15" placeholder="192.0.2.1" testid="setUpSendTo" :hint="HardwareWords::SEND_HINT" :error="$sendToFault" />
+                                    <x-field field="sendTo" id="setUpSendTo" label="Its address" width="medium" required maxlength="15" placeholder="192.0.2.20" testid="setUpSendTo" :hint="HardwareWords::SEND_HINT" :error="$sendToFault" />
                                     <p class="mb-0">{{ HardwareWords::SEND_WORDS }} You may be asked to confirm it is you.</p>
                                 </x-confirm-action>
                             @else
@@ -150,7 +150,7 @@
                                           :action="route('admin.hardware.replaceKey', ['hardwareId' => $piece->id, 'integrationKeyId' => $piece->key->id, ...$kept])">
                             <x-slot:fields>@foreach ($kept as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
                             @if (HardwareWords::keySent($piece))
-                                <x-field field="sendTo" id="replaceSendTo" label="Its address" width="medium" required maxlength="15" placeholder="192.0.2.1" testid="replaceSendTo" :hint="HardwareWords::SEND_HINT" :error="$sendToFault" />
+                                <x-field field="sendTo" id="replaceSendTo" label="Its address" width="medium" required maxlength="15" placeholder="192.0.2.20" testid="replaceSendTo" :hint="HardwareWords::SEND_HINT" :error="$sendToFault" />
                                 <p class="mb-0">Its key gets a new value, which is sent to it. The old value stops working at once. You may be asked to confirm it is you.</p>
                             @else
                                 <p class="mb-0">Its key gets a new value, shown once {{ HardwareWords::typeTypesKey($piece->type) ? 'as text, to type into its program on the server host' : 'as text and as a QR code' }}. The old value stops working at once. You may be asked to confirm it is you.</p>

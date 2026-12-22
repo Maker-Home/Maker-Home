@@ -154,7 +154,7 @@ func start(t *testing.T, o standin.Options, key, device string, more ...func(*ri
 	r.web = httptest.NewTLSServer(r.keeping(r.stand.Handler()))
 	log := slog.New(slog.DiscardHandler)
 	options := core.Options{
-		Latch: watched{r.latch, &r.everOn}, Log: log, Address: func() string { return "192.0.2.1" },
+		Latch: watched{r.latch, &r.everOn}, Log: log, Address: func() string { return "192.0.2.9" },
 		Server:    func() string { return r.web.URL },
 		Heartbeat: 150 * time.Millisecond, Misses: 2, RefusedFor: 300 * time.Millisecond, RepeatGuard: 100 * time.Millisecond,
 		KeyCheck: 100 * time.Millisecond, CallTimeout: 2 * time.Second, OpenFor: time.Second,

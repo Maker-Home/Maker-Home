@@ -89,7 +89,7 @@ final readonly class AllowedNetworks
         foreach ($ranges as $index => $text) {
             $range = is_string($text) ? IpRange::parse($text) : null;
             if ($range === null) {
-                return [$index, 'This is not an IP address or a range of them, such as 192.0.2.1/24.'];
+                return [$index, 'This is not an IP address or a range of them, such as 192.0.2.0/24.'];
             }
             if ($range->prefixLength === 0) {
                 return [$index, 'This range is every address. Clear the allowed networks to let the key be used from anywhere.'];

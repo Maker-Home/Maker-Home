@@ -155,7 +155,7 @@ final class ChangePluginSettingsTest extends IntegrationsTestCase
         [$adminId, $as] = $this->person([Permission::SystemPluginSettingEdit]);
         $this->permissions->authorize($adminId, $plugin->id);
 
-        foreach (['http://api.example.com/', 'https://127.0.0.1/', 'https://192.0.2.1/', 'https://user:pass@api.example.com/', 'https://printer.local/'] as $url) {
+        foreach (['http://api.example.com/', 'https://127.0.0.1/', 'https://10.0.0.3/', 'https://user:pass@api.example.com/', 'https://printer.local/'] as $url) {
             $this->callOperationFromRead('PATCH', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['endpoint' => $url]], $as)
                 ->assertStatus(422)->assertJsonPath('error.code', 'addressRefused');
         }

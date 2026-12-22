@@ -68,7 +68,7 @@ final class ChangeWebhookSubscriptionTest extends HooksTestCase
     {
         [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit]);
         [$id] = $this->subscribe($adminId, $as, [HookName::RoleGranted]);
-        $this->resolver->point('inside.example.org', ['192.0.2.1']);
+        $this->resolver->point('inside.example.org', ['192.168.0.4']);
 
         $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['url' => 'https://inside.example.org/'], $as)->assertStatus(422)->assertJsonPath('error.code', 'addressRefused');
         $this->assertSame($this->listener, DB::table('webhook_subscriptions')->where('public_id', $id)->value('url'));

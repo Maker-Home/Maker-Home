@@ -74,12 +74,12 @@ func TestHookPortZeroIsNone(t *testing.T) {
 
 func TestTheServersFingerprintMayBeFixedBesideItAsSixtyFourHexadecimalCharacters(t *testing.T) {
 	const pin = "0123456789ABCDEF0123456789abcdef0123456789abcdef0123456789abcdef"
-	s, err := settings.Read(write(t, `{"server":"https://192.0.2.1","serverCertificateFingerprint":"`+pin+`"}`))
+	s, err := settings.Read(write(t, `{"server":"https://192.0.2.5","serverCertificateFingerprint":"`+pin+`"}`))
 	if err != nil || s.ServerCertificateFingerprint != "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef" {
 		t.Fatalf("a fingerprint beside the server: %q, %v", s.ServerCertificateFingerprint, err)
 	}
 	for _, text := range []string{
-		`{"server":"https://192.0.2.1","serverCertificateFingerprint":"` + pin[2:] + `"}`,
+		`{"server":"https://192.0.2.5","serverCertificateFingerprint":"` + pin[2:] + `"}`,
 		`{"serverCertificateFingerprint":"` + pin + `"}`,
 	} {
 		if _, err := settings.Read(write(t, text)); err == nil {

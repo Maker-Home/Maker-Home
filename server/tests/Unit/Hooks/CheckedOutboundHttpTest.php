@@ -39,7 +39,7 @@ final class CheckedOutboundHttpTest extends TestCase
         parent::setUp();
         $this->resolver = new FixedHostResolver([
             'listener.example.org' => ['93.184.215.14'],
-            'inside.example.org' => ['192.0.2.1'],
+            'inside.example.org' => ['10.0.0.3'],
             'local.example.org' => ['127.0.0.1'],
             'linklocal.example.org' => ['169.254.169.254'],
             'v6inside.example.org' => ['fd12:3456::1'],
@@ -68,7 +68,7 @@ final class CheckedOutboundHttpTest extends TestCase
             'a user and password' => ['https://user:secret@listener.example.org/hooks'],
             'loopback in the address' => ['https://127.0.0.1/hooks'],
             'IPv6 loopback in the address' => ['https://[::1]/hooks'],
-            'a private address in the address' => ['https://192.0.2.1/hooks'],
+            'a private address in the address' => ['https://192.168.0.5/hooks'],
             'a name resolving to a private address' => ['https://inside.example.org/hooks'],
             'a name resolving to loopback' => ['https://local.example.org/hooks'],
             'a name resolving to link-local' => ['https://linklocal.example.org/hooks'],
@@ -135,7 +135,7 @@ final class CheckedOutboundHttpTest extends TestCase
 
         $this->assertTrue($this->http()->check('https://inside.example.org/hooks'));
         $this->assertInstanceOf(Refusal::class, $this->http()->check('https://local.example.org/hooks'), 'Only the host named.');
-        $this->assertInstanceOf(Refusal::class, $this->http()->check('https://192.0.2.1/hooks'), 'An address is never an exception by name.');
+        $this->assertInstanceOf(Refusal::class, $this->http()->check('https://10.0.0.3/hooks'), 'An address is never an exception by name.');
     }
 
     public function test_a_redirect_to_another_host_is_not_followed(): void

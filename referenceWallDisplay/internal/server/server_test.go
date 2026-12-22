@@ -212,7 +212,7 @@ func TestReadKeyTakesTheKeyAloneOrWithTheServersAddress(t *testing.T) {
 	for line, want := range map[string]string{
 		typed:                                  "",
 		typed + " https://members.example.org": "https://members.example.org",
-		typed + " https://192.0.2.1:8443/":      "https://192.0.2.1:8443/",
+		typed + " https://192.0.2.5:8443/":      "https://192.0.2.5:8443/",
 		typed + " https://[2001:db8::1]:8443":  "https://[2001:db8::1]:8443",
 	} {
 		got, named, _, err := server.ReadKey(line)
@@ -337,7 +337,7 @@ func TestTheReportCarriesWhatTheBrowserShowsAndEachFaultBesideTheHooks(t *testin
 func TestAWebPageIsAWholeHttpsAddressWithAHostAndNoUser(t *testing.T) {
 	for text, good := range map[string]bool{
 		"https://example.org/news?day=1":      true,
-		"https://192.0.2.1:8443/board":        true,
+		"https://192.0.2.20:8443/board":        true,
 		"http://example.org/":                 false,
 		"https:///news":                       false,
 		"https://someone:secret@example.org/": false,
@@ -355,8 +355,8 @@ func TestReadKeyTakesTheFingerprintAfterTheAddressAndRefusesOneThatIsNot(t *test
 	const typed = "mhk_AbCdEfGh1234_0123456789abcdefghijABCDEFGHIJ01"
 	const pin = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 	for line, want := range map[string]string{
-		typed + " https://192.0.2.1 " + pin:                  pin,
-		typed + " https://192.0.2.1 " + strings.ToUpper(pin): pin,
+		typed + " https://192.0.2.5 " + pin:                  pin,
+		typed + " https://192.0.2.5 " + strings.ToUpper(pin): pin,
 		typed + " https://members.example.org:8443/ " + pin: pin,
 	} {
 		got, named, read, err := server.ReadKey(line)
@@ -365,11 +365,11 @@ func TestReadKeyTakesTheFingerprintAfterTheAddressAndRefusesOneThatIsNot(t *test
 		}
 	}
 	for i, line := range []string{
-		typed + " https://192.0.2.1 " + pin[1:],
-		typed + " https://192.0.2.1 " + pin + "0",
-		typed + " https://192.0.2.1 " + pin[1:] + "g",
-		typed + " https://192.0.2.1 " + pin + " more",
-		typed + " https://192.0.2.1  " + pin,
+		typed + " https://192.0.2.5 " + pin[1:],
+		typed + " https://192.0.2.5 " + pin + "0",
+		typed + " https://192.0.2.5 " + pin[1:] + "g",
+		typed + " https://192.0.2.5 " + pin + " more",
+		typed + " https://192.0.2.5  " + pin,
 		typed + " " + pin,
 	} {
 		if _, _, _, err := server.ReadKey(line); !errors.Is(err, server.ErrNotAKey) {

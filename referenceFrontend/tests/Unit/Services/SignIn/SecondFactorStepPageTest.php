@@ -39,7 +39,7 @@ final class SecondFactorStepPageTest extends TestCase
 
     public function test_a_number_address_is_told_from_a_name(): void
     {
-        $this->assertTrue(SecondFactorStepPage::isNumberAddress('192.0.2.1'));
+        $this->assertTrue(SecondFactorStepPage::isNumberAddress('192.0.2.20'));
         $this->assertTrue(SecondFactorStepPage::isNumberAddress('[::1]'));
         $this->assertFalse(SecondFactorStepPage::isNumberAddress('localhost'));
         $this->assertFalse(SecondFactorStepPage::isNumberAddress('members.example.org'));

@@ -342,11 +342,11 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/hardware/'.$legacy['id'], 200, ['state' => 'notSetUp'] + $legacy);
         $made = ['send' => ['taken' => true, 'reason' => null, 'message' => null]] + $this->made('side', 'Side door');
         $made['integrationKey']['hardware']['type'] = 'legacyReader';
-        $response = $this->sendThroughReauthentication('POST', '/api/v1/integrationKeys', 201, $made, '/admin/hardware/'.$legacy['id'], 'POST', '/admin/hardware/'.$legacy['id'].'/key', ['sendTo' => '192.0.2.1'], 'makeIntegrationKey', []);
+        $response = $this->sendThroughReauthentication('POST', '/api/v1/integrationKeys', 201, $made, '/admin/hardware/'.$legacy['id'], 'POST', '/admin/hardware/'.$legacy['id'].'/key', ['sendTo' => '192.0.2.20'], 'makeIntegrationKey', []);
 
         $response->assertStatus(201)->assertSee('The key was sent, and the reader took it.')->assertSee('value="'.self::KEY.'" readonly', false);
         $response->assertDontSee('data-testid="keyQr"', false)->assertDontSee('data-testid="wifi"', false)->assertDontSee('/assets/wifiCode.js', false);
-        $this->assertSame('192.0.2.1', $this->api->callsTo('POST', '/api/v1/integrationKeys')[1]['body']['sendTo'] ?? null, 'The address typed is sent.');
+        $this->assertSame('192.0.2.20', $this->api->callsTo('POST', '/api/v1/integrationKeys')[1]['body']['sendTo'] ?? null, 'The address typed is sent.');
     }
 
     public function test_set_up_of_a_scanned_type_asks_no_address_and_of_a_sent_one_an_address_is_asked_before_any_key_is_made(): void
@@ -372,8 +372,8 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $made = ['send' => ['taken' => true, 'reason' => null, 'message' => null]] + $this->made('side', 'Side door');
         $made['integrationKey']['hardware']['type'] = 'legacyReader';
         $this->api->respond('POST', '/api/v1/integrationKeys/'.A::id('sideKey').'/replace', 201, $made);
-        $this->from('/admin/hardware/'.A::id('side'))->post('/admin/hardware/'.A::id('side').'/keys/'.A::id('sideKey').'/replacements', ['sendTo' => '192.0.2.1'])->assertStatus(201)->assertSee('The key was sent, and the reader took it.')->assertDontSee('data-testid="keyQr"', false);
-        $this->assertSame(['sendTo' => '192.0.2.1'], $this->api->callsTo('POST', '/api/v1/integrationKeys/'.A::id('sideKey').'/replace')[0]['body']);
+        $this->from('/admin/hardware/'.A::id('side'))->post('/admin/hardware/'.A::id('side').'/keys/'.A::id('sideKey').'/replacements', ['sendTo' => '192.0.2.20'])->assertStatus(201)->assertSee('The key was sent, and the reader took it.')->assertDontSee('data-testid="keyQr"', false);
+        $this->assertSame(['sendTo' => '192.0.2.20'], $this->api->callsTo('POST', '/api/v1/integrationKeys/'.A::id('sideKey').'/replace')[0]['body']);
     }
 
     public function test_a_key_the_piece_did_not_take_is_said_in_the_servers_words(): void
@@ -384,7 +384,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $made['integrationKey']['hardware']['type'] = 'legacyReader';
         $this->api->respond('GET', '/api/v1/hardware/'.$legacy['id'], 200, ['state' => 'notSetUp'] + $legacy);
         $this->api->respond('POST', '/api/v1/integrationKeys', 201, ['send' => ['taken' => false, 'reason' => 'pastFirstHour', 'message' => 'The reader is past its first hour. Switch it off and on, then send again.']] + $made);
-        $this->from('/admin/hardware/'.$legacy['id'])->post('/admin/hardware/'.$legacy['id'].'/key', ['sendTo' => '192.0.2.1'])->assertStatus(201)
+        $this->from('/admin/hardware/'.$legacy['id'])->post('/admin/hardware/'.$legacy['id'].'/key', ['sendTo' => '192.0.2.20'])->assertStatus(201)
             ->assertSee('The reader is past its first hour. Switch it off and on, then send again.')->assertDontSee('data-testid="keyQr"', false);
     }
 
@@ -396,7 +396,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
     public static function addressRefusals(): array
     {
         return [
-            'not an IP address' => ['That isn\'t an IP address. Type one like 192.0.2.1.'],
+            'not an IP address' => ['That isn\'t an IP address. Type one like 192.0.2.25.'],
             'outside the building\'s network' => ['That address isn\'t on the building\'s network.'],
             'plain HTTP off' => ['Turn on plain HTTP for legacy hardware in Settings first.'],
             'no server address' => ['Set the server\'s address for legacy hardware in Settings first.'],
@@ -412,7 +412,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $legacy = ['state' => 'notSetUp'] + $this->legacy();
         $this->api->respond('GET', '/api/v1/hardware/'.$legacy['id'], 200, $legacy);
         $this->api->respond('POST', '/api/v1/integrationKeys', 400, A::refusal('invalidArgument', 'Some fields aren\'t valid. Check them and try again.', ['sendTo' => $said]));
-        $this->from('/admin/hardware/'.$legacy['id'])->post('/admin/hardware/'.$legacy['id'].'/key', ['sendTo' => '192.0.2.1'])->assertRedirect('/admin/hardware/'.$legacy['id']);
+        $this->from('/admin/hardware/'.$legacy['id'])->post('/admin/hardware/'.$legacy['id'].'/key', ['sendTo' => '192.0.2.20'])->assertRedirect('/admin/hardware/'.$legacy['id']);
 
         $page = HTMLDocument::createFromString((string) $this->piecePage($legacy)->getContent(), LIBXML_NOERROR);
         $this->assertTrue($page->querySelector('details#setUpHardware')?->hasAttribute('open'), 'The box opens again.');

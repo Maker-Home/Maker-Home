@@ -92,12 +92,12 @@ final class HardwareUnlockScreensTest extends AdminScreenTestCase
             'etag' => '"r8334916245132121a4925fce716e11e1"',
             'unlock' => ['endsAt' => $this->at('+1 hour'), 'startedAt' => $this->at('-5 minutes'), 'startedBy' => ['id' => A::id('sam'), 'etag' => '"r1"', 'name' => 'Sam Rivera'], 'startedByIntegrationKey' => null],
             'unlockedUntil' => $this->at('+1 hour'),
-            'settings' => new \stdClass, 'webhookSubscription' => ['id' => A::id('hook'), 'etag' => '"r1"', 'url' => 'http://192.0.2.1:8437/hook', 'lastDeliveredAt' => null],
+            'settings' => new \stdClass, 'webhookSubscription' => ['id' => A::id('hook'), 'etag' => '"r1"', 'url' => 'http://198.51.100.5:8437/hook', 'lastDeliveredAt' => null],
         ] + $this->piece('front', 'Front reader', ['type' => 'area', 'id' => A::id('door'), 'etag' => '"r1"', 'name' => 'Front door']);
 
         $page = $this->pageOf($piece);
 
-        $page->assertSee('by Sam Rivera')->assertSee('http://192.0.2.1:8437/hook')->assertSee('Nothing delivered yet');
+        $page->assertSee('by Sam Rivera')->assertSee('http://198.51.100.5:8437/hook')->assertSee('Nothing delivered yet');
         $page->assertSee('href="http://localhost/admin/hardware/unlock?hardwareId='.A::id('front').'"', false);
         $page->assertSee('data-testid="lockHardware"', false);
         $this->api->respond('POST', '/api/v1/hardware/'.A::id('front').'/lock', 200, ['unlockedFor' => ['id' => A::id('class'), 'etag' => '"r1"', 'name' => 'Laser basics'], 'unlockedUntil' => $this->at('+20 minutes')] + $this->piece('front', 'Front reader'));

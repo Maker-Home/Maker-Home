@@ -36,11 +36,11 @@ final class CheckedOwnServiceHttpTest extends TestCase
     {
         parent::setUp();
         $this->resolver = new FixedHostResolver([
-            'mh-search' => ['192.0.2.1'],
-            'mh-other' => ['192.0.2.1'],
-            'sneaky.example.org' => ['192.0.2.1'],
+            'mh-search' => ['172.16.0.5'],
+            'mh-other' => ['10.0.0.7'],
+            'sneaky.example.org' => ['172.16.0.5'],
             'outside' => ['93.184.215.14'],
-            'mixed' => ['192.0.2.1', '93.184.215.14'],
+            'mixed' => ['172.16.0.6', '93.184.215.14'],
         ]);
         Http::preventStrayRequests();
     }
@@ -56,7 +56,7 @@ final class CheckedOwnServiceHttpTest extends TestCase
         return [
             'a host the environment does not name' => ['http://elsewhere.example.org:8108/health'],
             'a name not on the list that resolves to the address of a service' => ['http://sneaky.example.org:8108/health'],
-            'the address of a service, not its name' => ['http://192.0.2.1:8108/health'],
+            'the address of a service, not its name' => ['http://172.16.0.5:8108/health'],
             'a named service on another port than the one named' => ['http://mh-search:9000/health'],
             'a named service on the default port when a port is named' => ['http://mh-search/health'],
             'a named service that resolves outside' => ['http://outside/health'],
@@ -124,14 +124,14 @@ final class CheckedOwnServiceHttpTest extends TestCase
     public function test_the_call_is_pinned_to_the_address_checked_follows_no_redirect_and_cuts_off_a_large_answer(): void
     {
         $tooLarge = new \ArrayObject;
-        $options = $this->http()->options(['host' => 'mh-search', 'port' => 8108, 'address' => '192.0.2.1', 'scheme' => 'http'], 3, $tooLarge);
+        $options = $this->http()->options(['host' => 'mh-search', 'port' => 8108, 'address' => '172.16.0.5', 'scheme' => 'http'], 3, $tooLarge);
 
         $this->assertFalse($options['allow_redirects']);
         $this->assertTrue($options['verify']);
         $this->assertSame(['http'], $options['protocols']);
         $this->assertSame([3, 0.5], [$options['timeout'], $options['connect_timeout']], 'Connecting is held to well under a second, whatever the call may take.');
         $this->assertIsArray($options['curl']);
-        $this->assertSame(['mh-search:8108:192.0.2.1'], $options['curl'][CURLOPT_RESOLVE]);
+        $this->assertSame(['mh-search:8108:172.16.0.5'], $options['curl'][CURLOPT_RESOLVE]);
         $this->assertIsCallable($options['progress']);
         try {
             ($options['progress'])(0, OwnServiceHttp::MAX_RESPONSE_BYTES + 1, 0, 0);

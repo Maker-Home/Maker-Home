@@ -42,10 +42,10 @@ For an admin of your own, `./mh admin add <email> --name="<name>"` prints a one-
 
 ## Reaching the site from another machine
 
-One variable, `MH_DEV_ADDRESS`, does it (a second address is below). Set it to an IPv4 address of this machine on its network. Docker Compose reads it from the shell or from its own `.env` file beside `compose.yml`, which git ignores and neither app reads. Here the machine is at the made-up address 192.0.2.1:
+One variable, `MH_DEV_ADDRESS`, does it (a second address is below). Set it to an IPv4 address of this machine on its network. Docker Compose reads it from the shell or from its own `.env` file beside `compose.yml`, which git ignores and neither app reads. Here the machine is at the made-up address 198.51.100.2:
 
 ```
-MH_DEV_ADDRESS=192.0.2.1              The one line in .env
+MH_DEV_ADDRESS=198.51.100.2              The one line in .env
 docker compose up -d                  Makes again each container whose settings changed
 docker compose restart mh-web         Last, after the apps
 ./mh db load-samples                  Registers the frontend's return address at the new address
@@ -53,7 +53,7 @@ docker compose restart mh-web         Last, after the apps
 
 What it changes:
 
-- The site is <https://192.0.2.1:8191> and <https://192.0.2.1:8192>, from this machine and from every machine that can reach the address. The four web ports listen on that address alone and no longer on loopback, so the localhost names stop answering.
+- The site is <https://198.51.100.2:8191> and <https://198.51.100.2:8192>, from this machine and from every machine that can reach the address. The four web ports listen on that address alone and no longer on loopback, so the localhost names stop answering.
 - **Everyone who can reach it can sign in as the sample admin,** whose password everyone knows, and can try passwords through the development key. It is a development site with sample data only. Keep it so, set the address only on a network you trust, and take it out when you are done. `mh db load-samples` and `mh dev check-sign-in` say so in one line each time they run.
 - The web server makes the certificate again, so that it covers the address as well as the localhost names, and the browser warns once more.
 - PostgreSQL stays on loopback whatever is set: its development account is the cluster's superuser, with a committed password.
@@ -65,11 +65,11 @@ Inside the stack nothing changes: the frontend still reaches the API as `http://
 
 ### A second address
 
-A machine on two networks can publish the site on both. Say it sits on the building's network at 192.0.2.1, where a reader on a bench reaches it, and on a private network at 192.0.2.1, where you reach it from elsewhere. Add a second line to `.env` and run the same four commands:
+A machine on two networks can publish the site on both. Say it sits on the building's network at 198.51.100.2, where a reader on a bench reaches it, and on a private network at 203.0.113.4, where you reach it from elsewhere. Add a second line to `.env` and run the same four commands:
 
 ```
-MH_DEV_ADDRESS=192.0.2.1
-MH_DEV_SECOND_ADDRESS=192.0.2.1
+MH_DEV_ADDRESS=198.51.100.2
+MH_DEV_SECOND_ADDRESS=203.0.113.4
 ```
 
 The site then answers at both addresses, the certificate covers both, and you can sign in at either. Links to the server's own pages use the first. `MH_DEV_SECOND_ADDRESS` works only beside `MH_DEV_ADDRESS`: set alone, the web server does not start and the commands say why. Every address you publish makes the sample admin's known password reachable from that network.

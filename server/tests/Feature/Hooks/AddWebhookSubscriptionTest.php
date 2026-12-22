@@ -80,7 +80,7 @@ final class AddWebhookSubscriptionTest extends HooksTestCase
     public function test_an_address_the_server_may_not_call_is_refused_and_nothing_is_made(): void
     {
         [, $as] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit]);
-        $this->resolver->point('inside.example.org', ['192.0.2.1']);
+        $this->resolver->point('inside.example.org', ['10.0.0.40']);
         $this->resolver->point('mixed.example.org', ['93.184.215.14', 'fe80::1']);
         $before = DB::table('webhook_subscriptions')->count();
 

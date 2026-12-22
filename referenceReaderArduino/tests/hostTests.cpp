@@ -726,7 +726,7 @@ static void testStore() {
   StoreRecord older = record("mhk_older0000000000000000000000000000", "http://makerhome.lan:8080", 4, 5);
   StoreRecord old = record("mhk_older0000000000000000000000000000", "http://makerhome.lan:8080", 5, 5);
   StoreRecord newSettings = record("mhk_older0000000000000000000000000000", "http://makerhome.lan:8080", 6, 20);
-  StoreRecord newKey = record("mhk_newer1111111111111111111111111111111111111111", "http://192.0.2.1:80", 5, 5);
+  StoreRecord newKey = record("mhk_newer1111111111111111111111111111111111111111", "http://192.0.2.5:80", 5, 5);
   recordC = record("mhk_third", "http://third.lan", 9, 60);
 
   // An empty board, and one that holds 2.0.0's store, hold nothing.
@@ -824,8 +824,8 @@ static void testStore() {
 static void testUrls() {
   char url[64];
   UrlParts parts;
-  strcpy(url, "http://192.0.2.1/lock/index.php");
-  CHECK(urlSplit(url, parts) && strcmp(parts.host, "192.0.2.1") == 0 && parts.port == 80 &&
+  strcpy(url, "http://192.0.2.10/lock/index.php");
+  CHECK(urlSplit(url, parts) && strcmp(parts.host, "192.0.2.10") == 0 && parts.port == 80 &&
         strcmp(parts.path, "lock/index.php") == 0);
   strcpy(url, "http://makerhome.lan:8080");
   CHECK(urlSplit(url, parts) && strcmp(parts.host, "makerhome.lan") == 0 && parts.port == 8080 && parts.path[0] == 0);

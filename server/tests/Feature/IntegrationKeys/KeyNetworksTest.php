@@ -98,11 +98,11 @@ final class KeyNetworksTest extends IntegrationKeysTestCase
     public function test_an_ipv4_address_written_as_ipv6_is_matched_as_the_ipv4_address_it_is(): void
     {
         $admin = $this->admin();
-        $inside = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view'], ['allowedNetworks' => ['buildingNetwork' => false, 'ranges' => ['192.0.2.1/8']]]);
-        $outside = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view'], ['allowedNetworks' => ['buildingNetwork' => false, 'ranges' => ['192.0.2.1/16']]]);
+        $inside = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view'], ['allowedNetworks' => ['buildingNetwork' => false, 'ranges' => ['192.0.2.0/24']]]);
+        $outside = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view'], ['allowedNetworks' => ['buildingNetwork' => false, 'ranges' => ['198.51.100.0/24']]]);
 
-        $this->fromAddress('::ffff:192.0.2.1', $inside['key'])->assertStatus(200);
-        $this->fromAddress('::ffff:192.0.2.1', $outside['key'])->assertStatus(403)->assertJsonPath('error.code', 'addressNotAllowed');
+        $this->fromAddress('::ffff:192.0.2.5', $inside['key'])->assertStatus(200);
+        $this->fromAddress('::ffff:192.0.2.5', $outside['key'])->assertStatus(403)->assertJsonPath('error.code', 'addressNotAllowed');
     }
 
     public function test_a_key_with_none_set_is_not_held_and_nor_is_one_cleared(): void
@@ -179,14 +179,14 @@ final class KeyNetworksTest extends IntegrationKeysTestCase
         $path = '/api/v1/integrationKeys/'.$made['id'];
         $before = $this->callOperation('GET', $path, headers: $admin['headers'])->json('etag');
 
-        $set = $this->callOperationFromRead('PUT', $path.'/allowedNetworks', ['buildingNetwork' => true, 'ranges' => ['192.0.2.1/16']], $admin['headers'])->assertStatus(200);
+        $set = $this->callOperationFromRead('PUT', $path.'/allowedNetworks', ['buildingNetwork' => true, 'ranges' => ['203.0.113.77/24']], $admin['headers'])->assertStatus(200);
         $replaced = $this->callOperation('POST', $path.'/replace', headers: $admin['headers'])->assertStatus(201);
         $cleared = $this->callOperationFromRead('DELETE', $path.'/allowedNetworks', headers: $admin['headers'])->assertStatus(200);
 
-        $this->assertSame(['buildingNetwork' => true, 'ranges' => ['192.0.2.1/16']], self::withoutTags($set->json('allowedNetworks')));
+        $this->assertSame(['buildingNetwork' => true, 'ranges' => ['203.0.113.0/24']], self::withoutTags($set->json('allowedNetworks')));
         $this->assertNotSame($before, $set->json('etag'));
         $this->assertSame('no-store', $set->headers->get('Cache-Control'));
-        $this->assertSame(['buildingNetwork' => true, 'ranges' => ['192.0.2.1/16']], self::withoutTags($replaced->json('integrationKey.allowedNetworks')));
+        $this->assertSame(['buildingNetwork' => true, 'ranges' => ['203.0.113.0/24']], self::withoutTags($replaced->json('integrationKey.allowedNetworks')));
         $this->assertNull($cleared->json('allowedNetworks'));
         $this->assertNotSame($set->json('etag'), $cleared->json('etag'));
         $this->assertSame(3, $this->entries($made['id'], 'updated'), 'Set, replaced and cleared, each once.');
@@ -199,15 +199,15 @@ final class KeyNetworksTest extends IntegrationKeysTestCase
         $path = '/api/v1/integrationKeys/'.$made['id'].'/allowedNetworks';
         $cases = [
             'ranges.0' => ['buildingNetwork' => false, 'ranges' => ['nonsense']],
-            'ranges.1' => ['buildingNetwork' => false, 'ranges' => ['192.0.2.1/8', '0.0.0.0/0']],
-            'ranges.2' => ['buildingNetwork' => true, 'ranges' => ['192.0.2.1/8', '192.0.2.1', '192.0.2.1/32']],
+            'ranges.1' => ['buildingNetwork' => false, 'ranges' => ['192.0.2.0/24', '0.0.0.0/0']],
+            'ranges.2' => ['buildingNetwork' => true, 'ranges' => ['192.0.2.0/24', '192.0.2.1', '192.0.2.1/32']],
             'ranges' => ['buildingNetwork' => false, 'ranges' => []],
             'buildingNetwork' => ['ranges' => ['192.0.2.1']],
         ];
         foreach ($cases as $field => $body) {
             $this->callOperationFromRead('PUT', $path, $body, $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => [$field]]]);
         }
-        $this->callOperationFromRead('PUT', $path, ['buildingNetwork' => false, 'ranges' => array_map(static fn (int $n): string => '10.0.0.'.$n, range(1, 33))], $admin['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['ranges']]]);
+        $this->callOperationFromRead('PUT', $path, ['buildingNetwork' => false, 'ranges' => array_map(static fn (int $n): string => '192.0.2.'.$n, range(1, 33))], $admin['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['ranges']]]);
         $this->callOperationFromRead('PUT', $path, ['buildingNetwork' => true, 'ranges' => [], 'scope' => 'all'], $admin['headers'])->assertStatus(400);
         $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key '.$this->ids->next()->value, 'permissions' => ['system.job.view', 'system.scheduledJob.view'], 'allowedNetworks' => ['buildingNetwork' => false, 'ranges' => []]], $admin['headers'])
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['allowedNetworks.ranges']]]);

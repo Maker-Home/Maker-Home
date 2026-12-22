@@ -33,13 +33,13 @@ use Tests\Support\Hardware\BuildingNetwork;
 final class CallerKeyBehindFrontendTest extends HardwareTestCase
 {
     /** The building's network in these tests. */
-    private const string RANGE = '192.0.2.1/24';
+    private const string RANGE = '192.0.2.0/24';
 
     /** An address inside it, which a frontend states for its browser. */
-    private const string INSIDE = '192.0.2.1';
+    private const string INSIDE = '192.0.2.44';
 
     /** An address outside it. */
-    private const string OUTSIDE = '192.0.2.1';
+    private const string OUTSIDE = '198.51.100.44';
 
     public function test_beside_a_frontends_key_with_an_address_inside_the_call_is_the_screens_and_it_is_stamped_as_seen(): void
     {

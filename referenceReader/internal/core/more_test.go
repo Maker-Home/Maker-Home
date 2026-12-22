@@ -104,7 +104,7 @@ func TestARefusedKeyIsForgottenAndTheReaderSaysToScanTheNewKey(t *testing.T) {
 	b.machine.o.KeyRefused = func() { forgotten++; b.hasKey = false }
 	b.checker.stateErr = ErrKeyRefused
 	b.start()
-	if forgotten != 1 || b.state() != plugins.NotSetUp || b.last().Line2 != keyRefusedWords || b.last().Address != "Or load its key at 192.0.2.1" {
+	if forgotten != 1 || b.state() != plugins.NotSetUp || b.last().Line2 != keyRefusedWords || b.last().Address != "Or load its key at 192.0.2.9" {
 		t.Fatalf("forgotten %d, shown %+v", forgotten, b.last())
 	}
 	calls := b.checker.stateCalls

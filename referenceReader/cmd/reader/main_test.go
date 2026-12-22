@@ -75,20 +75,20 @@ func TestALearnedServerIsKeptInTheReadersFolderAndTheSettingsServerWins(t *testi
 	if _, err := learned.connectTo(learned.server()); !errors.Is(err, core.ErrNoServer) {
 		t.Fatalf("with no server: %v", err)
 	}
-	if err := learned.learn("https://192.0.2.1:8443", ""); err != nil {
+	if err := learned.learn("https://192.0.2.5:8443", ""); err != nil {
 		t.Fatal(err)
 	}
 	info, err := os.Stat(learned.file)
 	if err != nil || info.Mode().Perm() != 0o600 {
 		t.Fatalf("the server's file: %v, %v", info, err)
 	}
-	if again := (home{file: filepath.Join(state, serverFile)}); again.server() != "https://192.0.2.1:8443" {
+	if again := (home{file: filepath.Join(state, serverFile)}); again.server() != "https://192.0.2.5:8443" {
 		t.Fatalf("after a restart: %q", again.server())
 	}
 	if fixed := (home{fixed: "https://members.example.org", file: learned.file}); fixed.server() != "https://members.example.org" {
 		t.Fatalf("the settings' server did not win: %q", fixed.server())
 	}
-	if err := learned.learn("https://192.0.2.1:8443/path", ""); err == nil {
+	if err := learned.learn("https://192.0.2.5:8443/path", ""); err == nil {
 		t.Fatal("a server with a path was kept")
 	}
 	if err := os.WriteFile(learned.file, []byte("not an address\n"), 0o600); err != nil {
@@ -111,7 +111,7 @@ func installed(t *testing.T, settings string) (string, string) {
 		filepath.Join(etc, "settings.json"):                settings,
 		filepath.Join(etc, "release.pub"):                  "the release key",
 		filepath.Join(state, keyFile):                      "mhk_fromTheCode\n",
-		filepath.Join(state, serverFile):                   "https://192.0.2.1:8443\n",
+		filepath.Join(state, serverFile):                   "https://192.0.2.5:8443\n",
 		filepath.Join(state, "healthy"):                    "0.8.0\n",
 		filepath.Join(state, "update", "0.9.0", "program"): "a program",
 	}
@@ -148,7 +148,7 @@ func TestAResetClearsTheSavedKeyAndTheLearnedServerAndNothingElse(t *testing.T) 
 		}
 	}
 	want := "reset: cleared the key it took from a scan, " + filepath.Join(state, keyFile) + "\n" +
-		"reset: cleared the server it had learned, https://192.0.2.1:8443\n" +
+		"reset: cleared the server it had learned, https://192.0.2.5:8443\n" +
 		"reset: it now takes the server named by the first key it is shown\n" +
 		"reset: kept the settings, the release key and what an update fetched\n"
 	if said.String() != want {
@@ -213,7 +213,7 @@ func TestTheUptimeIsReadFromTheKernelsCountAndAnythingElseIsAnError(t *testing.T
 // takenKey and takenServer are a key and a server a scan brought in a first hour. Neither is real.
 const (
 	takenKey    = "mhk_TakenKey0000_0000000000aaaaaaaaaaBBBBBBBBBB00"
-	takenServer = "https://192.0.2.1:8443"
+	takenServer = "https://192.0.2.7:8443"
 	fixedServer = "https://members.example.org"
 )
 
@@ -385,7 +385,7 @@ func TestACrashBetweenTheTwoWritesLeavesTheOldKeyWithTheOldServerAndAfterThemThe
 		t.Fatal(err)
 	}
 	// The server is written, and the reader stops before the key is: the old key keeps its server.
-	if err := h.pend("https://192.0.2.1", "", "0123456789abcdef0123456789abcdef"); err != nil {
+	if err := h.pend("https://192.0.2.8", "", "0123456789abcdef0123456789abcdef"); err != nil {
 		t.Fatal(err)
 	}
 	if server, key := pairOf(h, k); key != takenKey || server != takenServer {
@@ -395,14 +395,14 @@ func TestACrashBetweenTheTwoWritesLeavesTheOldKeyWithTheOldServerAndAfterThemThe
 	if err := k.save(otherTakenKey, "0123456789abcdef0123456789abcdef"); err != nil {
 		t.Fatal(err)
 	}
-	if server, key := pairOf(h, k); key != otherTakenKey || server != "https://192.0.2.1" {
+	if server, key := pairOf(h, k); key != otherTakenKey || server != "https://192.0.2.8" {
 		t.Fatalf("the key changed without its server: %q", h.server())
 	}
 	// The next key taken settles what was left first.
 	if err := saveKey(h, k, takenKey, "", "", true, discard); err != nil {
 		t.Fatal(err)
 	}
-	if h.server() != "https://192.0.2.1" {
+	if h.server() != "https://192.0.2.8" {
 		t.Fatalf("a settled server was lost: %q", h.server())
 	}
 }
@@ -512,10 +512,10 @@ func TestTheUpdateFetchesFromTheServerWithItsOwnKeyAcrossAChangeOver(t *testing.
 	if got := asks(); got != takenServer+" "+takenKey {
 		t.Fatalf("after a key was taken the update asked %q", got)
 	}
-	if err := saveKey(h, k, otherTakenKey, "https://192.0.2.1", "", true, discard); err != nil {
+	if err := saveKey(h, k, otherTakenKey, "https://192.0.2.8", "", true, discard); err != nil {
 		t.Fatal(err)
 	}
-	if got := asks(); got != "https://192.0.2.1 "+otherTakenKey {
+	if got := asks(); got != "https://192.0.2.8 "+otherTakenKey {
 		t.Fatalf("after a second key was taken the update asked %q", got)
 	}
 	// Its key refused, the taken server has no key, and the key loaded by hand is not sent to it.
@@ -559,19 +559,19 @@ func TestTheFingerprintAKeyCarriedIsKeptWithItsServerAndEveryCallPinsIt(t *testi
 func TestALearnedServerKeepsItsFingerprintAfterARestartAndAFingerprintThatIsNotOneIsUnreadable(t *testing.T) {
 	state := t.TempDir()
 	learned := home{file: filepath.Join(state, serverFile)}
-	if err := learned.learn("https://192.0.2.1:8443", learnedPin); err != nil {
+	if err := learned.learn("https://192.0.2.5:8443", learnedPin); err != nil {
 		t.Fatal(err)
 	}
-	if again := (home{file: learned.file}); again.server() != "https://192.0.2.1:8443" || again.pin() != learnedPin {
+	if again := (home{file: learned.file}); again.server() != "https://192.0.2.5:8443" || again.pin() != learnedPin {
 		t.Fatalf("after a restart: %q pinning %q", again.server(), again.pin())
 	}
-	if err := learned.write(kept{pending: "https://192.0.2.1", token: "0123456789abcdef0123456789abcdef", pendingPin: takenPin}); err != nil {
+	if err := learned.write(kept{pending: "https://192.0.2.8", token: "0123456789abcdef0123456789abcdef", pendingPin: takenPin}); err != nil {
 		t.Fatal(err)
 	}
 	if read, err := readKept(learned.file); err != nil || read.pendingPin != takenPin || read.token != "0123456789abcdef0123456789abcdef" {
 		t.Fatalf("a pending server with its fingerprint read %+v, %v", read, err)
 	}
-	if err := os.WriteFile(learned.file, []byte("https://192.0.2.1:8443 "+learnedPin[1:]+"\n"), 0o600); err != nil {
+	if err := os.WriteFile(learned.file, []byte("https://192.0.2.5:8443 "+learnedPin[1:]+"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if learned.server() != core.ServerUnreadable {

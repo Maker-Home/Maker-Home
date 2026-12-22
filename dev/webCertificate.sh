@@ -41,7 +41,7 @@ checkAddress() {
         [ "$count" -eq 4 ] || valid=no
     fi
     if [ "$valid" = no ] || [ "$value" = 0.0.0.0 ]; then
-        echo "$name is an IPv4 address of this machine, such as 192.0.2.1, not \"$value\"." >&2
+        echo "$name is an IPv4 address of this machine, such as 198.51.100.2, not \"$value\"." >&2
         exit 1
     fi
 }

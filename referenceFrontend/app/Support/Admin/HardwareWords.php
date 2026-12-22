@@ -32,7 +32,7 @@ final readonly class HardwareWords
     public const string PLAIN_HTTP_SETTING = 'legacyHardwarePlainHttpEnabled';
 
     /** What Set up says under the address of a piece whose key is sent (HW-4). */
-    public const string SEND_HINT = 'Its address on the building\'s network, such as 192.0.2.1. Switch it on within the hour before you send.';
+    public const string SEND_HINT = 'Its address on the building\'s network, such as 192.0.2.20. Switch it on within the hour before you send.';
 
     /** What Set up says of a key that is sent (HW-4). */
     public const string SEND_WORDS = 'Send makes its key and sends it to that address. The key crosses the network unencrypted. It is shown once as text too.';

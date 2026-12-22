@@ -28,7 +28,7 @@ final class SettingUrlCheckTest extends TestCase
             'a public address' => ['https://203.0.113.9/', true],
             'plain http' => ['http://api.example.com/', false],
             'loopback' => ['https://127.0.0.1/', false],
-            'private' => ['https://192.0.2.1/', false],
+            'private' => ['https://192.168.0.10/', false],
             'IPv6 loopback' => ['https://[::1]/', false],
             'credentials' => ['https://user:pass@api.example.com/', false],
             'localhost' => ['https://localhost/', false],

@@ -90,7 +90,7 @@ final class SettingWords
         'firstTermStartsWithinDays' => '0 to 365, 0 for no limit. On a plan that names a program, a new member\'s membership starts this many days after they join if they have not completed the program by then. With no limit, it starts only when they complete it.',
         'gravatarEnabled' => 'For people who gave no photo. Only a hash of the email address is sent.',
         'legacyHardwarePlainHttpEnabled' => 'Not secure: for hardware that cannot speak HTTPS, until it is replaced. It can be turned on once a legacy reader is added, and turns itself off when the key of the last one is revoked or the last one is deleted.',
-        'legacyHardwareServerAddress' => 'Where legacy hardware reaches this server over plain HTTP, such as http://192.0.2.1:8193. It is sent to a legacy reader with its key.',
+        'legacyHardwareServerAddress' => 'Where legacy hardware reaches this server over plain HTTP, such as http://192.0.2.5:8193. It is sent to a legacy reader with its key.',
         'organizationAboutTeaching' => 'Shown on the Teaching page to a person who teaches nothing.',
         'organizationReasonsToJoin' => 'Shown to a person who is not signed in and opens something for members.',
     ];

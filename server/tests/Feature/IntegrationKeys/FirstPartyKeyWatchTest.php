@@ -100,7 +100,7 @@ final class FirstPartyKeyWatchTest extends IntegrationKeysTestCase
     {
         $made = $this->marked($this->systemAdmin());
 
-        foreach (['192.0.2.1', '192.0.2.1', '192.0.2.1', '192.0.2.1', 'fd00:1::5', '127.0.0.1', '::1'] as $address) {
+        foreach (['172.16.0.5', '172.16.0.9', '10.0.0.4', '192.168.0.20', 'fd00:1::5', '127.0.0.1', '::1'] as $address) {
             $this->callFrom($address, $made)->assertStatus(200);
         }
 

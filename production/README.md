@@ -215,7 +215,7 @@ From the building's network, where both host names lead to this host, the new ad
 - the folder backup destination, on, with the folder `/var/lib/makerhome/backups` (OPS-34);
 - the local disk storage plugin, on, with the folder `/var/lib/makerhome/files` (SEC-17);
 - `alertTransport` and `alertDestination`, a message transport and a channel the system admins read. Until both are set no error alerts anybody (LOG-5);
-- `buildingNetworkRanges`, the building's own address ranges, such as `192.0.2.1/24`, at most 32. No reader works until it names one (SEC-60);
+- `buildingNetworkRanges`, the building's own address ranges, such as `192.0.2.0/24`, at most 32. No reader works until it names one (SEC-60);
 - the Payment settings page: which payment plugin is offered at each checkout and which refunds each import source's payments (PAY-4, ADM-18). Nobody can pay at a checkout until it offers a plugin;
 - each payment plugin's sandbox setting, which starts off. Leave it off on a site that takes real payments (OPS-6);
 - the security events list's places, if it should post somewhere other than the alert place (SEC-28, QUE-4).

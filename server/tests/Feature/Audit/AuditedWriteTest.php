@@ -94,7 +94,7 @@ final class AuditedWriteTest extends TestCase
         $this->assertSame('token', $entry->credential_type);
         $this->assertSame('R3questI', $entry->request_id);
         $this->assertSame('203.0.113.7', $entry->stated_address);
-        $this->assertSame('192.0.2.1', $entry->connection_address);
+        $this->assertSame('192.0.2.50', $entry->connection_address);
         $this->assertSame('frontendKey', $entry->address_vouched_by);
         $changes = $this->changesByField($entry);
         $this->assertEquals(['field' => 'name', 'auditClass' => 'ordinary', 'after' => 'made'], ApiTestCase::withoutTags($changes['name']));

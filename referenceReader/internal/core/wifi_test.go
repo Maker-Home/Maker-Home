@@ -73,7 +73,7 @@ func TestOneScanJoinsTheNetworkAndTheKeyIsCheckedAgainOnceItIsUp(t *testing.T) {
 	if len(taker.keys) != 1 || b.last().Line1 != "Joining Wi-Fi" {
 		t.Fatalf("with no address yet the key was checked %d times, shown %+v", len(taker.keys), b.last())
 	}
-	b.address, taker.err = "192.0.2.1", nil
+	b.address, taker.err = "192.0.2.9", nil
 	b.after(JoinRetry)
 	if len(taker.keys) != 2 || b.state() != plugins.Ready || !b.hasKey {
 		t.Fatalf("checked %d keys, shown %+v", len(taker.keys), b.last())

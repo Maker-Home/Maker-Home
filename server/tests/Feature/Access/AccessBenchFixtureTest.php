@@ -248,7 +248,7 @@ final class AccessBenchFixtureTest extends MembershipsTestCase
         $stored->refresh();
         $this->assertSame(AccessBenchFixture::BUILDING_NETWORK, $stored->structured(IntegrationKeySettings::BUILDING_NETWORK_RANGES));
         $this->settings->set(IntegrationKeySettings::BUILDING_NETWORK_RANGES, $stored->structured(IntegrationKeySettings::BUILDING_NETWORK_RANGES));
-        $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.1']);
+        $this->withServerVariables(['REMOTE_ADDR' => '172.16.0.5']);
         $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: ['MH-Integration-Key' => AccessBenchFixture::KEY])->assertStatus(200)
             ->assertJsonPath('name', AccessBenchFixture::KEY_NAME)->assertJsonPath('hardware.state', 'online')->assertJsonPath('heartbeatIntervalSeconds', 120);
         $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.5']);

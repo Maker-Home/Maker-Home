@@ -164,7 +164,7 @@ func TestAReaderNotSetUpIsSetUpByScanningTheKeyTheServerShowsAndThenChecksAScan(
 	s := &settingUp{}
 	r := start(t, standin.Options{Seconds: 1}, "", "", s.rig)
 	shown := r.waitForState(plugins.NotSetUp)
-	if shown.Line2 != "Scan the key the Hardware page shows" || shown.Address != "Or load its key at 192.0.2.1" {
+	if shown.Line2 != "Scan the key the Hardware page shows" || shown.Address != "Or load its key at 192.0.2.9" {
 		t.Fatalf("shown %+v", shown)
 	}
 	key := r.stand.SetUp()
@@ -352,7 +352,7 @@ func TestTheHealthReportIsAskedAtItsAddressAndNotAgainForAnHourOnNotFound(t *tes
 	output := &recording{}
 	machine := core.NewMachine(core.Options{
 		Latch: &watchedLatch{}, Show: func(st plugins.Status) { _ = output.Show(st) }, Log: slog.New(slog.DiscardHandler),
-		Address: func() string { return "192.0.2.1" }, Heartbeat: 10 * time.Second, Misses: 2, RefusedFor: time.Second,
+		Address: func() string { return "192.0.2.9" }, Heartbeat: 10 * time.Second, Misses: 2, RefusedFor: time.Second,
 		RepeatGuard: time.Second, KeyCheck: 10 * time.Second, CallTimeout: 2 * time.Second, OpenFor: time.Second,
 		Connect: func() (core.Checker, error) { return checker, nil },
 	})
@@ -506,7 +506,7 @@ func TestAReaderWhoseServerIsFixedIgnoresTheOtherAddressAKeyCarries(t *testing.T
 	r.waitForState(plugins.NotSetUp)
 	key := r.stand.SetUp()
 	before := r.calls.Load()
-	r.scan(keyNaming(key, "https://192.0.2.1:8443"))
+	r.scan(keyNaming(key, "https://203.0.113.40:8443"))
 	wrong := r.waitFor("another server's key", func(st plugins.Status) bool { return st.Reason == "setUpAnotherServer" })
 	if wrong.Line1 != "Wrong server" || wrong.Line2 != "To move it, turn it off and on, then scan the key within an hour" || r.calls.Load() != before || s.current() != "" {
 		t.Fatalf("shown %+v, calls %d", wrong, r.calls.Load()-before)

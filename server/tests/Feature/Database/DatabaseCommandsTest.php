@@ -179,9 +179,9 @@ final class DatabaseCommandsTest extends TestCase
             DB::beginTransaction();
 
             try {
-                config(['app.url' => 'https://192.0.2.1:8192']);
+                config(['app.url' => 'https://198.51.100.2:8192']);
                 [$addressExitCode, $addressOutput] = $this->runCommand('mh:db:load-samples');
-                config(['app.development.second_address' => '192.0.2.1']);
+                config(['app.development.second_address' => '203.0.113.4']);
                 [$bothExitCode, $bothOutput] = $this->runCommand('mh:db:load-samples');
             } finally {
                 DB::rollBack();
@@ -192,14 +192,14 @@ final class DatabaseCommandsTest extends TestCase
 
             $this->assertSame([0, 0, 0], [$localExitCode, $addressExitCode, $loopbackExitCode], $localOutput.$addressOutput.$loopbackOutput);
             $this->assertStringNotContainsString('MH_DEV_ADDRESS', $localOutput);
-            $this->assertSame(1, substr_count($addressOutput, 'The development site is reached from other machines (MH_DEV_ADDRESS is 192.0.2.1), and the sample admin\'s password is known to everyone.'));
-            $this->assertStringContainsString('https://192.0.2.1:8191/sign-in/return', $addressOutput);
+            $this->assertSame(1, substr_count($addressOutput, 'The development site is reached from other machines (MH_DEV_ADDRESS is 198.51.100.2), and the sample admin\'s password is known to everyone.'));
+            $this->assertStringContainsString('https://198.51.100.2:8191/sign-in/return', $addressOutput);
             $this->assertStringContainsString('Loaded the sample data.', $addressOutput);
             $this->assertSame(0, $bothExitCode, $bothOutput);
-            $this->assertSame(1, substr_count($bothOutput, 'The development site is reached from other machines (MH_DEV_ADDRESS is 192.0.2.1 and MH_DEV_SECOND_ADDRESS is 192.0.2.1), and the sample admin\'s password is known to everyone.'));
-            $this->assertStringContainsString('https://192.0.2.1:8191/sign-in/return', $bothOutput);
-            $this->assertStringContainsString('https://192.0.2.1:8191/sign-in/return', $bothOutput);
-            $this->assertStringNotContainsString('192.0.2.1', $addressOutput);
+            $this->assertSame(1, substr_count($bothOutput, 'The development site is reached from other machines (MH_DEV_ADDRESS is 198.51.100.2 and MH_DEV_SECOND_ADDRESS is 203.0.113.4), and the sample admin\'s password is known to everyone.'));
+            $this->assertStringContainsString('https://198.51.100.2:8191/sign-in/return', $bothOutput);
+            $this->assertStringContainsString('https://203.0.113.4:8191/sign-in/return', $bothOutput);
+            $this->assertStringNotContainsString('203.0.113.4', $addressOutput);
             $this->assertSame(1, substr_count($loopbackOutput, 'MH_DEV_ADDRESS is 127.0.0.1, a loopback address, which cannot be used for signing in.'));
             $this->assertStringNotContainsString('https://127.0.0.1', $loopbackOutput);
         });

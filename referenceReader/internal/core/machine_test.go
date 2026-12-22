@@ -124,7 +124,7 @@ const benchServer = "https://members.example.org"
 
 func newBench(t *testing.T) *bench {
 	t.Helper()
-	b := &bench{latch: &fakeLatch{}, checker: &fakeChecker{inService: true}, hasKey: true, address: "192.0.2.1", server: benchServer, now: time.Unix(1000, 0), uptime: 5 * time.Hour}
+	b := &bench{latch: &fakeLatch{}, checker: &fakeChecker{inService: true}, hasKey: true, address: "192.0.2.9", server: benchServer, now: time.Unix(1000, 0), uptime: 5 * time.Hour}
 	b.machine = NewMachine(Options{
 		Latch: b.latch,
 		Show:  func(status plugins.Status) { b.shown = append(b.shown, status) },
@@ -335,7 +335,7 @@ func TestAReaderWithNoKeyIsNotSetUpAndAsksNothing(t *testing.T) {
 	b.hasKey = false
 	b.start()
 	b.scan("mb.v1.one")
-	if b.state() != plugins.NotSetUp || b.shown[0].Line2 != setUpWords || b.shown[0].Address != "Or load its key at 192.0.2.1" || len(b.checker.started) != 0 || b.latch.on {
+	if b.state() != plugins.NotSetUp || b.shown[0].Line2 != setUpWords || b.shown[0].Address != "Or load its key at 192.0.2.9" || len(b.checker.started) != 0 || b.latch.on {
 		t.Fatalf("state %v, shown %+v", b.state(), b.shown[0])
 	}
 	b.hasKey = true

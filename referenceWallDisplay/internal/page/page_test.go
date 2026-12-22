@@ -96,7 +96,7 @@ func TestOwnPathsAreServed(t *testing.T) {
 
 func TestAnotherHostIsMisdirected(t *testing.T) {
 	h := handler(&drawer{})
-	for _, host := range []string{"rebound.example.org:8480", "127.0.0.1:9999", "localhost", "127.0.0.1", "192.0.2.1:8480", "[::1]:8480"} {
+	for _, host := range []string{"rebound.example.org:8480", "127.0.0.1:9999", "localhost", "127.0.0.1", "192.0.2.5:8480", "[::1]:8480"} {
 		if response := ask(t, h, "GET", host, "/"); response.StatusCode != http.StatusMisdirectedRequest {
 			t.Errorf("%s answered %d", host, response.StatusCode)
 		}

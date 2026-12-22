@@ -34,7 +34,7 @@ final class CameraBarcodeReaderSettingsTest extends HardwareTestCase
         $manager = $this->manager();
         $camera = $this->camera($manager['headers']);
         $password = 'camera-'.bin2hex(random_bytes(8));
-        $this->setSettings($manager['headers'], $camera['id'], ['address' => '192.0.2.1', 'password' => $password])->assertStatus(200)->assertJsonPath('settings.password', true);
+        $this->setSettings($manager['headers'], $camera['id'], ['address' => '192.0.2.20', 'password' => $password])->assertStatus(200)->assertJsonPath('settings.password', true);
 
         $this->assertSame($password, $this->current($camera['key'])->assertStatus(200)->json('hardware.settings.password'), 'Its own key reads the text.');
         $this->assertTrue($this->callOperation('GET', '/api/v1/hardware/'.$camera['id'], headers: $manager['headers'])->assertStatus(200)->json('settings.password'), 'A person reads that it is set.');
@@ -53,22 +53,22 @@ final class CameraBarcodeReaderSettingsTest extends HardwareTestCase
         $manager = $this->manager();
         $camera = $this->camera($manager['headers']);
         $password = 'camera-'.bin2hex(random_bytes(8));
-        $this->setSettings($manager['headers'], $camera['id'], ['address' => '192.0.2.1', 'password' => $password])->assertStatus(200);
+        $this->setSettings($manager['headers'], $camera['id'], ['address' => '192.0.2.20', 'password' => $password])->assertStatus(200);
         $stored = $this->stored(Hardware::class)->where('public_id', $camera['id'])->sole();
         $this->assertNotNull($stored->encrypted_settings);
         $this->assertTrue(TableText::anyHolds(['hardware'], $camera['id']), 'The search reads the hardware table.');
         $this->assertFalse(TableText::anyHolds(['hardware', 'audit_entries', 'audit_sensitive_values'], $password), 'The text is kept encrypted, and the audit trail never holds it.');
 
         $entries = $this->hardwareEntries($camera['id'], 'updated');
-        $this->setSettings($manager['headers'], $camera['id'], ['address' => '192.0.2.1'])->assertStatus(200)->assertJsonPath('settings.password', true);
+        $this->setSettings($manager['headers'], $camera['id'], ['address' => '192.0.2.21'])->assertStatus(200)->assertJsonPath('settings.password', true);
         $this->assertSame($password, $this->current($camera['key'])->json('hardware.settings.password'), 'Left out, it keeps its value.');
         $this->assertSame($entries + 1, $this->hardwareEntries($camera['id'], 'updated'));
-        $this->setSettings($manager['headers'], $camera['id'], ['address' => '192.0.2.1', 'password' => $password])->assertStatus(200);
+        $this->setSettings($manager['headers'], $camera['id'], ['address' => '192.0.2.21', 'password' => $password])->assertStatus(200);
         $this->assertSame($entries + 1, $this->hardwareEntries($camera['id'], 'updated'), 'The same secret again writes nothing.');
 
-        $this->setSettings($manager['headers'], $camera['id'], ['address' => '192.0.2.1', 'password' => "two\nlines"])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
-        $this->setSettings($manager['headers'], $camera['id'], ['address' => '192.0.2.1', 'password' => ''])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
-        $this->setSettings($manager['headers'], $camera['id'], ['address' => '192.0.2.1', 'password' => null])->assertStatus(200)->assertJsonPath('settings.password', null);
+        $this->setSettings($manager['headers'], $camera['id'], ['address' => '192.0.2.21', 'password' => "two\nlines"])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->setSettings($manager['headers'], $camera['id'], ['address' => '192.0.2.21', 'password' => ''])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->setSettings($manager['headers'], $camera['id'], ['address' => '192.0.2.21', 'password' => null])->assertStatus(200)->assertJsonPath('settings.password', null);
         $this->assertNull($this->current($camera['key'])->json('hardware.settings.password'), 'Null clears it.');
         $this->assertNull($this->stored(Hardware::class)->where('public_id', $camera['id'])->sole()->encrypted_settings);
     }
@@ -83,11 +83,11 @@ final class CameraBarcodeReaderSettingsTest extends HardwareTestCase
         $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$retired['id'], headers: $manager['headers'])->assertStatus(200);
 
         foreach (['no such hardware' => str_repeat('A', PublicId::LENGTH), 'not an id' => 'door', 'no lock' => $display, 'retired' => $retired['id']] as $why => $id) {
-            $answer = $this->setSettings($manager['headers'], $camera['id'], ['address' => '192.0.2.1', 'door' => $id])->assertStatus(400);
+            $answer = $this->setSettings($manager['headers'], $camera['id'], ['address' => '192.0.2.20', 'door' => $id])->assertStatus(400);
             $this->assertSame(['settings.door'], array_keys((array) $answer->json('error.fields')), "A door that is {$why} is refused by its name.");
             $this->assertSame('Choose hardware that holds a lock.', ((array) $answer->json('error.fields'))['settings.door'] ?? null, "A door that is {$why} is refused in the one sentence.");
         }
-        $this->setSettings($manager['headers'], $camera['id'], ['address' => '192.0.2.1', 'door' => $door['id']])->assertStatus(200)->assertJsonPath('settings.door', $door['id']);
+        $this->setSettings($manager['headers'], $camera['id'], ['address' => '192.0.2.20', 'door' => $door['id']])->assertStatus(200)->assertJsonPath('settings.door', $door['id']);
         $this->assertSame($door['id'], $this->current($camera['key'])->json('hardware.settings.door'));
     }
 
@@ -97,11 +97,11 @@ final class CameraBarcodeReaderSettingsTest extends HardwareTestCase
         $camera = $this->camera($manager['headers']);
         $refused = [
             ['address', []],
-            ['address', ['address' => 'http://192.0.2.1']],
-            ['allowedSays', ['address' => '192.0.2.1', 'allowedSays' => 'quickReply', 'allowedQuickReply' => 3]],
-            ['allowedQuickReply', ['address' => '192.0.2.1', 'cameraType' => 'reolinkDoorbell', 'allowedSays' => 'quickReply']],
-            ['refusedSpeech', ['address' => '192.0.2.1', 'refusedSays' => 'speech']],
-            ['openSeconds', ['address' => '192.0.2.1', 'openSeconds' => 4]],
+            ['address', ['address' => 'http://192.0.2.20']],
+            ['allowedSays', ['address' => '192.0.2.20', 'allowedSays' => 'quickReply', 'allowedQuickReply' => 3]],
+            ['allowedQuickReply', ['address' => '192.0.2.20', 'cameraType' => 'reolinkDoorbell', 'allowedSays' => 'quickReply']],
+            ['refusedSpeech', ['address' => '192.0.2.20', 'refusedSays' => 'speech']],
+            ['openSeconds', ['address' => '192.0.2.20', 'openSeconds' => 4]],
         ];
         foreach ($refused as [$field, $values]) {
             $answer = $this->setSettings($manager['headers'], $camera['id'], $values)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
@@ -118,18 +118,18 @@ final class CameraBarcodeReaderSettingsTest extends HardwareTestCase
         $outside = $this->camera($manager['headers']);
 
         $viewer = $this->admin([Permission::AccessHardwareView]);
-        $this->setSettings($viewer['headers'], $camera['id'], ['address' => '192.0.2.1'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->setSettings($viewer['headers'], $camera['id'], ['address' => '192.0.2.20'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertNull($this->current($camera['key'])->json('hardware.settings.address'));
 
         $steward = $this->steward($camera['areaId']);
-        $this->setSettings($steward, $camera['id'], ['address' => '192.0.2.1'])->assertStatus(200)->assertJsonPath('settings.address', '192.0.2.1');
-        $this->setSettings($steward, $outside['id'], ['address' => '192.0.2.1'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->setSettings($steward, $camera['id'], ['address' => '192.0.2.20'])->assertStatus(200)->assertJsonPath('settings.address', '192.0.2.20');
+        $this->setSettings($steward, $outside['id'], ['address' => '192.0.2.20'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $doorOutside = (string) $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Door '.$this->ids->next()->value, 'type' => 'reader', 'location' => ['type' => 'area', 'id' => $outside['areaId']]], $manager['headers'])->assertStatus(201)->json('id');
-        $answer = $this->setSettings($steward, $camera['id'], ['address' => '192.0.2.1', 'door' => $doorOutside])->assertStatus(400);
+        $answer = $this->setSettings($steward, $camera['id'], ['address' => '192.0.2.20', 'door' => $doorOutside])->assertStatus(400);
         $this->assertSame(['settings.door'], array_keys((array) $answer->json('error.fields')), 'A door outside the steward\'s area is refused as one that names nothing.');
 
-        $this->setSettings($this->withKey($camera['key']), $camera['id'], ['address' => '192.0.2.1'])->assertStatus(403);
-        $this->assertSame('192.0.2.1', $this->current($camera['key'])->json('hardware.settings.address'), 'Its own key cannot set its settings.');
+        $this->setSettings($this->withKey($camera['key']), $camera['id'], ['address' => '192.0.2.99'])->assertStatus(403);
+        $this->assertSame('192.0.2.20', $this->current($camera['key'])->json('hardware.settings.address'), 'Its own key cannot set its settings.');
     }
 
     public function test_the_camera_readers_key_unlocks_the_door_at_its_area_for_a_few_seconds(): void
@@ -153,7 +153,7 @@ final class CameraBarcodeReaderSettingsTest extends HardwareTestCase
         $this->assertSame('noLatch', $this->callOperation('GET', '/api/v1/hardware/'.$other['id'], headers: $manager['headers'])->assertStatus(200)->json('cannotUnlockReason'));
         $this->callOperationFromRead('POST', '/api/v1/hardware/'.$other['id'].'/unlock', ['seconds' => 60], $manager['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperationFromRead('POST', '/api/v1/hardware/'.$other['id'].'/lock', headers: $manager['headers'])->assertStatus(404);
-        $answer = $this->setSettings($manager['headers'], $camera['id'], ['address' => '192.0.2.1', 'door' => $other['id']])->assertStatus(400);
+        $answer = $this->setSettings($manager['headers'], $camera['id'], ['address' => '192.0.2.20', 'door' => $other['id']])->assertStatus(400);
         $this->assertSame(['settings.door' => 'Choose hardware that holds a lock.'], self::withoutTags((array) $answer->json('error.fields')), 'Another camera barcode reader is no door.');
     }
 

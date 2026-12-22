@@ -63,7 +63,7 @@ func newBench(t *testing.T) *bench {
 			return server.New(b.api.URL, b.key, "test", b.api.Client())
 		},
 		KeyRefused: func() { b.key = "" },
-		Address:    func() string { return "192.0.2.1" },
+		Address:    func() string { return "192.0.2.5" },
 	}
 	return b
 }
@@ -414,7 +414,7 @@ func TestNotSetUpShowsTheAddress(t *testing.T) {
 	b := newBench(t)
 	b.key = ""
 	page, wait := b.step(t)
-	has(t, page, "Not set up", "192.0.2.1", "Add it on the Hardware page as a wall display, then run its set-up command with the key")
+	has(t, page, "Not set up", "192.0.2.5", "Add it on the Hardware page as a wall display, then run its set-up command with the key")
 	if wait != screens.Retry {
 		t.Errorf("waited %v", wait)
 	}
@@ -574,7 +574,7 @@ func TestNoScreenHasALinkAFormAFieldOrAnInlineScript(t *testing.T) {
 	}
 	b.clock.Move(time.Hour)
 	pages = append(pages, b.draw(t))
-	for _, own := range []screens.Own{screens.Starting, screens.CannotReach, screens.NetworkRefused, screens.ScreenRefused, screens.NotSetUp("192.0.2.1"), screens.NotSetUp("")} {
+	for _, own := range []screens.Own{screens.Starting, screens.CannotReach, screens.NetworkRefused, screens.ScreenRefused, screens.NotSetUp("192.0.2.5"), screens.NotSetUp("")} {
 		b.board.ShowOwn(own, "")
 		pages = append(pages, b.draw(t))
 	}

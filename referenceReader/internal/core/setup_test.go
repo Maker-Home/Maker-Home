@@ -96,7 +96,7 @@ func TestAKeyIsToldFromACredentialByItsForm(t *testing.T) {
 		"mb.v1.one":        aCredential,
 
 		goodKey + " https://members.example.org":            aKey,
-		goodKey + " https://192.0.2.1:8443/":               aKey,
+		goodKey + " https://198.51.100.20:8443/":               aKey,
 		goodKey + " ":                                       aBadKey,
 		goodKey + "  https://members.example.org":           aBadKey,
 		goodKey + "\thttps://members.example.org":           aBadKey,
@@ -108,7 +108,7 @@ func TestAKeyIsToldFromACredentialByItsForm(t *testing.T) {
 			t.Errorf("scan %d characters long beginning %q is %v, not %v", len(scan), scan[:min(len(scan), 8)], got, want)
 		}
 	}
-	if what, key, server, _, _ := readScan(goodKey + " https://192.0.2.1:8443"); what != aKey || key != goodKey || server != "https://192.0.2.1:8443" {
+	if what, key, server, _, _ := readScan(goodKey + " https://198.51.100.20:8443"); what != aKey || key != goodKey || server != "https://198.51.100.20:8443" {
 		t.Fatalf("a key with an address read as %v, the key read %v, the server %q", what, key == goodKey, server)
 	}
 	if what, key, server, _, _ := readScan(goodKey); what != aKey || key != goodKey || server != "" {
@@ -119,7 +119,7 @@ func TestAKeyIsToldFromACredentialByItsForm(t *testing.T) {
 func TestAServersAddressInAKeyIsHttpsAHostAndAPortAndNothingMore(t *testing.T) {
 	for _, good := range []string{
 		"https://members.example.org", "https://members.example.org/", "https://Members.Example.ORG",
-		"https://localhost:8443", "https://192.0.2.1", "https://192.0.2.1:8443/", "https://[fd00::5]:8443",
+		"https://localhost:8443", "https://198.51.100.20", "https://198.51.100.20:8443/", "https://[fd00::5]:8443",
 		"https://[::1]", "https://a-b.c-d.example", "HTTPS://members.example.org", "https://x:65535",
 	} {
 		if _, err := ServerAddress(good); err != nil {
@@ -132,7 +132,7 @@ func TestAServersAddressInAKeyIsHttpsAHostAndAPortAndNothingMore(t *testing.T) {
 		"https://members.example.org?x=1", "https://members.example.org#top", "https://user@members.example.org",
 		"https://user:pass@members.example.org", "https://members.example.org:", "https://members.example.org:0",
 		"https://members.example.org:65536", "https://members.example.org:08443", "https://members.example.org:port",
-		"https://fd00::5", "https://[fd00::5", "https://[192.0.2.1]", "https://[fe80::1%25eth0]", "https://-x.example.org",
+		"https://fd00::5", "https://[fd00::5", "https://[192.0.2.5]", "https://[fe80::1%25eth0]", "https://-x.example.org",
 		"https://x-.example.org", "https://x..example.org", "https://x.example.org.", "https://x_y.example.org",
 		"https://10.0.0", "https://010.0.0.5", "https://300.1.1.1", "https://members.example.org\\x",
 		"https:// members.example.org", "https://members.example.org/%2e", "https:members.example.org",
@@ -161,7 +161,7 @@ func TestTwoAddressesAreTheSameServerByTheirSchemeHostAndPort(t *testing.T) {
 		{"https://members.example.org", "https://members.example.org:8443"},
 		{"https://members.example.org", "http://members.example.org"},
 		{"https://members.example.org", "https://www.members.example.org"},
-		{"https://192.0.2.1", "https://192.0.2.1"},
+		{"https://192.0.2.5", "https://192.0.2.6"},
 		{"https://localhost:8443", "https://127.0.0.1:8443"},
 		{"https://members.example.org", ""},
 		{"", ""},
@@ -176,7 +176,7 @@ func TestTwoAddressesAreTheSameServerByTheirSchemeHostAndPort(t *testing.T) {
 func TestAReaderWithNoKeyTakesAScannedKeyAndIsReady(t *testing.T) {
 	b, taker, saved, logged := keyBench(t)
 	b.start()
-	if b.state() != plugins.NotSetUp || b.last().Line2 != setUpWords || b.last().Address != "Or load its key at 192.0.2.1" {
+	if b.state() != plugins.NotSetUp || b.last().Line2 != setUpWords || b.last().Address != "Or load its key at 192.0.2.9" {
 		t.Fatalf("shown %+v", b.last())
 	}
 	if b.checker.stateCalls != 0 {
@@ -206,17 +206,17 @@ func TestAKeyTheServerDoesNotTakeSaysSoOnceAndIsNotTriedAgain(t *testing.T) {
 		line1   string
 		line2   string
 	}{
-		{fmt.Errorf("401 noCredential: %w", ErrKeyRefused), "192.0.2.1", "Key not good", "Ask for the key to be shown again on the Hardware page"},
-		{fmt.Errorf("403 addressNotAllowed: %w", ErrAddressNotAllowed), "192.0.2.1", "Key not taken", "Not on the building's network: check its network"},
-		{fmt.Errorf("429: %w", ErrOverLimit), "192.0.2.1", "Too many tries", "Wait a minute, then scan the key again"},
-		{fmt.Errorf("x509: %w", ErrClockNotSet), "192.0.2.1", "Not ready yet", "Waiting for the clock: scan again in a minute"},
-		{fmt.Errorf("x509: unknown authority: %w", ErrNotTrusted), "192.0.2.1", "Server not trusted", "Check the address, or tell an admin"},
-		{fmt.Errorf("302: %w", ErrRedirected), "192.0.2.1", "Key not taken", "The server sent it elsewhere: check the address"},
-		{errors.New("connection refused"), "192.0.2.1", "Server not reached", "Scan the key again in a minute"},
+		{fmt.Errorf("401 noCredential: %w", ErrKeyRefused), "192.0.2.9", "Key not good", "Ask for the key to be shown again on the Hardware page"},
+		{fmt.Errorf("403 addressNotAllowed: %w", ErrAddressNotAllowed), "192.0.2.9", "Key not taken", "Not on the building's network: check its network"},
+		{fmt.Errorf("429: %w", ErrOverLimit), "192.0.2.9", "Too many tries", "Wait a minute, then scan the key again"},
+		{fmt.Errorf("x509: %w", ErrClockNotSet), "192.0.2.9", "Not ready yet", "Waiting for the clock: scan again in a minute"},
+		{fmt.Errorf("x509: unknown authority: %w", ErrNotTrusted), "192.0.2.9", "Server not trusted", "Check the address, or tell an admin"},
+		{fmt.Errorf("302: %w", ErrRedirected), "192.0.2.9", "Key not taken", "The server sent it elsewhere: check the address"},
+		{errors.New("connection refused"), "192.0.2.9", "Server not reached", "Scan the key again in a minute"},
 		{errors.New("no route"), NoNetwork, "Server not reached", "No network: check the cable or Wi-Fi"},
-		{fmt.Errorf("403 addressBlocked: %w", ErrAddressBlocked), "192.0.2.1", "Key not taken", "Ask for the key to be shown again, or tell an admin"},
-		{fmt.Errorf("503: %w", errors.New("the server answered 503")), "192.0.2.1", "Server not reached", "Scan the key again in a minute"},
-		{fmt.Errorf("reading the server's answer: %w", ErrAnswerUnreadable), "192.0.2.1", "Key not taken", "The server's answer could not be read: tell an admin"},
+		{fmt.Errorf("403 addressBlocked: %w", ErrAddressBlocked), "192.0.2.9", "Key not taken", "Ask for the key to be shown again, or tell an admin"},
+		{fmt.Errorf("503: %w", errors.New("the server answered 503")), "192.0.2.9", "Server not reached", "Scan the key again in a minute"},
+		{fmt.Errorf("reading the server's answer: %w", ErrAnswerUnreadable), "192.0.2.9", "Key not taken", "The server's answer could not be read: tell an admin"},
 	} {
 		b, taker, saved, logged := keyBench(t)
 		b.address = c.address
@@ -365,7 +365,7 @@ func TestOutOfServiceHasTheReadersOwnWordsAndTheServersWin(t *testing.T) {
 }
 
 // otherServer is a server the bench's reader does not belong to.
-const otherServer = "https://192.0.2.1:8443"
+const otherServer = "https://203.0.113.40:8443"
 
 func TestAReaderThatBelongsToNoServerAsksNothingAndTakesTheServerOfTheFirstKeyThatNamesOne(t *testing.T) {
 	b, taker, saved, logged := keyBench(t)

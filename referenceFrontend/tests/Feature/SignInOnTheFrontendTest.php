@@ -93,7 +93,7 @@ final class SignInOnTheFrontendTest extends TestCase
 
     public function test_a_page_reached_by_an_ip_address_offers_no_passkey_and_asks_for_no_challenge(): void
     {
-        $page = $this->get('http://192.0.2.1/sign-in');
+        $page = $this->get('http://192.0.2.7/sign-in');
 
         $page->assertOk()->assertDontSee('Sign in with a passkey')->assertDontSee('data-mh-passkey=', false)->assertSee('Email address');
         $this->assertSame([], $this->api->callsTo('POST', self::PASSKEY_CHALLENGES));

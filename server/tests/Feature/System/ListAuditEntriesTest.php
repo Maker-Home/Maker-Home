@@ -344,7 +344,7 @@ final class ListAuditEntriesTest extends SystemTestCase
         }));
         $actors->actingAs(FakeActorContext::person($person->public_id), static fn (): bool|Refusal => DB::transaction(static fn (): bool|Refusal => $store->unset($gone)));
         $actors->actingAs(
-            new Actor(ActorOrigin::Request, ActorType::IntegrationKey, CredentialType::IntegrationKey, $this->ids->next()->value, integrationKeyId: $key->public_id, connectionAddress: '192.0.2.1'),
+            new Actor(ActorOrigin::Request, ActorType::IntegrationKey, CredentialType::IntegrationKey, $this->ids->next()->value, integrationKeyId: $key->public_id, connectionAddress: '192.0.2.50'),
             static fn (): SettingView|Refusal => DB::transaction(static fn (): SettingView|Refusal => $store->set($kept, 2)),
         );
 

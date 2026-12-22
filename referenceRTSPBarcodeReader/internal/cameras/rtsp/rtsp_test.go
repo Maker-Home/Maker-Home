@@ -33,7 +33,7 @@ func fakeTools(t *testing.T) (cameras.Tools, string) {
 
 func TestTheStreamIsReadWholeFrameByFrameAndItsLossSaysNoPassword(t *testing.T) {
 	tools, args := fakeTools(t)
-	settings := cameras.Settings{Address: "192.0.2.1", User: "admin", Password: "camera-password-1", StreamPath: "/h264Preview_01_sub", Tools: tools}
+	settings := cameras.Settings{Address: "192.0.2.40", User: "admin", Password: "camera-password-1", StreamPath: "/h264Preview_01_sub", Tools: tools}
 	stream, err := Open(context.Background(), settings, DefaultStreamPath)
 	if err != nil {
 		t.Fatal(err)
@@ -61,7 +61,7 @@ func TestTheStreamIsReadWholeFrameByFrameAndItsLossSaysNoPassword(t *testing.T) 
 		t.Fatalf("the loss says %q", lost)
 	}
 	given, _ := os.ReadFile(args)
-	address := "rtsp://admin:camera-password-1@192.0.2.1:554/h264Preview_01_sub"
+	address := "rtsp://admin:camera-password-1@192.0.2.40:554/h264Preview_01_sub"
 	want := append(ProbeArgs(address), ReadArgs(address, 0, false)...)
 	if got := strings.Split(strings.TrimSpace(string(given)), "\n"); !slices.Equal(got, want) {
 		t.Fatalf("the programs were given %q, want %q", got, want)
@@ -80,7 +80,7 @@ func TestASizeFfprobeDoesNotSayIsRefused(t *testing.T) {
 }
 
 func TestAProgramThatIsNotThereSaysSo(t *testing.T) {
-	settings := cameras.Settings{Address: "192.0.2.1", User: "admin", Password: "camera-password-1", Tools: cameras.Tools{FFmpeg: "/nowhere/ffmpeg", FFprobe: "/nowhere/ffprobe"}}
+	settings := cameras.Settings{Address: "192.0.2.40", User: "admin", Password: "camera-password-1", Tools: cameras.Tools{FFmpeg: "/nowhere/ffmpeg", FFprobe: "/nowhere/ffprobe"}}
 	_, err := Open(context.Background(), settings, DefaultStreamPath)
 	if err == nil || strings.Contains(err.Error(), "camera-password-1") {
 		t.Fatalf("%v", err)
@@ -98,7 +98,7 @@ func TestAHungFfmpegIsKilledAndClosingItNeverHangs(t *testing.T) {
 	}
 	// ffmpeg gives nothing, and leaves a child of its own holding its output open.
 	tools := cameras.Tools{FFprobe: write("ffprobe", "echo 16,16\n"), FFmpeg: write("ffmpeg", "sleep 600 &\nsleep 600\n")}
-	stream, err := Open(context.Background(), cameras.Settings{Address: "192.0.2.1", Tools: tools}, DefaultStreamPath)
+	stream, err := Open(context.Background(), cameras.Settings{Address: "192.0.2.40", Tools: tools}, DefaultStreamPath)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -117,7 +117,7 @@ func TestAHungFfmpegIsKilledAndClosingItNeverHangs(t *testing.T) {
 }
 
 func TestTheDecodingSettingsShapeFfmpegsArguments(t *testing.T) {
-	const address = "rtsp://192.0.2.1:554/"
+	const address = "rtsp://192.0.2.40:554/"
 	head := []string{"-nostdin", "-loglevel", "error", "-rtsp_transport", "tcp", "-fflags", "nobuffer", "-flags", "low_delay", "-analyzeduration", "0", "-probesize", "32"}
 	tail := func(filter string) []string {
 		return []string{"-i", address, "-an", "-vf", filter, "-f", "rawvideo", "pipe:1"}

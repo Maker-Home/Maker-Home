@@ -115,8 +115,8 @@ var words = Words{Heading: "Welcome", Place: "Front Door", Link: "https://exampl
 // everyScreen is a status for every state and every layout built in, with words in each.
 func everyScreen() []plugins.Status {
 	statuses := []plugins.Status{
-		{State: plugins.NotSetUp, Line1: "Not set up", Line2: "Scan the key the Hardware page shows", Address: "Or load its key at 192.0.2.1"},
-		{State: plugins.NotSetUp, Line1: "Not set up", Line2: "Key refused: scan the new key the Hardware page shows", Address: "Or load its key at 192.0.2.1"},
+		{State: plugins.NotSetUp, Line1: "Not set up", Line2: "Scan the key the Hardware page shows", Address: "Or load its key at 192.0.2.2"},
+		{State: plugins.NotSetUp, Line1: "Not set up", Line2: "Key refused: scan the new key the Hardware page shows", Address: "Or load its key at 198.51.100.200"},
 		{State: plugins.NotSetUp, Line1: "Key not good", Line2: "Ask for the key to be shown again on the Hardware page"},
 		{State: plugins.Ready},
 		{State: plugins.Allowed, Line1: "Access granted", Line2: "abcdefghijklmnopqrstuvwxyz0123456"},
@@ -324,8 +324,8 @@ func TestTheServersPlaceIsShownWhereTheWaitingScreenNamesNone(t *testing.T) {
 }
 
 func TestANotSetUpScreenShowsHowToSetItUpAndTheAddressAtItsFoot(t *testing.T) {
-	plain := texts(plugins.Status{State: plugins.NotSetUp, Line1: "Not set up", Line2: "Scan the key the Hardware page shows", Address: "Or load its key at 192.0.2.1"})
-	if !strings.Contains(plain, "Not set up | Scan the key the Hardware page shows") || !strings.Contains(plain, "Or load its key at 192.0.2.1") || strings.Contains(plain, "Front Door") {
+	plain := texts(plugins.Status{State: plugins.NotSetUp, Line1: "Not set up", Line2: "Scan the key the Hardware page shows", Address: "Or load its key at 192.0.2.2"})
+	if !strings.Contains(plain, "Not set up | Scan the key the Hardware page shows") || !strings.Contains(plain, "Or load its key at 192.0.2.2") || strings.Contains(plain, "Front Door") {
 		t.Fatalf("drew %q", plain)
 	}
 }

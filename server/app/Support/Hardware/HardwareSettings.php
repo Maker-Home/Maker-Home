@@ -81,7 +81,7 @@ final readonly class HardwareSettings
             $taken = is_string($value) && strlen($value) <= self::SERVER_ADDRESS_MOST
                 && preg_match('~^http://[A-Za-z0-9.-]+(:[0-9]{1,5})?/?$~D', $value) === 1;
 
-            return $taken ? null : 'Enter an address that begins http://, such as http://192.0.2.1:8193, with nothing after the host and port, at most 63 characters.';
+            return $taken ? null : 'Enter an address that begins http://, such as http://192.0.2.5:8193, with nothing after the host and port, at most 63 characters.';
         };
     }
 }

@@ -47,8 +47,8 @@ final class ListAuditEntriesPersonalTokenTest extends SystemTestCase
         $token = $this->token('Backup script');
         $byToken = $this->write($this->tokenActor($token));
         $byBrowser = $this->write(FakeActorContext::person((string) $token->person?->public_id));
-        $byLink = $this->write(new Actor(ActorOrigin::Request, ActorType::Link, CredentialType::Link, $this->ids->next()->value, scope: 'payLink', connectionAddress: '192.0.2.1', signInSessionId: $this->ids->next()->value));
-        $byKey = $this->write(new Actor(ActorOrigin::Request, ActorType::IntegrationKey, CredentialType::IntegrationKey, $this->ids->next()->value, integrationKeyId: $this->ids->next()->value, connectionAddress: '192.0.2.1'));
+        $byLink = $this->write(new Actor(ActorOrigin::Request, ActorType::Link, CredentialType::Link, $this->ids->next()->value, scope: 'payLink', connectionAddress: '192.0.2.50', signInSessionId: $this->ids->next()->value));
+        $byKey = $this->write(new Actor(ActorOrigin::Request, ActorType::IntegrationKey, CredentialType::IntegrationKey, $this->ids->next()->value, integrationKeyId: $this->ids->next()->value, connectionAddress: '192.0.2.50'));
 
         $this->assertSame(['type' => 'personalToken', 'scopes' => ['everything'], 'personalToken' => ['id' => $token->public_id, 'name' => 'Backup script']], ApiTestCase::withoutTags($this->credentialOf($byToken, $as)));
         $this->assertNull($this->credentialOf($byBrowser, $as)['personalToken']);
@@ -160,7 +160,7 @@ final class ListAuditEntriesPersonalTokenTest extends SystemTestCase
             personId: (string) $token->person?->public_id,
             scope: TokenScope::Everything->value,
             operationId: $operationId,
-            connectionAddress: '192.0.2.1',
+            connectionAddress: '192.0.2.50',
             signInSessionId: $token->public_id,
         );
     }

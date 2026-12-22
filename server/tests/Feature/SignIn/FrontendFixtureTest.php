@@ -161,7 +161,7 @@ final class FrontendFixtureTest extends SignInTestCase
 
     public function test_the_development_frontend_also_returns_to_the_address_the_site_is_reached_by(): void
     {
-        config(['app.url' => 'https://192.0.2.1:8192', 'app.development.second_address' => null]);
+        config(['app.url' => 'https://198.51.100.2:8192', 'app.development.second_address' => null]);
         $fixture = $this->app->make(FrontendFixture::class);
         $this->nameAlone($fixture);
         $made = $fixture->development();
@@ -172,7 +172,7 @@ final class FrontendFixtureTest extends SignInTestCase
             $loadedAgain = $fixture->development();
             $this->assertNotInstanceOf(Refusal::class, $loadedAgain);
             $again = $loadedAgain['client']->redirect_uris;
-            $client = ['client' => $made['client'], 'secret' => FrontendFixture::DEVELOPMENT_CLIENT_SECRET, 'redirectUri' => 'https://192.0.2.1:8191/sign-in/return'];
+            $client = ['client' => $made['client'], 'secret' => FrontendFixture::DEVELOPMENT_CLIENT_SECRET, 'redirectUri' => 'https://198.51.100.2:8191/sign-in/return'];
             $token = $this->callers->exchange($client, $this->callers->authorize($this->callers->signedIn()['session'], $client))['access_token'];
         } finally {
             // The development client is one for the whole run, so it is given back its own two addresses.
@@ -182,8 +182,8 @@ final class FrontendFixtureTest extends SignInTestCase
         $both = [
             'https://frontend.localhost:8191/sign-in/return', 'https://frontend.localhost:8191/reauthentication/return',
             'https://frontend.localhost:8191/checkout/return', 'https://frontend.localhost:8191/checkout/cancel',
-            'https://192.0.2.1:8191/sign-in/return', 'https://192.0.2.1:8191/reauthentication/return',
-            'https://192.0.2.1:8191/checkout/return', 'https://192.0.2.1:8191/checkout/cancel',
+            'https://198.51.100.2:8191/sign-in/return', 'https://198.51.100.2:8191/reauthentication/return',
+            'https://198.51.100.2:8191/checkout/return', 'https://198.51.100.2:8191/checkout/cancel',
         ];
         $this->assertSame($both, $first);
         $this->assertSame($both, $again, 'Loading the samples again adds nothing.');
@@ -192,7 +192,7 @@ final class FrontendFixtureTest extends SignInTestCase
 
     public function test_the_development_frontend_returns_to_both_addresses_when_a_second_is_set(): void
     {
-        config(['app.url' => 'https://192.0.2.1:8192', 'app.development.second_address' => '192.0.2.1']);
+        config(['app.url' => 'https://198.51.100.2:8192', 'app.development.second_address' => '203.0.113.4']);
         $fixture = $this->app->make(FrontendFixture::class);
         $this->nameAlone($fixture);
         $made = $fixture->development();
@@ -203,7 +203,7 @@ final class FrontendFixtureTest extends SignInTestCase
             $loadedAgain = $fixture->development();
             $this->assertNotInstanceOf(Refusal::class, $loadedAgain);
             $again = $loadedAgain['client']->redirect_uris;
-            $client = ['client' => $made['client'], 'secret' => FrontendFixture::DEVELOPMENT_CLIENT_SECRET, 'redirectUri' => 'https://192.0.2.1:8191/sign-in/return'];
+            $client = ['client' => $made['client'], 'secret' => FrontendFixture::DEVELOPMENT_CLIENT_SECRET, 'redirectUri' => 'https://203.0.113.4:8191/sign-in/return'];
             $token = $this->callers->exchange($client, $this->callers->authorize($this->callers->signedIn()['session'], $client))['access_token'];
         } finally {
             // The development client is one for the whole run, so it is given back its own addresses.
@@ -213,10 +213,10 @@ final class FrontendFixtureTest extends SignInTestCase
         $all = [
             'https://frontend.localhost:8191/sign-in/return', 'https://frontend.localhost:8191/reauthentication/return',
             'https://frontend.localhost:8191/checkout/return', 'https://frontend.localhost:8191/checkout/cancel',
-            'https://192.0.2.1:8191/sign-in/return', 'https://192.0.2.1:8191/reauthentication/return',
-            'https://192.0.2.1:8191/checkout/return', 'https://192.0.2.1:8191/checkout/cancel',
-            'https://192.0.2.1:8191/sign-in/return', 'https://192.0.2.1:8191/reauthentication/return',
-            'https://192.0.2.1:8191/checkout/return', 'https://192.0.2.1:8191/checkout/cancel',
+            'https://198.51.100.2:8191/sign-in/return', 'https://198.51.100.2:8191/reauthentication/return',
+            'https://198.51.100.2:8191/checkout/return', 'https://198.51.100.2:8191/checkout/cancel',
+            'https://203.0.113.4:8191/sign-in/return', 'https://203.0.113.4:8191/reauthentication/return',
+            'https://203.0.113.4:8191/checkout/return', 'https://203.0.113.4:8191/checkout/cancel',
         ];
         $this->assertSame($all, $first);
         $this->assertSame($all, $again, 'Loading the samples again adds nothing.');
@@ -225,7 +225,7 @@ final class FrontendFixtureTest extends SignInTestCase
 
     public function test_a_second_address_alone_is_never_registered(): void
     {
-        config(['app.url' => 'https://server.localhost:8192', 'app.development.second_address' => '192.0.2.1']);
+        config(['app.url' => 'https://server.localhost:8192', 'app.development.second_address' => '203.0.113.4']);
 
         $made = $this->app->make(FrontendFixture::class)->development();
         $this->assertNotInstanceOf(Refusal::class, $made);
@@ -302,17 +302,17 @@ final class FrontendFixtureTest extends SignInTestCase
         $this->assertStringStartsWith('https://frontend.localhost:8191/', FrontendFixture::DEVELOPMENT_RETURN_URL);
         $this->assertStringContainsString('MH_SERVER_URL: https://server.localhost:8192'."\n", $compose);
 
-        $atAddress = DevelopmentFiles::composeOverride(['MH_DEV_ADDRESS' => '192.0.2.1']);
-        $this->assertStringContainsString('MH_SERVER_URL: https://192.0.2.1:8192'."\n", $atAddress);
-        $this->assertSame('192.0.2.1', (new DevelopmentSite(new Repository(['app' => ['url' => 'https://192.0.2.1:8192']])))->signInAddress(), 'The server reads the address back from its own.');
+        $atAddress = DevelopmentFiles::composeOverride(['MH_DEV_ADDRESS' => '198.51.100.2']);
+        $this->assertStringContainsString('MH_SERVER_URL: https://198.51.100.2:8192'."\n", $atAddress);
+        $this->assertSame('198.51.100.2', (new DevelopmentSite(new Repository(['app' => ['url' => 'https://198.51.100.2:8192']])))->signInAddress(), 'The server reads the address back from its own.');
 
-        $atBoth = DevelopmentFiles::composeOverride(['MH_DEV_ADDRESS' => '192.0.2.1', 'MH_DEV_SECOND_ADDRESS' => '192.0.2.1']);
-        $this->assertStringContainsString('MH_SERVER_URL: https://192.0.2.1:8192'."\n", $atBoth, 'The frontend reaches the server at the first address.');
+        $atBoth = DevelopmentFiles::composeOverride(['MH_DEV_ADDRESS' => '198.51.100.2', 'MH_DEV_SECOND_ADDRESS' => '203.0.113.4']);
+        $this->assertStringContainsString('MH_SERVER_URL: https://198.51.100.2:8192'."\n", $atBoth, 'The frontend reaches the server at the first address.');
         $this->assertStringNotContainsString('MH_SIGN_IN_URL', $atBoth, 'The frontend never sends a browser to the server.');
-        $this->assertStringContainsString('MH_FRONTEND_ORIGINS: https://frontend.localhost:8191,https://192.0.2.1:8191,https://192.0.2.1:8191'."\n", $atBoth, 'Each origin the client returns to.');
+        $this->assertStringContainsString('MH_FRONTEND_ORIGINS: https://frontend.localhost:8191,https://198.51.100.2:8191,https://203.0.113.4:8191'."\n", $atBoth, 'Each origin the client returns to.');
         preg_match('/^            MH_DEV_SECOND_ADDRESS: "([^"]*)"$/m', DevelopmentFiles::service($atBoth, 'mh-server'), $given);
-        $server = new DevelopmentSite(new Repository(['app' => ['url' => 'https://192.0.2.1:8192', 'development' => ['second_address' => $given[1] ?? null]]]));
-        $this->assertSame(['192.0.2.1', '192.0.2.1'], $server->signInAddresses(), 'The server reads the second address from what its container is given.');
+        $server = new DevelopmentSite(new Repository(['app' => ['url' => 'https://198.51.100.2:8192', 'development' => ['second_address' => $given[1] ?? null]]]));
+        $this->assertSame(['198.51.100.2', '203.0.113.4'], $server->signInAddresses(), 'The server reads the second address from what its container is given.');
     }
 
     public function test_the_development_frontend_reaches_the_api_by_a_name_that_is_not_its_own_container(): void

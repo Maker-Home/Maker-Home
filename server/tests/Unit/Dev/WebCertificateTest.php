@@ -50,24 +50,24 @@ final class WebCertificateTest extends TestCase
 
     public function test_the_certificate_covers_the_first_address(): void
     {
-        $made = $this->script(['MH_DEV_ADDRESS' => '192.0.2.1']);
+        $made = $this->script(['MH_DEV_ADDRESS' => '198.51.100.2']);
 
         $this->assertSame(0, $made->getExitCode(), $made->getErrorOutput());
-        $this->assertSame([...self::LOCALHOST_NAMES, 'IPAddress:192.0.2.1'], $this->names());
+        $this->assertSame([...self::LOCALHOST_NAMES, 'IPAddress:198.51.100.2'], $this->names());
     }
 
     public function test_a_certificate_for_the_first_address_is_made_again_for_both_and_then_left_as_it_is(): void
     {
-        $this->script(['MH_DEV_ADDRESS' => '192.0.2.1']);
-        $both = ['MH_DEV_ADDRESS' => '192.0.2.1', 'MH_DEV_SECOND_ADDRESS' => '192.0.2.1'];
+        $this->script(['MH_DEV_ADDRESS' => '198.51.100.2']);
+        $both = ['MH_DEV_ADDRESS' => '198.51.100.2', 'MH_DEV_SECOND_ADDRESS' => '203.0.113.4'];
 
         $remade = $this->script($both);
         $certificate = (string) file_get_contents($this->folder.'/development.crt');
         $again = $this->script($both);
 
         $this->assertSame(0, $remade->getExitCode(), $remade->getErrorOutput());
-        $this->assertStringContainsString('Making the development certificate for server.localhost and frontend.localhost and 192.0.2.1 and 192.0.2.1.', $remade->getOutput());
-        $this->assertSame([...self::LOCALHOST_NAMES, 'IPAddress:192.0.2.1', 'IPAddress:192.0.2.1'], $this->names());
+        $this->assertStringContainsString('Making the development certificate for server.localhost and frontend.localhost and 198.51.100.2 and 203.0.113.4.', $remade->getOutput());
+        $this->assertSame([...self::LOCALHOST_NAMES, 'IPAddress:198.51.100.2', 'IPAddress:203.0.113.4'], $this->names());
         $this->assertSame(0, $again->getExitCode(), $again->getErrorOutput());
         $this->assertSame('', $again->getOutput(), 'A certificate that covers both is kept.');
         $this->assertSame($certificate, (string) file_get_contents($this->folder.'/development.crt'));
@@ -75,26 +75,26 @@ final class WebCertificateTest extends TestCase
 
     public function test_a_certificate_for_both_is_made_again_when_the_second_changes(): void
     {
-        $this->script(['MH_DEV_ADDRESS' => '192.0.2.1', 'MH_DEV_SECOND_ADDRESS' => '192.0.2.1']);
+        $this->script(['MH_DEV_ADDRESS' => '198.51.100.2', 'MH_DEV_SECOND_ADDRESS' => '203.0.113.4']);
 
-        $remade = $this->script(['MH_DEV_ADDRESS' => '192.0.2.1', 'MH_DEV_SECOND_ADDRESS' => '192.0.2.1']);
+        $remade = $this->script(['MH_DEV_ADDRESS' => '198.51.100.2', 'MH_DEV_SECOND_ADDRESS' => '203.0.113.9']);
 
         $this->assertSame(0, $remade->getExitCode(), $remade->getErrorOutput());
-        $this->assertContains('IPAddress:192.0.2.1', $this->names());
+        $this->assertContains('IPAddress:203.0.113.9', $this->names());
     }
 
     public function test_a_second_address_the_same_as_the_first_is_one_address(): void
     {
-        $made = $this->script(['MH_DEV_ADDRESS' => '192.0.2.1', 'MH_DEV_SECOND_ADDRESS' => '192.0.2.1']);
+        $made = $this->script(['MH_DEV_ADDRESS' => '198.51.100.2', 'MH_DEV_SECOND_ADDRESS' => '198.51.100.2']);
 
         $this->assertSame(0, $made->getExitCode(), $made->getErrorOutput());
-        $this->assertStringContainsString('frontend.localhost and 192.0.2.1.', $made->getOutput());
-        $this->assertSame([...self::LOCALHOST_NAMES, 'IPAddress:192.0.2.1'], $this->names());
+        $this->assertStringContainsString('frontend.localhost and 198.51.100.2.', $made->getOutput());
+        $this->assertSame([...self::LOCALHOST_NAMES, 'IPAddress:198.51.100.2'], $this->names());
     }
 
     public function test_a_second_address_alone_is_refused_and_no_certificate_is_made(): void
     {
-        $refused = $this->script(['MH_DEV_SECOND_ADDRESS' => '192.0.2.1']);
+        $refused = $this->script(['MH_DEV_SECOND_ADDRESS' => '203.0.113.4']);
 
         $this->assertSame(1, $refused->getExitCode());
         $this->assertSame("MH_DEV_SECOND_ADDRESS is used only beside MH_DEV_ADDRESS, which is not set: set MH_DEV_ADDRESS too, or take MH_DEV_SECOND_ADDRESS out.\n", $refused->getErrorOutput());
@@ -112,8 +112,8 @@ final class WebCertificateTest extends TestCase
             'a first that is a name' => ['MH_DEV_ADDRESS', 'members.example.org'],
             'a first that is every address' => ['MH_DEV_ADDRESS', '0.0.0.0'],
             'a second that is a name' => ['MH_DEV_SECOND_ADDRESS', 'members.example.org'],
-            'a second that is cut short' => ['MH_DEV_SECOND_ADDRESS', '192.168.50'],
-            'a second with a part too large' => ['MH_DEV_SECOND_ADDRESS', '192.0.2.1'],
+            'a second that is cut short' => ['MH_DEV_SECOND_ADDRESS', '203.0.113'],
+            'a second with a part too large' => ['MH_DEV_SECOND_ADDRESS', '203.0.113.256'],
             'a second that is every address' => ['MH_DEV_SECOND_ADDRESS', '0.0.0.0'],
             'a second that is an IPv6 address' => ['MH_DEV_SECOND_ADDRESS', 'fd00::4'],
         ];
@@ -122,10 +122,10 @@ final class WebCertificateTest extends TestCase
     #[DataProvider('notAddresses')]
     public function test_an_address_that_is_not_an_ipv4_address_of_this_machine_is_refused(string $variable, string $value): void
     {
-        $refused = $this->script(['MH_DEV_ADDRESS' => '192.0.2.1', $variable => $value]);
+        $refused = $this->script(['MH_DEV_ADDRESS' => '198.51.100.2', $variable => $value]);
 
         $this->assertSame(1, $refused->getExitCode());
-        $this->assertSame("{$variable} is an IPv4 address of this machine, such as 192.0.2.1, not \"{$value}\".\n", $refused->getErrorOutput());
+        $this->assertSame("{$variable} is an IPv4 address of this machine, such as 198.51.100.2, not \"{$value}\".\n", $refused->getErrorOutput());
         $this->assertFileDoesNotExist($this->folder.'/development.crt');
     }
 
@@ -149,7 +149,7 @@ final class WebCertificateTest extends TestCase
     /**
      * The names the certificate in the folder covers, as the script reads them.
      *
-     * @return list<string> Such as `DNS:server.localhost` and `IPAddress:192.0.2.1`.
+     * @return list<string> Such as `DNS:server.localhost` and `IPAddress:198.51.100.2`.
      */
     private function names(): array
     {

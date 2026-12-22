@@ -278,7 +278,7 @@ final class CallLinkLandingsTest extends SignInPagesTestCase
             requestId: 'R3qu0002',
             personId: 'P3rsonAc',
             statedAddress: '203.0.113.7',
-            connectionAddress: '192.0.2.1',
+            connectionAddress: '192.0.2.50',
             addressVouchedBy: AddressVoucher::FrontendKey,
             vouchingIntegrationKeyId: $frontend->key->public_id,
             frontendKeyId: $frontend->key->public_id,

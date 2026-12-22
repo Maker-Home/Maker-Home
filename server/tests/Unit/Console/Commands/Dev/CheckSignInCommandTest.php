@@ -140,15 +140,15 @@ final class CheckSignInCommandTest extends TestCase
 
     public function test_a_site_reached_by_an_address_is_said_in_one_line_and_walked_there_with_its_cookies_kept_together(): void
     {
-        $server = 'https://192.0.2.1:8192';
-        $frontend = 'https://192.0.2.1:8191';
+        $server = 'https://198.51.100.2:8192';
+        $frontend = 'https://198.51.100.2:8191';
         $this->fakeSite([], $server, $frontend);
         config(['app.url' => $server]);
 
         [$exit, $printed] = $this->runCommand('mh:dev:check-sign-in', ['--certificate' => $this->certificate]);
 
         $this->assertSame(0, $exit, $printed);
-        $this->assertSame(1, substr_count($printed, 'The development site is reached from other machines (MH_DEV_ADDRESS is 192.0.2.1), and the sample admin\'s password is known to everyone.'));
+        $this->assertSame(1, substr_count($printed, 'The development site is reached from other machines (MH_DEV_ADDRESS is 198.51.100.2), and the sample admin\'s password is known to everyone.'));
         $this->assertStringContainsString('from '.$frontend.' to '.$server, $printed);
         $this->assertStringContainsString('Signing in works on the development site.', $printed);
         Http::assertSent(static fn (Request $request): bool => $request->url() === $frontend.'/sign-in?returnTo=%2Fportal');
@@ -158,16 +158,16 @@ final class CheckSignInCommandTest extends TestCase
 
     public function test_a_site_reached_by_two_addresses_names_both_in_one_line_and_is_walked_at_each(): void
     {
-        $server = 'https://192.0.2.1:8192';
-        $first = 'https://192.0.2.1:8191';
-        $second = 'https://192.0.2.1:8191';
+        $server = 'https://198.51.100.2:8192';
+        $first = 'https://198.51.100.2:8191';
+        $second = 'https://203.0.113.4:8191';
         $this->fakeSite([], $server, $first, [$second]);
-        config(['app.url' => $server, 'app.development.second_address' => '192.0.2.1']);
+        config(['app.url' => $server, 'app.development.second_address' => '203.0.113.4']);
 
         [$exit, $printed] = $this->runCommand('mh:dev:check-sign-in', ['--certificate' => $this->certificate]);
 
         $this->assertSame(0, $exit, $printed);
-        $this->assertSame(1, substr_count($printed, 'The development site is reached from other machines (MH_DEV_ADDRESS is 192.0.2.1 and MH_DEV_SECOND_ADDRESS is 192.0.2.1), and the sample admin\'s password is known to everyone.'));
+        $this->assertSame(1, substr_count($printed, 'The development site is reached from other machines (MH_DEV_ADDRESS is 198.51.100.2 and MH_DEV_SECOND_ADDRESS is 203.0.113.4), and the sample admin\'s password is known to everyone.'));
         $this->assertSame(1, substr_count($printed, 'from '.$first.' to '.$server));
         $this->assertSame(1, substr_count($printed, 'from '.$second.' to '.$server), 'The server\'s address stays the first.');
         $this->assertSame(2, substr_count($printed, 'works   '.self::STEPS[3].':'));
@@ -176,15 +176,15 @@ final class CheckSignInCommandTest extends TestCase
             Http::assertSent(static fn (Request $request): bool => $request->method() === 'POST' && $request->url() === $frontend.'/sign-in/password'
                 && $request->header('Cookie') === ['__Host-mhSession=one']);
         }
-        Http::assertNotSent(static fn (Request $request): bool => str_starts_with($request->url(), 'https://192.0.2.1:8192'));
+        Http::assertNotSent(static fn (Request $request): bool => str_starts_with($request->url(), 'https://203.0.113.4:8192'));
     }
 
     public function test_a_broken_walk_at_the_second_address_names_it(): void
     {
-        $server = 'https://192.0.2.1:8192';
-        $second = 'https://192.0.2.1:8191';
-        $this->fakeSite([], $server, 'https://192.0.2.1:8191');
-        config(['app.url' => $server, 'app.development.second_address' => '192.0.2.1']);
+        $server = 'https://198.51.100.2:8192';
+        $second = 'https://203.0.113.4:8191';
+        $this->fakeSite([], $server, 'https://198.51.100.2:8191');
+        config(['app.url' => $server, 'app.development.second_address' => '203.0.113.4']);
 
         [$exit, $printed] = $this->runCommand('mh:dev:check-sign-in', ['--certificate' => $this->certificate]);
 
@@ -197,12 +197,12 @@ final class CheckSignInCommandTest extends TestCase
     public function test_a_second_address_alone_is_said_plainly_and_the_walk_starts_at_the_frontends_name(): void
     {
         $this->fakeSite();
-        config(['app.development.second_address' => '192.0.2.1']);
+        config(['app.development.second_address' => '203.0.113.4']);
 
         [$exit, $printed] = $this->runCommand('mh:dev:check-sign-in', ['--certificate' => $this->certificate]);
 
         $this->assertSame(0, $exit, $printed);
-        $this->assertSame(1, substr_count($printed, 'MH_DEV_SECOND_ADDRESS is 192.0.2.1, but it is used only beside MH_DEV_ADDRESS, which is not set, so the web server does not start: set MH_DEV_ADDRESS too, or take MH_DEV_SECOND_ADDRESS out.'));
+        $this->assertSame(1, substr_count($printed, 'MH_DEV_SECOND_ADDRESS is 203.0.113.4, but it is used only beside MH_DEV_ADDRESS, which is not set, so the web server does not start: set MH_DEV_ADDRESS too, or take MH_DEV_SECOND_ADDRESS out.'));
         $this->assertStringNotContainsString('reached from other machines', $printed);
         $this->assertSame(1, substr_count($printed, 'Walking signing in'));
         $this->assertStringContainsString('from '.self::FRONTEND.' to '.self::SERVER, $printed);

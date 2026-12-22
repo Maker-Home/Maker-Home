@@ -40,41 +40,41 @@ final class DevelopmentSiteTest extends TestCase
 
     public function test_an_address_moves_the_web_ports_and_every_address_and_the_database_stays_on_loopback(): void
     {
-        $compose = DevelopmentFiles::composeOverride(['MH_DEV_ADDRESS' => '192.0.2.1']);
+        $compose = DevelopmentFiles::composeOverride(['MH_DEV_ADDRESS' => '198.51.100.2']);
 
-        $this->assertSame(['192.0.2.1:8190:80', '192.0.2.1:8191:8191', '192.0.2.1:8192:8192', '192.0.2.1:8193:8193', '127.0.0.1:8432:5432'], DevelopmentFiles::publishedPorts($compose));
-        $this->assertStringContainsString("    MH_SERVER_URL: https://192.0.2.1:8192\n", $compose);
-        $this->assertStringContainsString("            MH_FRONTEND_ORIGINS: https://frontend.localhost:8191,https://192.0.2.1:8191,https://frontend.localhost:8191\n", $compose);
-        $this->assertStringContainsString("            MH_DEV_ADDRESS: \"192.0.2.1\"\n            MH_DEV_SECOND_ADDRESS: \"\"\n", $compose);
+        $this->assertSame(['198.51.100.2:8190:80', '198.51.100.2:8191:8191', '198.51.100.2:8192:8192', '198.51.100.2:8193:8193', '127.0.0.1:8432:5432'], DevelopmentFiles::publishedPorts($compose));
+        $this->assertStringContainsString("    MH_SERVER_URL: https://198.51.100.2:8192\n", $compose);
+        $this->assertStringContainsString("            MH_FRONTEND_ORIGINS: https://frontend.localhost:8191,https://198.51.100.2:8191,https://frontend.localhost:8191\n", $compose);
+        $this->assertStringContainsString("            MH_DEV_ADDRESS: \"198.51.100.2\"\n            MH_DEV_SECOND_ADDRESS: \"\"\n", $compose);
         $this->assertStringContainsString("            MH_API_URL: http://mh-web\n", $compose, 'Inside the stack nothing changes.');
     }
 
     public function test_a_second_address_publishes_the_web_ports_there_too_and_every_address_of_the_server_stays_the_first(): void
     {
-        $compose = DevelopmentFiles::composeOverride(['MH_DEV_ADDRESS' => '192.0.2.1', 'MH_DEV_SECOND_ADDRESS' => '192.0.2.1']);
+        $compose = DevelopmentFiles::composeOverride(['MH_DEV_ADDRESS' => '198.51.100.2', 'MH_DEV_SECOND_ADDRESS' => '203.0.113.4']);
 
         $this->assertSame([
-            '192.0.2.1:8190:80', '192.0.2.1:8190:80', '192.0.2.1:8191:8191', '192.0.2.1:8191:8191',
-            '192.0.2.1:8192:8192', '192.0.2.1:8192:8192', '192.0.2.1:8193:8193', '192.0.2.1:8193:8193', '127.0.0.1:8432:5432',
+            '198.51.100.2:8190:80', '203.0.113.4:8190:80', '198.51.100.2:8191:8191', '203.0.113.4:8191:8191',
+            '198.51.100.2:8192:8192', '203.0.113.4:8192:8192', '198.51.100.2:8193:8193', '203.0.113.4:8193:8193', '127.0.0.1:8432:5432',
         ], DevelopmentFiles::publishedPorts($compose));
-        $this->assertStringContainsString("    MH_SERVER_URL: https://192.0.2.1:8192\n", $compose);
+        $this->assertStringContainsString("    MH_SERVER_URL: https://198.51.100.2:8192\n", $compose);
         $this->assertStringNotContainsString('MH_SIGN_IN_URL', $compose, 'The frontend never sends a browser to the server.');
-        $this->assertStringContainsString("            MH_FRONTEND_ORIGINS: https://frontend.localhost:8191,https://192.0.2.1:8191,https://192.0.2.1:8191\n", $compose);
-        $this->assertStringContainsString("            MH_DEV_ADDRESS: \"192.0.2.1\"\n            MH_DEV_SECOND_ADDRESS: \"192.0.2.1\"\n", DevelopmentFiles::service($compose, 'mh-web'), 'The certificate covers both.');
-        $this->assertStringContainsString("            MH_DEV_SECOND_ADDRESS: \"192.0.2.1\"\n", DevelopmentFiles::service($compose, 'mh-server'), 'The samples register both.');
+        $this->assertStringContainsString("            MH_FRONTEND_ORIGINS: https://frontend.localhost:8191,https://198.51.100.2:8191,https://203.0.113.4:8191\n", $compose);
+        $this->assertStringContainsString("            MH_DEV_ADDRESS: \"198.51.100.2\"\n            MH_DEV_SECOND_ADDRESS: \"203.0.113.4\"\n", DevelopmentFiles::service($compose, 'mh-web'), 'The certificate covers both.');
+        $this->assertStringContainsString("            MH_DEV_SECOND_ADDRESS: \"203.0.113.4\"\n", DevelopmentFiles::service($compose, 'mh-server'), 'The samples register both.');
     }
 
     public function test_a_second_address_alone_is_published_beside_loopback_where_the_web_server_refuses_to_start(): void
     {
-        $compose = DevelopmentFiles::composeOverride(['MH_DEV_SECOND_ADDRESS' => '192.0.2.1']);
+        $compose = DevelopmentFiles::composeOverride(['MH_DEV_SECOND_ADDRESS' => '203.0.113.4']);
 
         // Compose cannot leave the line out, so the web server's certificate script refuses it
         // (WebCertificateTest), and nothing answers on the ports.
         $this->assertSame([
-            '127.0.0.1:8190:80', '192.0.2.1:8190:80', '127.0.0.1:8191:8191', '192.0.2.1:8191:8191',
-            '127.0.0.1:8192:8192', '192.0.2.1:8192:8192', '127.0.0.1:8193:8193', '192.0.2.1:8193:8193', '127.0.0.1:8432:5432',
+            '127.0.0.1:8190:80', '203.0.113.4:8190:80', '127.0.0.1:8191:8191', '203.0.113.4:8191:8191',
+            '127.0.0.1:8192:8192', '203.0.113.4:8192:8192', '127.0.0.1:8193:8193', '203.0.113.4:8193:8193', '127.0.0.1:8432:5432',
         ], DevelopmentFiles::publishedPorts($compose));
-        $this->assertStringContainsString("            MH_DEV_ADDRESS: \"\"\n            MH_DEV_SECOND_ADDRESS: \"192.0.2.1\"\n", DevelopmentFiles::service($compose, 'mh-web'));
+        $this->assertStringContainsString("            MH_DEV_ADDRESS: \"\"\n            MH_DEV_SECOND_ADDRESS: \"203.0.113.4\"\n", DevelopmentFiles::service($compose, 'mh-web'));
         $this->assertStringContainsString("    MH_SERVER_URL: https://server.localhost:8192\n", $compose);
     }
 
@@ -109,15 +109,15 @@ final class DevelopmentSiteTest extends TestCase
     {
         return [
             'the frontend over HTTPS by its name' => [DevelopmentSite::FRONTEND_PORT, 'frontend.localhost', self::FRONTEND_ROOT],
-            'the frontend over HTTPS by an address' => [DevelopmentSite::FRONTEND_PORT, '192.0.2.1', self::FRONTEND_ROOT],
+            'the frontend over HTTPS by an address' => [DevelopmentSite::FRONTEND_PORT, '198.51.100.2', self::FRONTEND_ROOT],
             'the frontend port asked for the server by name' => [DevelopmentSite::FRONTEND_PORT, 'server.localhost', self::FRONTEND_ROOT],
             'the server over HTTPS by its name' => [DevelopmentSite::SERVER_PORT, 'server.localhost', self::SERVER_ROOT],
-            'the server over HTTPS by an address' => [DevelopmentSite::SERVER_PORT, '192.0.2.1', self::SERVER_ROOT],
+            'the server over HTTPS by an address' => [DevelopmentSite::SERVER_PORT, '198.51.100.2', self::SERVER_ROOT],
             'the server port asked for the frontend by name' => [DevelopmentSite::SERVER_PORT, 'frontend.localhost', self::SERVER_ROOT],
             'the server inside the stack over HTTP' => [80, 'mh-web', self::SERVER_ROOT],
             'the server over HTTP by its name' => [80, 'server.localhost', self::SERVER_ROOT],
             'the frontend over HTTP by its name' => [80, 'frontend.localhost', self::FRONTEND_ROOT],
-            'HTTP by an address' => [80, '192.0.2.1', null],
+            'HTTP by an address' => [80, '198.51.100.2', null],
             'HTTP by a name it does not know' => [80, 'localhost', null],
             'the HTTPS port it no longer has' => [443, 'server.localhost', null],
         ];
@@ -186,38 +186,38 @@ final class DevelopmentSiteTest extends TestCase
     {
         $local = 'https://frontend.localhost:8191';
         $reached = static fn (string $which): string => "The development site is reached from other machines ({$which}), and the sample admin's password is known to everyone.";
-        $first = 'https://192.0.2.1:8192';
-        $notAnAddress = static fn (string $given): string => "MH_DEV_SECOND_ADDRESS is an IPv4 address of this machine, such as 192.0.2.1, not \"{$given}\", so the web server does not start.";
+        $first = 'https://198.51.100.2:8192';
+        $notAnAddress = static fn (string $given): string => "MH_DEV_SECOND_ADDRESS is an IPv4 address of this machine, such as 203.0.113.4, not \"{$given}\", so the web server does not start.";
 
         return [
             'nothing set' => ['https://server.localhost:8192', null, null, null, [], [$local], []],
-            'a private address' => [$first, null, '192.0.2.1', null, ['192.0.2.1'], ['https://192.0.2.1:8191'], [$reached('MH_DEV_ADDRESS is 192.0.2.1')]],
+            'an address of this machine' => [$first, null, '198.51.100.2', null, ['198.51.100.2'], ['https://198.51.100.2:8191'], [$reached('MH_DEV_ADDRESS is 198.51.100.2')]],
             'a loopback address' => ['https://127.0.0.1:8192', null, '127.0.0.1', null, [], [$local],
                 ['MH_DEV_ADDRESS is 127.0.0.1, a loopback address, which cannot be used for signing in.']],
             'another loopback address' => ['https://127.0.0.2:8192', null, '127.0.0.2', null, [], [$local],
                 ['MH_DEV_ADDRESS is 127.0.0.2, a loopback address, which cannot be used for signing in.']],
             'a name of another server' => ['https://members.example.org', null, null, null, [], [$local], []],
             'no address' => [null, null, null, null, [], [$local], []],
-            'both addresses' => [$first, '192.0.2.1', '192.0.2.1', '192.0.2.1', ['192.0.2.1', '192.0.2.1'], ['https://192.0.2.1:8191', 'https://192.0.2.1:8191'],
-                [$reached('MH_DEV_ADDRESS is 192.0.2.1 and MH_DEV_SECOND_ADDRESS is 192.0.2.1')]],
-            'the second with space around it' => [$first, ' 192.0.2.1 ', '192.0.2.1', '192.0.2.1', ['192.0.2.1', '192.0.2.1'], ['https://192.0.2.1:8191', 'https://192.0.2.1:8191'],
-                [$reached('MH_DEV_ADDRESS is 192.0.2.1 and MH_DEV_SECOND_ADDRESS is 192.0.2.1')]],
-            'the second alone' => ['https://server.localhost:8192', '192.0.2.1', null, null, [], [$local],
-                ['MH_DEV_SECOND_ADDRESS is 192.0.2.1, but it is used only beside MH_DEV_ADDRESS, which is not set, so the web server does not start: set MH_DEV_ADDRESS too, or take MH_DEV_SECOND_ADDRESS out.']],
-            'the second the same as the first' => [$first, '192.0.2.1', '192.0.2.1', null, ['192.0.2.1'], ['https://192.0.2.1:8191'], [$reached('MH_DEV_ADDRESS is 192.0.2.1')]],
-            'a loopback second' => [$first, '127.0.0.1', '192.0.2.1', '127.0.0.1', ['192.0.2.1'], ['https://192.0.2.1:8191'],
-                [$reached('MH_DEV_ADDRESS is 192.0.2.1'), 'MH_DEV_SECOND_ADDRESS is 127.0.0.1, a loopback address, which cannot be used for signing in.']],
-            'a second that is a name' => [$first, 'members.example.org', '192.0.2.1', null, ['192.0.2.1'], ['https://192.0.2.1:8191'],
-                [$reached('MH_DEV_ADDRESS is 192.0.2.1'), $notAnAddress('members.example.org')]],
-            'a second that is cut short' => [$first, '192.168.50', '192.0.2.1', null, ['192.0.2.1'], ['https://192.0.2.1:8191'],
-                [$reached('MH_DEV_ADDRESS is 192.0.2.1'), $notAnAddress('192.168.50')]],
-            'a second that is every address' => [$first, '0.0.0.0', '192.0.2.1', null, ['192.0.2.1'], ['https://192.0.2.1:8191'],
-                [$reached('MH_DEV_ADDRESS is 192.0.2.1'), $notAnAddress('0.0.0.0')]],
-            'a second that is an IPv6 address' => [$first, 'fd00::4', '192.0.2.1', null, ['192.0.2.1'], ['https://192.0.2.1:8191'],
-                [$reached('MH_DEV_ADDRESS is 192.0.2.1'), $notAnAddress('fd00::4')]],
-            'a loopback first and a second' => ['https://127.0.0.1:8192', '192.0.2.1', '127.0.0.1', '192.0.2.1', ['192.0.2.1'], [$local, 'https://192.0.2.1:8191'],
-                [$reached('MH_DEV_SECOND_ADDRESS is 192.0.2.1'), 'MH_DEV_ADDRESS is 127.0.0.1, a loopback address, which cannot be used for signing in.']],
-            'an empty second' => [$first, '', '192.0.2.1', null, ['192.0.2.1'], ['https://192.0.2.1:8191'], [$reached('MH_DEV_ADDRESS is 192.0.2.1')]],
+            'both addresses' => [$first, '203.0.113.4', '198.51.100.2', '203.0.113.4', ['198.51.100.2', '203.0.113.4'], ['https://198.51.100.2:8191', 'https://203.0.113.4:8191'],
+                [$reached('MH_DEV_ADDRESS is 198.51.100.2 and MH_DEV_SECOND_ADDRESS is 203.0.113.4')]],
+            'the second with space around it' => [$first, ' 203.0.113.4 ', '198.51.100.2', '203.0.113.4', ['198.51.100.2', '203.0.113.4'], ['https://198.51.100.2:8191', 'https://203.0.113.4:8191'],
+                [$reached('MH_DEV_ADDRESS is 198.51.100.2 and MH_DEV_SECOND_ADDRESS is 203.0.113.4')]],
+            'the second alone' => ['https://server.localhost:8192', '203.0.113.4', null, null, [], [$local],
+                ['MH_DEV_SECOND_ADDRESS is 203.0.113.4, but it is used only beside MH_DEV_ADDRESS, which is not set, so the web server does not start: set MH_DEV_ADDRESS too, or take MH_DEV_SECOND_ADDRESS out.']],
+            'the second the same as the first' => [$first, '198.51.100.2', '198.51.100.2', null, ['198.51.100.2'], ['https://198.51.100.2:8191'], [$reached('MH_DEV_ADDRESS is 198.51.100.2')]],
+            'a loopback second' => [$first, '127.0.0.1', '198.51.100.2', '127.0.0.1', ['198.51.100.2'], ['https://198.51.100.2:8191'],
+                [$reached('MH_DEV_ADDRESS is 198.51.100.2'), 'MH_DEV_SECOND_ADDRESS is 127.0.0.1, a loopback address, which cannot be used for signing in.']],
+            'a second that is a name' => [$first, 'members.example.org', '198.51.100.2', null, ['198.51.100.2'], ['https://198.51.100.2:8191'],
+                [$reached('MH_DEV_ADDRESS is 198.51.100.2'), $notAnAddress('members.example.org')]],
+            'a second that is cut short' => [$first, '203.0.113', '198.51.100.2', null, ['198.51.100.2'], ['https://198.51.100.2:8191'],
+                [$reached('MH_DEV_ADDRESS is 198.51.100.2'), $notAnAddress('203.0.113')]],
+            'a second that is every address' => [$first, '0.0.0.0', '198.51.100.2', null, ['198.51.100.2'], ['https://198.51.100.2:8191'],
+                [$reached('MH_DEV_ADDRESS is 198.51.100.2'), $notAnAddress('0.0.0.0')]],
+            'a second that is an IPv6 address' => [$first, 'fd00::4', '198.51.100.2', null, ['198.51.100.2'], ['https://198.51.100.2:8191'],
+                [$reached('MH_DEV_ADDRESS is 198.51.100.2'), $notAnAddress('fd00::4')]],
+            'a loopback first and a second' => ['https://127.0.0.1:8192', '203.0.113.4', '127.0.0.1', '203.0.113.4', ['203.0.113.4'], [$local, 'https://203.0.113.4:8191'],
+                [$reached('MH_DEV_SECOND_ADDRESS is 203.0.113.4'), 'MH_DEV_ADDRESS is 127.0.0.1, a loopback address, which cannot be used for signing in.']],
+            'an empty second' => [$first, '', '198.51.100.2', null, ['198.51.100.2'], ['https://198.51.100.2:8191'], [$reached('MH_DEV_ADDRESS is 198.51.100.2')]],
         ];
     }
 

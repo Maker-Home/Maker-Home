@@ -45,7 +45,7 @@ final class FakeActorContext implements ActorContext
             scope: 'everything',
             operationId: 'changeThing',
             statedAddress: '203.0.113.7',
-            connectionAddress: '192.0.2.1',
+            connectionAddress: '192.0.2.50',
             addressVouchedBy: AddressVoucher::FrontendKey,
             vouchingIntegrationKeyId: 'Fron0001',
         );

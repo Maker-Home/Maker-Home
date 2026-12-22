@@ -66,32 +66,32 @@ final class BuildingNetworkTest extends HardwareTestCase
     {
         $admin = $this->manager();
         $reader = $this->reader($admin['headers']);
-        BuildingNetwork::set(['192.0.2.1/24']);
+        BuildingNetwork::set(['198.51.100.0/24']);
         $keyId = (string) DB::table('integration_keys')->where('hardware_id', DB::table('hardware')->where('public_id', $reader['id'])->value('id'))->value('public_id');
 
-        $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.1']);
+        $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.44']);
         $this->current($reader['key'])->assertStatus(200)->assertJsonPath('hardware.state', 'online');
-        $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.1']);
+        $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.44']);
         $this->current($reader['key'])->assertStatus(403)->assertJsonPath('error.code', 'addressNotAllowed');
 
-        $this->assertSame(1, $this->counted($keyId.' 192.0.2.1'), 'One refusal is one counted event.');
-        $this->assertSame(0, $this->counted($keyId.' 192.0.2.1'));
+        $this->assertSame(1, $this->counted($keyId.' 192.0.2.44'), 'One refusal is one counted event.');
+        $this->assertSame(0, $this->counted($keyId.' 198.51.100.44'));
     }
 
     public function test_an_inside_address_on_the_connectors_listener_is_refused_stated_by_the_front_or_not(): void
     {
         $admin = $this->manager();
         $reader = $this->reader($admin['headers']);
-        BuildingNetwork::set(['192.0.2.1/24', '127.0.0.0/8']);
+        BuildingNetwork::set(['198.51.100.0/24', '127.0.0.0/8']);
         $this->asSystem(fn (): array => $this->app->make(SettingFixture::class)->set(RateLimitSettings::FRONT_ADDRESS_HEADER, self::FRONT_HEADER));
         $this->app->make(StoredSettings::class)->refresh();
 
         $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.1', 'MH_LISTENER' => TrustedCallerAddress::CONNECTOR_LISTENER]);
-        $stated = $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: [...$this->withKey($reader['key']), self::FRONT_HEADER => '192.0.2.1', 'X-Forwarded-Proto' => 'https']);
-        $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.1', 'MH_LISTENER' => TrustedCallerAddress::CONNECTOR_LISTENER]);
+        $stated = $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: [...$this->withKey($reader['key']), self::FRONT_HEADER => '198.51.100.45', 'X-Forwarded-Proto' => 'https']);
+        $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.44', 'MH_LISTENER' => TrustedCallerAddress::CONNECTOR_LISTENER]);
         $bare = $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: [...$this->withKey($reader['key']), 'X-Forwarded-Proto' => 'https']);
 
-        $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.1', 'MH_LISTENER' => 'direct']);
+        $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.44', 'MH_LISTENER' => 'direct']);
         $direct = $this->current($reader['key']);
         // The run's database keeps settings, and other tests read the front's header as unset.
         $this->asSystem(fn (): array => $this->app->make(SettingFixture::class)->set(RateLimitSettings::FRONT_ADDRESS_HEADER, RateLimitSettings::DEFAULT_FRONT_ADDRESS_HEADER));
@@ -126,13 +126,13 @@ final class BuildingNetworkTest extends HardwareTestCase
         $made = $this->setUpWithKey($admin['headers'], $added['id'])->assertStatus(201)->assertJsonPath('integrationKey.allowedNetworks', ['buildingNetwork' => true, 'ranges' => []]);
         $keyId = (string) $made->json('integrationKey.id');
         $key = (string) $made->json('key');
-        BuildingNetwork::set(['192.0.2.1/24']);
+        BuildingNetwork::set(['198.51.100.0/24']);
 
-        $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.1']);
+        $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.44']);
         $this->current($key)->assertStatus(200);
-        $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.1']);
+        $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.44']);
         $this->current($key)->assertStatus(403)->assertJsonPath('error.code', 'addressNotAllowed');
-        $this->assertSame(1, $this->counted($keyId.' 192.0.2.1'));
+        $this->assertSame(1, $this->counted($keyId.' 192.0.2.44'));
 
         // A key tied to hardware with nothing stored names no network, and is used from anywhere.
         DB::transaction(function () use ($keyId): void {
@@ -176,7 +176,7 @@ final class BuildingNetworkTest extends HardwareTestCase
         // revoked inside a transaction this test rolls back, and the reader's key is the one that names it.
         DB::beginTransaction();
         try {
-            BuildingNetwork::set(['192.0.2.1/24']);
+            BuildingNetwork::set(['198.51.100.0/24']);
             foreach ($this->stored(IntegrationKey::class)->whereNull('revoked_at')->where('public_id', '!=', $keyId)->get() as $other) {
                 if ($other->allowedNetworks()?->buildingNetwork === true) {
                     $other->revoked_at = $now;
@@ -189,7 +189,7 @@ final class BuildingNetworkTest extends HardwareTestCase
             $onRecord->allowed_networks = null;
             $onRecord->save();
             $noneStored = $empty();
-            BuildingNetwork::set(['192.0.2.1/24']);
+            BuildingNetwork::set(['198.51.100.0/24']);
             $onRecord->allowed_networks = ['buildingNetwork' => true, 'ranges' => []];
             $onRecord->revoked_at = $now;
             $onRecord->save();
@@ -212,13 +212,13 @@ final class BuildingNetworkTest extends HardwareTestCase
         $this->assertNotNull($declaration);
         $set = fn (array $value): SettingView|Refusal => $this->asSystem(static fn (): SettingView|Refusal => DB::transaction(static fn (): SettingView|Refusal => $store->set($declaration, $value)));
 
-        foreach ([['nonsense'], ['192.0.2.1/33'], [7], ['a' => '192.0.2.1/8'], array_fill(0, 33, '192.0.2.1')] as $value) {
+        foreach ([['nonsense'], ['192.0.2.0/33'], [7], ['a' => '203.0.113.0/24'], array_fill(0, 33, '192.0.2.1')] as $value) {
             $refused = $set($value);
             $this->assertInstanceOf(Refusal::class, $refused, json_encode($value, JSON_THROW_ON_ERROR));
             $this->assertSame('invalidArgument', $refused->code->value);
         }
         $this->assertInstanceOf(SettingView::class, $set(array_fill(0, 32, '192.0.2.1')));
-        $this->assertInstanceOf(SettingView::class, $set(['192.0.2.1/24', '2001:db8::/32', '192.0.2.1']));
+        $this->assertInstanceOf(SettingView::class, $set(['192.0.2.0/24', '2001:db8::/32', '203.0.113.7']));
     }
 
     /**
