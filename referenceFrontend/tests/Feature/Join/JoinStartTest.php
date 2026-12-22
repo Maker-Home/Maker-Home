@@ -53,6 +53,22 @@ final class JoinStartTest extends JoinTestCase
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/plans'));
     }
 
+    public function test_the_plans_page_reads_every_page_of_the_list(): void
+    {
+        $second = A::id('secondPagePlan');
+        $this->api->respond('GET', '/api/v1/plans', 200, ['nextCursor' => 'second'] + A::list([$this->plan()]));
+        $this->api->respond('GET', '/api/v1/plans', 200, A::list([$this->plan(['id' => $second, 'name' => 'Sample second page plan'])]));
+
+        $html = (string) $this->get('/join')->assertOk()->getContent();
+
+        $this->assertStringContainsString('href="/join/plans/'.$this->planId.'"', $html);
+        $this->assertStringContainsString('href="/join/plans/'.$second.'"', $html, 'A plan of the second page is drawn.');
+        $calls = $this->api->callsTo('GET', '/api/v1/plans');
+        $this->assertCount(2, $calls);
+        $this->assertSame([ShowPlans::PAGE_SIZE, null], [(int) $calls[0]['query']['limit'], $calls[0]['query']['cursor'] ?? null], 'The first page is asked at the largest size.');
+        $this->assertSame('second', $calls[1]['query']['cursor'] ?? null, 'The second is asked by the cursor the first gave.');
+    }
+
     /**
      * Agreements that hold no membership begun today: one that holds none, and one that holds them only
      * from tomorrow.

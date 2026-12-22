@@ -16,7 +16,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * `GET /join`: the first page of joining online (docs/design.md MEM-4), open to anyone: the plans the
- * public can buy, as `listPlans` gives them to the caller, each with what it costs, how often, how
+ * public can buy, as `listPlans` gives them to the caller, every page of it read, each with what it costs, how often, how
  * many people it covers and what it is, and a button that chooses it, under the organization's name and
  * a line that names signing among the steps only where joining asks an agreement. A plan that needs an admin's approval is shown
  * with a sentence that says how to apply, and no button, since it is not joined online yet. A plan the
@@ -34,6 +34,12 @@ final readonly class ShowPlans
 
     /** The line under the title where joining asks no agreement. */
     public const string LEAD = 'Choose a plan, give your details and pay. You are a member as soon as you have paid.';
+
+    /** The plans a page of the list holds, the largest the API gives (API-5). */
+    public const int PAGE_SIZE = 200;
+
+    /** The most pages of plans read, more than any organization has. */
+    private const int MOST_PAGES = 10;
 
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
@@ -59,14 +65,37 @@ final readonly class ShowPlans
      */
     public function __invoke(Request $request): Response
     {
-        $plans = $this->pool->listPlans()->answer();
+        $plans = $this->plans();
 
         return new Response($this->views->make('public.join.plans', [
             'organizationName' => $this->organization->name(),
             'asksAgreements' => JoinSteps::asksAgreements($this->agreements, $this->organization, $this->clock),
-            'plans' => $plans instanceof Refusal ? [] : array_values(array_filter($plans->items, static fn (Plan $plan): bool => $plan->publicCanBuy)),
+            'plans' => $plans instanceof Refusal ? [] : array_values(array_filter($plans, static fn (Plan $plan): bool => $plan->publicCanBuy)),
             'refusal' => $plans instanceof Refusal ? $this->refusals->forPerson($plans, 'listPlans') : null,
             'referralCode' => JoinReferral::fromAddress($request, $this->organization),
         ])->render(), 200, ['Cache-Control' => 'no-store, private']);
+    }
+
+    /**
+     * Every plan, each page of the list read in turn, or the refusal of the page that was refused.
+     *
+     * @return list<Plan>|Refusal
+     */
+    private function plans(): array|Refusal
+    {
+        $plans = [];
+        $cursor = null;
+        $pages = 0;
+        do {
+            $page = $this->pool->listPlans($cursor, self::PAGE_SIZE)->answer();
+            if ($page instanceof Refusal) {
+                return $page;
+            }
+            $plans = [...$plans, ...$page->items];
+            $cursor = $page->nextCursor;
+            $pages++;
+        } while ($cursor !== null && $pages < self::MOST_PAGES);
+
+        return $plans;
     }
 }
