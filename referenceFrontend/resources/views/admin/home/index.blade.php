@@ -6,8 +6,8 @@
     none is registered; under the heading Needs Attention a card for each thing that waits for a person
     ($cards, App\Support\Admin\Home\HomeCard), not drawn where nothing waits; and the numbers to watch
     ($tiles, App\Support\Admin\Home\HomeTile), a progress element under one that counts a part of a whole,
-    not drawn where there is none; and What's new ($whatsNew), a heading for each day as the admin's pages
-    write one, then each change with its prefix as a badge (App\Support\Admin\Home\ChangelogEntry), not
+    not drawn where there is none; and What's new ($whatsNew), a card for each day, titled as the admin's pages
+    write a day, holding each change as a line with its prefix as a badge (App\Support\Admin\Home\ChangelogEntry), not
     drawn where there is none. $taskListsRefusal and $numbersRefusal are the API's refusals, shown in their
     band; a refusal for want of a permission is none, and draws no band.
 --}}
@@ -68,12 +68,13 @@
         <section class="mb-4" aria-labelledby="whatsNewTitle" data-testid="whatsNew">
             <h2 class="h3 mb-3" id="whatsNewTitle">What's new</h2>
             @foreach ($whatsNew as $day)
-                <h3 class="h4 mt-3 mb-2">{{ $day['day'] }}</h3>
-                <ul class="list-unstyled mb-0">
-                    @foreach ($day['entries'] as $entry)
-                        <li class="mb-2" data-testid="whatsNewEntry"><x-status :tone="$entry->tone()" class="me-1">{{ $entry->type }}</x-status> {{ $entry->text }}</li>
-                    @endforeach
-                </ul>
+                <x-card :title="$day['day']" :id="'whatsNewDay-'.$loop->iteration" :level="3" flush class="mb-3" testid="whatsNewDay">
+                    <div class="list-group list-group-flush">
+                        @foreach ($day['entries'] as $entry)
+                            <div class="list-group-item d-flex align-items-start gap-2" data-testid="whatsNewEntry"><x-status :tone="$entry->tone()" class="flex-shrink-0 mt-1">{{ $entry->type }}</x-status><span>{{ $entry->text }}</span></div>
+                        @endforeach
+                    </div>
+                </x-card>
             @endforeach
         </section>
     @endif

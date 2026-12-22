@@ -360,7 +360,7 @@ final class HomeTest extends AdminTestCase
         $organization = $this->app->make(OrganizationTime::class);
         $this->assertSame(1, preg_match_all('#<h3[^>]*>'.preg_quote($organization->showDay(new \DateTimeImmutable($today->format('Y-m-d'), $organization->zone())), '#').'</h3>#', $band));
         $this->assertSame(2, substr_count($band, '<h3'));
-        $this->assertMatchesRegularExpression('#<span class="badge bg-success-lt me-1">New</span> The home shows what is new\.#', $band);
+        $this->assertMatchesRegularExpression('#<span class="badge bg-success-lt[^"]*">New</span><span>The home shows what is new\.</span>#', $band);
         $response->assertSeeInOrder(["What's new", 'The home shows what is new.', 'A refund of a split payment goes through.', 'The list bar keeps its filters.', 'Sessions can repeat.']);
         $this->assertStringNotContainsString('Something from long ago.', $band);
         $this->assertStringNotContainsString('a1a1a1a1a', $band, 'No commit is named on the page.');
