@@ -426,7 +426,7 @@ Built: 31 of 31.
 | A role that needs a certification counts only while the certification does. A role that carries the global admin permission keeps working past a lapse, and the board and the other system admins are told | Launch | Asked | PRM-7, CERT-8 | ✓ |
 | Age bands set on the same permission screen, as limits no role lifts. Who changes a date of birth, a legal name and a private photo is decided in code, and no permission reaches past it. One permission, viewing people, shows all of a person's private details, the date of birth and the private photo included. A person whose record holds no date of birth adds their own once, on their profile | Launch | Asked | PRM-9, PRM-10 | ✓ |
 | Task lists per role that empty by fact, drawn as a table with an assignee; the two that cannot, system faults and security events, are resolved by a person or leave by age | Launch | Asked | QUE-1 to QUE-3 | ✓ |
-| A role's home in four bands: shortcuts, cards under "Needs Attention" only while something waits, the numbers, and What's new, the last thirty days' changes read from the commits marked as news | Launch | Asked | QUE-1 | ✓ |
+| A role's home in four bands: shortcuts, cards under "Needs Attention" only while something waits, the numbers, and What's new, the last ninety days' changes read from the commits marked as news | Launch | Asked | QUE-1 | ✓ |
 | Reports with written definitions | Launch | Asked | REP-1 | ✓ |
 | Any report for any past date | Launch | Asked | REP-2 | ✓ |
 | The report catalogue, board summary first | Launch | Asked | REP-4 | ✓ |

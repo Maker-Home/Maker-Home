@@ -62,7 +62,7 @@ final class UpdateCommandTest extends TestCase
     private const string RELOADING = 'git diff --name-only '.self::LEFT.' '.self::REACHED.' -- server/composer.lock production/preload.php production/opcache.ini production/opcachePreload.ini';
 
     /** What git is asked once the new code serves: the notes of the remote the pull reads, then the log the changelog is written from. */
-    private const array CHANGELOG = ['git fetch --quiet origin +refs/notes/*:refs/notes/*', 'git log --since=30.days --format=%x1e%h%x1f%ct%x1f%s%x1f%b%x1f%N'];
+    private const array CHANGELOG = ['git fetch --quiet origin +refs/notes/*:refs/notes/*', 'git log --since=90.days --format=%x1e%h%x1f%ct%x1f%s%x1f%b%x1f%N'];
 
     /** A migration a pretend pull brings, as git diff names its file. */
     private const string MIGRATION = 'server/database/migrations/2030_06_01_000000_add_a_column.php';

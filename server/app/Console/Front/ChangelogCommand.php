@@ -23,7 +23,7 @@ final readonly class ChangelogCommand
     public const string FILE = Workplace::FRONTEND_FOLDER.'/storage/app/changelog.json';
 
     /** How many days back the file reaches. */
-    public const int DAYS = 30;
+    public const int DAYS = 90;
 
     /**
      * @param  Workplace  $workplace  The checkout.
