@@ -24,9 +24,11 @@ on:
 permissions:
     contents: read
 
+# A newer push to a pull request's branch cancels the run of the older one. A run on master is never
+# cancelled: master moves many times an hour, and its two-hour integration job has to finish once.
 concurrency:
     group: checks-${{ github.ref }}
-    cancel-in-progress: true
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
     MH_ENVIRONMENT: local
