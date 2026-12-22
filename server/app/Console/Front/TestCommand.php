@@ -12,7 +12,7 @@ namespace App\Console\Front;
  * the command at its failure: the server's where the database driver is, the frontend's here or in its
  * own container ({@see Workplace}). `server` or `frontend` first runs that project's suites alone. `unit`
  * and `integration` name the suites `Unit` and `Feature`. A run makes the coverage reports, HTML and
- * Clover XML, only with `--coverage`, where a coverage driver is there, since coverage triples the time of each test and the
+ * Cobertura XML, only with `--coverage`, where a coverage driver is there, since coverage triples the time of each test and the
  * report takes minutes more. Arguments after the suite go to PHPUnit unchanged. Without a coverage report
  * the frontend's suites, and the server's unit suite named alone, run their test classes beside each other, as the rule tests do, and end with the counts added up. The
  * server's integration suite runs as several runs beside each other, each with its own database, wherever a
@@ -184,7 +184,8 @@ final readonly class TestCommand
             $report = [];
             if ($coverage && ($this->workplace->usesContainerFor($project) || $this->host->hasExtension('xdebug') || $this->host->hasExtension('pcov'))) {
                 $environment['XDEBUG_MODE'] = 'coverage';
-                $report = ['--coverage-html', 'tests/coverage', '--coverage-clover', 'tests/coverage/clover.xml'];
+                // Cobertura, since it is the one format GitHub's code coverage reads.
+                $report = ['--coverage-html', 'tests/coverage', '--coverage-cobertura', 'tests/coverage/cobertura.xml'];
             } elseif ($coverage) {
                 $this->terminal->line('This PHP has no coverage driver, so the run has no coverage report.');
             }
@@ -197,7 +198,7 @@ final readonly class TestCommand
                 return $exit;
             }
             if ($report !== []) {
-                $this->terminal->line("Coverage reports: {$project}/tests/coverage/index.html and {$project}/tests/coverage/clover.xml");
+                $this->terminal->line("Coverage reports: {$project}/tests/coverage/index.html and {$project}/tests/coverage/cobertura.xml");
             }
         }
         if (! $matched) {

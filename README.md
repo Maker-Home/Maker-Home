@@ -1,6 +1,6 @@
 # MakerHome
 
-[![Checks](https://github.com/Maker-Home/Maker-Home/actions/workflows/checks.yml/badge.svg)](https://github.com/Maker-Home/Maker-Home/actions/workflows/checks.yml) [![Coverage](https://codecov.io/gh/Maker-Home/Maker-Home/graph/badge.svg)](https://codecov.io/gh/Maker-Home/Maker-Home) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
+[![Checks](https://github.com/Maker-Home/Maker-Home/actions/workflows/checks.yml/badge.svg)](https://github.com/Maker-Home/Maker-Home/actions/workflows/checks.yml) [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Maker-Home/Maker-Home/badges/coverage.json)](https://github.com/Maker-Home/Maker-Home/actions/workflows/checks.yml) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 
 MakerHome is Tampa Hackerspace's member system, built to replace Wild Apricot. It keeps the member roll, takes dues and class fees, runs the calendar, knows who is signed off on which tool, and opens doors and machines for the people allowed to use them.
 
@@ -64,7 +64,7 @@ Open <https://frontend.localhost:8191> and sign in with `admin` and `admin`. The
 ./mh test phpunit integration         The integration tests
 ```
 
-GitHub runs these on every push and pull request, with the races, the Go programs' tests and the Arduino reader's tests. It measures the coverage on every push to master and nightly, and runs the browser tests nightly ([`.github/workflows/`](.github/workflows/)).
+GitHub runs these on every push and pull request, with the races, the Go programs' tests and the Arduino reader's tests, and runs the browser tests nightly ([`.github/workflows/`](.github/workflows/)). Every run measures the coverage, and GitHub shows it on each pull request. The coverage badge is the server's and the frontend's lines together, from master.
 
 ## Using the API
 
