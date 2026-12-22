@@ -1,8 +1,8 @@
 # MakerHome
 
-MakerHome is the member system Tampa Hackerspace is building to replace Wild Apricot. It keeps the member roll, takes dues and class fees, runs the calendar, knows who is signed off on which tool, and opens doors and machines for the people allowed to use them.
+MakerHome is Tampa Hackerspace's member system, built to replace Wild Apricot. It keeps the member roll, takes dues and class fees, runs the calendar, knows who is signed off on which tool, and opens doors and machines for the people allowed to use them.
 
-It is an API server and a reference web frontend, both Laravel apps, with three small Go programs for hardware: a card reader for doors and machines, a wall display, and a camera barcode reader that reads a badge shown to a camera at a door. What is built so far is the Built column of the feature table in [`docs/overview.md`](docs/overview.md).
+It is an API server and a reference web frontend, both Laravel apps, with three small Go programs for hardware: a card reader for doors and machines, a wall display, and a camera barcode reader that reads a badge shown to a camera at a door. Whether each feature is built is the Built column of the feature table in [`docs/overview.md`](docs/overview.md).
 
 ![The public calendar](.github/readme/calendar.png)
 
@@ -16,7 +16,7 @@ It is an API server and a reference web frontend, both Laravel apps, with three 
 - **Messages.** Email notices, mailing lists, broadcasts and chat channels.
 - **The API.** Every screen is built on the published API, so anything a screen does, a script can do.
 
-Every feature, and whether it is built yet, is in the table at the top of [`docs/overview.md`](docs/overview.md).
+Every feature, and whether it is built, is in the table at the top of [`docs/overview.md`](docs/overview.md).
 
 ## What is in the repository
 
