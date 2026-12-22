@@ -26,8 +26,8 @@
     ($excluded) Register drawn disabled with the server's words ($missing, <x-permitted-action>, D312); with
     none, "No dates scheduled", and where they cannot be read, that they cannot be shown now.
 
-    The second card, for a visitor, is "Request a date", which says that a person signed in asks for a date
-    and is told first when one is set, with Sign in to ask, a form that opens signing in ($signIn) and comes
+    The second card, for a visitor, is "Request a date", which says that a person signed in asks for a date,
+    that asking schedules nothing and that they hear first if one is set, with Sign in to ask, a form that opens signing in ($signIn) and comes
     back to this page ($signInReturnTo), in the look $askVariant gives. For a person signed in it is "I'm
     interested!", the part ShowProgram::SIDE that each press redraws, one of four ($side): the form, with
     "Days that suit you", "Times that suit you" (portal/classes/times.blade.php), Send and one line under it
@@ -164,7 +164,7 @@
                         </x-feature::sessions.register.side>
                     @else
                         <x-feature::sessions.register.side id="publicProgramAskTitle" :title="ShowProgram::ASK_TITLE" level="2" data-testid="publicProgramAsk">
-                            <p class="text-secondary">Want a date that suits you? Sign in to say when, and you will be told first when one is set.</p>
+                            <p class="text-secondary">Want a date that suits you? Sign in to ask for one. Asking does not schedule a class, and you will hear first if one is set.</p>
                             <form method="get" action="{{ $signIn }}" data-testid="publicProgramSignInForm" data-mh-page>
                                 <input type="hidden" name="returnTo" value="{{ $signInReturnTo }}">
                                 <x-button :variant="$askVariant" class="w-100" testid="publicProgramSignIn">{{ ShowProgram::SIGN_IN }}</x-button>
