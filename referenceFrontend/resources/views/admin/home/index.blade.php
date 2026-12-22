@@ -7,7 +7,7 @@
     ($cards, App\Support\Admin\Home\HomeCard), not drawn where nothing waits; and the numbers to watch
     ($tiles, App\Support\Admin\Home\HomeTile), a progress element under one that counts a part of a whole,
     not drawn where there is none; and What's new ($whatsNew), a card for each day, titled as the admin's pages
-    write a day, holding each change as a line with its prefix as a badge (App\Support\Admin\Home\ChangelogEntry), not
+    write a day, holding each change as a line with its prefix as a badge, the cards in one box that scrolls inside itself (App\Support\Admin\Home\ChangelogEntry), not
     drawn where there is none. $taskListsRefusal and $numbersRefusal are the API's refusals, shown in their
     band; a refusal for want of a permission is none, and draws no band.
 --}}
@@ -67,6 +67,7 @@
     @if ($whatsNew !== [])
         <section class="mb-4" aria-labelledby="whatsNewTitle" data-testid="whatsNew">
             <h2 class="h3 mb-3" id="whatsNewTitle">What's new</h2>
+            <div class="mh-whats-new" tabindex="0" data-testid="whatsNewScroll">
             @foreach ($whatsNew as $day)
                 <x-card :title="$day['day']" :id="'whatsNewDay-'.$loop->iteration" :level="3" flush class="mb-3" testid="whatsNewDay">
                     <div class="list-group list-group-flush">
@@ -76,6 +77,7 @@
                     </div>
                 </x-card>
             @endforeach
+            </div>
         </section>
     @endif
 </x-layouts.admin>

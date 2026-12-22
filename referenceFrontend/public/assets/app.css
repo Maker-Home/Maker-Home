@@ -1643,6 +1643,14 @@ details[open] > .btn.mh-account__toggle {
 
 /* ---------- Figure tiles ---------- */
 
+/* The home's What's new keeps to a window's height or so and scrolls inside itself, so the page stays short
+   however many changes the month brought; the scrollbar runs outside the cards. */
+.mh-whats-new {
+    max-height: min(30rem, calc(100vh - 12rem));
+    overflow-y: auto;
+    padding-right: 0.5rem;
+}
+
 .mh-tiles {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(var(--mh-tile-min), 100%), 1fr));
