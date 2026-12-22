@@ -485,7 +485,7 @@ final class NoShowsScreensTest extends SessionsScreenTestCase
             ['id' => self::BLOCK, 'etag' => '"r69b70e9f7f1b14f647b5510cc5fe7bcb"', 'taskListKey' => 'noShows', 'record' => ['type' => 'registrationBlock', 'id' => self::BLOCK, 'etag' => '"r69b70e9f7f1b14f647b5510cc5fe7bcb"'], 'person' => ['id' => self::PERSON, 'etag' => '"ra2942302386a3451650e3b47cfea6922"', 'name' => 'Sample Blocked'],
                 'since' => self::at('-1 day'), 'assignee' => null, 'assignedAt' => null, 'title' => null, 'count' => null, 'lastSeenAt' => null, 'lastResolution' => null, 'fingerprint' => null, 'reimbursementRequest' => null, 'accountingPosting' => null, 'violationReview' => null, 'notes' => [], 'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'personEarning' => null, 'sessionListing' => null, 'firstTerm' => null, 'sourceRoll' => null, 'unitToClear' => null],
         ]));
-        $this->api->respond('GET', '/api/v1/taskLists', 200, A::list([['key' => 'noShows', 'etag' => '"r9e906e8f27ae31e1de4c7e1b02a16d5b"', 'count' => 2, 'oldestSince' => null, 'resolvable' => false]]));
+        $this->api->respond('GET', '/api/v1/taskLists', 200, A::list([['key' => 'noShows', 'etag' => '"r9e906e8f27ae31e1de4c7e1b02a16d5b"', 'count' => 2, 'oldestSince' => null, 'resolvable' => false, 'yours' => true]]));
 
         $this->get('/admin/task-lists/noShows')->assertOk()->assertSeeInOrder(['No-shows to confirm',
             'href="http://localhost/admin/no-shows/'.self::OLDER.'" data-testid="itemLeadsTo">A block to approve</a>', 'Sample Blocked',

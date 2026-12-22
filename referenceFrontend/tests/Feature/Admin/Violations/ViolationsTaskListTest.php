@@ -25,7 +25,7 @@ final class ViolationsTaskListTest extends AdminTestCase
                 'accountingPosting' => null, 'violationReview' => ['points' => 2, 'threshold' => 'suspend', 'violationType' => ['id' => A::id('unsafe'), 'etag' => V::TYPE_TAG, 'name' => 'Unsafe tool use'], 'occurredAt' => '2030-01-10T15:00:00Z'],
                 'notes' => [], 'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'personEarning' => null, 'sessionListing' => null, 'firstTerm' => null, 'sourceRoll' => null, 'unitToClear' => null],
         ]));
-        $this->api->respond('GET', '/api/v1/taskLists', 200, A::list([['key' => 'violationsToReview', 'etag' => '"r9e906e8f27ae31e1de4c7e1b02a16d5b"', 'count' => 1, 'oldestSince' => null, 'resolvable' => false]]));
+        $this->api->respond('GET', '/api/v1/taskLists', 200, A::list([['key' => 'violationsToReview', 'etag' => '"r9e906e8f27ae31e1de4c7e1b02a16d5b"', 'count' => 1, 'oldestSince' => null, 'resolvable' => false, 'yours' => true]]));
 
         $this->get('/admin/task-lists/violationsToReview')->assertOk()->assertSeeInOrder([
             'Violations to review', 'Jordan Ellis', '2 points, at the suspension threshold. Newest: Unsafe tool use',

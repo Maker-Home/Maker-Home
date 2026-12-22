@@ -111,7 +111,7 @@ final class HomeTest extends AdminTestCase
     public function test_a_task_list_with_nothing_draws_no_card_and_with_no_card_there_is_no_heading(): void
     {
         $this->holding();
-        $this->api->respond('GET', '/api/v1/taskLists', 200, self::page([['key' => 'guardianMissing', 'etag' => '"rf0473f9b9d1f10e01165013848525fc7"', 'count' => 0, 'oldestSince' => null, 'resolvable' => false]]));
+        $this->api->respond('GET', '/api/v1/taskLists', 200, self::page([['key' => 'guardianMissing', 'etag' => '"rf0473f9b9d1f10e01165013848525fc7"', 'count' => 0, 'oldestSince' => null, 'resolvable' => false, 'yours' => true]]));
 
         $response = $this->get('/admin')->assertOk();
 
@@ -124,10 +124,10 @@ final class HomeTest extends AdminTestCase
     {
         $this->holding();
         $this->api->respond('GET', '/api/v1/taskLists', 200, self::page([
-            ['key' => 'guardianMissing', 'etag' => '"rf0473f9b9d1f10e01165013848525fc7"', 'count' => 1, 'oldestSince' => self::at('-6 days'), 'resolvable' => false],
-            ['key' => 'unreachable', 'etag' => '"r507de7d18db9cc0f9be3bf85084c5879"', 'count' => 0, 'oldestSince' => null, 'resolvable' => false],
-            ['key' => 'paymentsToRecover', 'etag' => '"r95fe5c7e8f0120170e2d1f84a5b69ee0"', 'count' => 3, 'oldestSince' => self::at('-2 hours'), 'resolvable' => false],
-            ['key' => 'accountingPostings', 'etag' => '"r00000000000000000000000000000000"', 'count' => 2, 'oldestSince' => self::at('-3 days'), 'resolvable' => false],
+            ['key' => 'guardianMissing', 'etag' => '"rf0473f9b9d1f10e01165013848525fc7"', 'count' => 1, 'oldestSince' => self::at('-6 days'), 'resolvable' => false, 'yours' => true],
+            ['key' => 'unreachable', 'etag' => '"r507de7d18db9cc0f9be3bf85084c5879"', 'count' => 0, 'oldestSince' => null, 'resolvable' => false, 'yours' => true],
+            ['key' => 'paymentsToRecover', 'etag' => '"r95fe5c7e8f0120170e2d1f84a5b69ee0"', 'count' => 3, 'oldestSince' => self::at('-2 hours'), 'resolvable' => false, 'yours' => true],
+            ['key' => 'accountingPostings', 'etag' => '"r00000000000000000000000000000000"', 'count' => 2, 'oldestSince' => self::at('-3 days'), 'resolvable' => false, 'yours' => true],
         ]));
 
         $response = $this->get('/admin')->assertOk();
@@ -142,11 +142,25 @@ final class HomeTest extends AdminTestCase
         self::assertNothingInline($response);
     }
 
+    public function test_a_task_list_given_for_its_settings_alone_draws_no_card_whatever_it_holds(): void
+    {
+        $this->holding(PermissionKey::SystemTaskListView);
+        $this->api->respond('GET', '/api/v1/taskLists', 200, self::page([
+            ['key' => 'guardianMissing', 'etag' => '"rf0473f9b9d1f10e01165013848525fc7"', 'count' => 1, 'oldestSince' => self::at('-6 days'), 'resolvable' => false, 'yours' => true, 'roleIds' => [], 'posting' => ['mode' => 'none', 'destinations' => []]],
+            ['key' => 'paymentsToRecover', 'etag' => '"r95fe5c7e8f0120170e2d1f84a5b69ee0"', 'count' => 3, 'oldestSince' => self::at('-2 hours'), 'resolvable' => false, 'yours' => false, 'roleIds' => [], 'posting' => ['mode' => 'none', 'destinations' => []]],
+        ]));
+
+        $response = $this->get('/admin')->assertOk();
+
+        $response->assertSee('data-testid="need-guardianMissing"', false)->assertDontSee('data-testid="need-paymentsToRecover"', false);
+        $response->assertSee('1 thing needs attention.');
+    }
+
     public function test_a_task_list_key_this_frontend_does_not_know_is_a_card_that_leads_nowhere(): void
     {
         $this->holding();
         $this->api->respondWithAValueAdded('GET', '/api/v1/taskLists', 200, self::page([
-            ['key' => 'laterList', 'etag' => '"rdfa24b4ad9f398720381d9f22f522400"', 'count' => 4, 'oldestSince' => null, 'resolvable' => false],
+            ['key' => 'laterList', 'etag' => '"rdfa24b4ad9f398720381d9f22f522400"', 'count' => 4, 'oldestSince' => null, 'resolvable' => false, 'yours' => true],
         ]));
 
         $response = $this->get('/admin')->assertOk();
@@ -316,7 +330,7 @@ final class HomeTest extends AdminTestCase
     public function test_the_bands_stand_in_their_order(): void
     {
         $this->holding(PermissionKey::ReportsMetricView, PermissionKey::MembersMembershipView, PermissionKey::MembersReferralView, PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView);
-        $this->api->respond('GET', '/api/v1/taskLists', 200, self::page([['key' => 'systemFaults', 'etag' => '"r5b60f1ab8abe354ddeb61a6c3825049f"', 'count' => 2, 'oldestSince' => self::at('-1 day'), 'resolvable' => true]]));
+        $this->api->respond('GET', '/api/v1/taskLists', 200, self::page([['key' => 'systemFaults', 'etag' => '"r5b60f1ab8abe354ddeb61a6c3825049f"', 'count' => 2, 'oldestSince' => self::at('-1 day'), 'resolvable' => true, 'yours' => true]]));
         $this->api->respond('GET', '/api/v1/metrics', 200, self::page([self::metric('membersInGoodStanding', 'Members in good standing', 'People whose standing is good now.', 3)]));
 
         $this->get('/admin')->assertOk()->assertSeeInOrder(['data-testid="shortcuts"', 'data-testid="needsAttention"', 'System faults', 'data-testid="numbers"'], false);

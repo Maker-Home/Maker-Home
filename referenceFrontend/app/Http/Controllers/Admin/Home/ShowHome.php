@@ -40,7 +40,8 @@ use Psr\Clock\ClockInterface;
  * reads by, as the read of who is calling answers (docs/codingStandards.md, Pages). Then, under the heading
  * Needs Attention, a card for each thing that waits for a person and nothing for what does not: the
  * organization's details nobody has set, for a person who may see the settings, as readOrganization
- * answers them; then each task list given to a role the person holds that has items now (listTaskLists, read as
+ * answers them; then each task list given to a role the person holds that has items now (listTaskLists, its rows
+ * marked `yours`, read as
  * one page of the largest size), in the list's order, with when its oldest began. With no card the band
  * is not drawn, and the head says nothing needs attention. Last the numbers to watch, a tile for each
  * metric listMetrics gives of the tiles whose operations the person may call ({@see HomeNumbers}), with
@@ -163,7 +164,8 @@ final readonly class ShowHome
         }
         $cards = [];
         foreach ($taskLists->items as $taskList) {
-            if ($taskList->count < 1) {
+            // A task list given for its settings alone is not the person's to work.
+            if ($taskList->count < 1 || ! $taskList->yours) {
                 continue;
             }
             $cards[] = $this->cardOf($taskList, $now);

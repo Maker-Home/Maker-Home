@@ -991,7 +991,7 @@ final class DemandScreensTest extends SessionsScreenTestCase
     {
         $this->holding(...self::EVERY);
         $this->api->respond('GET', '/api/v1/taskLists', 200, A::list([
-            ['key' => 'demand', 'etag' => '"r655299800b717a997bfc807a385226c0"', 'count' => 2, 'oldestSince' => null, 'resolvable' => false], ['key' => 'needsTeacher', 'etag' => '"rbc9344361fc476149a449f2a8e52b1ce"', 'count' => 1, 'oldestSince' => null, 'resolvable' => false], ['key' => 'teachingOffers', 'etag' => '"r4a3b301d43049cee51b2393f63391768"', 'count' => 3, 'oldestSince' => null, 'resolvable' => false],
+            ['key' => 'demand', 'etag' => '"r655299800b717a997bfc807a385226c0"', 'count' => 2, 'oldestSince' => null, 'resolvable' => false, 'yours' => true], ['key' => 'needsTeacher', 'etag' => '"rbc9344361fc476149a449f2a8e52b1ce"', 'count' => 1, 'oldestSince' => null, 'resolvable' => false, 'yours' => true], ['key' => 'teachingOffers', 'etag' => '"r4a3b301d43049cee51b2393f63391768"', 'count' => 3, 'oldestSince' => null, 'resolvable' => false, 'yours' => true],
         ]));
 
         $page = $this->get('/admin')->assertOk();

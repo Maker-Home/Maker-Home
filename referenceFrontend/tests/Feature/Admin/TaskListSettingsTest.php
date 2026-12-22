@@ -72,7 +72,7 @@ final class TaskListSettingsTest extends AdminTestCase
     public function test_the_page_reads_every_task_list_in_one_call_where_the_list_gives_each_ones_settings(): void
     {
         $this->holding(PermissionKey::SystemTaskListEdit, PermissionKey::SystemTaskListView);
-        $this->api->respond('GET', '/api/v1/taskLists', 200, A::list(array_map(static fn (string $key): array => self::taskList([], 'none', [], $key), self::taskListKeys())));
+        $this->api->respond('GET', '/api/v1/taskLists', 200, A::list(array_map(static fn (string $key): array => ['yours' => false, ...self::taskList([], 'none', [], $key)], self::taskListKeys())));
 
         $page = $this->get('/admin/task-lists')->assertOk();
 

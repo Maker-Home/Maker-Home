@@ -175,7 +175,7 @@ final class PluginConnectionPageTest extends IntegrationScreenTestCase
         $this->api->respond('GET', self::PLUGIN_PATH, 200, self::plugin($connected));
         $this->api->respond('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
         $this->api->respond('GET', '/api/v1/taskLists', 200, ['items' => $balances ? [
-            ['key' => 'accountingPostings', 'etag' => '"r00000000000000000000000000000000"', 'count' => 2, 'oldestSince' => null, 'resolvable' => false],
+            ['key' => 'accountingPostings', 'etag' => '"r00000000000000000000000000000000"', 'count' => 2, 'oldestSince' => null, 'resolvable' => false, 'yours' => true],
         ] : [], 'previousCursor' => null, 'nextCursor' => null]);
         if ($balances) {
             $this->api->respond('GET', '/api/v1/accountingBalances', 200, ['items' => [

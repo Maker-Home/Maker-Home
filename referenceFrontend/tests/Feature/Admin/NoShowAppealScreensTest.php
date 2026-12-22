@@ -225,7 +225,7 @@ final class NoShowAppealScreensTest extends SessionsScreenTestCase
             ['id' => self::APPEAL, 'etag' => '"r43b818c843acb011d0606f455de827a1"', 'record' => ['type' => 'noShowAppeal', 'id' => self::APPEAL, 'etag' => '"r43b818c843acb011d0606f455de827a1"'], 'person' => ['id' => self::PERSON, 'etag' => '"raf94bb2cf76a1d1f26540a69398e13d7"', 'name' => 'Sample Appealing'], ...$item],
             ['id' => 'AppeAp02', 'etag' => '"rbe20bc764cc0a17eadccdd0f29026872"', 'record' => ['type' => 'noShowAppeal', 'id' => 'AppeAp02', 'etag' => '"rbe20bc764cc0a17eadccdd0f29026872"'], 'person' => null, ...$item],
         ]));
-        $this->api->respond('GET', '/api/v1/taskLists', 200, A::list([['key' => 'noShows', 'etag' => '"r13460c75bb3959d0c3e76e83242dfac0"', 'count' => 2, 'oldestSince' => null, 'resolvable' => false]]));
+        $this->api->respond('GET', '/api/v1/taskLists', 200, A::list([['key' => 'noShows', 'etag' => '"r13460c75bb3959d0c3e76e83242dfac0"', 'count' => 2, 'oldestSince' => null, 'resolvable' => false, 'yours' => true]]));
 
         $this->get('/admin/task-lists/noShows')->assertOk()->assertSeeInOrder(['Sample Appealing',
             'href="http://localhost'.self::PAGE.'" data-testid="itemLeadsTo">The appeal</a>', 'id="item-AppeAp02"',

@@ -22,6 +22,7 @@ use App\Http\Controllers\Api\Tasks\ListTasks;
 use App\Http\Controllers\Api\Tasks\ReadTaskList;
 use App\Http\Controllers\Api\Tasks\ResolveTask;
 use App\Http\Controllers\Api\Tasks\SetTaskAssignee;
+use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -34,6 +35,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/taskLists', [ListTaskLists::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'task', onlyFor: [Relationship::TaskListRole], ownRecords: true),
+    // A reader of the task lists' settings is given every task list with them.
+    AlsoAsks::using('system.taskList.view'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

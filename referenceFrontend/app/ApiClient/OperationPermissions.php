@@ -657,7 +657,7 @@ final class OperationPermissions
         'retireRole' => ['permission' => PermissionKey::SystemGlobalAdmin, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'readRoleNeighbors' => ['permission' => PermissionKey::SystemRoleView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'previewRoleNeeds' => ['permission' => PermissionKey::SystemGlobalAdmin, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
-        'listTaskLists' => ['permission' => null, 'public' => false, 'for' => [Relationship::TaskListRole], 'forEach' => [], 'alsoAsks' => []],
+        'listTaskLists' => ['permission' => null, 'public' => false, 'for' => [Relationship::TaskListRole], 'forEach' => [], 'alsoAsks' => [PermissionKey::SystemTaskListView]],
         'readTaskList' => ['permission' => PermissionKey::SystemTaskListView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'changeTaskList' => ['permission' => PermissionKey::SystemTaskListEdit, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'listTasks' => ['permission' => null, 'public' => false, 'for' => [Relationship::TaskListRole], 'forEach' => [], 'alsoAsks' => []],
