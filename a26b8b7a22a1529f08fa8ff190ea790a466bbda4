@@ -1,0 +1,1 @@
+Changelog: An admin holding the permission can set a person a temporary password, shown once, good for one sign-in within a set number of days, after which the person chooses a new one.
