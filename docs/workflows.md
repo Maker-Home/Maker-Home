@@ -1407,8 +1407,8 @@ An address whose owner marked a message as spam goes on the list too. It still g
 **Needs:** MSG-6, NTF-6, NTF-9, QUE-3.
 
 ### W-59 Choosing how to be notified
-1. The member opens their notifications, which stand in the groups the server names, and picks channels for a group at once, by its one switch and its boxes, or for one type of notification by itself.
-2. For the types that cannot be switched off, the member picks the channel and at least one stays on.
+1. The member opens their notifications, which stand in the groups the server names, and picks channels per group, by its one switch and its boxes.
+2. Where a group holds notifications that cannot be switched off, the member picks the channel and at least one stays on.
 3. Their choice is read at each step of a notice that comes as a series, as a failed payment's does (W-6). A step goes on the channels they chose that the step names. A notice that cannot be switched off is never silent: where a step names none of their channels, it still goes on one they chose. A text is the exception, and goes only in a step that names text. Only where no channel they chose works at all does such a notice fall back to other channels. A notice that can be switched off goes only on the channels they chose that the step names, and never falls back.
 4. Agreeing to texts records their consent, with the wording they were shown. A text goes only to a number that is confirmed (W-118). Replying STOP withdraws the consent. When the wording changes, they are not texted until they agree again.
 5. An email address they type for their own messages is confirmed before it is trusted. A link goes to it. The page it opens names the address, and a press there confirms it, in any browser. Until then the address is sent only a few messages a day. The address they sign in with needs no such link, and neither does one the import brought.

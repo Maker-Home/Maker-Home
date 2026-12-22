@@ -118,7 +118,6 @@ final class KitMarkupTest extends TestCase
             'features/permissions/permissions/single.blade.php',
             'features/permissions/permissions/toolbar.blade.php',
             'portal/classes/times.blade.php',
-            'portal/notifications/edit.blade.php',
             'portal/referrals/show.blade.php',
             'portal/registrations/calendarFeed.blade.php',
             'portal/secondFactors/setUp.blade.php',

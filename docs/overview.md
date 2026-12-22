@@ -366,7 +366,7 @@ Built: 16 of 16.
 |---|---|---|---|---|
 | A messaging interface with a plugin for each service that carries messages: Amazon SES first, for email, and Twilio first, for texts | Launch | Asked | MSG-1, MSG-9 | ✓ |
 | One catalogue of notifications, with editable wording in a long version and a short version, each notification on or off for the organization, with the standard list bar | Launch | Asked | NTF-1, MSG-2 | ✓ |
-| Per-person channel choices | Launch | Asked | NTF-3 | ✓ |
+| Per-person channel choices, set per group of notifications | Launch | Asked | NTF-3 | ✓ |
 | Multi-step sequences that stop when the reason goes away | Launch | Asked | NTF-4 | ✓ |
 | Fallback to another channel; unreachable people flagged | Launch | Asked | NTF-6 | ✓ |
 | Security notices sent on every channel a person has: a phone enrolled, a card changed, a sign-in address changed, a second factor reset, a temporary password set by an admin | Launch | Safe | NTF-9 | ✓ |

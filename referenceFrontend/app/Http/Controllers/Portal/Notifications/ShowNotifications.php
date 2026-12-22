@@ -24,14 +24,12 @@ use Illuminate\Http\Response;
  * `GET /portal/notifications`: how the person is told (docs/design.md NTF-3, POR-9, MSG-9, D94). Their
  * notifications in the groups the server names (`listPersonNotificationPreferences`, read whole and folded by
  * {@see NoticeGroups}), one card for each: the group's one switch for the notifications they may turn off,
- * the ways it goes by, and every notification of it listed with the ways it goes now, whether it must reach
- * them, and Edit; then their consent to texts, with the way to give it or withdraw it
- * (`readPersonTextConsent`). Two calls, and one more for each page past the first, which no catalogue reaches
+ * and the ways it goes by, which is the whole of the person's choice; then their consent to texts, with the
+ * way to give it or withdraw it (`readPersonTextConsent`). Two calls, and one more for each page past the first, which no catalogue reaches
  * today. A chat direct message is named by the chat service that carries it, from the organization the shell
  * reads. A part the API refuses says so where it would stand. Every press acts in place
  * (public/assets/parts.js): the switch and a box of a group send at once and redraw the groups ({@see self::GROUPS},
- * {@see ChangeNotificationGroup}), Edit, opened in the modal, redraws them too, and Agree to texts, in the
- * modal, and Withdraw redraw the texts' card and the groups ({@see self::TEXTS_AND_GROUPS}).
+ * {@see ChangeNotificationGroup}), and Agree to texts, in the modal, and Withdraw redraw the texts' card and the groups ({@see self::TEXTS_AND_GROUPS}).
  */
 final readonly class ShowNotifications
 {
@@ -44,7 +42,7 @@ final readonly class ShowNotifications
     /** The part the consent given or withdrawn redraws: the card of texts, with the refusal of Withdraw. */
     public const string TEXTS = 'textConsentCard';
 
-    /** The part that holds every group's card, which a press on a group or a notification's Edit redraws whole. */
+    /** The part that holds every group's card, which a press on a group redraws whole. */
     public const string GROUPS = 'noticeGroups';
 
     /** The parts the consent given or withdrawn redraws: the card of texts, and the groups, whose Text box it opens or closes. */
