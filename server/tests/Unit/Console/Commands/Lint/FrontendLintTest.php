@@ -53,7 +53,7 @@ final class FrontendLintTest extends TestCase
         $this->assertSame(0, $exitCode);
         $storage = null;
         Process::assertRan(function (PendingProcess $process) use (&$storage): bool {
-            if ($process->path !== $this->frontend || $process->command !== [PHP_BINARY, 'vendor/bin/phpstan', 'analyse', '--no-progress', '--memory-limit=1G']) {
+            if ($process->path !== $this->frontend || $process->command !== [PHP_BINARY, 'vendor/bin/phpstan', 'analyse', '--no-progress', '--memory-limit=2G']) {
                 return false;
             }
             $storage = $process->environment['LARAVEL_STORAGE_PATH'] ?? null;

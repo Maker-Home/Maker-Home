@@ -13,7 +13,10 @@
 name: Checks
 
 on:
+    # A push to master, every pull request, and nightly. A branch of its own is checked by its pull request
+    # alone, so a push to one does not run the checks twice.
     push:
+        branches: [master]
     pull_request:
     schedule:
         - cron: "17 6 * * *"

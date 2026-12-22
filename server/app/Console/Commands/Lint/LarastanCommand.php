@@ -25,7 +25,7 @@ final class LarastanCommand extends ToolCommand
      */
     public function handle(Factory $processes, FrontendCheckout $frontend): int
     {
-        $larastan = ['vendor/bin/phpstan', 'analyse', '--no-progress', '--memory-limit=1G'];
+        $larastan = ['vendor/bin/phpstan', 'analyse', '--no-progress', '--memory-limit=2G'];
         $server = $this->runTool($processes, $larastan);
         $front = $this->runFrontendTool($processes, $frontend, $larastan, bootsTheApp: true);
 

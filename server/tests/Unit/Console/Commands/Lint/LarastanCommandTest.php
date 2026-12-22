@@ -18,7 +18,7 @@ final class LarastanCommandTest extends TestCase
         [$exitCode] = $this->runCommand('mh:lint:larastan');
 
         $this->assertSame(3, $exitCode);
-        Process::assertRan(fn (PendingProcess $process): bool => $process->command === [PHP_BINARY, 'vendor/bin/phpstan', 'analyse', '--no-progress', '--memory-limit=1G']
+        Process::assertRan(fn (PendingProcess $process): bool => $process->command === [PHP_BINARY, 'vendor/bin/phpstan', 'analyse', '--no-progress', '--memory-limit=2G']
             && $process->path === base_path());
     }
 
