@@ -1,1 +1,0 @@
-Changelog: The billing switch runs on its own once an admin turns it on: every half hour it switches each membership that is ready from Wild Apricot's billing to this system, and the row says it was switched automatically.
