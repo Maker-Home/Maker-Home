@@ -9,6 +9,7 @@ use App\Contracts\PathRecordResource;
 use App\Contracts\People\GravatarLookup;
 use App\Contracts\People\PersonPhotoFiles;
 use App\Contracts\People\PersonReferenceHolder;
+use App\Enums\SettingGroup;
 use App\Http\Controllers\Api\People\ListProfileFields;
 use App\Http\Controllers\Api\WebsiteDirectory\ReadWebsiteDirectoryListing;
 use App\Http\Resources\People\ProfileField as ProfileFieldResource;
@@ -112,13 +113,13 @@ final class PersonProfileServiceProvider extends ServiceProvider
         $settings = $this->app->make(SettingDeclarations::class);
         $checks = $this->app->make(SettingChecks::class);
         foreach (WebsiteDirectorySettings::declarations() as $declaration) {
-            $settings->declare($declaration);
+            $settings->declare($declaration, SettingGroup::OpsSettings);
             $checks->add($declaration->name, SettingChecks::atLeast(1));
         }
         $this->app->make(FilePurposes::class)->declare(PersonPhotos::purpose());
         $this->app->make(FilePurposes::class)->declare(PersonPrivatePhotos::purpose());
         $this->app->make(FilePurposes::class)->declare(PersonGravatars::purpose());
-        $settings->declare(PersonGravatars::declaration());
+        $settings->declare(PersonGravatars::declaration(), SettingGroup::OpsSettings);
         $this->app->make(SchedulableJobs::class)->register(LookUpGravatars::class);
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
             $schedule->job(LookUpGravatars::class)->name(LookUpGravatars::key())->everyTenMinutes();

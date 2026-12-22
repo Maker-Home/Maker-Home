@@ -48,7 +48,7 @@ final class OutboundHttpSettings
         return [
             new SettingDeclaration(self::TIMEOUT_SECONDS, SettingType::Integer, self::DEFAULT_TIMEOUT_SECONDS),
             new SettingDeclaration(self::MAX_BYTES, SettingType::Integer, self::DEFAULT_MAX_BYTES),
-            new SettingDeclaration(self::PRIVATE_HOSTS, SettingType::Structured, []),
+            new SettingDeclaration(self::PRIVATE_HOSTS, SettingType::Structured, [], itemType: SettingType::Text),
         ];
     }
 

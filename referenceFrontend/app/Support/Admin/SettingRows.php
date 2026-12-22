@@ -5,14 +5,16 @@ declare(strict_types=1);
 namespace App\Support\Admin;
 
 /**
- * A structured setting whose value is a list of objects of named text fields, as its page draws it: a
- * list of like rows the admin adds to, removes from and puts in order (<x-repeater>, `ordered`), each row
- * one object, each field a text field or a choice, in place of the JSON field (docs/design.md OPS-16,
- * docs/codingStandards.md, Pages). Save sends the rows as the setting's whole value, in the order of their
- * positions, a row left wholly empty left out; the server checks the value against the setting's own
- * definition and names what is wrong in its words. The API gives a setting no shape of its own, so the
- * settings drawn this way are named here, by key, with their fields: the questions of session reviews
- * (EVT-47) first.
+ * A structured setting whose value is a list of objects of named fields, as its page draws it: a list of
+ * like rows the admin adds to and removes from (<x-repeater>), each row one object, each field a text
+ * field, a whole number or a choice, in place of the JSON field (docs/design.md OPS-16,
+ * docs/codingStandards.md, Pages). Rows whose order is the setting's are put in order too (`ordered`), each
+ * a block of its fields; rows whose order is not are a table (`columns`), a field to a column. Save sends
+ * the rows as the setting's whole value, ordered rows in the order of their positions, a row left wholly
+ * empty left out, and a whole number as a number where it reads as one; the server checks the value against
+ * the setting's own definition and names what is wrong in its words. The API gives a setting no shape of
+ * its own, so the settings drawn this way are named here, by key, with their fields: the questions of
+ * session reviews (EVT-47), and each age band's default line (AGE-3).
  */
 final readonly class SettingRows
 {
@@ -23,8 +25,8 @@ final readonly class SettingRows
     public const string POSITION = 'position';
 
     /**
-     * @var array<string, array{thing: string, most: int, mostWords: string, fields: list<array{field: string, label: string, width: string, title?: bool, choices?: array<string, string>}>}>
-     *                                                                                                                                                                                         The settings drawn as rows, by key.
+     * @var array<string, array{thing: string, most: int, mostWords: string, columns?: array<string, string>, fields: list<array{field: string, label: string, width: string, title?: bool, integer?: bool, choices?: array<string, string>}>}>
+     *                                                                                                                                                                                                                                          The settings drawn as rows, by key.
      */
     private const array SHAPES = [
         'reviewQuestions' => [
@@ -37,19 +39,31 @@ final readonly class SettingRows
                 ['field' => 'type', 'label' => 'Type', 'width' => 'medium', 'choices' => ['scale' => 'Scale of 1 to 5', 'yesNo' => 'Yes or No', 'text' => 'Words']],
             ],
         ],
+        'ageBandDefaultLines' => [
+            'thing' => 'line',
+            'most' => 20,
+            'mostWords' => 'The default lines hold 20 lines at most.',
+            'columns' => ['Band starting at age' => 'count', 'Line' => 'text'],
+            'fields' => [
+                ['field' => 'fromAge', 'label' => 'Band starting at age', 'width' => 'short', 'integer' => true],
+                ['field' => 'line', 'label' => 'Line', 'width' => 'long', 'choices' => PlaceAgeWords::CHOICES],
+            ],
+        ],
     ];
 
     /**
      * @param  string  $thing  What one row is, for "+ Add" ("question").
      * @param  int  $most  The most rows the setting takes.
      * @param  string  $mostWords  What is said once it holds that many.
-     * @param  list<array{field: string, label: string, width: string, title?: bool, choices?: array<string, string>}>  $fields  Each row's fields, in order.
+     * @param  list<array{field: string, label: string, width: string, title?: bool, integer?: bool, choices?: array<string, string>}>  $fields  Each row's fields, in order.
+     * @param  ?array<string, string>  $columns  For rows drawn as a table, each column's heading and width, a field to a column; null for rows put in order.
      */
     public function __construct(
         public string $thing,
         public int $most,
         public string $mostWords,
         public array $fields,
+        public ?array $columns = null,
     ) {}
 
     /**
@@ -62,7 +76,7 @@ final readonly class SettingRows
     {
         $shape = self::SHAPES[$key] ?? null;
 
-        return $shape === null ? null : new self($shape['thing'], $shape['most'], $shape['mostWords'], $shape['fields']);
+        return $shape === null ? null : new self($shape['thing'], $shape['most'], $shape['mostWords'], $shape['fields'], $shape['columns'] ?? null);
     }
 
     /**
@@ -113,7 +127,8 @@ final readonly class SettingRows
     /**
      * The whole value to send from the rows sent: each row with a field filled, in the order of their
      * positions, a row with no whole number for one after those with one, rows of the same position in the
-     * order they were sent; each an object of the shape's fields, as typed.
+     * order they were sent, and rows drawn as a table in the order they stand; each an object of the shape's
+     * fields, as typed, a whole number's field trimmed and sent as a number where it reads as one.
      *
      * @param  array<array-key, mixed>  $sent  The rows as the form sent them, by their places.
      * @return list<\stdClass>
@@ -133,7 +148,26 @@ final readonly class SettingRows
         }
         usort($rows, static fn (array $one, array $other): int => [$one['position'], $one['at']] <=> [$other['position'], $other['at']]);
 
-        return array_map(static fn (array $row): \stdClass => (object) $row['fields'], $rows);
+        return array_map(fn (array $row): \stdClass => (object) $this->typed($row['fields']), $rows);
+    }
+
+    /**
+     * A row's fields as sent: a whole number's as a number where it reads as one, else as typed.
+     *
+     * @param  array<string, string>  $fields  The row's fields, as text.
+     * @return array<string, string|int>
+     */
+    private function typed(array $fields): array
+    {
+        $typed = $fields;
+        foreach ($this->fields as $field) {
+            $text = trim($fields[$field['field']] ?? '');
+            if (($field['integer'] ?? false) && FormInput::wholeNumberOf($text) !== null) {
+                $typed[$field['field']] = (int) $text;
+            }
+        }
+
+        return $typed;
     }
 
     /**
@@ -148,7 +182,7 @@ final readonly class SettingRows
         $row = [];
         foreach ($this->fields as $field) {
             $value = $fields[$field['field']] ?? null;
-            $row[$field['field']] = is_string($value) ? $value : '';
+            $row[$field['field']] = is_string($value) || is_int($value) ? (string) $value : '';
         }
         $row[self::POSITION] = $position;
 

@@ -9,6 +9,7 @@ use App\Contracts\PathRecordResolver;
 use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Items\ItemInclude;
+use App\Enums\SettingGroup;
 use App\Jobs\Items\OfferItemUnits;
 use App\Services\Includes\RecordIncludes;
 use App\Services\Items\ItemWaitlistEntriesInclude;
@@ -47,7 +48,7 @@ final class ItemWaitlistsServiceProvider extends ServiceProvider
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(ItemWaitlistReferenceHolder::class));
 
         foreach (ItemWaitlistSettings::declarations() as $declaration) {
-            $this->app->make(SettingDeclarations::class)->declare($declaration);
+            $this->app->make(SettingDeclarations::class)->declare($declaration, SettingGroup::OpsSettings);
         }
         $this->app->make(SettingChecks::class)->add(ItemWaitlistSettings::OFFER_SECONDS, SettingChecks::atLeast(ItemWaitlistSettings::LEAST_OFFER_SECONDS));
         $catalogue = $this->app->make(NotificationCatalogue::class);

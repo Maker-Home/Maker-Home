@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Notifications;
 
+use App\Enums\Integrations\Capability;
 use App\Enums\SettingType;
 use App\Support\PublicId;
 use App\Support\SettingDeclaration;
@@ -72,7 +73,7 @@ final readonly class TextSettings
     public static function declarations(): array
     {
         return [
-            new SettingDeclaration(self::TRANSPORT, SettingType::Text, ''),
+            new SettingDeclaration(self::TRANSPORT, SettingType::Text, '', pluginCapability: Capability::MessageTransportInterface),
             new SettingDeclaration(self::CONSENT_WORDING, SettingType::Text, self::DEFAULT_CONSENT_WORDING),
             new SettingDeclaration(self::HELP_REPLY, SettingType::Text, self::DEFAULT_HELP_REPLY),
             new SettingDeclaration(self::STOP_REPLY, SettingType::Text, self::DEFAULT_STOP_REPLY),

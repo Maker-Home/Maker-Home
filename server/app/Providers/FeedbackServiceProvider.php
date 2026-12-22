@@ -9,6 +9,7 @@ use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\TaskListKey;
+use App\Enums\SettingGroup;
 use App\Http\Controllers\Api\Feedback\ReadFeedbackReport;
 use App\Http\Resources\Feedback\FeedbackReport as FeedbackReportResource;
 use App\Jobs\Feedback\DeleteClosedFeedbackFiles;
@@ -73,7 +74,7 @@ final class FeedbackServiceProvider extends ServiceProvider
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(FeedbackReportReferenceHolder::class));
         $this->app->make(TaskListDeclarations::class)->declare(new TaskListDeclaration(TaskListKey::Feedback, 'Feedback', [TaskListKey::Feedback->startingRole()], fn (): TaskListReader => $this->app->make(FeedbackTaskList::class)));
         foreach (FeedbackSettings::declarations() as $declaration) {
-            $this->app->make(SettingDeclarations::class)->declare($declaration);
+            $this->app->make(SettingDeclarations::class)->declare($declaration, SettingGroup::SysSettings);
         }
         $this->app->make(SettingChecks::class)->add(FeedbackSettings::FILE_KEEP_DAYS, SettingChecks::atLeast(1));
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {

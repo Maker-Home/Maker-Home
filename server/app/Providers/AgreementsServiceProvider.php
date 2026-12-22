@@ -14,6 +14,7 @@ use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Activity\ActivityType;
 use App\Enums\People\PersonInclude;
+use App\Enums\SettingGroup;
 use App\Jobs\Agreements\AnnounceExpiringSignatures;
 use App\Jobs\Agreements\AnnounceSignAgain;
 use App\Models\Agreements\AgreementSignature;
@@ -136,7 +137,7 @@ final class AgreementsServiceProvider extends ServiceProvider
         $this->app->make(ActivitySources::class)->add(ActivityType::Agreement, fn (): ActivitySource => $this->app->make(AgreementActivitySource::class));
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (AgreementsSettings::declarations() as $declaration) {
-            $settings->declare($declaration);
+            $settings->declare($declaration, SettingGroup::OpsSettings);
         }
         $checks = $this->app->make(SettingChecks::class);
         $today = fn (): string => $this->app->make(MembershipDays::class)->today();

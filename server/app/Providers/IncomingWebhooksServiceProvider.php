@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Contracts\IncomingWebhooks\WebhookEventIds;
 use App\Contracts\PathRecordResolver;
+use App\Enums\SettingGroup;
 use App\Jobs\IncomingWebhooks\PurgeIncomingWebhooks;
 use App\Jobs\IncomingWebhooks\WorkIncomingWebhooks;
 use App\Services\IncomingWebhooks\IncomingWebhookBodies;
@@ -69,7 +70,7 @@ final class IncomingWebhooksServiceProvider extends ServiceProvider
         $settings = $this->app->make(SettingDeclarations::class);
         $checks = $this->app->make(SettingChecks::class);
         foreach (IncomingWebhookSettings::declarations() as $declaration) {
-            $settings->declare($declaration);
+            $settings->declare($declaration, SettingGroup::SysSettings);
             $checks->add($declaration->name, SettingChecks::atLeast(1));
         }
 

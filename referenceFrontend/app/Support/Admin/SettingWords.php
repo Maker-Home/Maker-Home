@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Admin;
 
 use App\ApiClient\Organization;
+use App\ApiClient\SettingGroup;
 
 /**
  * A setting's name in words, and the line under it where it has one (docs/design.md OPS-16). The API
@@ -13,7 +14,8 @@ use App\ApiClient\Organization;
  * setting does is named here instead, and a setting that needs a word of when to change it has its line.
  * A text setting of several lines is named here too, and its page draws it a field of several lines; one
  * written in Markdown, as a program's description is, is drawn in the documents' editor. A setting that
- * names the transport a channel is sent by has a line that says which plugin sends it.
+ * names the transport a channel is sent by has a line that says which plugin sends it. The group a setting
+ * is listed under is the admin menu's group its part names.
  */
 final class SettingWords
 {
@@ -119,6 +121,26 @@ final class SettingWords
     public static function name(string $key): string
     {
         return self::NAMES[$key] ?? ucfirst(strtolower(implode(' ', array_map(static fn (string $part): string => Words::of($part), explode('.', $key)))));
+    }
+
+    /**
+     * The group of the admin menu a setting is listed under, as the API names its group: More for a group
+     * this frontend does not know, which a newer server may send.
+     *
+     * @param  SettingGroup|string  $group  The setting's group, as the API answers it.
+     */
+    public static function menuGroup(SettingGroup|string $group): AdminMenuGroup
+    {
+        return match ($group) {
+            SettingGroup::Access => AdminMenuGroup::Access,
+            SettingGroup::Communications => AdminMenuGroup::Communications,
+            SettingGroup::Financials => AdminMenuGroup::Money,
+            SettingGroup::Programs => AdminMenuGroup::Programs,
+            SettingGroup::Reports => AdminMenuGroup::ReportsAndRecords,
+            SettingGroup::OpsSettings => AdminMenuGroup::SetUp,
+            SettingGroup::SysSettings => AdminMenuGroup::System,
+            default => AdminMenuGroup::More,
+        };
     }
 
     /**

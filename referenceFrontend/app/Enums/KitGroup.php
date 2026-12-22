@@ -174,6 +174,7 @@ enum KitGroup: string
                 'chips' => ['Chips', 'Filters that are links, for the few named views of a list.'],
                 'empty' => ['Empty state', 'What a list or a card says when there is nothing.'],
                 'search-box' => ['Search box', 'The search in the header, with its results as a person types.'],
+                'filter-box' => ['Filter box', 'A search over what a page shows, which keeps what matches as a person types.'],
                 'person-link' => ['Person', 'A person by their picture and their name, linked to their page.'],
                 'moment' => ['Moment', 'A moment or a day in the organization\'s time zone.'],
             ],

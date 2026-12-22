@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Support;
 
+use App\Enums\SettingGroup;
 use App\Enums\SettingType;
 use App\Support\DeclaredDefaultSettings;
 use App\Support\SettingDeclaration;
@@ -46,7 +47,7 @@ final class DeclaredDefaultSettingsTest extends TestCase
         $declarations = $this->declarations();
 
         $this->expectException(\LogicException::class);
-        $declarations->declare(new SettingDeclaration('seats', SettingType::Integer, 4));
+        $declarations->declare(new SettingDeclaration('seats', SettingType::Integer, 4), SettingGroup::SysSettings);
     }
 
     public function test_a_default_must_be_of_its_declared_type(): void
@@ -69,10 +70,10 @@ final class DeclaredDefaultSettingsTest extends TestCase
     private function declarations(): SettingDeclarations
     {
         $declarations = new SettingDeclarations;
-        $declarations->declare(new SettingDeclaration('displayName', SettingType::Text, 'Placeholder'));
-        $declarations->declare(new SettingDeclaration('seats', SettingType::Integer, 3));
-        $declarations->declare(new SettingDeclaration('publicCheckoutOpen', SettingType::Boolean, false));
-        $declarations->declare(new SettingDeclaration('ageBands', SettingType::Structured, ['adult' => 18]));
+        $declarations->declare(new SettingDeclaration('displayName', SettingType::Text, 'Placeholder'), SettingGroup::SysSettings);
+        $declarations->declare(new SettingDeclaration('seats', SettingType::Integer, 3), SettingGroup::SysSettings);
+        $declarations->declare(new SettingDeclaration('publicCheckoutOpen', SettingType::Boolean, false), SettingGroup::SysSettings);
+        $declarations->declare(new SettingDeclaration('ageBands', SettingType::Structured, ['adult' => 18]), SettingGroup::SysSettings);
         $this->assertCount(4, $declarations->all());
 
         return $declarations;

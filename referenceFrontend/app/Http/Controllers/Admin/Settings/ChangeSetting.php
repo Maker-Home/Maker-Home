@@ -18,6 +18,7 @@ use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
+use App\Support\Admin\SettingItems;
 use App\Support\Admin\SettingRows;
 use App\Support\Admin\SeveralCallSave;
 use App\Support\Api\ShownRefusal;
@@ -45,7 +46,10 @@ use Illuminate\Http\Request;
  *    (docs/design.md SEC-4).
  *    A setting whose value is a list of objects of named text fields ({@see SettingRows}) is sent from its
  *    rows instead, in the order of their positions, a row left empty left out; a press of the rows' Add or
- *    Remove with script off saves nothing and draws the form again with one row more or one row less.
+ *    Remove with script off saves nothing and draws the form again with one row more or one row less. A
+ *    setting whose value is a list of plain values ({@see SettingItems}), whose type of value the form
+ *    carries (`itemType`), is sent from its rows the same way, in the order they stand, a whole number as a
+ *    number.
  * 2. The entries to change of a structured setting, in place (changeSetting): a JSON object typed, a part set
  *    to null removing it, sent as typed, objects kept apart from lists, so a part set to `{}` stays an object
  *    and an object keyed by numbers is not made a list. The server checks the result against the setting's own
@@ -68,6 +72,9 @@ final readonly class ChangeSetting
 
     /** The hidden field of the value as the form was drawn with it, as its field is filled; never drawn for a secret. */
     public const string DRAWN_VALUE = 'drawnValue';
+
+    /** The hidden field of the type of each value of a setting whose value is a list of plain values. */
+    public const string ITEM_TYPE = 'itemType';
 
     /**
      * @param  ApiClient  $api  The API.
@@ -197,8 +204,10 @@ final readonly class ChangeSetting
                 $typed[$field] = $sent;
             }
         }
-        if (! $secret && FormInput::group($request, SettingRows::FIELD) !== []) {
-            $typed[SettingRows::FIELD] = FormInput::group($request, SettingRows::FIELD);
+        foreach ([SettingRows::FIELD, SettingItems::FIELD] as $group) {
+            if (! $secret && FormInput::group($request, $group) !== []) {
+                $typed[$group] = FormInput::group($request, $group);
+            }
         }
         $value = $request->input('value');
         if (! $secret && is_string($value)) {
@@ -227,6 +236,11 @@ final readonly class ChangeSetting
         $shape = SettingRows::of($settingKey);
         if ($type === SettingType::Structured && $shape !== null && $request->input('wasSecret') !== '1') {
             return self::rowsToSet($request, $shape);
+        }
+        $itemType = $request->input(self::ITEM_TYPE);
+        $items = is_string($itemType) ? SettingItems::of(SettingType::tryFrom($itemType)) : null;
+        if ($type === SettingType::Structured && $items !== null && $request->input('wasSecret') !== '1') {
+            return self::listToSet($request, $items->toValue(FormInput::group($request, SettingItems::FIELD)));
         }
         $value = $request->input('value');
         $text = is_string($value) ? $value : '';
@@ -262,7 +276,17 @@ final readonly class ChangeSetting
      */
     private static function rowsToSet(Request $request, SettingRows $shape): ?SetSettingRequest
     {
-        $value = $shape->toValue(FormInput::group($request, SettingRows::FIELD));
+        return self::listToSet($request, $shape->toValue(FormInput::group($request, SettingRows::FIELD)));
+    }
+
+    /**
+     * The whole value of a list drawn as rows, null where it is the value the form was drawn with.
+     *
+     * @param  Request  $request  The form.
+     * @param  list<\stdClass|string|int>  $value  The list the rows make.
+     */
+    private static function listToSet(Request $request, array $value): ?SetSettingRequest
+    {
         $drawn = $request->input(self::DRAWN_VALUE);
         if (is_string($drawn) && json_encode(json_decode($drawn)) === json_encode($value)) {
             return null;

@@ -14,6 +14,7 @@ use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\TaskListKey;
 use App\Enums\RateLimits\SecurityEventType;
+use App\Enums\SettingGroup;
 use App\Enums\SettingType;
 use App\Jobs\RateLimits\PurgeSecurityEvents;
 use App\Models\RateLimits\BlockedAddress;
@@ -97,7 +98,7 @@ final class RateLimitsServiceProvider extends ServiceProvider
             $own[RateLimitSettings::failuresPerMinute($class)] = RateLimitSettings::failuresPerMinuteCheck();
         }
         foreach (RateLimitSettings::declarations() as $declaration) {
-            $settings->declare($declaration);
+            $settings->declare($declaration, SettingGroup::SysSettings);
             if ($declaration->type === SettingType::Integer) {
                 $checks->add($declaration->name, $own[$declaration->name] ?? SettingChecks::atLeast(1));
             }

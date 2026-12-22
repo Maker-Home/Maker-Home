@@ -10,6 +10,7 @@ use App\Contracts\PathRecordResolver;
 use App\Contracts\Search\SearchEngine;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\SearchGroup;
+use App\Enums\SettingGroup;
 use App\Jobs\Search\CatchUpSearch;
 use App\Services\Search\GuardedSearchEngine;
 use App\Services\Search\KeepSearchCurrent;
@@ -85,7 +86,7 @@ final class SearchServiceProvider extends ServiceProvider
     {
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (SearchSettings::declarations() as $declaration) {
-            $settings->declare($declaration);
+            $settings->declare($declaration, SettingGroup::SysSettings);
         }
         $checks = $this->app->make(SettingChecks::class);
         $checks->add(SearchSettings::FIND_SECONDS, SettingChecks::between(1, SearchSettings::MOST_FIND_SECONDS));

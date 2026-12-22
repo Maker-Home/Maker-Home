@@ -27,6 +27,7 @@ use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\NotificationGroup;
 use App\Enums\People\PersonInclude;
+use App\Enums\SettingGroup;
 use App\Jobs\Notifications\MatchChatAccounts;
 use App\Jobs\Notifications\SendDueSequenceSteps;
 use App\Listeners\Notifications\MatchChatAccountsOnSignInAddress;
@@ -276,20 +277,20 @@ final class NotificationsServiceProvider extends ServiceProvider
         }]));
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (NotificationSettings::declarations() as $declaration) {
-            $settings->declare($declaration);
+            $settings->declare($declaration, SettingGroup::Communications);
         }
         $this->app->make(SettingChecks::class)->add(NotificationSettings::OPTIONAL_PER_DAY, SettingChecks::atLeast(1));
         $this->app->make(SettingChecks::class)->add(NotificationSettings::UNCONFIRMED_PER_DAY, SettingChecks::atLeast(1));
         $this->app->make(SettingChecks::class)->add(NotificationSettings::EMAIL_TRANSPORT, fn (string|int|bool|array $value): ?string => NotificationSettings::emailTransportProblem($value)
             ?? (is_string($value) ? $this->app->make(MessageTransports::class)->settingProblem($value, Channel::Email) : null));
         foreach (AdminMessageSettings::declarations() as $declaration) {
-            $settings->declare($declaration);
+            $settings->declare($declaration, SettingGroup::Communications);
         }
         foreach (AdminMessageSettings::checks() as $name => $check) {
             $this->app->make(SettingChecks::class)->add($name, $check);
         }
         $this->app->make(MessageOrigins::class)->add([AdminMessageNotices::KEY], fn (): MessageOriginReader => $this->app->make(AdminMessages::class));
-        $settings->declare(ChatAccountMatches::declaration());
+        $settings->declare(ChatAccountMatches::declaration(), SettingGroup::Communications);
         $this->app->make(SettingChecks::class)->add(ChatAccountMatches::PER_RUN_SETTING, SettingChecks::between(1, ChatAccountMatches::MOST_PER_RUN));
         $this->app->make(SchedulableJobs::class)->register(MatchChatAccounts::class);
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
@@ -353,7 +354,7 @@ final class NotificationsServiceProvider extends ServiceProvider
     {
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (TextSettings::declarations() as $declaration) {
-            $settings->declare($declaration);
+            $settings->declare($declaration, SettingGroup::Communications);
         }
         $checks = $this->app->make(SettingChecks::class);
         $checks->add(TextSettings::TRANSPORT, fn (string|int|bool|array $value): ?string => TextSettings::transportProblem($value)

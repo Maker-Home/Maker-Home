@@ -10,6 +10,7 @@ use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\People\PersonInclude;
+use App\Enums\SettingGroup;
 use App\Models\Badges\BadgeEnrollment;
 use App\Services\Access\CredentialResolvers;
 use App\Services\Audit\AuditRecordNames;
@@ -65,7 +66,7 @@ final class BadgesServiceProvider extends ServiceProvider
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(BadgeEnrollmentReferenceHolder::class));
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (BadgeSettings::declarations() as $declaration) {
-            $settings->declare($declaration);
+            $settings->declare($declaration, SettingGroup::Access);
         }
         $checks = $this->app->make(SettingChecks::class);
         foreach (BadgeSettings::checks() as $name => $check) {

@@ -187,7 +187,7 @@ final class BillerSwitchScreenTest extends AdminScreenTestCase
      */
     private static function automaticSetting(bool $on): array
     {
-        return ['key' => ListBillerSwitches::AUTOMATIC_SWITCH_SETTING, 'etag' => '"r1c0ffee0000000000000000000000000"', 'secret' => false, 'isSet' => $on, 'type' => 'boolean', 'keyed' => false, 'value' => $on, 'updatedAt' => A::MOMENT, 'default' => false];
+        return ['key' => ListBillerSwitches::AUTOMATIC_SWITCH_SETTING, 'etag' => '"r1c0ffee0000000000000000000000000"', 'secret' => false, 'isSet' => $on, 'type' => 'boolean', 'group' => 'sysSettings', 'pluginCapability' => null, 'transportSetting' => null, 'itemType' => null, 'keyed' => false, 'value' => $on, 'updatedAt' => A::MOMENT, 'default' => false];
     }
 
     /**

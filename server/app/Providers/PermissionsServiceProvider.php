@@ -32,6 +32,7 @@ use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
 use App\Enums\PeopleSets\PeopleSetKey;
+use App\Enums\SettingGroup;
 use App\Jobs\Permissions\AnnounceEndedRoles;
 use App\Jobs\Permissions\AnnounceStoppedSystemAdmins;
 use App\Listeners\Permissions\MakeStartingRoles;
@@ -257,7 +258,7 @@ final class PermissionsServiceProvider extends ServiceProvider
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(ShellAccessReferenceHolder::class));
 
         foreach (ShellAccessSettings::declarations() as $declaration) {
-            $this->app->make(SettingDeclarations::class)->declare($declaration);
+            $this->app->make(SettingDeclarations::class)->declare($declaration, SettingGroup::SysSettings);
         }
         $this->app->make(SettingChecks::class)->add(ShellAccessSettings::PERSON_IDS, ShellAccessSettings::personIdsCheck(fn (string $personId): bool => $this->app->make(PersonRepository::class)->find($personId) !== null));
 

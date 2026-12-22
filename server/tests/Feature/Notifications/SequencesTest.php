@@ -11,6 +11,7 @@ use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\NotificationTextConsentEnding;
 use App\Enums\Notifications\Timing;
+use App\Enums\SettingGroup;
 use App\Jobs\Notifications\SendDueSequenceSteps;
 use App\Models\People\Person;
 use App\Services\Notifications\Destinations;
@@ -249,7 +250,7 @@ final class SequencesTest extends NotificationChoicesTestCase
         $this->assertNotNull($checks->problem($sequence->settingName(), []));
         $this->assertSame([], $sequences->defaultProblems());
         $this->expectException(\LogicException::class);
-        $sequences->declare($sequence);
+        $sequences->declare($sequence, SettingGroup::Communications);
     }
 
     /**
@@ -656,7 +657,7 @@ final class SequencesTest extends NotificationChoicesTestCase
      */
     private function declareSequence(NotificationSequence $sequence): void
     {
-        $this->app->make(NotificationSequences::class)->declare($sequence);
+        $this->app->make(NotificationSequences::class)->declare($sequence, SettingGroup::Communications);
         $this->settings->set($sequence->settingName(), $sequence->defaultSetting());
     }
 

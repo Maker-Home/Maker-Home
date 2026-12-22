@@ -9,6 +9,7 @@ use App\Contracts\PathRecordResolver;
 use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Catalogue\HardwareType;
+use App\Enums\SettingGroup;
 use App\Http\Controllers\Api\Hardware\ReadHardware;
 use App\Http\Resources\Hardware\Hardware as HardwareResource;
 use App\Models\Hardware\Hardware;
@@ -143,7 +144,7 @@ final class HardwareServiceProvider extends ServiceProvider
         $this->app->make(FilePurposes::class)->declare(HardwareReleases::purpose());
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (HardwareSettings::declarations() as $declaration) {
-            $settings->declare($declaration);
+            $settings->declare($declaration, SettingGroup::OpsSettings);
         }
         // Turned on only while legacy hardware is in use, asked under the lock a revoke of its key and a retire take too.
         $checks = $this->app->make(SettingChecks::class);

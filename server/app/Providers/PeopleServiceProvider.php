@@ -27,6 +27,7 @@ use App\Contracts\Search\SearchSource;
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Catalogue\TaskListKey;
+use App\Enums\SettingGroup;
 use App\Http\Controllers\Api\People\ReadPersonNote;
 use App\Http\Resources\People\PersonNote as PersonNoteResource;
 use App\Jobs\People\AnnounceAgeBandChanges;
@@ -234,7 +235,7 @@ final class PeopleServiceProvider extends ServiceProvider
         $this->app->make(RosterTypes::class)->declare(new RosterType('onboarding', 'Onboarding'));
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (PeopleSettings::declarations() as $declaration) {
-            $settings->declare($declaration);
+            $settings->declare($declaration, SettingGroup::OpsSettings);
         }
         $checks = $this->app->make(SettingChecks::class);
         foreach (PeopleSettings::checks() as $name => $check) {

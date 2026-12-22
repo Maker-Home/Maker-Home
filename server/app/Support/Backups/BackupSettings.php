@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Backups;
 
+use App\Enums\Integrations\Capability;
 use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
@@ -49,7 +50,7 @@ final readonly class BackupSettings
     public static function declarations(): array
     {
         return [
-            new SettingDeclaration(self::DESTINATION, SettingType::Text, ''),
+            new SettingDeclaration(self::DESTINATION, SettingType::Text, '', pluginCapability: Capability::BackupDestinationInterface),
             new SettingDeclaration(self::KEEP_COUNT, SettingType::Integer, self::DEFAULT_KEEP_COUNT),
             new SettingDeclaration(self::STALE_AFTER_HOURS, SettingType::Integer, self::DEFAULT_STALE_AFTER_HOURS),
             new SettingDeclaration(self::TRANSFER_SECONDS, SettingType::Integer, self::DEFAULT_TRANSFER_SECONDS),

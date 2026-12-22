@@ -81,6 +81,6 @@ final class ViolationAnswers
      */
     public static function setting(string $key, int $points): array
     {
-        return ['key' => $key, 'etag' => '"r'.substr(md5($key), 0, 32).'"', 'secret' => false, 'isSet' => true, 'type' => 'integer', 'keyed' => false, 'value' => $points, 'updatedAt' => A::MOMENT, 'default' => $points];
+        return ['key' => $key, 'etag' => '"r'.substr(md5($key), 0, 32).'"', 'secret' => false, 'isSet' => true, 'type' => 'integer', 'group' => 'sysSettings', 'pluginCapability' => null, 'transportSetting' => null, 'itemType' => null, 'keyed' => false, 'value' => $points, 'updatedAt' => A::MOMENT, 'default' => $points];
     }
 }

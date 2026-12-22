@@ -7,6 +7,7 @@ namespace Tests\Feature\Settings;
 use App\Contracts\ActorContext;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\SettingGroup;
 use App\Enums\SettingType;
 use App\Models\People\Person;
 use App\Services\IntegrationKeys\IntegrationKeyService;
@@ -159,7 +160,7 @@ final class ReadSettingNeighborsTest extends SignInTestCase
             SettingType::Structured => [],
         };
         $declaration = new SettingDeclaration('sample'.bin2hex(random_bytes(6)), $type, $default, $secret);
-        $this->app->make(SettingDeclarations::class)->declare($declaration);
+        $this->app->make(SettingDeclarations::class)->declare($declaration, SettingGroup::SysSettings);
 
         return $declaration;
     }

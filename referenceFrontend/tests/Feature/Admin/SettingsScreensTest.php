@@ -8,9 +8,11 @@ use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Settings\SetOrganizationLogo;
 use App\Http\Middleware\RespondToModal;
 use App\Support\Kit\NoPermission;
+use Dom\HTMLDocument;
 use Illuminate\Http\UploadedFile;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
+use Tests\Support\PluginAnswers;
 
 /**
  * The list of settings and the organization's card (docs/design.md OPS-9, OPS-16) through the whole
@@ -28,7 +30,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
             self::setting('signIn.tokenSeconds', 600, type: 'integer'),
             self::setting('plugins.mail.key', null, secret: true, isSet: true),
             self::setting('organization.colors', ['primary' => 'blue'], type: 'structured'),
-        ], 'previousCursor' => null, 'nextCursor' => 'theNextCursor']);
+        ], 'previousCursor' => null, 'nextCursor' => null]);
 
         $response = $this->get('/admin/settings')->assertOk();
 
@@ -36,7 +38,6 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $response->assertSee('A sample place')->assertSee('10 minutes (600 seconds)')->assertSee('Secret, set')->assertSee('<code>{"primary":"blue"}</code>', false);
         $response->assertSee('<a href="http://localhost/admin/settings/organization.name?from=%2Fadmin%2Fsettings">Organization name', false)->assertDontSee('<code>organization.name</code>', false);
         $response->assertSee('Plugins mail key')->assertDontSee('>plugins.mail.key</a>', false);
-        $response->assertSee('href="http://localhost/admin/settings?cursor=theNextCursor"', false);
         $this->assertMatchesRegularExpression('#<time datetime="\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z">[^<]+ E[SD]T</time>#', (string) $response->getContent());
         $response->assertHeader('Cache-Control', 'no-store, private');
         self::assertNothingInline($response);
@@ -192,15 +193,69 @@ final class SettingsScreensTest extends SystemScreenTestCase
             ->assertSeeTextInOrder(['Organization postal address', 'Reasons to join', 'Shown to a person who is not signed in and opens something for members.']);
     }
 
-    public function test_the_next_page_passes_the_apis_cursor_and_offers_the_first_page(): void
+    public function test_every_page_is_read_and_the_settings_stand_in_the_menus_groups_under_a_search_by_name_and_key(): void
     {
         $this->signInHolding(PermissionKey::SystemSettingView);
         $this->organizationIn();
-        $this->respond('GET', '/api/v1/settings', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->respond('GET', '/api/v1/settings', 200, ['items' => [
+            self::setting('backupKeepCount', 7, type: 'integer'),
+            self::setting('doorUnlockMaxSeconds', 10, type: 'integer', overrides: ['group' => 'access']),
+        ], 'previousCursor' => null, 'nextCursor' => 'theNextCursor']);
+        $this->respond('GET', '/api/v1/settings', 200, ['items' => [
+            self::setting('organizationHeadline', 'Make things', overrides: ['group' => 'opsSettings']),
+            self::setting('ageBands', [0, 16, 18], type: 'structured', overrides: ['group' => 'opsSettings', 'itemType' => 'integer']),
+        ], 'previousCursor' => null, 'nextCursor' => null]);
 
-        $this->get('/admin/settings?cursor=theNextCursor')->assertOk()->assertSee('href="http://localhost/admin/settings"', false);
+        $html = (string) $this->get('/admin/settings?search=AGE+bands')->assertOk()->getContent();
 
-        $this->assertSame('theNextCursor', self::queryOf($this->sent('GET', '/api/v1/settings')[0])['cursor']);
+        $calls = $this->sent('GET', '/api/v1/settings');
+        $this->assertCount(2, $calls);
+        $this->assertSame(['limit' => '200'], self::queryOf($calls[0]));
+        $this->assertSame(['cursor' => 'theNextCursor', 'limit' => '200'], self::queryOf($calls[1]));
+        $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
+        $groups = [];
+        foreach ($document->querySelectorAll('#settingGroups [data-mh-filter-group]') as $group) {
+            $keys = [];
+            foreach ($group->querySelectorAll('tr[data-mh-filter-item]') as $row) {
+                $keys[] = $row->getAttribute('data-key').($row->hasAttribute('hidden') ? ' hidden' : '');
+            }
+            $groups[(string) $group->querySelector('.card-title')?->textContent.($group->hasAttribute('hidden') ? ' hidden' : '')] = $keys;
+        }
+        $this->assertSame([
+            'Access hidden' => ['doorUnlockMaxSeconds hidden'],
+            'Ops Settings' => ['ageBands', 'organizationHeadline hidden'],
+            'Sys Settings hidden' => ['backupKeepCount hidden'],
+        ], $groups, 'The groups stand in the menu\'s order, each setting by its name, and the search sent hides what it drops.');
+        $this->assertSame('Age bands ageBands', $document->querySelector('tr[data-key="ageBands"]')?->getAttribute('data-mh-filter-text'));
+        $field = $document->querySelector('form[data-mh-filter-box="settingGroups"] input[type="search"][name="search"]');
+        $this->assertSame('AGE bands', $field?->getAttribute('value'));
+        $this->assertTrue($document->querySelector('[data-mh-filter-empty]')?->hasAttribute('hidden'), 'A search that keeps a setting says no "no match".');
+    }
+
+    public function test_a_plugins_id_shows_the_plugins_name_and_a_destination_its_name_beside_its_id(): void
+    {
+        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemPluginView, PermissionKey::MessagesMessageTransportView);
+        $this->organizationIn();
+        $this->respond('GET', '/api/v1/settings', 200, ['items' => [
+            self::setting('alertTransport', A::id('chat'), overrides: ['pluginCapability' => 'messageTransportInterface']),
+            self::setting('alertDestination', 'C0001', overrides: ['transportSetting' => 'alertTransport']),
+            self::setting('challengePlugin', 'gonePlugin', overrides: ['pluginCapability' => 'challengeInterface']),
+        ], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->respond('GET', '/api/v1/plugins', 200, A::list([PluginAnswers::withSettings([
+            'id' => A::id('chat'), 'etag' => '"r7027e88cd07ec97da4cb8061c42ea879"', 'name' => 'Sample chat', 'capability' => 'messageTransportInterface', 'interfaceVersion' => '1', 'accessRuleVersion' => null, 'state' => 'inUse', 'fits' => true, 'unfitReason' => null, 'noDevelopmentMode' => false, 'devMode' => false, 'devModeCredentials' => null,
+            'abilities' => ['carriesChat', 'postsToDestinations'], 'settings' => [], 'leastAuthority' => null, 'incomingWebhookUrl' => null, 'listensTo' => [], 'recentFaultCount' => 0,
+        ])]));
+        $this->respond('GET', '/api/v1/messageTransports/'.A::id('chat').'/destinations', 200, A::list([
+            ['etag' => '"r3b2a1908f7e6d5c4b3a29180f7e6d5c4"', 'destination' => 'C0001', 'name' => '#alerts', 'private' => false, 'pinMaxLength' => null],
+        ]));
+
+        $document = HTMLDocument::createFromString((string) $this->get('/admin/settings')->assertOk()->getContent(), LIBXML_NOERROR);
+
+        $this->assertSame('Sample chat', trim((string) $document->querySelector('tr[data-key="alertTransport"] [data-testid="settingNamed"]')?->textContent));
+        $this->assertSame('#alerts (C0001)', trim((string) $document->querySelector('tr[data-key="alertDestination"] [data-testid="settingNamed"]')?->textContent));
+        $this->assertNull($document->querySelector('tr[data-key="challengePlugin"] [data-testid="settingNamed"]'), 'An id no plugin listed is shown as it is.');
+        $this->assertStringContainsString('gonePlugin', (string) $document->querySelector('tr[data-key="challengePlugin"]')?->textContent);
+        $this->assertCount(1, $this->sent('GET', '/api/v1/plugins'), 'The plugins are read once for the page.');
     }
 
     public function test_a_person_the_api_refuses_sees_its_words_and_no_menu_entry(): void
@@ -250,6 +305,6 @@ final class SettingsScreensTest extends SystemScreenTestCase
      */
     private static function setting(string $key, string|int|bool|array|\stdClass|null $value, bool $secret = false, bool $isSet = true, string $type = 'text', array $overrides = []): array
     {
-        return ['etag' => '"r9eea4b9bb0ba3900c44bf53df6c5e28f"', ...['key' => $key, 'secret' => $secret, 'isSet' => $isSet, 'type' => $type, 'keyed' => false, 'value' => $value, 'updatedAt' => $isSet ? gmdate('Y-m-d\TH:i:s\Z', time() - 3600) : null, 'default' => $secret ? null : $value], ...$overrides];
+        return ['etag' => '"r9eea4b9bb0ba3900c44bf53df6c5e28f"', ...['key' => $key, 'secret' => $secret, 'isSet' => $isSet, 'type' => $type, 'group' => 'sysSettings', 'pluginCapability' => null, 'transportSetting' => null, 'itemType' => null, 'keyed' => false, 'value' => $value, 'updatedAt' => $isSet ? gmdate('Y-m-d\TH:i:s\Z', time() - 3600) : null, 'default' => $secret ? null : $value], ...$overrides];
     }
 }

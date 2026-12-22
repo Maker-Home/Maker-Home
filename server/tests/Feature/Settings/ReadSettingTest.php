@@ -26,7 +26,7 @@ final class ReadSettingTest extends SystemTestCase
         $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 8], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200);
         $stored = $this->callOperation('GET', '/api/v1/settings/'.$setting->name, headers: $as);
 
-        $this->assertEquals(['key' => $setting->name, 'secret' => false, 'isSet' => false, 'type' => 'integer', 'keyed' => false, 'value' => 7, 'updatedAt' => null, 'default' => 7], self::withoutTags($default->assertStatus(200)->json()));
+        $this->assertEquals(['key' => $setting->name, 'group' => 'sysSettings', 'secret' => false, 'isSet' => false, 'type' => 'integer', 'keyed' => false, 'pluginCapability' => null, 'transportSetting' => null, 'itemType' => null, 'value' => 7, 'updatedAt' => null, 'default' => 7], self::withoutTags($default->assertStatus(200)->json()));
         $stored->assertStatus(200)->assertJson(['isSet' => true, 'value' => 8, 'default' => 7]);
         $this->assertSame('no-store', $stored->headers->get('Cache-Control'));
     }

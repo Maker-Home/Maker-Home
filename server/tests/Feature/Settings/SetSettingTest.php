@@ -6,6 +6,7 @@ namespace Tests\Feature\Settings;
 
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
+use App\Enums\SettingGroup;
 use App\Enums\SettingType;
 use App\Services\Settings\StoredSettings;
 use App\Support\SettingDeclaration;
@@ -154,7 +155,7 @@ final class SetSettingTest extends SystemTestCase
     public function test_a_setting_kept_by_key_is_refused_naming_patch_setting_and_its_value_is_left_as_it_was(): void
     {
         $keyed = new SettingDeclaration('sample'.$this->ids->next()->value, SettingType::Structured, [], keyed: true);
-        $this->app->make(SettingDeclarations::class)->declare($keyed);
+        $this->app->make(SettingDeclarations::class)->declare($keyed, SettingGroup::SysSettings);
         [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit, Permission::SystemSettingView]);
         $this->permissions->authorizeSetting($adminId, $keyed->name);
         $uri = '/api/v1/settings/'.$keyed->name;

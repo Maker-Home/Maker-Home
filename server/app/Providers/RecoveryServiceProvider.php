@@ -14,6 +14,7 @@ use App\Contracts\Tasks\TaskListSummary;
 use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Recovery\RecoveryCaseInclude;
+use App\Enums\SettingGroup;
 use App\Enums\SignIn\SinglePurposeLinkSubject;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Jobs\Recovery\AnnounceRecoveryMoments;
@@ -139,7 +140,7 @@ final class RecoveryServiceProvider extends ServiceProvider
         $recordNames->addThroughParent(RecoveryCaseLine::class, RecoveryCaseNote::class, RecoveryClosure::class, RecoveryHold::class);
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (RecoverySettings::declarations() as $declaration) {
-            $settings->declare($declaration);
+            $settings->declare($declaration, SettingGroup::Financials);
         }
         $checks = $this->app->make(SettingChecks::class);
         $checks->add(RecoverySettings::RETRY_DAYS, RecoverySettings::retryDaysProblem(...));
@@ -157,7 +158,7 @@ final class RecoveryServiceProvider extends ServiceProvider
         $catalogue->declare(RecoveryDailySummary::notification());
         $sequences = $this->app->make(NotificationSequences::class);
         foreach (RecoveryNotices::sequences() as $sequence) {
-            $sequences->declare($sequence);
+            $sequences->declare($sequence, SettingGroup::Financials);
         }
 
         // A case's link pays what that case owes, while the case is open (SEC-32, PAY-24); its token sees

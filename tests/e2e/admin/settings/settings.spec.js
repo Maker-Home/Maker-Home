@@ -1,6 +1,7 @@
 // The settings screens (docs/design.md OPS-9, OPS-16, SEC-59, R133), driven as an admin does: a value the
 // API refuses is marked on its field in the API's words; saving a value hidden asks first, and going back
-// keeps it visible; and a whole number is offered no hidden value.
+// keeps it visible; a whole number is offered no hidden value; the list's search keeps what matches as it is
+// typed; and a list of text is edited as rows.
 
 import { runFixture } from '../../helpers/fixtures.js';
 import { expect, test } from '../../helpers/watch.js';
@@ -59,4 +60,27 @@ test('a whole number is offered no hidden value', async ({ page, request }) => {
 
     await expect(page.getByTestId('settingSet')).toBeVisible();
     await expect(page.getByTestId('secretConfirm')).toHaveCount(0);
+});
+
+test('the list\'s search keeps the settings whose name or key matches as it is typed', async ({ page, request }) => {
+    await signInAsAdmin(page, request, { ...AS_SYSTEM_ADMIN, path: '/admin/settings' });
+
+    await page.getByLabel('Search the settings').fill('security contact');
+
+    await expect(page.locator(`tr[data-key="${TEXT}"]`)).toBeVisible();
+    await expect(page.locator(`tr[data-key="${SETTING}"]`)).toBeHidden();
+    await page.getByLabel('Search the settings').fill('nothing matches this');
+    await expect(page.getByText('No setting matches.')).toBeVisible();
+});
+
+test('a list of text is edited as rows and saved as the same list', async ({ page, request }) => {
+    const admin = await signInAsAdmin(page, request, { ...AS_SYSTEM_ADMIN, path: `/admin/settings/${STRUCTURED}` });
+
+    await page.getByRole('button', { name: '+ Add value' }).click();
+    await page.getByTestId('settingItemValue').last().fill('hooks.example.org');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await answerReauthentication(page, admin);
+
+    await page.goto(`/admin/settings/${STRUCTURED}`);
+    await expect(page.getByTestId('settingNow')).toContainText('hooks.example.org');
 });

@@ -13,6 +13,7 @@ use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\TaskListKey;
 use App\Enums\People\PersonInclude;
+use App\Enums\SettingGroup;
 use App\Enums\SignIn\SinglePurposeLinkSubject;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Jobs\NoShows\AnnounceRegistrationBlocksEnded;
@@ -132,7 +133,7 @@ final class NoShowsServiceProvider extends ServiceProvider
         $this->app->make(RecordIncludes::class)->add(PersonInclude::NoShows, fn (): RecordInclude => $this->app->make(PersonNoShowsInclude::class));
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (NoShowSettings::declarations() as $declaration) {
-            $settings->declare($declaration);
+            $settings->declare($declaration, SettingGroup::Programs);
         }
         $checks = $this->app->make(SettingChecks::class);
         $checks->add(NoShowSettings::WINDOW_DAYS, SettingChecks::atLeast(1));

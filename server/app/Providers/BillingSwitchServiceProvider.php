@@ -10,6 +10,7 @@ use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\People\PersonRepository;
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\TaskListKey;
+use App\Enums\SettingGroup;
 use App\Jobs\BillingSwitch\SwitchReadyMemberships;
 use App\Jobs\BillingSwitch\WriteSourceRoll;
 use App\Services\BillingSwitch\AutomaticBillerSwitches;
@@ -88,7 +89,7 @@ final class BillingSwitchServiceProvider extends ServiceProvider
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(SourceRollWriteLog::class));
         $this->app->make(PathRecords::class)->registerResource(BillerSwitchRecordResource::NAME, fn (): PathRecordResource => $this->app->make(BillerSwitchRecordResource::class));
         foreach (BillingSwitchSettings::declarations() as $declaration) {
-            $this->app->make(SettingDeclarations::class)->declare($declaration);
+            $this->app->make(SettingDeclarations::class)->declare($declaration, SettingGroup::Financials);
         }
         $this->app->make(SchedulableJobs::class)->register(WriteSourceRoll::class);
         $this->app->make(SchedulableJobs::class)->register(SwitchReadyMemberships::class);

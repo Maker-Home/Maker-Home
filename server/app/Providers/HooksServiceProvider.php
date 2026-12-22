@@ -11,6 +11,7 @@ use App\Contracts\Hooks\HostResolver;
 use App\Contracts\Hooks\OutboundHttp;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\PathRecordResource;
+use App\Enums\SettingGroup;
 use App\Http\Controllers\Api\Hooks\ReadWebhookSubscription;
 use App\Http\Resources\Hooks\WebhookSubscription as WebhookSubscriptionResource;
 use App\Jobs\Hooks\PurgeHookLog;
@@ -109,12 +110,12 @@ final class HooksServiceProvider extends ServiceProvider
         $settings = $this->app->make(SettingDeclarations::class);
         $checks = $this->app->make(SettingChecks::class);
         foreach (OutboundHttpSettings::declarations() as $declaration) {
-            $settings->declare($declaration);
+            $settings->declare($declaration, SettingGroup::SysSettings);
         }
         $checks->add(OutboundHttpSettings::TIMEOUT_SECONDS, OutboundHttpSettings::timeoutCheck());
         $checks->add(OutboundHttpSettings::MAX_BYTES, SettingChecks::atLeast(1024));
         $checks->add(OutboundHttpSettings::PRIVATE_HOSTS, OutboundHttpSettings::privateHostsCheck());
-        $settings->declare(HookLogSettings::declaration());
+        $settings->declare(HookLogSettings::declaration(), SettingGroup::SysSettings);
         $checks->add(HookLogSettings::DELIVERY_KEEP_DAYS, SettingChecks::atLeast(1));
 
         $paths = $this->app->make(PathRecords::class);

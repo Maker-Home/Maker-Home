@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Enums\SettingGroup;
 use App\Services\Challenges\Challenges;
 use App\Services\Integrations\PluginDependents;
 use App\Support\Challenges\ChallengeSettings;
@@ -35,7 +36,7 @@ final class ChallengesServiceProvider extends ServiceProvider
     {
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (ChallengeSettings::declarations() as $declaration) {
-            $settings->declare($declaration);
+            $settings->declare($declaration, SettingGroup::SysSettings);
         }
 
         $dependents = $this->app->make(PluginDependents::class);

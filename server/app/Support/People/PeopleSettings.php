@@ -48,7 +48,7 @@ final class PeopleSettings
     public static function declarations(): array
     {
         return [
-            new SettingDeclaration(self::AGE_BANDS, SettingType::Structured, [0, 16, 18]),
+            new SettingDeclaration(self::AGE_BANDS, SettingType::Structured, [0, 16, 18], itemType: SettingType::Integer),
             new SettingDeclaration(self::ID_CHECK_SECONDS, SettingType::Integer, 172_800),
             new SettingDeclaration(self::AGE_BAND_NOTICE_DAYS, SettingType::Integer, 30),
             new SettingDeclaration(self::AFFILIATION_EXPIRING_NOTICE_DAYS, SettingType::Integer, 30),

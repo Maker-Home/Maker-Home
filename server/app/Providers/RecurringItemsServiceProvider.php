@@ -18,6 +18,7 @@ use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\People\PersonInclude;
+use App\Enums\SettingGroup;
 use App\Jobs\Items\AnnounceItemMoments;
 use App\Jobs\Items\CoverIncludedItems;
 use App\Models\Payments\Charge;
@@ -103,7 +104,7 @@ final class RecurringItemsServiceProvider extends ServiceProvider
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(RecurringItemsReferenceHolder::class));
 
         foreach (RecurringItemSettings::declarations() as $declaration) {
-            $this->app->make(SettingDeclarations::class)->declare($declaration);
+            $this->app->make(SettingDeclarations::class)->declare($declaration, SettingGroup::Financials);
             $this->app->make(SettingChecks::class)->add($declaration->name, SettingChecks::atLeast(1));
         }
         $catalogue = $this->app->make(NotificationCatalogue::class);
@@ -111,7 +112,7 @@ final class RecurringItemsServiceProvider extends ServiceProvider
             $catalogue->declare($entry);
         }
         foreach (RecurringItemNotices::sequences() as $sequence) {
-            $this->app->make(NotificationSequences::class)->declare($sequence);
+            $this->app->make(NotificationSequences::class)->declare($sequence, SettingGroup::Financials);
         }
         $this->app->make(RecordNames::class)->add('recurringItemId', function (string $id): ?string {
             $reader = $this->app->make(RecurringItemReader::class);

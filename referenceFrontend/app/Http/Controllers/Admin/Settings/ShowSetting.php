@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Settings;
 
 use App\ApiClient\ApiPool;
+use App\ApiClient\Capability;
 use App\ApiClient\Refusal;
 use App\ApiClient\Setting;
 use App\ApiClient\SettingType;
@@ -12,10 +13,12 @@ use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
+use App\Services\Admin\SettingReferences;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\Lists\Stepping;
 use App\Support\Admin\RecordTags;
+use App\Support\Admin\SettingItems;
 use App\Support\Admin\SettingRows;
 use App\Support\Admin\SettingWords;
 use App\Support\Admin\SeveralCallSave;
@@ -35,7 +38,13 @@ use Illuminate\Http\Response;
  *
  * Its one section holds the form the head's Save sends ({@see ChangeSetting}), shaped by the type the setting
  * is declared with and never by the value it holds now, so a secret whole number is still sent as a number; a
- * structured setting whose value is a list of objects of named text fields is drawn as rows ({@see SettingRows}). It
+ * structured setting whose value is a list of objects of named fields is drawn as rows ({@see SettingRows}), and
+ * one whose value is a list of plain values as a table of rows, a value to a row ({@see SettingItems}). A text
+ * setting whose value is a plugin's id offers the plugins of its capability in a select (listPlugins), and
+ * one whose value is a destination the destinations the transport its transport setting names lists
+ * (readSetting, listDestinations), each with None, and the value now where it is not among them; where the
+ * person may not read them it is a line of text. The value now is shown as the plugin's or the
+ * destination's name where the person may read it ({@see SettingReferences}). It
  * has two groups: the whole value, which replaces it (setSetting), and, for a structured setting that holds
  * named values, the entries to change, part by part (changeSetting). A setting kept by key draws the entries
  * alone. Save sends the whole value first, then the entries, each only where something was typed for it. A
@@ -84,6 +93,7 @@ final readonly class ShowSetting
      * @param  UrlGenerator  $urls  The list of settings, which Back leads to.
      * @param  Factory  $views  Blade.
      * @param  OrganizationTime  $organization  The organization, which names the transport each channel is sent by.
+     * @param  SettingReferences  $references  The plugins and destinations a value can name.
      */
     public function __construct(
         private ApiPool $pool,
@@ -94,6 +104,7 @@ final readonly class ShowSetting
         private UrlGenerator $urls,
         private Factory $views,
         private OrganizationTime $organization,
+        private SettingReferences $references,
     ) {}
 
     /**
@@ -116,6 +127,8 @@ final readonly class ShowSetting
         $type = self::typeOf($setting);
         $wholeValue = ! $setting->keyed;
         $entries = $setting->keyed || ($type === SettingType::Structured && $setting->value instanceof \stdClass);
+        $rowsShape = $type === SettingType::Structured && ! $setting->secret ? SettingRows::of($setting->key) : null;
+        [$plugins, $destinations] = $this->named($setting);
         $maySet = $this->access->mayCall('setSetting');
         $mayChange = $this->access->mayCall('changeSetting');
 
@@ -123,7 +136,11 @@ final readonly class ShowSetting
             'settingKey' => $setting->key,
             'setting' => $setting,
             'type' => $type,
-            'rowsShape' => $type === SettingType::Structured && ! $setting->secret ? SettingRows::of($setting->key) : null,
+            'rowsShape' => $rowsShape,
+            'itemsShape' => $rowsShape === null && $type === SettingType::Structured && ! $setting->secret && ! $setting->keyed ? SettingItems::of($setting->itemType) : null,
+            'pluginChoices' => $setting->secret || $plugins === null ? null : self::choices(array_map(static fn (array $plugin): string => $plugin['name'], $plugins), $setting),
+            'destinationChoices' => $setting->secret || $destinations === null ? null : self::choices($destinations, $setting),
+            'shownAs' => SettingReferences::shownAs($setting, $plugins, $destinations),
             'current' => self::currentText($setting),
             'transport' => SettingWords::transport($setting->key, $this->organization->organization()),
             'wholeValue' => $wholeValue,
@@ -139,6 +156,46 @@ final readonly class ShowSetting
                 ?? OpenedFrom::backAlone($request, $this->urls->route(SettingList::ROUTE), self::BACK_TO),
             'kept' => OpenedFrom::kept($request),
         ])->render());
+    }
+
+    /**
+     * The plugins a setting whose value is a plugin's id may name, and the destinations listed at the
+     * transport a setting whose value is a destination is at; each null where the setting names neither,
+     * or the person may not read them.
+     *
+     * @param  Setting  $setting  The setting.
+     * @return array{0: ?array<string, array{name: string, capability: Capability|string|null}>, 1: ?array<string, string>}
+     */
+    private function named(Setting $setting): array
+    {
+        if ($setting->pluginCapability !== null) {
+            return [$this->references->plugins($setting->pluginCapability instanceof Capability ? $setting->pluginCapability : null), null];
+        }
+        if ($setting->transportSetting === null) {
+            return [null, null];
+        }
+        $transport = $this->pool->readSetting($setting->transportSetting)->answer();
+
+        return [null, $transport instanceof Setting && is_string($transport->value) ? $this->references->destinations($transport->value) : null];
+    }
+
+    /**
+     * The choices of a select of names: None first, then each by its id, and the value now, as it is,
+     * where it is not among them.
+     *
+     * @param  array<string, string>  $names  Each choice's name, by its id.
+     * @param  Setting  $setting  The setting, whose value is one of the ids or empty.
+     * @return array<string, string>
+     */
+    private static function choices(array $names, Setting $setting): array
+    {
+        $choices = ['' => 'None', ...$names];
+        $value = is_string($setting->value) ? $setting->value : '';
+        if ($value !== '' && ! isset($choices[$value])) {
+            $choices[$value] = $value;
+        }
+
+        return $choices;
     }
 
     /**

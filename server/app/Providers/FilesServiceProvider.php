@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Integrations\Capability;
+use App\Enums\SettingGroup;
 use App\Enums\SettingType;
 use App\Models\Files\StoredFile;
 use App\Services\Audit\AuditRecordNames;
@@ -71,7 +72,7 @@ final class FilesServiceProvider extends ServiceProvider
         $settings = $this->app->make(SettingDeclarations::class);
         $checks = $this->app->make(SettingChecks::class);
         foreach (FilesSettings::declarations() as $declaration) {
-            $settings->declare($declaration);
+            $settings->declare($declaration, SettingGroup::SysSettings);
             if ($declaration->type === SettingType::Integer) {
                 $checks->add($declaration->name, SettingChecks::atLeast(1));
             }

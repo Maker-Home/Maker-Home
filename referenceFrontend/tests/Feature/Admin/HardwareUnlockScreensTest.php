@@ -115,7 +115,7 @@ final class HardwareUnlockScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/hardware/'.$id, 200, $piece);
         $this->api->fallback('GET', '/api/v1/tools', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/areas', 200, A::list([]));
-        $this->api->fallback('GET', '/api/v1/settings/'.ShowHardware::BUILDING_NETWORK, 200, ['key' => ShowHardware::BUILDING_NETWORK, 'etag' => '"r1"', 'secret' => false, 'isSet' => true, 'type' => 'structured', 'keyed' => false, 'value' => ['192.0.2.0/24'], 'updatedAt' => null, 'default' => []]);
+        $this->api->fallback('GET', '/api/v1/settings/'.ShowHardware::BUILDING_NETWORK, 200, ['key' => ShowHardware::BUILDING_NETWORK, 'etag' => '"r1"', 'secret' => false, 'isSet' => true, 'type' => 'structured', 'group' => 'sysSettings', 'pluginCapability' => null, 'transportSetting' => null, 'itemType' => null, 'keyed' => false, 'value' => ['192.0.2.0/24'], 'updatedAt' => null, 'default' => []]);
         $this->api->respond('POST', '/api/v1/hardware/'.$id.'/unlock', 200, $piece);
         $this->api->respond('POST', '/api/v1/hardware/'.$id.'/lock', 200, ['unlockedFor' => null, 'unlockedUntil' => null] + $this->piece('front', 'Front reader'));
 
@@ -162,7 +162,7 @@ final class HardwareUnlockScreensTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/hardware/'.$piece['id'], 200, $piece);
         $this->api->fallback('GET', '/api/v1/tools', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/areas', 200, A::list([]));
-        $this->api->fallback('GET', '/api/v1/settings/'.ShowHardware::BUILDING_NETWORK, 200, ['key' => ShowHardware::BUILDING_NETWORK, 'etag' => '"r1"', 'secret' => false, 'isSet' => true, 'type' => 'structured', 'keyed' => false, 'value' => ['192.0.2.0/24'], 'updatedAt' => null, 'default' => []]);
+        $this->api->fallback('GET', '/api/v1/settings/'.ShowHardware::BUILDING_NETWORK, 200, ['key' => ShowHardware::BUILDING_NETWORK, 'etag' => '"r1"', 'secret' => false, 'isSet' => true, 'type' => 'structured', 'group' => 'sysSettings', 'pluginCapability' => null, 'transportSetting' => null, 'itemType' => null, 'keyed' => false, 'value' => ['192.0.2.0/24'], 'updatedAt' => null, 'default' => []]);
 
         return $this->from('http://localhost/admin/hardware/'.$piece['id'])->get('/admin/hardware/'.$piece['id'])->assertOk();
     }

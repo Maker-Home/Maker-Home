@@ -17,6 +17,7 @@ use App\Contracts\RateLimits\TargetLimit;
 use App\Contracts\ReauthenticationVerifier;
 use App\Contracts\RequestTimeLimit;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\SettingGroup;
 use App\Enums\SettingType;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\LimitRequestSize;
@@ -180,9 +181,9 @@ final class ApiServiceProvider extends ServiceProvider
         });
 
         $settings = $this->app->make(SettingDeclarations::class);
-        $settings->declare(new SettingDeclaration(LimitRequestSize::SETTING, SettingType::Integer, LimitRequestSize::DEFAULT_BYTES));
-        $settings->declare(new SettingDeclaration(LimitRequestTime::SETTING, SettingType::Integer, LimitRequestTime::DEFAULT_SECONDS));
-        $settings->declare(new SettingDeclaration(IdempotencyKeyStore::HOURS_SETTING, SettingType::Integer, IdempotencyKeyStore::DEFAULT_HOURS));
+        $settings->declare(new SettingDeclaration(LimitRequestSize::SETTING, SettingType::Integer, LimitRequestSize::DEFAULT_BYTES), SettingGroup::SysSettings);
+        $settings->declare(new SettingDeclaration(LimitRequestTime::SETTING, SettingType::Integer, LimitRequestTime::DEFAULT_SECONDS), SettingGroup::SysSettings);
+        $settings->declare(new SettingDeclaration(IdempotencyKeyStore::HOURS_SETTING, SettingType::Integer, IdempotencyKeyStore::DEFAULT_HOURS), SettingGroup::SysSettings);
         $checks = $this->app->make(SettingChecks::class);
         $checks->add(LimitRequestSize::SETTING, SettingChecks::atLeast(1024));
         $checks->add(LimitRequestTime::SETTING, SettingChecks::between(1, LimitRequestTime::GREATEST_SECONDS));

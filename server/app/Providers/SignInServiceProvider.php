@@ -18,6 +18,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\People\PersonInclude;
+use App\Enums\SettingGroup;
 use App\Http\Controllers\Api\Clients\ReadClient;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\SignIn\ActAtTokenEndpoint;
@@ -213,7 +214,7 @@ final class SignInServiceProvider extends ServiceProvider
 
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (SignInSettings::declarations() as $declaration) {
-            $settings->declare($declaration);
+            $settings->declare($declaration, SettingGroup::SysSettings);
         }
         $checks = $this->app->make(SettingChecks::class);
         foreach (SignInSettings::checks() as $name => $check) {

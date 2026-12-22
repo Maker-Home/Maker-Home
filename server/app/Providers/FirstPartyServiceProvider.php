@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Enums\SettingGroup;
 use App\Http\Middleware\FirstPartyOnly;
 use App\Services\FirstParty\BrowserSessions;
 use App\Services\FirstParty\KeyBrowserLimit;
@@ -43,7 +44,7 @@ final class FirstPartyServiceProvider extends ServiceProvider
         $settings = $this->app->make(SettingDeclarations::class);
         $checks = $this->app->make(SettingChecks::class);
         foreach (FirstPartySettings::declarations() as $declaration) {
-            $settings->declare($declaration);
+            $settings->declare($declaration, SettingGroup::SysSettings);
             $checks->add($declaration->name, SettingChecks::atLeast(1));
         }
     }

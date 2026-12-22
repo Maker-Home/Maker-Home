@@ -542,7 +542,7 @@ final class PaymentSettingsScreenTest extends AdminScreenTestCase
      */
     private static function setting(string $key, array $value, bool $keyed = false, string $tag = self::USES_TAG): array
     {
-        return ['etag' => $tag, 'key' => $key, 'secret' => false, 'isSet' => true, 'type' => 'structured', 'keyed' => $keyed, 'value' => $value === [] ? new \stdClass : $value, 'updatedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 3600), 'default' => new \stdClass];
+        return ['etag' => $tag, 'key' => $key, 'secret' => false, 'isSet' => true, 'type' => 'structured', 'group' => 'sysSettings', 'pluginCapability' => null, 'transportSetting' => null, 'itemType' => null, 'keyed' => $keyed, 'value' => $value === [] ? new \stdClass : $value, 'updatedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 3600), 'default' => new \stdClass];
     }
 
     /**

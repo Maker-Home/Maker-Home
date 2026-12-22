@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Notifications;
 
+use App\Enums\Integrations\Capability;
 use App\Enums\SettingType;
 use App\Support\PublicId;
 use App\Support\SettingDeclaration;
@@ -46,7 +47,7 @@ final readonly class NotificationSettings
         return [
             new SettingDeclaration(self::OPTIONAL_PER_DAY, SettingType::Integer, self::DEFAULT_OPTIONAL_PER_DAY),
             new SettingDeclaration(self::UNCONFIRMED_PER_DAY, SettingType::Integer, self::DEFAULT_UNCONFIRMED_PER_DAY),
-            new SettingDeclaration(self::EMAIL_TRANSPORT, SettingType::Text, self::DEFAULT_EMAIL_TRANSPORT),
+            new SettingDeclaration(self::EMAIL_TRANSPORT, SettingType::Text, self::DEFAULT_EMAIL_TRANSPORT, pluginCapability: Capability::MessageTransportInterface),
         ];
     }
 

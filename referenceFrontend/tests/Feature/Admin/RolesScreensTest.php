@@ -701,7 +701,7 @@ final class RolesScreensTest extends AdminScreenTestCase
      */
     private static function defaultLines(array $lines): array
     {
-        return ['key' => 'ageBandDefaultLines', 'etag' => '"r5f3d1c6a2b9e8f7d4c3b2a1908f7e6d5"', 'secret' => false, 'isSet' => $lines !== [], 'type' => 'structured', 'keyed' => false, 'value' => $lines, 'updatedAt' => $lines === [] ? null : A::MOMENT, 'default' => []];
+        return ['key' => 'ageBandDefaultLines', 'etag' => '"r5f3d1c6a2b9e8f7d4c3b2a1908f7e6d5"', 'secret' => false, 'isSet' => $lines !== [], 'type' => 'structured', 'group' => 'sysSettings', 'pluginCapability' => null, 'transportSetting' => null, 'itemType' => null, 'keyed' => false, 'value' => $lines, 'updatedAt' => $lines === [] ? null : A::MOMENT, 'default' => []];
     }
 
     /**
@@ -712,7 +712,7 @@ final class RolesScreensTest extends AdminScreenTestCase
      */
     private static function shellSetting(array $ids): array
     {
-        return ['key' => 'shellAccessPersonIds', 'etag' => '"ra363032e4fa3c6e7a9b89e45c94d80c4"', 'secret' => false, 'isSet' => $ids !== [], 'type' => 'structured', 'keyed' => true, 'value' => (object) array_fill_keys($ids, true), 'updatedAt' => A::MOMENT, 'default' => new \stdClass];
+        return ['key' => 'shellAccessPersonIds', 'etag' => '"ra363032e4fa3c6e7a9b89e45c94d80c4"', 'secret' => false, 'isSet' => $ids !== [], 'type' => 'structured', 'group' => 'sysSettings', 'pluginCapability' => null, 'transportSetting' => null, 'itemType' => null, 'keyed' => true, 'value' => (object) array_fill_keys($ids, true), 'updatedAt' => A::MOMENT, 'default' => new \stdClass];
     }
 
     public function test_the_age_bands_are_shown_with_the_permissions_a_relationship_under_18_gives(): void
@@ -724,7 +724,7 @@ final class RolesScreensTest extends AdminScreenTestCase
             A::permission('members.person.view'),
         ];
         $this->api->respond('GET', '/api/v1/permissions', 200, A::list($catalogue));
-        $this->api->respond('GET', '/api/v1/settings/ageBands', 200, ['key' => 'ageBands', 'etag' => '"rdc4b743c65abadc80205e495bb7bcca7"', 'secret' => false, 'isSet' => true, 'type' => 'structured', 'keyed' => false, 'value' => [0, 13, 16, 17, 18], 'updatedAt' => A::MOMENT, 'default' => [0, 18]]);
+        $this->api->respond('GET', '/api/v1/settings/ageBands', 200, ['key' => 'ageBands', 'etag' => '"rdc4b743c65abadc80205e495bb7bcca7"', 'secret' => false, 'isSet' => true, 'type' => 'structured', 'group' => 'sysSettings', 'pluginCapability' => null, 'transportSetting' => null, 'itemType' => null, 'keyed' => false, 'value' => [0, 13, 16, 17, 18], 'updatedAt' => A::MOMENT, 'default' => [0, 18]]);
         $this->api->respond('GET', '/api/v1/settings/ageBandDefaultLines', 200, self::defaultLines([(object) ['fromAge' => 0, 'line' => 'notAtAll'], (object) ['fromAge' => 16, 'line' => 'withGuardian']]));
 
         $page = $this->get('/admin/roles/age-bands');
@@ -769,7 +769,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         self::assertMenuOffers($page, 'Roles');
         $this->assertControlsDisabledNotLeftOut('/admin/roles/age-bands', [PermissionKey::SystemRoleView], function (): void {
             $this->scriptCatalogue();
-            $this->api->respond('GET', '/api/v1/settings/ageBands', 200, ['key' => 'ageBands', 'etag' => '"rdc4b743c65abadc80205e495bb7bcca7"', 'secret' => false, 'isSet' => true, 'type' => 'structured', 'keyed' => false, 'value' => [0, 18], 'updatedAt' => A::MOMENT, 'default' => [0, 18]]);
+            $this->api->respond('GET', '/api/v1/settings/ageBands', 200, ['key' => 'ageBands', 'etag' => '"rdc4b743c65abadc80205e495bb7bcca7"', 'secret' => false, 'isSet' => true, 'type' => 'structured', 'group' => 'sysSettings', 'pluginCapability' => null, 'transportSetting' => null, 'itemType' => null, 'keyed' => false, 'value' => [0, 18], 'updatedAt' => A::MOMENT, 'default' => [0, 18]]);
             $this->api->respond('GET', '/api/v1/settings/ageBandDefaultLines', 200, self::defaultLines([]));
         });
     }
@@ -778,7 +778,7 @@ final class RolesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['system.role.view', 'system.setting.view']);
         $this->scriptCatalogue();
-        $this->api->respond('GET', '/api/v1/settings/ageBands', 200, ['key' => 'ageBands', 'etag' => '"rdc4b743c65abadc80205e495bb7bcca7"', 'secret' => false, 'isSet' => true, 'type' => 'structured', 'keyed' => false, 'value' => [0, 18], 'updatedAt' => A::MOMENT, 'default' => [0, 18]]);
+        $this->api->respond('GET', '/api/v1/settings/ageBands', 200, ['key' => 'ageBands', 'etag' => '"rdc4b743c65abadc80205e495bb7bcca7"', 'secret' => false, 'isSet' => true, 'type' => 'structured', 'group' => 'sysSettings', 'pluginCapability' => null, 'transportSetting' => null, 'itemType' => null, 'keyed' => false, 'value' => [0, 18], 'updatedAt' => A::MOMENT, 'default' => [0, 18]]);
         $this->api->respond('GET', '/api/v1/settings/ageBandDefaultLines', 403, A::refusal('permissionMissing', 'You may not read this setting.'));
 
         $page = $this->get('/admin/roles/age-bands');

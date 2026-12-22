@@ -6,6 +6,7 @@ namespace Tests\Feature\Settings;
 
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
+use App\Enums\SettingGroup;
 use App\Enums\SettingType;
 use App\Services\Settings\StoredSettings;
 use App\Support\Registrations\RegistrationSettings;
@@ -152,7 +153,7 @@ final class ClearSettingTest extends SystemTestCase
     public function test_a_setting_kept_by_key_is_refused_and_left_whole_and_is_emptied_by_a_patch(): void
     {
         $keyed = new SettingDeclaration('sample'.$this->ids->next()->value, SettingType::Structured, [], keyed: true);
-        $this->app->make(SettingDeclarations::class)->declare($keyed);
+        $this->app->make(SettingDeclarations::class)->declare($keyed, SettingGroup::SysSettings);
         [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit, Permission::SystemSettingView]);
         $this->permissions->authorizeSetting($adminId, $keyed->name);
         $uri = '/api/v1/settings/'.$keyed->name;

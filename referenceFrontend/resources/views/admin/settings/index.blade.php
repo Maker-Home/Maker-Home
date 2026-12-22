@@ -1,8 +1,12 @@
 {{--
     The system's settings (App\Http\Controllers\Admin\Settings\ListSettings), under the organization's
-    name, time zone and currency. Each setting is read by its name in words, with its line under it where
-    it has one (App\Support\Admin\SettingWords), and its value with its unit, and the name opens the
-    setting's own page with the list's address ($from), so the page steps through the list. On a phone each row is a block.
+    name, time zone and currency: every setting on the page, under the kit's filter box (<x-filter-box>),
+    which keeps the settings whose name or key holds every word typed, then a card for each group ($groups),
+    headed with the admin menu's name for it. Each setting is read by its name in words, with its line under
+    it where it has one (App\Support\Admin\SettingWords), and its value with its unit, or the name of the
+    plugin or destination its value names ($row['shownAs']), and the name opens the setting's own page with
+    the list's address ($from), so the page steps through the list. A setting the search sent drops is drawn
+    hidden, and a group with none left. On a phone each row is a block.
 
     The card The organization ends with its logo, drawn small from its public address, or a line that
     the header shows the name, and the form that uploads one (App\Http\Controllers\Admin\Settings\SetOrganizationLogo):
@@ -67,29 +71,36 @@
             @endif
         @endif
     </x-card>
-    <x-card title="Every setting" id="settingsTitle" part="settingsList" testid="settings" flush class="mt-3">
-        @if ($listRefusal !== null)
-            <div class="card-body"><x-refusal :refusal="$listRefusal" /></div>
-        @elseif ($settings === [])
-            <x-empty testid="noSettings">No settings on this page.</x-empty>
-        @else
-            <x-table label="The settings" :headings="['Setting', 'Value', 'Last updated']">
-                @foreach ($settings as $setting)
-                    <tr data-testid="setting" data-key="{{ $setting->key }}">
-                        <td>
-                            <a href="{{ route('admin.settings.show', ['settingKey' => $setting->key, ...$from]) }}">@include('admin.settings.name', ['settingKey' => $setting->key])</a>
-                            @if (\App\Support\Admin\SettingWords::hint($setting->key) !== null)
-                                <div class="small text-secondary" data-testid="settingHint">{{ \App\Support\Admin\SettingWords::hint($setting->key) }}</div>
-                            @endif
-                        </td>
-                        <td>@include('admin.settings.value', ['setting' => $setting])</td>
-                        <td data-minor><x-moment :at="$setting->updatedAt" /></td>
-                    </tr>
-                @endforeach
-            </x-table>
-        @endif
-        <div class="card-footer">
-            <x-pager :list="$listPage" target="settingsList" :previous="$previous" :next="$next" :first="$first" />
+    @if ($listRefusal !== null)
+        <div class="mt-3"><x-refusal :refusal="$listRefusal" /></div>
+    @elseif ($groups === [])
+        <x-card title="Settings" id="settingsTitle" testid="settings" flush class="mt-3">
+            <x-empty testid="noSettings">No settings.</x-empty>
+        </x-card>
+    @else
+        <div class="mt-3">
+            <x-filter-box for="settingGroups" :action="route('admin.settings')" label="Search the settings" placeholder="Search by name or key" :value="$search"
+                          empty="No setting matches." :none="$noMatch" testid="settingsSearch" />
         </div>
-    </x-card>
+        <div id="settingGroups" data-testid="settings">
+            @foreach ($groups as $group)
+                <x-card :title="$group['title']" :id="'settingGroup-'.$group['key']" flush class="mt-3" data-mh-filter-group :hidden="! $group['kept']" :testid="'settingGroup-'.$group['key']">
+                    <x-table :label="$group['title'].' settings'" :headings="['Setting', 'Value', 'Last updated']">
+                        @foreach ($group['rows'] as $row)
+                            <tr data-testid="setting" data-key="{{ $row['setting']->key }}" data-mh-filter-item data-mh-filter-text="{{ $row['text'] }}" @if (! $row['kept']) hidden @endif>
+                                <td>
+                                    <a href="{{ route('admin.settings.show', ['settingKey' => $row['setting']->key, ...$from]) }}">{{ $row['name'] }}</a>
+                                    @if ($row['hint'] !== null)
+                                        <div class="small text-secondary" data-testid="settingHint">{{ $row['hint'] }}</div>
+                                    @endif
+                                </td>
+                                <td>@include('admin.settings.value', ['setting' => $row['setting'], 'shownAs' => $row['shownAs']])</td>
+                                <td data-minor><x-moment :at="$row['setting']->updatedAt" /></td>
+                            </tr>
+                        @endforeach
+                    </x-table>
+                </x-card>
+            @endforeach
+        </div>
+    @endif
 </x-layouts.admin>

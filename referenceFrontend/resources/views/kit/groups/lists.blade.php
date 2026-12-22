@@ -104,6 +104,17 @@
         <div class="mh-kit-sample"><x-search-box :action="route('kit.combobox')" /></div>
     </x-kit.part>
 
+    <x-kit.part tag="filter-box" :usage="['for' => 'the id of what holds the items', 'action' => 'the page itself', 'label' => 'its name for a screen reader', 'placeholder' => 'what it searches', 'value' => 'the search sent', 'empty' => 'the line for no match', 'none' => 'whether nothing matched']" :pages="['Settings']">
+        <div class="mh-kit-sample">
+            <x-filter-box for="kitFilterItems" :action="$here" label="Search the sample rooms" placeholder="Search by name" empty="No room matches." />
+            <ul class="list-unstyled mt-2 mb-0" id="kitFilterItems">
+                <li data-mh-filter-item data-mh-filter-text="Room one wood">Room one, wood</li>
+                <li data-mh-filter-item data-mh-filter-text="Room two metal">Room two, metal</li>
+                <li data-mh-filter-item data-mh-filter-text="Room three electronics">Room three, electronics</li>
+            </ul>
+        </div>
+    </x-kit.part>
+
     <x-kit.part tag="person-link" :usage="['person' => 'the mention the API gives', 'id' => 'their id', 'name' => 'their name', 'photoUrl' => 'their picture', 'size' => 'sm or md', 'plain' => 'the name alone', 'href' => 'where it leads, or false', 'words' => 'the words typed, marked']" :pages="['Money', 'People', 'Reimbursements', 'Demand', 'Roles']" more>
         <p class="d-flex flex-wrap gap-3 mb-0">
             <x-person-link id="samplePerson" name="Sample Person" :href="$here" />

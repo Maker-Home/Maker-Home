@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\Contracts\Donations\DonationOffers;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Purchases\PurchaseType;
+use App\Enums\SettingGroup;
 use App\Services\Items\DonationReceipts;
 use App\Services\Items\ItemDonationOffers;
 use App\Services\Items\ItemPurchaseType;
@@ -50,7 +51,7 @@ final class ItemPurchasesServiceProvider extends ServiceProvider
         $this->app->make(QuotableThings::class)->add(InvoiceLineType::Donation, fn (QuoteAsk $ask): ?DueItem => $this->app->make(ItemDonationOffers::class)->dueItem($ask));
 
         foreach (ItemPurchaseSettings::declarations() as $declaration) {
-            $this->app->make(SettingDeclarations::class)->declare($declaration);
+            $this->app->make(SettingDeclarations::class)->declare($declaration, SettingGroup::OpsSettings);
             $this->app->make(SettingChecks::class)->add($declaration->name, SettingChecks::atLeast(1));
         }
         $catalogue = $this->app->make(NotificationCatalogue::class);

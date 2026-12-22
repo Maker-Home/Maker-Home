@@ -15,6 +15,7 @@ use App\Contracts\Authorizer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Activity\ActivityType;
+use App\Enums\SettingGroup;
 use App\Jobs\Access\AnnounceEndedToolSessions;
 use App\Jobs\Access\AnnounceUnlockChanges;
 use App\Models\Access\AccessRecord;
@@ -120,7 +121,7 @@ final class AccessServiceProvider extends ServiceProvider
         $recordNames->addThroughParent(AccessRecord::class, ToolSession::class);
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (AccessSettings::declarations() as $declaration) {
-            $settings->declare($declaration);
+            $settings->declare($declaration, SettingGroup::Access);
         }
         $checks = $this->app->make(SettingChecks::class);
         $checks->add(AccessSettings::GUARDIAN_PRESENCE_SECONDS, SettingChecks::between(AccessSettings::FEWEST_GUARDIAN_PRESENCE_SECONDS, AccessSettings::MOST_GUARDIAN_PRESENCE_SECONDS));

@@ -15,6 +15,7 @@ use App\Enums\Billing\AccountInclude;
 use App\Enums\Integrations\Capability;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Payments\PaymentPluginUse;
+use App\Enums\SettingGroup;
 use App\Enums\SettingType;
 use App\Jobs\Payments\SettlePendingCharges;
 use App\Models\Payments\Charge;
@@ -129,7 +130,7 @@ final class PaymentsServiceProvider extends ServiceProvider
         $settings = $this->app->make(SettingDeclarations::class);
         $checks = $this->app->make(SettingChecks::class);
         foreach (PaymentsSettings::declarations() as $declaration) {
-            $settings->declare($declaration);
+            $settings->declare($declaration, SettingGroup::Financials);
             if ($declaration->type === SettingType::Integer) {
                 $checks->add($declaration->name, SettingChecks::atLeast(1));
             }

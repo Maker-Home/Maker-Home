@@ -74,6 +74,6 @@ final class SessionTermsAnswers
      */
     private static function yesOrNo(string $key, bool $value, bool $default): array
     {
-        return ['key' => $key, 'etag' => '"r'.substr(md5($key), 0, 32).'"', 'secret' => false, 'isSet' => true, 'type' => 'boolean', 'keyed' => false, 'value' => $value, 'updatedAt' => A::MOMENT, 'default' => $default];
+        return ['key' => $key, 'etag' => '"r'.substr(md5($key), 0, 32).'"', 'secret' => false, 'isSet' => true, 'type' => 'boolean', 'group' => 'sysSettings', 'pluginCapability' => null, 'transportSetting' => null, 'itemType' => null, 'keyed' => false, 'value' => $value, 'updatedAt' => A::MOMENT, 'default' => $default];
     }
 }

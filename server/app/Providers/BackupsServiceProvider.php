@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Enums\EnvironmentName;
+use App\Enums\SettingGroup;
 use App\Enums\SettingType;
 use App\Jobs\Backups\RunBackup;
 use App\Jobs\Backups\TestRestore;
@@ -123,7 +124,7 @@ final class BackupsServiceProvider extends ServiceProvider
         $settings = $this->app->make(SettingDeclarations::class);
         $checks = $this->app->make(SettingChecks::class);
         foreach (BackupSettings::declarations() as $declaration) {
-            $settings->declare($declaration);
+            $settings->declare($declaration, SettingGroup::SysSettings);
             if ($declaration->type === SettingType::Integer) {
                 $checks->add($declaration->name, SettingChecks::atLeast(1));
             }

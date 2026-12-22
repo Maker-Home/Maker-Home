@@ -12,6 +12,7 @@ use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Integrations\Capability;
+use App\Enums\SettingGroup;
 use App\Enums\SettingType;
 use App\Jobs\PaymentReports\MatchKeptPaymentReports;
 use App\Jobs\PaymentReports\SettlePendingRefunds;
@@ -122,7 +123,7 @@ final class PaymentReportsServiceProvider extends ServiceProvider
         $recordNames->addNamedBy(RefundOrder::class, $recordNames->withReference(RefundOrder::class, static fn (RefundOrder $order): string => LedgerAmounts::words(new Money($order->amount, $order->currency)), ' to ', 'person_id'));
         $recordNames->addThroughParent(DisputeEvent::class, DisputeNote::class, RefundOrderLine::class);
         foreach (PaymentReportsSettings::declarations() as $declaration) {
-            $this->app->make(SettingDeclarations::class)->declare($declaration);
+            $this->app->make(SettingDeclarations::class)->declare($declaration, SettingGroup::Financials);
             if ($declaration->type === SettingType::Integer) {
                 $this->app->make(SettingChecks::class)->add($declaration->name, SettingChecks::atLeast(1));
             }

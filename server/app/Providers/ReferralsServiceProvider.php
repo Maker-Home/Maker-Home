@@ -8,6 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Referrals\JoinReferrals;
 use App\Contracts\Referrals\PersonReferrals;
+use App\Enums\SettingGroup;
 use App\Jobs\Referrals\SettleReferrals;
 use App\Models\Referrals\Referral;
 use App\Models\Referrals\ReferralCode;
@@ -74,7 +75,7 @@ final class ReferralsServiceProvider extends ServiceProvider
         $recordNames->addThroughParent(ReferralCode::class);
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (ReferralSettings::declarations() as $declaration) {
-            $settings->declare($declaration);
+            $settings->declare($declaration, SettingGroup::Financials);
         }
         foreach (ReferralSettings::checks() as $name => $check) {
             $this->app->make(SettingChecks::class)->add($name, $check);

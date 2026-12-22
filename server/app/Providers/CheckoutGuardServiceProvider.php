@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\Contracts\ActorContext;
 use App\Contracts\PathRecordResource;
 use App\Contracts\Payments\CheckoutGuard;
+use App\Enums\SettingGroup;
 use App\Jobs\CheckoutGuard\PurgeCheckoutAttemptCounts;
 use App\Models\CheckoutGuard\CheckoutPause;
 use App\Services\Audit\AuditRecordNames;
@@ -68,7 +69,7 @@ final class CheckoutGuardServiceProvider extends ServiceProvider
         $this->app->make(PathRecords::class)->registerResource(CheckoutStateResource::NAME, fn (): PathRecordResource => $this->app->make(CheckoutStateResource::class));
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (CheckoutGuardSettings::declarations() as $declaration) {
-            $settings->declare($declaration);
+            $settings->declare($declaration, SettingGroup::Financials);
         }
         $checks = $this->app->make(SettingChecks::class);
         $checks->add(CheckoutGuardSettings::WINDOW_MINUTES, SettingChecks::between(1, 1440));

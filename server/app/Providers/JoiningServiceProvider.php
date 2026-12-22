@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Enums\Purchases\PurchaseType;
+use App\Enums\SettingGroup;
 use App\Listeners\Joining\InviteToChatAtJoining;
 use App\Models\Joining\MembershipPurchase;
 use App\Services\Audit\AuditRecordNames;
@@ -51,7 +52,7 @@ final class JoiningServiceProvider extends ServiceProvider
         $this->app->make(PurchaseTypes::class)->add(PurchaseType::Membership, fn (): MembershipPurchaseType => $this->app->make(MembershipPurchaseType::class));
 
         foreach (JoiningSettings::declarations() as $declaration) {
-            $this->app->make(SettingDeclarations::class)->declare($declaration);
+            $this->app->make(SettingDeclarations::class)->declare($declaration, SettingGroup::OpsSettings);
             $this->app->make(SettingChecks::class)->add($declaration->name, SettingChecks::atLeast(1));
         }
 

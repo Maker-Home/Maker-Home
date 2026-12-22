@@ -26,6 +26,7 @@ use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Payments\PaymentsChargeOrigin;
+use App\Enums\SettingGroup;
 use App\Enums\SignIn\SinglePurposeLinkSubject;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Http\Controllers\Api\Memberships\ReadPlan;
@@ -263,7 +264,7 @@ final class MembershipsServiceProvider extends ServiceProvider
         $this->app->make(SinglePurposeLinkTypes::class)->own(SinglePurposeLinkType::MembershipInvitation, fn (string $id): bool => $this->app->make(MembershipInvitationLinks::class)->stands($id));
         $settings = $this->app->make(SettingDeclarations::class);
         foreach ([...PlanPeopleSettings::declarations(), ...GraceExtensionSettings::declarations(), ...MembershipSettings::declarations()] as $declaration) {
-            $settings->declare($declaration);
+            $settings->declare($declaration, SettingGroup::OpsSettings);
         }
         foreach (MembershipSettings::checks() as $name => $check) {
             $this->app->make(SettingChecks::class)->add($name, $check);

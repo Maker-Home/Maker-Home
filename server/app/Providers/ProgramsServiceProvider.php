@@ -15,6 +15,7 @@ use App\Contracts\Search\SearchSource;
 use App\Contracts\Sessions\ProgramInstructorList;
 use App\Contracts\Sessions\ProgramRepository;
 use App\Enums\Catalogue\SearchGroup;
+use App\Enums\SettingGroup;
 use App\Models\Programs\Program;
 use App\Models\Programs\ProgramAccessArea;
 use App\Models\Programs\ProgramAccessTool;
@@ -135,7 +136,7 @@ final class ProgramsServiceProvider extends ServiceProvider
         $this->app->make(AuditRecordNames::class)->addThroughParent(ProgramAccessArea::class, ProgramAccessTool::class, ProgramActiveInstructor::class, ProgramAgeLine::class, ProgramCategory::class, ProgramDocument::class, ProgramEditableField::class, ProgramPicture::class, ProgramRequiredCertification::class);
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (ProgramSettings::declarations() as $declaration) {
-            $settings->declare($declaration);
+            $settings->declare($declaration, SettingGroup::Programs);
         }
         $this->app->make(SettingChecks::class)->add(ProgramSettings::NEEDS_MORE_INSTRUCTORS_THRESHOLD, SettingChecks::atLeast(0));
         $this->app->make(PathRecords::class)->register(ProgramRecordResource::PARAMETER, fn (): PathRecordResolver => $this->app->make(ProgramPathResolver::class));

@@ -7,6 +7,7 @@ namespace Tests\Feature\Settings;
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
+use App\Enums\SettingGroup;
 use App\Enums\SettingType;
 use App\Services\Settings\SettingsStore;
 use App\Support\Api\CursorPager;
@@ -66,7 +67,7 @@ final class KeyedSettingStoredAsListTest extends TestCase
     {
         $before = new SettingDeclarations;
         $declaration = new SettingDeclaration($name, SettingType::Structured, []);
-        $before->declare($declaration);
+        $before->declare($declaration, SettingGroup::SysSettings);
         $asBefore = new SettingsStore(
             $before,
             new SettingChecks,

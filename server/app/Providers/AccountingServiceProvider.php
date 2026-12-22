@@ -9,6 +9,7 @@ use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Integrations\Capability;
+use App\Enums\SettingGroup;
 use App\Jobs\Accounting\PostAccountingRecords;
 use App\Services\Accounting\AccountingBalances;
 use App\Services\Accounting\AccountingExport;
@@ -62,7 +63,7 @@ final class AccountingServiceProvider extends ServiceProvider
         $settings = $this->app->make(SettingDeclarations::class);
         $checks = $this->app->make(SettingChecks::class);
         foreach (AccountingSettings::declarations() as $declaration) {
-            $settings->declare($declaration);
+            $settings->declare($declaration, SettingGroup::Financials);
         }
         $checks->add(AccountingSettings::FROM, static fn (string|int|bool|array $value): ?string => is_string($value) && AccountingSettings::isDayOrEmpty($value) ? null : 'A day written Y-m-d, or empty to post nothing.');
         $checks->add(AccountingSettings::PLUGIN, fn (string|int|bool|array $value): ?string => is_string($value) ? $this->app->make(AccountingExport::class)->settingProblem($value) : 'This is an accounting plugin\'s id, or empty.');

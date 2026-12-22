@@ -10,6 +10,7 @@ use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
+use App\Enums\SettingGroup;
 use App\Enums\SettingType;
 use App\Http\Requests\Audit\ListAuditEntriesRequest;
 use App\Http\Requests\Audit\ListAuditTransactionsRequest;
@@ -108,7 +109,7 @@ abstract class SystemTestCase extends ApiTestCase
     protected function declareSetting(SettingType $type, string|int|bool|array $default, bool $secret = false): SettingDeclaration
     {
         $declaration = new SettingDeclaration('sample'.$this->ids->next()->value, $type, $default, $secret);
-        $this->app->make(SettingDeclarations::class)->declare($declaration);
+        $this->app->make(SettingDeclarations::class)->declare($declaration, SettingGroup::SysSettings);
 
         return $declaration;
     }

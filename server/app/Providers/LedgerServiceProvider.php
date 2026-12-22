@@ -15,6 +15,7 @@ use App\Enums\Activity\ActivityType;
 use App\Enums\Billing\AccountInclude;
 use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Catalogue\TaskListKey;
+use App\Enums\SettingGroup;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\CreditPayout;
 use App\Models\Ledger\CreditPayoutOrder;
@@ -164,7 +165,7 @@ final class LedgerServiceProvider extends ServiceProvider
         $this->app->make(TaskListDeclarations::class)->declare(new TaskListDeclaration(TaskListKey::PaymentsWithNoMember, 'Unmatched payments', [TaskListKey::PaymentsWithNoMember->startingRole()], fn (): TaskListReader => $this->app->make(PaymentsAwaitingDecision::class)));
 
         foreach (LedgerSettings::declarations() as $declaration) {
-            $this->app->make(SettingDeclarations::class)->declare($declaration);
+            $this->app->make(SettingDeclarations::class)->declare($declaration, SettingGroup::Financials);
             $this->app->make(SettingChecks::class)->add($declaration->name, SettingChecks::atLeast(1));
         }
 

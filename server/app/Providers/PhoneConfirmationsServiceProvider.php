@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\People\PersonReferenceHolder;
+use App\Enums\SettingGroup;
 use App\Services\Notifications\PhoneConfirmationReferenceHolder;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\PhoneConfirmationNotice;
@@ -29,7 +30,7 @@ final class PhoneConfirmationsServiceProvider extends ServiceProvider
     {
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (PhoneConfirmationSettings::declarations() as $declaration) {
-            $settings->declare($declaration);
+            $settings->declare($declaration, SettingGroup::Communications);
         }
         $checks = $this->app->make(SettingChecks::class);
         $checks->add(PhoneConfirmationSettings::LIFETIME_SECONDS, SettingChecks::between(60, PhoneConfirmationSettings::MOST_LIFETIME_SECONDS));

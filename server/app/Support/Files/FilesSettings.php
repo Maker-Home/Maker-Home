@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Files;
 
+use App\Enums\Integrations\Capability;
 use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
@@ -36,7 +37,7 @@ final readonly class FilesSettings
     public static function declarations(): array
     {
         return [
-            new SettingDeclaration(self::PLUGIN, SettingType::Text, ''),
+            new SettingDeclaration(self::PLUGIN, SettingType::Text, '', pluginCapability: Capability::StorageInterface),
             new SettingDeclaration(self::TRANSFER_SECONDS, SettingType::Integer, self::DEFAULT_TRANSFER_SECONDS),
         ];
     }

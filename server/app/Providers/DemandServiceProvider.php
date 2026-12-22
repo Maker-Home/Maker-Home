@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\Contracts\Reports\ReportDefinition;
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\TaskListKey;
+use App\Enums\SettingGroup;
 use App\Services\Demand\Demand;
 use App\Services\Demand\DemandTaskList;
 use App\Services\Demand\ProgramDemandReport;
@@ -46,7 +47,7 @@ final class DemandServiceProvider extends ServiceProvider
     {
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (DemandSettings::declarations() as $declaration) {
-            $settings->declare($declaration);
+            $settings->declare($declaration, SettingGroup::Programs);
         }
         $checks = $this->app->make(SettingChecks::class);
         foreach ([DemandSettings::THRESHOLD, DemandSettings::CLASSES, DemandSettings::CLASSES_WAITING] as $name) {

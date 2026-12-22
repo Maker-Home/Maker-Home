@@ -222,7 +222,7 @@ final class SystemServiceProvider extends ServiceProvider
         $this->app->make(FilePurposes::class)->declare(OrganizationLogos::purpose());
         $declarations = $this->app->make(SettingDeclarations::class);
         foreach (SystemSettings::declarations() as $declaration) {
-            $declarations->declare($declaration);
+            $declarations->declare($declaration, SystemSettings::groupOf($declaration->name));
         }
         $checks = $this->app->make(SettingChecks::class);
         foreach (SystemSettings::checks() as $name => $check) {

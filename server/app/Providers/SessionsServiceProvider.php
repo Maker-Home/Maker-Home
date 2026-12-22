@@ -17,6 +17,7 @@ use App\Contracts\Sessions\Teaching;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Programs\ProgramInclude;
+use App\Enums\SettingGroup;
 use App\Jobs\Sessions\MakeRecurringSessions;
 use App\Jobs\Sessions\RecordWhatSessionsRanAt;
 use App\Models\Sessions\PricingLevel;
@@ -208,7 +209,7 @@ final class SessionsServiceProvider extends ServiceProvider
         $this->app->make(RecordIncludes::class)->add(ProgramInclude::Sessions, fn (): RecordInclude => $this->app->make(ProgramSessionsInclude::class));
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (SessionSettings::declarations() as $declaration) {
-            $settings->declare($declaration);
+            $settings->declare($declaration, SettingGroup::Programs);
         }
         $checks = $this->app->make(SettingChecks::class);
         $checks->add(SessionSettings::FEW_SEATS, SettingChecks::atLeast(1));

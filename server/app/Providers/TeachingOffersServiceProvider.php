@@ -9,6 +9,7 @@ use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\TaskListKey;
+use App\Enums\SettingGroup;
 use App\Http\Controllers\Api\TeachingOffers\ListPersonTeachingOffers;
 use App\Http\Resources\TeachingOffers\TeachingOffer as TeachingOfferResource;
 use App\Jobs\TeachingOffers\AnnounceTeacherNeeded;
@@ -97,7 +98,7 @@ final class TeachingOffersServiceProvider extends ServiceProvider
         $this->app->make(RecordNames::class)->add('teachingOfferId', fn (string $id): ?string => $this->app->make(TeachingOfferReader::class)->programNameOf($id));
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (TeachingOfferSettings::declarations() as $declaration) {
-            $settings->declare($declaration);
+            $settings->declare($declaration, SettingGroup::Programs);
         }
         $this->app->make(SettingChecks::class)->add(TeachingOfferSettings::WARNING_DAYS, SettingChecks::atLeast(1));
         $this->app->make(TaskListDeclarations::class)->declare(new TaskListDeclaration(TaskListKey::NeedsTeacher, 'Needs a teacher', [TaskListKey::NeedsTeacher->startingRole()], fn (): TaskListReader => $this->app->make(NeedsTeacherTaskList::class)));

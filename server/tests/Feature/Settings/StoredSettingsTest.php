@@ -7,6 +7,7 @@ namespace Tests\Feature\Settings;
 use App\Contracts\ActorContext;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\SettingGroup;
 use App\Enums\SettingType;
 use App\Http\Middleware\LimitRequestSize;
 use App\Services\Audit\MigrationWindow;
@@ -133,7 +134,7 @@ final class StoredSettingsTest extends TestCase
         $this->set($asText, 'text, stored');
         $asNumber = new SettingDeclaration($asText->name, SettingType::Integer, 1);
         $declarations = new SettingDeclarations;
-        $declarations->declare($asNumber);
+        $declarations->declare($asNumber, SettingGroup::SysSettings);
         $reader = new StoredSettings($declarations, $this->app->make(Keyring::class));
 
         $this->expectException(\LogicException::class);
@@ -150,7 +151,7 @@ final class StoredSettingsTest extends TestCase
     private function declare(SettingType $type, string|int|bool|array $default, bool $secret = false): SettingDeclaration
     {
         $declaration = new SettingDeclaration('sample'.$this->app->make(PublicIdGenerator::class)->next()->value, $type, $default, $secret);
-        $this->app->make(SettingDeclarations::class)->declare($declaration);
+        $this->app->make(SettingDeclarations::class)->declare($declaration, SettingGroup::SysSettings);
 
         return $declaration;
     }

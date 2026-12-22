@@ -17,6 +17,7 @@ use App\Contracts\Search\SearchSource;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\SearchGroup;
 use App\Enums\EnvironmentName;
+use App\Enums\SettingGroup;
 use App\Enums\SettingType;
 use App\Http\Resources\Plugins\PluginResources;
 use App\Jobs\Integrations\PurgePluginFaults;
@@ -253,7 +254,7 @@ final class IntegrationsServiceProvider extends ServiceProvider
         $settings = $this->app->make(SettingDeclarations::class);
         $checks = $this->app->make(SettingChecks::class);
         foreach (IntegrationSettings::declarations() as $declaration) {
-            $settings->declare($declaration);
+            $settings->declare($declaration, SettingGroup::SysSettings);
             if ($declaration->type === SettingType::Integer) {
                 $checks->add($declaration->name, SettingChecks::atLeast(1));
             }

@@ -9,6 +9,7 @@ use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Files\StoredFileType;
+use App\Enums\SettingGroup;
 use App\Http\Controllers\Api\Reports\ListReportSchedules;
 use App\Http\Controllers\Api\Reports\ListSavedViews;
 use App\Http\Resources\Reports\ReportSchedule;
@@ -232,9 +233,9 @@ final class ReportsServiceProvider extends ServiceProvider
         $this->app->make(AuditRecordNames::class)->add(SavedViewRecord::class);
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (ReportsSettings::declarations() as $declaration) {
-            $settings->declare($declaration);
+            $settings->declare($declaration, SettingGroup::Reports);
         }
-        $settings->declare(RunHeavyReport::setting());
+        $settings->declare(RunHeavyReport::setting(), SettingGroup::Reports);
         $checks = $this->app->make(SettingChecks::class);
         foreach (ReportsSettings::checks() as $name => $check) {
             $checks->add($name, $check);

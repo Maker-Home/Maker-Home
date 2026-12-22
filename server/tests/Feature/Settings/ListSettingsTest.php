@@ -8,9 +8,16 @@ use App\Contracts\ActorContext;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\SettingGroup;
 use App\Enums\SettingType;
 use App\Models\Settings\Setting;
+use App\Support\Access\AccessSettings;
+use App\Support\Billing\BillingSettings;
+use App\Support\Notifications\NotificationSettings;
+use App\Support\People\PeopleSettings;
 use App\Support\RateLimits\RateLimitSettings;
+use App\Support\Reports\ReportsSettings;
+use App\Support\Sessions\AgeLineSettings;
 use App\Support\SettingDeclarations;
 use App\Support\System\SystemSettings;
 use Illuminate\Support\Facades\DB;
@@ -49,6 +56,42 @@ final class ListSettingsTest extends SystemTestCase
         $this->assertContains(RateLimitSettings::SECURITY_EVENT_KEEP_DAYS, $keys);
         $this->assertIsInt($values[SystemSettings::STORED_LOG_KEEP_DAYS]);
         $this->assertNull($values[$secret->name]);
+    }
+
+    public function test_each_setting_answers_the_group_its_part_declares_and_what_its_value_names(): void
+    {
+        [, $as] = $this->person([Permission::SystemSettingView]);
+
+        $answered = [];
+        $cursor = null;
+        do {
+            $response = $this->callOperation('GET', '/api/v1/settings?limit=200'.($cursor === null ? '' : '&cursor='.$cursor), headers: $as)->assertStatus(200);
+            foreach ((array) $response->json('items') as $item) {
+                $this->assertIsArray($item);
+                $answered[$item['key']] = $item;
+            }
+            $cursor = $response->json('nextCursor');
+        } while (is_string($cursor));
+
+        $expected = [
+            AccessSettings::DOOR_UNLOCK_MAX_SECONDS => SettingGroup::Access,
+            NotificationSettings::EMAIL_TRANSPORT => SettingGroup::Communications,
+            BillingSettings::CHARGE_FROM_HOUR => SettingGroup::Financials,
+            AgeLineSettings::DEFAULT_LINES => SettingGroup::Programs,
+            ReportsSettings::ROW_LIMIT => SettingGroup::Reports,
+            SystemSettings::ORGANIZATION_NAME => SettingGroup::OpsSettings,
+            SystemSettings::ALERT_TRANSPORT => SettingGroup::SysSettings,
+        ];
+        foreach ($expected as $key => $group) {
+            $this->assertSame($group->value, $answered[$key]['group'] ?? null, $key);
+        }
+        $this->assertSame('messageTransportInterface', $answered[SystemSettings::ALERT_TRANSPORT]['pluginCapability']);
+        $this->assertNull($answered[SystemSettings::ALERT_TRANSPORT]['transportSetting']);
+        $this->assertSame(SystemSettings::ALERT_TRANSPORT, $answered[SystemSettings::ALERT_DESTINATION]['transportSetting']);
+        $this->assertNull($answered[SystemSettings::ALERT_DESTINATION]['pluginCapability']);
+        $this->assertNull($answered[SystemSettings::ORGANIZATION_NAME]['pluginCapability']);
+        $this->assertSame('integer', $answered[PeopleSettings::AGE_BANDS]['itemType']);
+        $this->assertNull($answered[AgeLineSettings::DEFAULT_LINES]['itemType']);
     }
 
     public function test_a_stored_value_of_a_setting_no_longer_declared_is_passed_over_and_cannot_be_read(): void

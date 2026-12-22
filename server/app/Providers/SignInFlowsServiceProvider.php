@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Enums\SettingGroup;
 use App\Services\SignInPages\KeyAttemptLimits;
 use App\Services\SignInPages\SignInFlows;
 use App\Services\SignInPages\SignInLinkLimits;
@@ -30,7 +31,7 @@ final class SignInFlowsServiceProvider extends ServiceProvider
     {
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (KeyAttemptSettings::declarations() as $declaration) {
-            $settings->declare($declaration);
+            $settings->declare($declaration, SettingGroup::SysSettings);
         }
         $checks = $this->app->make(SettingChecks::class);
         foreach (KeyAttemptSettings::checks() as $name => $check) {

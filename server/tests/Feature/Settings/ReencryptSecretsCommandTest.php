@@ -11,6 +11,7 @@ use App\Contracts\OperatorDetails;
 use App\Contracts\RandomSource;
 use App\Contracts\Settings\ReencryptableStore;
 use App\Contracts\SettingsReader;
+use App\Enums\SettingGroup;
 use App\Enums\SettingType;
 use App\Enums\WorkingTable;
 use App\Models\People\Person;
@@ -735,7 +736,7 @@ final class ReencryptSecretsCommandTest extends TestCase
     private function declare(): SettingDeclaration
     {
         $declaration = new SettingDeclaration('sample'.$this->app->make(PublicIdGenerator::class)->next()->value, SettingType::Text, '', true);
-        $this->app->make(SettingDeclarations::class)->declare($declaration);
+        $this->app->make(SettingDeclarations::class)->declare($declaration, SettingGroup::SysSettings);
 
         return $declaration;
     }

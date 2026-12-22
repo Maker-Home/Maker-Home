@@ -70,7 +70,7 @@ final readonly class IntegrationKeySettings
             new SettingDeclaration(self::ADDRESS_KEEP_DAYS, SettingType::Integer, self::DEFAULT_ADDRESS_KEEP_DAYS),
             new SettingDeclaration(self::VOLUME_HISTORY_DAYS, SettingType::Integer, self::DEFAULT_VOLUME_HISTORY_DAYS),
             new SettingDeclaration(self::VOLUME_FACTOR, SettingType::Integer, self::DEFAULT_VOLUME_FACTOR),
-            new SettingDeclaration(self::BUILDING_NETWORK_RANGES, SettingType::Structured, []),
+            new SettingDeclaration(self::BUILDING_NETWORK_RANGES, SettingType::Structured, [], itemType: SettingType::Text),
         ];
     }
 

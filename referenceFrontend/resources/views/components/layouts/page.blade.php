@@ -33,8 +33,9 @@
     <div data-mh-notices>, the live region (role="status") a screen reader hears as it changes, and a
     search that offers rows to pick from offers them as a person types (assets/combobox.js,
     <x-combobox>), a row of chips kept to one line shows what fits and keeps the rest behind More
-    (assets/chips.js, <x-chips one-row>), and a popover opens from what it belongs to (assets/popover.js,
-    <x-popover>). At the right
+    (assets/chips.js, <x-chips one-row>), a popover opens from what it belongs to (assets/popover.js,
+    <x-popover>), and a search over what a page shows keeps what matches as a person types
+    (assets/filterBox.js, <x-filter-box>). At the right
     edge of every page, above the Feedback button and the development bar, stands a small Back to the top
     button, drawn hidden and shown once the page is scrolled down about a screen (assets/upButton.js). It is
     drawn at the end of the page's main region, so it stands in a landmark as everything shown does, and
@@ -136,7 +137,7 @@
     $pageArea = \App\Enums\PageArea::from($area);
     $pageWidth = \App\Enums\PageWidth::from($width);
     $theme = app(\App\Services\Theme\ThemeChoice::class)->shown();
-    $assets = ['assets/theme.js', 'assets/vendor/tabler/tabler.min.css', 'assets/app.css', 'assets/vendor/tabler/tabler.min.js', 'assets/sendOnce.js', 'assets/signOut.js', 'assets/menu.js', 'assets/modal.js', 'assets/parts.js', 'assets/combobox.js', 'assets/repeater.js', 'assets/camera.js', 'assets/upButton.js', 'assets/refresh.js', 'assets/chips.js', 'assets/popover.js', 'assets/portal/icon.svg', \App\Support\Portal\PortalShell::ICONS['192x192']];
+    $assets = ['assets/theme.js', 'assets/vendor/tabler/tabler.min.css', 'assets/app.css', 'assets/vendor/tabler/tabler.min.js', 'assets/sendOnce.js', 'assets/signOut.js', 'assets/menu.js', 'assets/modal.js', 'assets/parts.js', 'assets/combobox.js', 'assets/repeater.js', 'assets/camera.js', 'assets/upButton.js', 'assets/refresh.js', 'assets/chips.js', 'assets/popover.js', 'assets/filterBox.js', 'assets/portal/icon.svg', \App\Support\Portal\PortalShell::ICONS['192x192']];
     $versioned = [];
     foreach ($assets as $asset) {
         $versioned[$asset] = '/'.$asset.'?v='.(int) filemtime(public_path($asset));
@@ -206,6 +207,7 @@
     <script src="{{ $versioned['assets/refresh.js'] }}" defer></script>
     <script src="{{ $versioned['assets/chips.js'] }}" defer></script>
     <script src="{{ $versioned['assets/popover.js'] }}" defer></script>
+    <script src="{{ $versioned['assets/filterBox.js'] }}" defer></script>
     @if ($devBar)
         <link rel="stylesheet" href="{{ $devAssets['assets/devBar.css'] }}">
         <script src="{{ $devAssets['assets/devBar.js'] }}" defer></script>

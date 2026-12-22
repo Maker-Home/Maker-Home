@@ -11,6 +11,7 @@ use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\RenewalHoldReason;
 use App\Enums\Payments\PaymentsChargeOrigin;
+use App\Enums\SettingGroup;
 use App\Jobs\Billing\AnnounceComingCharges;
 use App\Jobs\Billing\ChargeDueAccounts;
 use App\Jobs\Billing\OpenUnpaidInvoiceCases;
@@ -127,7 +128,7 @@ final class BillingServiceProvider extends ServiceProvider
         $settings = $this->app->make(SettingDeclarations::class);
         $checks = $this->app->make(SettingChecks::class);
         foreach (BillingSettings::declarations() as $declaration) {
-            $settings->declare($declaration);
+            $settings->declare($declaration, SettingGroup::Financials);
             $checks->add($declaration->name, $declaration->name === BillingSettings::CHARGE_FROM_HOUR ? SettingChecks::between(0, 23) : SettingChecks::atLeast(1));
         }
 

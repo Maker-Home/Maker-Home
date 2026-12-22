@@ -8,6 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Catalogue\TaskListKey;
+use App\Enums\SettingGroup;
 use App\Jobs\Tasks\PostNewTasks;
 use App\Jobs\Tasks\PostTaskListSummaries;
 use App\Listeners\Tasks\MakeStartingTaskLists;
@@ -113,7 +114,7 @@ final class TasksServiceProvider extends ServiceProvider
         $this->app->make(AuditRecordNames::class)->add(TaskList::class);
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (TaskSettingNames::declarations() as $declaration) {
-            $settings->declare($declaration);
+            $settings->declare($declaration, SettingGroup::OpsSettings);
         }
         $this->app->make(SettingChecks::class)->add(TaskSettingNames::FAULT_HOURS, SettingChecks::atLeast(1));
         $this->app->make(SettingChecks::class)->add(TaskSettingNames::POSTS_PER_RUN, SettingChecks::atLeast(1));

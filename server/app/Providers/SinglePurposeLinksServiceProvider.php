@@ -9,6 +9,7 @@ use App\Contracts\Permissions\ScopeSubjectResolver;
 use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
+use App\Enums\SettingGroup;
 use App\Enums\SignIn\SignInSessionType;
 use App\Models\SignIn\SignInSession;
 use App\Services\SignIn\LinkReferenceHolder;
@@ -54,7 +55,7 @@ final class SinglePurposeLinksServiceProvider extends ServiceProvider
     {
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (SinglePurposeLinkSettings::declarations() as $declaration) {
-            $settings->declare($declaration);
+            $settings->declare($declaration, SettingGroup::SysSettings);
         }
         $checks = $this->app->make(SettingChecks::class);
         foreach (SinglePurposeLinkSettings::checks() as $name => $check) {

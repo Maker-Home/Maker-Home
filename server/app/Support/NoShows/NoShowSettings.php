@@ -59,7 +59,7 @@ final readonly class NoShowSettings
     {
         return [
             new SettingDeclaration(self::WINDOW_DAYS, SettingType::Integer, self::DEFAULT_WINDOW_DAYS),
-            new SettingDeclaration(self::BLOCK_DAYS, SettingType::Structured, self::DEFAULT_BLOCK_DAYS),
+            new SettingDeclaration(self::BLOCK_DAYS, SettingType::Structured, self::DEFAULT_BLOCK_DAYS, itemType: SettingType::Integer),
             new SettingDeclaration(self::COUNTS_WITHOUT_SEAT_LIMIT, SettingType::Boolean, false),
             new SettingDeclaration(self::APPEAL_DAYS, SettingType::Integer, self::DEFAULT_APPEAL_DAYS),
         ];

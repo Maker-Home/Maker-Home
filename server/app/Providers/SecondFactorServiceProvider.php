@@ -13,6 +13,7 @@ use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
+use App\Enums\SettingGroup;
 use App\Models\SecondFactor\Authenticator;
 use App\Models\SecondFactor\Passkey;
 use App\Models\SecondFactor\PasskeyOwner;
@@ -114,7 +115,7 @@ final class SecondFactorServiceProvider extends ServiceProvider
         $recordNames->addThroughParent(Authenticator::class, Passkey::class, RecoveryCode::class);
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (SecondFactorSettings::declarations() as $declaration) {
-            $settings->declare($declaration);
+            $settings->declare($declaration, SettingGroup::SysSettings);
         }
         $checks = $this->app->make(SettingChecks::class);
         foreach (SecondFactorSettings::checks() as $name => $check) {

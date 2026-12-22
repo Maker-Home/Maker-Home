@@ -12,6 +12,7 @@ use App\Contracts\PathRecordResource;
 use App\Contracts\Permissions\KeyPermissions;
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\TaskListKey;
+use App\Enums\SettingGroup;
 use App\Http\Controllers\Api\IntegrationKeys\ReadIntegrationKey;
 use App\Http\Resources\IntegrationKeys\IntegrationKey as IntegrationKeyResource;
 use App\Jobs\IntegrationKeys\AnnounceQuietKeys;
@@ -115,7 +116,7 @@ final class IntegrationKeysServiceProvider extends ServiceProvider
         $this->app->make(RecordNames::class)->add('integrationKeyId', fn (string $id): ?string => $this->app->make(IntegrationKeyService::class)->shownName($id));
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (IntegrationKeySettings::declarations() as $declaration) {
-            $settings->declare($declaration);
+            $settings->declare($declaration, SettingGroup::SysSettings);
         }
         $checks = $this->app->make(SettingChecks::class);
         $checks->add(IntegrationKeySettings::ADDRESS_KEEP_DAYS, SettingChecks::atLeast(1));

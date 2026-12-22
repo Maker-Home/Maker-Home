@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Notifications;
 
 use App\Contracts\SettingsReader;
+use App\Enums\SettingGroup;
 use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 use App\Support\SettingDeclarations;
@@ -46,16 +47,17 @@ final class NotificationSequences
      * Declare one sequence, with the setting its steps are kept in.
      *
      * @param  NotificationSequence  $sequence  The sequence.
+     * @param  SettingGroup  $group  The group of the admin screens its setting is listed under.
      *
      * @throws \LogicException When its key is declared already.
      */
-    public function declare(NotificationSequence $sequence): void
+    public function declare(NotificationSequence $sequence, SettingGroup $group): void
     {
         if (isset($this->sequences[$sequence->key])) {
             throw new \LogicException("The sequence {$sequence->key} is declared twice.");
         }
         $this->sequences[$sequence->key] = $sequence;
-        $this->settings->declare(new SettingDeclaration($sequence->settingName(), SettingType::Structured, $sequence->defaultSetting()));
+        $this->settings->declare(new SettingDeclaration($sequence->settingName(), SettingType::Structured, $sequence->defaultSetting()), $group);
         $this->checks->add($sequence->settingName(), fn (string|int|bool|array $value): ?string => $this->problem($value, $sequence->anchored));
     }
 

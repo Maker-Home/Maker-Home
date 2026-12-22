@@ -13,6 +13,7 @@ use App\Contracts\SignInPages\BreachedPasswords;
 use App\Contracts\SignInPages\GuessHolds;
 use App\Contracts\SignInPages\RecoveryStamps;
 use App\Contracts\SignInPages\SetUpLinks;
+use App\Enums\SettingGroup;
 use App\Listeners\SignInPages\ConfirmTypedMessageAddress;
 use App\Models\SignInPages\Password;
 use App\Models\SignInPages\SignInLink;
@@ -143,7 +144,7 @@ final class SignInPagesServiceProvider extends ServiceProvider
         $recordNames->addThroughParent(Password::class, SignInLink::class);
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (SignInPagesSettings::declarations() as $declaration) {
-            $settings->declare($declaration);
+            $settings->declare($declaration, SettingGroup::SysSettings);
         }
         $checks = $this->app->make(SettingChecks::class);
         foreach (SignInPagesSettings::checks() as $name => $check) {

@@ -9,6 +9,7 @@ use App\Contracts\Notifications\Notifier;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Notifications\Channel;
 use App\Enums\People\SuppressionReason;
+use App\Enums\SettingGroup;
 use App\Jobs\Notifications\SendDueSequenceSteps;
 use App\Models\People\Person;
 use App\Services\Billing\BillingNotices;
@@ -174,7 +175,7 @@ final class PaymentNoticesEverywhereTest extends NotificationChoicesTestCase
             new SequenceStep(3, RecoveryNotices::PAYMENT_PROBLEM, [Channel::Email, Channel::ChatDirectMessage, Channel::Text]),
             new SequenceStep(7, RecoveryNotices::PAYMENT_PROBLEM, [Channel::Email, Channel::ChatDirectMessage, Channel::Text]),
         ]);
-        $this->app->make(NotificationSequences::class)->declare($sequence);
+        $this->app->make(NotificationSequences::class)->declare($sequence, SettingGroup::Communications);
         $this->settings->set($sequence->settingName(), $sequence->defaultSetting());
         $this->app->make(ScriptedSequenceReceivers::class)->people[$subject->value] = [$person];
         $this->start($sequence, $subject);

@@ -32,6 +32,7 @@ use App\Enums\Pricing\ClaimingOrderType;
 use App\Enums\Purchases\PurchaseType;
 use App\Enums\Registrations\RegistrationInclude;
 use App\Enums\Sessions\SessionInclude;
+use App\Enums\SettingGroup;
 use App\Enums\SignIn\SinglePurposeLinkSubject;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Jobs\Registrations\AnnounceAttendanceDue;
@@ -399,7 +400,7 @@ final class RegistrationsServiceProvider extends ServiceProvider
 
         $settings = $this->app->make(SettingDeclarations::class);
         foreach ([...SessionTermsSettings::declarations(), ...RegistrationSettings::declarations(), ...WaitlistSettings::declarations(), ...AgeLineSettings::declarations()] as $declaration) {
-            $settings->declare($declaration);
+            $settings->declare($declaration, SettingGroup::Programs);
         }
         $checks = $this->app->make(SettingChecks::class);
         $checks->add(SessionTermsSettings::CANCEL_HOURS_BEFORE, SettingChecks::atLeast(0));

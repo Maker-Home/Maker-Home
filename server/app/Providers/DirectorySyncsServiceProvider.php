@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
+use App\Enums\SettingGroup;
 use App\Http\Controllers\Api\DirectorySyncs\ReadDirectorySync;
 use App\Http\Resources\DirectorySyncs\DirectorySync as DirectorySyncResource;
 use App\Jobs\DirectorySyncs\RunDirectorySyncs;
@@ -76,7 +77,7 @@ final class DirectorySyncsServiceProvider extends ServiceProvider
         $paths->register('directorySyncId', fn (): PathRecordResolver => $this->app->make(DirectorySyncPathResolver::class));
         $paths->registerResource('directorySyncId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'directorySyncId', DirectorySync::class, ReadDirectorySync::class, fn (DirectorySync $channel): DirectorySyncResource => $this->app->make(DirectorySyncResources::class)->one($channel)));
 
-        $this->app->make(SettingDeclarations::class)->declare(DirectorySyncSettings::declaration());
+        $this->app->make(SettingDeclarations::class)->declare(DirectorySyncSettings::declaration(), SettingGroup::Communications);
         $this->app->make(SettingChecks::class)->add(DirectorySyncSettings::REMOVALS_PER_RUN, SettingChecks::between(1, DirectorySyncSettings::MOST_REMOVALS_PER_RUN));
 
         $this->app->make(SchedulableJobs::class)->register(RunDirectorySyncs::class);

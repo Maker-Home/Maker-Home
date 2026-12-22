@@ -36,7 +36,7 @@ final class ReferralProgramScreensTest extends AdminTestCase
             default => 'text',
         };
 
-        return ['key' => $key, 'etag' => '"r'.substr(md5($key), 0, 32).'"', 'secret' => false, 'isSet' => true, 'type' => $type, 'keyed' => false, 'value' => $value, 'updatedAt' => A::MOMENT, 'default' => $value];
+        return ['key' => $key, 'etag' => '"r'.substr(md5($key), 0, 32).'"', 'secret' => false, 'isSet' => true, 'type' => $type, 'group' => 'sysSettings', 'pluginCapability' => null, 'transportSetting' => null, 'itemType' => null, 'keyed' => false, 'value' => $value, 'updatedAt' => A::MOMENT, 'default' => $value];
     }
 
     /**

@@ -8,6 +8,7 @@ use App\Contracts\DatabaseHostDisk;
 use App\Contracts\DeferredStepScheduler;
 use App\Contracts\NamedLock;
 use App\Enums\EnvironmentName;
+use App\Enums\SettingGroup;
 use App\Enums\SettingType;
 use App\Listeners\Database\InstallDiskProbe;
 use App\Listeners\Database\RecordDeferredSteps;
@@ -120,7 +121,7 @@ final class DatabaseServiceProvider extends ServiceProvider
             DiskGuard::MARGIN_SETTING,
             SettingType::Integer,
             DiskGuard::DEFAULT_MARGIN_BYTES,
-        ));
+        ), SettingGroup::SysSettings);
         $this->app->make(SettingChecks::class)->add(DiskGuard::MARGIN_SETTING, SettingChecks::atLeast(0));
         DB::prohibitDestructiveCommands();
         Event::listen(MigrationEnded::class, RecordDeferredSteps::class);

@@ -4224,6 +4224,16 @@ dialog.mh-modal .mh-modal__frame:has(> .mh-modal__event) {
     min-width: 14rem;
 }
 
+/* The kit's filter box (<x-filter-box>): the field and Search as wide as a long field, and the line for no
+   match under them. */
+.mh-filter-box .input-group {
+    max-width: 32rem;
+}
+
+.mh-filter-box__empty {
+    margin: 0.5rem 0 0;
+}
+
 /* A line of a search, on the results page and under the box: the title with the word of a past line
    beside it, and the detail. A match inside a word leaves the word whole: no background and no padding,
    only weight and the link color. */

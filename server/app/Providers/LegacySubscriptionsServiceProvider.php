@@ -12,6 +12,7 @@ use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Ledger\RenewalHoldReason;
+use App\Enums\SettingGroup;
 use App\Jobs\LegacySubscriptions\OpenLateLegacySubscriptionCases;
 use App\Models\LegacySubscriptions\HeldPayment;
 use App\Models\LegacySubscriptions\LegacySubscription;
@@ -101,7 +102,7 @@ final class LegacySubscriptionsServiceProvider extends ServiceProvider
         $recordNames->addNamedBy(LegacySubscription::class, AuditRecordNames::each(static fn (LegacySubscription $subscription): ?string => $subscription->provider_reference));
         $recordNames->addNamedBy(LegacySubscriptionReport::class, AuditRecordNames::each(static fn (LegacySubscriptionReport $report): string => $report->subscription_reference));
         foreach (LegacySubscriptionSettings::declarations() as $declaration) {
-            $this->app->make(SettingDeclarations::class)->declare($declaration);
+            $this->app->make(SettingDeclarations::class)->declare($declaration, SettingGroup::Financials);
         }
         $this->app->make(SettingChecks::class)->add(LegacySubscriptionSettings::LATE_DAYS, SettingChecks::atLeast(1));
 

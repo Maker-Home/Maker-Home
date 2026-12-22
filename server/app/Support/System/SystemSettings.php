@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\System;
 
+use App\Enums\Integrations\Capability;
+use App\Enums\SettingGroup;
 use App\Enums\SettingType;
 use App\Enums\System\LogLevel;
 use App\Http\Requests\Programs\ProgramFields;
@@ -155,6 +157,17 @@ final class SystemSettings
     private const int NAME_MAX_LENGTH = 200;
 
     /**
+     * The group of the admin screens a setting of the part is listed under: what the organization calls
+     * itself and says of itself is how it runs, and every other setting of the part is how the system runs.
+     *
+     * @param  string  $name  The setting's name.
+     */
+    public static function groupOf(string $name): SettingGroup
+    {
+        return str_starts_with($name, 'organization') ? SettingGroup::OpsSettings : SettingGroup::SysSettings;
+    }
+
+    /**
      * Every setting of the part, as it is declared.
      *
      * @return list<SettingDeclaration>
@@ -175,8 +188,8 @@ final class SystemSettings
             new SettingDeclaration(self::STORED_LOG_KEEP_DAYS, SettingType::Integer, self::DEFAULT_STORED_LOG_KEEP_DAYS),
             new SettingDeclaration(self::HEALTH_SCHEDULER_QUIET_SECONDS, SettingType::Integer, self::DEFAULT_HEALTH_SCHEDULER_QUIET_SECONDS),
             new SettingDeclaration(self::HEALTH_WORKER_WAIT_SECONDS, SettingType::Integer, self::DEFAULT_HEALTH_WORKER_WAIT_SECONDS),
-            new SettingDeclaration(self::ALERT_TRANSPORT, SettingType::Text, ''),
-            new SettingDeclaration(self::ALERT_DESTINATION, SettingType::Text, ''),
+            new SettingDeclaration(self::ALERT_TRANSPORT, SettingType::Text, '', pluginCapability: Capability::MessageTransportInterface),
+            new SettingDeclaration(self::ALERT_DESTINATION, SettingType::Text, '', transportSetting: self::ALERT_TRANSPORT),
             new SettingDeclaration(self::ALERT_REPEAT_SECONDS, SettingType::Integer, self::DEFAULT_ALERT_REPEAT_SECONDS),
         ];
     }

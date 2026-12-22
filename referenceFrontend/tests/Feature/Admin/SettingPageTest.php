@@ -12,8 +12,10 @@ use App\Support\Admin\SeveralCallSave;
 use App\Support\Kit\NoPermission;
 use Dom\HTMLDocument;
 use Illuminate\Contracts\Session\Session;
+use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\DefaultButton;
 use Tests\Support\InPlace;
+use Tests\Support\PluginAnswers;
 
 /**
  * A setting's page, which is its form (docs/design.md OPS-16, SEC-4, SEC-59, ADM-1, D317), through the whole
@@ -261,6 +263,83 @@ final class SettingPageTest extends SystemScreenTestCase
         $refused = InPlace::part((string) $this->get('/admin/settings/reviewQuestions')->assertOk()->getContent(), ShowSetting::FORM_PART);
         $this->assertStringContainsString('Question 1\'s key is used by another question.', $refused);
         $this->assertSame(5, substr_count($refused, 'data-testid="settingRow"'), 'The four rows sent are drawn again, with the empty row Add copies.');
+    }
+
+    public function test_a_list_of_plain_values_is_edited_as_a_table_of_rows_and_saved_as_the_same_list(): void
+    {
+        $bands = self::setting('ageBands', [0, 16, 18], type: 'structured', overrides: ['itemType' => 'integer']);
+        $this->signInHolding(...self::ADMIN);
+        $this->organizationIn();
+        $this->respond('GET', '/api/v1/settings/ageBands', 200, $bands);
+        $this->respond('GET', '/api/v1/settings/ageBands', 200, $bands);
+        $this->respond('PUT', '/api/v1/settings/ageBands', 200, [...$bands, 'etag' => self::SAVED_TAG]);
+
+        $html = (string) $this->get('/admin/settings/ageBands')->assertOk()->getContent();
+        $form = InPlace::part($html, ShowSetting::FORM_PART);
+        $this->assertStringNotContainsString('name="value"', $form, 'No field of JSON.');
+        $this->assertStringContainsString('mh-repeater--table', $form, 'The rows are a table.');
+        $this->assertMatchesRegularExpression('#name="items\[0\]\[value\]"\s+value="0".*name="items\[1\]\[value\]"\s+value="16".*name="items\[2\]\[value\]"\s+value="18"#s', $form);
+        $this->assertStringContainsString('+ Add value', $form);
+        $drawn = self::sentAsDrawn($html);
+        $this->patch('/admin/settings/ageBands', $drawn)->assertRedirect('http://localhost/admin/settings/ageBands');
+        $this->assertSame('Nothing changed', session('admin.done'), 'The list sent as drawn is the same list.');
+
+        $this->patch('/admin/settings/ageBands', ['type' => 'structured', 'itemType' => 'integer', 'items' => [['value' => '0'], ['value' => ' '], ['value' => '21'], ['value' => '16']], 'drawnValue' => $drawn['drawnValue'], 'etag' => self::TAG])
+            ->assertRedirect('http://localhost/admin/settings/ageBands');
+
+        $put = $this->sent('PUT', '/api/v1/settings/ageBands');
+        $this->assertCount(1, $put);
+        $this->assertSame('{"value":[0,21,16]}', $put[0]->body(), 'Whole numbers, in the order they stand, the empty row left out.');
+    }
+
+    public function test_the_default_lines_of_the_age_bands_are_a_table_of_rows_saved_with_whole_numbers(): void
+    {
+        $lines = [['fromAge' => 16, 'line' => 'withGuardian']];
+        $this->signInHolding(...self::ADMIN);
+        $this->organizationIn();
+        $this->respond('GET', '/api/v1/settings/ageBandDefaultLines', 200, self::setting('ageBandDefaultLines', $lines, type: 'structured'));
+        $this->respond('PUT', '/api/v1/settings/ageBandDefaultLines', 200, [...self::setting('ageBandDefaultLines', $lines, type: 'structured'), 'etag' => self::SAVED_TAG]);
+
+        $form = InPlace::part((string) $this->get('/admin/settings/ageBandDefaultLines')->assertOk()->getContent(), ShowSetting::FORM_PART);
+        $this->assertStringNotContainsString('name="value"', $form, 'No field of JSON.');
+        $this->assertStringContainsString('mh-repeater--table', $form);
+        $this->assertMatchesRegularExpression('#name="rows\[0\]\[fromAge\]"\s+value="16".*<option value="withGuardian" selected(="")?>#s', $form);
+
+        $this->patch('/admin/settings/ageBandDefaultLines', ['type' => 'structured', 'rows' => [['fromAge' => '16', 'line' => 'withGuardian'], ['fromAge' => '', 'line' => ''], ['fromAge' => '0', 'line' => 'notAtAll']], 'drawnValue' => (string) json_encode($lines), 'etag' => self::TAG])
+            ->assertRedirect('http://localhost/admin/settings/ageBandDefaultLines');
+
+        $this->assertSame('{"value":[{"fromAge":16,"line":"withGuardian"},{"fromAge":0,"line":"notAtAll"}]}', $this->sent('PUT', '/api/v1/settings/ageBandDefaultLines')[0]->body());
+    }
+
+    public function test_a_plugins_id_is_chosen_from_the_plugins_of_its_capability_and_shown_by_name(): void
+    {
+        $this->signInHolding(...[...self::ADMIN, PermissionKey::SystemPluginView]);
+        $this->organizationIn();
+        $this->respond('GET', '/api/v1/settings/alertTransport', 200, self::setting('alertTransport', A::id('chat'), overrides: ['pluginCapability' => 'messageTransportInterface']));
+        $this->respond('GET', '/api/v1/plugins', 200, A::list([self::transport(A::id('mail'), 'Sample mail'), self::transport(A::id('chat'), 'Sample chat')]));
+
+        $form = InPlace::part((string) $this->get('/admin/settings/alertTransport')->assertOk()->getContent(), ShowSetting::FORM_PART);
+
+        $this->assertSame(['capability' => 'messageTransportInterface', 'limit' => '200'], self::queryOf($this->sent('GET', '/api/v1/plugins')[0]));
+        $this->assertMatchesRegularExpression('#<select[^>]*name="value"[^>]*>\s*<option value="">None</option>\s*<option value="'.A::id('mail').'">Sample mail</option>\s*<option value="'.A::id('chat').'" selected(="")?>Sample chat</option>#', $form);
+        $this->assertStringContainsString('<span data-testid="settingNamed">Sample chat</span>', $form);
+    }
+
+    public function test_a_destination_is_chosen_from_what_its_transport_lists_and_shown_by_its_name_beside_its_id(): void
+    {
+        $this->signInHolding(...[...self::ADMIN, PermissionKey::MessagesMessageTransportView]);
+        $this->organizationIn();
+        $this->respond('GET', '/api/v1/settings/alertDestination', 200, self::setting('alertDestination', 'C0002', overrides: ['transportSetting' => 'alertTransport']));
+        $this->respond('GET', '/api/v1/settings/alertTransport', 200, self::setting('alertTransport', A::id('chat'), overrides: ['pluginCapability' => 'messageTransportInterface']));
+        $this->respond('GET', '/api/v1/messageTransports/'.A::id('chat').'/destinations', 200, A::list([
+            ['etag' => '"r3b2a1908f7e6d5c4b3a29180f7e6d5c4"', 'destination' => 'C0001', 'name' => '#general', 'private' => false, 'pinMaxLength' => null],
+            ['etag' => '"r3b2a1908f7e6d5c4b3a29180f7e6d5c5"', 'destination' => 'C0002', 'name' => '#alerts', 'private' => false, 'pinMaxLength' => null],
+        ]));
+
+        $form = InPlace::part((string) $this->get('/admin/settings/alertDestination')->assertOk()->getContent(), ShowSetting::FORM_PART);
+
+        $this->assertMatchesRegularExpression('#<select[^>]*name="value"[^>]*>\s*<option value="">None</option>\s*<option value="C0001">\#general</option>\s*<option value="C0002" selected(="")?>\#alerts</option>#', $form);
+        $this->assertStringContainsString('<span data-testid="settingNamed">#alerts (C0002)</span>', $form);
     }
 
     public function test_one_save_sends_the_whole_value_then_the_entries_each_with_the_tag_the_one_before_answered(): void
@@ -725,7 +804,23 @@ final class SettingPageTest extends SystemScreenTestCase
      */
     private static function setting(string $key, string|int|bool|array|\stdClass|null $value, bool $secret = false, bool $isSet = true, string $type = 'text', array $overrides = []): array
     {
-        return ['etag' => self::TAG, ...['key' => $key, 'secret' => $secret, 'isSet' => $isSet, 'type' => $type, 'keyed' => false, 'value' => $value, 'updatedAt' => $isSet ? gmdate('Y-m-d\TH:i:s\Z', time() - 3600) : null, 'default' => $secret ? null : $value], ...$overrides];
+        return ['etag' => self::TAG, ...['key' => $key, 'secret' => $secret, 'isSet' => $isSet, 'type' => $type, 'group' => 'sysSettings', 'pluginCapability' => null, 'transportSetting' => null, 'itemType' => null, 'keyed' => false, 'value' => $value, 'updatedAt' => $isSet ? gmdate('Y-m-d\TH:i:s\Z', time() - 3600) : null, 'default' => $secret ? null : $value], ...$overrides];
+    }
+
+    /**
+     * A message transport as listPlugins answers it.
+     *
+     * @param  string  $id  Its id.
+     * @param  string  $name  Its name.
+     * @return array<string, mixed>
+     */
+    private static function transport(string $id, string $name): array
+    {
+        return PluginAnswers::withSettings([
+            'id' => $id,
+            'etag' => '"r7027e88cd07ec97da4cb8061c42ea879"', 'name' => $name, 'capability' => 'messageTransportInterface', 'interfaceVersion' => '1', 'accessRuleVersion' => null, 'state' => 'inUse', 'fits' => true, 'unfitReason' => null, 'noDevelopmentMode' => false, 'devMode' => false, 'devModeCredentials' => null,
+            'abilities' => ['carriesChat', 'postsToDestinations'], 'settings' => [], 'leastAuthority' => null, 'incomingWebhookUrl' => null, 'listensTo' => [], 'recentFaultCount' => 0,
+        ]);
     }
 
     /**

@@ -510,6 +510,6 @@ final readonly class SettingsStore
             default => self::keyedAsObject($declaration, SettingValues::answer($this->storedJson($row))),
         };
 
-        return new SettingView($declaration, $secret, $row !== null, $value, $row?->updated_at?->toDateTimeImmutable(), $default);
+        return new SettingView($declaration, $this->declarations->groupOf($declaration->name), $secret, $row !== null, $value, $row?->updated_at?->toDateTimeImmutable(), $default);
     }
 }

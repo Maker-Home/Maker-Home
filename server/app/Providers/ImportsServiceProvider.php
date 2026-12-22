@@ -12,6 +12,7 @@ use App\Contracts\People\ContactDetailsOwnership;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\ImportType;
+use App\Enums\SettingGroup;
 use App\Jobs\Imports\AskImportedMembers;
 use App\Jobs\Imports\MirrorImport;
 use App\Jobs\Imports\PurgeImportRuns;
@@ -164,7 +165,7 @@ final class ImportsServiceProvider extends ServiceProvider
         $this->nameInTheTrail();
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (ImportSettings::declarations() as $declaration) {
-            $settings->declare($declaration);
+            $settings->declare($declaration, SettingGroup::SysSettings);
         }
         $checks = $this->app->make(SettingChecks::class);
         $checks->add(ImportSettings::RUN_SECONDS, static fn (string|int|bool|array $value): ?string => is_int($value) && $value >= ImportSettings::LEAST_RUN_SECONDS && $value <= ImportSettings::MOST_RUN_SECONDS

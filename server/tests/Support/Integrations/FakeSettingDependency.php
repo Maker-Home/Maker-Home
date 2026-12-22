@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\Integrations;
 
 use App\Enums\Integrations\MessageTransportAbility;
+use App\Enums\SettingGroup;
 use App\Enums\SettingType;
 use App\Services\Integrations\PluginDependents;
 use App\Support\Integrations\InstalledPlugin;
@@ -31,7 +32,7 @@ final readonly class FakeSettingDependency
     public function __construct(SettingDeclarations $declarations, PluginDependents $dependents)
     {
         $this->setting = 'fakeTextTransport'.bin2hex(random_bytes(4));
-        $declarations->declare(new SettingDeclaration($this->setting, SettingType::Text, ''));
+        $declarations->declare(new SettingDeclaration($this->setting, SettingType::Text, ''), SettingGroup::SysSettings);
         $dependents->namedBySetting(
             $this->setting,
             static fn (InstalledPlugin $plugin): bool => $plugin->can(MessageTransportAbility::CarriesText),

@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Contracts\ActorContext;
 use App\Contracts\PathRecordResolver;
+use App\Enums\SettingGroup;
 use App\Enums\SettingType;
 use App\Listeners\JobQueue\ActAsQueuedJob;
 use App\Services\JobQueue\CountedFailedJobs;
@@ -98,7 +99,7 @@ final class JobQueueServiceProvider extends ServiceProvider
             StuckJobWatch::STUCK_AFTER_SETTING,
             SettingType::Integer,
             StuckJobWatch::DEFAULT_STUCK_AFTER_SECONDS,
-        ));
+        ), SettingGroup::SysSettings);
         $this->app->make(SettingChecks::class)->add(StuckJobWatch::STUCK_AFTER_SETTING, SettingChecks::atLeast(1));
 
         Queue::createPayloadUsing(function (?string $connection, ?string $queue, array $payload): array {

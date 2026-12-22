@@ -13,6 +13,7 @@ use App\Contracts\SettingsReader;
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Activity\ActivityType;
 use App\Enums\Catalogue\TaskListKey;
+use App\Enums\SettingGroup;
 use App\Http\Controllers\Api\Violations\ReadViolation;
 use App\Http\Controllers\Api\Violations\ReadViolationType;
 use App\Http\Resources\Violations\Violation as ViolationResource;
@@ -107,7 +108,7 @@ final class ViolationsServiceProvider extends ServiceProvider
 
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (ViolationSettings::declarations() as $declaration) {
-            $settings->declare($declaration);
+            $settings->declare($declaration, SettingGroup::Reports);
         }
         // Each threshold is checked against the other as stored, under one lock both writers take first.
         $checks = $this->app->make(SettingChecks::class);

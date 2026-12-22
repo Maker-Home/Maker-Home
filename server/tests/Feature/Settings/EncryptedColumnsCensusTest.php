@@ -17,6 +17,7 @@ use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentMethodType;
 use App\Enums\Purchases\PurchaseType;
+use App\Enums\SettingGroup;
 use App\Enums\SettingType;
 use App\Models\AccessCards\AccessCard;
 use App\Models\Files\StoredFile;
@@ -126,7 +127,7 @@ final class EncryptedColumnsCensusTest extends IntegrationsTestCase
     {
         $actors = $this->app->make(ActorContext::class);
         $setting = new SettingDeclaration('census'.$this->ids->next()->value, SettingType::Text, '', true);
-        $this->app->make(SettingDeclarations::class)->declare($setting);
+        $this->app->make(SettingDeclarations::class)->declare($setting, SettingGroup::SysSettings);
         $plugin = $this->enable($this->placePlugin(), settings: ['signingSecret' => 'census-secret']);
         $storage = $this->enable($this->placeStorage(), settings: [LocalDiskStorage::FOLDER_SETTING => $this->newFolder()]);
         $this->swap(FakePaymentGateway::class, new FakePaymentGateway);

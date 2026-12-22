@@ -8,6 +8,7 @@ use App\Contracts\Notifications\MessageOriginReader;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
+use App\Enums\SettingGroup;
 use App\Http\Controllers\Api\SessionRequests\ListPersonSessionRequests;
 use App\Http\Resources\SessionRequests\SessionRequest as SessionRequestResource;
 use App\Listeners\SessionRequests\ReopenSessionRequestsOfCanceledSession;
@@ -92,7 +93,7 @@ final class SessionRequestsServiceProvider extends ServiceProvider
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(SessionRequestReferenceHolder::class));
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (SessionRequestSettings::declarations() as $declaration) {
-            $settings->declare($declaration);
+            $settings->declare($declaration, SettingGroup::Programs);
         }
         $this->app->make(SettingChecks::class)->add(SessionRequestSettings::CLASS_REQUESTS_FROM, SessionRequestSettings::check());
         $listeners = $this->app->make(HookListeners::class);

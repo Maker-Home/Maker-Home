@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Contracts\PathRecordResolver;
 use App\Contracts\PathRecordResource;
+use App\Enums\SettingGroup;
 use App\Enums\SignIn\SinglePurposeLinkSubject;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Http\Controllers\Api\SessionReviews\ReadSessionReviewPicture;
@@ -88,7 +89,7 @@ final class SessionReviewsServiceProvider extends ServiceProvider
         $recordNames->addThroughParent(SessionReviewPicture::class, SessionReviewQuestion::class);
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (SessionReviewSettings::declarations() as $declaration) {
-            $settings->declare($declaration);
+            $settings->declare($declaration, SettingGroup::Programs);
         }
         $checks = $this->app->make(SettingChecks::class);
         $checks->add(SessionReviewSettings::QUESTIONS, SessionReviewSettings::questionsProblem(...));
@@ -102,7 +103,7 @@ final class SessionReviewsServiceProvider extends ServiceProvider
             $catalogue->declare($entry);
         }
         foreach (SessionReviewNotices::sequences() as $sequence) {
-            $this->app->make(NotificationSequences::class)->declare($sequence);
+            $this->app->make(NotificationSequences::class)->declare($sequence, SettingGroup::Programs);
         }
 
         $this->app->make(PathRecords::class)->register(SessionReviewRecordResource::PARAMETER, fn (): PathRecordResolver => $this->app->make(SessionReviewPathResolver::class));

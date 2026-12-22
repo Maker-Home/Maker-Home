@@ -50,7 +50,7 @@ final readonly class RecoverySettings
     public static function declarations(): array
     {
         return [
-            new SettingDeclaration(self::RETRY_DAYS, SettingType::Structured, self::DEFAULT_RETRY_DAYS),
+            new SettingDeclaration(self::RETRY_DAYS, SettingType::Structured, self::DEFAULT_RETRY_DAYS, itemType: SettingType::Integer),
             new SettingDeclaration(self::NEEDS_CONTACT_DAY, SettingType::Integer, self::DEFAULT_NEEDS_CONTACT_DAY),
             new SettingDeclaration(self::FINAL_NOTICE_DAYS_BEFORE, SettingType::Integer, self::DEFAULT_FINAL_NOTICE_DAYS_BEFORE),
             new SettingDeclaration(self::FINAL_NOTICE_BY_TEXT, SettingType::Boolean, false),

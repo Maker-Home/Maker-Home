@@ -10,6 +10,7 @@ use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Checkouts\CheckoutPurpose;
 use App\Enums\Pricing\ClaimingOrderType;
+use App\Enums\SettingGroup;
 use App\Jobs\Purchases\PurgePurchaseDetails;
 use App\Models\Checkouts\Checkout;
 use App\Models\Purchases\Purchase;
@@ -90,7 +91,7 @@ final class PurchasesServiceProvider extends ServiceProvider
         $recordNames->addNamedBy(Purchase::class, $recordNames->withReference(Purchase::class, static fn (Purchase $purchase): string => $purchase->subject_name, ' for ', 'buyer_person_id'));
         $recordNames->addThroughParent(PurchaseLine::class, PurchaseMade::class);
         foreach (PurchasesSettings::declarations() as $declaration) {
-            $this->app->make(SettingDeclarations::class)->declare($declaration);
+            $this->app->make(SettingDeclarations::class)->declare($declaration, SettingGroup::Financials);
             $this->app->make(SettingChecks::class)->add($declaration->name, SettingChecks::atLeast(1));
         }
 
