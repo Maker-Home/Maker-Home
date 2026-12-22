@@ -12,7 +12,7 @@
     $address = static fn (string $fileId): string => route('portal.documents.file', ['documentId' => $document->id, 'fileId' => $fileId]);
 @endphp
 <x-layouts.portal :title="$document->title" width="reading">
-    <x-page-header :title="$document->title" :back="route('portal.documents')" back-label="Documents and links">@if ($document->description !== '')<span data-testid="documentDescription">{{ $document->description }}</span>@endif</x-page-header>
+    <x-page-header :title="$document->title" :back="route('portal.documents')" back-label="Resources">@if ($document->description !== '')<span data-testid="documentDescription">{{ $document->description }}</span>@endif</x-page-header>
     @if ($document->linkUrl !== null)
         <x-card title="Link" id="pageLinkTitle" testid="pageLink">
             <x-open-link :address="$document->linkUrl" />

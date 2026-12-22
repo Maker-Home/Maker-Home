@@ -16,7 +16,7 @@ use Tests\Support\PricingLevelAnswers;
 use Tests\Support\SessionReviewAnswers as R;
 
 /**
- * A session review in the portal (docs/design.md EVT-47), with the client faked: My registrations offers
+ * A session review in the portal (docs/design.md EVT-47), with the client faked: Registrations offers
  * "Write a review" with the day it closes while the review is open, "Your review" once it is sent, and
  * nothing once it closed; the review's page sends the questions answered in place, the card then drawn
  * with the answers read back; Withdraw permission to quote sends `quotable` false with the review's tag

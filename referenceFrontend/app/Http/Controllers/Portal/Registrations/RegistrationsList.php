@@ -12,7 +12,7 @@ use App\Support\Admin\Lists\ListOrder;
 use App\Support\Admin\Lists\ListQuery;
 
 /**
- * A person's registrations as their list declares itself, on My registrations and on a guardian's page of
+ * A person's registrations as their list declares itself, on Registrations and on a guardian's page of
  * a child's (docs/design.md ADM-1, POR-8, listPersonRegistrations): the attendance, shown from the
  * start, and the orders by when each was made, newest or oldest first. The list is the person's own, or
  * their child's, which the server gives the guardian, so each is shown with the list's own call and asks
@@ -21,7 +21,7 @@ use App\Support\Admin\Lists\ListQuery;
  */
 final readonly class RegistrationsList
 {
-    /** The named route of My registrations. */
+    /** The named route of Registrations. */
     public const string ROUTE = 'portal.registrations';
 
     /** The operation that answers the list. */
@@ -37,7 +37,7 @@ final readonly class RegistrationsList
     public const string ATTENDANCE = 'attendance';
 
     /**
-     * The declaration of My registrations, which RegistrationsServiceProvider registers.
+     * The declaration of Registrations, which RegistrationsServiceProvider registers.
      */
     public static function declaration(): ListDeclaration
     {

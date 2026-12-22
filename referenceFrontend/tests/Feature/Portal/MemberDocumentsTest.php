@@ -8,7 +8,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 
 /**
  * The documents for members (docs/design.md POR-15, CNT-7, SEC-19), with the client faked: the list of
- * those in the menu that the person is in the audience of, from one call, in the member's menu as Documents and links; one
+ * those in the menu that the person is in the audience of, from one call, in the member's menu as Resources; one
  * document with its text drawn from the server's marks, a script typed into it shown as text, and its
  * files; a document for others refused in the server's words; and a file given as an attachment that is
  * never shown as a page; a document that is a link listed as one, opening its address in a new tab, and its
@@ -47,8 +47,8 @@ final class MemberDocumentsTest extends PortalTestCase
         $page = $this->get('/portal/documents');
 
         self::assertPortalPage($page);
-        $this->assertStringContainsString('<span class="nav-link-title">Documents and links</span>', self::barOf($page), 'The menu offers the documents.');
-        $page->assertSeeInOrder(['Documents and links', 'The whole organization', 'Sample shop rules']);
+        $this->assertStringContainsString('<span class="nav-link-title">Resources</span>', self::barOf($page), 'The menu offers the documents.');
+        $page->assertSeeInOrder(['Resources', 'The whole organization', 'Sample shop rules']);
         $page->assertSeeText('Sample shop rules')->assertSee('href="'.url('/portal/documents/'.A::id('page')).'"', false);
         $this->assertSame([['inMenu' => 'true', 'limit' => '200']], array_column($this->api->callsTo('GET', '/api/v1/documents'), 'query'), 'Only the documents in the menu are listed.');
     }
@@ -58,7 +58,7 @@ final class MemberDocumentsTest extends PortalTestCase
         $this->signInAsMember();
         $this->api->respond('GET', '/api/v1/documents', 200, A::list([]));
 
-        $this->get('/portal/documents')->assertOk()->assertSeeText('No document yet.');
+        $this->get('/portal/documents')->assertOk()->assertSeeText('Nothing has been shared with you yet.');
     }
 
     public function test_a_document_draws_its_marks_as_markup_of_its_own_and_a_script_in_it_as_text(): void

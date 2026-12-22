@@ -56,7 +56,7 @@ use Psr\Clock\ClockInterface;
 final readonly class ShowRegistrations
 {
     /** The page's title, which is its entry in the menu. */
-    public const string TITLE = 'My registrations';
+    public const string TITLE = 'Registrations';
 
     /** The parts a cancel redraws: what is coming up, with the refusal of a cancel, and the past and canceled ones, which the registration joins. */
     public const string CANCELED = 'comingList earlierList';

@@ -21,7 +21,7 @@ final readonly class Document
      * @param  int  $version  The number of the version it stands at, from 1.
      * @param  \DateTimeImmutable  $changedAt  When that version was made.
      * @param  DocumentAudience|null  $audience  Who may read the document: a set of people, or null for everyone. It belongs to the document, so changing it writes no version.
-     * @param  bool  $inMenu  Whether the document is listed on the portal's Documents and links list, which the main menu opens, for the people who may read it. A document not listed is still read at its address. False for a retired document, which is listed nowhere.
+     * @param  bool  $inMenu  Whether the document is listed on the portal's Resources list, which the main menu opens, for the people who may read it. A document not listed is still read at its address. False for a retired document, which is listed nowhere.
      * @param  DocumentSigning|null  $signing  Whether the document must be signed, and on what terms: null where it need not be. A document that must be signed is an agreement.
      * @param  \DateTimeImmutable|null  $retiredAt  When it was retired; null while it is shown.
      * @param  DocumentYours  $yours  What the document is to the caller.

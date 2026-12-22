@@ -41,9 +41,9 @@ use Psr\Clock\ClockInterface;
 
 /**
  * `GET /portal/profile/children/{personId}/registrations`: a guardian's page of their child's
- * registrations (docs/design.md POR-8, EVT-22), reached from the child's page and from My registrations.
+ * registrations (docs/design.md POR-8, EVT-22), reached from the child's page and from Registrations.
  * It draws the child's registrations as the server lists them to the guardian (`listPersonRegistrations`
- * with the child's id), a page at a time, with the lines My registrations draws: first those of the page
+ * with the child's id), a page at a time, with the lines Registrations draws: first those of the page
  * that have not started, with when they start and how they stand, then the past and canceled ones, each
  * with how it stands, "Checked in", "Completed", "No-show" or "Excused". A registration of which the
  * server names something still to sign for the child (the registration's `toSign`), coming up or under
@@ -51,7 +51,7 @@ use Psr\Clock\ClockInterface;
  * guardian's page that signs it.
  *
  * Under a no-show, Appeal while its last day to appeal has not passed and no appeal of it is on file,
- * which opens the same modal as My registrations and redraws the page's registrations when it closes
+ * which opens the same modal as Registrations and redraws the page's registrations when it closes
  * ({@see self::LIST}), or the appeal's status in words once one is on file; on a missed class that is the
  * warning (the first counted no-show, not yet acknowledged), Acknowledge ({@see AcknowledgeChildNoShow}),
  * acting in place. Cancel, a new pass and the calendar feed are the child's own on their own page and are

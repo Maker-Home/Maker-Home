@@ -39,7 +39,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $description What it is for, one line; empty for none. It is the document's, not a version's.
  * @property ?string $audience_set The set of people it is for, a value of {@see PeopleSetKey}; null for everyone.
  * @property ?string $audience_record The public id of the plan or role the set names; null for a set that names none.
- * @property bool $in_menu Whether it is listed on the portal's Documents and links list.
+ * @property bool $in_menu Whether it is listed on the portal's Resources list.
  * @property bool $signing Whether it must be signed: an agreement.
  * @property ?string $signing_holds_memberships_from `Y-m-d`, the first day it holds a membership at pending
  *                                                   until it is signed, which is what it being required for membership

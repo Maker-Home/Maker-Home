@@ -233,7 +233,7 @@ final readonly class Session
         #[MayBeLeftOut] public ?int $cancelHoursBefore = null,
         /** @var ?int The cancellation fee after that, in whole percent of what was paid, as the session states it (EVT-7); left out where it states none, for the setting sessionCancellationFeePercent, and of the short answer. */
         #[MayBeLeftOut] public ?int $cancellationFeePercent = null,
-        /** @var ?list<string> The ids of the Store items it lists, in the order they are shown, those the Store does not show among them: its program's; empty where it lists none (EVT-45). listItems kept to it answers them. Given by the read of the session and by the list kept to the caller's own sessions (`mine`), which My registrations reads; left out of every other list and of the short answer. */
+        /** @var ?list<string> The ids of the Store items it lists, in the order they are shown, those the Store does not show among them: its program's; empty where it lists none (EVT-45). listItems kept to it answers them. Given by the read of the session and by the list kept to the caller's own sessions (`mine`), which Registrations reads; left out of every other list and of the short answer. */
         #[MayBeLeftOut] public ?array $itemIds = null,
         /** @var ?bool Whether a person's cancel after the full-refund deadline gives back nothing of the materials fee, in force: its program's, or the setting sessionKeepsMaterialsFee's where its program states none (EVT-7). Left out of the short answer. */
         #[MayBeLeftOut] public ?bool $keepsMaterialsFee = null,

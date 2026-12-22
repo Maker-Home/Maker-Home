@@ -943,7 +943,7 @@ On the reference frontend the session opens as a page of its own, with the regis
 
 A member with no saved card, or who wants to use another, pays for the seat as a nonmember does, at the member's price (W-41). On the member's panel the saved card and another card are two rows, and another card leads to the checkout page and back to the session (W-122), with the code and the donation set on that purchase. That is built (EVT-3, PAY-17, PAY-18).
 
-The session's page lists its program's documents and marks those the member still has to sign. Once they are registered, their panel and the registration in My registrations say what is still to sign, each with Sign it. The confirmation lists it with a link to sign each, and while the reminders are on a reminder goes a set time before the session. That is built (AGR-5, CNT-7). A guardian's page of a child's registrations says the same of each of the child's registrations, with Sign for the child, and signing there comes back to that page.
+The session's page lists its program's documents and marks those the member still has to sign. Once they are registered, their panel and the registration in Registrations say what is still to sign, each with Sign it. The confirmation lists it with a link to sign each, and while the reminders are on a reminder goes a set time before the session. That is built (AGR-5, CNT-7). A guardian's page of a child's registrations says the same of each of the child's registrations, with Sign for the child, and signing there comes back to that page.
 
 A session asks the agreements required for classes and events and those of the place it is held in, and a session of an event whose program's `agreementsAsked` is off asks neither (AGR-4, ACC-30).
 
@@ -1294,7 +1294,7 @@ Built, on the server and on the screens: every step above. The appeal link in th
 **Needs:** EVT-21, EVT-12, EVT-4, QUE-3.
 
 ### W-48 Appealing a no-show
-1. The person, or their guardian, appeals once while the no-show counts and until the last day a setting gives: from the portal, by Appeal on the home's To finish, in My registrations or on the missed session's panel, or from the link in the person's notice of the no-show. They give their reason in a modal that names the session and its day. The appeal spends the link.
+1. The person, or their guardian, appeals once while the no-show counts and until the last day a setting gives: from the portal, by Appeal on the home's To finish, in Registrations or on the missed session's panel, or from the link in the person's notice of the no-show. They give their reason in a modal that names the session and its day. The appeal spends the link.
 2. The appeal waits on the board's list "No-shows to confirm", and lifts nothing meanwhile. An admin who reads blocks reads it. One who holds the permission that decides blocks grants it, by excusing the no-show or ending its block early, or declines it with a reason. A holder of that permission may rule on their own appeal.
 3. The person is told when it is granted or declined. An excused no-show no longer counts toward a repeat. No money moves.
 
@@ -1608,7 +1608,7 @@ The website directory's pages are out of the reference frontend for now, and com
 
 ### W-82 Publishing a members-only document
 1. Admins write the document, attach any files, and choose its audience. They write the text on the document's editing page, as rich text or as its Markdown source, with a switch between the two: headings, lists, emphasis and bold, quotes, rules, links, and a file or a picture of the document. Everything else is shown as typed.
-2. It appears in the portal, under Documents and links, for the people who may see it. A signed-out person who follows a link is asked to sign in. A person outside the audience is told why they cannot see it, in words that name the plan, the role or the certification the document is for.
+2. It appears in the portal, under Resources, for the people who may see it. A signed-out person who follows a link is asked to sign in. A person outside the audience is told why they cannot see it, in words that name the plan, the role or the certification the document is for.
 3. Each later change of its text is kept as a version, with who made it. Putting, replacing or removing a file makes a version too, and each version lists the files the document then held.
 
 The document's page holds the editor, with Preview, which draws the text as it will read. With script off it is the Markdown source in a plain text area. Every new version is kept as Markdown, and a member reads it drawn so (CNT-1, CNT-7). Documents and their files are built, with Markdown, the naming of the audience and what a version says of a document's files (CNT-1, CNT-2, CNT-4). A member reads them in the portal, and an admin writes them on the admin screens, where the one Edit holds the text, who may read it and whether it is in the menu. Who may read a document is kept on the document and not on a version, and a change of it, or of the menu alone, writes no version (CNT-7).

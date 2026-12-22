@@ -71,7 +71,7 @@ final class CalendarFeedTest extends PortalTestCase
 
         self::assertPortalPage($made, 201);
         $made->assertSeeInOrder([
-            'My registrations', 'Past and canceled',
+            'Registrations', 'Past and canceled',
             'data-testid="calendarFeedShownOnce"', 'Your calendar address',
             'value="'.e(self::URL).'" readonly',
             '<button type="button" class="btn" data-mh-copy="calendarFeedUrl" hidden>Copy</button>',

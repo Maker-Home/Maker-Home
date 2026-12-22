@@ -5,7 +5,7 @@
     (portal.documents.carried) and Store items where its session lists any (portal.registrations.storeItems, EVT-45),
     who, how it stands with the money not refunded yet and the attendance in words, and when it
     was made. Under a no-show, Appeal where $appeals offers it, which opens the appeal's form in the modal
-    and redraws, when it closes, the past and canceled ones of My registrations (ShowRegistrations::EARLIER),
+    and redraws, when it closes, the past and canceled ones of Registrations (ShowRegistrations::EARLIER),
     or, on the guardian's page, where $appealCarried holds the way back to it, the child's registrations
     (ShowChildRegistrations::LIST); or the appeal's status in words once one is on file (EVT-22). Where
     $acknowledge holds the row's address, which only the guardian's page gives, Acknowledge for the warning

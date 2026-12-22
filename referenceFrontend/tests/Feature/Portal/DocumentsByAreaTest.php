@@ -10,7 +10,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * The member's Documents and links page, one list grouped by area (docs/design.md POR-15, CNT-2, CNT-7, EVT-11),
+ * The member's Resources page, one list grouped by area (docs/design.md POR-15, CNT-2, CNT-7, EVT-11),
  * with the client faked: the organization's group first and each area by name, each item by title, documents
  * before links; a menu document the person is not in the audience of left out, whatever they may read; a holding's
  * documents under its certification's area; a registration's under its session's first area; an item reached two
@@ -158,8 +158,8 @@ final class DocumentsByAreaTest extends PortalTestCase
 
         $html = (string) $this->withSession([AdminFeedback::DONE => 'Profile saved'])->get('/portal/documents')->assertOk()->getContent();
 
-        $this->assertStringContainsString('No document yet.', $html);
-        $this->assertStringContainsString('<title>Documents and links', $html);
+        $this->assertStringContainsString('Nothing has been shared with you yet.', $html);
+        $this->assertStringContainsString('<title>Resources', $html);
         $this->assertSame(1, substr_count($html, 'data-mh-notice data-testid="done">Profile saved</div>'));
         $this->assertLessThan(strpos($html, '<h1'), strpos($html, 'Profile saved'));
     }

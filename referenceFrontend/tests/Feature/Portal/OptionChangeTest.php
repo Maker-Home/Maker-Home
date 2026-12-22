@@ -15,7 +15,7 @@ use Tests\Support\ItemAnswers;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * Changing the option of a registration, its pricing level (docs/design.md EVT-44, W-134): My registrations
+ * Changing the option of a registration, its pricing level (docs/design.md EVT-44, W-134): Registrations
  * offers Change option where the session has several options, drawn disabled with why where the server says
  * it may not be changed now; the form lists each other option with what it costs or gives back, a sold-out one
  * disabled; a change that costs the same or less goes back to the page saying what goes back; a dearer one

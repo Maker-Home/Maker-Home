@@ -15,7 +15,7 @@ use Illuminate\Support\ServiceProvider;
 /**
  * A person's registrations for sessions (docs/design.md POR-8, EVT-3): their page of registrations at
  * `/portal/registrations` (routes/web/portalRegistrations.php), as an entry of the member's menu after
- * the calendar, and the card "Yours" on their home with the next two. The lists of My registrations and of
+ * the calendar, and the card "Yours" on their home with the next two. The lists of Registrations and of
  * a child's registrations register their declarations (ADM-1).
  */
 final class RegistrationsServiceProvider extends ServiceProvider
@@ -35,7 +35,7 @@ final class RegistrationsServiceProvider extends ServiceProvider
     {
         $this->app->scoped(RegistrationsReader::class);
         $this->callAfterResolving(PortalMenu::class, static function (PortalMenu $menu): void {
-            $menu->add(new PortalMenuEntry('My registrations', 'portal.registrations', self::PORTAL_POSITION));
+            $menu->add(new PortalMenuEntry('Registrations', 'portal.registrations', self::PORTAL_POSITION));
         });
         $this->callAfterResolving(PortalSlots::class, static function (PortalSlots $slots): void {
             $slots->addCard('portal.registrations.card', self::CARD_POSITION, RegistrationsReader::class);

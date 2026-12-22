@@ -27,7 +27,7 @@ final class PortalDocumentsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(PortalMenu::class, static function (PortalMenu $menu): void {
-            $menu->add((new PortalMenuEntry('Documents and links', 'portal.documents', self::COMMUNITY_POSITION))->in(PortalMenuPlace::Community));
+            $menu->add((new PortalMenuEntry('Resources', 'portal.documents', self::COMMUNITY_POSITION))->in(PortalMenuPlace::Community));
         });
     }
 }

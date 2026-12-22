@@ -35,7 +35,7 @@ use Illuminate\Http\Response;
 final readonly class ShowDocuments
 {
     /** The page's title, and its entry's words in the menu. */
-    public const string TITLE = 'Documents and links';
+    public const string TITLE = 'Resources';
 
     /** The query's field that carries how many pages of the registrations past the first are drawn. */
     public const string OLDER_FIELD = 'older';

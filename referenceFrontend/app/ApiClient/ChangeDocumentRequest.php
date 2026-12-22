@@ -16,7 +16,7 @@ final readonly class ChangeDocumentRequest
      *
      * @param  string|Omitted  $description  What it is, one line of at most 200 characters, shown under its title wherever it is listed: no line feed, tab or control character, and kept without the spaces at its ends. Empty for none. It belongs to the document, so changing it writes no version.
      * @param  ChangeDocumentRequestAudience|null|Omitted  $audience  Who may read the document: a set of people, or null for everyone. It belongs to the document, so changing it writes no version. Refused until the server's update that keeps it on the document finishes.
-     * @param  bool|Omitted  $inMenu  Whether the document is listed on the portal's Documents and links list, which the main menu opens, for the people who may read it. A document not listed is still read at its address. Refused until the server's update that keeps it on the document finishes.
+     * @param  bool|Omitted  $inMenu  Whether the document is listed on the portal's Resources list, which the main menu opens, for the people who may read it. A document not listed is still read at its address. Refused until the server's update that keeps it on the document finishes.
      */
     public function __construct(
         public string|Omitted $description = Omitted::Field,

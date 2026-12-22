@@ -73,7 +73,7 @@ final class MembersOnlyDocumentsTest extends PortalTestCase
         $this->api->respond('GET', '/api/v1/documents', 200, A::list([]));
         $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/registrations', 200, A::list([]));
 
-        $this->get('/portal/documents')->assertOk()->assertSeeText('No document yet.')->assertDontSee('membersOnlyRegister');
+        $this->get('/portal/documents')->assertOk()->assertSeeText('Nothing has been shared with you yet.')->assertDontSee('membersOnlyRegister');
     }
 
     public function test_a_form_sent_while_signed_out_is_still_sent_to_sign_in(): void

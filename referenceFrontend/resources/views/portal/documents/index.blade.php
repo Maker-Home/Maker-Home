@@ -15,7 +15,7 @@
 --}}
 @use('App\Http\Controllers\Portal\Documents\ShowDocuments')
 <x-layouts.portal :title="ShowDocuments::TITLE">
-    <x-page-header :title="ShowDocuments::TITLE">What the organization has written for you, and what your certifications and classes gave you.</x-page-header>
+    <x-page-header :title="ShowDocuments::TITLE">Documents and links shared with you by the organization, your certifications and your classes.</x-page-header>
     <div id="{{ ShowDocuments::LIST }}" data-mh-part>
         @if ($searchable)
             <form method="get" action="{{ route('portal.documents') }}" role="search" aria-label="Search documents and links" class="mb-3" data-mh-target="{{ ShowDocuments::LIST }}" data-testid="documentsSearch">
@@ -35,7 +35,7 @@
         @if ($groups === [] && $term !== '')
             <x-empty icon="search" testid="noMatch">Nothing matches “{{ $term }}”.</x-empty>
         @elseif ($groups === [] && $refusals === [])
-            <x-empty icon="inbox" testid="noPages">No document yet.</x-empty>
+            <x-empty icon="inbox" testid="noPages">Nothing has been shared with you yet.</x-empty>
         @endif
 
         @foreach ($groups as $group)

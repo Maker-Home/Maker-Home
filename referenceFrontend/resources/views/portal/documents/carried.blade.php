@@ -32,7 +32,7 @@
     In `list` and `lines`, a document's or a link's description, where it has one, is drawn under its title in
     the kit's muted small text, named `{$testid}Description` (CNT-7, EVT-11); the `inline` line draws titles alone.
 
-    The Documents and links page (portal.documents.index) draws each area's items through it, its documents with
+    The Resources page (portal.documents.index) draws each area's items through it, its documents with
     $links holding the program's and the sessions' links of that area together, by title.
 --}}
 @use('App\Support\Portal\VersionPdf')

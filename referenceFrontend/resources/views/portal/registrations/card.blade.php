@@ -22,7 +22,7 @@
             @endforeach
         </ul>
         <x-slot:actions>
-            <x-button variant="soft" small :href="route('portal.registrations')" testid="yoursAll">My registrations</x-button>
+            <x-button variant="soft" small :href="route('portal.registrations')" testid="yoursAll">Registrations</x-button>
         </x-slot:actions>
     </x-card>
 @endif

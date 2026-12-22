@@ -24,7 +24,7 @@ use Tests\Support\PricingLevelAnswers;
  * the list not asked, and one the server no longer lets the guardian read answered the same way; what is
  * still to sign for the child, as each registration's `toSign` names it, with Sign for {child}, whose
  * page comes back to the child's registrations, and nothing where the server names nothing or tells nothing; and the ways to the page, from the child's
- * page and from My registrations, drawn only for a guardian.
+ * page and from Registrations, drawn only for a guardian.
  */
 final class ChildRegistrationsTest extends PortalTestCase
 {

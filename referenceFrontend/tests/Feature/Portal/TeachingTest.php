@@ -29,7 +29,7 @@ use Tests\Support\RosterAnswers;
  * first, and with none; the card in the order an instructor works: its top, its groups and each row's one
  * button, the person's sheet that More opens, the waiting row, Mark completed once the class has
  * started, and the card once submitted; each mark's call and where it comes back to; a refusal shown; the lead to the second factor; the photo's address; the card on the home;
- * Roster in the home's Utilities card (POR-22), with the classes it asks among; the three words of My registrations; and that the card shows nothing of an ID check.
+ * Roster in the home's Utilities card (POR-22), with the classes it asks among; the three words of Registrations; and that the card shows nothing of an ID check.
  */
 final class TeachingTest extends PortalTestCase
 {
@@ -183,7 +183,7 @@ final class TeachingTest extends PortalTestCase
         $this->signInTeaching(false);
 
         $bar = self::barOf($this->get('/portal'));
-        $this->assertMatchesRegularExpression('#<span class="nav-link-title">Classes</span>.*?href="http://localhost/portal/teaching"\s*><span class="nav-link-title">Teaching</span>.*?<span class="nav-link-title">My registrations</span>#s', $bar);
+        $this->assertMatchesRegularExpression('#<span class="nav-link-title">Classes</span>.*?href="http://localhost/portal/teaching"\s*><span class="nav-link-title">Teaching</span>.*?<span class="nav-link-title">Registrations</span>#s', $bar);
         $this->api->respond('GET', '/api/v1/sessions', 200, A::list([]));
         $page = $this->get('/portal/teaching');
         self::assertPortalPage($page);

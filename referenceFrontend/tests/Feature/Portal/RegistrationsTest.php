@@ -52,7 +52,7 @@ final class RegistrationsTest extends PortalTestCase
         $html = (string) $response->getContent();
 
         $this->assertInOrder($html, [
-            '<h1 class="page-title">My registrations</h1>',
+            '<h1 class="page-title">Registrations</h1>',
             'Upcoming', 'Coming class', 'Area one', 'Registered', 'Cancel my registration',
             'action="http://localhost/portal/registrations/'.A::id('coming').'/cancellation"', 'name="idempotencyKey" value="',
             'Your seat is released, and everything you paid is refunded to the payment method you used. What cannot go back that way is added to your credit.',
@@ -334,7 +334,7 @@ final class RegistrationsTest extends PortalTestCase
 
         $bar = self::barOf($this->get('/portal/registrations'));
 
-        $this->assertSame(1, substr_count($bar, '>My registrations<'));
+        $this->assertSame(1, substr_count($bar, '>Registrations<'));
         $this->assertStringContainsString('href="http://localhost/portal/registrations"', $bar);
     }
 
@@ -531,7 +531,7 @@ final class RegistrationsTest extends PortalTestCase
 
         $html = (string) $this->get('/portal')->assertOk()->getContent();
 
-        $this->assertInOrder($html, ['data-testid="yoursCard"', 'Yours', 'Coming class', 'Registered', 'Paid class', 'Payment going through', 'href="http://localhost/portal/registrations" data-testid="yoursAll">My registrations</a>']);
+        $this->assertInOrder($html, ['data-testid="yoursCard"', 'Yours', 'Coming class', 'Registered', 'Paid class', 'Payment going through', 'href="http://localhost/portal/registrations" data-testid="yoursAll">Registrations</a>']);
         $card = substr($html, (int) strpos($html, 'data-testid="yoursCard"'));
         $this->assertStringNotContainsString('A third class', substr($card, 0, (int) strpos($card, '</section>')));
     }
