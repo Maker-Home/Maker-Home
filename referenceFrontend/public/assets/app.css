@@ -2414,6 +2414,12 @@ a.mh-icon-tile--badge:hover {
     min-width: 0;
 }
 
+/* A field drawn in the bar's search stands on the row's line, with no margin under it. The field's margin
+   is the kit's utility class, which the kit marks important, so only a rule marked so takes it off. */
+.mh-bar .mh-bar__search > .mb-3 {
+    margin-bottom: 0 !important;
+}
+
 /* The bar's form and its filters stand in the bar's one row, each pill a part of it. */
 .mh-bar__main {
     display: contents;

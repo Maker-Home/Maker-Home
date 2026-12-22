@@ -24,10 +24,12 @@
                 @if ($chosen->group !== null)
                     <input type="hidden" name="{{ ClassCatalog::GROUP }}" value="{{ $chosen->group }}">
                 @endif
-                <x-field :field="ClassCatalog::SEARCH" id="classesSearchWords" type="search" label="Search classes" hide-label :value="$chosen->search" width="medium"
-                         placeholder="Search classes" autocomplete="off" maxlength="100" class="mh-bar__search">
-                    <x-slot:suffix><x-button :variant="ButtonVariant::Secondary" testid="classesSearchSend">Search</x-button></x-slot:suffix>
-                </x-field>
+                <div class="mh-bar__search">
+                    <x-field :field="ClassCatalog::SEARCH" id="classesSearchWords" type="search" label="Search classes" hide-label :value="$chosen->search"
+                             placeholder="Search classes" autocomplete="off" maxlength="100">
+                        <x-slot:suffix><x-button :variant="ButtonVariant::Secondary" testid="classesSearchSend">Search</x-button></x-slot:suffix>
+                    </x-field>
+                </div>
             </form>
         @endif
     </div>
