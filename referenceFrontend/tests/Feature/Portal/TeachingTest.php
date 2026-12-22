@@ -9,6 +9,7 @@ use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
 use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
+use App\Services\Sessions\RosterReader;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
 use Carbon\CarbonImmutable;
@@ -20,6 +21,7 @@ use Tests\Support\CalendarAnswers as C;
 use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers;
 use Tests\Support\ProgramAnswers;
+use Tests\Support\RosterAnswers;
 
 /**
  * Teaching on the member's side (docs/design.md POR-12, EVT-9, EVT-10, EVT-11, AGR-6), with the client
@@ -111,7 +113,7 @@ final class TeachingTest extends PortalTestCase
         return [
             'id' => A::id($word),
             'etag' => '"rdc1f32cd6d1472a07098cdf4418e810c"', 'person' => ['id' => A::id($word.'P'), 'etag' => '"r9e5ea0774cafba493242eb7c0b664d97"', 'name' => $name], 'state' => 'confirmed', 'toSign' => [], 'guestCount' => 0,
-            'passIssuedAt' => null, 'photoUrl' => null, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShow' => false, ...$fields,
+            'passIssuedAt' => null, 'photoUrl' => null, 'attendance' => null, 'checkIn' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShow' => false, ...$fields,
         ];
     }
 
@@ -135,7 +137,7 @@ final class TeachingTest extends PortalTestCase
     }
 
     /**
-     * Script the class's roster: the class, its registrations and its check-ins.
+     * Script the class's roster: the class, and its registrations, each with its check-in.
      *
      * @param  array<string, mixed>  $session  The class.
      * @param  list<array<string, mixed>>  $registrants  Its registrations.
@@ -145,8 +147,7 @@ final class TeachingTest extends PortalTestCase
     {
         $id = (string) $session['id'];
         $this->api->respond('GET', '/api/v1/sessions/'.$id, 200, $session);
-        $this->api->respond('GET', '/api/v1/sessions/'.$id.'/registrations', 200, A::list($registrants));
-        $this->api->respond('GET', '/api/v1/sessions/'.$id.'/checkIns', 200, A::list($checkIns));
+        $this->api->respond('GET', '/api/v1/sessions/'.$id.'/registrations', 200, A::list(RosterAnswers::withCheckIns($registrants, $checkIns)));
     }
 
     /**
@@ -301,14 +302,12 @@ final class TeachingTest extends PortalTestCase
     public function test_a_roster_refused_for_the_second_factor_leads_to_giving_it_again(): void
     {
         $this->signInTeaching(true, false);
-        $this->api->respond('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD), 200, self::taught(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0), false));
-        $this->api->respond('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/registrations', 403, A::refusal('secondFactorNeeded', 'Give your second factor again.'));
-        $this->api->respond('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/checkIns', 403, A::refusal('secondFactorNeeded', 'Give your second factor again.'));
+        $this->api->respond('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD), 200, ['etag' => '"r1964c36523436c541a5aad67009798cf"', ...self::taught(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0), false), 'includable' => ['registrations', 'timeEntries', 'walkInCodes', 'signatureRequests'], 'includeWaiting' => ['registrations', 'timeEntries', 'walkInCodes', 'signatureRequests']]);
         $this->api->respond('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, ['state' => 'ask', 'ways' => ['authenticatorCode'], 'passkeyOptions' => null, 'elsewhere' => false]);
 
         $page = $this->get('/portal/teaching/'.A::id(self::CLASS_WORD))->assertOk();
 
-        $page->assertSee('data-testid="rosterRefused"', false)->assertSeeText('Give your second factor again.')
+        $page->assertSee('data-testid="rosterRefused"', false)->assertSeeText(RosterReader::SECOND_FACTOR)
             ->assertSee('data-testid="confirmDialog"', false)->assertSee('href="#confirmDialog"', false);
         $page->assertDontSee('data-testid="submitAttendance"', false);
     }
@@ -464,6 +463,19 @@ final class TeachingTest extends PortalTestCase
         $page->assertSeeInOrder(['data-testid="classOptions"', 'data-testid="classSummary"', 'data-testid="cardBar"', 'data-testid="scanButton"', 'data-testid="addWalkIn"', 'id="cardRoster"'], false);
         $page->assertDontSee('data-testid="scanPanel"', false)->assertDontSee('id="cardScan"', false);
         $page->assertDontSee('data-testid="submitAttendance"', false);
+    }
+
+    public function test_the_card_loads_with_one_read_of_the_class_beside_the_frames_own(): void
+    {
+        $this->signInTeaching();
+        $this->scriptRoster($this->tonight(), [self::registrant('amy', 'Amy Arrived'), self::registrant('bob', 'Bob Brown')], [self::checkIn('amy', 'Amy Arrived')]);
+
+        $page = $this->get(self::card())->assertOk();
+
+        $page->assertSeeTextInOrder(['Not here yet (1)', 'Bob Brown', 'Here (1)', 'Amy Arrived']);
+        $reads = array_map(static fn (array $call): string => $call['method'].' '.$call['path'], $this->api->callsBesideTheOrganization());
+        $this->assertSame(['GET /api/v1/tokens/current', 'GET /api/v1/people/'.$this->personId.'/recoveryCases', 'GET /api/v1/sessions/'.A::id(self::CLASS_WORD)], array_values(array_unique($reads)), 'The class, with its roster and its parts, is the one read beside the frame\'s: who is calling, the organization and the payment banner.');
+        $this->assertSame(ShowTeachingCard::INCLUDE, $this->api->callsTo('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD))[0]['query']['include'] ?? null);
     }
 
     public function test_the_roster_stands_in_groups_waiting_first_then_not_here_yet_then_here_each_row_with_one_button_and_more(): void

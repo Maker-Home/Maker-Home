@@ -358,8 +358,10 @@ final class CalendarTest extends SessionsTestCase
         $names = [];
         // What a session is to the caller signed in holds their own place on its waitlist and their own
         // registration, their records alone and never given to anyone else; who teaches a session is named to
-        // everyone who reads it whole (EVT-11), by their id and name alone; the public fields are the rest.
-        $seen = ['waitlistEntry' => true, 'sessionInstructor' => true, 'registration' => true];
+        // everyone who reads it whole (EVT-11), by their id and name alone; the caller's own reimbursement requests on
+        // it are theirs alone (PAY-78); each include is given under its own list's permission and never to the public
+        // (API-25); the public fields are the rest.
+        $seen = ['waitlistEntry' => true, 'sessionInstructor' => true, 'registration' => true, 'reimbursementRequest' => true, 'sessionIncluded' => true];
         $walk = static function (array $schema) use (&$walk, &$names, &$seen, $contract): void {
             foreach ($schema as $key => $value) {
                 if ($key === '$ref' && is_string($value) && str_starts_with($value, '#/components/schemas/')) {

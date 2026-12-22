@@ -129,6 +129,7 @@ use App\Services\Registrations\SessionPassSentences;
 use App\Services\Registrations\SessionPurchaseNotices;
 use App\Services\Registrations\SessionPurchases;
 use App\Services\Registrations\SessionPurchaseType;
+use App\Services\Registrations\SessionSignatureRequestsInclude;
 use App\Services\Registrations\SignatureRequestEmails;
 use App\Services\Registrations\SignatureRequestLinks;
 use App\Services\Registrations\SignatureRequestNotices;
@@ -151,6 +152,7 @@ use App\Services\Registrations\WalkInCodePathResolver;
 use App\Services\Registrations\WalkInCodeReferenceHolder;
 use App\Services\Registrations\WalkInCodeResources;
 use App\Services\Registrations\WalkInCodes;
+use App\Services\Registrations\WalkInCodesInclude;
 use App\Services\Sessions\SessionMessageNotices;
 use App\Support\Api\PathRecords;
 use App\Support\Hooks\HookListeners;
@@ -260,6 +262,8 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $this->app->singleton(SessionPurchaseType::class);
         $this->app->singleton(SessionPurchases::class);
         $this->app->singleton(RegistrationsInclude::class);
+        $this->app->singleton(WalkInCodesInclude::class);
+        $this->app->singleton(SessionSignatureRequestsInclude::class);
         $this->app->singleton(WalkInCodeResources::class);
         $this->app->singleton(WalkInCodePathResolver::class);
         $this->app->singleton(WalkInCodeReferenceHolder::class);
@@ -336,6 +340,8 @@ final class RegistrationsServiceProvider extends ServiceProvider
         // A registration is named by its person and its session.
         $this->app->make(AuditRecordNames::class)->addNamedBy(Registration::class, $this->app->make(AuditRecordNames::class)->joining(Registration::class, 'person_id', ' for ', 'session_id'));
         $this->app->make(RecordIncludes::class)->add(SessionInclude::Registrations, fn (): RecordInclude => $this->app->make(RegistrationsInclude::class));
+        $this->app->make(RecordIncludes::class)->add(SessionInclude::WalkInCodes, fn (): RecordInclude => $this->app->make(WalkInCodesInclude::class));
+        $this->app->make(RecordIncludes::class)->add(SessionInclude::SignatureRequests, fn (): RecordInclude => $this->app->make(SessionSignatureRequestsInclude::class));
         $this->app->make(RecordIncludes::class)->add(PersonInclude::Registrations, fn (): RecordInclude => $this->app->make(PersonRegistrationsInclude::class));
         $this->app->make(RosterTypes::class)->declare(new RosterType(RosterTypes::STANDARD, 'Standard roster'));
         $this->app->make(SeatsTaken::class)->add('registrations', fn (array $sessionKeys): array => $this->app->make(RegistrationReader::class)->seatsTaken($sessionKeys), 1);

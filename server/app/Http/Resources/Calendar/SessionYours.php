@@ -6,6 +6,7 @@ namespace App\Http\Resources\Calendar;
 
 use App\Http\Resources\Registrations\Registration;
 use App\Http\Resources\Registrations\WaitlistEntry;
+use App\Http\Resources\Reimbursements\ReimbursementRequest;
 use App\Support\Contract\Derived;
 use App\Support\Contract\MayBeLeftOut;
 
@@ -20,7 +21,8 @@ use App\Support\Contract\MayBeLeftOut;
  * and whether they may take its attendance, as an instructor of it or an admin, as the permission function
  * answers it; and whether a move or a cancel they asked for as an instructor of it would be made at once,
  * nobody being signed up (EVT-11); and whether they may send the people registered a message now, and set its links (EVT-11). Read by its id, it also
- * names the other people the caller may register, adults first, each with whether they may be registered now.
+ * names the other people the caller may register, adults first, each with whether they may be registered now, and
+ * the caller's own reimbursement requests on it, so a teaching card reads the class in one call (POR-12).
  */
 final readonly class SessionYours
 {
@@ -37,6 +39,7 @@ final readonly class SessionYours
      * @param  bool  $mayMessage  Whether they may send the people registered for it a message now, as the permission function answers it for this session: as one of its instructors while their reach over the session lasts, with their roles' powers live and a token that carries their roles, or by a role that messages every session's; false for a canceled session. Worked out at the moment of the answer.
      * @param  ?list<SessionOther>  $others  The other people the caller may register, the people of their household and the children they are guardian of, adults first and then by name, at most 25, each with whether registering them now would pass every check asked of them alone, and what is missing; empty for a caller who may register nobody else. Given by the read of the session alone, and left out of a list's rows.
      * @param  bool  $maySetLinks  Whether they may set its links now, as the permission function answers it for this session and as setting them asks it: as one of its instructors while their reach over the session lasts, with their roles' powers live and a token that carries their roles, or by a role that sets every session's; false for a canceled session. Worked out at the moment of the answer.
+     * @param  ?list<ReimbursementRequest>  $reimbursementRequests  Their own reimbursement requests on the session, oldest first, as listPersonReimbursementRequests filtered by the session answers them, at most 25, which a teaching card shows (PAY-78, POR-12). Given by the read of the session alone, to a person who may read their own requests with a token whose scopes reach them, and left out of a list's rows and for any other caller.
      */
     public function __construct(
         public ?Registration $registration,
@@ -51,5 +54,16 @@ final readonly class SessionYours
         #[Derived] public bool $mayMessage = false,
         #[Derived] public bool $maySetLinks = false,
         #[MayBeLeftOut] public ?array $others = null,
+        #[MayBeLeftOut] public ?array $reimbursementRequests = null,
     ) {}
+
+    /**
+     * What the session is to the caller, with their own reimbursement requests on it.
+     *
+     * @param  ?list<ReimbursementRequest>  $requests  The requests; null where the caller may not read them.
+     */
+    public function withReimbursementRequests(?array $requests): self
+    {
+        return clone ($this, ['reimbursementRequests' => $requests]);
+    }
 }

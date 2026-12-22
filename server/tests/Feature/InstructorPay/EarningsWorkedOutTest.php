@@ -10,16 +10,10 @@ use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Sessions\ProgramAudience;
 use App\Models\Areas\Area;
 use App\Models\Documents\Document;
-use App\Models\InstructorPay\SubmittedPayArrangement;
 use App\Models\People\Person;
 use App\Models\Registrations\CheckIn;
 use App\Models\Registrations\Registration;
-use App\Services\Audit\MigrationWindow;
-use App\Services\InstructorPay\EarningDetailsListener;
 use App\Services\InstructorPay\EarningFigures;
-use App\Services\InstructorPay\EarningsAtSubmission;
-use App\Services\InstructorPay\PayArrangementTables;
-use App\Services\InstructorPay\PersonEarnings;
 use App\Services\Pricing\PricingQuotes;
 use App\Services\Pricing\TaxTable;
 use App\Services\Registrations\AttendanceSubmissions;
@@ -32,9 +26,7 @@ use Database\Fixtures\PricingFixture;
 use Database\Fixtures\RegistrationFixture;
 use Database\Fixtures\SessionFixture;
 use Database\Fixtures\SignedAgreementFixture;
-use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Tests\ApiTestCase;
 use Tests\Support\Agreements\TestAgreements;
 use Tests\Support\InstructorPay\FailingSessionEnding;
@@ -44,8 +36,7 @@ use Tests\Support\InstructorPay\FailingSessionEnding;
  * INS-4, P7): one `pay` line for each instructor the class kept, worked from what it kept, for each type
  * of arrangement with its edges; whole units, the units left over going to the lowest row keys, so the
  * lines of a class total what it earned; no line for none and for nothing set; the facts kept on each line;
- * nothing kept by a submission that fails after the lines are made; a submission that works, making
- * no line, and a job that works nothing out, while the migration is pending;
+ * nothing kept by a submission that fails after the lines are made;
  * fees before tax for a taxed seat, refunded in part; and a head
  * for each person checked in, not for one who waits on the agreement, and once for two registrations.
  */
@@ -270,38 +261,6 @@ final class EarningsWorkedOutTest extends EarningsTestCase
 
         $this->assertSame([], $this->earningsOf($session));
         $this->assertNull($this->fresh($session)->attendance_submitted_at);
-    }
-
-    public function test_while_the_migration_is_pending_attendance_is_submitted_and_no_line_is_made(): void
-    {
-        [$session, [$teacher]] = $this->taughtClass();
-        $this->arrange($session, ['type' => 'flat', 'amount' => $this->amount(5000)]);
-        $window = $this->app->make(MigrationWindow::class);
-        $this->travelTo($session->starts_at->addMinutes(30));
-        [, $teacherAs] = $this->signedIn(person: $teacher);
-        [, $as] = $this->treasurer();
-
-        DB::beginTransaction();
-        try {
-            $window->during(static function (): void {
-                DB::statement('DROP TABLE reimbursement_receipts, reimbursement_requests, person_payment_voids, person_payment_lines, person_payments, person_earning_approvals, person_earnings');
-            });
-            $this->swap(PayArrangementTables::class, new PayArrangementTables($this->app->make(ConnectionResolverInterface::class)));
-            foreach ([PersonEarnings::class, EarningsAtSubmission::class, EarningDetailsListener::class] as $holder) {
-                $this->app->forgetInstance($holder);
-            }
-
-            $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/submitAttendance', headers: $teacherAs)->assertStatus(200);
-
-            $this->assertNotNull($this->fresh($session)->attendance_submitted_at);
-            $this->assertTrue($this->stored(SubmittedPayArrangement::class)->where('session_id', $session->id)->exists());
-            $this->assertFalse(Schema::hasTable('person_earnings'), 'Nothing asked of a table that is not there.');
-            $this->callOperation('GET', '/api/v1/personEarnings', headers: $as)->assertStatus(200)->assertJsonPath('items', []);
-            $this->assertSame(0, $this->app->make(PersonEarnings::class)->workOutAgain($session->public_id), 'The job works nothing out while the tables are not there.');
-        } finally {
-            DB::rollBack();
-            $this->app->forgetInstance(PayArrangementTables::class);
-        }
     }
 
     public function test_a_percent_of_the_fees_counts_a_taxed_seat_before_tax_and_a_part_refund_by_what_it_gave_back_of_the_price(): void

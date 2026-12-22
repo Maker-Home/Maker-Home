@@ -117,8 +117,8 @@ final class PracticeSessionTest extends InstructorSessionActsTestCase
 
         $this->checkInPractice(PracticeRoster::SAMPLE, $first)->assertStatus(201);
 
-        $this->assertNotNull($this->rowOf($this->callOperation('GET', self::EVENT.'/registrations', headers: $first), PracticeRoster::SAMPLE)['checkedInAt']);
-        $this->assertNull($this->rowOf($this->callOperation('GET', self::EVENT.'/registrations', headers: $second), PracticeRoster::SAMPLE)['checkedInAt']);
+        $this->assertNotNull($this->rowOf($this->callOperation('GET', self::EVENT.'/registrations', headers: $first), PracticeRoster::SAMPLE)['checkIn']['checkedInAt'] ?? null);
+        $this->assertNull($this->rowOf($this->callOperation('GET', self::EVENT.'/registrations', headers: $second), PracticeRoster::SAMPLE)['checkIn']['checkedInAt'] ?? null);
         $this->checkInPractice(PracticeRoster::SAMPLE, $second)->assertStatus(201);
     }
 
@@ -308,11 +308,12 @@ final class PracticeSessionTest extends InstructorSessionActsTestCase
 
         $this->callOperation('POST', '/api/v1/checkIns/'.$arrived->json('id').'/signatureRequests', ['delivery' => 'code'], [...$as, 'Idempotency-Key' => 'practice-sign-12345'])->assertStatus(201)->assertJsonPath('status', 'open');
         $waiting = $this->rowOf($this->callOperation('GET', self::EVENT.'/registrations', headers: $as), PracticeRoster::NOT_SIGNED);
-        $this->assertNull($waiting['checkedInAt']);
+        $this->assertIsArray($waiting['checkIn'], 'Arrived, and waiting to sign.');
+        $this->assertNull($waiting['checkIn']['checkedInAt']);
         $this->checkInPractice(PracticeRoster::SAMPLE, $as)->assertStatus(201);
 
         $row = $this->rowOf($this->callOperation('GET', self::EVENT.'/registrations', headers: $as), PracticeRoster::NOT_SIGNED);
-        $this->assertIsString($row['checkedInAt']);
+        $this->assertIsString($row['checkIn']['checkedInAt'] ?? null);
         $this->assertSame([], $row['toSign']);
         $this->callOperation('GET', self::EVENT.'/signatureRequests', headers: $as)->assertJsonPath('items.0.status', 'signed');
     }
@@ -341,8 +342,8 @@ final class PracticeSessionTest extends InstructorSessionActsTestCase
 
         $toured->assertJsonPath('checkedInCount', 1)->assertJsonPath('guestsCheckedInCount', 3);
         $roster = $this->callOperation('GET', self::EVENT.'/registrations', headers: $as);
-        $this->assertNotNull($this->rowOf($roster, PracticeRoster::GUESTS)['checkedInAt']);
-        $this->assertNull($this->rowOf($roster, PracticeRoster::SAMPLE)['checkedInAt']);
+        $this->assertNotNull($this->rowOf($roster, PracticeRoster::GUESTS)['checkIn']['checkedInAt'] ?? null);
+        $this->assertNull($this->rowOf($roster, PracticeRoster::SAMPLE)['checkIn']['checkedInAt'] ?? null);
         $this->callOperation('GET', self::EVENT.'/checkIns', headers: $as)->assertJsonCount(2, 'items');
         $this->callOperation('GET', self::EVENT.'/walkInCodes', headers: $as)->assertJsonCount(0, 'items');
         $this->callOperation('GET', self::EVENT.'/timeEntries', headers: $as)->assertJsonCount(1, 'items')->assertJsonPath('items.0.startedAt', null);
@@ -362,7 +363,7 @@ final class PracticeSessionTest extends InstructorSessionActsTestCase
         $this->travel(1)->days();
         [, $as] = $this->signedIn(person: $teacher);
 
-        $this->assertNull($this->rowOf($this->callOperation('GET', self::EVENT.'/registrations', headers: $as), PracticeRoster::SAMPLE)['checkedInAt']);
+        $this->assertNull($this->rowOf($this->callOperation('GET', self::EVENT.'/registrations', headers: $as), PracticeRoster::SAMPLE)['checkIn']['checkedInAt'] ?? null);
     }
 
     public function test_the_message_of_the_person_who_wrote_is_unread_until_the_instructor_opens_the_thread(): void

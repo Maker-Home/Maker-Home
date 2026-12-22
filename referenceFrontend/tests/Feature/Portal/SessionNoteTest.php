@@ -45,7 +45,6 @@ final class SessionNoteTest extends PortalTestCase
         $this->api->fallback('GET', '/api/v1/sessions/'.A::id(self::SESSION_WORD).'/timeEntries', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/sessions/'.A::id(self::SESSION_WORD).'/walkInCodes', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/sessions/'.A::id(self::SESSION_WORD).'/registrations', 200, A::list([]));
-        $this->api->fallback('GET', '/api/v1/sessions/'.A::id(self::SESSION_WORD).'/checkIns', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/programs', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/instructorApplications', 200, A::list([]));
     }

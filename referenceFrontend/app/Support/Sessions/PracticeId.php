@@ -15,6 +15,9 @@ final readonly class PracticeId
     /** What every id of the practice class begins with. */
     public const string PREFIX = 'p0';
 
+    /** The practice class's own id, the same for every person the server gives it to. */
+    public const string SESSION = 'p0Cls000';
+
     /**
      * Whether an id is one of the practice class's.
      *

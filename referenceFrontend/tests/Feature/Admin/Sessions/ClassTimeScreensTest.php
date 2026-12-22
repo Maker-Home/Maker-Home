@@ -65,7 +65,6 @@ final class ClassTimeScreensTest extends SessionsScreenTestCase
     {
         $this->api->respond('GET', '/api/v1/sessions/'.self::EVENT, 200, self::managed(['etag' => '"rb2590c98bae453a909fcfc21374211a1"', 'state' => 'published', 'publishedAt' => self::at('-3 days'), 'mayTakeAttendance' => true, 'maySubmitAttendance' => true], $started ? self::started() : []));
         $this->api->respond('GET', '/api/v1/sessions/'.self::EVENT.'/registrations', 200, A::list([]));
-        $this->api->respond('GET', '/api/v1/sessions/'.self::EVENT.'/checkIns', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/sessions/'.self::EVENT.'/walkInCodes', 200, A::list([]));
         if ($entries !== null) {
             $this->api->respond('GET', '/api/v1/sessions/'.self::EVENT.'/timeEntries', 200, A::list($entries));

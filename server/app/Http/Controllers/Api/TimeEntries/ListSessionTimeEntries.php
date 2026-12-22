@@ -4,13 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\TimeEntries;
 
-use App\Contracts\Sessions\TimedSessions;
 use App\Http\Requests\TimeEntries\ListSessionTimeEntriesRequest;
 use App\Http\Resources\TimeEntries\TimeEntryList;
 use App\Models\Sessions\Session;
-use App\Services\TimeEntries\TimeEntryResources;
+use App\Services\TimeEntries\SessionTimeEntriesInclude;
 use App\Support\Api\Caller;
-use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
@@ -21,17 +19,15 @@ use App\Support\Refusal;
  * since with the session's rate another's times are their pay (INS-7); a caller who holds the permission for
  * every session, by a role, is answered every instructor's, an instructor of the session or not. A session that
  * is not timed lists nothing: a time recorded for one while it was
- * stays stored, and is shown nowhere.
+ * stays stored, and is shown nowhere. The read of the session gives the first page as its include `timeEntries`.
  */
 final readonly class ListSessionTimeEntries
 {
     /**
-     * @param  TimeEntryResources  $resources  The entries, and whose the caller is given.
-     * @param  TimedSessions  $timed  Whether the session is timed.
+     * @param  SessionTimeEntriesInclude  $entries  The page, as the read of the session's include builds it.
      */
     public function __construct(
-        private TimeEntryResources $resources,
-        private TimedSessions $timed,
+        private SessionTimeEntriesInclude $entries,
     ) {}
 
     /**
@@ -43,16 +39,6 @@ final readonly class ListSessionTimeEntries
      */
     public function __invoke(ListSessionTimeEntriesRequest $request, Session $sessionId): TimeEntryList|Refusal
     {
-        if (! $this->timed->isTimed($sessionId)) {
-            $none = Page::empty($request->page());
-
-            return new TimeEntryList([], null, null, $none->totalSize, $none->totalSizeIsMore);
-        }
-        $page = $this->resources->page($sessionId, $request->page(), $this->resources->onlyPersonOf(Caller::of($request), $sessionId));
-        if ($page instanceof Refusal) {
-            return $page;
-        }
-
-        return new TimeEntryList($page->items, $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
+        return $this->entries->page($sessionId, $request->page(), Caller::of($request));
     }
 }

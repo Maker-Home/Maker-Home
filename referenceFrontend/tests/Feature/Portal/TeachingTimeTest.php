@@ -71,7 +71,6 @@ final class TeachingTimeTest extends PortalTestCase
         $id = A::id(self::CLASS_WORD);
         $this->api->respond('GET', '/api/v1/sessions/'.$id, 200, ['etag' => '"r1ceb136216c974621ca23960a727ffed"', ...$session, ...$fields]);
         $this->api->respond('GET', '/api/v1/sessions/'.$id.'/registrations', 200, A::list([]));
-        $this->api->respond('GET', '/api/v1/sessions/'.$id.'/checkIns', 200, A::list([]));
     }
 
     /**
@@ -203,8 +202,7 @@ final class TeachingTimeTest extends PortalTestCase
 
         $this->get(self::card())->assertOk()->assertDontSee('data-testid="teachingTime"', false)->assertDontSeeText('Start class');
 
-        $calls = $this->api->callsTo('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/timeEntries');
-        $this->assertCount(1, $calls);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/timeEntries'), 'The entries come with the class\'s one read.');
     }
 
     public function test_each_press_calls_its_operation_for_this_person_and_this_class_and_comes_back_to_the_card(): void

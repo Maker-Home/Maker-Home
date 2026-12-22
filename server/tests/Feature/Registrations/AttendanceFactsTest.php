@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
  * The facts the attendance pages read from the events' answers and the roster (docs/design.md EVT-9,
  * EVT-10, CERT-3, POR-12): what completing a class grants, on the calendar and the admins' read; the
  * attendance facts on the admins' read of an event, a draft's as a published one's, and none of them to
- * a caller who may not read the roster; when each person on the roster was last checked in; and a page of
+ * a caller who may not read the roster; each person's check-in on their row of the roster; and a page of
  * events that costs as many statements however many events it lists.
  */
 final class AttendanceFactsTest extends AttendanceTestCase
@@ -78,7 +78,7 @@ final class AttendanceFactsTest extends AttendanceTestCase
         $this->assertNull($calendar['mayTakeAttendance'], 'Nothing says it may take the attendance.');
     }
 
-    public function test_a_roster_row_says_when_its_person_was_last_checked_in(): void
+    public function test_a_roster_row_carries_its_persons_check_in_as_the_classs_check_ins_list_it(): void
     {
         $session = $this->aClass();
         $person = $this->member(null);
@@ -91,11 +91,13 @@ final class AttendanceFactsTest extends AttendanceTestCase
         $ownRead = $this->callOperation('GET', '/api/v1/registrations/'.$came->public_id, headers: $own)->assertStatus(200)->json('checkedInAt');
 
         $rows = (array) $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id.'/registrations', headers: $as)->assertStatus(200)->json('items');
+        $listed = (array) $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id.'/checkIns', headers: $as)->assertStatus(200)->json('items');
 
-        $at = array_column($rows, 'checkedInAt', 'id');
+        $checkIns = array_column($rows, 'checkIn', 'id');
         $this->assertIsString($ownRead);
-        $this->assertSame($ownRead, $at[$came->public_id]);
-        $this->assertCount(1, array_filter($at, static fn (mixed $moment): bool => $moment === null), 'One not checked in has none.');
+        $this->assertSame($ownRead, $checkIns[$came->public_id]['checkedInAt'] ?? null);
+        $this->assertSame([$listed[0]], [$checkIns[$came->public_id]], 'The row carries the check-in as the class\'s check-ins list it, its tag among it.');
+        $this->assertCount(1, array_filter($checkIns, static fn (mixed $checkIn): bool => $checkIn === null), 'One who has not arrived has none.');
     }
 
     public function test_a_page_of_events_costs_as_many_statements_however_many_events_it_lists(): void

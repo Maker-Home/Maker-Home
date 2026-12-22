@@ -103,7 +103,6 @@ final class SessionLinksTest extends PortalTestCase
     {
         $this->api->respond('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD), 200, $session);
         $this->api->respond('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/registrations', 200, A::list([]));
-        $this->api->respond('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/checkIns', 200, A::list([]));
     }
 
     /**

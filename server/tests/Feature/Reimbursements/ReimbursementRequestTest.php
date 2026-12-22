@@ -152,6 +152,24 @@ final class ReimbursementRequestTest extends ReimbursementRequestsTestCase
         $this->callOperation('GET', '/api/v1/reimbursementRequests?state=waiting&personId='.$teacher->public_id, headers: $treasurer)->assertStatus(200)->assertJsonPath('items.0.id', $request->public_id);
     }
 
+    public function test_the_read_of_the_class_gives_the_person_their_own_requests_on_it_and_another_person_none(): void
+    {
+        [$session, $teacher] = $this->teachingClass();
+        $request = $this->asked($session, $teacher);
+        $this->asked(null, $teacher);
+        [, $own] = $this->signedIn(person: $teacher);
+        $other = $this->people->withSignIn();
+        $this->teach($session, [$teacher, $other]);
+        [, $asOther] = $this->signedIn(person: $other);
+
+        $listed = $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/reimbursementRequests?sessionId='.$session->public_id, headers: $own)->assertStatus(200);
+        $read = $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $own)->assertStatus(200);
+
+        $this->assertSame([$request->public_id], array_column((array) $read->json('yours.reimbursementRequests'), 'id'), 'Their own on this class, and not the one from Billing.');
+        $this->assertSame($listed->json('items'), $read->json('yours.reimbursementRequests'), 'As their list filtered by the class answers them.');
+        $this->assertSame([], $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $asOther)->assertStatus(200)->json('yours.reimbursementRequests'), 'Another instructor of the class is given none of them.');
+    }
+
     public function test_a_receipt_is_given_to_the_person_and_a_reader_of_reimbursements_and_to_nobody_else(): void
     {
         [$session, $teacher] = $this->teachingClass();

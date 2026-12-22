@@ -16,6 +16,9 @@ final readonly class SessionIncluded
      */
     public function __construct(
         public ?RegistrantList $registrations,
+        public ?TimeEntryList $timeEntries,
+        public ?WalkInCodeList $walkInCodes,
+        public ?SignatureRequestList $signatureRequests,
     ) {}
 
     /**
@@ -29,6 +32,9 @@ final readonly class SessionIncluded
     {
         return new self(
             registrations: ($data['registrations'] ?? null) === null ? null : RegistrantList::fromArray(Decode::asObject($data['registrations'] ?? null)),
+            timeEntries: ($data['timeEntries'] ?? null) === null ? null : TimeEntryList::fromArray(Decode::asObject($data['timeEntries'] ?? null)),
+            walkInCodes: ($data['walkInCodes'] ?? null) === null ? null : WalkInCodeList::fromArray(Decode::asObject($data['walkInCodes'] ?? null)),
+            signatureRequests: ($data['signatureRequests'] ?? null) === null ? null : SignatureRequestList::fromArray(Decode::asObject($data['signatureRequests'] ?? null)),
         );
     }
 
@@ -41,6 +47,9 @@ final readonly class SessionIncluded
     {
         $fields = [];
         $fields['registrations'] = $this->registrations === null ? null : $this->registrations->toArray();
+        $fields['timeEntries'] = $this->timeEntries === null ? null : $this->timeEntries->toArray();
+        $fields['walkInCodes'] = $this->walkInCodes === null ? null : $this->walkInCodes->toArray();
+        $fields['signatureRequests'] = $this->signatureRequests === null ? null : $this->signatureRequests->toArray();
 
         return $fields;
     }

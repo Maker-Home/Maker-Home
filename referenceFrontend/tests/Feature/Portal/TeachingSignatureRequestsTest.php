@@ -160,8 +160,7 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
         $this->get(self::person('someoneElse').'/signing-code')->assertNotFound();
         $this->assertSame([], $this->api->callsTo('POST', $this->createPath()));
 
-        $this->scriptClass(['toSign' => []]);
-        $this->api->fallback('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/checkIns', 200, A::list([]));
+        $this->scriptClass(['toSign' => [], 'checkIn' => null]);
         $this->get(self::person('zed').'/signing-code')->assertOk()->assertSee('data-testid="signingNothingLeft"', false)->assertSeeText('Zed Waiting has nothing left to sign.');
         $this->assertSame([], $this->api->callsTo('POST', $this->createPath()));
     }
@@ -342,12 +341,12 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
         $this->api->fallback('GET', '/api/v1/sessions/'.$id.'/registrations', 200, A::list([[
             'id' => A::id('zed'),
             'etag' => '"r5990c168679d5dcfe1044a27c7212f20"', 'person' => ['id' => A::id('zedP'), 'etag' => '"rddb51a62111df2f32c7992db10111f2e"', 'name' => 'Zed Waiting'], 'state' => 'confirmed', 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]], 'guestCount' => 0,
-            'passIssuedAt' => null, 'photoUrl' => null, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShow' => false, ...$registrant,
-        ]]));
-        $this->api->fallback('GET', '/api/v1/sessions/'.$id.'/checkIns', 200, A::list([[
-            'id' => A::id('zedC'),
-            'etag' => '"r0d3543d18102a771292b3afe65c2d4a2"', 'registrationId' => A::id('zed'), 'person' => ['id' => A::id('zedP'), 'etag' => '"rddb51a62111df2f32c7992db10111f2e"', 'name' => 'Zed Waiting'],
-            'guestCount' => 0, 'guestsPresent' => 0, 'arrivedAt' => $this->now->format(C::MOMENT), 'checkedInAt' => null, 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]], 'late' => false, 'leftEarly' => false, 'credentialType' => null,
+            'passIssuedAt' => null, 'photoUrl' => null, 'attendance' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShow' => false,
+            'checkIn' => [
+                'id' => A::id('zedC'),
+                'etag' => '"r0d3543d18102a771292b3afe65c2d4a2"', 'registrationId' => A::id('zed'), 'person' => ['id' => A::id('zedP'), 'etag' => '"rddb51a62111df2f32c7992db10111f2e"', 'name' => 'Zed Waiting'],
+                'guestCount' => 0, 'guestsPresent' => 0, 'arrivedAt' => $this->now->format(C::MOMENT), 'checkedInAt' => null, 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]], 'late' => false, 'leftEarly' => false, 'credentialType' => null,
+            ], ...$registrant,
         ]]));
     }
 

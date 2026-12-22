@@ -14,6 +14,7 @@ use Tests\Support\Admin\ContractAnswers;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers;
+use Tests\Support\RosterAnswers;
 
 /**
  * Taking a session's attendance on the admin's side (docs/design.md EVT-9, EVT-10), with the client faked:
@@ -59,7 +60,7 @@ final class AttendanceScreensTest extends SessionsScreenTestCase
         return [
             'id' => A::id($word),
             'etag' => '"rd8274e06c269d93839acb3d9ed584bbd"', 'person' => ['id' => A::id($word.'P'), 'etag' => '"rddbe1f051453a4cfa81fcca4d1d834d9"', 'name' => $name], 'state' => 'confirmed', 'toSign' => [], 'createdAt' => A::MOMENT,
-            'guestCount' => 0, 'passIssuedAt' => null, 'photoUrl' => null, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShow' => false, ...$fields,
+            'guestCount' => 0, 'passIssuedAt' => null, 'photoUrl' => null, 'attendance' => null, 'checkIn' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShow' => false, ...$fields,
         ];
     }
 
@@ -83,7 +84,7 @@ final class AttendanceScreensTest extends SessionsScreenTestCase
     }
 
     /**
-     * Script the roster: the session, its registrations and its check-ins.
+     * Script the roster: the session, and its registrations, each with its check-in.
      *
      * @param  array<string, mixed>  $session  The session, as readSession answers it.
      * @param  list<array<string, mixed>>  $registrants  Its registrations.
@@ -92,8 +93,7 @@ final class AttendanceScreensTest extends SessionsScreenTestCase
     private function scriptRoster(array $session, array $registrants, array $checkIns = []): void
     {
         $this->api->respond('GET', '/api/v1/sessions/'.self::EVENT, 200, $session);
-        $this->api->respond('GET', '/api/v1/sessions/'.self::EVENT.'/registrations', 200, A::list($registrants));
-        $this->api->respond('GET', '/api/v1/sessions/'.self::EVENT.'/checkIns', 200, A::list($checkIns));
+        $this->api->respond('GET', '/api/v1/sessions/'.self::EVENT.'/registrations', 200, A::list(RosterAnswers::withCheckIns($registrants, $checkIns)));
         $this->api->fallback('GET', '/api/v1/sessions/'.self::EVENT.'/walkInCodes', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/sessions/'.self::EVENT.'/signatureRequests', 200, A::list([]));
     }
@@ -445,7 +445,7 @@ final class AttendanceScreensTest extends SessionsScreenTestCase
         $this->holding(PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView, PermissionKey::EventsSessionPurchaseView, PermissionKey::EventsRegistrationView, PermissionKey::EventsRosterView, PermissionKey::EventsSessionWaitlistEntryView);
         $checkedIn = self::at('-1 hour');
         $this->scriptPage([
-            self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended', 'checkedInAt' => $checkedIn, 'completedAt' => A::MOMENT]),
+            self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended', 'checkIn' => self::checkIn('amy', 'Amy Arrived', ['arrivedAt' => $checkedIn, 'checkedInAt' => $checkedIn]), 'completedAt' => A::MOMENT]),
             self::registrant('bob', 'Bob Absent', ['attendance' => 'noShow']),
         ]);
         $time = (new \DateTimeImmutable($checkedIn))->setTimezone(new \DateTimeZone(self::ZONE))->format('g:i A');

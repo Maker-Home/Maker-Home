@@ -13,6 +13,7 @@ use App\Services\Includes\IncludeReader;
 use App\Services\Permissions\RecordPermissions;
 use App\Services\Sessions\ProgramAudiences;
 use App\Services\Sessions\SessionInstructors;
+use App\Services\Sessions\SessionReadResources;
 use App\Services\Sessions\SessionResources;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
@@ -37,8 +38,14 @@ use App\Support\Refusal;
  * its lines are set apart in a tax class. No other caller is given any of these, an online link included.
  *
  * A caller names in `include` what to give beside it (API-25, R577, R579): who is registered for it, the first
- * page of its roster, which listSessionRegistrations goes on from. The answer then carries `included`, `includable`
- * and `includeWaiting`. An include the caller may not be given is left out, and the call is never refused for it.
+ * page of its roster with each person's check-in, which listSessionRegistrations goes on from; the instructors'
+ * time entries; its walk-in codes; and its signature requests, each the first page of its own list. The answer
+ * then carries `included`, `includable` and `includeWaiting`. An include the caller may not be given is left out,
+ * and the call is never refused for it. To a person signed in, `yours` also gives their own reimbursement requests
+ * on the session (PAY-78), so a teaching card reads the class in this one call (POR-12).
+ *
+ * The read is public, so every call of it, an instructor's load of their card among them, is counted in its class
+ * against the caller's address, whoever is signed in, and the includes add nothing to the count (SEC-48).
  */
 final readonly class ReadSession
 {
@@ -48,6 +55,7 @@ final readonly class ReadSession
      * @param  PersonRepository  $people  The person signed in.
      * @param  IncludeReader  $includes  Gives the includes named.
      * @param  SessionInstructors  $instructors  Whether the person signed in is named to teach a draft or a private session.
+     * @param  SessionReadResources  $reads  What the session is to the person beyond the calendar's answer: their own reimbursement requests on it.
      */
     public function __construct(
         private SessionResources $resources,
@@ -55,6 +63,7 @@ final readonly class ReadSession
         private PersonRepository $people,
         private IncludeReader $includes,
         private SessionInstructors $instructors,
+        private SessionReadResources $reads,
     ) {}
 
     /**
@@ -80,7 +89,7 @@ final readonly class ReadSession
         }
         $viewer = $this->audiences->viewerOf($caller);
 
-        $session = $this->resources->calendar([$sessionId], $viewer, $person, byId: true, asking: $caller, everySession: $everySession, withOthers: true)[0];
+        $session = $this->reads->withYours($this->resources->calendar([$sessionId], $viewer, $person, byId: true, asking: $caller, everySession: $everySession, withOthers: true), [$sessionId], $caller, $person)[0];
 
         return $request->sentInclude() ? $session->withIncluded($this->includes->read($caller, $sessionId, $sessionId->publicId(), $request->includes())) : $session;
     }

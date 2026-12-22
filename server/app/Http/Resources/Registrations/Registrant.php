@@ -22,8 +22,8 @@ use App\Support\PublicId;
 /**
  * One person on the roster of a session (docs/design.md ADM-1, EVT-9, EVT-10, EVT-12): the registration, the
  * person, where it stands and each document the session asks that they have still to sign, with who still signs it, how many guests they
- * bring, the address of the roster's photo of them where it is given, whether they attended and when they were last
- * checked in, when the session pass that works was last issued (EVT-33), where they are marked no-shows, and their mark of completion with what they earned, or of Did not complete
+ * bring, the address of the roster's photo of them where it is given, whether they attended and their check-in, the
+ * record listSessionCheckIns lists, so the roster is read in one list (POR-12), when the session pass that works was last issued (EVT-33), where they are marked no-shows, and their mark of completion with what they earned, or of Did not complete
  * with its note and the note of an earlier session of the program they did not complete, which only a caller who
  * reads the roster is given, and
  * what it rests on and what rests on it (CERT-5). An admin who reads the roster is given every
@@ -51,7 +51,7 @@ final readonly class Registrant implements ShownForRecord
      * @param  ?\DateTimeInterface  $passIssuedAt  When the session pass that works was last issued, for a seat priced as a nonmember's; null where it has no working pass.
      * @param  ?string  $photoUrl  The address of the roster's photo of them: readRegistrationPhoto for the registration on this server, whose query changes when the photo does, so a changed photo is a new address. Given only for a registration confirmed, of a person with a private photo the caller is given or a photo they gave; null otherwise.
      * @param  ?Attendance  $attendance  Attended once checked in; a no-show once attendance is submitted, where not checked in and not canceled before the cancellation deadline; null otherwise.
-     * @param  ?\DateTimeInterface  $checkedInAt  When they were checked in; null for never.
+     * @param  ?CheckIn  $checkIn  Their check-in at the session, as listSessionCheckIns answers it, with when they arrived and were checked in, how many guests came and what is left to sign; null before they arrive.
      * @param  ?\DateTimeInterface  $completedAt  When they were marked completed; null for not marked.
      * @param  ?\DateTimeInterface  $notCompletedAt  When they were marked Did not complete: they came and did not finish, and are granted nothing; null for not so marked.
      * @param  ?string  $completionNote  Why they did not complete it, and what is left to do, for whoever teaches them next; null for not so marked. Given to a caller who reads the session's roster.
@@ -78,7 +78,7 @@ final readonly class Registrant implements ShownForRecord
         #[Derived] public ?\DateTimeInterface $passIssuedAt,
         #[Format(StringFormat::Uri)] public ?string $photoUrl,
         public ?Attendance $attendance,
-        public ?\DateTimeInterface $checkedInAt,
+        public ?CheckIn $checkIn,
         public ?\DateTimeInterface $completedAt,
         public ?\DateTimeInterface $notCompletedAt,
         #[ShownWith(Permission::EventsRosterView, Permission::EventsRosterMineView)] public ?string $completionNote,

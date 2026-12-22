@@ -29,7 +29,7 @@ final readonly class RegistrationsInclude implements RecordInclude
     public const int SIZE = 50;
 
     /** The most statements a page is read in, its total included. */
-    private const int STATEMENTS = 66;
+    private const int STATEMENTS = 67;
 
     /**
      * @param  RegistrationReader  $reader  The registrations.
@@ -110,8 +110,8 @@ final readonly class RegistrationsInclude implements RecordInclude
     }
 
     /**
-     * The page, and each fact its rows name (their people, what they have signed, their attendance, no-shows and
-     * money), read once for the page at each step that names it, however many rows it holds. Two more count the
+     * The page, and each fact its rows name (their people, what they have signed, their attendance, check-ins,
+     * no-shows and money), read once for the page at each step that names it, however many rows it holds. Two more count the
      * list's total.
      */
     #[\Override]

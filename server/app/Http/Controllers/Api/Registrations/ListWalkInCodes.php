@@ -7,25 +7,22 @@ namespace App\Http\Controllers\Api\Registrations;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Registrations\WalkInCodeList;
 use App\Models\Sessions\Session;
-use App\Services\Registrations\WalkInCodeResources;
-use App\Services\Registrations\WalkInCodes;
+use App\Services\Registrations\WalkInCodesInclude;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
  * List a session's walk-in codes (docs/design.md EVT-40), newest first, each with where it stands, who made
  * it and the registrations made with it once used: to an instructor of the session and an admin who reads its
- * roster.
+ * roster. The read of the session gives the first page as its include `walkInCodes`.
  */
 final readonly class ListWalkInCodes
 {
     /**
-     * @param  WalkInCodes  $codes  The codes.
-     * @param  WalkInCodeResources  $resources  The answer for each.
+     * @param  WalkInCodesInclude  $codes  The page, as the read of the session's include builds it.
      */
     public function __construct(
-        private WalkInCodes $codes,
-        private WalkInCodeResources $resources,
+        private WalkInCodesInclude $codes,
     ) {}
 
     /**
@@ -37,11 +34,6 @@ final readonly class ListWalkInCodes
      */
     public function __invoke(PagedListRequest $request, Session $sessionId): WalkInCodeList|Refusal
     {
-        $page = $this->codes->page($sessionId, $request->page());
-        if ($page instanceof Refusal) {
-            return $page;
-        }
-
-        return new WalkInCodeList($this->resources->listed($page->items, Caller::of($request), $sessionId), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
+        return $this->codes->page($sessionId, $request->page(), Caller::of($request));
     }
 }

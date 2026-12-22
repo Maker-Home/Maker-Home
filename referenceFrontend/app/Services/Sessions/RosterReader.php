@@ -6,16 +6,18 @@ namespace App\Services\Sessions;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\Attendance;
-use App\ApiClient\CheckIn;
-use App\ApiClient\CheckInList;
 use App\ApiClient\PendingCall;
 use App\ApiClient\Reference;
 use App\ApiClient\Refusal;
+use App\ApiClient\RefusalCode;
 use App\ApiClient\Registrant;
 use App\ApiClient\RegistrantList;
 use App\ApiClient\RegistrationMessageWrittenAs;
 use App\ApiClient\RegistrationState;
+use App\ApiClient\Session;
+use App\ApiClient\SessionInclude;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\IncludeStatus;
 use App\Support\Api\ShownRefusal;
 use App\Support\Kit\PictureUrl;
 use App\Support\Sessions\RosterLine;
@@ -23,16 +25,24 @@ use App\Support\Sessions\RosterLine;
 /**
  * A session's roster (docs/design.md POR-12, EVT-9, EVT-10), for any page that takes
  * attendance: the registrations the server lists (`listSessionRegistrations`), the confirmed ones alone,
- * each with its check-in (`listSessionCheckIns`), by name; a check-in with no moment of
+ * each with the check-in its row carries, by name; a check-in with no moment of
  * being checked in is a person who arrived and waits to sign what the class asks, each document of
  * which is the registration's own `toSign`. A person waiting, held unpaid or
- * canceled is not on it. One page of each is read, as large as a list gives, which holds every seat of a
- * class. Nothing is worked out here that the server does not answer.
+ * canceled is not on it. The teaching card takes it from the read of the class, whose include `registrations`
+ * is its first page, and goes on from its cursor where the roster holds more ({@see self::ofSession()}); any
+ * other page reads one page, as large as a list gives, which holds every seat of a class. Nothing is worked out
+ * here that the server does not answer.
  */
 final readonly class RosterReader
 {
     /** How many are read: one page, as large as a list gives. */
     public const int MOST = 200;
+
+    /** What is said in the roster's place while the person's second factor is not live, as the server refuses the list then. */
+    public const string SECOND_FACTOR = 'Verify with your second factor to use this role, or set one up on the security page if you have none.';
+
+    /** What is said in the roster's place to a person who may not see it. */
+    public const string NOT_PERMITTED = 'You do not have permission to see this class\'s roster.';
 
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
@@ -44,43 +54,80 @@ final readonly class RosterReader
     ) {}
 
     /**
-     * The roster's two reads, asked together with whatever else the page asks before it answers any.
+     * The roster's read, asked together with whatever else the page asks before it answers any.
      *
      * @param  string  $sessionId  The session.
-     * @return array{PendingCall<RegistrantList>, PendingCall<CheckInList>}
+     * @return PendingCall<RegistrantList>
      */
-    public function ask(string $sessionId): array
+    public function ask(string $sessionId): PendingCall
     {
-        return [$this->pool->listSessionRegistrations($sessionId, null, self::MOST), $this->pool->listSessionCheckIns($sessionId, null, self::MOST)];
+        return $this->pool->listSessionRegistrations($sessionId, null, self::MOST);
     }
 
     /**
      * The roster.
      *
      * @param  string  $sessionId  The session.
-     * @param  ?array{PendingCall<RegistrantList>, PendingCall<CheckInList>}  $asked  Its reads, asked already ({@see ask()}); null to ask them now.
-     * @return list<RosterLine>|ShownRefusal The lines by name; or the server's refusal of either read,
+     * @param  ?PendingCall<RegistrantList>  $asked  Its read, asked already ({@see ask()}); null to ask it now.
+     * @return list<RosterLine>|ShownRefusal The lines by name; or the server's refusal of the read,
      *                                       `secondFactorNeeded` among them.
      */
-    public function lines(string $sessionId, ?array $asked = null): array|ShownRefusal
+    public function lines(string $sessionId, ?PendingCall $asked = null): array|ShownRefusal
     {
-        [$askedRegistrations, $askedCheckIns] = $asked ?? $this->ask($sessionId);
-        $registrations = $askedRegistrations->answer();
+        $registrations = ($asked ?? $this->ask($sessionId))->answer();
         if ($registrations instanceof Refusal) {
             return $this->refusals->forPerson($registrations, 'listSessionRegistrations');
         }
-        $checkIns = $askedCheckIns->answer();
-        if ($checkIns instanceof Refusal) {
-            return $this->refusals->forPerson($checkIns, 'listSessionCheckIns');
+
+        return self::sorted($registrations->items);
+    }
+
+    /**
+     * The roster as the read of the class gives it in its include `registrations`, with each page after it read
+     * from the list's cursor, in turn, where the roster holds more than the first page. Where the include is not
+     * given: held back while the person's second factor is not live, which is said as the server refuses the
+     * list then, so it leads them to give it again; offered and not given, said as the server could not read it;
+     * and otherwise that they may not see the roster.
+     *
+     * @param  Session  $session  The class, read with the include.
+     * @return list<RosterLine>|ShownRefusal The lines by name; or why the roster is not shown.
+     */
+    public function ofSession(Session $session): array|ShownRefusal
+    {
+        $page = $session->included?->registrations;
+        if ($page === null) {
+            return match (IncludeStatus::of($session->includable, $session->includeWaiting, SessionInclude::Registrations)) {
+                IncludeStatus::Waiting => new ShownRefusal(RefusalCode::SecondFactorNeeded->value, self::SECOND_FACTOR),
+                IncludeStatus::Failed => IncludeStatus::Failed->shown(),
+                null => new ShownRefusal(RefusalCode::PermissionMissing->value, self::NOT_PERMITTED),
+            };
         }
-        $byRegistration = [];
-        foreach ($checkIns->items as $checkIn) {
-            $byRegistration[$checkIn->registrationId] = $checkIn;
+        $items = $page->items;
+        $cursor = $page->nextCursor;
+        while ($cursor !== null) {
+            $next = $this->pool->listSessionRegistrations($session->id, $cursor, self::MOST)->answer();
+            if ($next instanceof Refusal) {
+                return $this->refusals->forPerson($next, 'listSessionRegistrations');
+            }
+            $items = [...$items, ...$next->items];
+            $cursor = $next->nextCursor;
         }
+
+        return self::sorted($items);
+    }
+
+    /**
+     * The confirmed people among some registrations, each a line, by name.
+     *
+     * @param  list<Registrant>  $registrants  The registrations, as the roster lists them.
+     * @return list<RosterLine>
+     */
+    private static function sorted(array $registrants): array
+    {
         $lines = [];
-        foreach ($registrations->items as $registrant) {
+        foreach ($registrants as $registrant) {
             if ($registrant->state === RegistrationState::Confirmed) {
-                $lines[] = self::line($registrant, $byRegistration[$registrant->id] ?? null);
+                $lines[] = self::line($registrant);
             }
         }
         usort($lines, static fn (RosterLine $one, RosterLine $other): int => strnatcasecmp($one->name, $other->name));
@@ -114,11 +161,12 @@ final readonly class RosterReader
     /**
      * One line.
      *
-     * @param  Registrant  $registrant  The registration, as the roster lists it.
-     * @param  ?CheckIn  $checkIn  Its check-in; null for none.
+     * @param  Registrant  $registrant  The registration, as the roster lists it, with its check-in.
      */
-    private static function line(Registrant $registrant, ?CheckIn $checkIn): RosterLine
+    private static function line(Registrant $registrant): RosterLine
     {
+        $checkIn = $registrant->checkIn;
+
         return new RosterLine(
             $registrant->id,
             $registrant->person->name,

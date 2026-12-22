@@ -24,6 +24,7 @@ use App\Services\Reimbursements\ReimbursementRequestReferenceHolder;
 use App\Services\Reimbursements\ReimbursementRequestResources;
 use App\Services\Reimbursements\ReimbursementRequests;
 use App\Services\Reimbursements\ReimbursementsTaskList;
+use App\Services\Reimbursements\SessionReimbursementRequests;
 use App\Support\Api\LockedRowResource;
 use App\Support\Api\PathRecords;
 use App\Support\Api\ReadPermission;
@@ -63,6 +64,7 @@ final class ReimbursementsServiceProvider extends ServiceProvider
         $this->app->singleton(ReimbursementRequestReferenceHolder::class);
         $this->app->singleton(ReimbursementRequests::class);
         $this->app->singleton(ReimbursementsTaskList::class);
+        $this->app->singleton(SessionReimbursementRequests::class);
     }
 
     /**

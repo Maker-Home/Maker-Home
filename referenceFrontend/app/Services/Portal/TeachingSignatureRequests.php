@@ -353,18 +353,19 @@ final readonly class TeachingSignatureRequests
      * document is left to sign (their line's `toSign`), a link for each, each naming the document. Show code
      * to sign is pressed only where `permitted`. The page decides nothing of who is checked in: it offers what
      * the server names as left, and the check-in is the server's. The class's requests are read only where
-     * someone waits.
+     * someone waits, or taken from what the page read already.
      *
      * @param  Session  $session  The class.
      * @param  list<RosterLine>  $lines  The roster.
      * @param  \Closure(string, ?string): string  $codeAt  The page of a registration's code, asking a document where one is named.
      * @param  bool  $permitted  Whether the person may take the class's attendance.
+     * @param  ?list<SignatureRequest>  $requests  The class's requests, newest first, as the page read them with the class; null to read them here.
      * @return array{rows: array<string, array{href: string, permitted: bool, sent: ?string, documents: list<array{documentId: string, title: string, href: string}>}>}
      */
-    public function of(Session $session, array $lines, \Closure $codeAt, bool $permitted): array
+    public function of(Session $session, array $lines, \Closure $codeAt, bool $permitted, ?array $requests = null): array
     {
         $waiting = array_values(array_filter($lines, static fn (RosterLine $line): bool => $line->waiting() && $line->checkInId !== null));
-        $requests = $waiting === [] ? [] : $this->requests($session->id);
+        $requests = $waiting === [] ? [] : $requests ?? $this->requests($session->id);
         $sent = self::sentLines($requests ?? [], $this->organization->zone());
         $rows = [];
         foreach ($waiting as $line) {

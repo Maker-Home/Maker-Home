@@ -47,7 +47,7 @@ final class MemberRegisterScreensFixtureTest extends SessionsTestCase
         }
         $free = $read($made['freeClass']);
         $this->assertSame(['member', 0], [$free['priceFor'], $free['pricingLevels'][0]['memberPrice']['amount']]);
-        $this->assertSame(['registration' => null, 'mayRegister' => true, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'others' => []], ApiTestCase::withoutTags($free['yours']));
+        $this->assertSame(['registration' => null, 'mayRegister' => true, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'others' => [], 'reimbursementRequests' => []], ApiTestCase::withoutTags($free['yours']));
         $priced = $read($made['pricedClass']);
         $this->assertSame([16000, 22000, true], [$priced['pricingLevels'][0]['memberPrice']['amount'], $priced['pricingLevels'][0]['nonmemberPrice']['amount'], $priced['agreementsAsked']]);
         $this->assertTrue($priced['yours']['mayRegister'], 'Not having signed the agreement holds nobody back.');

@@ -108,16 +108,16 @@ final readonly class TeachingWalkIns
      * What the card draws of the session walk-in: Walk-in, the walk-in's page, where the person may make a
      * code, and how many people are paying. The person may make a code as one of the session's instructors
      * who may take its attendance now, while it is not canceled and its attendance is not submitted, which is
-     * who the server lets make one.
+     * who the server lets make one. The codes are the read of the class's include `walkInCodes`, the newest first.
      *
-     * @param  Session  $session  The class.
+     * @param  Session  $session  The class, read with the include.
      * @return array{page: ?string, paying: int}
      */
     public function of(Session $session): array
     {
         return [
             'page' => $this->mayMake($session) ? $this->urls->route('portal.teaching.walkIn', ['sessionId' => $session->id]) : null,
-            'paying' => self::payingAmong($this->codes($session->id) ?? []),
+            'paying' => self::payingAmong($session->included->walkInCodes->items ?? []),
         ];
     }
 

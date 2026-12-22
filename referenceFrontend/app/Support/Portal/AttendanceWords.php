@@ -60,7 +60,7 @@ final class AttendanceWords
     /**
      * The same words of a registration as a session's list of registrations answers it: "Checked in
      * 6:02 PM", "Completed" or "Did not complete", and "No-show", in that order. Where the person attended with no time of a
-     * check-in answered, "Checked in" stands alone.
+     * check-in answered, "Checked in" stands alone. The time is the one its row's check-in carries.
      *
      * @param  Registrant  $registrant  The registration, as the session's list answers it.
      * @param  \DateTimeZone  $zone  The organization's time zone, in which the time is told.
@@ -69,8 +69,9 @@ final class AttendanceWords
     public static function ofRegistrant(Registrant $registrant, \DateTimeZone $zone): array
     {
         $words = [];
-        if ($registrant->checkedInAt !== null) {
-            $words[] = 'Checked in '.$registrant->checkedInAt->setTimezone($zone)->format('g:i A');
+        $checkedInAt = $registrant->checkIn?->checkedInAt;
+        if ($checkedInAt !== null) {
+            $words[] = 'Checked in '.$checkedInAt->setTimezone($zone)->format('g:i A');
         } elseif ($registrant->attendance === Attendance::Attended) {
             $words[] = 'Checked in';
         }

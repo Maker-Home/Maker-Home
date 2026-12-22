@@ -20,6 +20,7 @@ use App\Http\Resources\Programs\ProgramLink;
 use App\Http\Resources\Programs\ProgramPicture;
 use App\Http\Resources\Programs\WhoCanCome;
 use App\Http\Resources\Reference;
+use App\Http\Resources\Reimbursements\ReimbursementRequest;
 use App\Http\Resources\SessionChangeRequests\PendingChangeRequest;
 use App\Http\Resources\SessionListings\SessionListing;
 use App\Http\Resources\Sessions\EffectiveTerms;
@@ -249,6 +250,17 @@ final readonly class Session
         /** @var list<SessionInclude> */
         #[IncludeDependent(SessionInclude::class)] public ?array $includeWaiting = null,
     ) {}
+
+    /**
+     * The session with what it is to the caller also giving their own reimbursement requests on it, as its read
+     * alone gives them; itself where it is nothing to the caller.
+     *
+     * @param  ?list<ReimbursementRequest>  $requests  The requests; null where the caller may not read them.
+     */
+    public function withYourReimbursementRequests(?array $requests): self
+    {
+        return $this->yours === null ? $this : clone ($this, ['yours' => $this->yours->withReimbursementRequests($requests)]);
+    }
 
     /**
      * The event with what its read gives beside it for the includes named.

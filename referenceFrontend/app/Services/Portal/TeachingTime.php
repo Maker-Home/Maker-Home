@@ -5,15 +5,12 @@ declare(strict_types=1);
 namespace App\Services\Portal;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\ApiPool;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\Omitted;
-use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 use App\ApiClient\Session;
 use App\ApiClient\StartTimeEntryRequest;
 use App\ApiClient\TimeEntry;
-use App\ApiClient\TimeEntryList;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
@@ -25,8 +22,8 @@ use Illuminate\Http\Request;
 
 /**
  * The signed-in person's own time at a class they teach, on the class's card (docs/design.md POR-12,
- * INS-2): the line the card draws above the scan panel, read from the class's time entries
- * (`listSessionTimeEntries`), which the server gives only for a class that is timed, and Start class and End
+ * INS-2): the line the card draws above the scan panel, read from the class's time entries as the read of the
+ * class includes them (`timeEntries`, the first page of `listSessionTimeEntries`), which the server gives only for a class that is timed, and Start class and End
  * class, each calling its one operation for this person and this class and going back to the card. End
  * class is offered only where attendance cannot be submitted yet: where it can, submitting the attendance
  * ends the class. The server takes
@@ -54,7 +51,6 @@ final readonly class TeachingTime
     private const string NOT_RECORDED = 'Not recorded. The scheduled time stands.';
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $person  Who is signed in, read once a request.
      * @param  OrganizationTime  $organization  The time zone every time is shown in.
@@ -63,7 +59,6 @@ final readonly class TeachingTime
      * @param  EarlyCheckIns  $early  Whether the class was confirmed early.
      */
     public function __construct(
-        private ApiPool $pool,
         private ApiClient $api,
         private CurrentPerson $person,
         private OrganizationTime $organization,
@@ -80,12 +75,11 @@ final readonly class TeachingTime
      *
      * @param  Session  $session  The class.
      * @param  bool  $submittable  Whether attendance can be submitted now.
-     * @param  ?PendingCall<TimeEntryList>  $asked  Its entries, asked already ({@see ask()}); null to ask them now.
      * @return array{timed: bool, line: ?array{words: ?string, start: ?string, end: ?string, startedAt: ?\DateTimeImmutable, endedAt: ?\DateTimeImmutable}} The line null where the list gives no entry for the person, or cannot be read; with when Start class and End class were pressed, null for not yet.
      */
-    public function of(Session $session, bool $submittable, ?PendingCall $asked = null): array
+    public function of(Session $session, bool $submittable): array
     {
-        $entries = $this->entries($session->id, $asked);
+        $entries = $this->entries($session);
         $entry = $this->entry($entries);
         if ($entry === null) {
             return ['timed' => $entries !== [], 'line' => null];
@@ -136,32 +130,15 @@ final readonly class TeachingTime
     }
 
     /**
-     * The class's entries, asked together with whatever else the page asks before it answers any; null for
-     * a caller nobody signed in, who has none.
+     * The class's entries, the first page of them, as the read of the class gives them in its include
+     * `timeEntries`; none where it is not given, as for a class that is not timed or a caller nobody signed in.
      *
-     * @param  string  $sessionId  The class.
-     * @return ?PendingCall<TimeEntryList>
-     */
-    public function ask(string $sessionId): ?PendingCall
-    {
-        return $this->person->id() === null ? null : $this->pool->listSessionTimeEntries($sessionId);
-    }
-
-    /**
-     * The class's entries, one page of them; none where the list cannot be read.
-     *
-     * @param  string  $sessionId  The class.
-     * @param  ?PendingCall<TimeEntryList>  $asked  Its entries, asked already; null to ask them now.
+     * @param  Session  $session  The class, read with the include.
      * @return list<TimeEntry>
      */
-    private function entries(string $sessionId, ?PendingCall $asked): array
+    private function entries(Session $session): array
     {
-        if ($this->person->id() === null) {
-            return [];
-        }
-        $list = ($asked ?? $this->pool->listSessionTimeEntries($sessionId))->answer();
-
-        return $list instanceof Refusal ? [] : $list->items;
+        return $this->person->id() === null ? [] : $session->included->timeEntries->items ?? [];
     }
 
     /**

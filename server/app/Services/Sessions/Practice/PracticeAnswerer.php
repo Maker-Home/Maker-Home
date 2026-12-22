@@ -16,6 +16,8 @@ use App\Enums\Registrations\SignatureRequestDelivery;
 use App\Enums\SessionChangeRequests\SessionChangeRequestState;
 use App\Enums\SessionChangeRequests\SessionChangeRequestType;
 use App\Enums\Sessions\CompletionStatus;
+use App\Enums\Sessions\SessionInclude;
+use App\Http\Resources\Calendar\Session as SessionResource;
 use App\Http\Resources\Hardware\CheckInTabletList;
 use App\Http\Resources\Registrations\CheckInList;
 use App\Http\Resources\Registrations\RegistrantList;
@@ -42,6 +44,7 @@ use App\Support\Api\RefusalResponse;
 use App\Support\Api\StandardRefusals;
 use App\Support\Files\OpenedFile;
 use App\Support\Files\StoredFileDownload;
+use App\Support\Includes\Included;
 use App\Support\Refusal;
 use App\Support\Registrations\RegistrationSettings;
 use App\Support\Sessions\PracticeIds;
@@ -118,7 +121,7 @@ final readonly class PracticeAnswerer
         }
 
         return match ($operationId) {
-            'readSession' => $this->resources->event($this->states->read($instructor->publicId()), $instructor, $this->days->now()),
+            'readSession' => $this->read($instructor, $input),
             'resetPracticeSession' => $this->reset($instructor, ($input['forTour'] ?? false) === true),
             'listSessionRegistrations' => $this->registrants($instructor, $input),
             'listSessionCheckIns' => $this->checkInList($instructor, $input),
@@ -278,6 +281,38 @@ final readonly class PracticeAnswerer
         $items = $this->resources->registrants($this->states->read($instructor->publicId()));
 
         return new RegistrantList($items, null, null, ...self::total($items, $input));
+    }
+
+    /**
+     * The class as readSession answers it, with each include the query names, every one of which the instructor
+     * is given (API-25): the roster with each person's check-in, their time entry, the walk-in codes and the
+     * signature requests, each the whole of its list, as one page holds the practice class's.
+     *
+     * @param  Person  $instructor  Whose class.
+     * @param  array<string, mixed>  $input  The query.
+     */
+    private function read(Person $instructor, array $input): SessionResource
+    {
+        $state = $this->states->read($instructor->publicId());
+        $event = $this->resources->event($state, $instructor, $this->days->now());
+        if (! is_string($input['include'] ?? null)) {
+            return $event;
+        }
+        $named = explode(',', $input['include']);
+        $total = ['returnTotalSize' => true];
+        $values = [];
+        foreach (SessionInclude::cases() as $include) {
+            if (in_array($include->value, $named, true)) {
+                $values[$include->value] = match ($include) {
+                    SessionInclude::Registrations => $this->registrants($instructor, $total),
+                    SessionInclude::TimeEntries => $this->timeEntries($instructor, $total),
+                    SessionInclude::WalkInCodes => $this->listed(WalkInCodeList::class, $this->resources->walkInCodes($state, $instructor), $total),
+                    SessionInclude::SignatureRequests => $this->listed(SignatureRequestList::class, $this->resources->signatureRequests($state, $instructor), $total),
+                };
+            }
+        }
+
+        return $event->withIncluded(new Included($values, SessionInclude::cases(), []));
     }
 
     /**

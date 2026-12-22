@@ -7,23 +7,21 @@ namespace App\Http\Controllers\Api\Registrations;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Registrations\SignatureRequestList;
 use App\Models\Sessions\Session;
-use App\Services\Registrations\SignatureRequestResources;
-use App\Services\Registrations\SignatureRequests;
+use App\Services\Registrations\SessionSignatureRequestsInclude;
 use App\Support\Refusal;
 
 /**
  * List a session's signature requests (docs/design.md AGR-6), newest first, each with where it stands, whom
- * it is for and who made it: to an instructor of the session and an admin who reads its roster.
+ * it is for and who made it: to an instructor of the session and an admin who reads its roster. The read of the
+ * session gives the first page as its include `signatureRequests`.
  */
 final readonly class ListSessionSignatureRequests
 {
     /**
-     * @param  SignatureRequests  $requests  The requests.
-     * @param  SignatureRequestResources  $resources  The answer for each.
+     * @param  SessionSignatureRequestsInclude  $requests  The page, as the read of the session's include builds it.
      */
     public function __construct(
-        private SignatureRequests $requests,
-        private SignatureRequestResources $resources,
+        private SessionSignatureRequestsInclude $requests,
     ) {}
 
     /**
@@ -35,11 +33,6 @@ final readonly class ListSessionSignatureRequests
      */
     public function __invoke(PagedListRequest $request, Session $sessionId): SignatureRequestList|Refusal
     {
-        $page = $this->requests->page($sessionId, $request->page());
-        if ($page instanceof Refusal) {
-            return $page;
-        }
-
-        return new SignatureRequestList($this->resources->of($page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
+        return $this->requests->page($sessionId, $request->page());
     }
 }

@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Teaching;
 
 use App\ApiClient\ApiPool;
+use App\ApiClient\ProgramType;
 use App\ApiClient\Refusal;
 use App\ApiClient\ReimbursementRequest;
-use App\ApiClient\ReimbursementRequestList;
 use App\ApiClient\ReimbursementRequestState;
 use App\ApiClient\Session;
+use App\ApiClient\SessionInstructor;
 use App\Http\Controllers\Portal\Reimbursements\WithdrawReimbursement;
 use App\Http\Controllers\Portal\Teaching\Practice\PracticeResets;
 use App\Services\Admin\AdminFeedback;
@@ -46,7 +47,10 @@ use Psr\Clock\ClockInterface;
  * `GET /portal/teaching/{sessionId}`: a class's roster, on the member's side, laid out in the order an instructor
  * works and read by where the class stands ({@see TeachingStage}: before check-in opens, at the door, in
  * progress, ended, submitted) (docs/design.md POR-12, EVT-9, EVT-10, EVT-11, EVT-40, EVT-46, INS-2, AGR-6), for a
- * phone first. The class as the server answers it (`readSession`), drawn by the screen of its roster type
+ * phone first. The class as the server answers it, in the card's one read of it (`readSession` with the includes
+ * {@see self::INCLUDE}: its roster with each person's check-in, the person's time entry, the walk-in codes and the
+ * signature requests, and under `yours` the person's own reimbursement requests), beside the frame's own reads;
+ * a roster past the include's first page goes on from its cursor. It is drawn by the screen of its roster type
  * (`rosterType`, EVT-1, {@see RosterScreens}), and by the standard roster's for a type that has none or a session
  * that answers none: the screen says what each row gives beyond the card's own, how Submit's box counts, and
  * whether the card's guided tour is offered. Everything below is the same on every screen.
@@ -83,7 +87,7 @@ use Psr\Clock\ClockInterface;
  * server's words; a check-in or Start class answered as too early opens the kit's confirm box with the server's
  * words and one button that sends it again confirmed ({@see EarlyCheckIns}).
  *
- * Under the roster, the person's own reimbursement requests on the class (`listPersonReimbursementRequests`,
+ * Under the roster, the person's own reimbursement requests on the class (`yours.reimbursementRequests`,
  * PAY-74, PAY-78), each with its amount, what it was for and where it stands, the treasurer's reason beside one
  * declined or voided, and Withdraw behind the kit's "are you sure" beside one that waits
  * ({@see WithdrawReimbursement}). Its presses redraw that part alone ({@see self::REIMBURSEMENTS}).
@@ -102,8 +106,8 @@ use Psr\Clock\ClockInterface;
  * shown the marks in words with no button: the class's instructors take nothing more once it is submitted
  * (EVT-11).
  *
- * The walk-in costs the card one call, and the time one more, for a timed class's entries, and the signature
- * requests one more where someone waits to sign; each read of the card drops the secret of a code kept past the
+ * The walk-in codes, the time entries and the signature requests cost the card no call of their own; each read of
+ * the card drops the secret of a code kept past the
  * moment it runs out ({@see TeachingWalkIns::dropRunOut()}, {@see TeachingSignatureRequests::dropRunOut()}). Every
  * press acts in place (public/assets/parts.js): each names the parts of the card its answer redraws, by the sets of
  * this class ({@see self::ROSTER}, {@see self::TIME}, {@see self::FOOT}, {@see self::WHOLE}), and its refusal is
@@ -116,8 +120,8 @@ use Psr\Clock\ClockInterface;
  * Start over ({@see PracticeResets}), and its guided tour ({@see TeachingCardTour}), which starts by itself the
  * first time and at once after Take the tour; drawn with its attendance submitted, it carries the mark
  * public/assets/portal/practice.js keeps the practice class as done by. A real class's card offers the tour, on
- * the practice class whose id the classes on today give ({@see TeachingSessions::practiceId()}), where its roster
- * type offers it.
+ * the practice class, whose id is fixed and read from nothing ({@see TeachingSessions::practiceId()}), where its
+ * roster type offers it.
  */
 final readonly class ShowTeachingCard
 {
@@ -162,8 +166,11 @@ final readonly class ShowTeachingCard
     /** What the page is told, once, where Take the tour has just set the practice class for the tour, so it starts at once. */
     public const string TOUR_NOW = 'practiceTour';
 
-    /** The most of the person's reimbursement requests on one class the card shows. */
+    /** The most of the person's reimbursement requests on one class the card shows, as many as the class's read gives. */
     public const int REIMBURSEMENTS_SHOWN = 25;
+
+    /** What the card's one read of the class includes beside it. */
+    public const string INCLUDE = 'registrations,timeEntries,walkInCodes,signatureRequests';
 
     /** What the button that opens the form asking for a reimbursement reads. */
     public const string ASK_FOR_REIMBURSEMENT = 'Ask for a reimbursement';
@@ -198,7 +205,6 @@ final readonly class ShowTeachingCard
      * @param  TeachingWalkIns  $walkIns  The session walk-in.
      * @param  TeachingSignatureRequests  $signing  The signature requests of the people waiting to sign.
      * @param  RosterScreens  $screens  The screen of each roster type.
-     * @param  ProgramTextEntry  $programText  Edit the program, among the rare acts of a class.
      * @param  TeachingSessions  $classes  The practice class's id, which a real class's card offers the tour on.
      * @param  AdminFeedback  $feedback  Whether Take the tour has just set the practice class for the tour.
      */
@@ -217,7 +223,6 @@ final readonly class ShowTeachingCard
         private TeachingWalkIns $walkIns,
         private TeachingSignatureRequests $signing,
         private RosterScreens $screens,
-        private ProgramTextEntry $programText,
         private TeachingSessions $classes,
         private AdminFeedback $feedback,
     ) {}
@@ -233,31 +238,22 @@ final readonly class ShowTeachingCard
         $this->access->token();
         $this->walkIns->dropRunOut();
         $this->signing->dropRunOut();
-        $personId = $this->access->id();
-        // The person's own asks on the class go in the card's first round, with the class, and so do the
-        // classes on today, where a real class's card finds the practice class to offer the tour on.
-        if (! PracticeId::is($sessionId)) {
-            $this->classes->askPractice();
-        }
-        $askedReimbursements = $personId === null ? null : $this->pool->listPersonReimbursementRequests($personId, sessionId: $sessionId, limit: self::REIMBURSEMENTS_SHOWN);
-        $session = $this->pool->readSession($sessionId)->answer();
+        // The one read of the card: the class with its roster, the person's time entry, the walk-in codes and the
+        // signature requests, and under `yours` the person's own reimbursement requests on it.
+        $session = $this->pool->readSession($sessionId, self::INCLUDE)->answer();
         if ($session instanceof Refusal) {
             return $this->responses->refusedPage($session, 'readSession', self::TITLE);
         }
-        // The program is read with the card's first reads, for the editor's assets that Edit the class's form needs.
-        $askedProgram = $this->programText->ask($session);
         $screen = $this->screens->for($session->rosterType);
         $zone = $this->organization->zone();
         $now = \DateTimeImmutable::createFromInterface($this->clock->now());
         $submittable = RosterActions::submittable($session, $now);
-        $linesAsked = $this->roster->ask($sessionId);
-        $timeAsked = $this->time->ask($sessionId);
-        $lines = $this->roster->lines($sessionId, $linesAsked);
+        $lines = $this->roster->ofSession($session);
         $permitted = $session->yours?->mayTakeAttendance === true;
         // Where the server says why the person's reach over the class is closed, the card is drawn read-only, with that sentence.
         $closed = $session->teachingClosedReason;
         $open = $closed === null;
-        $time = $this->time->of($session, $submittable, $timeAsked);
+        $time = $this->time->of($session, $submittable);
         $line = $time['line'];
         $arrived = is_array($lines) && array_filter($lines, static fn (RosterLine $one): bool => $one->checkedInAt !== null || $one->arrived) !== [];
         $stage = TeachingStage::of($session, $line !== null, $line['startedAt'] ?? null, $line['endedAt'] ?? null, $now, $arrived);
@@ -270,6 +266,7 @@ final readonly class ShowTeachingCard
             $session, $lines,
             fn (string $registrationId, ?string $documentId): string => $this->urls->route('portal.teaching.signingCode', ['sessionId' => $sessionId, 'registrationId' => $registrationId, ...($documentId === null ? [] : [TeachingSignatureRequests::DOCUMENT => $documentId])]),
             $permitted,
+            $session->included->signatureRequests->items ?? [],
         ) : null;
         $submit = $open && $submittable && $roster ? $this->submit($request, $screen, $session, $lines, $time['timed'], $walkIn['paying'] ?? 0) : null;
         $scan = $open && $roster && $session->attendanceSubmittedAt === null ? $this->urls->route('portal.teaching.scan.show', ['sessionId' => $sessionId]) : null;
@@ -302,10 +299,10 @@ final readonly class ShowTeachingCard
             'tour' => $screen->offersTour(),
             'practice' => $this->practice($sessionId, $session),
             'tourPage' => $this->tourPage($sessionId, $screen->offersTour()),
-            'reimbursements' => $this->reimbursements($request, $session, $askedReimbursements?->answer()),
+            'reimbursements' => $this->reimbursements($request, $session),
             'loads' => [
                 'links' => $session->cancellation === null && $session->yours?->maySetLinks === true,
-                'editor' => ($this->programText->of($session, $askedProgram)['allowed'] ?? false) === true,
+                'editor' => $this->mayEdit($session),
             ],
         ])->render());
     }
@@ -594,18 +591,32 @@ final readonly class ShowTeachingCard
     }
 
     /**
+     * Whether the card loads the editor's assets that Edit the class's form needs, in its modal: for a class, not an
+     * event, that the person is an instructor of the session of. The form itself reads the program, and its read
+     * still refuses a person who is not an instructor of the program ({@see ShowProgramText}).
+     *
+     * @param  Session  $session  The class.
+     */
+    private function mayEdit(Session $session): bool
+    {
+        $personId = $this->access->id();
+
+        return $session->type !== ProgramType::Event && $personId !== null && array_any($session->instructors ?? [], static fn (SessionInstructor $instructor): bool => $instructor->id === $personId);
+    }
+
+    /**
      * The person's own reimbursement requests on the class, as the card's part draws them under the roster: each
-     * with Withdraw beside one that waits.
+     * with Withdraw beside one that waits. They are the class's own answer (`yours.reimbursementRequests`), none
+     * where the server gives none.
      *
      * @param  Request  $request  The request, for the version tag a form drew.
      * @param  Session  $session  The class.
-     * @param  ReimbursementRequestList|Refusal|null  $listed  The person's requests on it; null where who is calling is not known.
      * @return array{requests: list<array{request: ReimbursementRequest, withdraw: ?string, etag: ?string}>, refused: ?ShownRefusal}
      */
-    private function reimbursements(Request $request, Session $session, ReimbursementRequestList|Refusal|null $listed): array
+    private function reimbursements(Request $request, Session $session): array
     {
         $requests = [];
-        foreach ($listed instanceof ReimbursementRequestList ? $listed->items : [] as $asked) {
+        foreach ($session->yours->reimbursementRequests ?? [] as $asked) {
             $waits = $asked->state === ReimbursementRequestState::Waiting;
             $requests[] = [
                 'request' => $asked,
@@ -616,7 +627,7 @@ final readonly class ShowTeachingCard
 
         return [
             'requests' => $requests,
-            'refused' => $listed instanceof Refusal ? ShownRefusal::of($listed) : null,
+            'refused' => null,
         ];
     }
 
@@ -647,7 +658,7 @@ final readonly class ShowTeachingCard
 
     /**
      * Where a real class's card offers its guided tour: Take the tour on the practice class; null on the
-     * practice class itself, on a roster type that offers no tour, and where no practice class is listed.
+     * practice class itself, on a roster type that offers no tour, and for a person the server does not give it.
      *
      * @param  string  $sessionId  The class.
      * @param  bool  $offered  Whether the class's roster type offers the tour.

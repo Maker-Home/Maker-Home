@@ -154,10 +154,10 @@ final class TeachingCardTourTest extends PortalTestCase
         }
     }
 
-    public function test_a_real_class_offers_no_tour_where_the_server_lists_no_practice_class(): void
+    public function test_a_real_class_offers_no_tour_to_a_person_the_server_gives_no_practice_class(): void
     {
-        $this->signInTeaching();
-        $this->scriptClass(false);
+        $this->signInTeaching(false);
+        $this->scriptClass();
 
         $html = (string) $this->get($this->card())->assertOk()->getContent();
 
@@ -258,12 +258,9 @@ final class TeachingCardTourTest extends PortalTestCase
     }
 
     /**
-     * Script a real class this evening that the person teaches, with one person registered, and the classes on
-     * today, which hold the practice class where the server lists it.
-     *
-     * @param  bool  $practiceListed  Whether the server lists the practice class today.
+     * Script a real class this evening that the person teaches, with one person registered.
      */
-    private function scriptClass(bool $practiceListed = true): void
+    private function scriptClass(): void
     {
         $id = A::id(self::CLASS_WORD);
         $this->api->fallback('GET', '/api/v1/sessions/'.$id, 200, C::session(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0), [
@@ -274,9 +271,8 @@ final class TeachingCardTourTest extends PortalTestCase
         $this->scriptLists($id, [[
             'id' => A::id('amy'),
             'etag' => '"r0e41a869fb43266cfd3bfd6f2c5d81de"', 'person' => ['id' => A::id('amyP'), 'etag' => '"r1066f47485bd66c0a574a4e5c1c5156e"', 'name' => 'Amy Arrived'], 'state' => 'confirmed', 'toSign' => [], 'guestCount' => 0,
-            'passIssuedAt' => null, 'photoUrl' => null, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShow' => false,
+            'passIssuedAt' => null, 'photoUrl' => null, 'attendance' => null, 'checkIn' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShow' => false,
         ]]);
-        $this->api->fallback('GET', '/api/v1/sessions', 200, A::list($practiceListed ? [$this->practiceEvent()] : []));
     }
 
     /**
@@ -290,7 +286,7 @@ final class TeachingCardTourTest extends PortalTestCase
         $this->scriptLists(C::PRACTICE, [[
             'id' => 'p0Reg006',
             'etag' => '"r84c629241bf8a0bc6de6dde2916df22c"', 'person' => ['id' => 'p0Per006', 'etag' => '"r43e9b43ef63def560862da4d839ce0ad"', 'name' => 'Sample Person'], 'state' => 'confirmed', 'toSign' => [], 'guestCount' => 0,
-            'passIssuedAt' => null, 'photoUrl' => null, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShow' => false,
+            'passIssuedAt' => null, 'photoUrl' => null, 'attendance' => null, 'checkIn' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShow' => false,
         ]]);
         $this->api->fallback('GET', '/api/v1/programs/'.A::id('program'), 404, A::refusal('notFound', 'This was not found.'));
     }
@@ -318,7 +314,6 @@ final class TeachingCardTourTest extends PortalTestCase
     private function scriptLists(string $id, array $registrants): void
     {
         $this->api->fallback('GET', '/api/v1/sessions/'.$id.'/registrations', 200, A::list($registrants));
-        $this->api->fallback('GET', '/api/v1/sessions/'.$id.'/checkIns', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/sessions/'.$id.'/timeEntries', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/sessions/'.$id.'/walkInCodes', 200, A::list([]));
     }

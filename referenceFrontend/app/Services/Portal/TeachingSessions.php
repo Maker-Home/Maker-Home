@@ -214,36 +214,14 @@ final class TeachingSessions implements PooledReader
     }
 
     /**
-     * Ask, once, for the classes on today, for a person to whom teaching is offered, so the practice class's id
-     * ({@see self::practiceId()}) is read with a page's first reads.
-     */
-    public function askPractice(): void
-    {
-        $token = $this->person->token();
-        if ($token instanceof CurrentToken && self::offered($this->person)) {
-            $this->todayCall($token);
-        }
-    }
-
-    /**
-     * The practice class's id, from the classes on today where the server lists it to the person (EVT-48): where
-     * a real class's card offers its guided tour, which runs on the practice class. Null where it is not listed,
-     * or the list could not be read.
+     * The practice class's id (docs/design.md EVT-48), one fixed id for every person ({@see PracticeId::SESSION}):
+     * where a real class's card offers its guided tour, which runs on the practice class, to a person to whom
+     * teaching is offered, whom the server gives the practice class as the read of who is calling says. Null for
+     * anyone else. Nothing is read for it.
      */
     public function practiceId(): ?string
     {
-        $token = $this->person->token();
-        if (! $token instanceof CurrentToken || ! self::offered($this->person)) {
-            return null;
-        }
-        $listed = $this->todayCall($token)->answer();
-        foreach ($listed instanceof Refusal ? [] : $listed->items as $session) {
-            if (PracticeId::is($session->id)) {
-                return $session->id;
-            }
-        }
-
-        return null;
+        return self::offered($this->person) ? PracticeId::SESSION : null;
     }
 
     /**

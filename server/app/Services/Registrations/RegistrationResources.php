@@ -21,6 +21,7 @@ use App\Http\Resources\Payments\PaymentsCharge;
 use App\Http\Resources\Reference;
 use App\Http\Resources\Registrations\CanceledRegistration;
 use App\Http\Resources\Registrations\CheckIn as CheckInResource;
+use App\Http\Resources\Registrations\CheckInToSign;
 use App\Http\Resources\Registrations\NoShowExcuse;
 use App\Http\Resources\Registrations\NotCompletedBefore;
 use App\Http\Resources\Registrations\PricingLevelChangeOption;
@@ -544,8 +545,8 @@ final readonly class RegistrationResources
     /**
      * The roster of an event, in the order given: who is registered, with what is left for them to sign of
      * what it asks, the address of the roster's photo of them where it is given (only for a registration confirmed, of a person
-     * with a photo they gave or a private photo the caller is given, {@see RosterAuthorization::privatePhotosGiven()}), whether they attended and when they were last checked
-     * in, when the session pass that works was last issued (EVT-33), their no-show marks, and their mark of
+     * with a photo they gave or a private photo the caller is given, {@see RosterAuthorization::privatePhotosGiven()}), whether they attended and their
+     * check-in, as the class's check-ins list it, read in one statement more, when the session pass that works was last issued (EVT-33), their no-show marks, and their mark of
      * completion; and, to an admin who reads it whole, what each
      * registration rests on and which registrations are linked to it (CERT-5), and who let its person in with a walk-in code (EVT-40); and where the
      * link to sign what is left would go, in part, to a caller who reads the roster (AGR-6); and, to a caller
@@ -589,10 +590,16 @@ final readonly class RegistrationResources
         // What is unread is the reader's own: a person's, and nothing to a key alone (EVT-46).
         $reader = $caller?->personId === null ? null : Person::query()->where('public_id', $caller->personId->value)->value('id');
         $messages = $this->messages->countsOf(array_map(static fn (Registration $registration): int => $registration->id, $registrations), is_int($reader) ? $reader : null);
+        // Each person's check-in, in one statement for the page, the newest where one were ever made twice.
+        $checkIns = [];
+        foreach ($registrations === [] ? [] : CheckIn::query()->whereIn('registration_id', array_map(static fn (Registration $registration): int => $registration->id, $registrations))->orderBy('id')->get()->all() as $checkIn) {
+            $checkIns[$checkIn->registration_id] = $checkIn;
+        }
 
-        return array_map(function (Registration $registration) use ($session, $people, $toSign, $withPhoto, $attended, $earned, $names, $whole, $onItsWay, $walkInBy, $hints, $guardianOnRecord, $owed, $completed, $passes, $levels, $before, $messages): Registrant {
+        return array_map(function (Registration $registration) use ($session, $people, $toSign, $withPhoto, $attended, $earned, $names, $whole, $onItsWay, $walkInBy, $hints, $guardianOnRecord, $owed, $completed, $passes, $levels, $before, $messages, $checkIns): Registrant {
             $person = $people[$registration->person_id] ?? throw new \LogicException('A registration names a person on file.');
             $standing = $attended[$registration->id];
+            $checkIn = $checkIns[$registration->id] ?? null;
 
             return new Registrant(
                 $registration->publicId(),
@@ -604,7 +611,7 @@ final readonly class RegistrationResources
                 $passes[$registration->id] ?? null,
                 $registration->state() === RegistrationState::Confirmed && isset($withPhoto[$registration->person_id]) ? $this->addresses->ofRegistration($registration->publicId(), $withPhoto[$registration->person_id]) : null,
                 $standing->attendance,
-                $standing->checkedInAt,
+                $checkIn === null ? null : self::checkInOf($checkIn, $registration, $person, $toSign[$person->id] ?? []),
                 $registration->completed_at,
                 $registration->not_completed_at,
                 $registration->completion_note,
@@ -762,20 +769,34 @@ final readonly class RegistrationResources
             $registration = $registrations[$checkIn->registration_id] ?? throw new \LogicException('A check-in names a registration on file.');
             $person = $registered[$registration->person_id];
 
-            return new CheckInResource(
-                $checkIn->publicId(),
-                $registration->publicId(),
-                Reference::onRoster($person, $registration),
-                $registration->guest_count,
-                self::guestsPresent($checkIn, $registration),
-                $checkIn->arrived_at,
-                $checkIn->checked_in_at,
-                $toSign[$person->id] ?? [],
-                $checkIn->late,
-                $checkIn->left_early,
-                $checkIn->credential_type,
-            );
+            return self::checkInOf($checkIn, $registration, $person, $toSign[$person->id] ?? []);
         }, $checkIns);
+    }
+
+    /**
+     * One check-in as it is answered, wherever it stands: a row of the class's check-ins, or folded into its
+     * person's row of the roster.
+     *
+     * @param  CheckIn  $checkIn  The check-in.
+     * @param  Registration  $registration  Its registration.
+     * @param  Person  $person  Who is registered.
+     * @param  list<CheckInToSign>  $toSign  What the session asks them to sign that they are not current in now.
+     */
+    private static function checkInOf(CheckIn $checkIn, Registration $registration, Person $person, array $toSign): CheckInResource
+    {
+        return new CheckInResource(
+            $checkIn->publicId(),
+            $registration->publicId(),
+            Reference::onRoster($person, $registration),
+            $registration->guest_count,
+            self::guestsPresent($checkIn, $registration),
+            $checkIn->arrived_at,
+            $checkIn->checked_in_at,
+            $toSign,
+            $checkIn->late,
+            $checkIn->left_early,
+            $checkIn->credential_type,
+        );
     }
 
     /**

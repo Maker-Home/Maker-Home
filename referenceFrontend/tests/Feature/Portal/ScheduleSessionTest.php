@@ -127,7 +127,6 @@ final class ScheduleSessionTest extends PortalTestCase
         $this->assertSame(str_repeat('c', 32), $call['headers']['Idempotency-Key'] ?? null);
         $this->api->respond('GET', '/api/v1/sessions/'.A::id('made'), 200, $class);
         $this->api->respond('GET', '/api/v1/sessions/'.A::id('made').'/registrations', 200, A::list([]));
-        $this->api->respond('GET', '/api/v1/sessions/'.A::id('made').'/checkIns', 200, A::list([]));
         $this->get('/portal/teaching/'.A::id('made'))->assertOk()->assertSee('data-testid="done"', false)->assertSeeText('Class scheduled');
         $this->get('/portal/teaching/'.A::id('made'))->assertOk()->assertDontSeeText('Class scheduled');
     }

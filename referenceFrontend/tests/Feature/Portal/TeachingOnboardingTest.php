@@ -14,6 +14,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers;
+use Tests\Support\RosterAnswers;
 
 /**
  * A class's page for its instructor, by its roster type (docs/design.md EVT-1, POR-12, MEM-22, EVT-9), with
@@ -96,7 +97,7 @@ final class TeachingOnboardingTest extends PortalTestCase
         return [
             'id' => A::id($word),
             'etag' => '"r4f9c153d4b7ab86b926fabfe35e84ff8"', 'person' => ['id' => A::id($word.'P'), 'etag' => '"r3b5cc76cc9747b1ef13be6ca73e66fc1"', 'name' => $name], 'state' => 'confirmed', 'toSign' => [], 'guestCount' => 0,
-            'passIssuedAt' => null, 'photoUrl' => null, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShow' => false,
+            'passIssuedAt' => null, 'photoUrl' => null, 'attendance' => null, 'checkIn' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShow' => false,
             ...($onboarded === null ? [] : ['programCompleted' => $onboarded]), ...$fields,
         ];
     }
@@ -121,7 +122,7 @@ final class TeachingOnboardingTest extends PortalTestCase
     }
 
     /**
-     * Script the class's page: the class, its registrations and its check-ins.
+     * Script the class's page: the class, and its registrations, each with its check-in.
      *
      * @param  array<string, mixed>  $session  The class.
      * @param  list<array<string, mixed>>  $registrants  Its registrations.
@@ -131,8 +132,7 @@ final class TeachingOnboardingTest extends PortalTestCase
     {
         $id = (string) $session['id'];
         $this->api->respond('GET', '/api/v1/sessions/'.$id, 200, $session);
-        $this->api->respond('GET', '/api/v1/sessions/'.$id.'/registrations', 200, A::list($registrants));
-        $this->api->respond('GET', '/api/v1/sessions/'.$id.'/checkIns', 200, A::list($checkIns));
+        $this->api->respond('GET', '/api/v1/sessions/'.$id.'/registrations', 200, A::list(RosterAnswers::withCheckIns($registrants, $checkIns)));
     }
 
     /**

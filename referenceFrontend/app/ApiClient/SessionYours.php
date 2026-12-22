@@ -26,6 +26,7 @@ final readonly class SessionYours
      * @param  bool  $mayMessage  Whether they may send the people registered for it a message now, as the permission function answers it for this session: as one of its instructors while their reach over the session lasts, with their roles' powers live and a token that carries their roles, or by a role that messages every session's; false for a canceled session. Worked out at the moment of the answer.
      * @param  bool  $maySetLinks  Whether they may set its links now, as the permission function answers it for this session and as setting them asks it: as one of its instructors while their reach over the session lasts, with their roles' powers live and a token that carries their roles, or by a role that sets every session's; false for a canceled session. Worked out at the moment of the answer.
      * @param  list<SessionOther>|null  $others  The other people the caller may register, the people of their household and the children they are guardian of, adults first and then by name, at most 25, each with whether registering them now would pass every check asked of them alone, and what is missing; empty for a caller who may register nobody else. Given by the read of the session alone, and left out of a list's rows.
+     * @param  list<ReimbursementRequest>|null  $reimbursementRequests  Their own reimbursement requests on the session, oldest first, as listPersonReimbursementRequests filtered by the session answers them, at most 25, which a teaching card shows (PAY-78, POR-12). Given by the read of the session alone, to a person who may read their own requests with a token whose scopes reach them, and left out of a list's rows and for any other caller.
      */
     public function __construct(
         public ?Registration $registration,
@@ -40,6 +41,7 @@ final readonly class SessionYours
         public bool $mayMessage,
         public bool $maySetLinks,
         public ?array $others,
+        public ?array $reimbursementRequests,
     ) {}
 
     /**
@@ -64,6 +66,7 @@ final readonly class SessionYours
             mayMessage: Decode::asBool(Decode::field($data, 'mayMessage')),
             maySetLinks: Decode::asBool(Decode::field($data, 'maySetLinks')),
             others: ($data['others'] ?? null) === null ? null : array_map(static fn (mixed $item): SessionOther => SessionOther::fromArray(Decode::asObject($item)), Decode::asList($data['others'] ?? null)),
+            reimbursementRequests: ($data['reimbursementRequests'] ?? null) === null ? null : array_map(static fn (mixed $item): ReimbursementRequest => ReimbursementRequest::fromArray(Decode::asObject($item)), Decode::asList($data['reimbursementRequests'] ?? null)),
         );
     }
 
@@ -87,6 +90,7 @@ final readonly class SessionYours
         $fields['mayMessage'] = $this->mayMessage;
         $fields['maySetLinks'] = $this->maySetLinks;
         $fields['others'] = $this->others === null ? null : array_map(static fn (SessionOther $item): array => $item->toArray(), $this->others);
+        $fields['reimbursementRequests'] = $this->reimbursementRequests === null ? null : array_map(static fn (ReimbursementRequest $item): array => $item->toArray(), $this->reimbursementRequests);
 
         return $fields;
     }

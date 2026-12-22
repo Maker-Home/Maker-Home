@@ -4,13 +4,17 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\Includes\RecordInclude;
 use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Sessions\RecordedTimesRemoval;
 use App\Contracts\Sessions\SessionEnding;
 use App\Contracts\Sessions\TaughtTimes;
+use App\Enums\Sessions\SessionInclude;
 use App\Models\TimeEntries\TimeEntry;
 use App\Services\Audit\AuditRecordNames;
+use App\Services\Includes\RecordIncludes;
+use App\Services\TimeEntries\SessionTimeEntriesInclude;
 use App\Services\TimeEntries\TimeEntries;
 use App\Services\TimeEntries\TimeEntriesTable;
 use App\Services\TimeEntries\TimeEntryRecordResource;
@@ -51,11 +55,12 @@ final class TimeEntriesServiceProvider extends ServiceProvider
         $this->app->singleton(TimeEntryRemoval::class);
         $this->app->singleton(TimeEntryReferenceHolder::class);
         $this->app->singleton(TimeEntrySeconds::class);
+        $this->app->singleton(SessionTimeEntriesInclude::class);
         $this->app->singleton(TimeEntryRecordResource::class);
     }
 
     /**
-     * Register the part's holder of references to people, and what it records as a session ends.
+     * Register the part's holder of references to people, what it records as a session ends, and its include of the read of a session.
      */
     public function boot(): void
     {
@@ -65,5 +70,6 @@ final class TimeEntriesServiceProvider extends ServiceProvider
         $this->app->make(SessionEndings::class)->register(fn (): SessionEnding => $this->app->make(TimeEntrySessionEnding::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(TimeEntryReferenceHolder::class));
         $this->app->make(PathRecords::class)->registerResource(TimeEntryRecordResource::NAME, fn (): PathRecordResource => $this->app->make(TimeEntryRecordResource::class));
+        $this->app->make(RecordIncludes::class)->add(SessionInclude::TimeEntries, fn (): RecordInclude => $this->app->make(SessionTimeEntriesInclude::class));
     }
 }

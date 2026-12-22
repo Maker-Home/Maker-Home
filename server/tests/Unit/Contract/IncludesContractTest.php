@@ -39,9 +39,12 @@ use App\Services\Registrations\PersonRegistrationsInclude;
 use App\Services\Registrations\PersonSignatureRequestsInclude;
 use App\Services\Registrations\RegistrationMessagesInclude;
 use App\Services\Registrations\RegistrationsInclude;
+use App\Services\Registrations\SessionSignatureRequestsInclude;
+use App\Services\Registrations\WalkInCodesInclude;
 use App\Services\Sessions\ProgramSessionsInclude;
 use App\Services\SignIn\PersonalTokensInclude;
 use App\Services\SignIn\SignInSessionsInclude;
+use App\Services\TimeEntries\SessionTimeEntriesInclude;
 use App\Support\Contract\ContractError;
 use App\Support\Contract\ContractFrame;
 use Illuminate\Routing\Router;
@@ -121,7 +124,7 @@ final class IncludesContractTest extends TestCase
     {
         $contract = ContractFiles::read(dirname(__DIR__, 4).'/api/openapi.json');
         $reads = [
-            '/api/v1/sessions/{sessionId}' => ['sessionIncluded', ['registrations' => ['listSessionRegistrations', 50, 'registrantList']]],
+            '/api/v1/sessions/{sessionId}' => ['sessionIncluded', ['registrations' => ['listSessionRegistrations', 50, 'registrantList'], 'timeEntries' => ['listSessionTimeEntries', 10, 'timeEntryList'], 'walkInCodes' => ['listWalkInCodes', 10, 'walkInCodeList'], 'signatureRequests' => ['listSessionSignatureRequests', 50, 'signatureRequestList']]],
             '/api/v1/programs/{programId}' => ['programIncluded', ['sessions' => ['listProgramSessions', 20, 'sessionList']]],
             '/api/v1/items/{itemId}' => ['itemIncluded', ['units' => ['listItemUnits', 50, 'itemUnitList'], 'waitlistEntries' => ['listItemWaitlistEntries', 200, 'itemWaitlistEntryList']]],
             '/api/v1/documents/{documentId}' => ['documentIncluded', ['versions' => ['listDocumentVersions', 50, 'documentVersionList']]],
@@ -220,6 +223,9 @@ final class IncludesContractTest extends TestCase
     private function addRecordIncludes(RecordIncludes $includes): void
     {
         $includes->add(SessionInclude::Registrations, fn (): RecordInclude => $this->app->make(RegistrationsInclude::class));
+        $includes->add(SessionInclude::TimeEntries, fn (): RecordInclude => $this->app->make(SessionTimeEntriesInclude::class));
+        $includes->add(SessionInclude::WalkInCodes, fn (): RecordInclude => $this->app->make(WalkInCodesInclude::class));
+        $includes->add(SessionInclude::SignatureRequests, fn (): RecordInclude => $this->app->make(SessionSignatureRequestsInclude::class));
         $includes->add(ProgramInclude::Sessions, fn (): RecordInclude => $this->app->make(ProgramSessionsInclude::class));
         $includes->add(ItemInclude::Units, fn (): RecordInclude => $this->app->make(ItemUnitsInclude::class));
         $includes->add(ItemInclude::WaitlistEntries, fn (): RecordInclude => $this->app->make(ItemWaitlistEntriesInclude::class));
