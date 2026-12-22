@@ -8,7 +8,10 @@
 
 import { chipLink, openPage } from '../helpers/pages.js';
 import { smokeTest } from '../helpers/smoke.js';
+import { NO_STATE } from '../helpers/stage.js';
 import { expect, test } from '../helpers/watch.js';
+
+test.use({ storageState: NO_STATE });
 
 smokeTest('the component page in the kit\'s member shell passes the accessibility check, fits 360 pixels, carries the policy, sets one cookie and logs nothing', '/components/shell/member');
 

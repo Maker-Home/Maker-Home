@@ -6,7 +6,7 @@ The browser tests. Playwright drives the reference frontend in Chromium, against
 
 ```
 ./mh test e2e              Every project
-./mh test e2e admin        One project: public, portal, admin, tablet, signIn or stage
+./mh test e2e admin        One project: public, phone, portal, admin, tablet, signIn or stage
 ./mh test e2e admin --grep "component page"   Anything after the project goes to Playwright
 ```
 
@@ -26,21 +26,24 @@ A browser test is required for signing in, joining and paying, buying in the Sto
 
 | Folder | Project | Screen | What it covers |
 |---|---|---|---|
-| `public/` | `public` and `publicPhone`, which `mh test e2e public` runs together | A desktop, and a phone 360 pixels wide | Joining and paying, registering for a class, the checkout, the visitor's home and the public menu, along the top and as a sheet on a phone, with script on and off |
+| `public/` | `public` | A desktop | Joining and paying, registering for a class, the checkout, the visitor's home and the public menu along the top, with script on and off |
+| `phone/` | `phone` | A phone 360 pixels wide | Every view the frontend can show, one row each in `views.js`, and the guard that fails on a page with no row; the public menu as a sheet, the calendar's chips behind More, the modal filling the screen and the subscribe card |
 | `portal/` | `portal` | A phone 360 pixels wide, with touch | The badge, buying in the Store, the member's home, the member's menu and the account menu, and the installable shell with the network cut |
 | `admin/` | `admin` | A desktop | Frontend components, the Billing switch, and the admin screens that keep a spec; every other admin screen is held by its feature tests |
 | `tablet/` | `tablet` | A tablet, with touch | The kit's pages at a tablet's size, until check-in and hand-over have screens of their own |
 | `signIn/` | `signIn` | A desktop | Signing in on the frontend's own form, by password, by link and with a second factor; the dialog that confirms it is you; the person's own security pages; and the server's own sign-in pages, as a client that is not first-party uses them |
 | `stage/` | `stage` | No page | The server's smoke, the fixture address, and the helpers' own checks |
-| `helpers/` | | | What every spec uses |
+| `helpers/` | `setup` | A desktop | What every spec uses, and the sign-in of the admin and the member, once a run, that the `admin`, `portal` and `phone` projects start from |
 
-Three projects also open the kit's own pages, each in a `components.spec.js`: the admin project Frontend components, its overview `/components`, each group's page `/components/{group}` and each theme page `/components/theme/{group}`, and the admin, portal and tablet projects the kit's shells, `/components/shell/...` (`referenceFrontend/README.md`). That is how the kit and the shell are held to the accessibility check, to 360 pixels and to the content security policy before a screen is built on them.
+Three projects also open the kit's own pages, each in a `components.spec.js`: the admin project Frontend components, its overview `/components`, each group's page `/components/{group}` and each theme page `/components/theme/{group}`, and the admin, portal and tablet projects the kit's shells, `/components/shell/...` (`referenceFrontend/README.md`). That is how the kit and the shell are held to the accessibility check and to the content security policy before a screen is built on them; the phone project opens each at 360 pixels.
 
 ## Writing a spec
 
 - Import `test` and `expect` from `helpers/watch.js`, never from `@playwright/test`. The watch covers every page of the browser context, a popup included. It fails the test on any page error, any console error, any breach of the content security policy and any request to a host that is not the stage's.
 - A second context, an admin beside a member, is made with the `newContext` fixture, which is watched the same way and closed at the end.
-- Open every page with `openPage(page, path)` from `helpers/pages.js`. It checks the page's content security policy header against an allow-list, runs axe, and checks that the page does not scroll sideways, at the project's width and again at 360 pixels. A page that loads script from an outside system names its host: `openPage(page, path, { scriptHosts: [...] })`.
+- Open every page with `openPage(page, path)` from `helpers/pages.js`. It checks the page's content security policy header against an allow-list, runs axe, and checks that the page does not scroll sideways, at the width the page is drawn at. A page that loads script from an outside system names its host: `openPage(page, path, { scriptHosts: [...] })`.
+- A new page gets a row in `phone/views.js`, or a line with its reason in `phone/notViews.js`; the phone project fails until it has one.
+- The admin and portal projects start signed in, as the admin and the member the setup project signed in; `signedInAdmin()` and `signedInMember()` answer who they are. A spec that changes the person's sign-in, or what is kept for them, uses `test.use({ storageState: NO_STATE })` and signs a person of its own in.
 - Build what the spec needs with `runFixture(request, fixture, method, args)` from `helpers/fixtures.js`. It calls `POST /stage/fixtures/{fixture}/{method}` on the server, in the testing environment only, which runs that method of the fixture class under `server/database/fixtures/`. It answers each record it made, as its type and its public id.
 - What setup makes for every spec is listed in `helpers/setup.js`. Its ids are written to the run's `testData.json` and read with `readTestData()` from `helpers/stage.js`. A spec never writes an id of its own.
 - The release of `@playwright/test` is the release of the Playwright image in `compose.yml`, and a PHPUnit test fails when they differ. `package.json` holds that package and `@axe-core/playwright`, and nothing else.

@@ -8,13 +8,10 @@
 
 import { checkAccessibility } from '../../helpers/accessibility.js';
 import { expect, test } from '../../helpers/watch.js';
-import { ownWord, signInAsAdmin } from '../adminSession.js';
+import { ownWord, signedInAdmin } from '../adminSession.js';
 
-/** The admin these screens are for: a system admin. */
-const AS_ADMIN = { fixture: 'integrationScreens', method: 'admin', path: '/admin/broadcasts' };
-
-test('a draft is previewed and its send window says how many it reaches and closes with nothing sent', async ({ page, request }) => {
-    await signInAsAdmin(page, request, AS_ADMIN);
+test('a draft is previewed and its send window says how many it reaches and closes with nothing sent', async ({ page }) => {
+    await signedInAdmin(page, '/admin/broadcasts');
     const name = `Open house ${ownWord('bl')}`;
     const modal = page.getByTestId('modalDialog');
     const sends = [];

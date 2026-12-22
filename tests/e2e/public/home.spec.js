@@ -1,62 +1,17 @@
-// The public area, on a desktop and on a phone 360 pixels wide: the visitor's home, with its month, and
-// the component pages in the public layout. With the portal's and the admin's, the acceptance of the kit
-// (docs/design.md D168): each page passes axe, fits 360 pixels, carries the policy, sets one cookie and
-// logs nothing. Then what a visitor sees: the organization's name, the calendar at the home's centre,
-// as the server lists it (public/calendar/ holds what it draws), the card that leads members in, and the
-// way in; the menu,
-// along the top of a wide screen and a sheet under the header on a phone, with script on and off.
+// The public area, on a desktop: the visitor's home, with its month, each passing axe, not scrolling
+// sideways, carrying the policy, setting one cookie and logging nothing (docs/design.md D168). Then what
+// a visitor sees: the organization's name, the calendar at the home's centre, as the server lists it, the
+// card that leads members in, the way in and the menu along the top; and a filter that matches nothing.
+// The menu as a sheet on a phone, and the calendar's chips there, are phone/.
 
 import { runFixture } from '../helpers/fixtures.js';
 import { chipLink, openPage } from '../helpers/pages.js';
 import { smokeTest } from '../helpers/smoke.js';
 import { expect, test } from '../helpers/watch.js';
 
-/** The width from which the menu stands along the top, in CSS pixels (62rem). */
-const WIDE = 992;
+smokeTest('the public home page passes the accessibility check, does not scroll sideways, carries the policy, sets one cookie and logs nothing', '/');
 
-smokeTest('the public home page passes the accessibility check, fits 360 pixels, carries the policy, sets one cookie and logs nothing', '/');
-
-smokeTest('the public home\'s month passes the accessibility check, fits 360 pixels, carries the policy, sets one cookie and logs nothing', '/?view=month');
-
-smokeTest('the component page in the public layout passes the accessibility check, fits 360 pixels, carries the policy, sets one cookie and logs nothing', '/components');
-
-for (const group of ['start', 'pages', 'lists', 'forms', 'cards', 'telling', 'navigation', 'flows', 'calendar']) {
-    smokeTest(`the kit's page of the group ${group} in the public layout passes the accessibility check, fits 360 pixels, carries the policy, sets one cookie and logs nothing`, `/components/${group}`);
-}
-
-for (const group of ['base', 'layout', 'components', 'forms']) {
-    smokeTest(`the theme's page of the group ${group} in the public layout passes the accessibility check, fits 360 pixels, carries the policy, sets one cookie and logs nothing`, `/components/theme/${group}`);
-}
-
-/**
- * Whether the page is drawn at a wide screen's width, where the menu stands along the top.
- *
- * @param {import('@playwright/test').Page} page The page.
- * @returns {boolean} Whether it is wide.
- */
-function isWide(page) {
-    return (page.viewportSize()?.width ?? 0) >= WIDE;
-}
-
-/**
- * See the home's entry of the public menu, opening the phone's sheet first where there is one, and
- * close the sheet again.
- *
- * @param {import('@playwright/test').Page} page The page.
- */
-async function expectTheMenu(page) {
-    const menu = page.getByTestId('publicNavigation');
-    if (isWide(page)) {
-        await expect(menu.getByRole('link', { name: 'Home', exact: true })).toBeVisible();
-        await expect(page.getByRole('link', { name: 'Show the menu' })).toBeHidden();
-        return;
-    }
-    await expect(menu).toBeHidden();
-    await page.getByRole('link', { name: 'Show the menu' }).click();
-    await expect(menu.getByRole('link', { name: 'Home', exact: true })).toBeVisible();
-    await page.getByRole('link', { name: 'Hide the menu' }).click();
-    await expect(menu).toBeHidden();
-}
+smokeTest('the public home\'s month passes the accessibility check, does not scroll sideways, carries the policy, sets one cookie and logs nothing', '/?view=month');
 
 test('a visitor sees the organization\'s name, the calendar, the members\' card and the way in', async ({ page }) => {
     await openPage(page, '/');
@@ -67,7 +22,8 @@ test('a visitor sees the organization\'s name, the calendar, the members\' card 
     await expect(calendar.getByRole('heading', { name: 'Upcoming' })).toBeVisible();
     await expect(page.getByTestId('membersCard')).toContainText('Members take classes at the member price.');
     await expect(page.getByTestId('signInLink')).toBeVisible();
-    await expectTheMenu(page);
+    await expect(page.getByTestId('publicNavigation').getByRole('link', { name: 'Home', exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Show the menu' })).toBeHidden();
 
     await page.getByTestId('signInLink').click();
     await expect(page.getByTestId('signInForm')).toBeVisible();
@@ -81,18 +37,4 @@ test('a filter that matches nothing says so and offers everything again', async 
     await expect(page.getByTestId('calendarEmpty')).toHaveText(/No results\./);
     await page.getByRole('link', { name: 'Show everything' }).click();
     await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
-});
-
-test.describe('with script off', () => {
-    test.use({ javaScriptEnabled: false });
-
-    test('the menu still opens on a phone and the calendar still filters', async ({ page }) => {
-        await page.goto('/');
-        await expectTheMenu(page);
-
-        await page.goto('/');
-        await (await chipLink(page.getByTestId('calendar'), 'Free')).click();
-        await expect(page).toHaveURL(/\/\?show=free$/);
-        await expect(page.getByTestId('calendar').getByRole('link', { name: 'Free', exact: true })).toHaveAttribute('aria-current', 'true');
-    });
 });

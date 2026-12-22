@@ -7,11 +7,16 @@
 //
 // It needs the fixture billingSwitchScreens on the server, whose method ground makes a member the import
 // source bills by hand, paid through a day ahead, with a saved card and a finished refresh, and one the
-// source still renews automatically, and answers both members' names.
+// source still renews automatically, and answers both members' names. The spec signs an admin of its own
+// in, so the dialog that confirms it is you is asked here and no standing reauthentication of another
+// spec answers it.
 
 import { expect, test } from '../../helpers/watch.js';
 import { runFixture } from '../../helpers/fixtures.js';
+import { NO_STATE } from '../../helpers/stage.js';
 import { answerReauthentication, signInAsAdmin } from '../adminSession.js';
+
+test.use({ storageState: NO_STATE });
 
 /** The admin who keeps the money: a role at manage in every area. */
 const AS_ADMIN = { fixture: 'adminScreens', method: 'admin', path: '/admin/billing-switch?billedBy=importSource' };

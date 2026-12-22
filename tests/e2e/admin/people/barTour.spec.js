@@ -1,11 +1,10 @@
-// The guided tour of the bar over the list of people (docs/design.md POR-21, ADM-1): it starts by
-// itself the first time the browser opens the list, and not again; the "?" button starts it. A step
-// whose control is not displayed is left out: Clear all is not drawn while nothing is set, so its step is
-// left out. At 360 pixels the steps are those of a wide screen, since the filters are drawn at every width. The last step,
-// Save view, lights Views, since the tour opens no menu. The watch fails any breach of the content
-// security policy.
+// The guided tour of the bar over the list of people (docs/design.md POR-21, ADM-1), on a wide screen, for
+// an admin of its own who has not taken it: it starts by itself the first time the browser opens the
+// list, and the "?" button starts it again. A step whose control is not displayed is left out: Clear all
+// is not drawn while nothing is set, so its step is left out. The last step, Save view, lights Views,
+// since the tour opens no menu. The watch fails any breach of the content security policy.
 
-import { NARROWEST } from '../../helpers/pages.js';
+import { NO_STATE } from '../../helpers/stage.js';
 import { expect, test } from '../../helpers/watch.js';
 import { signInAsAdmin } from '../adminSession.js';
 
@@ -19,7 +18,7 @@ const PEOPLE = '/admin/people';
 const WIDE = { width: 1280, height: 800 };
 
 /** The popover is drawn at once, so the checks read it as it stands. */
-test.use({ reducedMotion: 'reduce' });
+test.use({ reducedMotion: 'reduce', storageState: NO_STATE });
 
 /**
  * The open step's popover.
@@ -51,24 +50,6 @@ async function titles(page) {
     return seen;
 }
 
-test('the tour starts by itself once, and the "?" button starts it again', async ({ page, request }) => {
-    await page.setViewportSize(WIDE);
-    await signInAsAdmin(page, request, AS_ADMIN);
-
-    await page.goto(PEOPLE);
-    await expect(popover(page)).toContainText('Views');
-    await expect(popover(page)).toContainText('1 of 7');
-    await page.keyboard.press('Escape');
-    await expect(popover(page)).toBeHidden();
-
-    await page.reload();
-    await expect(page.getByTestId('listBar').getByTestId('tourStart')).toBeVisible();
-    await expect(popover(page)).toBeHidden();
-
-    await page.getByTestId('listBar').getByTestId('tourStart').click();
-    await expect(popover(page)).toContainText('1 of 7');
-});
-
 test('on a wide screen the last step lights Views', async ({ page, request }) => {
     await page.setViewportSize(WIDE);
     await signInAsAdmin(page, request, AS_ADMIN);
@@ -86,21 +67,4 @@ test('on a wide screen the last step lights Views', async ({ page, request }) =>
     await open.getByRole('button', { name: 'Done' }).click();
     await page.getByTestId('listBar').getByTestId('tourStart').click();
     expect(await titles(page)).toEqual(['Views', 'Search', 'A filter', 'Add filter', 'Apply', 'Sort', 'Save view']);
-});
-
-test('at 360 pixels the steps are those of a wide screen', async ({ page, request }) => {
-    await page.setViewportSize({ width: NARROWEST, height: 740 });
-    await signInAsAdmin(page, request, AS_ADMIN);
-    await page.goto(PEOPLE);
-    await expect(popover(page)).toContainText('1 of 7');
-
-    expect(await titles(page)).toEqual(['Views', 'Search', 'A filter', 'Add filter', 'Apply', 'Sort', 'Save view']);
-
-    await page.getByTestId('listBar').getByTestId('tourStart').click();
-    const open = popover(page);
-    for (let step = 1; step < 7; step += 1) {
-        await open.getByRole('button', { name: 'Next' }).click();
-    }
-    await expect(open).toContainText('Save view');
-    await expect(page.getByTestId('views')).toHaveClass(/driver-active-element/);
 });

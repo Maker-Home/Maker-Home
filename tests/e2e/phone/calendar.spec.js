@@ -1,13 +1,12 @@
-// The calendar a visitor sees, on a desktop and on a phone 360 pixels wide (docs/design.md EVT-2, EVT-28):
-// the visitor's home and the sessions page drawn from the server's real list, on a calendar shaped like
-// what the organization runs, which the publicCalendarScreens fixture makes from tomorrow on. The chip for
-// what a person can just come to lists the open nights and leaves the classes out. The chips are links
-// passed to the server, with script on and off. Each page passes the accessibility check at its width and
-// at 360 pixels.
+// The calendar a visitor sees, on a phone 360 pixels wide (docs/design.md EVT-2, EVT-28): the visitor's
+// home drawn from the server's real list, on a calendar shaped like what the organization runs, which the
+// publicCalendarScreens fixture makes from tomorrow on. The chips keep to one row, the rest behind More.
+// The chip for what a person can just come to lists the open nights and leaves the classes out. The chips
+// are links passed to the server, with script on and off.
 
-import { runFixture } from '../../helpers/fixtures.js';
-import { chipLink, openPage } from '../../helpers/pages.js';
-import { expect, test } from '../../helpers/watch.js';
+import { runFixture } from '../helpers/fixtures.js';
+import { chipLink, openPage } from '../helpers/pages.js';
+import { expect, test } from '../helpers/watch.js';
 
 /**
  * Make the calendar through the fixture.

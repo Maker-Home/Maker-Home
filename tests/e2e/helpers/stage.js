@@ -3,7 +3,7 @@
 // The front starts a stage of its own for every run, a database and both apps on free ports inside the
 // server container, and passes three variables into the Playwright container: the frontend's address,
 // the server's address, and the run's own folder under tests/e2e/runs/, where the report, the evidence of
-// failed tests and testData.json go. Both addresses are names ending in .localhost, which the browser
+// failed tests, testData.json, the frontend's routes and the signed-in browsers' states go. Both addresses are names ending in .localhost, which the browser
 // treats as a secure context, so the __Host- cookies are kept, and which loopback.js makes mean the
 // loopback for a call from Node too: a spec uses the same two addresses whether a page or Node calls,
 // and a relative address on the request fixture goes to the frontend like a page's. Nothing here has a
@@ -36,7 +36,33 @@ export const stage = Object.freeze({
     reportFolder: path.join(runFolder, 'report'),
     resultsFolder: path.join(runFolder, 'results'),
     testDataFile: path.join(runFolder, 'testData.json'),
+    routesFile: path.join(runFolder, 'routes.json'),
+    signedInFile: path.join(runFolder, 'signedIn.json'),
+    secondFactorFile: path.join(runFolder, 'secondFactorSteps.json'),
+    adminState: path.join(runFolder, 'adminState.json'),
+    memberState: path.join(runFolder, 'memberState.json'),
 });
+
+/** A browser's state with no cookie and nothing kept: what a spec that signs in by itself starts from. */
+export const NO_STATE = Object.freeze({ cookies: [], origins: [] });
+
+/**
+ * Who the setup project signed in, by role: `admin` and `member`, each as its fixture answered it.
+ *
+ * @returns {Record<string, any>} The people, by role.
+ */
+export function readSignedIn() {
+    return JSON.parse(fs.readFileSync(stage.signedInFile, 'utf8'));
+}
+
+/**
+ * Record who the setup project signed in.
+ *
+ * @param {Record<string, any>} people The people, by role.
+ */
+export function writeSignedIn(people) {
+    fs.writeFileSync(stage.signedInFile, `${JSON.stringify(people, null, 4)}\n`);
+}
 
 /**
  * A third name of the loopback, which the stage's server answers on its own port as it answers any name:

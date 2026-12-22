@@ -9,7 +9,10 @@
 // press confirms with no code and asks for the code again.
 
 import { openPage } from '../../helpers/pages.js';
+import { NO_STATE } from '../../helpers/stage.js';
 import { expect, test } from '../../helpers/watch.js';
+
+test.use({ storageState: NO_STATE });
 
 /** The address the live panel's form sends a code to. */
 const SCAN_ADDRESS = '/components/roster/scan';

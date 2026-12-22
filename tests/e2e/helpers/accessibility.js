@@ -8,8 +8,9 @@
 // the browser drew it, its <noscript> parts as drawn with script off, opened in a context of its own at
 // the same width with every script the copy asks for refused, so it is drawn as the page was.
 //
-// A page with script on is checked once every animation that ends has ended, so axe reads the colors the
-// page settles on and not a fade half-way through.
+// A page with script on is checked once every running animation that ends has ended, so axe reads the
+// colors the page settles on and not a fade half-way through. An animation driven by scrolling, as a
+// table's edge fades, and a paused one are not waited for: neither ends while the page stands still.
 
 import AxeBuilder from '@axe-core/playwright';
 import { expect, isScriptOff } from './watch.js';
@@ -51,7 +52,8 @@ async function analyzeScriptOff(page) {
 export async function checkAccessibility(page) {
     if (!isScriptOff(page.context())) {
         await page.evaluate(() => Promise.all(document.getAnimations()
-            .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
+            .filter((animation) => animation.timeline === document.timeline && animation.playState === 'running'
+                && animation.effect?.getComputedTiming().endTime !== Infinity)
             .map((animation) => animation.finished.catch(() => null))));
     }
     const results = isScriptOff(page.context()) ? await analyzeScriptOff(page) : await new AxeBuilder({ page }).analyze();

@@ -2,24 +2,27 @@
 // of the theme's elements, all in the reference's own shell, which together show every component the
 // screens use, and the overview in the kit's own shell for the admin area (docs/design.md D168).
 // Then what the kit's parts do on a wide screen: the reference's menu marks the page shown, the switch
-// marks the admin side, the account menu opens and Escape closes it (assets/menu.js), and the calendar
-// says when it has nothing on.
+// marks the admin side, and the account menu opens and Escape closes it (assets/menu.js). The pages are
+// opened by a browser nobody is signed in through.
 
 import { openPage } from '../helpers/pages.js';
 import { smokeTest } from '../helpers/smoke.js';
+import { NO_STATE } from '../helpers/stage.js';
 import { expect, test } from '../helpers/watch.js';
 
-smokeTest('Frontend components passes the accessibility check, fits 360 pixels, carries the policy, sets one cookie and logs nothing', '/components');
+test.use({ storageState: NO_STATE });
+
+smokeTest('Frontend components passes the accessibility check, does not scroll sideways, carries the policy, sets one cookie and logs nothing', '/components');
 
 for (const group of ['start', 'pages', 'lists', 'forms', 'cards', 'telling', 'navigation', 'flows', 'calendar']) {
-    smokeTest(`the kit's page of the group ${group} passes the accessibility check, fits 360 pixels, carries the policy, sets one cookie and logs nothing`, `/components/${group}`);
+    smokeTest(`the kit's page of the group ${group} passes the accessibility check, does not scroll sideways, carries the policy, sets one cookie and logs nothing`, `/components/${group}`);
 }
 
 for (const group of ['base', 'layout', 'components', 'forms']) {
-    smokeTest(`the theme's page of the group ${group} passes the accessibility check, fits 360 pixels, carries the policy, sets one cookie and logs nothing`, `/components/theme/${group}`);
+    smokeTest(`the theme's page of the group ${group} passes the accessibility check, does not scroll sideways, carries the policy, sets one cookie and logs nothing`, `/components/theme/${group}`);
 }
 
-smokeTest('the component page in the kit\'s admin shell passes the accessibility check, fits 360 pixels, carries the policy, sets one cookie and logs nothing', '/components/shell/admin');
+smokeTest('the component page in the kit\'s admin shell passes the accessibility check, does not scroll sideways, carries the policy, sets one cookie and logs nothing', '/components/shell/admin');
 
 test('the reference\'s menu stands down the side, marks the page shown and opens its section', async ({ page }) => {
     await openPage(page, '/components/lists');
@@ -70,13 +73,4 @@ test('the account menu opens under the name and closes on Escape and on a press 
     await expect(security).toBeVisible();
     await page.getByRole('heading', { name: 'Components', level: 1 }).click();
     await expect(security).toBeHidden();
-});
-
-test('a calendar with nothing on says so, and one filtered to nothing offers everything again', async ({ page }) => {
-    await openPage(page, '/components/calendar');
-
-    await expect(page.getByTestId('emptyCalendar').getByText('Nothing is on the calendar yet.')).toBeVisible();
-    const filtered = page.getByTestId('filteredCalendar');
-    await expect(filtered.getByText('No results.')).toBeVisible();
-    await expect(filtered.getByRole('link', { name: 'Show everything' })).toBeVisible();
 });

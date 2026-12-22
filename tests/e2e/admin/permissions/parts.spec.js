@@ -1,12 +1,15 @@
 // The permissions component of the kit (/components/permissions), from its sample catalogues: the page passes
-// axe, fits 360 pixels, carries the policy, sets one cookie and logs nothing. On the role's form the search
+// axe, does not scroll sideways, carries the policy, sets one cookie and logs nothing. On the role's form the search
 // narrows the Members card to People, Expand all opens every row, Advanced opens to the built-in blocks, and
 // a cell's tick sets every single box under it. On a phone a row is a block: its name over its cells, which
 // stand two to a line.
 
 import { checkNoSidewaysScroll, openPage } from '../../helpers/pages.js';
 import { smokeTest } from '../../helpers/smoke.js';
+import { NO_STATE } from '../../helpers/stage.js';
 import { expect, test } from '../../helpers/watch.js';
+
+test.use({ storageState: NO_STATE });
 
 /** The page of the samples. */
 const PAGE = '/components/permissions';
@@ -17,7 +20,7 @@ const PHONE = { width: 390, height: 844 };
 /** A desktop, in CSS pixels. */
 const DESKTOP = { width: 1440, height: 900 };
 
-smokeTest('the permissions pass the accessibility check, fit 360 pixels, carry the policy, set one cookie and log nothing', PAGE);
+smokeTest('the permissions pass the accessibility check, do not scroll sideways, carry the policy, set one cookie and log nothing', PAGE);
 
 test('the search narrows a card to the row that matches, and a card with nothing left says No match', async ({ page }) => {
     await page.setViewportSize(DESKTOP);

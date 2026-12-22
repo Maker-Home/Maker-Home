@@ -1,6 +1,7 @@
 // The smoke check of a frontend page, shared by the specs that prove the kit meets the project's needs
 // (docs/design.md D168, section 5.4): the page passes openPage()'s checks, the browser holds exactly one
-// cookie, the frontend's own, and nothing at all reaches the console. A browser signed in through the
+// cookie, the frontend's own, nothing at all reaches the console, and, where the test names one, the page
+// is drawn in that theme. A browser signed in through the
 // frontend holds a second cookie of the frontend's, the browser's handle (API-16, D199), set by the first
 // call of signing in: a page nobody has signed in on sets only the first, and expectFrontendCookies()
 // checks the two for a spec that signed in, with the third a browser that opened the portal holds, the
@@ -45,14 +46,18 @@ export async function expectFrontendCookies(context, { frontendUrl, serverUrl })
  *
  * @param {string} title The test's sentence.
  * @param {string} address The page's path on the frontend.
+ * @param {{ theme?: string }} [expected] The theme the page is drawn in, where the test holds it to one.
  */
-export function smokeTest(title, address) {
+export function smokeTest(title, address, { theme } = {}) {
     test(title, async ({ page, context }) => {
         const logged = [];
         page.on('console', (message) => logged.push(`${message.type()}: ${message.text()}`));
 
         await openPage(page, address);
         await expect(page.getByRole('main')).toBeVisible();
+        if (theme !== undefined) {
+            await expect(page.locator('html')).toHaveAttribute('data-bs-theme', theme);
+        }
 
         const cookies = await context.cookies();
         expect(cookies.map((cookie) => cookie.name), 'the browser holds exactly the frontend\'s cookie').toEqual([SESSION_COOKIE]);

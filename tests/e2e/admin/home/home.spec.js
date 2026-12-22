@@ -3,13 +3,9 @@
 
 import { openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
-import { menuLink, menuOffers, signInAsAdmin } from '../adminSession.js';
+import { menuLink, menuOffers, signedInAdmin } from '../adminSession.js';
 
-/** The admin these screens are for: one who holds a role at the top level of every area. */
-const AS_ADMIN = { fixture: 'adminScreens', method: 'admin' };
-
-test('the menu is in groups, each closed on the home, the page\'s group open elsewhere, and the switch and the account menu are in the header', async ({ page, request }) => {
-    await signInAsAdmin(page, request, AS_ADMIN);
+test('the menu is in groups, each closed on the home, the page\'s group open elsewhere, and the switch and the account menu are in the header', async ({ page }) => {
     await openPage(page, '/admin');
     const menu = page.getByTestId('adminNavigation');
 
@@ -42,8 +38,8 @@ test('the menu is in groups, each closed on the home, the page\'s group open els
 test.describe('on a phone, with script off', () => {
     test.use({ viewport: { width: 360, height: 740 }, javaScriptEnabled: false });
 
-    test('the menu opens from the header, with the switch first', async ({ page, request }) => {
-        await signInAsAdmin(page, request, AS_ADMIN);
+    test('the menu opens from the header, with the switch first', async ({ page }) => {
+        await signedInAdmin(page);
         const menu = page.getByTestId('adminNavigation');
 
         await expect(menu).toBeHidden();

@@ -10,32 +10,68 @@
 // code of its own step, so a spec types the next step's code and then the current one, and once both
 // are used, a recovery code, each once. Nothing waits for the clock.
 //
+// The steps whose code the server has taken are kept in the run's folder, so a spec in a later worker,
+// signed in through the setup project's stored state, does not offer a code the setup's sign-in used.
+//
+// The admin project's browser is signed in once, by the setup project (helpers/signIn.setup.js), and a
+// spec reads that admin with signedInAdmin(). A spec that changes the admin's sign-in or what is kept for
+// them signs a fresh admin in with signInAsAdmin(), in a context with no stored state.
+//
 // The guided tour of a list's bar starts by itself the first time a browser opens a list with the bar,
 // and dims the page until it is closed. So an admin signed in here has it kept as taken, unless the spec
 // asks for it, as the tour's own spec does.
 
+import fs from 'node:fs';
 import { authenticatorCode } from '../signIn/authenticatorCodes.js';
 import { runFixture } from '../helpers/fixtures.js';
 import { openPage } from '../helpers/pages.js';
-import { stage } from '../helpers/stage.js';
+import { readSignedIn, stage } from '../helpers/stage.js';
 import { expect } from '../helpers/watch.js';
 
 /** A password long enough for any account. */
 export const PASSWORD = 'a sample password long enough';
 
 /** What the browser keeps for the guided tour of a list's bar, and the version kept as taken. */
-const BAR_TOUR = { key: 'mhTour.listBar', version: '1' };
+export const BAR_TOUR = { key: 'mhTour.listBar', version: '1' };
 
 /** The length of an authenticator's time step, in milliseconds. */
 const STEP_MILLISECONDS = 30_000;
 
 /**
- * What each admin's second factor has given so far, by the app's secret: the time steps whose code the
- * server has accepted, and how many recovery codes are used.
+ * What one admin's second factor has given so far, kept in the run's folder by the app's secret: the time
+ * steps whose code the server has accepted, and how many recovery codes are used.
  *
- * @type {Map<string, { steps: Set<number>, recoveryCodesUsed: number }>}
+ * @param {string} secret The app's secret.
+ * @returns {{ steps: Set<number>, recoveryCodesUsed: number }|undefined} What it gave; undefined for an
+ *     admin not made with makeAdmin().
  */
-const given = new Map();
+function givenBy(secret) {
+    let kept = {};
+    try {
+        kept = JSON.parse(fs.readFileSync(stage.secondFactorFile, 'utf8'));
+    } catch {
+        return undefined;
+    }
+    const one = kept[secret];
+    return one === undefined ? undefined : { steps: new Set(one.steps), recoveryCodesUsed: one.recoveryCodesUsed };
+}
+
+/**
+ * Keep what one admin's second factor has given.
+ *
+ * @param {string} secret The app's secret.
+ * @param {{ steps: Set<number>, recoveryCodesUsed: number }} state What it gave.
+ */
+function keepGiven(secret, state) {
+    let kept = {};
+    try {
+        kept = JSON.parse(fs.readFileSync(stage.secondFactorFile, 'utf8'));
+    } catch {
+        kept = {};
+    }
+    kept[secret] = { steps: [...state.steps], recoveryCodesUsed: state.recoveryCodesUsed };
+    fs.writeFileSync(stage.secondFactorFile, JSON.stringify(kept));
+}
 
 /**
  * The time step now.
@@ -78,7 +114,7 @@ export function ownWord(prefix) {
 export async function makeAdmin(request, fixture, method) {
     const before = stepNow();
     const admin = await runFixture(request, fixture, method, { password: PASSWORD });
-    given.set(admin.authenticatorSecret, { steps: new Set([before, stepNow()]), recoveryCodesUsed: 0 });
+    keepGiven(admin.authenticatorSecret, { steps: new Set([before, stepNow()]), recoveryCodesUsed: 0 });
     return admin;
 }
 
@@ -92,12 +128,13 @@ export async function makeAdmin(request, fixture, method) {
  * @returns {Promise<import('@playwright/test').Locator>} The region filled in, whose button sends it.
  */
 export async function fillSecondFactor(scope, admin) {
-    const state = given.get(admin.authenticatorSecret);
+    const state = givenBy(admin.authenticatorSecret);
     expect(state, 'the admin was made with makeAdmin()').toBeDefined();
     const now = stepNow();
     const step = [now + 1, now].find((candidate) => !state.steps.has(candidate));
     if (step !== undefined) {
         state.steps.add(step);
+        keepGiven(admin.authenticatorSecret, state);
         const region = scope.getByRole('region', { name: 'With a code from your authenticator app' });
         await region.getByLabel('The code your app shows now').fill(authenticatorCode(admin.authenticatorSecret, step - now));
         return region;
@@ -105,6 +142,7 @@ export async function fillSecondFactor(scope, admin) {
     const code = admin.recoveryCodes[state.recoveryCodesUsed];
     expect(code, 'the admin has a recovery code left').toBeDefined();
     state.recoveryCodesUsed += 1;
+    keepGiven(admin.authenticatorSecret, state);
     const region = scope.getByRole('region', { name: 'With a recovery code' });
     await region.getByLabel('Recovery code', { exact: true }).fill(code);
     return region;
@@ -134,12 +172,13 @@ export async function giveSecondFactor(page, admin) {
  * @returns {Promise<import('@playwright/test').Locator>} The form filled in, whose button sends it.
  */
 export async function fillStepPage(page, admin) {
-    const state = given.get(admin.authenticatorSecret);
+    const state = givenBy(admin.authenticatorSecret);
     expect(state, 'the admin was made with makeAdmin()').toBeDefined();
     const now = stepNow();
     const step = [now + 1, now].find((candidate) => !state.steps.has(candidate));
     if (step !== undefined) {
         state.steps.add(step);
+        keepGiven(admin.authenticatorSecret, state);
         const form = page.locator('form').filter({ has: page.getByLabel('Code from your authenticator app') });
         await form.getByLabel('Code from your authenticator app').fill(authenticatorCode(admin.authenticatorSecret, step - now));
         return form;
@@ -147,6 +186,7 @@ export async function fillStepPage(page, admin) {
     const code = admin.recoveryCodes[state.recoveryCodesUsed];
     expect(code, 'the admin has a recovery code left').toBeDefined();
     state.recoveryCodesUsed += 1;
+    keepGiven(admin.authenticatorSecret, state);
     await page.getByRole('link', { name: 'Use a recovery code' }).click();
     const form = page.locator('form').filter({ has: page.getByLabel('Recovery code', { exact: true }) });
     await form.getByLabel('Recovery code', { exact: true }).fill(code);
@@ -197,6 +237,20 @@ export async function signInAsAdmin(page, request, { fixture = 'securityScreens'
 }
 
 /**
+ * The admin the setup project signed in, whose state the admin project's browser holds: open a page as
+ * them and see it opened, not sent to sign in.
+ *
+ * @param {import('@playwright/test').Page} page The page, of a context with the admin's stored state.
+ * @param {string} [path] The frontend's page to open.
+ * @returns {Promise<{ person: { type: string, publicId: string }, address: string, authenticatorSecret: string, recoveryCodes: string[] }>} The admin.
+ */
+export async function signedInAdmin(page, path = '/admin') {
+    await page.goto(path);
+    await expect(page).toHaveURL(`${stage.frontendUrl}${path}`);
+    return readSignedIn().admin;
+}
+
+/**
  * A member who holds no role, signed in at the frontend with a password alone.
  *
  * @param {import('@playwright/test').Page} page The page.
@@ -219,6 +273,23 @@ export async function signInAsMember(page, request) {
  */
 export async function answerReauthentication(page, admin) {
     await answerTheDialog(page, admin);
+}
+
+/**
+ * Give the reauthentication an action asked for where it is asked: the browser of a stored sign-in may
+ * hold a standing reauthentication another spec gave, and then the action is done with nothing asked.
+ * Waits for the dialog or for what shows the action done, whichever comes.
+ *
+ * @param {import('@playwright/test').Page} page The page, the action pressed.
+ * @param {{ authenticatorSecret: string, recoveryCodes: string[] }} admin Who proves.
+ * @param {import('@playwright/test').Locator} done What the page shows once the action is done.
+ */
+export async function answerReauthenticationIfAsked(page, admin, done) {
+    const dialog = page.getByTestId('confirmDialog');
+    await expect(dialog.or(done).first()).toBeVisible();
+    if (await dialog.isVisible()) {
+        await answerTheDialog(page, admin);
+    }
 }
 
 /**

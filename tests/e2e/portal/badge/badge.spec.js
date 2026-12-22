@@ -2,15 +2,19 @@
 // POR-5): the first signed-in page at a phone's width enrolls the phone once, asking nothing, and the
 // badge page draws a code of 41 modules a side; the bench's reader key checks it, allowed and told the
 // phone is new, and the same code again is refused as used; 8 seconds on the page draws another code;
-// with the network cut the page still draws one; the worker's store holds the badge page and its files
-// alone; the button shows at a phone's width and not at a desk's, where nothing is enrolled; a
-// phone revoked on the security page has its next code refused and is offered to be set up again; and a
-// sign-out leaves no key behind and revokes the phone.
+// the button shows at a phone's width and not at a desk's, where nothing is enrolled; a phone revoked on
+// the security page has its next code refused and is offered to be set up again; and a sign-out leaves no
+// key behind and revokes the phone. What the portal keeps with the network cut is portal/shell/. Each test
+// signs a member of its own in, since enrolling, revoking and signing out each change what the browser
+// and the member hold.
 
 import { openPage } from '../../helpers/pages.js';
+import { NO_STATE } from '../../helpers/stage.js';
 import { expect, test } from '../../helpers/watch.js';
-import { openAccountMenu, openPortalPage, signInAsPortalMember, waitForTheWorker } from '../shell/portalPages.js';
+import { openAccountMenu, openPortalPage, signInAsPortalMember } from '../shell/portalPages.js';
 import { keptBadge, PHONE, placeTheReader, scan, shownCode } from './badgePages.js';
+
+test.use({ storageState: NO_STATE });
 
 test.describe('on a phone', () => {
     test.use({ viewport: PHONE });
@@ -32,6 +36,7 @@ test.describe('on a phone', () => {
         expect(kept.hasKey).toBe(true);
 
         await openPortalPage(page, '/portal/profile');
+        await expect(page.getByTestId('badgeButton')).toHaveAccessibleName('Show my membership QR code');
         await page.getByTestId('badgeButton').click();
 
         await expect(page.getByTestId('badgeDialog')).toBeVisible();
@@ -65,55 +70,6 @@ test.describe('on a phone', () => {
         await expect.poll(() => shownCode(page), { timeout: 12_000 }).not.toBe(first);
 
         expect((await scan(request, await shownCode(page))).allowed).toBe(true);
-    });
-
-    test('with the network cut the badge page still draws a code', async ({ page, context, request }) => {
-        await signInAsPortalMember(page, request);
-        await openPortalPage(page, '/portal');
-        await waitForTheWorker(page);
-        await expect.poll(() => keptBadge(page).then((kept) => kept?.enrollmentId ?? null)).not.toBeNull();
-
-        await context.setOffline(true);
-        await page.goto('/portal/badge');
-
-        await expect(page.locator('.mh-badge__drawing svg')).toHaveAttribute('data-modules', '41');
-        await expect(page.getByTestId('badgeTurn')).toHaveText(/^New code in/);
-        await context.setOffline(false);
-    });
-
-    test('the worker keeps the badge page and its files, and nothing of the person', async ({ page, request }) => {
-        const member = await signInAsPortalMember(page, request);
-        await openPortalPage(page, '/portal');
-        await waitForTheWorker(page);
-
-        const kept = await page.evaluate(async () => {
-            const found = [];
-            for (const storeName of await caches.keys()) {
-                const store = await caches.open(storeName);
-                for (const key of await store.keys()) {
-                    found.push({ path: new URL(key.url).pathname, body: await (await store.match(key)).text() });
-                }
-            }
-            return found;
-        });
-
-        const pages = kept.filter((entry) => !entry.path.startsWith('/assets/')).map((entry) => entry.path).sort();
-        expect(pages).toEqual(['/portal/badge']);
-        expect(kept.map((entry) => entry.path)).toEqual(expect.arrayContaining(['/assets/portal/badge.js', '/assets/vendor/qrcode-generator/qrcode.js']));
-        for (const entry of kept.filter((cached) => !cached.path.startsWith('/assets/'))) {
-            expect(entry.body, `${entry.path} holds no forgery secret`).not.toContain('name="_token"');
-        }
-        for (const entry of kept) {
-            expect(entry.body, `${entry.path} holds no name`).not.toContain(member.name);
-            expect(entry.body, `${entry.path} holds no id of the person`).not.toContain(member.person.publicId);
-        }
-    });
-
-    test('the button is in the header of the portal', async ({ page, request }) => {
-        await signInAsPortalMember(page, request);
-        await openPortalPage(page, '/portal');
-        await expect(page.getByTestId('badgeButton')).toBeVisible();
-        await expect(page.getByTestId('badgeButton')).toHaveAccessibleName('Show my membership QR code');
     });
 
     test('a phone revoked on the security page has its next code refused and is offered to be set up again', async ({ page, request }) => {
@@ -163,11 +119,17 @@ test.describe('at a desk', () => {
     test.use({ viewport: { width: 1440, height: 900 } });
 
     test('the header holds no button, and nothing is enrolled', async ({ page, request }) => {
+        const enrolling = [];
+        page.on('request', (sent) => {
+            if (sent.method() === 'POST' && new URL(sent.url()).pathname === '/portal/badge/enrollments') {
+                enrolling.push(sent);
+            }
+        });
         await signInAsPortalMember(page, request);
-        await page.goto('/portal');
+        await page.goto('/portal', { waitUntil: 'load' });
 
         await expect(page.getByTestId('badgeButton')).toBeHidden();
-        await page.waitForLoadState('networkidle');
+        expect(enrolling, 'nothing asked to enroll the browser').toEqual([]);
         expect(await keptBadge(page)).toBeNull();
     });
 });

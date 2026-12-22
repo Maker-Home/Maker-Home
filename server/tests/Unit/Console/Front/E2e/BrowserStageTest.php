@@ -36,22 +36,25 @@ final class BrowserStageTest extends TestCase
         $this->assertSame([
             "docker compose exec -d -T --user {$this->user} -e HOME=/tmp -e MH_IN_CONTAINER=1 -w /opt/makerhome/server mh-server sh -c "
                 .'php artisan mh:test:stage "$1" >"$1/holder.out" 2>&1; echo $? >"$1/.holder.exit"; mv "$1/.holder.exit" "$1/holder.exit" holder /opt/makerhome/tests/e2e/runs/NAME',
+            "docker compose exec -T --user {$this->user} -w /opt/makerhome/referenceFrontend mh-server sh -c ".$this->routesShell().' routes /opt/makerhome/tests/e2e/runs/NAME',
             "docker compose run --rm --no-deps -T --name makerhome-e2e-NAME --user {$this->user} -e HOME=/tmp -e NPM_CONFIG_UPDATE_NOTIFIER=false -e MH_E2E_RUN_FOLDER=/opt/makerhome/tests/e2e/runs/NAME"
                 .' -e MH_E2E_FRONTEND_URL='.self::FRONTEND.' -e MH_E2E_SERVER_URL='.self::SERVER.' mh-playwright npx playwright test --project portal --grep badge',
         ], $processes->commandLines());
         $this->assertStringContainsString('The stage is up: the frontend at '.self::FRONTEND.', the server at '.self::SERVER.'.', $terminal->output());
     }
 
-    public function test_the_public_word_runs_the_desktop_and_the_phone_projects_and_no_word_runs_every_project(): void
+    public function test_the_public_and_phone_words_each_run_their_own_project_and_no_word_runs_every_project(): void
     {
         $processes = new StagingProcessRunner($this->checkout, $this->ready());
 
         $this->stage($processes)->run('public', []);
+        $this->stage($processes)->run('phone', []);
         $this->stage($processes)->run(null, []);
 
         $lines = $processes->commandLines();
-        $this->assertStringEndsWith('mh-playwright npx playwright test --project public --project publicPhone', $lines[1]);
-        $this->assertStringEndsWith('mh-playwright npx playwright test', $lines[3]);
+        $this->assertStringEndsWith('mh-playwright npx playwright test --project public', $lines[2]);
+        $this->assertStringEndsWith('mh-playwright npx playwright test --project phone', $lines[5]);
+        $this->assertStringEndsWith('mh-playwright npx playwright test', $lines[8]);
     }
 
     public function test_after_the_run_the_report_is_kept_and_the_run_folder_is_gone(): void
@@ -252,7 +255,7 @@ final class BrowserStageTest extends TestCase
 
         $this->assertSame(1, $this->stage($processes, $terminal)->run('kiosk', []));
         $this->assertSame([], $processes->commandLines());
-        $this->assertStringContainsString("there is no browser project 'kiosk'. The projects are public, portal, admin, tablet, stage, signIn.", $terminal->errors());
+        $this->assertStringContainsString("there is no browser project 'kiosk'. The projects are public, phone, portal, admin, tablet, stage, signIn.", $terminal->errors());
     }
 
     public function test_packages_older_than_the_lock_file_are_installed_first_in_the_playwright_container(): void
@@ -263,7 +266,7 @@ final class BrowserStageTest extends TestCase
         $this->stage($processes)->run('admin', []);
 
         $this->assertSame("docker compose run --rm --no-deps -T --user {$this->user} -e HOME=/tmp -e NPM_CONFIG_UPDATE_NOTIFIER=false mh-playwright npm ci --no-audit --no-fund", $processes->commandLines()[0]);
-        $this->assertCount(3, $processes->commandLines());
+        $this->assertCount(4, $processes->commandLines());
     }
 
     public function test_packages_older_than_the_lock_file_are_not_installed_while_another_run_is_going(): void
@@ -360,6 +363,19 @@ final class BrowserStageTest extends TestCase
             file_put_contents($this->checkout.'/'.dirname($storage).'/.gitignore', "*\n!.gitignore\n");
         }
         $this->user = fileowner($this->checkout).':'.filegroup($this->checkout);
+    }
+
+    /**
+     * The shell line that lists the frontend's GET routes into the run's folder.
+     */
+    private function routesShell(): string
+    {
+        return 'S="$1/routesStorage"; mkdir -p "$S/framework/cache/data" "$S/framework/views" "$S/bootstrapCache" "$S/logs" '
+            .'&& env -i PATH=/usr/local/bin:/usr/bin:/bin HOME=/tmp TMPDIR="$S" MH_ENVIRONMENT=testing LARAVEL_STORAGE_PATH="$S" '
+            .'APP_SERVICES_CACHE="$S/bootstrapCache/services.php" APP_PACKAGES_CACHE="$S/bootstrapCache/packages.php" '
+            .'APP_CONFIG_CACHE="$S/bootstrapCache/config.php" APP_ROUTES_CACHE="$S/bootstrapCache/routes.php" '
+            .'APP_EVENTS_CACHE="$S/bootstrapCache/events.php" MH_LOG_WRITE=file MH_LOG_FILE="$S/log" '
+            .'php artisan route:list --json --method=GET >"$1/.routes.json" && mv "$1/.routes.json" "$1/routes.json"';
     }
 
     /**

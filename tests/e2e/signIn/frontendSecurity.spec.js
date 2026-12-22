@@ -1,18 +1,17 @@
 // A person's own sign-in security on the frontend's portal pages, driven as a person does (docs/design.md
 // POR-16, SEC-2, SEC-59, MEM-21, R95, D199): the password changed on its own page with the password in use
 // and the second factor in the same form, after which the new one signs in and the old one does not; a
-// change of the sign-in address refused while the undo of the last one can still be pressed; an
-// authenticator app set up through the dialog, its recovery codes shown once and on no later page; an app
-// removed through the dialog; and new recovery codes made, shown once, replacing the old ones.
+// change of the sign-in address refused while the undo of the last one can still be pressed; an app
+// removed through the dialog; and new recovery codes made, shown once, replacing the old ones. An app set up
+// through the dialog is frontendSecondFactor.spec.js.
 
 import { fillSecondFactor, answerReauthentication, makeAdmin, signIn } from '../admin/adminSession.js';
 import { runFixture } from '../helpers/fixtures.js';
 import { openPage } from '../helpers/pages.js';
 import { expect, expectErrorStatus, test } from '../helpers/watch.js';
-import { answerReauthenticationWithPassword } from '../portal/shell/portalPages.js';
 import { authenticatorCode } from './authenticatorCodes.js';
 import {
-    doneButton, frontendUrl, givePassword, mayBeRefusedInPlace, PASSWORD, signInWithPassword, signOutOfThePortal,
+    frontendUrl, givePassword, mayBeRefusedInPlace, PASSWORD, signInWithPassword, signOutOfThePortal,
     startsWith,
 } from './frontendSignInPages.js';
 
@@ -69,31 +68,6 @@ test('a change of the sign-in address is refused while the undo of the last one 
     await expect(page.getByTestId('undoPending').locator('time')).toBeVisible();
     await expect(page.getByTestId('signInAddressForm')).toHaveCount(0);
     await expect(page.getByLabel('New email address')).toHaveCount(0);
-});
-
-test('an authenticator app is set up through the dialog, and its recovery codes are shown once', async ({ page, request }) => {
-    const member = await runFixture(request, 'securityScreens', 'member', { password: PASSWORD });
-    await signIn(page, member, SECOND_FACTORS);
-    await openPage(page, SECOND_FACTORS);
-
-    await page.getByRole('button', { name: 'Add an authenticator app' }).click();
-    await answerReauthenticationWithPassword(page);
-    await expect(page.getByTestId('authenticatorQr')).toBeVisible();
-    const secret = await page.getByTestId('authenticatorSecret').inputValue();
-    await page.getByLabel('What to call it, such as the phone it is on').fill('Phone');
-    await page.getByLabel('The code your app shows now').fill(authenticatorCode(secret));
-    await page.getByRole('button', { name: 'Confirm and set it up' }).click();
-    const codes = await shownRecoveryCodes(page);
-    await doneButton(page).click();
-
-    await openPage(page, SECOND_FACTORS);
-    await expect(page.getByTestId('secondFactors')).toContainText('Phone');
-    await expect(page.getByTestId('recoveryCodes')).toHaveCount(0);
-    const content = await page.content();
-    expect(content, 'the app\'s secret is on no later page').not.toContain(secret.replace(/\s+/g, ''));
-    for (const code of codes) {
-        expect(content, 'no recovery code is on a later page').not.toContain(code);
-    }
 });
 
 test('an authenticator app is removed through the dialog', async ({ page, request }) => {

@@ -1,17 +1,11 @@
 // The plans screens (docs/design.md MEM-3, MEM-6, D238, D317), on a desktop: a plan changed on its page
-// by the head's Save, in place, with the people on it one press away; and the list of plans stepped
-// through from a plan's page, with Back leading to the list.
+// by the head's Save, in place, with the people on it one press away.
 
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
-import { signInAsAdmin } from '../adminSession.js';
-
-/** The admin these screens are for: one who holds a role at the top level of every area. */
-const AS_ADMIN = { fixture: 'adminScreens', method: 'admin' };
 
 test('a plan is changed on its page by the head\'s Save, in place, and the people on it are one press away', async ({ page, request }) => {
-    await signInAsAdmin(page, request, AS_ADMIN);
     const plan = await runFixture(request, 'adminScreens', 'plan');
 
     await openPage(page, `/admin/plans/${plan.publicId}`);
@@ -42,17 +36,4 @@ test('a plan is changed on its page by the head\'s Save, in place, and the peopl
     await expect(page.getByTestId('pill-status').locator('summary')).toHaveText('Status: Lapsed');
     await page.getByRole('link', { name: 'Show everyone' }).click();
     await expect(page).toHaveURL(/\/admin\/people$/);
-});
-
-test('a plan opened from the list steps through it, and Back leads to the list', async ({ page, request }) => {
-    await signInAsAdmin(page, request, AS_ADMIN);
-    await runFixture(request, 'adminScreens', 'plan');
-
-    await openPage(page, '/admin/plans');
-    await page.getByTestId('planLink').first().click();
-    await expect(page).toHaveURL(/\/admin\/plans\/\w+\?from=/);
-    const stepping = page.getByTestId('stepping');
-    await expect(stepping).toContainText(/1 of \d+/);
-    await stepping.getByTestId('back').click();
-    await expect(page).toHaveURL(/\/admin\/plans$/);
 });

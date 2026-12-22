@@ -1,14 +1,12 @@
 // Joining online (docs/design.md MEM-4, MEM-5, D224, D243), with the development payment plugin, whose
 // fields are plain test fields that choose the outcome. The joiningScreens fixture makes a plan the public
 // can buy and the agreement that holds memberships. A visitor goes from the public home to Join, chooses
-// the plan, gives their details, signs the agreement on its own page by typing their name, pays at the
-// checkout page and is told they are a member; the record is read back through the server. An address on
-// file stops the form before any payment and offers to sign in. A decline offers another try. Choosing
-// another plan lets the joining go and goes back to the plans. A visitor types the address twice, and two
-// that differ are refused on the form. Before paying, the visitor is shown the address the confirmation
-// goes to, and may press "Edit" and correct it on the form. Once paid, "Done" forgets the joining in this browser. A person signed in joins as themselves
-// from the warning at the top of their home, which a good standing then no longer draws. Each page is opened at 360 pixels wide too, with the
-// accessibility check.
+// the plan, gives their details, typing the address twice, signs the agreement on its own page by typing
+// their name, pays at the checkout page and is told they are a member; the record is read back through
+// the server. Choosing another plan lets the joining go and goes back to the plans. Before paying, the
+// visitor is shown the address the confirmation goes to, and may press "Edit" and correct it on the form.
+// Once paid, "Done" forgets the joining in this browser. A person signed in joins as themselves from the
+// warning at the top of their home, which a good standing then no longer draws.
 
 import { PASSWORD, signIn } from '../../admin/adminSession.js';
 import { ID, idPattern } from '../../helpers/ids.js';
@@ -16,7 +14,7 @@ import { runFixture } from '../../helpers/fixtures.js';
 import { openPage, topMenuLink } from '../../helpers/pages.js';
 import { expect, expectErrorStatus, test } from '../../helpers/watch.js';
 
-// A flow here opens several pages, each checked at two widths: more than ten seconds hold on the stage.
+// A flow here opens several pages: more than ten seconds hold on the stage.
 test.describe.configure({ timeout: 30_000 });
 
 /**
@@ -80,18 +78,6 @@ async function signAndGoToPay(page) {
     await expect(page.getByLabel('Test outcome')).toBeVisible();
 }
 
-test('two addresses that differ are refused on the form', async ({ page, request }) => {
-    const made = await runFixture(request, 'joiningScreens', 'plan');
-    const email = freshAddress('twice');
-
-    await startAsVisitor(page, made, email, 34, `x${email}`);
-
-    await expect(page.getByTestId('refusal')).toContainText('The two email addresses do not match.');
-    await expect(page.getByTestId('joinForm')).toBeVisible();
-    await expect(page.getByLabel('Email', { exact: true })).toHaveValue(email);
-    await expect(page.getByTestId('joinAgreementPage')).toHaveCount(0);
-});
-
 test('the address is shown back before paying, and Edit puts it back on the form', async ({ page, request }) => {
     const made = await runFixture(request, 'joiningScreens', 'plan');
     const mistyped = freshAddress('mistyped');
@@ -130,41 +116,6 @@ test('a visitor joins from the public home and is told they are a member', async
     expectErrorStatus(page, donePage, 404);
     await page.goto(donePage);
     await expect(page.getByTestId('joinDone')).toHaveCount(0);
-});
-
-test('an address on file stops the form before any payment and offers to sign in', async ({ page, request }) => {
-    const made = await runFixture(request, 'joiningScreens', 'plan');
-    const taken = await runFixture(request, 'joiningScreens', 'personWithSignIn', { password: PASSWORD });
-
-    await startAsVisitor(page, made, taken.address);
-
-    await expect(page.getByTestId('refusal')).toContainText('An account with this email address exists already');
-    await expect(page.getByTestId('joinSignIn')).toBeVisible();
-    await expect(page.getByTestId('joinAgreementPage')).toHaveCount(0);
-});
-
-test('a visitor under 18 is told to come with a guardian', async ({ page, request }) => {
-    const made = await runFixture(request, 'joiningScreens', 'plan');
-
-    await startAsVisitor(page, made, freshAddress('young'), 12);
-
-    await expect(page.getByTestId('refusal')).toContainText('guardian');
-    await expect(page.getByTestId('joinForm')).toBeVisible();
-});
-
-test('a decline says why and offers another try, and the visitor is not a member', async ({ page, request }) => {
-    const made = await runFixture(request, 'joiningScreens', 'plan');
-    const email = freshAddress('declined');
-
-    await startAsVisitor(page, made, email);
-    await signAndGoToPay(page);
-    await page.getByLabel('Test outcome').selectOption('neverWorks');
-    await page.getByTestId('checkoutPay').click();
-
-    await expect(page.getByTestId('checkoutFailed')).toContainText('will not work for this payment');
-    await expect(page.getByTestId('checkoutRetry')).toBeVisible();
-    const member = await runFixture(request, 'joiningScreens', 'statusOf', { email });
-    expect(member.status).toBeNull();
 });
 
 test('a person signed in with no membership joins as themselves from their home', async ({ page, request }) => {

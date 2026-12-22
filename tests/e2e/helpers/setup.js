@@ -13,7 +13,7 @@ const SHARED = { person: ['person', 'person', { age: 40 }] };
 /**
  * The settings the run holds for every spec. Every spec's browser comes from the stage's one address, and
  * the server counts what that address sends: the sign-ins and the steps after the password, those
- * refused among them, the pages opened, the forms a visitor sends and
+ * refused among them, the pages opened, the calls of a member and of an admin, the forms a visitor sends and
  * those refused, the memberships begun, the checkouts started and the purchases left unpaid. So the specs
  * together would pass the limits one person's browser has; the run gives that address room for them all,
  * and a spec stays free of what the specs before it sent. Money is counted in US dollars, and the
@@ -26,6 +26,8 @@ const RUN_SETTINGS = {
     rateLimitSignInStepPerMinute: 1000,
     rateLimitSignInStepFailuresPerMinute: 1000,
     rateLimitPublicReadingPerMinute: 1000,
+    rateLimitSignedInMemberPerMinute: 1000,
+    rateLimitAdminPerMinute: 1000,
     rateLimitPublicWritingPerMinute: 1000,
     rateLimitPublicWritingFailuresPerMinute: 1000,
     rateLimitCheckoutPerMinute: 1000,

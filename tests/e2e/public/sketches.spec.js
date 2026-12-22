@@ -1,6 +1,7 @@
 // The approved sketches drawn whole from the kit's parts (/components/sketches/visitorHome, visitorPanel,
-// memberPanel, memberHome, badge), on a desktop and at 360 pixels: each passes axe, fits 360 pixels,
-// carries the policy, sets one cookie and logs nothing. Then the measures the sketches hold, wide and on a phone: the
+// memberPanel, memberHome, badge), on a desktop: each passes axe, does not scroll sideways, carries the
+// policy, sets one cookie, logs nothing and is drawn in the light theme, which a page for nobody signed in
+// is. Then the measures the sketches hold, wide and on a phone: the
 // headline block flush under the header with the content 78rem wide, Sign in the small button, List,
 // Month and Week on a wide screen alone; the panel's two sides side by side with the line upright, or
 // one above the other with the line across and the jump to the member's side; the facts four in a row
@@ -27,15 +28,15 @@ const REM = 16;
 /** The phone the sketches' narrow pictures are drawn at, in CSS pixels. */
 const PHONE = { width: 390, height: 844 };
 
-smokeTest('the visitor\'s home as the sketch draws it passes the accessibility check, fits 360 pixels, carries the policy, sets one cookie and logs nothing', '/components/sketches/visitorHome');
+smokeTest('the visitor\'s home as the sketch draws it passes the accessibility check, does not scroll sideways, carries the policy, sets one cookie and logs nothing in the light theme', '/components/sketches/visitorHome', { theme: 'light' });
 
-smokeTest('the panel for a visitor as the sketch draws it passes the accessibility check, fits 360 pixels, carries the policy, sets one cookie and logs nothing', '/components/sketches/visitorPanel');
+smokeTest('the panel for a visitor as the sketch draws it passes the accessibility check, does not scroll sideways, carries the policy, sets one cookie and logs nothing in the light theme', '/components/sketches/visitorPanel', { theme: 'light' });
 
-smokeTest('the panel for a member as the sketch draws it passes the accessibility check, fits 360 pixels, carries the policy, sets one cookie and logs nothing', '/components/sketches/memberPanel');
+smokeTest('the panel for a member as the sketch draws it passes the accessibility check, does not scroll sideways, carries the policy, sets one cookie and logs nothing in the light theme', '/components/sketches/memberPanel', { theme: 'light' });
 
-smokeTest('the member\'s home as the sketch draws it passes the accessibility check, fits 360 pixels, carries the policy, sets one cookie and logs nothing', '/components/sketches/memberHome');
+smokeTest('the member\'s home as the sketch draws it passes the accessibility check, does not scroll sideways, carries the policy, sets one cookie and logs nothing in the light theme', '/components/sketches/memberHome', { theme: 'light' });
 
-smokeTest('the badge page as the sketch draws it passes the accessibility check, fits 360 pixels, carries the policy, sets one cookie and logs nothing', '/components/sketches/badge');
+smokeTest('the badge page as the sketch draws it passes the accessibility check, does not scroll sideways, carries the policy, sets one cookie and logs nothing in the light theme', '/components/sketches/badge', { theme: 'light' });
 
 /**
  * The boxes of the facts of a panel, in order.

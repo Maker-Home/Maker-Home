@@ -9,7 +9,7 @@ import { ID, idPattern } from '../../helpers/ids.js';
 import { runFixture } from '../../helpers/fixtures.js';
 import { expect, test } from '../../helpers/watch.js';
 
-// A flow here opens several pages, each checked at two widths: more than ten seconds hold on the stage.
+// A flow here opens several pages: more than ten seconds hold on the stage.
 test.describe.configure({ timeout: 30_000 });
 
 test.use({ viewport: { width: 390, height: 844 } });

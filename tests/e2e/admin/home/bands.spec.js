@@ -5,17 +5,13 @@
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
-import { ownWord, signInAsAdmin } from '../adminSession.js';
-
-/** The admin these screens are for: one who holds a role at the top level of every area. */
-const AS_ADMIN = { fixture: 'adminScreens', method: 'admin' };
+import { ownWord } from '../adminSession.js';
 
 test.describe('on a phone', () => {
     test.use({ viewport: { width: 360, height: 740 } });
 
     test('the bands stand in their order and a card leads to its task list', async ({ page, request }) => {
         await runFixture(request, 'adminScreens', 'minorWithoutGuardian', { name: ownWord('Young') });
-        await signInAsAdmin(page, request, AS_ADMIN);
         await openPage(page, '/admin');
 
         const shortcuts = page.getByTestId('shortcuts');

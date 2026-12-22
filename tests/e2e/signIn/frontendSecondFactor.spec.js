@@ -145,12 +145,23 @@ test('a role holder with no second factor is led to set one up, sees the codes o
     await page.getByLabel('The code your app shows now').fill(authenticatorCode(secret));
     await page.getByRole('button', { name: 'Confirm and set it up' }).click();
 
-    await expect(page.getByTestId('recoveryCodes').getByRole('listitem')).toHaveCount(10);
+    const shown = page.getByTestId('recoveryCodes').getByRole('listitem');
+    await expect(shown).toHaveCount(10);
+    const codes = (await shown.allInnerTexts()).map((code) => code.trim());
     expect(await runFixture(request, 'secondFactorPages', 'rolePowersLive', { address: made.address })).toBe(true);
     await doneButton(page).click();
     await expect(page).toHaveURL(frontendUrl('/admin'));
     await expect(page.getByTestId('adminNavigation')).toBeVisible();
     expect(await page.content(), 'the app\'s secret is shown once').not.toContain(secret);
+
+    await openPage(page, '/portal/security/sign-in');
+    await expect(page.getByTestId('secondFactors')).toContainText('Phone');
+    await expect(page.getByTestId('recoveryCodes')).toHaveCount(0);
+    const content = await page.content();
+    expect(content, 'the app\'s secret is on no later page').not.toContain(secret.replace(/\s+/g, ''));
+    for (const code of codes) {
+        expect(content, 'no recovery code is on a later page').not.toContain(code);
+    }
 });
 
 test('a passkey made on the frontend signs in there, and the server\'s own pages say it belongs to another address', async ({ page, context, request }) => {

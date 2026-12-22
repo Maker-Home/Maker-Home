@@ -1,11 +1,10 @@
 // The permissions component on the real screens: its script starts on a form opened in a modal (New
 // role), so the toolbar shows and a cell's box is enabled, not drawn as it is without script.
 
-import { openAdminPage, signInAsAdmin } from '../adminSession.js';
+import { openAdminPage } from '../adminSession.js';
 import { expect, test } from '../../helpers/watch.js';
 
-test('New role, opened in a modal, draws the component with its script started', async ({ page, request }) => {
-    await signInAsAdmin(page, request, { path: '/admin/roles' });
+test('New role, opened in a modal, draws the component with its script started', async ({ page }) => {
     await openAdminPage(page, '/admin/roles');
 
     await page.getByTestId('newRole').click();
@@ -16,6 +15,3 @@ test('New role, opened in a modal, draws the component with its script started',
     await dialog.getByTestId('rolePermissionsSearch').fill('profile fields');
     await expect(dialog.locator('[data-mh-perms-row]').filter({ hasText: 'Profile fields' }).first()).toBeVisible();
 });
-
-for (const width of [1600, 390]) {
-}

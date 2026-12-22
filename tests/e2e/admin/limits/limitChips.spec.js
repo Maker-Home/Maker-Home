@@ -3,7 +3,7 @@
 // draws the list as it stood before.
 
 import { expect, test } from '../../helpers/watch.js';
-import { openAdminPage, signInAsAdmin } from '../adminSession.js';
+import { openAdminPage } from '../adminSession.js';
 
 /**
  * Mark what the list draws now, so a redraw shows as the mark gone while the page stays the same.
@@ -16,8 +16,7 @@ async function markTheList(page) {
     });
 }
 
-test('a chip filters the list in place and Back returns the list before', async ({ page, request }) => {
-    await signInAsAdmin(page, request, { path: '/admin/limits' });
+test('a chip filters the list in place and Back returns the list before', async ({ page }) => {
     await openAdminPage(page, '/admin/limits');
     const chips = page.getByTestId('limitFilters');
     const before = page.locator('#hitsList > [data-drawn-before]');

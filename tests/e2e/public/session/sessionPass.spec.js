@@ -5,7 +5,7 @@
 // Print and the footer are not printed. With the part after `#` cut short, the page says the link is not
 // complete and draws no code. The shell's links that change the part after `#` (the phone's menu button and
 // its close button, the skip link) still open and close the menu and move the focus, the pass's fragment
-// is put back each time, and a reload still draws the code. The page passes the accessibility check and fits 360 pixels.
+// is put back each time, and a reload still draws the code. The page passes the accessibility check and does not scroll sideways.
 
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';

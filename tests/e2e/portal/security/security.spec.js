@@ -1,55 +1,48 @@
 // The portal's page of where a person is signed in, on a phone (docs/design.md POR-16, SEC-21, API-18):
-// this browser listed among the others by a short name, a personal token made through the dialog that
-// confirms it is you, shown once and revoked, and signing out everywhere through an "are you sure" box, with script and without.
+// this browser listed among the others by a short name, and signing out everywhere through an "are you
+// sure" box, with script and without. Making and revoking a personal token through the dialog that confirms
+// it is you is signIn/frontendDialog.spec.js. Signing out everywhere ends the sign-in, so those tests sign a
+// member of their own in.
 
-import { stage } from '../../helpers/stage.js';
+import { NO_STATE } from '../../helpers/stage.js';
 import { expect, test } from '../../helpers/watch.js';
-import { answerReauthenticationWithPassword, openPortalPage, signInAsPortalMember } from '../shell/portalPages.js';
+import { openPortalPage, signInAsPortalMember } from '../shell/portalPages.js';
 
-test('this browser is listed, a token is made through a reauthentication, shown once and revoked', async ({ page, request }) => {
-    await signInAsPortalMember(page, request, '/portal/security');
-    const name = `Door script ${Date.now()}`;
-
+test('this browser is listed by a short name', async ({ page }) => {
     await openPortalPage(page, '/portal/security');
+
     await expect(page.getByRole('heading', { level: 1, name: 'Where you are signed in' })).toBeVisible();
     await expect(page.getByTestId('signInSessions')).toContainText('This browser');
     await expect(page.getByTestId('signInSessions')).not.toContainText('Mozilla/5.0');
-    await page.getByTestId('makeTokenForm').getByLabel('Name', { exact: true }).fill(name);
-    await page.getByRole('button', { name: 'Create the token' }).click();
-    await answerReauthenticationWithPassword(page);
-
-    const token = await page.getByLabel('The token').inputValue();
-    expect(token.length).toBeGreaterThan(20);
-    await page.getByRole('link', { name: 'Back to your personal access tokens' }).click();
-    expect(await page.content()).not.toContain(token);
-    await page.getByTestId('personalTokens').getByRole('row').filter({ hasText: name }).locator('summary', { hasText: 'Revoke' }).click();
-    await page.getByRole('dialog', { name: `Revoke ${name}?` }).getByRole('button', { name: 'Revoke' }).click();
-    await expect(page.getByTestId('personalTokens')).not.toContainText(name);
 });
 
-test('signing out everywhere signs this browser out', async ({ page, request }) => {
-    await signInAsPortalMember(page, request);
-    await openPortalPage(page, '/portal/security');
-    await page.getByTestId('endAll').locator('summary').click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Sign out everywhere' }).click();
+test.describe('signed in by itself', () => {
+    test.use({ storageState: NO_STATE });
 
-    await expect(page.getByTestId('signInLink')).toBeVisible();
-    await page.goto('/portal/security');
-    await expect(page.locator('form[action$="/sign-in/password"]')).toBeVisible();
-});
-
-test.describe('with script off', () => {
-    test.use({ javaScriptEnabled: false });
-
-    test('signing out everywhere opens in place and asks once', async ({ page, request }) => {
-        await signInAsPortalMember(page, request, '/portal/security');
-
+    test('signing out everywhere signs this browser out', async ({ page, request }) => {
+        await signInAsPortalMember(page, request);
         await openPortalPage(page, '/portal/security');
-        const box = page.getByTestId('endAll');
-        await box.locator('summary').click();
-        await expect(box.getByRole('link', { name: 'Stay signed in' })).toBeVisible();
-        await box.getByRole('button', { name: 'Sign out everywhere' }).click();
+        await page.getByTestId('endAll').locator('summary').click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Sign out everywhere' }).click();
 
         await expect(page.getByTestId('signInLink')).toBeVisible();
+        await page.goto('/portal/security');
+        await expect(page.locator('form[action$="/sign-in/password"]')).toBeVisible();
+    });
+
+    test.describe('with script off', () => {
+        test.use({ javaScriptEnabled: false });
+
+        test('signing out everywhere opens in place and asks once', async ({ page, request }) => {
+            await signInAsPortalMember(page, request, '/portal/security');
+
+            await openPortalPage(page, '/portal/security');
+            const box = page.getByTestId('endAll');
+            await box.locator('summary').click();
+            await expect(box.getByRole('link', { name: 'Stay signed in' })).toBeVisible();
+            await box.getByRole('button', { name: 'Sign out everywhere' }).click();
+
+            await expect(page.getByTestId('signInLink')).toBeVisible();
+        });
     });
 });

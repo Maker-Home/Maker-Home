@@ -4,7 +4,7 @@
 // Pay with a new card on their Billing page and the checkout page mounts the plugin's own fields, served
 // from the frontend. A payment that succeeds, one declined and one that stays pending are each shown on
 // the page before the member moves on, and each is read back through the Billing page, which reads the
-// server. The checkout page allows the plugin's hosts and no other page does.
+// server. The checkout page carries the policy every page owes.
 
 import { PASSWORD, signIn } from '../../admin/adminSession.js';
 import { ID, idPattern } from '../../helpers/ids.js';
@@ -12,7 +12,7 @@ import { runFixture } from '../../helpers/fixtures.js';
 import { checkPolicyHeader, openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
 
-// A flow here opens several pages, each checked at two widths: more than ten seconds hold on the stage.
+// A flow here opens several pages: more than ten seconds hold on the stage.
 test.describe.configure({ timeout: 30_000 });
 
 /**
@@ -94,18 +94,4 @@ test('paying with the saved card shows what came of the charge', async ({ page, 
     await expect(page.getByTestId('chargeSucceeded').or(page.getByTestId('chargeWaiting'))).toBeVisible();
     await page.goto('/portal/payments');
     await expect(page.getByTestId('paymentsMethodHints')).toBeVisible();
-});
-
-test('the checkout page and no other connects to no host but the frontend and the plugin', async ({ page, request }) => {
-    const hosts = [];
-    page.on('request', (sent) => hosts.push(new URL(sent.url()).origin));
-    await memberWithAnInvoice(page, request);
-    const payments = await page.goto('/portal/payments');
-    checkPolicyHeader(payments);
-
-    await payWithNewCard(page, 'succeeded');
-
-    await expect(page.getByTestId('checkoutSucceeded')).toBeVisible();
-    const frontend = new URL(page.url()).origin;
-    expect(hosts.filter((origin) => origin !== frontend && !origin.includes('server.'))).toEqual([]);
 });

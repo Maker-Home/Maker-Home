@@ -198,10 +198,10 @@ test('a person with no password confirms by an emailed link, which works in the 
     await expectTheToken(page, name, '/portal/security');
 });
 
-test('a reload draws the dialog again while the form waits, and its Cancel still drops the form', async ({ page, request }) => {
+test('a reload draws the dialog again while the form waits, Cancel drops the kept form, and the action pressed again is asked anew', async ({ page, request }) => {
     const admin = await makeAdmin(request, 'securityScreens', 'systemAdmin');
     await signIn(page, admin, '/portal/security');
-    const name = `Reloaded script ${Date.now()}`;
+    const name = `Cancelled script ${Date.now()}`;
 
     await askForAToken(page, name);
     await expect(page.getByTestId('confirmDialog')).toBeVisible();
@@ -210,22 +210,11 @@ test('a reload draws the dialog again while the form waits, and its Cancel still
     await expect(page.getByTestId('confirmDialog').getByTestId('reauthentication-action')).toContainText(MAKE_A_TOKEN);
     await page.getByTestId('confirmDialog').getByRole('link', { name: 'Cancel' }).click();
     await expect(page.getByTestId('confirmDialog')).toHaveCount(0);
-    await page.reload();
-    await expect(page.getByTestId('confirmDialog')).toHaveCount(0);
-});
-
-test('Cancel drops the kept form, and the action pressed again is asked anew', async ({ page, request }) => {
-    const admin = await makeAdmin(request, 'securityScreens', 'systemAdmin');
-    await signIn(page, admin, '/portal/security');
-    const name = `Cancelled script ${Date.now()}`;
-
-    await askForAToken(page, name);
-    await expect(page.getByTestId('confirmDialog')).toBeVisible();
-    await page.getByTestId('confirmDialog').getByRole('link', { name: 'Cancel' }).click();
-
-    await expect(page.getByTestId('confirmDialog')).toHaveCount(0);
     await expect(page).toHaveURL(startsWith(frontendUrl('/portal/security')));
     await expect(page.getByTestId('personalTokens')).not.toContainText(name);
+    await page.reload();
+    await expect(page.getByTestId('confirmDialog')).toHaveCount(0);
+
     await askForAToken(page, name);
     const region = await fillSecondFactor(page.getByTestId('confirmDialog'), admin);
     await region.getByRole('button', { name: 'Confirm' }).click();

@@ -23,7 +23,9 @@ use App\Console\Front\Workplace;
  * folder ({@see StageStatus}). Both servers run in the server container because the browser shares that
  * container's network and reaches them on its loopback by names ending in `.localhost`, which a browser
  * counts as a secure context, as the `__Host-` cookies need; the frontend's server gets its own short
- * environment and nothing of the server's. Playwright runs in a container of its own for each run
+ * environment and nothing of the server's. Once the stage is up, the front lists the frontend's GET
+ * routes in the server container into the folder's `routes.json`, which the phone project's guard reads
+ * (tests/e2e/phone/views.spec.js). Playwright runs in a container of its own for each run
  * (`docker compose run --rm mh-playwright`), told the two addresses and the folder. The front does not
  * block on it but looks at it every tenth of a second, so a signal sent to the front alone, as a
  * harness's timeout sends one, is handled at once.
@@ -75,9 +77,16 @@ final readonly class BrowserStage implements BrowserTestRunner
     /** The lock every run shares and an install of the packages takes alone, inside the browser tests' folder. */
     public const string PACKAGES_LOCK = 'node_modules.lock';
 
-    /** Each project word of `mh test e2e`, to the Playwright projects it runs. */
+    /** The frontend's GET routes, as `route:list` gives them, written in the run's folder for the phone project's guard. */
+    public const string ROUTES = 'routes.json';
+
+    /**
+     * Each project word of `mh test e2e`, to the Playwright projects it runs. Playwright runs the `setup`
+     * project, which signs the admin and the member in once, before any project that depends on it.
+     */
     public const array PROJECTS = [
-        'public' => ['public', 'publicPhone'],
+        'public' => ['public'],
+        'phone' => ['phone'],
         'portal' => ['portal'],
         'admin' => ['admin'],
         'tablet' => ['tablet'],
@@ -91,6 +100,18 @@ final readonly class BrowserStage implements BrowserTestRunner
      */
     private const string HOLDER_SHELL = 'php artisan mh:test:stage "$1" >"$1/'.self::HOLDER_OUTPUT.'" 2>&1; '
         .'echo $? >"$1/.'.self::HOLDER_EXIT.'"; mv "$1/.'.self::HOLDER_EXIT.'" "$1/'.self::HOLDER_EXIT.'"';
+
+    /**
+     * The shell line that lists the frontend's GET routes in the server container: `$1` is the run's folder.
+     * The frontend boots with an environment of its own and a storage folder inside the run's folder, so
+     * nothing is written in the checkout's storage, and its routes are written whole by a rename.
+     */
+    private const string ROUTES_SHELL = 'S="$1/routesStorage"; mkdir -p "$S/framework/cache/data" "$S/framework/views" "$S/bootstrapCache" "$S/logs" '
+        .'&& env -i PATH=/usr/local/bin:/usr/bin:/bin HOME=/tmp TMPDIR="$S" MH_ENVIRONMENT=testing LARAVEL_STORAGE_PATH="$S" '
+        .'APP_SERVICES_CACHE="$S/bootstrapCache/services.php" APP_PACKAGES_CACHE="$S/bootstrapCache/packages.php" '
+        .'APP_CONFIG_CACHE="$S/bootstrapCache/config.php" APP_ROUTES_CACHE="$S/bootstrapCache/routes.php" '
+        .'APP_EVENTS_CACHE="$S/bootstrapCache/events.php" MH_LOG_WRITE=file MH_LOG_FILE="$S/log" '
+        .'php artisan route:list --json --method=GET >"$1/.'.self::ROUTES.'" && mv "$1/.'.self::ROUTES.'" "$1/'.self::ROUTES.'"';
 
     /** What every run in the Playwright container is given: a home it can write, and no word from npm about itself. */
     private const array NODE_ENVIRONMENT = ['-e', 'HOME=/tmp', '-e', 'NPM_CONFIG_UPDATE_NOTIFIER=false'];
@@ -158,6 +179,7 @@ final readonly class BrowserStage implements BrowserTestRunner
         try {
             $stage = $this->startStage($run);
             if ($stage !== null) {
+                $this->writeRoutes($run);
                 $playwright = $this->starter->start($this->playwrightCommand($run, $stage, $projects, $passThrough), $this->workplace->root);
                 while (($exit = $playwright()) === null) {
                     usleep(self::LOOK_EVERY);
@@ -340,6 +362,24 @@ final readonly class BrowserStage implements BrowserTestRunner
         $this->terminal->line("The stage is up: the frontend at {$status->frontendUrl}, the server at {$status->serverUrl}.");
 
         return $status;
+    }
+
+    /**
+     * Write the frontend's GET routes in the run's folder, where the phone project's guard reads them. A
+     * list that cannot be made is said, and the guard then fails naming the missing file.
+     *
+     * @param  StageRunFolder  $run  The run.
+     */
+    private function writeRoutes(StageRunFolder $run): void
+    {
+        $exit = $this->processes->run([
+            'docker', 'compose', 'exec', '-T', ...$this->account(),
+            '-w', Workplace::CONTAINER_ROOT.'/referenceFrontend', Workplace::SERVICE,
+            'sh', '-c', self::ROUTES_SHELL, 'routes', $this->inContainer($run),
+        ], $this->workplace->root);
+        if ($exit !== 0) {
+            $this->terminal->error("The frontend's routes could not be listed (exit {$exit}); the phone project's guard fails without them.");
+        }
     }
 
     /**

@@ -5,10 +5,7 @@
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
-import { ownWord, signInAsAdmin } from '../adminSession.js';
-
-/** The admin these screens are for: one who holds a role at the top level of every area. */
-const AS_ADMIN = { fixture: 'adminScreens', method: 'admin' };
+import { ownWord } from '../adminSession.js';
 
 /** The sections of a person's page, in order, each with its id. */
 const SECTIONS = [
@@ -30,7 +27,6 @@ const SECTIONS = [
  * @returns {Promise<string>} The address of the person's page.
  */
 async function openPerson(page, request) {
-    await signInAsAdmin(page, request, AS_ADMIN);
     const person = await runFixture(request, 'adminScreens', 'personNamed', { name: ownWord('Sectioned') });
     const address = `/admin/people/${person.publicId}`;
     await openPage(page, address);
@@ -66,6 +62,3 @@ test.describe('with script', () => {
     });
 });
 
-test.describe('with script off', () => {
-    test.use({ javaScriptEnabled: false });
-});

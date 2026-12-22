@@ -12,7 +12,10 @@
 
 import { openPage } from '../../helpers/pages.js';
 import { smokeTest } from '../../helpers/smoke.js';
+import { NO_STATE } from '../../helpers/stage.js';
 import { expect, test } from '../../helpers/watch.js';
+
+test.use({ storageState: NO_STATE });
 
 /** The kit's page of parts that act in place. */
 const PAGE = '/components/in-place';

@@ -1,8 +1,9 @@
 // What every page the frontend serves must do (docs/codingStandards.md, Pages and JavaScript; docs/design.md
 // SEC-18): carry a content security policy that allows no inline script or style and nothing from another
 // host, and work at 360 pixels wide with no sideways scrolling. openPage() is the helper a spec opens a
-// page with: it checks the policy header, runs axe, and repeats the width check and axe at 360 pixels
-// wide, all under the console watch of the test that calls it.
+// page with: it checks the policy header, runs axe and checks that the page does not scroll sideways, at
+// the width the page is drawn at, under the console watch of the test that calls it. The phone project
+// opens every view at 360 pixels (phone/views.spec.js).
 
 import { checkAccessibility } from './accessibility.js';
 import { expect } from './watch.js';
@@ -92,8 +93,7 @@ export async function checkNoSidewaysScroll(page) {
 
 /**
  * Open a page of the frontend and make the checks every page owes: the policy header, axe, and no
- * sideways scrolling, at the project's own width and again at 360 pixels wide. The page is left at the
- * project's own width. The pointer is moved off the page first: left where the last press was, it can
+ * sideways scrolling, at the width the page is drawn at. The pointer is moved off the page first: left where the last press was, it can
  * stand over a button of the page opened, which axe would then read half-way through the kit's hover
  * transition.
  *
@@ -111,15 +111,6 @@ export async function openPage(page, address, allowed = {}) {
     checkPolicyHeader(response, allowed);
     await checkAccessibility(page);
     await checkNoSidewaysScroll(page);
-
-    const size = page.viewportSize();
-    if (size !== null && size.width !== NARROWEST) {
-        await page.setViewportSize({ width: NARROWEST, height: size.height });
-        await page.reload();
-        await checkAccessibility(page);
-        await checkNoSidewaysScroll(page);
-        await page.setViewportSize(size);
-    }
     return response;
 }
 

@@ -1,4 +1,4 @@
-// The line "Add to your calendar" under the visitor's calendar (docs/design.md EVT-14): a link to the
+// The line "Add to your calendar" under the visitor's calendar, on a phone (docs/design.md EVT-14): a link to the
 // public calendar feed at the address the organization's read gives. With no chip on it is the feed of
 // every published event; once a visitor chooses a category's chip, the calendar is redrawn in place and
 // the line's address carries that category, so a calendar program subscribes to that category alone.

@@ -3,18 +3,17 @@
 // name holds their profile, their sign-in and security and signing out, and a member with no role sees no
 // switch to the admin pages; the manifest and the worker are valid and the portal installs; with the
 // network cut the portal opens as the badge, with the line that says the phone is offline; the worker's
-// store holds the badge page and its files and no answer to a signed-in request; signing out keeps the
-// mark of the offer to install (POR-23); and the page for an old browser passes the checks every page
-// owes at 360 pixels.
+// store holds the badge page and its files, nothing of the person and no answer to a signed-in request;
+// signing out keeps the mark of the offer to install (POR-23); and the page for an old browser passes the
+// checks every page owes at 360 pixels. The test of signing out signs a member of its own in.
 
 import { openPage } from '../../helpers/pages.js';
-import { stage } from '../../helpers/stage.js';
+import { NO_STATE, stage } from '../../helpers/stage.js';
 import { expect, test } from '../../helpers/watch.js';
 import { keptBadge, PHONE } from '../badge/badgePages.js';
-import { openAccountMenu, openPortalMenu, openPortalPage, signInAsPortalMember, waitForTheWorker } from './portalPages.js';
+import { openAccountMenu, openPortalMenu, openPortalPage, signedInMember, signInAsPortalMember, waitForTheWorker } from './portalPages.js';
 
-test('the menu opens as a sheet on a phone, and the account menu holds the person\'s own pages and signing out', async ({ page, request }) => {
-    await signInAsPortalMember(page, request);
+test('the menu opens as a sheet on a phone, and the account menu holds the person\'s own pages and signing out', async ({ page }) => {
     await openPortalPage(page, '/portal');
 
     await expect(page.getByTestId('portalNavigation')).toBeHidden();
@@ -33,8 +32,7 @@ test('the menu opens as a sheet on a phone, and the account menu holds the perso
     await expect(page.getByTestId('securityTabs').getByRole('link', { name: 'How you sign in' })).toHaveAttribute('aria-current', 'page');
 });
 
-test('the portal installs: its manifest names it and its icons, and its worker governs /portal', async ({ page, request }) => {
-    await signInAsPortalMember(page, request);
+test('the portal installs: its manifest names it and its icons, and its worker governs /portal', async ({ page }) => {
     await openPortalPage(page, '/portal');
 
     const manifestAddress = await page.locator('link[rel="manifest"]').getAttribute('href');
@@ -56,8 +54,7 @@ test('the portal installs: its manifest names it and its icons, and its worker g
 test.describe('at a phone\'s width', () => {
     test.use({ viewport: PHONE });
 
-    test('with the network cut the portal opens as the badge, with the line that says the phone is offline', async ({ page, context, request }) => {
-        await signInAsPortalMember(page, request);
+    test('with the network cut the portal opens as the badge, with the line that says the phone is offline', async ({ page, context }) => {
         await openPortalPage(page, '/portal');
         await waitForTheWorker(page);
         await expect.poll(() => keptBadge(page).then((kept) => kept?.enrollmentId ?? null)).not.toBeNull();
@@ -72,8 +69,8 @@ test.describe('at a phone\'s width', () => {
     });
 });
 
-test('the worker keeps the badge page and its files and no answer to a signed-in request', async ({ page, request }) => {
-    await signInAsPortalMember(page, request);
+test('the worker keeps the badge page and its files, nothing of the person and no answer to a signed-in request', async ({ page }) => {
+    const member = await signedInMember(page);
     await openPortalPage(page, '/portal');
     await waitForTheWorker(page);
     await openPortalPage(page, '/portal/profile');
@@ -95,22 +92,30 @@ test('the worker keeps the badge page and its files and no answer to a signed-in
     for (const entry of kept) {
         expect(entry.path === '/portal/badge' || entry.path.startsWith('/assets/'), `${entry.path} is the badge page or a static file`).toBe(true);
     }
-    expect(kept.map((entry) => entry.path)).toContain('/portal/badge');
+    expect(kept.map((entry) => entry.path)).toEqual(expect.arrayContaining(['/portal/badge', '/assets/portal/badge.js', '/assets/vendor/qrcode-generator/qrcode.js']));
     for (const generic of kept.filter((entry) => !entry.path.startsWith('/assets/'))) {
-        expect(generic.body).not.toContain('name="_token"');
-        expect(generic.body).not.toContain(email);
+        expect(generic.body, `${generic.path} holds no forgery secret`).not.toContain('name="_token"');
+        expect(generic.body, `${generic.path} holds no email address of the person`).not.toContain(email);
+    }
+    for (const entry of kept) {
+        expect(entry.body, `${entry.path} holds no name`).not.toContain(member.name);
+        expect(entry.body, `${entry.path} holds no id of the person`).not.toContain(member.person.publicId);
     }
 });
 
-test('signing out keeps the mark of the offer to install', async ({ page, request }) => {
-    await signInAsPortalMember(page, request);
-    await openPortalPage(page, '/portal');
-    await page.evaluate(() => window.localStorage.setItem('mhPortalInstallOffered', '1'));
+test.describe('signed in by itself', () => {
+    test.use({ storageState: NO_STATE });
 
-    await (await openAccountMenu(page)).getByRole('button', { name: 'Sign out' }).click();
+    test('signing out keeps the mark of the offer to install', async ({ page, request }) => {
+        await signInAsPortalMember(page, request);
+        await openPortalPage(page, '/portal');
+        await page.evaluate(() => window.localStorage.setItem('mhPortalInstallOffered', '1'));
 
-    await expect(page.getByTestId('signInLink')).toBeVisible();
-    expect(await page.evaluate(() => window.localStorage.getItem('mhPortalInstallOffered'))).toBe('1');
+        await (await openAccountMenu(page)).getByRole('button', { name: 'Sign out' }).click();
+
+        await expect(page.getByTestId('signInLink')).toBeVisible();
+        expect(await page.evaluate(() => window.localStorage.getItem('mhPortalInstallOffered'))).toBe('1');
+    });
 });
 
 test('the page for an old browser passes the checks every page owes', async ({ page }) => {

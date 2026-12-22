@@ -9,15 +9,15 @@ import { ID, idPattern } from '../../helpers/ids.js';
 import { runFixture } from '../../helpers/fixtures.js';
 import { checkNoSidewaysScroll } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
-import { openPortalMenu, openPortalPage, signInAsPortalMember } from '../shell/portalPages.js';
+import { openPortalMenu, openPortalPage, signedInMember } from '../shell/portalPages.js';
 
-// A flow here opens several pages, each checked at two widths: more than ten seconds hold on the stage.
+// A flow here opens several pages: more than ten seconds hold on the stage.
 test.describe.configure({ timeout: 30_000 });
 
 test('a member with no saved card is sent to save one and brought back to buy an item', async ({ page, request }) => {
     const { name } = await runFixture(request, 'item', 'monthlyWithAUnit', { monthly: 500 });
 
-    await signInAsPortalMember(page, request);
+    await signedInMember(page);
     await openPortalMenu(page);
     await page.getByTestId('portalNavigation').getByRole('link', { name: 'Store', exact: true }).click();
     await openPortalPage(page, '/portal/store');

@@ -1,12 +1,13 @@
-// What the portal's specs share (docs/design.md section 12): signing a person in on the frontend's own
-// sign-in form with the portalGroundScreens fixture's password, opening a portal page with the checks
-// every page owes, and giving a reauthentication with the password in the dialog the frontend draws over the
-// page.
+// What the portal's specs share (docs/design.md section 12): the member the setup project signed in,
+// whose state the portal project's browser holds; signing a fresh member in on the frontend's own sign-in
+// form with the portalGroundScreens fixture's password, for a spec that changes the member's sign-in;
+// opening a portal page with the checks every page owes; and giving a reauthentication with the password
+// in the dialog the frontend draws over the page.
 
 import { PASSWORD, signIn } from '../../admin/adminSession.js';
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';
-import { stage } from '../../helpers/stage.js';
+import { readSignedIn, stage } from '../../helpers/stage.js';
 import { expect } from '../../helpers/watch.js';
 
 export { PASSWORD };
@@ -23,6 +24,20 @@ export async function signInAsPortalMember(page, request, path = '/portal') {
     const member = await runFixture(request, 'portalGroundScreens', 'member', { password: PASSWORD });
     await signIn(page, member, path);
     return member;
+}
+
+/**
+ * The member the setup project signed in, whose state the portal project's browser holds: open a page as
+ * them and see it opened, not sent to sign in.
+ *
+ * @param {import('@playwright/test').Page} page The page, of a context with the member's stored state.
+ * @param {string} [path] The portal page to open.
+ * @returns {Promise<{ person: object, address: string, membership: object }>} The member.
+ */
+export async function signedInMember(page, path = '/portal') {
+    await page.goto(path);
+    await expect(page).toHaveURL(`${stage.frontendUrl}${path}`);
+    return readSignedIn().member;
 }
 
 /**

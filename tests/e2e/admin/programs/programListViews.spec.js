@@ -6,16 +6,12 @@
 import { checkAccessibility } from '../../helpers/accessibility.js';
 import { checkNoSidewaysScroll, NARROWEST, openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
-import { ownWord, signInAsAdmin } from '../adminSession.js';
-
-/** The admin these screens are for: one who holds a role at the top level of every area. */
-const AS_ADMIN = { fixture: 'adminScreens', method: 'admin' };
+import { ownWord } from '../adminSession.js';
 
 test.describe('with script', () => {
     test.use({ viewport: { width: NARROWEST, height: 740 } });
 
-    test('a view of the programs that need more instructors is saved and opens again from the Views menu', async ({ page, request }) => {
-        await signInAsAdmin(page, request, AS_ADMIN);
+    test('a view of the programs that need more instructors is saved and opens again from the Views menu', async ({ page }) => {
         const name = ownWord('Needs instructors');
 
         await openPage(page, '/admin/programs?needsMoreInstructors=yes');

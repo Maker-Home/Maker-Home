@@ -10,7 +10,7 @@
 import { NARROWEST, checkNoSidewaysScroll, openPage } from '../../helpers/pages.js';
 import { checkAccessibility } from '../../helpers/accessibility.js';
 import { expect, test } from '../../helpers/watch.js';
-import { signInAsAdmin } from '../adminSession.js';
+import { signedInAdmin } from '../adminSession.js';
 
 /** The results page as the template draws it, with three groups: two lines, one line and See all, one line. */
 const THREE_GROUPS = `<!doctype html><html lang="en"><head><title>Search</title></head><body>
@@ -70,9 +70,8 @@ async function chosenLine(page, field) {
     return id === null ? null : await page.locator(`[id="${id}"]`).textContent();
 }
 
-test('groups show under the box after the pause, and one character shows nothing', async ({ page, request }) => {
+test('groups show under the box after the pause, and one character shows nothing', async ({ page }) => {
     const asked = await answerThreeGroups(page);
-    await signInAsAdmin(page, request, { path: '/admin' });
     await openPage(page, '/admin');
     const box = page.getByTestId('searchBox');
     const field = box.getByRole('combobox', { name: 'Search' });
@@ -91,9 +90,8 @@ test('groups show under the box after the pause, and one character shows nothing
     await checkAccessibility(page);
 });
 
-test('Down and Up keep the focus in the box, pass between groups and wrap, and Enter opens the chosen line', async ({ page, request }) => {
+test('Down and Up keep the focus in the box, pass between groups and wrap, and Enter opens the chosen line', async ({ page }) => {
     await answerThreeGroups(page);
-    await signInAsAdmin(page, request, { path: '/admin' });
     await openPage(page, '/admin');
     const box = page.getByTestId('searchBox');
     const field = box.getByRole('combobox', { name: 'Search' });
@@ -124,10 +122,10 @@ test('Down and Up keep the focus in the box, pass between groups and wrap, and E
     await expect(page).toHaveURL(/\/admin\/search\/plans\?search=sample$/);
 });
 
-test('at 360 pixels the magnifier opens the search bar under the header, whose Enter opens the results page, and typing there draws the results in place', async ({ page, request }) => {
+test('at 360 pixels the magnifier opens the search bar under the header, whose Enter opens the results page, and typing there draws the results in place', async ({ page }) => {
     const asked = await answerThreeGroups(page);
     await page.setViewportSize({ width: NARROWEST, height: 740 });
-    await signInAsAdmin(page, request, { path: '/admin' });
+    await signedInAdmin(page);
 
     await expect(page.getByTestId('searchBox')).toBeHidden();
     await page.getByTestId('searchButton').click();
@@ -151,8 +149,8 @@ test('at 360 pixels the magnifier opens the search bar under the header, whose E
 test.describe('with script off', () => {
     test.use({ javaScriptEnabled: false });
 
-    test('the box is a plain form whose Enter opens the results page', async ({ page, request }) => {
-        await signInAsAdmin(page, request, { path: '/admin/search' });
+    test('the box is a plain form whose Enter opens the results page', async ({ page }) => {
+        await signedInAdmin(page, '/admin/search');
         const field = page.getByTestId('searchBox').getByRole('combobox', { name: 'Search' });
 
         await field.fill('home');

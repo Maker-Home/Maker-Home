@@ -795,7 +795,7 @@ mh lint dependencies           The check of the dependencies alone
   - buying in the Store;
   - registering for a class;
   - the badge.
-- **The kit's component pages keep their specs,** which hold the overview, each group's page of components and each page of the theme's elements to the accessibility check, to 360 pixels and to the content security policy.
+- **The kit's component pages keep their specs,** which hold the overview, each group's page of components and each page of the theme's elements to the accessibility check and to the content security policy; the phone project holds them to 360 pixels.
 - **Every other screen is held by its feature tests.** A browser spec of it is kept only while it passes; one that breaks is mended where the fault is a helper or a word, and deleted otherwise.
 - **A required spec that fails is mended where the fault is:** the spec, the helper or the page. It is never weakened to pass.
 - **One command builds the stage and takes it down.** It creates a fresh database with every migration applied, seeds it through the same fixture classes PHPUnit uses, starts the API and the reference frontend on free ports against that database, runs Playwright, and stops everything. Its frontend draws no development bar until a person turns it on (`MH_DEV_BAR=off`), since the bar covers what stands at the foot of a page, and the bar's own spec turns it on. The development database and servers are never touched.
@@ -805,11 +805,17 @@ mh lint dependencies           The check of the dependencies alone
 
   | Project | Screen | Covers |
   |---|---|---|
-  | `public` | Desktop, and a phone at 360 pixels wide | The calendar, registration, checkout, joining |
+  | `public` | Desktop | The flows of the public pages: registration, checkout, joining |
   | `portal` | A phone, with touch | The badge, the Store, working offline |
   | `admin` | Desktop | The kit's admin pages and the billing switch |
+  | `signIn` | Desktop | Signing in, the dialog that confirms it is you, and the server's own sign-in pages |
+  | `phone` | A phone, 360 pixels wide | Every view, and what only a phone does: the menu's sheet, the calendar's chips behind More, the modal filling the screen |
   | `tablet` | A tablet | The kit's pages at a tablet's size |
+  | `stage` | No page | The stage's own checks |
 
+- **Desktop runs the flows; the phone opens every view.** `phone/views.js` holds one row for each view the frontend can show, in each state that changes what it draws, and `phone/views.spec.js` opens each at 360 pixels: the checks every page owes, the face's shell as a phone draws it, and, where the row says so, a table stacking its rows and a modal filling the screen.
+- **A new page needs a row.** The command that runs the specs writes the frontend's GET routes to the run's `routes.json`. A test of the phone project fails, naming each one, for every route that no row opens and `phone/notViews.js` does not list with its reason: a redirect, a download or a feed, a file a page loads, a call a page's script makes, a sign-out, or a page that only answers a form. A view whose state no fixture can make yet is listed there too, saying what it needs.
+- **The admin and the member sign in once.** The `setup` project signs each in through the frontend's own form and keeps the browser's state in the run's folder. The `admin`, `portal` and `phone` projects start from that state. A spec that changes the person's sign-in, or what is kept for them, signs a person of its own in, in a context with no stored state. The `signIn` project uses none.
 - **A flow is proven by doing it.** Real clicks and typing, every dialog answered, then two assertions: the stored rows, read back through the API, and the page as it re-rendered. A screenshot proves layout, not behavior.
 - **Every spec watches the console.** One shared helper fails the test on any page error or console error, on a breach of the content security policy, and on a request to a host that is not the stage's.
 - **Find things as a person would:** by role and name, or by `data-testid`. Never by a styling class or by position.
@@ -820,7 +826,7 @@ mh lint dependencies           The check of the dependencies alone
 - **Outside systems are faked.** The payment company's card fields are the fake plugin's test fields, and no request leaves the test servers.
 - **The portal is tested offline.** Its specs cut the network and assert that the shell still opens and the badge still shows, that a code shown offline is accepted by the access check, and that the service worker cached nothing but the generic shell (**JavaScript**).
 - **The forged request is tested in a browser.** The test that sends a state-changing request from a sibling host name (**JavaScript**) is a spec here, because Laravel leaves its forgery check out under PHPUnit.
-- **Every page a spec opens gets an automated accessibility check,** made with axe, as `@axe-core/playwright` (`docs/design.md` OPS-18), and is run once at 360 pixels wide. The library lives in the test folder alone and is never part of the running system.
+- **Every page a spec opens gets an automated accessibility check,** made with axe, as `@axe-core/playwright` (`docs/design.md` OPS-18), at the width the project draws it, with the check that it does not scroll sideways. The library lives in the test folder alone and is never part of the running system.
 - **One worker, short timeouts.** The specs share one seeded database, so they run one at a time. A ten-second timeout makes a hang fail fast. A long flow sets a longer one of its own, with `test.setTimeout`, or for a file of long flows with `test.describe.configure`.
 - **The browser asks for less motion,** so the kit's smooth scrolling does not move a control as it is pressed.
 - **Evidence is kept on failure only:** a screenshot and a trace for a failed test, and the HTML report for the run.

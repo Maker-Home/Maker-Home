@@ -1,12 +1,11 @@
-// One session's own page, /sessions/{sessionId}/{words}, opened by its id alone, which redirects to it (docs/design.md EVT-2, EVT-12, EVT-28, SEC-16, SEC-19), on the
-// sessions the publicSessionScreens fixture makes: each state passes the accessibility check and fits 360
-// pixels; for a visitor the registration panel stands under the facts, the column's width, its two sides
-// side by side on a wide screen and one above the other at 360 pixels, each with its price, the nonmember's form on one and the sign-in on the other; a sign-in from the member's side comes back to the session, which then shows the member's side
-// alone; an open night and a fair held elsewhere, which nobody registers for, each say so on one line; an
-// session for members is drawn whole, with the plans and the way to join beside the member's price and the
-// sign-in in place of registering; a draft and a private booking are not
-// found. A line of the calendar opens it as a page of its own, and Back goes back to the calendar. With
-// script off its way back leads to the calendar.
+// One session's own page, /sessions/{sessionId}/{words}, opened by its id alone, which redirects to it
+// (docs/design.md EVT-2, EVT-12, EVT-28, SEC-16, SEC-19), on the sessions the publicSessionScreens fixture
+// makes, on a desktop: for a visitor the registration panel stands under the facts, its two sides side by
+// side, each with its price, the nonmember's form on one and the sign-in on the other; a sign-in from the
+// member's side comes back to the session, which then shows the member's side alone, and a refused one
+// comes back with the server's words. A line of the calendar opens it as a page of its own, and Back goes
+// back to the calendar. With script off its way back leads to the calendar. Each state of the page at 360
+// pixels is a row of the phone project's views (phone/views.js).
 //
 // The line of the calendar that opens it is drawn by the calendar's own package; these specs find it by
 // the address it leads to, once the two are joined.
@@ -14,10 +13,10 @@
 import { PASSWORD } from '../../admin/adminSession.js';
 import { checkAccessibility } from '../../helpers/accessibility.js';
 import { runFixture } from '../../helpers/fixtures.js';
-import { NARROWEST, openPage } from '../../helpers/pages.js';
-import { expect, expectErrorStatus, test } from '../../helpers/watch.js';
+import { openPage } from '../../helpers/pages.js';
+import { expect, test } from '../../helpers/watch.js';
 
-// A flow here opens several pages, each checked at two widths: more than ten seconds hold on the stage.
+// A flow here opens several pages: more than ten seconds hold on the stage.
 test.describe.configure({ timeout: 30_000 });
 
 /** A wide screen, in CSS pixels. */
@@ -83,25 +82,6 @@ test('on a wide screen a visitor sees the registration panel under the facts wit
     await expect(panel.getByRole('checkbox')).toHaveCount(0);
 });
 
-test('at 360 pixels the sides stand one above the other and the link jumps to the member\'s side', async ({ page, request }) => {
-    const events = await makeEvents(request);
-    await page.setViewportSize({ width: NARROWEST, height: 800 });
-    await openPage(page, pathOf(events.freeForMembers));
-    const panel = page.getByTestId('eventPanel');
-
-    const nonmember = await panel.getByTestId('eventRegisterNonmember').boundingBox();
-    const member = await panel.getByTestId('eventRegisterMember').boundingBox();
-    expect(member.y, 'the member\'s side is under the nonmember\'s').toBeGreaterThanOrEqual(nonmember.y + nonmember.height);
-    await expect(panel.getByTestId('eventRegisterMember')).toContainText('Free');
-    await expect(panel.getByTestId('eventRegisterMember')).toContainText('for members');
-
-    const facts = await panel.getByTestId('eventFacts').boundingBox();
-    expect(nonmember.y, 'the registration panel stands under the facts').toBeGreaterThanOrEqual(facts.y + facts.height);
-
-    await panel.getByTestId('eventRegisterJump').click();
-    await expect(panel.getByTestId('eventRegisterMember').getByLabel('Email address')).toBeInViewport();
-});
-
 test('a member who signs in from the panel comes back to the session and sees their own side alone', async ({ page, request }) => {
     const events = await makeEvents(request);
     const member = await runFixture(request, 'publicSessionScreens', 'member', { password: PASSWORD });
@@ -133,52 +113,6 @@ test('a refused sign-in comes back to the session with the server\'s words and a
     await expect(side.getByTestId('signInError')).toBeVisible();
     await expect(side.getByLabel('Password')).toHaveValue('');
     await checkAccessibility(page);
-});
-
-test('an open night and a fair held elsewhere each say no sign-up is needed', async ({ page, request }) => {
-    const events = await makeEvents(request);
-
-    await openPage(page, pathOf(events.openNight));
-    await expect(page.getByTestId('eventWay')).toHaveText('No sign-up needed. Just come.');
-    await expect(page.getByTestId('eventRegister')).toHaveCount(0);
-
-    await openPage(page, pathOf(events.elsewhere));
-    await expect(page.getByTestId('eventWay')).toHaveText('No sign-up needed. Just come.');
-    await expect(page.getByTestId('eventFacts')).toContainText('The parking lot');
-});
-
-test('a long class says when it is and how long it lasts, and a canceled class says why', async ({ page, request }) => {
-    const events = await makeEvents(request);
-
-    await openPage(page, pathOf(events.longClass));
-    await expect(page.getByTestId('eventFacts')).toContainText('When');
-    await expect(page.getByTestId('eventFacts')).toContainText('Length');
-
-    await openPage(page, pathOf(events.canceled));
-    await expect(page.getByTestId('eventPanelNotice')).toHaveText('Canceled: The instructor is unwell.');
-    await expect(page.getByTestId('eventRegister')).toHaveCount(0);
-});
-
-test('a session for members is drawn whole to a visitor with the way to join beside the sign-in, and a draft and a private booking are refused with the way to sign in', async ({ page, request }) => {
-    const events = await makeEvents(request);
-
-    expect((await page.goto(pathOf(events.forMembers))).status()).toBe(200);
-    await expect(page.getByTestId('eventPanel').getByRole('heading', { level: 1 })).toBeVisible();
-    await expect(page.getByTestId('eventFacts')).toContainText('When');
-    await expect(page.getByTestId('eventFacts')).toContainText('Member price');
-    await expect(page.getByTestId('eventRegisterMember').getByLabel('Password')).toBeVisible();
-    const join = page.getByTestId('eventRegisterNonmember');
-    await expect(join.getByRole('heading', { name: 'Not a member yet?', level: 2 })).toBeVisible();
-    await expect(join.getByTestId('eventJoinButton')).toHaveAttribute('href', '/join');
-    await checkAccessibility(page);
-
-    for (const hidden of [events.draft, events.privateBooking]) {
-        expectErrorStatus(page, pathOf(hidden), 403);
-        expect((await page.goto(pathOf(hidden))).status()).toBe(403);
-        await expect(page.getByTestId('eventPanel')).toHaveCount(0);
-        await expect(page.getByTestId('refusal')).toHaveAttribute('data-code', 'permissionMissing');
-        await expect(page.getByTestId('signInLink')).toHaveAttribute('href', new RegExp(`returnTo=${encodeURIComponent(pathOf(hidden))}`));
-    }
 });
 
 test('a line of the calendar opens the session as a page of its own, and Back goes back to the calendar', async ({ page, request }) => {

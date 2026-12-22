@@ -65,39 +65,6 @@ test('a recovery code signs in once', async ({ page, request }) => {
     await expect(page.getByTestId('errors')).toContainText('That recovery code is not right, or was used already.');
 });
 
-test('an authenticator app is set up from its secret and counts once its first code is confirmed', async ({ page, request }) => {
-    const made = await runFixture(request, 'signInPages', 'withPassword', { password: PASSWORD });
-    await givePassword(page, made.address);
-    await expect(page).toHaveURL(serverUrl('/signIn/security'));
-
-    await page.getByRole('link', { name: /Set up or remove an authenticator app/ }).click();
-    await expect(page).toHaveURL(serverUrl('/signIn/security/secondFactor'));
-    await checkSignInPage(page, null);
-    await page.getByLabel('Current password').first().fill(PASSWORD);
-    await page.getByRole('button', { name: 'Set up an authenticator app' }).click();
-    await expect(page).toHaveURL(serverUrl('/signIn/security/secondFactor/authenticator'));
-    await checkSignInPage(page, null);
-    await expect(page.getByRole('img', { name: 'A QR code for your authenticator app to scan' })).toBeVisible();
-    await expect(page.getByTestId('qr-code').locator('rect')).toHaveAttribute('fill', 'white');
-    await expect(page.getByTestId('qr-code').locator('path')).toHaveAttribute('fill', 'black');
-    const secret = await page.getByTestId('secret').innerText();
-
-    await page.getByLabel('What to call it, such as the phone it is on').fill('Phone');
-    await page.getByLabel('The code your app shows now').fill(authenticatorCode(secret));
-    await page.getByRole('button', { name: 'Confirm and set it up' }).click();
-
-    await expect(page).toHaveURL(serverUrl('/signIn/security/secondFactor/recoveryCodes'));
-    await expect(page.getByTestId('recovery-codes').getByRole('listitem')).toHaveCount(10);
-    // A first set-up's Done leads to the frontend's home, where the person signs in.
-    await page.getByRole('link', { name: 'Done' }).click();
-    await expect(page).toHaveURL(`${stage.frontendUrl}/`);
-    await page.goto(serverUrl('/signIn/security/secondFactor'));
-    await expect(page.getByTestId('authenticator')).toContainText('Phone');
-    await page.goto(serverUrl('/signIn/security/secondFactor/authenticator'));
-    await expect(page).toHaveURL(serverUrl('/signIn/security/secondFactor'));
-    await expect(page.getByText(secret)).toHaveCount(0);
-});
-
 test('a passkey registered on the virtual authenticator signs in as the second factor', async ({ page, context, request }) => {
     // A security key that holds no discoverable credential: its passkey is a second factor alone (SEC-70).
     await addVirtualAuthenticator(page, context, { discoverable: false });
@@ -128,7 +95,7 @@ test('a passkey registered on the virtual authenticator signs in as the second f
     await expect(page.getByTestId('signed-in-as')).toBeVisible();
 });
 
-test('a system admin\'s set-up link leads through a password and a second factor to live role powers', async ({ page, request }) => {
+test('a system admin\'s set-up link leads through a password and an authenticator app, set up from its secret and counted once its first code is confirmed, to live role powers', async ({ page, request }) => {
     const made = await runFixture(request, 'secondFactorPages', 'systemAdminWithSetUpLink');
 
     await page.goto(serverUrl(made.link));
@@ -141,13 +108,24 @@ test('a system admin\'s set-up link leads through a password and a second factor
     expect(await runFixture(request, 'secondFactorPages', 'rolePowersLive', { address: made.address })).toBe(false);
     await page.getByLabel('Current password').first().fill(PASSWORD);
     await page.getByRole('button', { name: 'Set up an authenticator app' }).click();
+    await expect(page).toHaveURL(serverUrl('/signIn/security/secondFactor/authenticator'));
+    await checkSignInPage(page, null);
+    await expect(page.getByRole('img', { name: 'A QR code for your authenticator app to scan' })).toBeVisible();
+    await expect(page.getByTestId('qr-code').locator('rect')).toHaveAttribute('fill', 'white');
+    await expect(page.getByTestId('qr-code').locator('path')).toHaveAttribute('fill', 'black');
     const secret = await page.getByTestId('secret').innerText();
     await page.getByLabel('What to call it, such as the phone it is on').fill('Phone');
     await page.getByLabel('The code your app shows now').fill(authenticatorCode(secret));
     await page.getByRole('button', { name: 'Confirm and set it up' }).click();
     await expect(page).toHaveURL(serverUrl('/signIn/security/secondFactor/recoveryCodes'));
+    await expect(page.getByTestId('recovery-codes').getByRole('listitem')).toHaveCount(10);
 
     expect(await runFixture(request, 'secondFactorPages', 'rolePowersLive', { address: made.address })).toBe(true);
     await page.getByRole('link', { name: 'Done' }).click();
     await expect(page.getByTestId('role-needs-second-factor')).toHaveCount(0);
+    await page.goto(serverUrl('/signIn/security/secondFactor'));
+    await expect(page.getByTestId('authenticator')).toContainText('Phone');
+    await page.goto(serverUrl('/signIn/security/secondFactor/authenticator'));
+    await expect(page).toHaveURL(serverUrl('/signIn/security/secondFactor'));
+    await expect(page.getByText(secret)).toHaveCount(0);
 });

@@ -3,11 +3,15 @@
 // request and its response, the token shown only as hidden (D275, R665); with script off the bar is a
 // plain table at the foot of the page and a call opens as a page of its own, with no Copy button; and
 // Preferences, opened from the account menu, turns it off and on again. The stage draws no bar until a
-// person turns it on, so each test first turns it on there.
+// person turns it on, so each test first turns it on there, for an admin of its own: the bar, once on,
+// stays on for the person, and would cover the foot of every page of the admin the other specs share.
 
 import { openPage } from '../helpers/pages.js';
+import { NO_STATE } from '../helpers/stage.js';
 import { expect, test } from '../helpers/watch.js';
 import { signInAsAdmin } from './adminSession.js';
+
+test.use({ storageState: NO_STATE });
 
 test.beforeEach(async ({ page, request }) => {
     await signInAsAdmin(page, request);
@@ -53,22 +57,18 @@ test('a call of the list opens in the modal with its request and its response, a
 test.describe('with script off', () => {
     test.use({ javaScriptEnabled: false });
 
-    test('the bar is a plain table at the foot of the page', async ({ page }) => {
+    test('the bar is a plain table at the foot of the page, and a call opens as a page of its own, with no Copy button', async ({ page }) => {
         await openPage(page, '/admin');
-        const bar = page.getByTestId('devBar');
 
+        const bar = page.getByTestId('devBar');
         await expect(bar.getByRole('button')).toHaveCount(0);
         await expect(bar.getByTestId('devBarCall').first()).toBeVisible();
         await expect(bar).toContainText('GET /api/v1/');
         await expect(bar.getByTestId('devBarCallBar').first()).toHaveAttribute('title', /Server boot [\d,]+ ms · Server work [\d,]+ ms · Database [\d.,]+ ms, \d+ statements? · Wire [\d,]+ ms/);
         await expect(bar.getByTestId('devBarPageAccount')).toContainText(/Frontend [\d,]+ ms/);
         await expect(bar.getByTestId('devBarLegend')).toContainText('Server boot');
-    });
 
-    test('a call of the list opens as a page of its own, with no Copy button', async ({ page }) => {
-        await openPage(page, '/admin');
-        await page.getByTestId('devBar').getByTestId('devBarCallOpen').first().click();
-
+        await bar.getByTestId('devBarCallOpen').first().click();
         const call = page.getByTestId('devCall');
         await expect(call.getByRole('heading', { name: 'Request' })).toBeVisible();
         await expect(call.getByRole('heading', { name: 'Response' })).toBeVisible();

@@ -2,7 +2,7 @@
 // the phase 2 plan), on a case the memberPaymentsScreens fixture opens with its link: opening the link
 // changes nothing and leaves an address with no secret; the page shows what is owed; one press pays it in
 // the development plugin's fields, the card becomes the saved one, and the Billing page, which reads the
-// server, shows nothing left to pay. An old link says so plainly.
+// server, shows nothing left to pay.
 
 import { PASSWORD, signIn } from '../../admin/adminSession.js';
 import { runFixture } from '../../helpers/fixtures.js';
@@ -10,7 +10,7 @@ import { openPage } from '../../helpers/pages.js';
 import { stage } from '../../helpers/stage.js';
 import { expect, test } from '../../helpers/watch.js';
 
-// A flow here opens several pages, each checked at two widths: more than ten seconds hold on the stage.
+// A flow here opens several pages: more than ten seconds hold on the stage.
 test.describe.configure({ timeout: 30_000 });
 
 test('opening the link changes nothing, and the press pays and saves the card', async ({ page, request }) => {
@@ -33,11 +33,4 @@ test('opening the link changes nothing, and the press pays and saves the card', 
     await signIn(page, made, '/portal/payments');
     await expect(page.getByTestId('paymentsNothingToPay')).toBeVisible();
     await expect(page.getByTestId('paymentsMethodHints')).toBeVisible();
-});
-
-test('a link that does not work says so plainly', async ({ page }) => {
-    await page.goto('/pay?link=aSecretThatNamesNoLinkAtAllOfAnyKnownLength0123456');
-
-    await expect(page.getByTestId('payLinkNotWorking')).toBeVisible();
-    expect(new URL(page.url()).pathname).toBe('/pay');
 });

@@ -5,20 +5,17 @@
 // child", which draws a child's fields with "Remove" and "+ Add child". Pressing "Continue to
 // payment" holds the seat and lands on the checkout page; coming back unpaid, the panel says the seat is
 // held, until when, with Pay; letting the seat go draws the form again. A press with nothing typed comes
-// back in the server's words. Each is done at 360 pixels and on a wide screen, from a line of the calendar,
-// and with script off on the session's own page. Paying for the seat is nonmemberPay.spec.js.
+// back in the server's words. Each is done on a desktop, and with script off on the session's own page;
+// the side at 360 pixels is a row of the phone project's views. Paying for the seat is nonmemberPay.spec.js.
 
 import { checkAccessibility } from '../../helpers/accessibility.js';
 import { ID, idPattern } from '../../helpers/ids.js';
 import { runFixture } from '../../helpers/fixtures.js';
-import { NARROWEST, checkNoSidewaysScroll, openPage } from '../../helpers/pages.js';
+import { openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
 
-// A flow here opens several pages, each checked at two widths: more than ten seconds hold on the stage.
+// A flow here opens several pages: more than ten seconds hold on the stage.
 test.describe.configure({ timeout: 30_000 });
-
-/** A wide screen, in CSS pixels. */
-const WIDE = 1440;
 
 /**
  * The sessions made for one test.
@@ -74,63 +71,56 @@ async function holdASeat(page, side) {
     await expect(page).toHaveURL(idPattern('\\/checkout\\/', ID, '$'));
 }
 
-for (const [name, width] of [['at 360 pixels', NARROWEST], ['on a wide screen', WIDE]]) {
-    test.describe(name, () => {
-        test.use({ viewport: { width, height: 900 } });
+test('a visitor goes straight to payment, comes back unpaid to the seat held with Pay, and lets it go', async ({ page, request }) => {
+    const events = await makeEvents(request);
+    await openPage(page, pathOf(events.twoPriceClass));
+    const side = page.getByTestId('eventRegisterNonmember');
+    await expect(side.getByRole('heading', { name: 'Not a member? Register here', level: 2 })).toBeVisible();
+    await expect(side).not.toContainText(/guest/i);
+    await expect(side).not.toContainText(/emergency/i);
+    await expect(side.getByLabel('Child\'s name')).toHaveCount(0);
 
-        test('a visitor goes straight to payment, comes back unpaid to the seat held with Pay, and lets it go', async ({ page, request }) => {
-            const events = await makeEvents(request);
-            await openPage(page, pathOf(events.twoPriceClass));
-            const side = page.getByTestId('eventRegisterNonmember');
-            await expect(side.getByRole('heading', { name: 'Not a member? Register here', level: 2 })).toBeVisible();
-            await expect(side).not.toContainText(/guest/i);
-            await expect(side).not.toContainText(/emergency/i);
-            await expect(side.getByLabel('Child\'s name')).toHaveCount(0);
+    await holdASeat(page, side);
+    await openPage(page, pathOf(events.twoPriceClass));
 
-            await holdASeat(page, side);
-            await openPage(page, pathOf(events.twoPriceClass));
+    await expect(side.getByRole('heading', { name: 'Your seat is held', level: 2 })).toBeVisible();
+    await expect(side).toContainText(/Until \d{1,2}:\d{2} [ap]m\. After that it is released for someone else\./);
+    await expect(side.getByTestId('eventPurchaseAddressShown')).toContainText('We will send your confirmation to');
+    await expect(side.getByTestId('eventPurchasePayButton')).toHaveText('Pay $50.00');
+    await checkAccessibility(page);
 
-            await expect(side.getByRole('heading', { name: 'Your seat is held', level: 2 })).toBeVisible();
-            await expect(side).toContainText(/Until \d{1,2}:\d{2} [ap]m\. After that it is released for someone else\./);
-            await expect(side.getByTestId('eventPurchaseAddressShown')).toContainText('We will send your confirmation to');
-            await expect(side.getByTestId('eventPurchasePayButton')).toHaveText('Pay $50.00');
-            await checkAccessibility(page);
-            await checkNoSidewaysScroll(page);
+    await side.getByTestId('eventPurchaseLetGoButton').click();
+    await expect(side.getByTestId('eventPurchaseButton')).toBeVisible();
+});
 
-            await side.getByTestId('eventPurchaseLetGoButton').click();
-            await expect(side.getByTestId('eventPurchaseButton')).toBeVisible();
-        });
+test('a press with nothing typed comes back in the server\'s words with the field marked', async ({ page, request }) => {
+    const events = await makeEvents(request);
+    await openPage(page, pathOf(events.twoPriceClass));
+    const side = page.getByTestId('eventRegisterNonmember');
 
-        test('a press with nothing typed comes back in the server\'s words with the field marked', async ({ page, request }) => {
-            const events = await makeEvents(request);
-            await openPage(page, pathOf(events.twoPriceClass));
-            const side = page.getByTestId('eventRegisterNonmember');
+    await typeAddress(side, ownAddress());
+    await side.getByTestId('eventPurchaseButton').click();
 
-            await typeAddress(side, ownAddress());
-            await side.getByTestId('eventPurchaseButton').click();
+    await expect(side.getByTestId('eventNonmemberRefused')).toBeVisible();
+    await expect(side.getByLabel('Your name')).toHaveAttribute('aria-invalid', 'true');
+    await checkAccessibility(page);
+});
 
-            await expect(side.getByTestId('eventNonmemberRefused')).toBeVisible();
-            await expect(side.getByLabel('Your name')).toHaveAttribute('aria-invalid', 'true');
-            await checkAccessibility(page);
-        });
+test('two email addresses that differ are refused in place, and nothing is held', async ({ page, request }) => {
+    const events = await makeEvents(request);
+    await openPage(page, pathOf(events.twoPriceClass));
+    const side = page.getByTestId('eventRegisterNonmember');
 
-        test('two email addresses that differ are refused in place, and nothing is held', async ({ page, request }) => {
-            const events = await makeEvents(request);
-            await openPage(page, pathOf(events.twoPriceClass));
-            const side = page.getByTestId('eventRegisterNonmember');
+    await side.getByLabel('Your name').fill('Sample Visitor');
+    await typeAddress(side, 'visitor@example.org', 'visiter@example.org');
+    await side.getByTestId('eventPurchaseButton').click();
 
-            await side.getByLabel('Your name').fill('Sample Visitor');
-            await typeAddress(side, 'visitor@example.org', 'visiter@example.org');
-            await side.getByTestId('eventPurchaseButton').click();
-
-            await expect(page).toHaveURL(new RegExp(`${pathOf(events.twoPriceClass)}/[a-z0-9-]+$`));
-            await expect(side.getByTestId('eventNonmemberRefused')).toContainText('The two email addresses do not match.');
-            await expect(side.getByLabel('Confirm email', { exact: true })).toHaveAttribute('aria-invalid', 'true');
-            await expect(side.getByTestId('eventPurchaseButton')).toBeVisible();
-            await checkAccessibility(page);
-        });
-    });
-}
+    await expect(page).toHaveURL(new RegExp(`${pathOf(events.twoPriceClass)}/[a-z0-9-]+$`));
+    await expect(side.getByTestId('eventNonmemberRefused')).toContainText('The two email addresses do not match.');
+    await expect(side.getByLabel('Confirm email', { exact: true })).toHaveAttribute('aria-invalid', 'true');
+    await expect(side.getByTestId('eventPurchaseButton')).toBeVisible();
+    await checkAccessibility(page);
+});
 
 test('a parent adds a child, then a second, and removes one, with what was typed kept', async ({ page, request }) => {
     const events = await makeEvents(request);
@@ -156,17 +146,15 @@ test('a parent adds a child, then a second, and removes one, with what was typed
     await expect(side.getByLabel('Child\'s name')).toHaveValue('');
 });
 
-test('from a line of the calendar the press goes on to the checkout page, and letting the seat go draws the form again', async ({ page, request }) => {
+test('from the session\'s page the press goes on to the checkout page, and letting the seat go draws the form again', async ({ page, request }) => {
     const events = await makeEvents(request);
-    await openPage(page, '/');
-    await page.locator(`a[href*="${pathOf(events.twoPriceClass)}/"]`).first().click();
+    await openPage(page, pathOf(events.twoPriceClass));
     const side = page.getByTestId('eventRegisterNonmember');
     await expect(side).toBeVisible();
 
     await holdASeat(page, side);
 
-    await openPage(page, '/');
-    await page.locator(`a[href*="${pathOf(events.twoPriceClass)}/"]`).first().click();
+    await page.goto(pathOf(events.twoPriceClass));
     await expect(side.getByRole('heading', { name: 'Your seat is held', level: 2 })).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`${pathOf(events.twoPriceClass)}/[a-z0-9-]+$`));
     await side.getByTestId('eventPurchaseLetGoButton').click();
