@@ -23,7 +23,8 @@ use Tests\TestCase;
  * - `alert`: an element of the class alert, not `<x-alert>` or `<x-refusal>`;
  * - `head`: a page, a view that opens a layout and is not a box of the modal (`<x-modal-page>`, or a box
  *   that stays in the modal and draws its head with `<x-modal-header>`), with no `<x-page-header>` (or
- *   `<x-record-head>`, the head of a record's page that is its form); or any page that writes an `h1` by
+ *   `<x-record-head>`, the head of a record's page that is its form, or `<x-hero>`, the headline block that
+ *   leads a public page); or any page that writes an `h1` by
  *   hand, outside those heads;
  * - `buttonPlace`: a button of a page that stands outside the page's head, a card, a row, a tab or a
  *   form, or a sample in a part of the kit's group pages (<x-kit.part>). Only a page is read for this: a
@@ -154,10 +155,8 @@ final class KitMarkupTest extends TestCase
         'alert' => [],
         'format' => [],
         'head' => [
-            'kit/sketch.blade.php',
             'kit/sketches/badge.blade.php',
             'portal/badge/show.blade.php',
-            'public/home.blade.php',
         ],
         // A row of links that unfolds its own fields, a row of <x-repeater>: no list drops from it.
         'dropdown' => [
@@ -398,7 +397,7 @@ final class KitMarkupTest extends TestCase
                 $page = $page || str_starts_with($tag['name'], 'x-layouts.');
                 $formPage = $formPage || in_array($tag['name'], ['x-modal-page', 'x-modal-header'], true);
                 $handTitle = $handTitle || $tag['name'] === 'h1';
-                $headed = $headed || in_array($tag['name'], ['x-page-header', 'x-record-head'], true);
+                $headed = $headed || in_array($tag['name'], ['x-page-header', 'x-record-head', 'x-hero'], true);
                 $classes = ViewMarkup::classes($tag['attributes']);
                 $broken['notice'] = $broken['notice'] || ($tag['name'] !== 'x-refusal' && preg_match('/(?<![\w-])data-mh-notice(?![\w-])/', $tag['attributes']) === 1);
                 $broken['button'] = $broken['button'] || $this->isHandButton($tag['name'], $tag['attributes'], $classes);

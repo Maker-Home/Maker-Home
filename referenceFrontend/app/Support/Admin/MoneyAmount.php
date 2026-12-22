@@ -115,4 +115,25 @@ final class MoneyAmount
 
         return new Money($amount->amount - $taken->amount, $amount->currency);
     }
+
+    /**
+     * The whole percent, rounded to the nearest, by which an amount falls below a number of times another of
+     * the same currency: `1 - amount / (times * than)`, for a saving a page shows that its answer does not
+     * give. Below zero where it is more; null where what it is set against is nothing.
+     *
+     * @param  Money  $amount  The amount.
+     * @param  Money  $than  The amount it is set against, once.
+     * @param  int  $times  How many times of it, at least 1.
+     *
+     * @throws \InvalidArgumentException When the two are of different currencies.
+     */
+    public static function percentBelow(Money $amount, Money $than, int $times): ?int
+    {
+        if ($amount->currency !== $than->currency) {
+            throw new \InvalidArgumentException("Money is worked in one currency, and {$than->currency} is not {$amount->currency}.");
+        }
+        $whole = $than->amount * $times;
+
+        return $whole <= 0 ? null : (int) round(100 * (1 - $amount->amount / $whole));
+    }
 }

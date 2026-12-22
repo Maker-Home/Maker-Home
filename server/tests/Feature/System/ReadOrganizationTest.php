@@ -49,6 +49,7 @@ final class ReadOrganizationTest extends SystemTestCase
             SystemSettings::ORGANIZATION_INTRODUCTION => 'A sample line under it.',
             SystemSettings::ORGANIZATION_REASONS_TO_JOIN => "Tools for members.\nClasses every week.",
             SystemSettings::ORGANIZATION_ABOUT_TEACHING => "Members teach the classes.\nPick a program below.",
+            SystemSettings::ORGANIZATION_ABOUT_MEMBERSHIP => "## Visit first\nCome to an open night.",
             SystemSettings::ORGANIZATION_POSTAL_ADDRESS => "2201 Sample Row, Suite 3\nSampletown, FL 33601",
             PeopleSettings::AGE_BANDS => [0, 13, 21],
             AccessSettings::DOOR_UNLOCK_MAX_SECONDS => 27000,
@@ -67,7 +68,7 @@ final class ReadOrganizationTest extends SystemTestCase
         unset($answer['notSet']);
         $this->assertSame([
             'name' => 'A Sample Workshop', 'timeZone' => 'America/Chicago', 'currency' => 'CAD', 'securityContact' => 'mailto:security@example.org',
-            'headline' => 'A sample headline', 'introduction' => 'A sample line under it.', 'reasonsToJoin' => "Tools for members.\nClasses every week.", 'aboutTeaching' => "Members teach the classes.\nPick a program below.", 'postalAddress' => ['2201 Sample Row, Suite 3', 'Sampletown, FL 33601'], 'ageBands' => [0, 13, 21], 'waitlistMode' => 'everyone',
+            'headline' => 'A sample headline', 'introduction' => 'A sample line under it.', 'reasonsToJoin' => "Tools for members.\nClasses every week.", 'aboutTeaching' => "Members teach the classes.\nPick a program below.", 'aboutMembership' => "## Visit first\nCome to an open night.", 'postalAddress' => ['2201 Sample Row, Suite 3', 'Sampletown, FL 33601'], 'ageBands' => [0, 13, 21], 'waitlistMode' => 'everyone',
             'calendarFeedUrl' => $answer['calendarFeedUrl'],
             'readsAccessCards' => $answer['readsAccessCards'],
             'challengeRequired' => false,
@@ -101,11 +102,11 @@ final class ReadOrganizationTest extends SystemTestCase
         $this->callOperation('GET', '/api/v1/organization')->assertStatus(200)->assertJsonPath('reasonsToJoin', null);
     }
 
-    public function test_with_no_text_about_teaching_set_it_reads_null(): void
+    public function test_with_no_text_about_teaching_or_membership_set_both_read_null(): void
     {
         $this->swap(SettingsReader::class, new StaticSettings($this->defaults()));
 
-        $this->callOperation('GET', '/api/v1/organization')->assertStatus(200)->assertJsonPath('aboutTeaching', null);
+        $this->callOperation('GET', '/api/v1/organization')->assertStatus(200)->assertJsonPath('aboutTeaching', null)->assertJsonPath('aboutMembership', null);
     }
 
     public function test_with_no_postal_address_set_it_reads_no_lines(): void
@@ -203,6 +204,7 @@ final class ReadOrganizationTest extends SystemTestCase
         $this->assertSame('', $declarations->find(SystemSettings::ORGANIZATION_INTRODUCTION)?->default);
         $this->assertSame('', $declarations->find(SystemSettings::ORGANIZATION_REASONS_TO_JOIN)?->default);
         $this->assertSame('', $declarations->find(SystemSettings::ORGANIZATION_ABOUT_TEACHING)?->default);
+        $this->assertSame('', $declarations->find(SystemSettings::ORGANIZATION_ABOUT_MEMBERSHIP)?->default);
     }
 
     /**

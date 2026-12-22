@@ -40,6 +40,9 @@ final class SampleSetWords
     /** What the organization says of teaching there, in Markdown, which a person who teaches nothing reads on the Teaching page. */
     public const string ABOUT_TEACHING = "## We are always looking for instructors\n\nEvery class here is taught by someone who knows the tool and wants to share it. You don't have to be a member to teach.\n\n## How it works\n\n- Say which class you would like to teach, and the area's steward gets in touch.\n- Once you are certified to teach it, you schedule sessions when you like.\n- You take attendance on your phone, hand it in, and you are paid for the session.\n";
 
+    /** What the organization says of membership, in Markdown, which a visitor reads on the Become a member page. */
+    public const string ABOUT_MEMBERSHIP = "## Visit first\n\nCome to an open night, any Tuesday evening, to see the shops and meet members before you join.\n\n## Orientation\n\nCome to one whenever suits you after joining. It covers the rules, how to get in and safety, and your access card is given at the end.\n\n## Families\n\nA family plan covers people who live together. Each person has their own access card, their own orientation and their own safety classes.\n";
+
     /** The sample site, the one area at the top, which every other sample area is inside. */
     public const string SITE = '4931 W Nassau';
 

@@ -108,6 +108,14 @@ final class SystemSettingsTest extends TestCase
         }
     }
 
+    public function test_the_text_about_membership_is_markdown_as_a_description_is_or_empty(): void
+    {
+        $check = SystemSettings::checks()[SystemSettings::ORGANIZATION_ABOUT_MEMBERSHIP];
+
+        $this->assertNull($check("## Visit first\n\n- Come to an **open night**."));
+        $this->assertNotNull($check(str_repeat('a', ProgramFields::DESCRIPTION_MAX + 1)));
+    }
+
     public function test_the_alert_repeat_window_is_held_between_a_minute_and_a_day(): void
     {
         $check = SystemSettings::checks()[SystemSettings::ALERT_REPEAT_SECONDS];

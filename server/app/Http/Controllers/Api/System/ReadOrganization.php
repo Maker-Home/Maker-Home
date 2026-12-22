@@ -92,6 +92,7 @@ final readonly class ReadOrganization
         $details = OrganizationDetail::cases();
         $reasons = $this->settings->text(SystemSettings::ORGANIZATION_REASONS_TO_JOIN);
         $aboutTeaching = $this->settings->text(SystemSettings::ORGANIZATION_ABOUT_TEACHING);
+        $aboutMembership = $this->settings->text(SystemSettings::ORGANIZATION_ABOUT_MEMBERSHIP);
         $address = trim($this->settings->text(SystemSettings::ORGANIZATION_POSTAL_ADDRESS));
         $logo = $this->logos->now();
         $stored = $this->store->storedOf(array_map(static fn (OrganizationDetail $detail): string => $detail->setting(), $details));
@@ -105,6 +106,7 @@ final readonly class ReadOrganization
             $this->settings->text(SystemSettings::ORGANIZATION_INTRODUCTION),
             $reasons === '' ? null : $reasons,
             $aboutTeaching === '' ? null : $aboutTeaching,
+            $aboutMembership === '' ? null : $aboutMembership,
             $address === '' ? [] : array_map(trim(...), explode("\n", $address)),
             array_values(array_filter($details, static fn (OrganizationDetail $detail): bool => ! in_array($detail->setting(), $stored, true))),
             array_map(static fn (AgeBand $band): int => $band->from, $this->ages->listBands()),

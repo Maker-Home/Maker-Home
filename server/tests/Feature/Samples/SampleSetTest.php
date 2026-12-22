@@ -418,16 +418,18 @@ final class SampleSetTest extends SampleSetTestCase
         }
     }
 
-    public function test_the_set_writes_the_words_about_teaching_and_anyone_reads_them(): void
+    public function test_the_set_writes_the_words_about_teaching_and_membership_and_anyone_reads_them(): void
     {
         DB::beginTransaction();
         try {
             $this->asSystem(fn (): int => $this->app->make(OrganizationSamples::class)->settings());
             $this->app->make(StoredSettings::class)->refresh();
 
-            $about = $this->callOperation('GET', '/api/v1/organization')->assertStatus(200)->json('aboutTeaching');
-            $this->assertSame(SampleSetWords::ABOUT_TEACHING, $about);
+            $organization = $this->callOperation('GET', '/api/v1/organization')->assertStatus(200);
+            $this->assertSame(SampleSetWords::ABOUT_TEACHING, $organization->json('aboutTeaching'));
+            $this->assertSame(SampleSetWords::ABOUT_MEMBERSHIP, $organization->json('aboutMembership'));
             $this->assertNull(SystemSettings::checks()[SystemSettings::ORGANIZATION_ABOUT_TEACHING](SampleSetWords::ABOUT_TEACHING), 'The sample is Markdown the setting takes.');
+            $this->assertNull(SystemSettings::checks()[SystemSettings::ORGANIZATION_ABOUT_MEMBERSHIP](SampleSetWords::ABOUT_MEMBERSHIP), 'The sample is Markdown the setting takes.');
         } finally {
             DB::rollBack();
             $this->app->make(StoredSettings::class)->refresh();

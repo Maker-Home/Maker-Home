@@ -11,7 +11,7 @@
 <x-layouts.public :title="$title" width="reading">
     <section aria-labelledby="agreementTitle" data-testid="joinAgreementPage">
         <x-page-header :title="$title" :back="$back" :back-label="JoinSteps::BACK_LABEL" title-id="agreementTitle">{{ $step }}</x-page-header>
-        @include('public.join.steps', ['at' => JoinSteps::SIGN, 'signs' => true])
+        @include('public.join.steps', ['at' => JoinSteps::DETAILS_AND_AGREEMENTS, 'signs' => true])
         @if ($textRefusal !== null)
             <x-refusal :refusal="$textRefusal" />
         @else

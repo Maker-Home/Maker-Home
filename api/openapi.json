@@ -159549,6 +159549,7 @@
                     "introduction",
                     "reasonsToJoin",
                     "aboutTeaching",
+                    "aboutMembership",
                     "postalAddress",
                     "notSet",
                     "ageBands",
@@ -159565,10 +159566,10 @@
                     "firstTermStartsWithinDays",
                     "sessionTerms"
                 ],
-                "description": "What the organization calls itself, how it counts time and money, which of those nobody has set, the headline of its public home and the line under it, its reasons to join, what it says of teaching there, its postal address, where a problem with the system's security is reported, its logo, its age groups, the address of its public calendar feed, whether any of its hardware reads access cards, whether Gravatars are looked up, whether the Feedback button is drawn, the name of the chat service a direct message goes by and of the transports that carry email and texts, and the general sender of an admin's message with the choice its form starts on, and its own terms for registering and canceling: all of it but the feed's address and the card readers settings, which a frontend needs before anyone signs in, and publishes at its own `/.well-known/security.txt`.",
+                "description": "What the organization calls itself, how it counts time and money, which of those nobody has set, the headline of its public home and the line under it, its reasons to join, what it says of teaching there and of membership, its postal address, where a problem with the system's security is reported, its logo, its age groups, the address of its public calendar feed, whether any of its hardware reads access cards, whether Gravatars are looked up, whether the Feedback button is drawn, the name of the chat service a direct message goes by and of the transports that carry email and texts, and the general sender of an admin's message with the choice its form starts on, and its own terms for registering and canceling: all of it but the feed's address and the card readers settings, which a frontend needs before anyone signs in, and publishes at its own `/.well-known/security.txt`.",
                 "examples": [
                     {
-                        "etag": "\"rbf61ca6a12134b442f41a9a4c350e875\"",
+                        "etag": "\"r8b76614523a7067680584e63c83ff057\"",
                         "name": "Organization name",
                         "timeZone": "Etc/UTC",
                         "currency": "USD",
@@ -159577,6 +159578,7 @@
                         "introduction": "",
                         "reasonsToJoin": null,
                         "aboutTeaching": null,
+                        "aboutMembership": null,
                         "postalAddress": [
                             "2201 Sample Row, Suite 3",
                             "Sampletown, FL 33601"
@@ -159656,6 +159658,13 @@
                             "null"
                         ],
                         "description": "What the organization says of teaching there, in its own words (POR-12, EVT-41), as it is typed: Markdown, the subset a program's description is written in, of at most 20000 characters, every line ended by a line feed; a client draws the subset as markup of its own and shows everything else exactly as typed, never as markup. A person who teaches nothing reads it on the Teaching page. Null while none is set."
+                    },
+                    "aboutMembership": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "What the organization says of membership there, in its own words (MEM-4), as it is typed: Markdown, the subset a program's description is written in, of at most 20000 characters, every line ended by a line feed; a client draws the subset as markup of its own and shows everything else exactly as typed, never as markup. A visitor reads it on the Become a member page, under how joining works. Null while none is set."
                     },
                     "postalAddress": {
                         "type": "array",

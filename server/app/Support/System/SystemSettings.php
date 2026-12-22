@@ -138,6 +138,14 @@ final class SystemSettings
      */
     public const string ORGANIZATION_ABOUT_TEACHING = 'organizationAboutTeaching';
 
+    /**
+     * What the organization says of membership, in its own words (MEM-4): Markdown, the subset a program's
+     * description is written in ({@see DocumentText::DESCRIPTION_MARKDOWN}), of at most a description's length
+     * ({@see ProgramFields::DESCRIPTION_MAX}), which a visitor reads on the Become a member page, under how
+     * joining works; empty while none is set.
+     */
+    public const string ORGANIZATION_ABOUT_MEMBERSHIP = 'organizationAboutMembership';
+
     /** The longest postal address. */
     public const int POSTAL_ADDRESS_MAX_LENGTH = 500;
 
@@ -183,6 +191,7 @@ final class SystemSettings
             new SettingDeclaration(self::ORGANIZATION_POSTAL_ADDRESS, SettingType::Text, ''),
             new SettingDeclaration(self::ORGANIZATION_REASONS_TO_JOIN, SettingType::Text, ''),
             new SettingDeclaration(self::ORGANIZATION_ABOUT_TEACHING, SettingType::Text, ''),
+            new SettingDeclaration(self::ORGANIZATION_ABOUT_MEMBERSHIP, SettingType::Text, ''),
             new SettingDeclaration(self::SECURITY_CONTACT, SettingType::Text, self::DEFAULT_SECURITY_CONTACT),
             new SettingDeclaration(self::STORED_LOG_LEVEL, SettingType::Text, self::DEFAULT_STORED_LOG_LEVEL),
             new SettingDeclaration(self::STORED_LOG_KEEP_DAYS, SettingType::Integer, self::DEFAULT_STORED_LOG_KEEP_DAYS),
@@ -218,6 +227,8 @@ final class SystemSettings
                 ? null : 'The reasons to join are plain text of at most '.self::REASONS_TO_JOIN_MAX_LENGTH.' characters, or empty.',
             self::ORGANIZATION_ABOUT_TEACHING => static fn (string|int|bool|array $about): ?string => self::isDescription($about)
                 ? null : 'The text about teaching is Markdown of at most '.ProgramFields::DESCRIPTION_MAX.' characters, each line ended by a line feed, with no control character but a tab, or empty.',
+            self::ORGANIZATION_ABOUT_MEMBERSHIP => static fn (string|int|bool|array $about): ?string => self::isDescription($about)
+                ? null : 'The text about membership is Markdown of at most '.ProgramFields::DESCRIPTION_MAX.' characters, each line ended by a line feed, with no control character but a tab, or empty.',
             self::SECURITY_CONTACT => static fn (string|int|bool|array $contact): ?string => is_string($contact) && mb_strlen($contact) <= self::CONTACT_MAX_LENGTH && ($contact === '' || self::contactAddress($contact) !== null)
                 ? null : 'A security contact is an email address or an https address, or nothing; at most '.self::CONTACT_MAX_LENGTH.' characters.',
             self::STORED_LOG_LEVEL => static fn (string|int|bool|array $level): ?string => is_string($level) && LogLevel::tryFrom($level) !== null

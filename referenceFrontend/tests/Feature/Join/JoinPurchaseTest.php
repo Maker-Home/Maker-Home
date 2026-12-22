@@ -191,7 +191,7 @@ final class JoinPurchaseTest extends JoinTestCase
 
         $html = (string) $this->get($this->purchasePath())->assertOk()->assertHeader('Cache-Control', 'no-store, private')->getContent();
 
-        $this->assertInOrder($html, ['Joining', 'Sample monthly plan', 'Sign the agreements', 'Sample monthly plan, first month', '$50.00', 'Total', '$50.00', 'Finish by',
+        $this->assertInOrder($html, ['Joining', 'Sample monthly plan', 'aria-current="step"', 'Your details and agreements</li>', 'Pay</li>', 'Sample monthly plan, first month', '$50.00', 'Total', '$50.00', 'Finish by',
             'Liability waiver', 'href="'.$this->agreementPath().'"', 'Read and sign', 'Sign each agreement above first. Then you can pay.']);
         $this->assertStringNotContainsString('data-testid="joinPayForm"', $html);
         $this->assertStringContainsString('<title>Joining · Sample organization</title>', $html, 'The title ends with the organization\'s name from its setting.');
@@ -199,7 +199,7 @@ final class JoinPurchaseTest extends JoinTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/checkoutState'), 'How checkout stands is read only where the page can pay.');
     }
 
-    public function test_a_purchase_that_asks_no_agreement_draws_no_step_of_signing(): void
+    public function test_a_purchase_that_asks_no_agreement_names_no_agreement_in_its_steps(): void
     {
         $this->keepPurchase();
         $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase('open', []));
@@ -208,7 +208,7 @@ final class JoinPurchaseTest extends JoinTestCase
         $html = (string) $this->get($this->purchasePath())->assertOk()->getContent();
 
         $this->assertInOrder($html, ['data-testid="joinSteps"', 'Your details</li>', 'aria-current="step"', 'Pay</li>', '</ol>']);
-        $this->assertStringNotContainsString('Sign the agreements', $html);
+        $this->assertStringNotContainsString(JoinSteps::DETAILS_AND_AGREEMENTS, $html);
     }
 
     public function test_once_signed_the_purchase_has_one_button_that_pays(): void

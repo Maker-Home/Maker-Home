@@ -1469,6 +1469,49 @@ details[open] > .btn.mh-account__toggle {
     }
 }
 
+/* ---------- Steps that stand in a row from the kit's small breakpoint and run down the page below it: the kit's .steps with .mh-steps-stack, as the kit's .steps-vertical draws them ---------- */
+
+@media (width < 36rem) {
+    .steps.mh-steps-stack {
+        --tblr-steps-dot-offset: 6px;
+        --tblr-steps-vertical-padding-start: 1rem;
+        --tblr-steps-vertical-item-gap: 1rem;
+        --tblr-steps-vertical-connector-gap: 1rem;
+        flex-direction: column;
+    }
+
+    .steps-counter.mh-steps-stack {
+        --tblr-steps-dot-offset: -2px;
+    }
+
+    .mh-steps-stack .step-item {
+        min-height: auto;
+        padding-inline-start: calc(var(--tblr-steps-dot-size) + var(--tblr-steps-vertical-padding-start));
+        padding-top: 0;
+        text-align: start;
+    }
+
+    .mh-steps-stack .step-item:not(:first-child) {
+        margin-top: var(--tblr-steps-vertical-item-gap);
+    }
+
+    .mh-steps-stack .step-item::before {
+        inset-inline-start: 0;
+        top: var(--tblr-steps-dot-offset);
+        transform: translate(0, 0);
+    }
+
+    .mh-steps-stack .step-item:not(:last-child)::after {
+        position: absolute;
+        inset-inline-start: calc(var(--tblr-steps-dot-size) * 0.5);
+        top: var(--tblr-steps-dot-offset);
+        width: var(--tblr-steps-border-width);
+        height: calc(100% + var(--tblr-steps-vertical-connector-gap));
+        content: "";
+        transform: translateX(calc(var(--tblr-dir) * -50%));
+    }
+}
+
 /* ---------- The head of a page ---------- */
 
 .mh-page-header {

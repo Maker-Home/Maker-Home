@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Join;
 
+use App\Http\Controllers\Public\Join\JoinSteps;
 use App\Http\Controllers\Public\Join\ShowPlan;
 use App\Http\Controllers\Public\Join\ShowPlans;
 use App\Http\Controllers\Public\Join\StartJoining;
@@ -15,9 +16,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 
 /**
  * The first pages of joining online (docs/design.md MEM-4, D224), with the client faked, under the
- * organization's name: the plans the public can buy, each with its price as money is written, how many it
- * covers, its description as text with its line breaks and one button, and one that needs approval with how to apply and
- * none; the plan's form, which asks a visitor what the operation asks, with the email address twice, and a
+ * organization's name: the Become a member page, with what membership includes, the plans the public can
+ * buy, each with its price as money is written, who it covers, its description as a list of text and one
+ * button, a yearly plan's saving, the steps of joining and the words about membership, and one plan that
+ * needs approval with how to apply and none; the plan's form, which asks a visitor what the operation asks, with the email address twice, and a
  * person signed in nothing; two addresses that differ, refused before anything is sent; the
  * press, which sends what was typed once, keeps the purchase's secret in the session alone and goes on to
  * the first agreement; and each refusal the operation gives, drawn in the server's words above the form.
@@ -44,13 +46,59 @@ final class JoinStartTest extends JoinTestCase
         $this->assertStringNotContainsString('USD', $html);
         $this->assertStringNotContainsString('<b>Two</b>', $html, 'A description is text, never markup.');
         $this->assertSame(1, substr_count($html, 'data-testid="planDescription"'), 'A plan with no description draws none.');
-        $this->assertInOrder($html, ['Become a member', 'Sample monthly plan', '$50.00 a month', 'Covers 2 people in one household',
-            '<p class="mt-2 mb-1" data-testid="planDescription">For a household.<br> &lt;b&gt;Two&lt;/b&gt; people &amp; their tools. </p>', 'href="/join/plans/'.$this->planId.'"', '>Choose</a>',
-            'Sample approved plan', 'An admin approves each membership on this plan, so it cannot be joined online yet. Ask an admin how to apply.', 'You get your access card at an orientation']);
+        $this->assertInOrder($html, ['Become a member', 'Sample monthly plan', '$50.00', 'a month', 'Covers 2 people in one household',
+            'data-testid="planDescription"', 'For a household.</span>', '&lt;b&gt;Two&lt;/b&gt; people &amp; their tools.</span>', 'href="/join/plans/'.$this->planId.'"', '>Choose Sample monthly plan</a>',
+            'Sample approved plan', 'An admin approves each membership on this plan, so it cannot be joined online yet. Ask an admin how to apply.', 'Your access card is given at an orientation']);
         $this->assertPlainPage($html);
         $this->assertStringNotContainsString('/join/plans/'.$approval, $html, 'A plan that needs approval has no button.');
         $this->assertStringNotContainsString('Sample desk plan', $html, 'A plan the public cannot buy is not drawn.');
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/plans'));
+    }
+
+    public function test_the_plans_page_draws_what_membership_includes_the_cards_with_the_yearly_saving_the_steps_and_about_membership_in_order(): void
+    {
+        $this->api->respond('GET', '/api/v1/organization', 200, [
+            'reasonsToJoin' => "Member prices: Classes at the member price.\nA community of makers.",
+            'aboutMembership' => "## Visit first\n\nCome to an **open night** first.\n",
+        ] + A::organization('UTC'));
+        $this->api->respond('GET', '/api/v1/plans', 200, A::list([
+            $this->plan(['description' => "Come in whenever the space is open.\nCancel any time."]),
+            $this->plan(['id' => A::id('yearlyPlan'), 'name' => 'Sample yearly plan', 'term' => 'yearly', 'price' => ['amount' => 50000, 'currency' => 'USD']]),
+            $this->plan(['id' => A::id('familyYearly'), 'name' => 'Sample family yearly plan', 'term' => 'yearly', 'peopleCovered' => 3, 'price' => ['amount' => 75000, 'currency' => 'USD']]),
+        ]));
+
+        $html = (string) $this->get('/join')->assertOk()->getContent();
+
+        $this->assertInOrder($html, [
+            'class="mh-hero"', '<p class="mh-eyebrow">Membership</p>', '<h1 class="mh-hero__title" id="heroTitle">Become a member</h1>',
+            '<h2 class="h2 mb-3" id="joinIncludes">What membership includes</h2>', 'icon-tabler-check', '<strong>Member prices</strong> Classes at the member price.', 'icon-tabler-check', 'A community of makers.',
+            '<h2 class="h2 mb-2" id="joinPlans">Plans</h2>', 'Every plan renews by itself until you cancel. A yearly plan costs less than twelve months of the monthly one.',
+            'Sample monthly plan', '<span class="display-6 fw-bold">$50.00</span> <span class="text-secondary">a month</span>', 'icon-tabler-users', 'One adult',
+            'data-testid="planDescription"', 'Come in whenever the space is open.</span>', 'Cancel any time.</span>', '>Choose Sample monthly plan</a>',
+            'Sample yearly plan', 'data-testid="planSaving">Save 17%</span>', '$500.00', 'a year', 'One adult', '>Choose Sample yearly plan</a>',
+            'Sample family yearly plan', '$750.00', 'Covers 3 people in one household', '>Choose Sample family yearly plan</a>',
+            '<h2 class="h2 mb-3" id="joinHow">How joining works</h2>', 'Choose a plan</li>', 'Your details and agreements</li>',
+            'Pay<br><small class="text-success fw-bold">Access to classes</small></li>', 'Orientation<br><small class="text-success fw-bold">24/7 access to the building</small></li>',
+            'data-testid="plansAfter">You are a member as soon as you have paid', 'Come to one whenever suits you; until then, come in when a volunteer is there.</p>',
+            'data-testid="aboutMembership"', '>Visit first</h', '<strong>open night</strong>',
+        ]);
+        $this->assertSame(1, substr_count($html, 'data-testid="planSaving"'), 'A yearly plan with no monthly plan of its cover shows no saving.');
+        $this->assertStringNotContainsString('aria-current="step"', $this->part($html, 'joinHow'), 'No step of the page is marked.');
+        $this->assertStringNotContainsString('aria-label="Choose', $html, 'The button\'s words name the plan.');
+        $this->assertPlainPage($html);
+    }
+
+    public function test_with_no_reasons_to_join_and_no_words_about_membership_neither_section_is_drawn(): void
+    {
+        $this->api->respond('GET', '/api/v1/organization', 200, ['reasonsToJoin' => null, 'aboutMembership' => null] + A::organization('UTC'));
+        $this->api->respond('GET', '/api/v1/plans', 200, A::list([$this->plan()]));
+
+        $html = (string) $this->get('/join')->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('What membership includes', $html);
+        $this->assertStringNotContainsString('data-testid="aboutMembership"', $html);
+        $this->assertStringNotContainsString('A yearly plan costs less', $html, 'With no yearly plan that saves, the line about the saving is left out.');
+        $this->assertInOrder($html, ['Become a member', 'Plans', 'Sample monthly plan', 'How joining works', 'data-testid="plansAfter"']);
     }
 
     public function test_the_plans_page_reads_every_page_of_the_list(): void
@@ -93,7 +141,7 @@ final class JoinStartTest extends JoinTestCase
         $this->assertStringContainsString(ShowPlans::LEAD, $plans, 'An agreement that holds no membership begun today is not asked.');
         $this->assertStringNotContainsString('sign and pay', $plans);
         $this->assertInOrder($plan, ['data-testid="joinSteps"', 'aria-current="step"', 'Your details</li>', 'Pay</li>', '</ol>']);
-        $this->assertStringNotContainsString('Sign the agreements', $plan);
+        $this->assertStringNotContainsString(JoinSteps::DETAILS_AND_AGREEMENTS, $plan);
     }
 
     public function test_where_an_agreement_holds_memberships_from_today_the_plans_line_and_the_steps_name_signing(): void
@@ -103,14 +151,14 @@ final class JoinStartTest extends JoinTestCase
         $this->api->respond('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
 
         $this->assertStringContainsString(ShowPlans::LEAD_SIGNING, (string) $this->get('/join')->assertOk()->getContent());
-        $this->assertInOrder((string) $this->get('/join/plans/'.$this->planId)->assertOk()->getContent(), ['Your details</li>', 'Sign the agreements</li>', 'Pay</li>']);
+        $this->assertInOrder((string) $this->get('/join/plans/'.$this->planId)->assertOk()->getContent(), ['aria-current="step"', 'Your details and agreements</li>', 'Pay</li>']);
     }
 
     public function test_with_no_plan_to_join_the_page_says_to_ask_an_admin(): void
     {
         $this->api->respond('GET', '/api/v1/plans', 200, A::list([]));
 
-        $this->get('/join')->assertOk()->assertSee('No plan can be joined online just now. Please ask an admin how to join.')->assertDontSee('>Choose</a>', false);
+        $this->get('/join')->assertOk()->assertSee('No plan can be joined online just now. Please ask an admin how to join.')->assertDontSee('data-testid="planChoose"', false);
     }
 
     public function test_the_public_menu_offers_joining_and_marks_it_on_its_pages(): void
@@ -130,7 +178,7 @@ final class JoinStartTest extends JoinTestCase
 
         $this->assertStringContainsString('<title>Sample monthly plan · '.A::organization('UTC')['name'].'</title>', $html);
         $this->assertStringContainsString('<span class="mh-header__name">'.A::organization('UTC')['name'].'</span>', $html);
-        $this->assertInOrder($html, ['Sample monthly plan', '$500.00 a year', '<p data-testid="planDescription">One adult.<br> Every day. </p>', 'Your details', 'Sign the agreements', 'Pay',
+        $this->assertInOrder($html, ['Sample monthly plan', '$500.00 a year', '<p data-testid="planDescription">One adult.<br> Every day. </p>', 'Your details and agreements', 'Pay',
             'action="/join/plans/'.$this->planId.'/purchases"', 'Have an account already?', 'href="/sign-in?returnTo=%2Fjoin%2Fplans%2F'.$this->planId.'"',
             '>Legal name</label>', 'name="legalName"', 'As your government ID shows it.', '>Display name</label>', 'name="displayName"', 'Leave it empty to use your legal name.', '>Email</label>', 'name="email"', '>Confirm email</label>', 'name="emailConfirmation"', 'type="date"', 'name="dateOfBirth"', 'You can add these now, or later on your profile', 'name="phone"',
             'name="postalAddress[city]"', 'name="emergencyContact[name]"', '>Continue</button>', 'Nothing is charged yet.']);

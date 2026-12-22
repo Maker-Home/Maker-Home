@@ -90,7 +90,7 @@
             <x-button variant="soft" testid="joinDoneButton" class="w-100">Done</x-button>
         </form>
     @else
-        @include('public.join.steps', ['at' => $ready ? JoinSteps::PAY : JoinSteps::SIGN, 'signs' => JoinSteps::purchaseAsks($purchase)])
+        @include('public.join.steps', ['at' => $ready ? JoinSteps::PAY : JoinSteps::details(JoinSteps::purchaseAsks($purchase)), 'signs' => JoinSteps::purchaseAsks($purchase)])
         @if ($refusal !== null)
             <x-refusal :refusal="$refusal" />
             @if ($refusal->knownCode() === RefusalCode::AccountExists)

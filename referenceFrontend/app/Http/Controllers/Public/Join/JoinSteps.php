@@ -11,11 +11,12 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 use Psr\Clock\ClockInterface;
 
 /**
- * The steps of joining online and their words (docs/design.md MEM-4, D243): the details, then each
- * agreement the purchase asks, each on a page of its own, then the payment. A person is sent on to the
- * first agreement still to sign, and once none is left, to the purchase's own page, which pays it. The
- * step of signing is drawn only where the joining asks an agreement: the purchase's own list once it is
- * started, and before that whether any agreement holds a membership that begins today.
+ * The steps of joining online and their words (docs/design.md MEM-4, D243): the details and the
+ * agreements, one step, then the payment. Each agreement the purchase asks is still signed on a page of
+ * its own after the details (D282). A person is sent on to the first agreement still to sign, and once none
+ * is left, to the purchase's own page, which pays it. The first step names the agreements only where the
+ * joining asks one: the purchase's own list once it is started, and before that whether any agreement
+ * holds a membership that begins today.
  */
 final class JoinSteps
 {
@@ -25,11 +26,14 @@ final class JoinSteps
     /** The sentence a page says once an agreement is signed. */
     public const string SIGNED = 'Agreement signed';
 
-    /** The step of giving one's details. */
+    /** The step of giving one's details, where the joining asks no agreement. */
     public const string DETAILS = 'Your details';
 
-    /** The step of signing the agreements. */
-    public const string SIGN = 'Sign the agreements';
+    /** The step of giving one's details and signing the agreements, where the joining asks any. */
+    public const string DETAILS_AND_AGREEMENTS = 'Your details and agreements';
+
+    /** What a plan of one person covers, in words. */
+    public const string ONE_PERSON = 'One adult';
 
     /** The step of paying. */
     public const string PAY = 'Pay';
@@ -42,7 +46,17 @@ final class JoinSteps
      */
     public static function steps(bool $signs): array
     {
-        return $signs ? [self::DETAILS, self::SIGN, self::PAY] : [self::DETAILS, self::PAY];
+        return [self::details($signs), self::PAY];
+    }
+
+    /**
+     * The first step: the details, with the agreements where the joining asks any.
+     *
+     * @param  bool  $signs  Whether the joining asks an agreement.
+     */
+    public static function details(bool $signs): string
+    {
+        return $signs ? self::DETAILS_AND_AGREEMENTS : self::DETAILS;
     }
 
     /**
@@ -120,5 +134,16 @@ final class JoinSteps
     public static function covers(int $peopleCovered): ?string
     {
         return $peopleCovered > 1 ? 'Covers '.$peopleCovered.' people in one household' : null;
+    }
+
+    /**
+     * Who a plan covers, as its card on the plans page says it: the people of a plan of several
+     * ({@see covers()}), and {@see ONE_PERSON} for a plan of one.
+     *
+     * @param  int  $peopleCovered  How many people it covers.
+     */
+    public static function people(int $peopleCovered): string
+    {
+        return self::covers($peopleCovered) ?? self::ONE_PERSON;
     }
 }

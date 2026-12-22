@@ -56,6 +56,7 @@ final class SettingWords
         'gravatarEnabled' => 'Look up pictures from Gravatar',
         'legacyHardwarePlainHttpEnabled' => 'Let legacy hardware call over plain HTTP',
         'legacyHardwareServerAddress' => 'Server address for legacy hardware',
+        'organizationAboutMembership' => 'About membership',
         'organizationAboutTeaching' => 'About teaching',
         'organizationReasonsToJoin' => 'Reasons to join',
         'prerequisiteRegisterWindowHours' => 'Hours a person has to book another class of a prerequisite they did not pass, before their later registration is canceled',
@@ -91,6 +92,7 @@ final class SettingWords
         'gravatarEnabled' => 'For people who gave no photo. Only a hash of the email address is sent.',
         'legacyHardwarePlainHttpEnabled' => 'Not secure: for hardware that cannot speak HTTPS, until it is replaced. It can be turned on once a legacy reader is added, and turns itself off when the key of the last one is revoked or the last one is deleted.',
         'legacyHardwareServerAddress' => 'Where legacy hardware reaches this server over plain HTTP, such as http://192.0.2.5:8193. It is sent to a legacy reader with its key.',
+        'organizationAboutMembership' => 'Shown on the Become a member page, under How joining works.',
         'organizationAboutTeaching' => 'Shown on the Teaching page to a person who teaches nothing.',
         'organizationReasonsToJoin' => 'Shown to a person who is not signed in and opens something for members.',
     ];
@@ -103,6 +105,7 @@ final class SettingWords
 
     /** @var list<string> The text settings of several lines, by key. */
     private const array SEVERAL_LINES = [
+        'organizationAboutMembership',
         'organizationAboutTeaching',
         'organizationPostalAddress',
         'organizationReasonsToJoin',
@@ -110,6 +113,7 @@ final class SettingWords
 
     /** @var list<string> The text settings written in Markdown, as a program's description is, by key. */
     private const array MARKDOWN = [
+        'organizationAboutMembership',
         'organizationAboutTeaching',
     ];
 

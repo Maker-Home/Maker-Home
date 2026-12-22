@@ -66,12 +66,20 @@ final class MembershipWords
      */
     public static function price(Money $price, PlanTerm|string $term): string
     {
-        $shown = self::money($price);
+        return self::money($price).' '.self::perTerm($term);
+    }
 
+    /**
+     * How often a plan's price is paid, the words after its amount: `a month`, `a year`.
+     *
+     * @param  PlanTerm|string  $term  The term, or the text of one this client does not know.
+     */
+    public static function perTerm(PlanTerm|string $term): string
+    {
         return match ($term) {
-            PlanTerm::Monthly => $shown.' a month',
-            PlanTerm::Yearly => $shown.' a year',
-            default => $shown.' a term',
+            PlanTerm::Monthly => 'a month',
+            PlanTerm::Yearly => 'a year',
+            default => 'a term',
         };
     }
 

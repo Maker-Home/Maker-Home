@@ -19,7 +19,7 @@ final class JoinPlanLimitsTest extends JoinTestCase
 
         $html = (string) $this->get('/join')->assertOk()->getContent();
 
-        $this->assertInOrder($html, ['Sample weekday plan', '$50.00 a month', '<p class="mb-1" data-testid="planAreas">Areas: Glass shop, Wood shop</p>',
+        $this->assertInOrder($html, ['Sample weekday plan', '$50.00', 'a month', '<p class="mb-1" data-testid="planAreas">Areas: Glass shop, Wood shop</p>',
             '<p class="mb-1" data-testid="planHours">Hours: Monday to Friday 9:00 am – 5:00 pm</p>', 'Sample open plan']);
         $this->assertSame(1, substr_count($html, 'data-testid="planAreas"'), 'A plan with no areas says none.');
         $this->assertSame(1, substr_count($html, 'data-testid="planHours"'), 'A plan with no hours says none.');

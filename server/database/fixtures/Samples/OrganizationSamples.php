@@ -82,6 +82,7 @@ final readonly class OrganizationSamples implements SampleChapter
             SystemSettings::ORGANIZATION_POSTAL_ADDRESS => SampleSetWords::POSTAL_ADDRESS,
             SystemSettings::ORGANIZATION_REASONS_TO_JOIN => SampleSetWords::REASONS_TO_JOIN,
             SystemSettings::ORGANIZATION_ABOUT_TEACHING => SampleSetWords::ABOUT_TEACHING,
+            SystemSettings::ORGANIZATION_ABOUT_MEMBERSHIP => SampleSetWords::ABOUT_MEMBERSHIP,
         ];
         $set = 0;
         foreach ($values as $name => $value) {

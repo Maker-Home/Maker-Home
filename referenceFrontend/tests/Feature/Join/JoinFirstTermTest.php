@@ -21,7 +21,7 @@ final class JoinFirstTermTest extends JoinTestCase
         $html = (string) $this->get('/join')->assertOk()->getContent();
 
         $words = 'Your membership starts when you complete Sample orientation, or 60 days after you join at the latest. Until then you take classes and events as a member.';
-        $this->assertInOrder($html, ['Sample plan after a program', '$50.00 a month', '<p class="mb-1" data-testid="planFirstTerm">'.$words.'</p>', 'Sample open plan']);
+        $this->assertInOrder($html, ['Sample plan after a program', '$50.00', 'a month', '<p class="mb-1" data-testid="planFirstTerm">'.$words.'</p>', 'Sample open plan']);
         $this->assertSame(1, substr_count($html, 'data-testid="planFirstTerm"'), 'A plan with no program says nothing of it.');
 
         $this->api->respond('GET', '/api/v1/plans/'.$this->planId, 200, self::afterProgram($this->plan()));
