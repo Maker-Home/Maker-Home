@@ -37,10 +37,12 @@ final class TestCommandTest extends TestCase
     public function test_the_whole_run_asks_for_coverage_with_the_option_where_a_driver_is_there(): void
     {
         $processes = new RecordingProcessRunner;
-        $this->command($processes, new FixedHostDetails(['pdo_pgsql', 'xdebug']))->run(['phpunit', '--coverage']);
+        $terminal = new MemoryTerminal;
+        $this->command($processes, new FixedHostDetails(['pdo_pgsql', 'xdebug']), $terminal)->run(['phpunit', '--coverage']);
 
-        $this->assertSame(['php vendor/bin/phpunit --coverage-html tests/coverage'], $processes->commandLines());
+        $this->assertSame(['php vendor/bin/phpunit --coverage-html tests/coverage --coverage-clover tests/coverage/clover.xml'], $processes->commandLines());
         $this->assertSame(['XDEBUG_MODE' => 'coverage'], $processes->runs()[0]['environment']);
+        $this->assertStringContainsString('Coverage reports: server/tests/coverage/index.html and server/tests/coverage/clover.xml', $terminal->output());
     }
 
     public function test_without_a_driver_the_option_says_so_and_the_run_has_no_coverage(): void
@@ -84,7 +86,7 @@ final class TestCommandTest extends TestCase
         $this->command($processes, new FixedHostDetails([], '1000:1000'))->run(['phpunit', '--coverage']);
 
         $this->assertSame(
-            'docker compose exec -T --user 1000:1000 -e HOME=/tmp -e XDEBUG_MODE=coverage -w /opt/makerhome/referenceFrontend mh-frontend php vendor/bin/phpunit --coverage-html tests/coverage',
+            'docker compose exec -T --user 1000:1000 -e HOME=/tmp -e XDEBUG_MODE=coverage -w /opt/makerhome/referenceFrontend mh-frontend php vendor/bin/phpunit --coverage-html tests/coverage --coverage-clover tests/coverage/clover.xml',
             $processes->commandLines()[1],
         );
     }

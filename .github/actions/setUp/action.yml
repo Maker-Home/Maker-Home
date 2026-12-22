@@ -2,8 +2,17 @@
 # packages installed from their lock files. A hosted runner cannot run a job inside an image this
 # repository builds, so PHP comes from setup-php at the version and with the extensions of the base stage
 # of dev/Dockerfile, and mh then runs on the runner as it runs on a developer's machine.
+#
+# Composer's download cache is kept between runs, keyed on both lock files, as setup-php documents. A
+# coverage job asks for a coverage driver; every other job runs without one. PCOV looks at each app's
+# whole folder, less its packages, since the server's plugins are code the coverage counts beside app/.
 name: Set up PHP and the packages
 description: PHP 8.5 with the PostgreSQL driver, and both apps' packages from their lock files.
+inputs:
+    coverage:
+        description: The coverage driver for setup-php, pcov or none.
+        required: false
+        default: none
 runs:
     using: composite
     steps:
@@ -12,7 +21,17 @@ runs:
               php-version: "8.5"
               extensions: pdo_pgsql, pcntl, sodium
               tools: composer:2.11.2
-              coverage: none
+              coverage: ${{ inputs.coverage }}
+              ini-values: pcov.directory=., pcov.exclude="~/vendor/~"
+        - name: Find Composer's download cache
+          id: composerCache
+          shell: bash
+          run: echo "folder=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+        - uses: actions/cache@v6.1.0
+          with:
+              path: ${{ steps.composerCache.outputs.folder }}
+              key: composer-${{ runner.os }}-${{ hashFiles('server/composer.lock', 'referenceFrontend/composer.lock') }}
+              restore-keys: composer-${{ runner.os }}-
         - name: Install the server's packages
           shell: bash
           working-directory: server

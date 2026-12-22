@@ -1,0 +1,61 @@
+# Dependabot opens a pull request each week for the actions the workflows pin, both apps' Composer
+# packages, the browser tests' npm packages and the Go programs' modules. Minor and patch updates come
+# grouped, one pull request per folder; a major update comes alone.
+version: 2
+updates:
+    - package-ecosystem: github-actions
+      directory: /
+      schedule:
+          interval: weekly
+      open-pull-requests-limit: 5
+      groups:
+          minorAndPatch:
+              update-types: [minor, patch]
+    - package-ecosystem: composer
+      directory: /server
+      schedule:
+          interval: weekly
+      open-pull-requests-limit: 5
+      groups:
+          minorAndPatch:
+              update-types: [minor, patch]
+    - package-ecosystem: composer
+      directory: /referenceFrontend
+      schedule:
+          interval: weekly
+      open-pull-requests-limit: 5
+      groups:
+          minorAndPatch:
+              update-types: [minor, patch]
+    - package-ecosystem: npm
+      directory: /tests/e2e
+      schedule:
+          interval: weekly
+      open-pull-requests-limit: 5
+      groups:
+          minorAndPatch:
+              update-types: [minor, patch]
+    - package-ecosystem: gomod
+      directory: /referenceReader
+      schedule:
+          interval: weekly
+      open-pull-requests-limit: 5
+      groups:
+          minorAndPatch:
+              update-types: [minor, patch]
+    - package-ecosystem: gomod
+      directory: /referenceWallDisplay
+      schedule:
+          interval: weekly
+      open-pull-requests-limit: 5
+      groups:
+          minorAndPatch:
+              update-types: [minor, patch]
+    - package-ecosystem: gomod
+      directory: /referenceRTSPBarcodeReader
+      schedule:
+          interval: weekly
+      open-pull-requests-limit: 5
+      groups:
+          minorAndPatch:
+              update-types: [minor, patch]

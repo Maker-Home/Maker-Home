@@ -1,6 +1,10 @@
-# The checks GitHub runs on every push and pull request: the lint, both apps' suites, the slow tests, the
-# races, the contract generated again, and the Go programs' tests. docs/codingStandards.md says what each
-# one checks; this file only runs them.
+# The checks GitHub runs on every push and pull request, and nightly: the lint, both apps' suites, the slow
+# tests, the races, the contract generated again, the Go programs' tests and the Arduino reader's tests on
+# the runner. docs/codingStandards.md says what each one checks; this file only runs them.
+#
+# Coverage is measured on a push to master and nightly, since it triples the time of the suites. The
+# reports go to Codecov, which draws the badge on the README; a failed upload fails no job. The Codecov
+# token is the one secret here, and no check needs it.
 #
 # The PHP jobs run mh on the runner, with PHP from .github/actions/setUp, and the suites reach PostgreSQL
 # in a service container of the same image as mh-db in compose.yml. A test run makes its own database
@@ -11,6 +15,8 @@ name: Checks
 on:
     push:
     pull_request:
+    schedule:
+        - cron: "17 6 * * *"
 
 permissions:
     contents: read
@@ -137,8 +143,78 @@ jobs:
             - uses: actions/setup-go@v7.1.0
               with:
                   go-version-file: ${{ matrix.program }}/go.mod
-                  cache: false
+                  # Keyed on go.mod and go.sum, since a program with no packages has no go.sum.
+                  cache: true
+                  cache-dependency-path: ${{ matrix.program }}/go.*
             # Formatted by gofmt, passing go vet, and the tests, with no Pi, hardware or network.
             - run: test -z "$(gofmt -l . | tee /dev/stderr)"
             - run: go vet ./...
-            - run: go test ./...
+            - run: go test -coverprofile=coverage.out ./...
+            - uses: codecov/codecov-action@v5.5.5
+              with:
+                  token: ${{ secrets.CODECOV_TOKEN }}
+                  files: ${{ matrix.program }}/coverage.out
+                  flags: ${{ matrix.program }}
+                  disable_search: true
+                  fail_ci_if_error: false
+
+    arduino:
+        name: Arduino reader tests
+        runs-on: ubuntu-24.04
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@v7.0.1
+            # The sketch's logic compiled with the runner's g++ and run, with no board
+            # (referenceReaderArduino/standards.md).
+            - run: make -C referenceReaderArduino/tests BUILD="$RUNNER_TEMP/doorReaderTests"
+
+    coverage:
+        name: Coverage
+        if: github.event_name == 'schedule' || (github.event_name == 'push' && github.ref == 'refs/heads/master')
+        runs-on: ubuntu-24.04
+        timeout-minutes: 240
+        services:
+            postgres:
+                image: postgres:17.12-trixie
+                env:
+                    POSTGRES_USER: makerhome
+                    POSTGRES_PASSWORD: development
+                    POSTGRES_DB: makerhome
+                ports:
+                    - 5432:5432
+                options: >-
+                    --shm-size=1g
+                    --health-cmd "pg_isready -U makerhome -d makerhome"
+                    --health-interval 5s
+                    --health-timeout 5s
+                    --health-retries 20
+        steps:
+            - uses: actions/checkout@v7.0.1
+            - uses: ./.github/actions/setUp
+              with:
+                  coverage: pcov
+            # Both apps' unit and integration suites, each app writing an HTML report and clover.xml in
+            # its tests/coverage.
+            - run: ./mh test phpunit --coverage
+            - uses: codecov/codecov-action@v5.5.5
+              with:
+                  token: ${{ secrets.CODECOV_TOKEN }}
+                  files: server/tests/coverage/clover.xml
+                  flags: server
+                  disable_search: true
+                  fail_ci_if_error: false
+            - uses: codecov/codecov-action@v5.5.5
+              with:
+                  token: ${{ secrets.CODECOV_TOKEN }}
+                  files: referenceFrontend/tests/coverage/clover.xml
+                  flags: frontend
+                  disable_search: true
+                  fail_ci_if_error: false
+            - uses: actions/upload-artifact@v7.0.2
+              with:
+                  name: coverage
+                  path: |
+                      server/tests/coverage/
+                      referenceFrontend/tests/coverage/
+                  retention-days: 7
+                  if-no-files-found: ignore

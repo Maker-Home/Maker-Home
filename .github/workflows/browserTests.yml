@@ -1,5 +1,5 @@
-# The browser tests (tests/e2e/README.md), run by hand from the Actions tab. They gate nothing yet, so
-# no push or pull request starts them.
+# The browser tests (tests/e2e/README.md), run nightly and by hand from the Actions tab. They gate no
+# push or pull request, so neither starts them.
 #
 # They run as on a developer's machine: the development containers, whose server installs both apps'
 # packages on a fresh checkout, then mh test e2e, which builds the stage inside the server's container and
@@ -10,6 +10,8 @@ name: Browser tests
 
 on:
     workflow_dispatch:
+    schedule:
+        - cron: "43 7 * * *"
 
 permissions:
     contents: read

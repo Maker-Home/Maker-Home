@@ -1,0 +1,19 @@
+# How Codecov reads the coverage the checks upload (.github/workflows/checks.yml). The Go programs name
+# their files by module path, makerhome/<program>/..., which is the program's folder in the repository.
+# The PHP coverage is measured on master and nightly alone, so a pull request carries the last of it
+# forward. Codecov's report is information: it passes or fails no pull request.
+fixes:
+    - "makerhome/::"
+
+coverage:
+    status:
+        project:
+            default:
+                informational: true
+        patch:
+            default:
+                informational: true
+
+flag_management:
+    default_rules:
+        carryforward: true

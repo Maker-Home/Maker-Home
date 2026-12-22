@@ -281,7 +281,7 @@ final readonly class FeatureRuns
     }
 
     /**
-     * The one coverage report of every run's coverage, in the server's `tests/coverage`, its summary said.
+     * The coverage reports of every run's coverage, HTML and `clover.xml`, in the server's `tests/coverage`.
      *
      * @param  array<string, string>  $environment  Variables to set for the merge.
      * @param  string  $runsFolder  The shape's folder, from the server's ({@see runsFolder()}).
