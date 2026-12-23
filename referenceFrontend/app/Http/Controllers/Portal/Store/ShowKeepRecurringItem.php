@@ -29,17 +29,13 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /portal/store/recurring/{recurringItemId}/renewal`: Keep it, for a recurring item of the member's
- * that was included with their plan and is no longer (SVC-8, SVC-11, `readRecurringItem`).
- * The card Recurring opens it in a modal, and it is a page of its own with script off. It draws what the
- * server says renewing it now would charge the member (`yours.renewal`): the item, its unit and the days it
- * would be kept, and one press that charges the amount the server answers, or charges nothing. The form
- * carries that amount back ({@see AmountShown}), and the server charges it or refuses. A member with no saved
- * card who would be charged is offered Save a card first (`listPersonPaymentMethods`, {@see SaveCardToKeep}).
- * Where the server answers no renewal for the member, the press is drawn disabled with a sentence that says
- * who can keep it, where someone else pays for it ({@see self::none()}). The form carries the page the card
- * was drawn on ({@see RecurringPage}) and an idempotency key
- * ({@see IdempotencyKeys}), which stays the same after an answer whose outcome is not known. A recurring item
- * of someone else's is answered by the API as one that does not exist.
+ * that is not included any more, in a modal or as a page of its own with script off (SVC-4, SVC-11).
+ *
+ * It draws what the server says renewing now would charge the member: the item, its unit, the days it would
+ * be kept, and one press that charges that amount or nothing, which the form carries back
+ * ({@see AmountShown}). A member with no saved card who would be charged is offered Save a card first
+ * ({@see SaveCardToKeep}). Where the server answers no renewal, the press is drawn disabled with a sentence
+ * that says who can keep it ({@see self::none()}).
  */
 final readonly class ShowKeepRecurringItem
 {
@@ -55,7 +51,6 @@ final readonly class ShowKeepRecurringItem
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  ApiClient  $api  The API.
-     * @param  PortalPerson  $person  Who is asking.
      * @param  RefusalsForPeople  $refusals  A refusal of the saved cards as a person reads it.
      * @param  PortalResponses  $responses  The page when the API refuses the recurring item.
      * @param  IdempotencyKeys  $keys  The key the form sends once.
@@ -81,7 +76,6 @@ final readonly class ShowKeepRecurringItem
      * The page.
      *
      * @param  Request  $request  The request, with the page the card was drawn on and what the last sending left.
-     * @param  string  $recurringItemId  The recurring item's id, from the path.
      */
     public function __invoke(Request $request, string $recurringItemId): Response
     {
@@ -119,7 +113,6 @@ final readonly class ShowKeepRecurringItem
      * someone else pays for it, and otherwise that they cannot keep it now.
      *
      * @param  RecurringItem  $holding  The recurring item, as the server answers it.
-     * @param  string  $personId  Who is asking.
      */
     public static function none(RecurringItem $holding, string $personId): string
     {

@@ -36,7 +36,6 @@ final readonly class ItemWaitlistResources
      * The answers for entries, in the order given.
      *
      * @param  list<ItemWaitlistEntry>  $entries  The entries.
-     * @param  Caller  $caller  Who is calling.
      * @return list<ItemWaitlistEntryResource>
      */
     public function of(array $entries, Caller $caller): array
@@ -72,12 +71,7 @@ final readonly class ItemWaitlistResources
         }, $entries);
     }
 
-    /**
-     * The answer for one entry.
-     *
-     * @param  ItemWaitlistEntry  $entry  The entry.
-     * @param  Caller  $caller  Who is calling.
-     */
+    /** The answer for one entry. */
     public function one(ItemWaitlistEntry $entry, Caller $caller): ItemWaitlistEntryResource
     {
         return $this->of([$entry], $caller)[0];

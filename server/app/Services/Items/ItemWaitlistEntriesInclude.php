@@ -18,10 +18,10 @@ use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 
 /**
- * The waitlist of an extra item as an include of its read (API-25, R577, SVC-10): the first page of
- * its entries in every state, in line order, the first to join first, two hundred to a page, which
- * listItemWaitlistEntries goes on from. Both build their page here, so a page and its cursor are the same wherever
- * they are read; the list alone takes a state besides. An entry whose person the caller may not see is left out.
+ * The waitlist of an item as an include of its read (API-25, SVC-10): the first page of its entries in
+ * every state, in line order, the first to join first, two hundred to a page, which the list of entries
+ * goes on from. Both build their page here, so a page and its cursor are the same wherever they are read;
+ * the list alone takes a state besides. An entry whose person the caller may not see is left out.
  */
 final readonly class ItemWaitlistEntriesInclude implements RecordInclude
 {
@@ -43,10 +43,8 @@ final readonly class ItemWaitlistEntriesInclude implements RecordInclude
     /**
      * One page of the item's entries, in one state or all.
      *
-     * @param  Item  $item  The item.
      * @param  ?ItemWaitlistEntryState  $state  The state asked for; null for every entry.
      * @param  PageRequest  $page  The page asked for.
-     * @param  Caller  $caller  Who is calling.
      * @return ItemWaitlistEntryList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(Item $item, ?ItemWaitlistEntryState $state, PageRequest $page, Caller $caller): ItemWaitlistEntryList|Refusal
@@ -59,9 +57,7 @@ final readonly class ItemWaitlistEntriesInclude implements RecordInclude
         return new ItemWaitlistEntryList($this->resources->of($found->items, $caller), $found->nextCursor, $found->previousCursor, $found->totalSize, $found->totalSizeIsMore);
     }
 
-    /**
-     * Its name: waitlistEntries.
-     */
+    /** Its name: waitlistEntries. */
     #[\Override]
     public function name(): ItemInclude
     {
@@ -79,9 +75,7 @@ final readonly class ItemWaitlistEntriesInclude implements RecordInclude
         return [Permission::MembersItemWaitlistEntryView];
     }
 
-    /**
-     * It asks no reauthentication, as the list asks none.
-     */
+    /** It asks no reauthentication, as the list asks none. */
     #[\Override]
     public function reauthentication(): Reauthentication
     {
@@ -99,9 +93,7 @@ final readonly class ItemWaitlistEntriesInclude implements RecordInclude
         return [TokenScope::Everything];
     }
 
-    /**
-     * None: the list names no private class of a person.
-     */
+    /** None: the list names no private class of a person. */
     #[\Override]
     public function getVisibilityClass(): ?VisibilityClass
     {
@@ -117,27 +109,21 @@ final readonly class ItemWaitlistEntriesInclude implements RecordInclude
         return self::STATEMENTS;
     }
 
-    /**
-     * The list that goes on from its cursor.
-     */
+    /** The list that goes on from its cursor. */
     #[\Override]
     public function getListOperationId(): string
     {
         return 'listItemWaitlistEntries';
     }
 
-    /**
-     * 200, as the page that draws them shows a page of them.
-     */
+    /** 200, as the page that draws them shows a page of them. */
     #[\Override]
     public function size(): int
     {
         return self::SIZE;
     }
 
-    /**
-     * None: it is a list.
-     */
+    /** None: it is a list. */
     #[\Override]
     public function resource(): ?string
     {
@@ -148,7 +134,6 @@ final readonly class ItemWaitlistEntriesInclude implements RecordInclude
      * The first page, with the list's total.
      *
      * @param  object  $record  The item, an {@see Item}.
-     * @param  Caller  $caller  Who is calling.
      *
      * @throws \LogicException When the record is not an item.
      */

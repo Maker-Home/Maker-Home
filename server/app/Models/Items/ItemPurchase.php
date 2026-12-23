@@ -68,7 +68,7 @@ final class ItemPurchase extends Model implements AuditedRecord
     }
 
     /**
-     * The trail names an extra service bought through its purchase (AUD-7).
+     * The trail names an item bought through its purchase (AUD-7).
      */
     #[\Override]
     public static function auditParent(): string

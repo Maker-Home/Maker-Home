@@ -7,8 +7,8 @@ namespace App\Support\Items;
 use App\Enums\Items\ItemTakenBy;
 
 /**
- * The facts of an item to be made (D307, SVC-1, SVC-3, PAY-18). It is made in the class
- * of its type of line; the tax table sets an item that is no donation apart in another (PAY-67).
+ * The facts of an item to be made (SVC-1, SVC-3, PAY-18). It is made in the class of its type of line; the
+ * tax table sets an item that is no donation apart in another (PAY-67).
  */
 final readonly class NewItem
 {

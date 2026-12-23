@@ -26,8 +26,6 @@ final readonly class ReadItemPicture
     /**
      * The picture.
      *
-     * @param  Item  $itemId  The item the path names, which the picture's path is resolved under.
-     * @param  ItemPicture  $itemPictureId  The picture of it the path names.
      * @return StoredFileDownload|Refusal A refusal with code `notFound` where the picture's file is gone;
      *                                    `unavailable` when it cannot be given now.
      */

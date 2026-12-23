@@ -13,7 +13,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Change a unit of an extra item (SVC-1, SVC-12): its number, or where it is, as when
+ * Change a unit of an item (SVC-1, SVC-12): its number, or where it is, as when
  * a tote is relabeled or moved. Who holds it does not change. The answer is the unit as its read gives it,
  * with its new tag (API-26).
  */
@@ -31,8 +31,6 @@ final readonly class ChangeItemUnit
     /**
      * Change it.
      *
-     * @param  ChangeItemUnitRequest  $request  What changes.
-     * @param  ItemUnitRecord  $itemUnitId  The unit the path names.
      * @return ItemUnitHolding|Refusal A refusal with code `unitNumberTaken` naming `number` for a number another
      *                                 unit of the item not retired has.
      */

@@ -24,9 +24,7 @@ final readonly class RemoveItemPicture
     /**
      * Remove it.
      *
-     * @param  Item  $itemId  The item the path names.
-     * @param  ItemPicture  $itemPictureId  The picture of it the path names.
-     * @return Refusal|null A refusal with code `notFound` where it was removed meanwhile.
+     * @return Refusal|null A refusal with code `notFound` for a picture removed meanwhile.
      */
     public function __invoke(Item $itemId, ItemPicture $itemPictureId): ?Refusal
     {

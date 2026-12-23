@@ -7,8 +7,8 @@ namespace App\Support\Items;
 use App\Enums\Items\ItemPriceTerm;
 
 /**
- * One price an item is to be offered at (D307, SVC-1, SVC-3, PAY-18): how it is paid, and
- * its amount in minor units of the organization's currency, which is the one currency every price is in.
+ * One price an item is to be offered at (SVC-1, SVC-3): how it is paid, and its amount in minor units of
+ * the organization's currency, which is the one currency every price is in.
  */
 final readonly class ItemPriceInput
 {

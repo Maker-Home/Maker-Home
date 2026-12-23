@@ -12,16 +12,14 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /admin/store/{itemId}/pictures/{itemPictureId}`: remove a picture of an item (docs/design.md
- * SVC-1, `removeItemPicture`), from its "are you sure" in the card Pictures; the pictures after it move up.
- * Back to the item's page, which says so, or shows the API's refusal in the card.
+ * `DELETE /admin/store/{itemId}/pictures/{itemPictureId}`: remove a picture of an item; the pictures after it
+ * move up (SVC-1).
  */
 final readonly class RemoveItemPicture
 {
     /**
      * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Where the browser goes next.
-     * @param  UrlGenerator  $urls  The item's page.
      */
     public function __construct(
         private ApiClient $api,
@@ -29,13 +27,7 @@ final readonly class RemoveItemPicture
         private UrlGenerator $urls,
     ) {}
 
-    /**
-     * Send it.
-     *
-     * @param  Request  $request  The form's request.
-     * @param  string  $itemId  The item.
-     * @param  string  $itemPictureId  The picture.
-     */
+    /** Send it. */
     public function __invoke(Request $request, string $itemId, string $itemPictureId): RedirectResponse
     {
         $back = $this->urls->route('admin.store.show', ['itemId' => $itemId]);

@@ -9,7 +9,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of adding a unit to an extra item (SVC-1): its number and where it is.
+ * The input of adding a unit to an item (SVC-1): its number and where it is.
  */
 #[Describes('The number it is known by, its own within the service among the units not retired, compared without regard to case: letters and digits, with spaces, dots and dashes inside it.', field: 'number')]
 #[Describes('Where it is, as a person finds it.', field: 'location')]

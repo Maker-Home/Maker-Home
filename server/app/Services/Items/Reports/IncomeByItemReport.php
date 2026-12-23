@@ -23,14 +23,13 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * Income by item (SVC-7, REP-1, REP-4, D310): for each item and currency that money moved
- * for over a period, what was received, what was refunded and the net of the price of the item's lines
- * before tax, as the ledger read over the period gives them ({@see LedgerPeriods::movements()}), so it
- * counts exactly what income by type counts, on the day the money moved. A line is the item's where it
- * is for a holding of the item, or for the item itself where it was paid once. Taxes and credit are left
- * out, and so are the sales read in from a register (PAY-61), which are of no line and no item. Its rows
- * name nobody and yet tell what was paid for everything, so it is given only to a caller who lists every
- * payment ({@see WholeReport}).
+ * Income by item (SVC-7, REP-1, REP-4): for each item and currency that money moved for over a period,
+ * what was received, what was refunded and the net of the price of the item's lines before tax, as the
+ * ledger read over the period gives them ({@see LedgerPeriods::movements()}), so it counts exactly what
+ * income by type counts, on the day the money moved. A line is the item's where it is for a holding of the
+ * item, or for the item itself paid once. Taxes and credit are left out, and so are the sales read in from
+ * a register (PAY-61), which are of no line and no item. Its rows name nobody and yet tell what was paid
+ * for everything, so it is given only to a caller who lists every payment ({@see WholeReport}).
  */
 final readonly class IncomeByItemReport implements WholeReport
 {
@@ -39,27 +38,21 @@ final readonly class IncomeByItemReport implements WholeReport
      */
     public function __construct(private LedgerPeriods $periods) {}
 
-    /**
-     * Its key.
-     */
+    /** Its key. */
     #[\Override]
     public function key(): string
     {
         return 'incomeByItem';
     }
 
-    /**
-     * Its name.
-     */
+    /** Its name. */
     #[\Override]
     public function name(): string
     {
         return 'Income by item';
     }
 
-    /**
-     * What it shows.
-     */
+    /** What it shows. */
     #[\Override]
     public function description(): string
     {
@@ -104,18 +97,14 @@ final readonly class IncomeByItemReport implements WholeReport
         ];
     }
 
-    /**
-     * It is run over a period.
-     */
+    /** It is run over a period. */
     #[\Override]
     public function period(): ReportPeriodType
     {
         return ReportPeriodType::Period;
     }
 
-    /**
-     * It sets the period before beside its own, as income by type does.
-     */
+    /** It sets the period before beside its own, as income by type does. */
     #[\Override]
     public function comparesPeriods(): bool
     {
@@ -133,36 +122,28 @@ final readonly class IncomeByItemReport implements WholeReport
         return [Permission::MoneyPaymentView];
     }
 
-    /**
-     * Its rows name nobody.
-     */
+    /** Its rows name nobody. */
     #[\Override]
     public function holdsPersonalData(): bool
     {
         return false;
     }
 
-    /**
-     * It is light.
-     */
+    /** It is light. */
     #[\Override]
     public function isHeavy(): bool
     {
         return false;
     }
 
-    /**
-     * A row names nobody; it tells money.
-     */
+    /** A row names nobody; it tells money. */
     #[\Override]
     public function rowClass(): VisibilityClass
     {
         return VisibilityClass::Money;
     }
 
-    /**
-     * A past day tells nothing more.
-     */
+    /** A past day tells nothing more. */
     #[\Override]
     public function pastDayClass(): ?VisibilityClass
     {

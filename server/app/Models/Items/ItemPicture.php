@@ -69,7 +69,7 @@ final class ItemPicture extends Model implements AuditedRecord
     }
 
     /**
-     * The trail names a picture of an extra service through its extra service (AUD-7).
+     * The trail names a picture through its item (AUD-7).
      */
     #[\Override]
     public static function auditParent(): string

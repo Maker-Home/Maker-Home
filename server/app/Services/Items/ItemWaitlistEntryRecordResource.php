@@ -39,7 +39,6 @@ final readonly class ItemWaitlistEntryRecordResource implements PathRecordResour
      * read would refuse.
      *
      * @param  ResolvedPath  $path  The path's records, the place among them.
-     * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
     public function lockAndGet(ResolvedPath $path, Caller $caller): ?ItemWaitlistEntryResource

@@ -21,12 +21,11 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * An item of the Store (D307, POR-20, SVC-1, SVC-3, PAY-18, PAY-67): its name and
- * description, who may take it, its grace past a paid term, the tax class its lines are set apart in where
- * it differs from the class of its type of line, whether it is offered, whether the Store shows it, whether it hands out numbered units
- * and whether it is a donation, both fixed when it is made. Each price it is offered at is a
- * {@see ItemPrice}, paid once or recurring; each unit is a {@see ItemUnit}. A numbered item is no donation.
- * An item's name is data, never code. Made and changed only through {@see Items}.
+ * An item of the Store (SVC-1, SVC-13, PAY-67): what a person takes or gives beyond dues and seats.
+ *
+ * Whether it hands out numbered units and whether it is a donation are fixed when it is made, and a
+ * numbered item is no donation. Each price it is offered at is a {@see ItemPrice}; each unit is an
+ * {@see ItemUnit}. Its name is data, never code. Written only through {@see Items}.
  *
  * @property int $id
  * @property string $public_id

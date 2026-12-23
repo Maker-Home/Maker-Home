@@ -23,13 +23,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * The waitlists of extra items as they stand (SVC-10): where each entry stands and its
- * position in line, worked out when asked and never stored; the units the waitlist asks of an item, which
- * are free to nobody else; how many units are free to a person; and the pages of a list. It writes nothing.
+ * The waitlists of items as they stand (SVC-10): where each entry stands and its position in line, worked
+ * out when asked and never stored; the units the waitlist asks of an item, which are free to nobody else;
+ * how many units are free to a person; and the pages of a list. It writes nothing.
  *
  * A unit is free to the waitlist while it is neither retired nor held. The waitlist asks one unit for each
- * entry not ended whose person may take the item now, which is a person in good standing at an item
- * that is offered. Anyone else may take only the units beyond those; a person whose entry holds a live offer
+ * entry not ended whose person may take the item now, a person in good standing at an item that is
+ * offered. Anyone else may take only the units beyond those, and a person whose entry holds a live offer
  * is held back by the other live offers alone.
  */
 final readonly class ItemWaitlistReader
@@ -62,9 +62,8 @@ final readonly class ItemWaitlistReader
 
     /**
      * Where an entry stands, by the first that fits: accepted or left, as it ended; closed, where its
-     * item is no longer offered; offered, while its offer's time is ahead; waiting.
+     * item is not offered; offered, while its offer's time is ahead; waiting.
      *
-     * @param  ItemWaitlistEntry  $entry  The entry.
      * @param  bool  $itemOffered  Whether its item is offered now.
      */
     public function stateOf(ItemWaitlistEntry $entry, bool $itemOffered): ItemWaitlistEntryState
@@ -78,11 +77,7 @@ final readonly class ItemWaitlistReader
         };
     }
 
-    /**
-     * Whether an entry holds an offer whose time is ahead.
-     *
-     * @param  ItemWaitlistEntry  $entry  The entry.
-     */
+    /** Whether an entry holds an offer whose time is ahead. */
     public function offerLive(ItemWaitlistEntry $entry): bool
     {
         return $entry->ended_at === null && $entry->offer_expires_at !== null && $entry->offer_expires_at > $this->days->now();
@@ -91,8 +86,6 @@ final readonly class ItemWaitlistReader
     /**
      * Whether the last offer an entry not ended was given ran out untaken: its time has passed, or it was
      * cleared as missed and no live offer has come since.
-     *
-     * @param  ItemWaitlistEntry  $entry  The entry.
      */
     public function offerRanOut(ItemWaitlistEntry $entry): bool
     {
@@ -207,8 +200,6 @@ final readonly class ItemWaitlistReader
     /**
      * How many units of an item are neither retired nor held; 0 for an item that hands out no
      * numbered units.
-     *
-     * @param  Item  $item  The item.
      */
     public function unheld(Item $item): int
     {
@@ -225,7 +216,6 @@ final readonly class ItemWaitlistReader
      * How many units of an item the live offers of its entries hold, leaving one entry out. An entry whose
      * person took the item since it was made holds none: that unit is held already ({@see notTaken()}).
      *
-     * @param  Item  $item  The item.
      * @param  ?ItemWaitlistEntry  $except  An entry left out; null for none.
      */
     public function offeredUnits(Item $item, ?ItemWaitlistEntry $except = null): int
@@ -279,7 +269,6 @@ final readonly class ItemWaitlistReader
      * neither retired nor held, less the other live offers; for anyone else, those less the units the
      * waitlist asks. Never below none.
      *
-     * @param  Item  $item  The item.
      * @param  ?ItemWaitlistEntry  $entry  The person's entry not ended at the item; null for none.
      */
     public function freeFor(Item $item, ?ItemWaitlistEntry $entry): int
@@ -293,8 +282,6 @@ final readonly class ItemWaitlistReader
     /**
      * The entry not ended a person holds at an item; null for none.
      *
-     * @param  Item  $item  The item.
-     * @param  Person  $person  The person.
      * @param  bool  $forUpdate  Whether to lock its row.
      */
     public function standingOf(Item $item, Person $person, bool $forUpdate = false): ?ItemWaitlistEntry
@@ -310,7 +297,6 @@ final readonly class ItemWaitlistReader
      * @param  ?Item  $item  The item; null for a person's.
      * @param  ?Person  $person  The person; null for an item's.
      * @param  ?ItemWaitlistEntryState  $state  Only entries in this state; null for all.
-     * @param  PageRequest  $page  The page.
      * @return Page<ItemWaitlistEntry>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(?Item $item, ?Person $person, ?ItemWaitlistEntryState $state, PageRequest $page): Page|Refusal

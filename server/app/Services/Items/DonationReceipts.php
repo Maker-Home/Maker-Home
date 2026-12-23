@@ -30,16 +30,15 @@ use Illuminate\Contracts\Bus\Dispatcher;
 use Psr\Log\LoggerInterface;
 
 /**
- * The receipt of a donation (PAY-18, MSG-2): `donation.received`, sent to the payer
- * for each line of a donation paid in full, whether it was given with a saved method, through a purchase
- * where a card was entered, as a line added to another purchase, or as a month of a monthly donation. Its
- * starting words give the organization's name, the amount, what it went toward, the day, and that nothing
- * was given in return; the treasurer replaces them on the notifications page. A recurring donation's
- * receipt, monthly or yearly, while it runs, says how it is stopped at any time, by the one rule of
- * {@see RecurringItemStopSentences}, true for whoever pays it. That sentence is carried at the end of a
- * wording that leaves it out, and it holds no link that signs anybody in. It is the donation's one notice: no notice
- * of an item taken goes with it. It may not be switched off, since it is about the person's own money
- * (NTF-3), and the notifier sends nothing twice for one line.
+ * The receipt of a donation, `donation.received`, sent to the payer for each line of a donation paid in
+ * full (PAY-18, MSG-2).
+ *
+ * It is the donation's one notice, so no notice of an item taken goes with it, and it cannot be switched
+ * off, since it is about the person's own money (NTF-3); the notifier sends nothing twice for one line. A
+ * recurring donation's receipt, while the donation runs, carries the one sentence that says how it is
+ * stopped ({@see RecurringItemStopSentences}), true for whoever pays it, at the end of a wording that
+ * leaves it out, and it holds no link that signs anybody in. The treasurer replaces the starting words on
+ * the notifications page.
  */
 final readonly class DonationReceipts
 {
@@ -164,9 +163,8 @@ final readonly class DonationReceipts
     /**
      * The sentence that says how the recurring donation a line is for, monthly or yearly, is stopped, in the
      * words of its own term ({@see RecurringItemStopSentences}); empty for a gift given once, or a donation
-     * that no longer runs.
+     * that runs no more.
      *
-     * @param  InvoiceLine  $line  The line.
      * @param  Person  $payer  Who paid it, whom the receipt goes to.
      */
     private function stopSentence(InvoiceLine $line, Person $payer): string

@@ -15,7 +15,7 @@ use App\Support\Memberships\Money;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of assigning an extra item to a person (SVC-2, PAY-16): the person, the term of
+ * The input of assigning an item to a person (SVC-2, PAY-16): the person, the term of
  * the item and whether its first part of a term is given without charge, as its preview takes them
  * ({@see PreviewItemAssignmentRequest}), why it is given without charge, which is given then and only then,
  * and the total the preview answered, which the assignment charges or is refused. Whether the person and the term exist is the operation's to answer, with `unknownReference`.

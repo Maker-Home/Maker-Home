@@ -31,20 +31,19 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Buying an item with a card entered (POR-20, PAY-18, PAY-24, SEC-13): a purchase of one price
- * of an item that anyone may take, paid at the checkout page where the card is entered, as a seat is. It
- * stays payable for a setting's seconds. Nothing of a person is made until it is paid
+ * Buying an item with a card entered (POR-20, PAY-18, PAY-24, SEC-13): a purchase of one price of an item
+ * that anyone may take, paid at the checkout page where the card is entered, as a seat is.
+ *
+ * It stays payable for a setting's seconds, and nothing of a person is made until it is paid
  * ({@see ItemPurchaseType}): a visitor gives a name and an email, kept as a purchase keeps what was typed,
  * and a buyer signed in gives neither. A recurring price saves the card entered, as joining saves it, and
  * makes a recurring item; a price paid once makes one paid line and holds nothing. A visitor who starts a
- * recurring price with an address on file is asked to sign in first, as joining asks (SVC-2, MEM-4): the
- * refusal `accountExists`, written as a refused credential against the caller's address. A price paid once
- * looks up no address. An item with numbered
- * units is not bought so, since its unit would have to be held while the card is entered.
- *
- * An earlier purchase is let go only by who started it: a caller not signed in who proves its secret, or a
- * buyer signed in, whose own open purchases of the item go (SEC-13). A refusal after one was let go undoes
- * letting it go.
+ * recurring price with an address on file is asked to sign in first, as joining asks (SVC-8, MEM-4), by
+ * the refusal `accountExists`, written as a refused credential against the caller's address; a price paid
+ * once looks up no address. An item with numbered units is not bought so, since its unit would have to be
+ * held while the card is entered. An earlier purchase is let go only by who started it, a caller not
+ * signed in who proves its secret or a buyer signed in, whose own open purchases of the item go (SEC-13),
+ * and a refusal after one was let go undoes letting it go.
  */
 final readonly class ItemPurchases
 {
@@ -74,8 +73,6 @@ final readonly class ItemPurchases
     /**
      * Whether an item is bought with a card entered: offered, taken by anyone, and with no numbered units.
      * Any other is answered as an item that does not exist, so nothing of an item for members is told.
-     *
-     * @param  Item  $item  The item.
      */
     public static function sold(Item $item): bool
     {
@@ -83,11 +80,10 @@ final readonly class ItemPurchases
     }
 
     /**
-     * Whether a purchase of an item at a price saves the card entered (R627): a recurring price saves it, as
+     * Whether a purchase of an item at a price saves the card entered (PAY-18, SVC-8): a recurring price saves it, as
      * joining does, unless the buyer has a saved method, which they keep. The one rule a purchase opened
      * here and a read of the item's prices share, so a price answers the checkout its purchase will ask.
      *
-     * @param  ItemPrice  $price  The price.
      * @param  bool  $buyerHasSavedMethod  Whether the buyer has a saved method now; false for a visitor.
      */
     public function savesMethod(ItemPrice $price, bool $buyerHasSavedMethod): bool
@@ -150,7 +146,6 @@ final readonly class ItemPurchases
      * Opening, inside its own transaction. Where a refusal comes after an earlier purchase was let go, it
      * is thrown, so letting it go is undone with the rest.
      *
-     * @param  Item  $item  The item.
      * @param  ItemPrice  $price  The price, offered.
      * @param  ?int  $amount  The amount the giver chose.
      * @param  ?Person  $buyer  The buyer signed in.

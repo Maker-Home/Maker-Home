@@ -28,25 +28,23 @@ use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
 /**
- * An item as a type of purchase (POR-20, PAY-18, PAY-24): what the items part answers the
- * purchases part for it, added to the registry of types from its service provider. It asks no agreement,
- * and refuses payment once the item is no longer sold by purchase or its price no longer offered.
+ * An item as a type of purchase (POR-20, PAY-18, PAY-24, SVC-8): what the items part answers the purchases
+ * part for it, registered from its service provider. It asks no agreement, and refuses payment once the
+ * item is not sold by purchase or its price is not offered.
  *
  * Placing it, in the payment's own transaction, puts a visitor on record from the name and email typed,
- * with no sign-in, as a seat bought by a visitor does. A visitor who buys at a recurring price, a donation
- * or any other item (SVC-2), is given the email typed as their first sign-in address, not yet confirmed,
- * and the job that sends their set-up link is pushed, as joining does, so they can sign in and stop it from
- * the portal; where another record took that address in the meantime, it is theirs for messages alone and
- * no link is sent. A visitor's recurring price is refused while its address is on file, as joining refuses
- * one (MEM-4), and while another visitor's purchase that gives the same address a sign-in, a joining or
- * another recurring item, has a charge not yet settled (`paymentUnderWay`), which one lock on that address
- * keeps to one at a time ({@see SignInGrantingPurchases}), so two of them paid at once never leave the second
- * buyer with a renewing card and no sign-in. A price paid once takes no lock,
- * looks nothing up and gives no sign-in. A price paid once is one line whose record is the
- * item, and holds nothing. A recurring price makes the recurring item, held and paid for by the buyer and
- * counted from the day the purchase worked out, and its line is the recurring item's: the payment records
- * its first span, and the card entered is saved as joining saves it, so it renews by itself. Every line of
- * a donation is of the type `donation`, and its receipt follows its line paid ({@see DonationReceipts}).
+ * with no sign-in, as a seat bought by a visitor does. At a recurring price the email becomes their first
+ * sign-in address, unconfirmed, and the job that sends their set-up link is pushed, as joining does, so
+ * they can sign in and stop it; where another record took that address meanwhile it is theirs for messages
+ * alone and no link is sent. A visitor's recurring price is refused while its address is on file, as
+ * joining refuses one (MEM-4), and while another visitor's purchase that gives the same address a sign-in
+ * has a charge under way (`paymentUnderWay`), which one lock on that address keeps to one at a time
+ * ({@see SignInGrantingPurchases}), so two paid at once never leave the second buyer with a renewing card
+ * and no sign-in; a price paid once takes no lock, looks nothing up and gives no sign-in. A price paid once
+ * is one line whose record is the item, and holds nothing; a recurring price makes the recurring item,
+ * held and paid for by the buyer and counted from the day the purchase worked out, its line the recurring
+ * item's, and the card entered is saved as joining saves it. Every line of a donation is of the type
+ * `donation`, and its receipt follows its line paid ({@see DonationReceipts}).
  */
 final readonly class ItemPurchaseType implements PurchaseType
 {
@@ -73,12 +71,11 @@ final readonly class ItemPurchaseType implements PurchaseType
     /**
      * Whether the item can still be sold: it is still sold by purchase, to anyone, and its price is still
      * offered; and, for a visitor's recurring price, its address is not on file (MEM-4) and no other
-     * visitor's recurring purchase of the same address has a charge not yet settled. Asked before a checkout
+     * visitor's recurring purchase of the same address has a charge still unsettled. Asked before a checkout
      * is begun and again in the transaction that orders the charge, under the lock of the address, so a
      * purchase opened before the item was taken off offer, or before the address came on file, is charged
      * nothing, and of two such purchases paid at once only the first is charged.
      *
-     * @param  PurchaseContext  $purchase  The purchase.
      * @return ?Refusal A refusal with code `itemNotOffered`, `accountExists` or `paymentUnderWay`; null where
      *                  it can be sold.
      */
@@ -108,7 +105,6 @@ final readonly class ItemPurchaseType implements PurchaseType
     /**
      * None: an item asks no agreement.
      *
-     * @param  PurchaseContext  $purchase  The purchase.
      * @return list<AskedAgreement>
      */
     #[\Override]
@@ -123,8 +119,6 @@ final readonly class ItemPurchaseType implements PurchaseType
      * record, since an item bought so holds no unit and two of its purchases take nothing else from each
      * other.
      *
-     * @param  PurchaseContext  $purchase  The purchase.
-     *
      * @throws \RuntimeException When another purchase holds the lock for longer than the wait.
      */
     #[\Override]
@@ -135,11 +129,7 @@ final readonly class ItemPurchaseType implements PurchaseType
         }
     }
 
-    /**
-     * Whether a purchase is a visitor's at a recurring price, which gives the address typed a sign-in.
-     *
-     * @param  PurchaseContext  $purchase  The purchase.
-     */
+    /** Whether a purchase is a visitor's at a recurring price, which gives the address typed a sign-in. */
     #[\Override]
     public function grantsSignIn(PurchaseContext $purchase): bool
     {
@@ -198,37 +188,27 @@ final readonly class ItemPurchaseType implements PurchaseType
     #[\Override]
     public function afterPlaced(PurchaseContext $purchase): void {}
 
-    /**
-     * None: an item is bought at no session.
-     *
-     * @param  PurchaseContext  $purchase  The purchase.
-     */
+    /** None: an item is bought at no session. */
     #[\Override]
     public function getSessionId(PurchaseContext $purchase): ?string
     {
         return null;
     }
 
-    /**
-     * What the statement says: the item's name as it was when the purchase was started.
-     *
-     * @param  PurchaseContext  $purchase  The purchase.
-     */
+    /** What the statement says: the item's name as it was when the purchase was started. */
     #[\Override]
     public function description(PurchaseContext $purchase): string
     {
         return mb_substr($purchase->purchase->subject_name, 0, self::DESCRIPTION_LENGTH);
     }
 
-    /**
-     * The refusal of a visitor's recurring price with an address on file, in joining's words (MEM-4).
-     */
+    /** The refusal of a visitor's recurring price with an address on file, in joining's words (MEM-4). */
     public static function accountExists(): Refusal
     {
         return new Refusal(
             RefusalCode::AccountExists,
             'An account with this email address exists already. Sign in, with your password or a link sent to that address, and continue as yourself.',
-            'The address is on file (D224): sign the person in, and they buy at a recurring price as themselves.',
+            'The address is on file (MEM-4): sign the person in, and they buy at a recurring price as themselves.',
         );
     }
 
@@ -237,7 +217,6 @@ final readonly class ItemPurchaseType implements PurchaseType
      * address, and push their set-up link; where another record signs in with that address, it is theirs
      * for messages alone and no link is sent. A purchase that holds no email gives nothing.
      *
-     * @param  PurchaseContext  $purchase  The purchase.
      * @param  Person  $person  The visitor, on record with no sign-in.
      */
     private function grantSignIn(PurchaseContext $purchase, Person $person): void
@@ -258,8 +237,6 @@ final readonly class ItemPurchaseType implements PurchaseType
 
     /**
      * Put a visitor on record from the name and email typed, with no sign-in.
-     *
-     * @param  PurchaseContext  $purchase  The purchase.
      *
      * @throws \LogicException When it holds no name.
      */

@@ -41,41 +41,18 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/store/{itemId}`: one item of the Store, a page that is its form (SVC-1, SVC-3,
- * SVC-4, SVC-6, SVC-11, SVC-12, SVC-13, POR-20, PAY-18, ADM-1, D317), under its head. Opened from the Store,
- * its head steps through that list ({@see Stepping}, with readItemNeighbors asked once the item is given) and
- * Back leads to the list; opened from another page of the admin screens, Back alone leads there
- * ({@see OpenedFrom}); opened any other way, Back alone leads to the Store. Every link and form of the page
- * that comes back to it carries where it was opened from, the bar and the pages of its recurring items and
- * the pages of its units among them, so a press keeps its stepping.
+ * `GET /admin/store/{itemId}`: an item's page, which is its form (SVC-1, SVC-3, SVC-11, SVC-13, ADM-1), and
+ * `GET /admin/store/new`, the new item's page ({@see create()}).
  *
- * Its first two sections are its form, which the head's Save sends ({@see ChangeItem}): Details (the name,
- * the description, who can buy it, the grace in days, whether it is offered and whether the Store shows it;
- * whether it is a donation and whether it has numbered units as text, since they are set when it is made) and
- * Prices (its prices, its tax class with who advised it, and for an item with numbered units what includes its
- * units, {@see ItemFormChoices}). Every field and Save are drawn disabled with the kit's sentence for a person
- * who may not call changeItem, the tax class also for one who may not set it. After them, the cards of other
- * records: Pictures, its pictures in order, from the item's own answer, each small with Make first and Remove,
- * and Add picture in the card's head, which opens its form in the modal, or as a page of its own with script off
- * ({@see ShowAddItemPicture}); Units, for
- * an item with numbered units and a person who may see them: a page of its units, retired ones among them, the
- * first from the item's read, which names it as an include (`units`, API-25), and a later one from listItemUnits
- * by its own cursor ({@see UNITS_CURSOR}), each number leading to the unit's page, which steps
- * through them ({@see UnitList}), with where it is, whether it is free, held or retired, and who holds a held
- * one, which is the recurring item whose unit was not yet found empty, read for a person who may list
- * recurring items (listRecurringItems for the item, to the end of its pages, unfiltered), and Add a unit in the
- * card's head; Recurring, for a person who may list recurring items: the list of the item's recurring items
- * ({@see ItemRecurringList}), a page at a time by the kit's cursor, each person leading to the recurring item's
- * page, which steps through them, under the list's bar (Views, Status, Included, Billed by, Apply); an address
- * the list's reader had to mend is answered with a redirect to it before anything is read; Waitlist, for an
- * item with numbered units and the same person: the entries still waiting or offered, from the first page of
- * listItemWaitlistEntries, which the item's read gives as an include (`waitlistEntries`).
- * The page renews (<x-record-head renews>): the cards' presses redraw their own cards, and the open form takes
- * the item's new tag where what it holds is as drawn.
- *
- * `GET /admin/store/new` draws the new item's page ({@see create()}): Back alone to the Store, Create where
- * Save stands, Details and Prices alone, whether it is a donation and whether it has numbered units chosen
- * there, and the form's idempotency key.
+ * Opened from the Store, the head steps through that list; opened from another page, Back alone leads there
+ * ({@see OpenedFrom}); every link and form that comes back to the page carries the page it was opened from,
+ * so a press keeps its stepping. The form is Details and Prices, which the head's Save sends
+ * ({@see ChangeItem}); after it stand the cards of other records: Pictures, from the item's own answer;
+ * Units, for an item with numbered units, the first page from the item's include (API-25) and later ones by
+ * the card's own cursor ({@see UNITS_CURSOR}), each held unit's holder read from the item's recurring items;
+ * Recurring, under the list's bar ({@see ItemRecurringList}); and Waitlist, from the item's include. Each
+ * card's press redraws its own card, and the open form takes the item's new tag where what it holds is as
+ * drawn.
  */
 final readonly class ShowItem
 {
@@ -137,8 +114,7 @@ final readonly class ShowItem
     /**
      * The page.
      *
-     * @param  Request  $request  The request, with where the page was opened from, the cursor of the page of units, and the recurring items' filters, open view and cursor.
-     * @param  string  $itemId  The item's id, from the path.
+     * @param  Request  $request  The request, with the page it was opened from, the cursor of the page of units, and the recurring items' filters, open view and cursor.
      */
     public function __invoke(Request $request, string $itemId): Response|RedirectResponse
     {
@@ -252,7 +228,6 @@ final readonly class ShowItem
     /**
      * An address with the list the page was opened from kept in its query.
      *
-     * @param  string  $url  The address.
      * @param  array<string, string>  $fromList  The list's address and place, as the page's query carried them.
      */
     private static function withList(string $url, array $fromList): string
@@ -262,11 +237,11 @@ final readonly class ShowItem
 
     /**
      * What a row's link to a unit or a recurring item adds to its query: the address of its list on this page,
-     * with where this page was opened from kept in it, so Back from the record leads to this page as it was
+     * with the page this one was opened from kept in it, so Back from the record leads to this page as it was
      * opened, its stepping included.
      *
      * @param  array<string, string>  $from  The list's address, as {@see ListBars::from()} gives it.
-     * @param  array<string, string>  $fromList  Where this page was opened from.
+     * @param  array<string, string>  $fromList  The page this one was opened from.
      * @return array<string, string>
      */
     private static function fromWith(array $from, array $fromList): array
@@ -296,7 +271,6 @@ final readonly class ShowItem
     /**
      * The item's recurring items, every page of them, latest first as the API lists them, for the holders of its units.
      *
-     * @param  string  $itemId  The item's id.
      * @return list<RecurringItem>|ShownRefusal The recurring items; the refusal of a page of them.
      */
     private function recurring(string $itemId): array|ShownRefusal
@@ -316,7 +290,7 @@ final readonly class ShowItem
     }
 
     /**
-     * The recurring item that holds each unit, by the unit's id: each whose unit was not yet found empty,
+     * The recurring item that holds each unit, by the unit's id: each whose unit is still to be found empty,
      * the last listed where two name one unit.
      *
      * @param  list<RecurringItem>  $recurring  The item's recurring items.
@@ -355,7 +329,6 @@ final readonly class ShowItem
      * Why an include the item's read was asked for was not given, as a card draws a refusal in its place.
      *
      * @param  Item  $item  The item as read.
-     * @param  ItemInclude  $include  The include.
      * @param  string  $what  What it holds, as the sentence names it.
      */
     private static function notIncluded(Item $item, ItemInclude $include, string $what): ShownRefusal

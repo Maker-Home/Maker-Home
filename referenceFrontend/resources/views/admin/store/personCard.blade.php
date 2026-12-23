@@ -1,13 +1,10 @@
 {{--
-    What a person holds, on their page (App\Http\Controllers\Admin\People\ShowPerson, SVC-2, SVC-5, SVC-12):
-    $holdings is the first page of listPersonRecurringItems, a refusal where it was refused, or null where the
-    admin may not see holdings, which draws nothing. Each row names the item with a link to the holding, the
-    unit, where it stands, its last paid day and what comes next; under the item, what it is included with, or
-    that it is no longer included and until when it is kept (IncludedWords::adminLine). Assign item opens its form in a modal,
-    and is drawn disabled, with the kit's sentence, for a person who may not assign items. The card
-    is a part of the person's page (personRecurring): the modal's save, which may charge the saved card of the
-    person who pays and may ask the admin to confirm it is them, is sent once and closes into the card
-    redrawn, with its sentence as the notice.
+    What a person holds, on their page (SVC-2, SVC-5, SVC-12): $holdings is the first page of
+    listPersonRecurringItems, a refusal, or null where the admin may not see holdings, which draws nothing.
+    Each row links to the holding and says, under the item, what it is included with, or that it is included no
+    more and until when it is kept (IncludedWords::adminLine). Assign item opens its form in a modal, drawn
+    disabled with the kit's sentence for a person who may not assign items; the card is the part personRecurring,
+    which the modal's save closes into, redrawn.
 --}}
 @use('App\Support\Admin\IncludedWords')
 @use('App\Support\Admin\MembershipWords')

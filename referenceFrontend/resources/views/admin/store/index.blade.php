@@ -1,11 +1,8 @@
 {{--
-    The Store (App\Http\Controllers\Admin\Store\ListItems, SVC-1, SVC-3, SVC-7, POR-20, PAY-18): $items is a
-    page of the API's list and $cursor the page's cursor. Each row names the item, with its first picture
-    small beside it, lazily fetched past the first rows, and a link to its page with the list's address
-    ($from), so that page steps through the list, its type, its prices with how often each is paid, how many
-    of its units are free, whether it is offered, and whether the Store shows it, Yes or No (StoreWords,
-    SVC-13). New item leads to the new item's page, drawn disabled, with the kit's sentence, for a person
-    who may not make an item. On a phone the table is a stack of blocks.
+    The Store's list of items (SVC-1, SVC-13): $items is a page of the API's list and $cursor the page's cursor.
+    Each row links to the item's page with the list's address ($from), so that page steps through the list; the
+    pictures past the first rows are fetched lazily. New item is drawn disabled, with the kit's sentence, for a
+    person who may not make an item.
 --}}
 @use('App\Enums\Tone')
 @use('App\Http\Controllers\Admin\Store\ListItems')

@@ -13,7 +13,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Change an extra item (SVC-1, SVC-3): its name, its terms and their prices, who may
+ * Change an item (SVC-1, SVC-3): its name, its terms and their prices, who may
  * take it, its grace, or whether it is offered; its tax class is the tax table's (setItemTaxClass). The terms sent are set whole: a
  * length left out is taken off and kept. A price changed is a new price, offered to new takes and
  * assignments from now; a holding already made keeps the price it was taken at, its next terms
@@ -33,8 +33,6 @@ final readonly class ChangeItem
     /**
      * Change it.
      *
-     * @param  ChangeItemRequest  $request  What changes.
-     * @param  ItemRecord  $itemId  The item the path names.
      * @return Item|Refusal A refusal with code `currencyRefused` naming `terms` for a price in another
      *                      currency than the organization's; `invalidArgument` naming `pictureIds` for a list
      *                      that is not exactly the item's pictures.

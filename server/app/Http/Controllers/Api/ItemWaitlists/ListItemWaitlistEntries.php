@@ -16,9 +16,8 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * List the entries on the waitlist of an extra item, for admins (SVC-10): the admin's
- * waitlist page of an item calls it. In line order, the first to join first, in one state or all, each
- * with its position, its offer and the offers it let run out. An entry whose person the caller may not see
+ * List the entries on the waitlist of an item, for admins (SVC-10): in line order, the first to join
+ * first, in one state or all, each with its position, its offer and the offers it let run out. An entry whose person the caller may not see
  * is left out. Every field of an entry is its person's account, so the filter by state is taken only
  * from a caller who sees that class of everyone, as the list of people refuses a filter on a field the
  * caller may not see; the rows of a page are left out after it is read, and its size would otherwise tell
@@ -43,8 +42,6 @@ final readonly class ListItemWaitlistEntries
     /**
      * One page of the entries.
      *
-     * @param  ListItemWaitlistEntriesRequest  $request  The state and the page.
-     * @param  Item  $itemId  The item the path named.
      * @return ItemWaitlistEntryList|Refusal A refusal with code `permissionMissing` for a filter from a
      *                                       caller who does not see every person's account,
      *                                       `secondFactorNeeded` where only their roles would let them

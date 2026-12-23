@@ -15,12 +15,12 @@ use App\Support\PublicId;
 use App\Support\System\SystemSettings;
 
 /**
- * Who a step of the sequence that tells a holder to clear a unit tells (SVC-15, NTF-4): the
- * holder of the holding the sequence's claim names, with the unit, where it is, the day it is to be cleared
- * by, the holding's words, the organization's name and the holding's id. The sequence is about one claim of a
- * unit to be cleared ({@see RecurringItemMoments}), so it gives nobody once the holding was renewed since
- * that claim, its unit was found empty, its take was undone, or it no longer stands expired or ended, and
- * the sequence stops there. It reads, and writes nothing.
+ * Who a step of the sequence that tells a holder to clear a unit tells (SVC-15, NTF-4): the holder of the
+ * holding the sequence's claim names, with the unit, where it is, the day it is to be cleared by, the
+ * holding's words, the organization's name and the holding's id. The sequence is about one claim of a unit
+ * to be cleared ({@see RecurringItemMoments}), so it gives nobody once the holding was renewed since that
+ * claim, its unit was found empty, its take was undone, or it no more stands expired or ended, and the
+ * sequence stops there. It reads, and writes nothing.
  */
 final readonly class UnitToClearReceivers implements SequenceReceivers
 {

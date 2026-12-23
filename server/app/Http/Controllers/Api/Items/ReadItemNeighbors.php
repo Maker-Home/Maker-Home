@@ -47,8 +47,6 @@ final readonly class ReadItemNeighbors
     /**
      * The item's place.
      *
-     * @param  ReadItemNeighborsRequest  $request  The list's filters.
-     * @param  Item  $itemId  The item the path named.
      * @return ListNeighbors|Refusal A refusal with code `permissionMissing` naming `members.item.edit` for an
      *                               item not offered, to a caller who may not manage items.
      */

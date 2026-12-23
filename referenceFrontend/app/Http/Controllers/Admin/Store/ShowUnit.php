@@ -22,25 +22,15 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/store/units/{itemUnitId}`: one unit and who holds it, a page that is its form (docs/design.md
- * SVC-1, SVC-12, W-24, ADM-1, D317, readItemUnit), what answers "whose tote is this?". Opened from its item's
- * Units card, its head steps through the item's units ({@see UnitList}, with readItemUnitNeighbors asked once
- * the unit is given) and Back leads to the item; opened from another page of the admin screens, as a
- * recurring item's, Back alone leads there ({@see OpenedFrom}); opened any other way, Back alone leads to its
- * item, named by the item's own read where no holding names it. Every link and form of the page that comes
- * back to it carries where it was opened from.
+ * `GET /admin/store/units/{itemUnitId}`: a unit's page, which is its form, and what answers "whose tote is
+ * this?" (SVC-12, SVC-14, SVC-15, ADM-1).
  *
- * Its one section holds its own fields, its number and where it is, open and filled in, which the head's Save
- * sends ({@see SaveUnit::change()}), drawn disabled with the kit's sentence for a person who may not call
- * changeItemUnit; then, as text, where it stands today (SVC-14), and for a held one its holder, the day it is
- * paid through, the day it is to be cleared by where it is to be cleared, and the recurring item. A held
- * unit's page adds the card Notices: the first page of the messages sent to the holder about the holding
- * (listRecurringItemMessages), read once the unit names its holding, for a person who may list them. More
- * holds Confirm empty, for a unit to be cleared, whose box takes a line of what was found and what became of
- * it and carries an idempotency key ({@see IdempotencyKeys}) so a second press frees it once, and Delete, for
- * a unit nobody holds; each is drawn disabled where the person may not make its call. A retired unit has no
- * Save and no More, its fields disabled. One call, then in one round the neighbors where its item's units
- * opened it, or the item's read for its name, and the holding's messages.
+ * Opened from its item's Units card, the head steps through the item's units ({@see UnitList}); opened from
+ * another page, Back alone leads there ({@see OpenedFrom}), and otherwise to its item, named by the item's
+ * own read where no holding names it. Its number and location are the form, which the head's Save sends;
+ * where it stands, its holder and its days are text; a held unit adds the card Notices, the messages sent to
+ * the holder about the holding; More holds Confirm empty, for a unit to be cleared, and Delete, for a unit
+ * nobody holds. A retired unit has no Save and no More.
  */
 final readonly class ShowUnit
 {
@@ -88,8 +78,7 @@ final readonly class ShowUnit
     /**
      * The page.
      *
-     * @param  Request  $request  The request, with where the page was opened from and what the last sending of a form left.
-     * @param  string  $itemUnitId  The unit's id, from the path.
+     * @param  Request  $request  The request, with the page it was opened from and what the last sending of a form left.
      */
     public function __invoke(Request $request, string $itemUnitId): Response|RedirectResponse
     {

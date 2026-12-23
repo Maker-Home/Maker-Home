@@ -18,15 +18,11 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/store/{itemId}/pictures`: add a picture to an item, after the ones it has (docs/design.md
- * SVC-1, `addItemPicture`), from its form ({@see ShowAddItemPicture}), which Add picture on the item's card
- * Pictures opens in the modal, or as a page of its own with script off. Its bytes go to the API as they
- * came, as a person's photo does, and the API reads their type from them and refuses a file that is no
- * picture it takes, one too large, or a seventh, in its own words; the frontend keeps nothing of it. The
- * press carries the idempotency key its page drew, so a second press adds it once. Back to the item's page,
- * where the card drawn again shows the new picture and nothing more is said, or with the refusal to the form,
- * drawn again; of what was sent only the key is put back,
- * since a file cannot be, so a press after an unsure answer sends the same key.
+ * `POST /admin/store/{itemId}/pictures`: add a picture to an item, after the ones it has (SVC-1).
+ *
+ * The bytes go to the API as they came, which reads their type and refuses in its own words a file that is no
+ * picture it takes, one too large or a seventh; the frontend keeps nothing of the file, so a refusal puts back
+ * only the idempotency key, and a press after an unsure answer sends the same key and adds the picture once.
  */
 final readonly class AddItemPicture
 {
@@ -57,7 +53,6 @@ final readonly class AddItemPicture
      * Send it.
      *
      * @param  Request  $request  The form, with the picture and its idempotency key.
-     * @param  string  $itemId  The item.
      */
     public function __invoke(Request $request, string $itemId): RedirectResponse
     {
@@ -78,14 +73,7 @@ final readonly class AddItemPicture
         return $this->outcome->shown($request, $back, ShowItem::PICTURES);
     }
 
-    /**
-     * Back to the form, with the refusal and the key put back.
-     *
-     * @param  Request  $request  The form.
-     * @param  Refusal  $refusal  The refusal.
-     * @param  string  $key  The idempotency key the press sent.
-     * @param  string  $back  The form's page.
-     */
+    /** Back to the form, with the refusal and the key put back. */
     private function refused(Request $request, Refusal $refusal, string $key, string $back): RedirectResponse
     {
         return $this->outcome->refusedShown($request, $this->refusals->forPerson($refusal, 'addItemPicture'), self::FORM, $back, [IdempotencyKeys::FIELD => $key]);

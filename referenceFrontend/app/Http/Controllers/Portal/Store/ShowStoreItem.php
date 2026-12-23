@@ -23,23 +23,16 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /portal/store/{itemId}`: one item of the member's Store, on a page of its own (POR-20,
- * PAY-18, SVC-1, SVC-4), from one `readItem`: its pictures, the one chosen large and the others small
- * under it, each a link that chooses it (`?picture=2`, counted from one, with no script); its name, its
- * description and, for a numbered item, how many units are free. Then a button for each price with an
- * amount set, in the API's order, each leading to the page that buys it ({@see ShowBuyItem}); and for a
- * donation whose giver chooses, the amount, how often, and Give ({@see ShowGiveAmount}). An item the Store
- * does not offer, or one the API refuses, is answered as the Store answers it: not found, or the refusal in
- * the API's words.
+ * `GET /portal/store/{itemId}`: one item of the member's Store, on a page of its own (SVC-1, SVC-10, POR-20).
  *
- * A numbered item with no unit free (SVC-10) draws its waitlist in place of the buttons,
- * from one more read, the signed-in person's entries (`listPersonItemWaitlistEntries`, one page), of which
- * it takes the one for this item that stands: none, or a read refused, offers Join the waitlist
- * ({@see JoinItemWaitlist}); waiting says their place and offers Leave the waitlist; offered says until
- * when the unit is held, draws the buttons of its prices, and offers No thanks ({@see LeaveItemWaitlist}).
- * Whether a unit is free, the place and the offer are the server's answers alone. The buttons and the
- * waitlist are one part ({@see self::WAITLIST}), which the waitlist's presses redraw, so a unit that freed
- * meanwhile draws its buttons, with the refusal of the last press at the part's top.
+ * Its pictures, the one chosen large and the others as links that choose it; its description; for a numbered
+ * item how many units are free; then a button for each price with an amount set, each leading to the page
+ * that buys it ({@see ShowBuyItem}), and for a donation whose giver chooses, the amount, how often and Give
+ * ({@see ShowGiveAmount}). An item the Store does not offer is not found. A numbered item with no unit free
+ * draws its waitlist in place of the buttons, from the signed-in person's entries: none offers Join, waiting
+ * says the place and offers Leave, offered says until when the unit is held and draws the buttons with No
+ * thanks. The buttons and the waitlist are one part ({@see self::WAITLIST}), which the presses redraw, so a
+ * unit that freed meanwhile draws its buttons.
  */
 final readonly class ShowStoreItem
 {
@@ -74,9 +67,6 @@ final readonly class ShowStoreItem
     /**
      * The page.
      *
-     * @param  Request  $request  The request, with the picture chosen.
-     * @param  string  $itemId  The item.
-     *
      * @throws NotFoundHttpException Where the Store does not offer the item.
      */
     public function __invoke(Request $request, string $itemId): Response
@@ -109,8 +99,6 @@ final readonly class ShowStoreItem
     /**
      * The signed-in person's entry on the item's waitlist that stands, waiting or offered, as the API
      * answers their entries; null where they have none, or the read is refused.
-     *
-     * @param  string  $itemId  The item.
      */
     private function standing(string $itemId): ?ItemWaitlistEntry
     {

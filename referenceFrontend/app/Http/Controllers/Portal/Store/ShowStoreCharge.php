@@ -21,13 +21,12 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /portal/store/charges/{chargeId}`: what came of the charge for an item just bought or a gift just
- * given (POR-20, SVC-2, W-20, `readCharge`). The page reads the charge a few times, a
- * moment apart ({@see CheckoutWait}). Paid, the browser goes back to the Store with a line that says so, or
- * to the Billing page where the charge was begun from the card Recurring there (`from`, {@see RecurringPage}),
- * where a recurring one stands under Recurring and one paid once holds nothing. Not paid, it says why in
- * plain words, and the item was not bought. While it is still not settled it says so with a link that
- * checks again, which public/assets/parts.js reads again by itself. Reading never charges again. A
- * charge of someone else's is answered by the API as not found.
+ * given (SVC-2, POR-20).
+ *
+ * The charge is read a few times a moment apart ({@see CheckoutWait}), and reading never charges again. Paid,
+ * the browser goes back to the page the press was made on ({@see RecurringPage}) with a line that says so;
+ * not paid, the page says why in plain words and that the item was not bought; not settled, it says so with
+ * a link that checks again, which the page's script presses by itself.
  */
 final readonly class ShowStoreCharge
 {
@@ -59,12 +58,7 @@ final readonly class ShowStoreCharge
         private Factory $views,
     ) {}
 
-    /**
-     * The page, or the Store once it is paid.
-     *
-     * @param  Request  $request  The request.
-     * @param  string  $chargeId  The charge's id.
-     */
+    /** The page, or the Store once it is paid. */
     public function __invoke(Request $request, string $chargeId): Response|RedirectResponse
     {
         $this->access->token();

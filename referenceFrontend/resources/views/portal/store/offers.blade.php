@@ -1,15 +1,11 @@
 {{--
-    The card Offered to you, first on the member's Store (SVC-10,
-    App\Http\Controllers\Portal\Store\ShowStore), inside its part ShowStore::OFFERS, which is drawn empty
-    where nothing is offered, so No thanks can redraw it: a row for each entry the server says holds a unit
-    offered to the person ($offers['entries']), "A unit of {item} is held for you until {when}.", with
-    Buy it, a link to the item's page, where its prices lead to the page that buys it, and No thanks
-    behind an "are you sure", sent to App\Http\Controllers\Portal\Store\LeaveItemWaitlist, naming the
-    Store, its entry and that it turns the unit down, with a key of its own ($offers['keys']) and the
-    entry's version tag as the list read it, but the one refused carries what the kit keeps for it
-    (App\Support\Admin\RecordTags). No thanks
-    acts in place (public/assets/parts.js) and redraws the part. Its refusal is drawn in the row of the
-    entry it was about ($offers['refusedFor']), or at the top of the part where that row is gone.
+    The card Offered to you, first on the member's Store (SVC-10), inside the part ShowStore::OFFERS, drawn
+    empty where nothing is offered so No thanks can redraw it: a row for each entry the server says holds a unit
+    offered to the person ($offers['entries']), with Buy it, a link to the item's page, and No thanks behind
+    an "are you sure", sent to App\Http\Controllers\Portal\Store\LeaveItemWaitlist naming the Store, its
+    entry and that it turns the unit down, with a key of its own ($offers['keys']) and the entry's version tag.
+    Its refusal is drawn in the row of the entry it was about ($offers['refusedFor']), or at the top where that
+    row is gone.
 --}}
 @use('App\Http\Controllers\Portal\Store\LeaveItemWaitlist')
 @use('App\Support\Admin\IdempotencyKeys')

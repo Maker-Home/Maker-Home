@@ -13,11 +13,11 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * List a person's entries on the waitlists of extra items (SVC-10, POR-6), newest first,
- * ended ones included: the portal's Items page calls it to show where the member is in line and the
- * offer they hold. A member reads their own, the person who pays for them theirs, and a household's adult
- * those of its people; who else may is the permission function's (PRM-15). A person the caller may not be
- * given is answered not found, as an id that names nobody (R129).
+ * List a person's entries on the waitlists of items (SVC-10, POR-6), newest first, ended ones included:
+ * where the person is in line and the offer they hold. A member reads their own, the person who pays for
+ * them theirs, and a household's adult those of its people; who else may is the permission function's
+ * (PRM-15). A person the caller may not be given is answered not found, as an id that names nobody
+ * (SEC-10).
  */
 final readonly class ListPersonItemWaitlistEntries
 {
@@ -33,8 +33,6 @@ final readonly class ListPersonItemWaitlistEntries
     /**
      * One page of the person's entries.
      *
-     * @param  PagedListRequest  $request  The page.
-     * @param  Person  $personId  The person the path named.
      * @return ItemWaitlistEntryList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(PagedListRequest $request, Person $personId): ItemWaitlistEntryList|Refusal

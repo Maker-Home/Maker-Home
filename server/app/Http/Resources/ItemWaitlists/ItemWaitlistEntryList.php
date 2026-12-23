@@ -7,7 +7,7 @@ namespace App\Http\Resources\ItemWaitlists;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One page of entries on the waitlists of extra items (SVC-10, API-5): an item's in
+ * One page of entries on the waitlists of items (SVC-10, API-5): an item's in
  * line order, or a person's newest first. An entry the caller may not be given is left out.
  */
 final readonly class ItemWaitlistEntryList

@@ -9,7 +9,6 @@ use App\Http\Requests\ItemWaitlists\JoinItemWaitlistRequest;
 use App\Http\Resources\ItemWaitlists\ItemWaitlistEntry;
 use App\Models\Items\Item;
 use App\Models\People\Person;
-use App\Services\Items\Items;
 use App\Services\Items\ItemWaitlistResources;
 use App\Services\Items\ItemWaitlists;
 use App\Support\Api\Caller;
@@ -17,11 +16,11 @@ use App\Support\Api\InputRecords;
 use App\Support\Refusal;
 
 /**
- * Join the waitlist of an extra item for a person (SVC-10): the portal's Items page
- * calls it when every unit of an item is taken, for the member or for the person they pay for. The person
- * is offered the next unit that frees, in order of joining, and told; until then the units the waitlist
- * asks are free to nobody else. An entry that stands for the person at the item is answered as it is,
- * so a repeat joins once. It makes no holding and no invoice.
+ * Join the waitlist of an item for a person (SVC-10), when every unit of the item is taken: a member
+ * joins for themselves, or for the person they pay for. The person is offered the next unit that frees,
+ * in order of joining, and told; until then the units the waitlist asks are free to nobody else. An entry
+ * that stands for the person at the item is answered as it is, so a repeat joins once. It makes no holding
+ * and no invoice.
  */
 final readonly class JoinItemWaitlist
 {
@@ -37,8 +36,6 @@ final readonly class JoinItemWaitlist
     /**
      * Join it.
      *
-     * @param  JoinItemWaitlistRequest  $request  The item.
-     * @param  Person  $personId  The person who will wait.
      * @return ItemWaitlistEntry|Refusal A refusal: `unknownReference` naming `itemId` for an item
      *                                   that is not on file or not offered, or one only admins give;
      *                                   `itemNotNumbered` for an item with no numbered units;

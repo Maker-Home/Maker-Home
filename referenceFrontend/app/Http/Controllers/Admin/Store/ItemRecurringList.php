@@ -19,16 +19,11 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The recurring items of one Store item, as the list on the item's page declares itself (docs/design.md
- * ADM-1, SVC-4, listRecurringItems): a search of the holder's name or email address; the item, by its id
- * in the page's path, the filter of the record set elsewhere; then the status, whether it was given under
- * an item's included units, and who bills it, each shown from the start, with the permission the contract
- * names for their fields. Its report, `recurringItemList`, takes the same search and filters by the same
- * names, so its Views menu holds the saved views of that report made on this item's page. It has no
- * orders, since the operation takes none, and no built-in views. It asks the API for a page of the list with
- * the query as the list's reader kept it. A recurring item's page opened from it steps through it, its
- * neighbors read with the same search and filters (readRecurringItemNeighbors); the server answers them only
- * to a caller who sees every holder's account and name, and anyone else is given Back alone.
+ * The recurring items of one item, as the list on the item's page declares itself (ADM-1, SVC-4).
+ *
+ * Its report takes the same search and filters by the same names, so its Views menu holds that report's saved
+ * views. It has no orders, since the operation takes none. The server answers a recurring item's neighbors
+ * only to a caller who sees every holder's account and name; anyone else is given Back alone.
  */
 final readonly class ItemRecurringList implements NeighborsRead
 {
@@ -44,16 +39,12 @@ final readonly class ItemRecurringList implements NeighborsRead
     /** The report of this list, which takes its filters by the same names. */
     public const string REPORT = 'recurringItemList';
 
-    /**
-     * @param  ApiPool  $pool  The request's reads sent together, for the read of a recurring item's neighbors.
-     */
+    /** @param  ApiPool  $pool  The request's reads sent together, for the read of a recurring item's neighbors. */
     public function __construct(
         private ApiPool $pool,
     ) {}
 
-    /**
-     * The list's declaration, which AdminItemsServiceProvider registers.
-     */
+    /** The list's declaration, which AdminItemsServiceProvider registers. */
     public static function declaration(): ListDeclaration
     {
         $states = [];
@@ -114,7 +105,6 @@ final readonly class ItemRecurringList implements NeighborsRead
     /**
      * Ask for a recurring item's neighbors in the list, with the search and the filters {@see page()} sends.
      *
-     * @param  string  $recordId  The recurring item's id.
      * @param  ListQuery  $query  The list's query, as its reader kept it, the item among it.
      * @return PendingCall<ListNeighbors>
      */

@@ -33,9 +33,6 @@ final readonly class RenewalCharges
      * Why the caller may not order the renewal's charge, or null where they may: a personal token its
      * person narrowed reaches no payment (API-18), and anyone but the payer needs the permission to charge
      * every record and that of the line's matter (PAY-19).
-     *
-     * @param  Caller  $caller  Who is calling.
-     * @param  RecurringItemView  $view  The holding.
      */
     public function refusal(Caller $caller, RecurringItemView $view): ?Refusal
     {

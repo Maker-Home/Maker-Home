@@ -564,67 +564,7 @@ Built, on the server and on the reference frontend: the code and the link, the p
 
 ## Store items
 
-### W-20 Taking a storage tote or pallet
-**Who:** a member in good standing. **Starts when:** they open Storage in the portal.
-1. They see what is offered, the price and how many units are free.
-2. They choose one and confirm. A free unit is assigned and shown: "Tote 14, rack B".
-3. They are charged for the days up to their next billing day. From then on the item is billed on that day, on its own term, with whatever else is due then (PAY-33).
-
-**Ends with:** a unit with a known holder and a paid-through date, in the payer's billing with the membership.
-**Needs:** SVC-1 to SVC-4, SVC-12, PAY-5, PAY-32, PAY-33. **Open:** question 14.
-
-### W-21 No unit is free
-1. The member joins the waiting list on the sold-out item's page, and sees their place in line.
-2. When a unit frees, the first person waiting is offered it for a set time, then the next.
-3. The offer is first on the Store, under Offered to you, and on the item's page. They buy it there, or turn it down with No thanks.
-
-Built, every step.
-
-**Needs:** SVC-10.
-
-### W-135 Items that go with a class
-**Who:** an admin who manages the Store and one who manages programs, then a person who is registered. **Starts when:** a program has things to sell with it: a kit, spare blades, the tool used in the class.
-1. The admin makes each item in the Store, with who may take it and its prices. For an item sold only with a program, they turn off Shown in the Store: it is then on no Store page and in no search of the Store.
-2. On the program, a class or an event, the admin lists the items that go with it. Any item can be listed, one the Store shows as well.
-3. A person opens a registration of theirs, for a session still to come or one that is over, and presses Store items. The Store opens kept to the items of that session's program.
-4. They buy an item there as any item is bought. It is paid for apart from the seat, and canceling the registration gives back nothing of it.
-
-Built.
-
-**Ends with:** an item bought through the Store, found from the program it goes with.
-**Goes wrong:** a person who is not registered has the address (they see the items, and whoever may take an item takes it: the filter is no protection and is not meant as one); an item is for members and the person is not one (the item's page says so, as on any Store page).
-**Needs:** EVT-45, SVC-13, SVC-1, SVC-2, POR-20.
-
-### W-138 Looking over the units
-**Who:** a shop steward, or an admin who manages the Store. **Starts when:** they want to know which storage places are free, or what needs doing.
-1. They open Units, beside Store in the Set up part of the admin's menu. Every numbered unit of every item is a tile under its item, by location and number, in the color of its state: paid, overdue, to clear, offered, free or out of use. Each item says how many it has of each and how many people wait.
-2. They keep the board to one item, one state or one location: every unit to clear, or every free pallet space.
-3. A tile opens the unit: who holds it and the day it is paid through, the day it is to be cleared by, the notices sent about it, and Confirm empty where it is to be cleared.
-
-**Ends with:** the free places and the places that need clearing seen on one page.
-**Needs:** SVC-14, SVC-12, SVC-15, SVC-10.
-
-### W-22 A recurring item expires
-**Who:** the system and a shop steward. **Starts when:** a recurring item's paid-through date passes without renewal.
-1. The member was told ahead, and is told again now. In grace, or once expired, they or their payer may renew it (`design.md` SVC-4). A unit no longer included is renewed by Keep it on the card Recurring.
-2. After the grace period the recurring item is **expired**, and the admin channel is told, with its unit.
-3. From the day the holding ended or expired the unit is to be cleared, and the units board shows it so, with the day it is to be cleared by: the item's number of days later. The holder is told at once, a week before that day and on it, each time only while the unit is still to be cleared. A holder who renews in time holds it again.
-4. Past the day, a steward deals with what is left under the storage rules, confirms the unit empty and says in a line what became of it. The unit is free again, and the next person waiting is offered it.
-
-**Needs:** SVC-4, SVC-6, SVC-7, SVC-8, SVC-10, SVC-14, SVC-15, NTF-4, QUE-3, SLK-6.
-
-### W-23 A tote that comes with a plan, a role or a certification
-1. A member moves to a plan that includes totes, or is given a role or a certification that does. A role held for one area counts. They can take that many units without charge. A plan's units are for the membership as a whole: any person on the plan takes one until all are taken, so a Family plan's household shares them.
-2. A plan's included units stop when the membership's paid time on that plan expires, then have the item's usual grace. A role's end when the role is no longer held, and a certification's when it stops counting. The holder is told before the unit can expire. The member can keep one by renewing it, which charges it.
-
-Built, on the server: a plan's, a role's and a certification's included units, the take that charges nothing, the term, the notice when one is no longer included, and keeping one by renewing it. On the screens: the rows of plans, roles and certifications on the item's page, what each holding is included with, and Keep it, which charges the total it showed (`design.md` SVC-4, SVC-11).
-
-**Needs:** SVC-11.
-
-### W-24 "Whose tote is this?"
-1. A steward looks up the unit number on their phone and sees the holder and whether it is paid.
-
-**Needs:** SVC-12.
+Moved: `workflows/store.md`. The index is `workflows/README.md`.
 
 ## Access
 

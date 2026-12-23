@@ -19,13 +19,11 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/store/units/{itemUnitId}/releases`: confirm that a unit whose holding has ended or
- * expired was emptied (SVC-8, SVC-15, W-22, confirmUnitEmpty), so it is free from then on, with
- * the line typed of what was found in it and what became of it, sent only where one was typed. The form
- * carries the idempotency key its page drew, so a second press, or one after an unsure answer, frees it
- * once. Back to the page it was pressed on, the unit's or the recurring item's, which the form names, keeping
- * where that page was opened from; a refusal, such as a recurring item that still runs, goes back there in the
- * API's words.
+ * `POST /admin/store/units/{itemUnitId}/releases`: confirm that a unit whose holding has ended or expired was
+ * emptied, so it is free from then on (SVC-8, SVC-15).
+ *
+ * The line typed of what was found is sent only where one was typed. The form names the page it was pressed
+ * on, the unit's or the recurring item's, and goes back there, keeping the page that one was opened from.
  */
 final readonly class ConfirmUnitEmpty
 {
@@ -55,7 +53,6 @@ final readonly class ConfirmUnitEmpty
      * Send it.
      *
      * @param  Request  $request  The form, with its idempotency key the recurring item whose page it is on, and the unit's tag it was drawn with.
-     * @param  string  $itemUnitId  The unit's id, from the path.
      */
     public function __invoke(Request $request, string $itemUnitId): RedirectResponse
     {

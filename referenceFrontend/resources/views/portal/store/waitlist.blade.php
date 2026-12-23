@@ -1,17 +1,12 @@
 {{--
-    The waitlist of a numbered item with no unit free (SVC-10), on the item's page
-    (portal.store.item, App\Http\Controllers\Portal\Store\ShowStoreItem), inside its part
-    ShowStoreItem::WAITLIST, for the signed-in person's entry that stands, as the server answers it
-    ($waitlist['entry']):
-    - none, or a read refused: Sold out, and Join the waitlist, a form that acts in place
-      (App\Http\Controllers\Portal\Store\JoinItemWaitlist) with its idempotency key;
-    - waiting: their place, and Leave the waitlist behind an "are you sure", since it cannot be undone;
-    - offered: until when the unit is held, the buttons of its prices (portal.store.prices), each to the
-      page that buys it, and No thanks behind an "are you sure", which passes the unit on.
-    Leave and No thanks are sent to App\Http\Controllers\Portal\Store\LeaveItemWaitlist, each naming this
-    page, its entry and which press it was, with a key of its own and the entry's version tag as it was
-    read (App\Support\Admin\RecordTags). Each press redraws the part in place
-    (public/assets/parts.js), at whose top the item's page draws a refusal of a press.
+    The waitlist of a numbered item with no unit free (SVC-10), inside the item page's part
+    ShowStoreItem::WAITLIST, for the signed-in person's entry that stands ($waitlist['entry']): none, or a
+    read refused, Sold out and Join the waitlist, with its key ($waitlist['joinKey']); waiting, their place
+    and Leave the waitlist behind an "are you sure", since it cannot be undone; offered, until when the unit is
+    held, the buttons of its prices (portal.store.prices) and No thanks behind an "are you sure", which passes
+    the unit on. Leave and No thanks are sent to App\Http\Controllers\Portal\Store\LeaveItemWaitlist naming
+    this page, its entry and which press it was, with a key of their own ($waitlist['leaveKey']) and the
+    entry's version tag. Each press redraws the part in place.
 --}}
 @use('App\Http\Controllers\Portal\Store\LeaveItemWaitlist')
 @use('App\Support\Admin\IdempotencyKeys')

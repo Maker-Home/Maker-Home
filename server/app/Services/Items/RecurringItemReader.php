@@ -31,9 +31,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Reads the holdings of extra items (SVC-4, SVC-7, SVC-8, SVC-12): one by its id, a
- * page of them, and each read whole with the facts it stands on, a page read together, one query for each
- * type of fact. It writes nothing.
+ * Reads recurring items (SVC-4, SVC-7, SVC-8, SVC-12): one by its id, a page of them, and each read whole
+ * with the facts it stands on, a page read together, one query for each type of fact. It writes nothing.
  *
  * Which units are held is answered here too: a unit is held by a holding whose take was not undone and
  * whose unit was not found empty, whatever the state of its payment (SVC-8).
@@ -147,11 +146,7 @@ final readonly class RecurringItemReader
         }, $holdings);
     }
 
-    /**
-     * One holding read whole.
-     *
-     * @param  RecurringItem  $holding  The holding.
-     */
+    /** One holding read whole. */
     public function view(RecurringItem $holding): RecurringItemView
     {
         return $this->views([$holding])[0];
@@ -159,7 +154,7 @@ final readonly class RecurringItemReader
 
     /**
      * Which of some holdings have a line still open, a line of their own type that still owes something,
-     * read together: a term raised and not yet paid in full, its charge under way or followed by a case.
+     * read together: a term raised and still unpaid in part, its charge under way or followed by a case.
      *
      * @param  list<RecurringItemView>  $views  The holdings.
      * @return array<int, true> By the holdings' row keys; a holding with no line open is left out.
@@ -268,11 +263,7 @@ final readonly class RecurringItemReader
         return $holdings;
     }
 
-    /**
-     * The holding that holds a unit now; null where none does.
-     *
-     * @param  ItemUnit  $unit  The unit.
-     */
+    /** The holding that holds a unit now; null where none does. */
     public function holdingOfUnit(ItemUnit $unit): ?RecurringItem
     {
         return $this->holding()->where('item_unit_id', $unit->id)->orderByDesc('id')->first();
@@ -285,7 +276,6 @@ final readonly class RecurringItemReader
      * to the person who pays for them. Read under the item's lock that every take takes first, so of two
      * takes the second sees the first one's charge.
      *
-     * @param  Item  $item  The item.
      * @param  Person  $holder  Who the take is for.
      * @param  Person  $payer  Who pays for them.
      */

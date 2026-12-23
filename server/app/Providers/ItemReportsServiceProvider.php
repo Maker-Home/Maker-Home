@@ -15,7 +15,7 @@ use App\Services\Reports\ReportDefinitions;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The storage reports (SVC-7, REP-1 to REP-3): the items part adds to the catalogue of
+ * The reports of the items part (SVC-7, REP-1 to REP-3): it adds to the catalogue of
  * reports the holdings by state, those expired or ended with their unit still occupied, those expiring
  * soon, the units of each item with its waiting count, the income of each item over a period, and the
  * units included by plan, role and certification. Each is a definition the report engine runs, for any

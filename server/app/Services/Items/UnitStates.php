@@ -13,20 +13,18 @@ use App\Support\Items\RecurringItemView;
 use App\Support\Items\UnitStateView;
 
 /**
- * The one decider of where each numbered unit of an extra item stands today (SVC-14, SVC-15,
- * P6): worked out when asked from the unit, the holding that holds it and the live offers of its item's
- * waitlist, and never stored.
+ * The one decider of where each numbered unit of an item stands today (SVC-14, SVC-15, P6): worked out
+ * when asked from the unit, the holding that holds it and the live offers of its item's waitlist, and
+ * never stored.
  *
  * A retired unit is out of use. A held unit stands as its holding does: paid while the holding is active,
  * overdue while it is in grace, and to be cleared once it stands expired or ended, by its item's days to
  * clear after the first day it did. A unit held by nobody is offered where the item's waitlist holds a live
  * offer for it: an offer names no unit, so the first free units in the list's order are drawn offered, one
- * for each live offer. Any other is free.
- *
- * Every unit of an item is read in the list's order ({@see ItemUnits::inListOrder()}) so the units drawn
- * offered are the same wherever they are asked. The units are the subject, whatever the item is (P3). A
- * set of items is read together: one statement for the units, then the holdings and the offers of all of
- * them at once.
+ * for each live offer. Any other is free. Every unit of an item is read in the list's order
+ * ({@see ItemUnits::inListOrder()}) so the units drawn offered are the same wherever they are asked, and a
+ * set of items is read together, one statement for the units, then the holdings and the offers of all of
+ * them at once. The units are the subject, whatever the item is (P3).
  */
 final readonly class UnitStates
 {
@@ -88,7 +86,6 @@ final readonly class UnitStates
     /**
      * Where the units of one item stand today.
      *
-     * @param  Item  $item  The item.
      * @return array<int, UnitStateView> By the units' row keys, in the list's order.
      */
     public function of(Item $item): array

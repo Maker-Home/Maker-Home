@@ -24,7 +24,7 @@ use App\Support\System\SystemSettings;
  * sign-in yet, with neither a confirmed sign-in address, a password nor a second factor, is told too that a separate email
  * lets them set it up while their set-up link is still on its way or still works, and, once it has run out or been used, how to have a new one sent from
  * the sign-in page; and one with no sign-in address, for whom signing in stops nothing, is told to ask the
- * organization. It holds no link that signs anybody in. Empty for a holding that no longer runs.
+ * organization. It holds no link that signs anybody in. Empty for a holding that runs no more.
  */
 final readonly class RecurringItemStopSentences
 {
@@ -59,7 +59,6 @@ final readonly class RecurringItemStopSentences
     /**
      * The sentence, after the words that lead it; empty for a holding undone, ended or expired.
      *
-     * @param  RecurringItem  $holding  The holding.
      * @param  Person  $person  Whom the message goes to.
      * @param  string  $lead  The words before the way it is stopped, ending "at any time".
      */

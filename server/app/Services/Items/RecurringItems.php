@@ -72,43 +72,30 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The takes of items and the recurring items they make (SVC-2 to SVC-6, SVC-8, MIG-28,
- * POR-20, PAY-18; decisions 11, 36 and 63 of the plan): the one place an item is taken or given, a
- * recurring item assigned, paid for, ended, undone, brought by an import and switched to this system's
- * billing, and a unit found empty. Who may do each is the permission function's and the operation's; each
- * change is audited.
+ * The one place an item is taken or given, a recurring item assigned, paid for, ended, undone, brought by
+ * an import and switched to this system's billing, and a unit found empty (SVC-2 to SVC-6, SVC-8, SVC-11,
+ * MIG-28, PAY-18). Who may do each is the permission function's and the operation's; each change is
+ * audited.
  *
- * A price paid once makes no recurring item and holds nothing: its take raises one invoice line whose
- * record is the item, charged to the saved method as any take is. A recurring donation is charged whole on
- * the day it is given, and its terms are counted from that day, so it is charged on that day each month
- * (PAY-18). A donation's lines are all of the type `donation`, in its class, and a donation is never
- * assigned. A price with no amount is given at the amount the giver chooses, kept on the recurring item.
- * An item anyone may take needs no membership. What follows holds for every take:
- *
- * A take locks its item's row and then its unit's, so two takes of one item take turns and a unit is
- * never retired as it is taken; the unit is held from the moment the take is written, inside the
- * transaction that orders its charge, so of two people taking the last unit one holds it and the other is
- * refused before any charge is ordered (decision 11). The units the item's waitlist asks are free to
- * nobody else, and a person holding a live offer takes the unit held for them; a take by a person on the
- * waitlist ends their entry once the unit is truly taken: at once where it charges nothing or their credit
- * pays it, and otherwise once its charge has paid it, so a charge declined or dropped leaves the entry and
- * its offer standing until the offer runs out (SVC-10). A unit found empty is
- * offered to the waitlist under the same lock. The payer's lock comes after, taken by the ledger
- * and the charger, so the order of locks is the one every path keeps. A take charges the days up to the
- * day before the next billing day of the holder's account, prorated (PAY-33), so the holding then falls
- * into step and renews with whatever else is due on that day; a take the price quote prices at nothing
- * raises no invoice and orders no charge, and its days are recorded at once. A take whose charge fails or
- * is dropped is undone: the holding ends, its unit is free at once, and its line is voided, so nobody is
- * chased for an item they never held; it opens no recovery case. While the charge a take ordered is not
- * settled, a second take of the same item for the same person that would order a charge is refused, by
- * whichever operation and whoever calls, and is taken as any take once it settles (PAY-16). Everything that can refuse is checked
- * inside the take's transaction, and a refusal there undoes the whole take ({@see TakeRefused}).
- *
- * A take or an assignment of an item with numbered units, whose holder has room under the units a plan
- * includes (SVC-11), is included: asked of {@see IncludedUnits} under the item's lock once the unit is
- * chosen, its first span is given under the row to the day that gives, and it raises no invoice and orders
- * no charge, whatever an assignment says of a charge, so the wait of PAY-16 never holds it. Without room,
- * it is taken as any take is.
+ * A take locks its item's row and then its unit's, so two takes of one item take turns and a unit is never
+ * retired as it is taken; the unit is held from the moment the take is written, inside the transaction
+ * that orders its charge, so of two people taking the last unit one holds it and the other is refused
+ * before any charge is ordered. The payer's lock comes after, taken by the ledger and the charger, so the
+ * order of locks is the one every path keeps, and everything that can refuse is checked inside the take's
+ * transaction, where a refusal undoes the whole take ({@see TakeRefused}). A price paid once makes no
+ * recurring item and holds nothing: its take raises one invoice line whose record is the item. A recurring
+ * donation is charged whole on the day it is given and its terms are counted from that day; a donation's
+ * lines are all of the type `donation`, and a donation is never assigned; a price with no amount is given
+ * at the amount the giver chooses, kept on the recurring item. The units the item's waitlist asks are free
+ * to nobody else, a person holding a live offer takes the unit held for them, and a take by a person on
+ * the waitlist ends their entry once the unit is truly taken, at once where nothing is charged or their
+ * credit pays and otherwise once its charge has paid it (SVC-10); a unit found empty is offered to the
+ * waitlist under the same lock. A take charges the days up to the day before the next billing day of the
+ * holder's account, prorated (PAY-33); one the price quote prices at nothing raises no invoice and orders
+ * no charge; one whose charge fails or is dropped is undone, its unit free at once and its line voided,
+ * and opens no recovery case. A take or an assignment with room under a row of included units, asked of
+ * {@see IncludedUnits} under the item's lock once the unit is chosen, is given its first span under the
+ * row and orders no charge, whatever an assignment says of a charge, so the wait of PAY-16 never holds it.
  */
 final readonly class RecurringItems
 {
@@ -202,7 +189,6 @@ final readonly class RecurringItems
      * saved method of the person who pays for the holder, recorded under the admin who orders it for them,
      * or given without charge, or priced at nothing, or included with the holder's plan.
      *
-     * @param  ItemTake  $take  The take.
      * @return ItemTaken|Refusal A refusal: `unknownReference` naming `itemPriceId` for a term or a
      *                           item not offered, or one only admins give to a member's own take;
      *                           `notInGoodStanding` for a member's own take by a holder not in good
@@ -229,7 +215,6 @@ final readonly class RecurringItems
      * billing day, priced as a take's first part is, at its own price and amount, or without charge under the included units
      * where its holder has room on a row today (SVC-11). Who asks is not asked here.
      *
-     * @param  RecurringItemView  $view  The holding.
      * @return ItemTakePrice|Refusal A refusal: `recurringItemNotRenewable` for a donation; `recurringItemEnded` for one undone, asked to end, or whose
      *                               unit was found empty; `recurringItemStillRuns` for one active or with a
      *                               line still open; what the price quote refuses.
@@ -262,7 +247,6 @@ final readonly class RecurringItems
      * charge for the same item and holder ordered by a take or a renewal is not settled, it is refused
      * (PAY-16). A renewal whose charge fails changes nothing but its line ({@see undoFailedTakes()}).
      *
-     * @param  RecurringItem  $holding  The holding.
      * @param  ActedBy  $by  Who renews it: its holder or the person who pays for it.
      * @param  ?int  $shownPayerKey  The row key of the person who pays for it, as read before the renewal,
      *                               so a refusal may name them; null to name nobody.
@@ -394,13 +378,12 @@ final readonly class RecurringItems
      * now on, with the line written of what was found in it. Its sequence to clear it tells nothing more. The holding then stands ended, its end is announced, and the unit is offered to the item's
      * waitlist (SVC-10). The item's lock is taken first, as every path that takes or frees a unit does.
      *
-     * @param  ItemUnit  $unit  The unit.
      * @param  ActedBy  $by  Who confirms it: an admin, an integration key, or the system.
      * @param  ?string  $note  What was found in it and what became of it (SVC-15); null where there was
      *                         nothing to say.
      * @return UnitRelease|Refusal A refusal: `unitNotHeld` for a unit no holding holds; `recurringItemStillRuns`
      *                             for a unit whose holding is active or in grace, or has a line open or a
-     *                             charge of a take or a renewal not yet settled.
+     *                             charge of a take or a renewal still unsettled.
      */
     public function confirmEmpty(ItemUnit $unit, ActedBy $by, ?string $note = null): UnitRelease|Refusal
     {
@@ -437,7 +420,6 @@ final readonly class RecurringItems
      * pays for no days. Written nowhere.
      *
      * @param  ?Person  $holder  The buyer on record; null for one not on record, who has no membership.
-     * @param  ItemPrice  $price  The price.
      * @param  ?int  $amount  The amount the giver chose, where the price has none; null otherwise.
      * @return array{0: ?LineTerm, 1: Money, 2: string} The days, null for a price paid once; their cost;
      *                                                  and the day counted from, `Y-m-d`.
@@ -582,7 +564,6 @@ final readonly class RecurringItems
      * term is. Run by {@see IncludedTerms} inside its transaction, under the item's row lock, once it has
      * found the holding due and the room there; it checks nothing again.
      *
-     * @param  RecurringItem  $holding  The holding.
      * @param  LineTerm  $days  The days covered: from its next due day to the day the cover gives.
      * @param  IncludedCover  $cover  The row with room, and the membership it covers the holder through.
      */
@@ -593,8 +574,6 @@ final readonly class RecurringItems
 
     /**
      * The take, inside its transaction.
-     *
-     * @param  ItemTake  $take  The take.
      *
      * @throws TakeRefused Where anything refuses, so every write of the take is undone.
      */
@@ -671,7 +650,6 @@ final readonly class RecurringItems
     /**
      * The renewal, inside its transaction.
      *
-     * @param  RecurringItem  $holding  The holding.
      * @param  ActedBy  $by  Who renews it.
      * @param  ?int  $shownPayerKey  The payer's row key, so a refusal may name them; null to name nobody.
      * @param  \Closure(RecurringItemView): ?Refusal  $notToCharge  Why who acts may not order the charge of
@@ -748,7 +726,6 @@ final readonly class RecurringItems
     /**
      * Why a holding is not renewed whoever asks, if it is not: ended, still active, or with a line open.
      *
-     * @param  RecurringItemView  $view  The holding.
      * @param  bool  $lineOpen  Whether a line of it is still open.
      */
     private function renewalRefusal(RecurringItemView $view, bool $lineOpen): ?Refusal
@@ -778,7 +755,6 @@ final readonly class RecurringItems
      * own amount; and, where its holder has room on a row of the included units today, ending with the
      * included term.
      *
-     * @param  RecurringItemView  $view  The holding.
      * @return array{0: LineTerm, 1: Money, 2: BillingDay, 3: ?IncludedCover}
      */
     private function renewalPart(RecurringItemView $view): array
@@ -800,7 +776,6 @@ final readonly class RecurringItems
     /**
      * A renewal's line to price, as a take's is.
      *
-     * @param  RecurringItemView  $view  The holding.
      * @param  Money  $cost  What its days cost.
      * @param  LineTerm  $days  Its days.
      */
@@ -827,9 +802,7 @@ final readonly class RecurringItems
         }
     }
 
-    /**
-     * A new random id, for the origin key of a take paid once or of a renewal.
-     */
+    /** A new random id, for the origin key of a take paid once or of a renewal. */
     private function randomId(): string
     {
         return $this->ids->next()->value;
@@ -841,7 +814,6 @@ final readonly class RecurringItems
      *
      * @param  ItemTake  $take  The take, at a price paid once.
      * @param  Item  $item  The item, its row locked.
-     * @param  ItemPrice  $term  The price.
      *
      * @throws TakeRefused Where anything refuses, so every write of the take is undone.
      */
@@ -919,7 +891,6 @@ final readonly class RecurringItems
      * nothing charged, or the payer's credit paid it.
      *
      * @param  ?ItemWaitlistEntry  $entry  The holder's entry not ended, its row locked; null for none.
-     * @param  ItemTake  $take  The take.
      * @param  RecurringItem  $holding  The holding it opened.
      */
     private function accepted(?ItemWaitlistEntry $entry, ItemTake $take, RecurringItem $holding): void
@@ -934,7 +905,6 @@ final readonly class RecurringItems
      * payer read under the item's lock (PAY-19): the caller's check asked again of that payer, so a payer
      * changed since it was first asked is never charged on a check of the one before.
      *
-     * @param  ItemTake  $take  The take.
      * @param  Person  $payer  Who pays, as read under the item's lock.
      *
      * @throws TakeRefused With the check's refusal.
@@ -951,7 +921,6 @@ final readonly class RecurringItems
      * A take's price with what of the payer's credit comes off what it charges, read under the payer's lock
      * ({@see Ledger::creditToApply()}): nothing where it is given without charge.
      *
-     * @param  ItemTake  $take  The take.
      * @param  ItemTakePrice  $price  What it would cost, as the preview's path priced it.
      *
      * @throws TakeRefused With `notFound` where the payer was merged into another person.
@@ -972,7 +941,6 @@ final readonly class RecurringItems
      * payment by name where who acts was found to see that same payer, and of the first payment where they
      * may not, or where the payer read under the item's lock is another person than the one checked.
      *
-     * @param  ItemTake  $take  The take.
      * @param  ?Person  $by  Who acts; null for an integration key, which is told as an admin is.
      * @param  Person  $payer  Who pays for the holder.
      */
@@ -993,7 +961,6 @@ final readonly class RecurringItems
      * Why a take at a price is refused before anything is written, if it is.
      *
      * @param  Item  $item  The price's item.
-     * @param  ItemPrice  $term  The price.
      * @param  Person  $holder  Who would hold it, or give it.
      * @param  bool  $assigned  Whether an admin assigns it.
      * @param  ?int  $amount  The amount the giver chose; null for none.
@@ -1038,8 +1005,6 @@ final readonly class RecurringItems
     /**
      * Who pays for a person's holding: whoever pays for the membership that covers them, the household's
      * payer for a household; the person where none does.
-     *
-     * @param  Person  $holder  The person.
      */
     private function payerOf(Person $holder): Person
     {
@@ -1057,9 +1022,6 @@ final readonly class RecurringItems
      * The day a person's recurring item is counted from: for a donation, today, the day it is given
      * (PAY-18); for any other, their membership's account's billing day, where one was begun, and today
      * otherwise, which begins a day of the recurring item's own.
-     *
-     * @param  Person  $holder  The person.
-     * @param  Item  $item  The item.
      */
     private function billingDayOf(Person $holder, Item $item): BillingDay
     {
@@ -1078,8 +1040,6 @@ final readonly class RecurringItems
      * amount.
      *
      * @param  BillingDay  $billingDay  The day it is counted from.
-     * @param  Item  $item  The item.
-     * @param  ItemPrice  $term  The price.
      * @param  ?int  $amount  The amount the giver chose; null for the price's own.
      * @return array{0: ?LineTerm, 1: Money}
      */
@@ -1106,7 +1066,6 @@ final readonly class RecurringItems
      * the price, under its words, and a take bills it for its holding under its own ({@see naming()}).
      *
      * @param  Item  $item  The price's item.
-     * @param  ItemPrice  $term  The price.
      * @param  Person  $holder  Who would hold it, or give it.
      * @param  Person  $payer  Who would pay.
      * @param  BillingDay  $billingDay  The day its terms are counted from.
@@ -1152,7 +1111,6 @@ final readonly class RecurringItems
      * anything is written: what it charges less the payer's credit that comes off, and nothing where it is
      * given without charge, included, or priced at nothing ({@see ShownTotal}).
      *
-     * @param  ItemTake  $take  The take.
      * @param  ItemTakePrice  $price  What it would cost, as the preview's path priced it.
      *
      * @throws TakeRefused With `priceChanged` where the amount shown is not what it would charge.
@@ -1168,7 +1126,6 @@ final readonly class RecurringItems
     /**
      * What one term at a price costs: the amount the giver chose, or the price's own.
      *
-     * @param  ItemPrice  $term  The price.
      * @param  ?int  $amount  The amount the giver chose; null for the price's own.
      *
      * @throws \LogicException When neither is there, which the refusals of a take never let by.
@@ -1199,7 +1156,6 @@ final readonly class RecurringItems
      * Record a paid span of a holding, and announce that it began, the first span, or was renewed; a
      * holding's first span also sends its notice, by a job, unless it is a donation's.
      *
-     * @param  RecurringItem  $holding  The holding.
      * @param  LineTerm  $days  The days paid for.
      * @param  ?int  $lineKey  The line that paid for them; null for none.
      * @param  ?IncludedCover  $cover  The included units they were given under, with the membership; null
@@ -1219,7 +1175,6 @@ final readonly class RecurringItems
     /**
      * What a hook about a holding names.
      *
-     * @param  RecurringItem  $holding  The holding.
      * @return array<string, string|int|bool|null>
      */
     private function about(RecurringItem $holding): array

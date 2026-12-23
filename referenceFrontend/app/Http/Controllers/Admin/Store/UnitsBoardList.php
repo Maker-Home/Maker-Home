@@ -11,10 +11,9 @@ use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListFilter;
 
 /**
- * The units board as its bar declares it (SVC-14, ADM-1, listItemUnits): three pills shown
- * from the start, Item, a choice of the items with numbered units, read when the pill opens
- * ({@see ItemChoices}), State, one of the six states, and Location, typed; no search, no order and no views,
- * since the board's units are listed in the one order the operation states. The address holds the three.
+ * The units board as its bar declares it (SVC-14, ADM-1): Item, a choice of the items with numbered units
+ * ({@see ItemChoices}), State and Location, each shown from the start, and no search, order or view, since the
+ * units are listed in the one order the operation states.
  */
 final readonly class UnitsBoardList
 {
@@ -33,9 +32,7 @@ final readonly class UnitsBoardList
     /** The address's field of the location, as the operation takes it. */
     public const string LOCATION = 'location';
 
-    /**
-     * The list's declaration, which AdminItemsServiceProvider registers.
-     */
+    /** The list's declaration, which AdminItemsServiceProvider registers. */
     public static function declaration(): ListDeclaration
     {
         $states = [];

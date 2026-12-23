@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * An admin's confirming that a unit of an extra item was found empty once its holding ended or
+ * An admin's confirming that a unit was found empty once its holding ended or
  * expired (SVC-8, SVC-12, SVC-15): the unit, the holding that held it, who confirmed it and when,
  * and the line they wrote of what was found in it.
  * From then on the unit is free and the holding has ended. A holding's unit is released once at most.
@@ -84,7 +84,7 @@ final class UnitRelease extends Model implements AuditedRecord
     }
 
     /**
-     * The trail names a release of a unit through its extra service held (AUD-7).
+     * The trail names a release of a unit through its holding (AUD-7).
      */
     #[\Override]
     public static function auditParent(): string

@@ -16,7 +16,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * An entry on the waitlist of an extra item, as the API gives it (SVC-10): the item,
+ * An entry on the waitlist of an item, as the API gives it (SVC-10): the item,
  * the person, where it stands and its position in line, the offer it holds, and how it ended with the
  * holding taking the item opened. To a caller who may list the holdings of items, also how many
  * offers it let run out. It is its person's account, given only to a caller who may see that class of the
@@ -28,13 +28,13 @@ final readonly class ItemWaitlistEntry implements PersonRecordResource
      * @param  PublicId  $id  The entry's id.
      * @param  ItemSummary  $item  The item it waits for.
      * @param  Reference  $person  Whose it is.
-     * @param  ItemWaitlistEntryState  $state  Where it stands, by the first that fits: accepted or left, as it ended; closed, where the item is no longer offered; offered, while its offer's time is ahead; waiting.
+     * @param  ItemWaitlistEntryState  $state  Where it stands, by the first that fits: accepted or left, as it ended; closed, where the item is not offered now; offered, while its offer's time is ahead; waiting.
      * @param  ?int  $position  Its place among the entries of its item not ended, by joining, the first being 1; null once it has ended.
      * @param  ?\DateTimeInterface  $offerExpiresAt  Until when a unit is held for it; null while none is offered.
      * @param  \DateTimeInterface  $createdAt  When it was made, which sets its place in line.
      * @param  ?\DateTimeInterface  $endedAt  When it ended; null while it stands.
      * @param  ?PublicId  $recurringItemId  The holding its person opened by taking the item; null for none.
-     * @param  ?int  $offersMissed  How many offers it let run out, for a caller who may list the holdings of items; null for any other caller, until a field can declare the permission that shows it.
+     * @param  ?int  $offersMissed  How many offers it let run out, for a caller who may list the holdings of items; null for any other caller, since no field attribute declares that permission.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public PublicId $id,

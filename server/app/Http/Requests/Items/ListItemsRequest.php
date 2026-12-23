@@ -10,7 +10,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of listing the items (D307, POR-20, API-5, SVC-13, EVT-45): whether to keep to
+ * The input of listing the items (SVC-1, SVC-13, EVT-45, API-5): whether to keep to
  * donations or to the items that are no donation, if wanted; whether to keep to the items a program
  * lists, if wanted, as {@see ItemListFields} reads them; and the page.
  */

@@ -21,13 +21,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `GET /portal/store/{itemId}/gift`: the Store's form for a donation whose giver chooses the amount
- * (POR-20, PAY-18): the amount typed in whole units of the organization's currency
- * (`readOrganization`, never chosen), and how often, "One time" or "Monthly" (`term`). It reads the item
- * (`readItem`) for its offered price of that term with no amount set, and goes on to the page that gives
- * it ({@see ShowBuyItem}) with the amount in minor units. An amount that is none, or a term the item does
- * not offer so, goes back to the item's page ({@see ShowStoreItem}) with the reason beside the form; a
- * refusal of the API, in its words, there too, or at the Store where the item could not be read.
+ * `GET /portal/store/{itemId}/gift`: the Store's form for a donation whose giver chooses the amount, typed in
+ * whole units of the organization's currency, with how often (POR-20).
+ *
+ * It finds the item's offered price of that term with no amount set and goes on to the page that gives it
+ * ({@see ShowBuyItem}) with the amount in minor units. An amount that is none, or a term the item does not
+ * offer so, goes back to the item's page with the reason beside the form.
  */
 final readonly class ShowGiveAmount
 {
@@ -56,7 +55,6 @@ final readonly class ShowGiveAmount
      * Go on to the page that gives it.
      *
      * @param  Request  $request  The form: the amount and how often.
-     * @param  string  $itemId  The item's id, from the path.
      */
     public function __invoke(Request $request, string $itemId): RedirectResponse
     {

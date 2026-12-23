@@ -23,16 +23,13 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /portal/store/{itemId}/prices/{itemPriceId}/purchases`: buy the item, or give to the donation,
- * at that price (POR-20, PAY-18, SVC-2, W-20, `takeItem`), with the amount the giver
- * chose where the price has none. A recurring price starts a recurring item, with a free unit held at
- * once for a numbered one; a price paid once holds nothing. What is charged goes to the saved card and is
- * carried out by a worker, so the browser goes on to the charge's page, which waits for it; one that
- * charges nothing goes back to the Store, which says so. The form's key is sent once, so a second press
- * buys it once. A refusal, such as no unit free or no saved card, goes back to the page the press was
- * made on, in the API's words. The press sends the total the page drew from the preview as `expectedTotal`
- * ({@see AmountShown}), and works nothing out: where the server refuses it as `priceChanged`, the page
- * is drawn again from a fresh preview, with the server's words at the top.
+ * `POST /portal/store/{itemId}/prices/{itemPriceId}/purchases`: buy the item, or give to the donation, at
+ * that price, with the amount the giver chose where the price has none (SVC-2, POR-20).
+ *
+ * The press sends the total the page drew from the preview ({@see AmountShown}) and works nothing out: the
+ * server charges it or refuses it priceChanged, and the page is then drawn again from a fresh preview. A
+ * charge is carried out by a worker, so the browser goes on to the charge's page, which waits for it; a press
+ * that charges nothing goes back to the Store. The form's key is sent once, so a second press buys it once.
  */
 #[RespondsWith(PageReason::Payment)]
 final readonly class BuyItem
@@ -56,8 +53,6 @@ final readonly class BuyItem
      * Buy it.
      *
      * @param  Request  $request  The form, with its idempotency key and an amount the giver chose.
-     * @param  string  $itemId  The item's id, from the path.
-     * @param  string  $itemPriceId  The price's id, from the path.
      */
     public function __invoke(Request $request, string $itemId, string $itemPriceId): RedirectResponse
     {

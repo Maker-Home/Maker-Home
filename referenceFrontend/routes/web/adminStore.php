@@ -1,12 +1,10 @@
 <?php
 
 /*
- * The admin's Store (SVC-1 to SVC-15, POR-20, ADM-1): the list of items; the units board; the new item's page
- * and making it; one item's page, which is its form, and its save, with its pictures, its units, its recurring
- * items and its waitlist; the form that adds a picture and adding it, making one first and removing one, each
- * drawn from its public address (routes/web/publicPictures.php); the form that adds a unit; a unit's page,
- * which is its form, and its save, retiring it and confirming it was emptied; one recurring item's page and
- * ending it; and assigning a person an item, from the person's page. Every route passes the sign-in door.
+ * The admin's Store (SVC-1 to SVC-15, ADM-1): the list of items and the units board; the new item's page and
+ * making it; an item's page, which is its form, with its pictures, units, recurring items and waitlist; a
+ * unit's page, retiring it and confirming it was emptied; a recurring item's page and ending it; and
+ * assigning a person an item, from the person's page. Every route passes the sign-in door.
  */
 
 declare(strict_types=1);

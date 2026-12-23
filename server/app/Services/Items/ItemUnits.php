@@ -21,22 +21,20 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The numbered units of extra items (SVC-1, SVC-2, SVC-12): the one place a unit is
- * added, changed, retired, found and listed, and the one answer to which units of an item are free.
- * Who may do each is the permission function's; each change is audited.
+ * The numbered units of items (SVC-1, SVC-2, SVC-12, SVC-14): the one place a unit is added, changed,
+ * retired, found and listed, and the one answer to which units of an item are free. Who may do each is the
+ * permission function's; each change is audited.
  *
  * A unit's number is its own within its item among the units not retired, compared without regard to
- * case: adding or renumbering a unit takes its item's row for update before it looks, so two at once
- * take turns, and an index holds the rule beneath. A unit is free while it is neither retired nor held,
- * and whether it is held is {@see UnitOccupancy}'s answer, so the free units are right before holdings
- * exist and after. A held unit is not retired: the holding ends and the unit is found empty first. A unit
- * retired stays retired. A unit added is offered to the item's waitlist under the item's lock
- * (SVC-10).
- *
+ * case: adding or renumbering a unit takes its item's row for update before it looks, so two at once take
+ * turns, and an index holds the rule beneath. A unit is free while it is neither retired nor held, and
+ * whether it is held is {@see UnitOccupancy}'s answer, so the free units are right before holdings exist
+ * and after. A held unit is not retired: the holding ends and the unit is found empty first. A unit
+ * retired stays retired. A unit added is offered to the item's waitlist under the item's lock (SVC-10).
  * An item's units are listed in one stated order, by where each is, then by number as text, then as they
- * were added ({@see inListOrder()}), kept to the states and the place asked (SVC-14). A unit's state is
- * derived ({@see UnitStates}), so a filter on it keeps the keys of the units the decider puts in the states
- * asked, worked out before the page from every unit of the item, which are bounded.
+ * were added, kept to the states and the place asked; a unit's state is derived
+ * ({@see UnitStates}), so a filter on it keeps the keys of the units the decider puts in the states asked,
+ * worked out before the page from every unit of the item, which are bounded.
  */
 final readonly class ItemUnits
 {
@@ -60,7 +58,6 @@ final readonly class ItemUnits
     /**
      * Add a unit to an item that hands out numbered units, and offer it to the item's waitlist.
      *
-     * @param  Item  $item  The item.
      * @param  string  $number  Its number.
      * @param  string  $location  Where it is.
      * @return ItemUnit|Refusal A refusal: `itemNotNumbered` for an item that hands out no numbered
@@ -150,7 +147,6 @@ final readonly class ItemUnits
     /**
      * One page of an item's units in the list's order, retired ones included, kept to a filter.
      *
-     * @param  Item  $item  The item.
      * @param  PageRequest  $page  The page asked for.
      * @param  ItemUnitFilter  $filter  What the list is kept to.
      * @param  array<int, UnitStateView>  $states  Where each unit of the item stands today, by its row key, as
@@ -202,7 +198,6 @@ final readonly class ItemUnits
      * The free units of an item, the oldest first: neither retired nor held. None for an item that
      * hands out no numbered units.
      *
-     * @param  Item  $item  The item.
      * @return list<ItemUnit>
      */
     public function free(Item $item): array
@@ -260,11 +255,7 @@ final readonly class ItemUnits
         return $this->occupancy->getOccupancy($units);
     }
 
-    /**
-     * The public id of a unit's item.
-     *
-     * @param  ItemUnit  $unit  The unit.
-     */
+    /** The public id of a unit's item. */
     public function itemPublicId(ItemUnit $unit): string
     {
         return (string) Item::query()->whereKey($unit->item_id)->value('public_id');
@@ -274,7 +265,6 @@ final readonly class ItemUnits
      * An item's units, as a page of them and a unit's place among them both read them: every unit, retired
      * ones included, in the list's order, kept to a filter.
      *
-     * @param  Item  $item  The item.
      * @param  ItemUnitFilter  $filter  What the list is kept to.
      * @param  array<int, UnitStateView>  $states  Where each unit of the item stands, by its row key; read only
      *                                             where the filter names states.
@@ -299,7 +289,6 @@ final readonly class ItemUnits
      * Whether another unit of an item that is not retired has a number, without regard to case.
      *
      * @param  int  $itemId  The item's row key.
-     * @param  string  $number  The number.
      * @param  ?int  $exceptUnitId  The unit being renumbered, which does not count; null for none.
      */
     private function numberTaken(int $itemId, string $number, ?int $exceptUnitId): bool
@@ -312,11 +301,7 @@ final readonly class ItemUnits
         return $query->exists();
     }
 
-    /**
-     * The refusal of a number another unit has.
-     *
-     * @param  string  $number  The number.
-     */
+    /** The refusal of a number another unit has. */
     private static function numberTakenRefusal(string $number): Refusal
     {
         return new Refusal(RefusalCode::UnitNumberTaken, "Another unit of this service is numbered {$number} already.", 'A unit of the service that is not retired has that number, compared without regard to case.', ['number' => 'In use by another unit of the service.']);

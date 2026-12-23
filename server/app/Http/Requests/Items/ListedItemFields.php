@@ -8,9 +8,8 @@ use App\Services\Items\ListedItems;
 use App\Support\Api\InputIdNames;
 
 /**
- * The Store items a program lists for every session of it (docs/design.md
- * EVT-45), as the operations that make and change them take the list. Its words, said once here, are the
- * words of every operation that takes it.
+ * The Store items a program lists for every session of it (EVT-45), as the operations that make and
+ * change them take the list. Its words, said once here, are the words of every operation that takes it.
  */
 final class ListedItemFields
 {

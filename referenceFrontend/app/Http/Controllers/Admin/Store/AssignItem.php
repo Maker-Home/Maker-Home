@@ -18,18 +18,16 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/people/{personId}/recurring-items`: give the person the path names an item (docs/design.md
- * SVC-2, assignItem), on the term chosen, charged to the saved card of the person who pays for them or
- * with its first term given without charge, with the reason. The API asks for a recent reauthentication, so
- * the first answer may draw the dialog that confirms it is you over the page, and its one answer sends
- * the kept form again. The form carries the idempotency key its page drew, and the sending after the
- * reauthentication carries the same, so a second press and a retry after an unsure answer each give one
- * holding (API-4). Back to the person's page, which shows the recurring item and its unit.
+ * `POST /admin/people/{personId}/recurring-items`: give a person an item on the term chosen, charged to the
+ * saved card of the person who pays for them or with its first term given without charge, with the reason
+ * (SVC-2).
  *
- * Assign, a form that carries no amount shown, calls nothing: the form is sent back to its page with what
- * was chosen and its key, a new key where the one it carries was last sent for another assignment, and the page draws the confirm from a fresh preview ({@see ShowAssignItem}). Confirm sends the
- * amount the confirm drew as `expectedTotal` ({@see AmountShown}), which the server charges or refuses
- * `priceChanged`; that refusal draws the confirm again from a fresh preview, with the server's words.
+ * Assign, a form that carries no amount shown, calls nothing: the form goes back to its page, which draws the
+ * confirm from a fresh preview ({@see ShowAssignItem}); a key last sent for another assignment is replaced,
+ * so one key stands for one assignment. Confirm sends the amount it drew ({@see AmountShown}), which the
+ * server charges or refuses priceChanged, and that refusal draws the confirm again from a fresh preview. The
+ * operation asks a recent reauthentication, whose dialog sends the kept form again with the same key, so a
+ * retry gives one holding (API-4).
  */
 final readonly class AssignItem
 {
@@ -54,7 +52,6 @@ final readonly class AssignItem
      *
      * @param  Request  $request  The form, with `itemPriceId`, `withoutCharge`, `reason`, the key, and from
      *                            the confirm the amount it drew.
-     * @param  string  $personId  The person's id, from the path.
      */
     public function __invoke(Request $request, string $personId): RedirectResponse
     {

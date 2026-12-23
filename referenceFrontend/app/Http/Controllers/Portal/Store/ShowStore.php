@@ -29,32 +29,16 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /portal/store`: the member's Store, laid out as a shop (POR-20, PAY-18, SVC-1, SVC-2,
- * SVC-4, W-20): under the headings Items and Donations, a grid of tiles (`<x-item-tile>`), one for each
- * item offered that a member buys themselves or that anyone may, from one `listItems`: its first picture,
- * its name, one line of price and, for a numbered item, how many units are free or that it is sold out,
- * each a link to the item's page ({@see ShowStoreItem}), where it is bought or given. A heading with
- * nothing under it is not drawn. Under the grids, the card Recurring, everything of theirs that recurs
- * ({@see PortalRecurring}), each with End, or Stop for a donation. Two calls beside the shell's; the
- * pictures are fetched by the browser. A list the API refuses says so where the grids would stand, and
- * the rest is drawn. End and Stop act in place (public/assets/parts.js) and redraw the card
- * ({@see self::RECURRING}).
+ * `GET /portal/store`: the member's Store, laid out as a shop (SVC-1, SVC-10, SVC-13, POR-20).
  *
- * First of all, above the grids, the card Offered to you (SVC-10), from one more read, the
- * person's waitlist entries (`listPersonItemWaitlistEntries`, one page): a row for each that the server
- * says holds a unit offered to them, until when, with Buy it, a link to the item's page, where its
- * prices lead to the page that buys it, and No thanks behind an "are you sure" ({@see LeaveItemWaitlist}),
- * which acts in place and redraws the card ({@see self::OFFERS}), its refusal drawn in its row. With no
- * offer, or the read refused, the card is not drawn.
- *
- * Kept to a program, `?programId=`, the page is the Store's items that program lists for every session of it
- * (EVT-45, SVC-13, W-135), from `listItems` with the same filter, in the order listed, those the
- * whole Store does not show among them, with a line that names the program, from its read (`readProgram`), and
- * a link back to the whole Store; neither card is drawn there. No control draws the filter: it arrives in the
- * address, from a registration's Store items or a link an admin shares. A filter that names what the caller
- * cannot read draws the list's refusal in the grids' place. The whole Store leaves out an item it does not
- * show, which an admin who manages items is still given by the list. An address whose id is not one is the
- * whole Store.
+ * Under Items and Donations, a grid of tiles for the items offered that a member buys themselves or that
+ * anyone may, each a link to the item's page; a heading with nothing under it is not drawn. Above them the
+ * card Offered to you, a row for each waitlist entry the server says holds a unit offered to the person, with
+ * Buy it and No thanks ({@see LeaveItemWaitlist}), not drawn where nothing is offered; under them the card
+ * Recurring ({@see PortalRecurring}). Kept to a program (EVT-45), the page is the items that program lists,
+ * those the whole Store does not show among them, with a line that names the program and a link back, and
+ * neither card; no control draws the filter, which arrives in the address. The whole Store leaves out an
+ * item it does not show, which the list still gives an admin who manages items.
  */
 final readonly class ShowStore
 {
@@ -106,11 +90,7 @@ final readonly class ShowStore
         private Factory $views,
     ) {}
 
-    /**
-     * The page.
-     *
-     * @param  Request  $request  The request, with what the last form left.
-     */
+    /** The page. */
     public function __invoke(Request $request): Response
     {
         $token = $this->person->token();
@@ -140,12 +120,7 @@ final readonly class ShowStore
         ])->render());
     }
 
-    /**
-     * The id the address gives in a field, or null where it gives none or one that is not an id.
-     *
-     * @param  Request  $request  The request.
-     * @param  string  $field  The field of the address.
-     */
+    /** The id the address gives in a field, or null where it gives none or one that is not an id. */
     private function idFrom(Request $request, string $field): ?string
     {
         $id = $request->query($field);
@@ -156,9 +131,6 @@ final readonly class ShowStore
     /**
      * The name of the program the page is kept to, from its read: '' where it could not be read, or where
      * the list was refused, which says why in its own words.
-     *
-     * @param  ?string  $programId  The program the page is kept to.
-     * @param  bool  $refused  Whether the list was refused.
      */
     private function keptTo(?string $programId, bool $refused): string
     {
@@ -175,7 +147,6 @@ final readonly class ShowStore
      * the key of each row's form, and the refusal of the last No thanks
      * with the entry it was about.
      *
-     * @param  Request  $request  The request, with what the last form left.
      * @param  PendingCall<ItemWaitlistEntryList>  $asked  The person's waitlist entries, asked.
      * @param  FormFaults  $faults  What the last form left.
      * @return array{entries: list<ItemWaitlistEntry>, keys: array<string, string>, refused: ?ShownRefusal, refusedFor: ?string}

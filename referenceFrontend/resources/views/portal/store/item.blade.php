@@ -1,15 +1,12 @@
 {{--
-    One item of the member's Store (App\Http\Controllers\Portal\Store\ShowStoreItem), at the reading width,
-    with a way back to the Store: $item's pictures, the one at $chosen (counted from nought) large with the
-    item's name as its `alt`, and where it has more than one, each small under it as a link that chooses it,
-    the one shown marked; its description and, for a numbered item, how many units are free. Then a button
-    for each price with an amount set, in the API's order, each a link to the page that buys it
-    (portal.store.prices); and for a donation whose giver chooses, the amount, how often, and Give, a form
-    sent to App\Http\Controllers\Portal\Store\ShowGiveAmount, which comes back here with what was wrong.
-    A numbered item with no unit free draws its waitlist ($waitlist, portal.store.waitlist) in place of
-    the buttons. The buttons, or the waitlist, are the part ShowStoreItem::WAITLIST, which the waitlist's
-    presses redraw in place (public/assets/parts.js), with the refusal of the last press at its top in the
-    server's words ($waitlistRefusals), so one refused because a unit freed meanwhile shows the buttons. Works with script switched off.
+    One item of the member's Store (SVC-1, SVC-10, POR-20), at the reading width, with a way back to the Store:
+    $item's pictures, the one at $chosen (counted from nought) large and the others as links that choose it;
+    then the buttons of its prices (portal.store.prices), or for a donation whose giver chooses, the amount,
+    how often and Give, a form sent to App\Http\Controllers\Portal\Store\ShowGiveAmount, which comes back
+    here with what was wrong ($faults). A numbered item with no unit free draws its waitlist ($waitlist,
+    portal.store.waitlist) in place of the buttons; the buttons or the waitlist are the part
+    ShowStoreItem::WAITLIST, redrawn in place, with $waitlistRefusals, the refusal of the last press, at its
+    top. Works with script switched off.
 --}}
 @use('App\Http\Controllers\Portal\Store\ShowBuyItem')
 @use('App\Http\Controllers\Portal\Store\ShowGiveAmount')

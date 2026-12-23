@@ -17,15 +17,13 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /portal/store/waitlist-entries/{itemWaitlistEntryId}`: Leave the waitlist, or No thanks on a unit
- * offered from it (SVC-10, POR-20, `leaveItemWaitlist`), each behind an "are you sure",
- * since neither can be undone; No thanks passes the unit on at once. For the signed-in person alone: the
- * API answers another person's entry as one that does not exist. Back to the page the press was made on,
- * which the form names in {@see self::FROM}: the item's page, by the item's id, or the Store. Each acts in
- * place (public/assets/parts.js) and redraws that page's part ({@see ShowStoreItem::WAITLIST},
- * {@see ShowStore::OFFERS}), with what was done as a notice, or the refusal drawn in that part in the
- * server's words. The form carries an idempotency key of its own, which the operation, a DELETE, does
- * not take. Each is the member's own act, as buying is, so it is never drawn disabled for want of a
- * permission: the server refuses whoever may not leave, and its words are drawn in place.
+ * offered from it, which passes the unit on at once (SVC-10).
+ *
+ * Each is behind an "are you sure", since neither can be undone. The form names the page the press was made
+ * on ({@see self::FROM}), the item's page or the Store, and the press redraws that page's part
+ * ({@see ShowStoreItem::WAITLIST}, {@see ShowStore::OFFERS}) with the server's words. The form carries an
+ * idempotency key of its own, which the operation, a DELETE, does not take. The press is the member's own
+ * act, never drawn disabled for want of a permission: the server refuses whoever may not leave.
  */
 final readonly class LeaveItemWaitlist
 {
@@ -59,7 +57,6 @@ final readonly class LeaveItemWaitlist
      * Leave.
      *
      * @param  Request  $request  The form: the page it was sent from, its entry which press it was, and the tag it was drawn with.
-     * @param  string  $itemWaitlistEntryId  The entry's id, from the path.
      */
     public function __invoke(Request $request, string $itemWaitlistEntryId): RedirectResponse
     {

@@ -1,8 +1,7 @@
 {{--
-    A button for each price of $item with an amount set, in the API's order, each a link to the page that
-    buys it at that price (App\Http\Controllers\Portal\Store\ShowBuyItem), with its words
-    (App\Support\Portal\StoreWords::button). Nothing where no price has an amount set. Drawn on the item's
-    page (portal.store.item), and by its waitlist for a unit offered (portal.store.waitlist).
+    A button for each price of $item with an amount set, in the API's order, each a link to the page that buys
+    it at that price, with its words (App\Support\Portal\StoreWords::button). Nothing where no price has an
+    amount set. Drawn on the item's page, and by its waitlist for a unit offered.
 --}}
 @use('App\Support\Portal\StoreWords')
 @if (StoreWords::setPrices($item) !== [])

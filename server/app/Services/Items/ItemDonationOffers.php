@@ -23,13 +23,15 @@ use App\Support\Refusal;
 
 /**
  * A donation item as a thing to bill beside another purchase, and as a thing anyone may ask the price of
- * (PAY-18, POR-20, D307): the items part's {@see DonationOffers}, and its entry in
- * {@see QuotableThings} for the type `donation`. Each is named by the price of the item, which says the item
- * and its term, and costs that price's amount or, where the price has none, the amount the giver chose.
- * Only what the public may give is answered: a donation item that is offered and that anyone may give, at
- * a price that is offered. A line added to another purchase gives once, so only a price paid once fits it.
- * Every line of a donation is of the type `donation`, which no discount code takes anything off and which
- * is taxed as the tax table classes the type.
+ * (PAY-18, POR-20): the items part's {@see DonationOffers}, and its entry in {@see QuotableThings} for the
+ * type `donation`.
+ *
+ * Each is named by the price of the item, which says the item and its term, and costs that price's amount
+ * or, where the price has none, the amount the giver chose. Only what the public may give is answered: a
+ * donation item that is offered and that anyone may give, at a price that is offered. A line added to
+ * another purchase gives once, so only a price paid once fits it. Every line of a donation is of the type
+ * `donation`, which no discount code takes anything off and which is taxed as the tax table classes the
+ * type.
  */
 final readonly class ItemDonationOffers implements DonationOffers
 {
@@ -43,7 +45,7 @@ final readonly class ItemDonationOffers implements DonationOffers
      *
      * @param  string  $itemPriceId  The public id of the price, as it arrived.
      * @param  ?Money  $amount  The amount given, where the price has none; null where it has its own.
-     * @param  ?string  $payerPersonId  The public id of the person giving; null for one not yet on record.
+     * @param  ?string  $payerPersonId  The public id of the person giving; null for one without a record.
      * @return DueItem|Refusal A refusal with code `unknownReference` naming `itemPriceId` for a price that is
      *                         not a donation's paid once that anyone may give now; `invalidArgument` naming
      *                         `amount` for an amount left out where the price has none or given where it

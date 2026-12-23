@@ -24,7 +24,7 @@ final readonly class RecurringItem
      * @param  RecurringItemUnit|null  $unit  The unit it hands out; null for an item with no numbered units.
      * @param  RecurringItemState|string  $state  Where it stands today.
      * @param  string  $startedOn  The day it began.
-     * @param  string|null  $paidThrough  The last day paid for; null while its first charge is not yet settled.
+     * @param  string|null  $paidThrough  The last day paid for; null while its first charge is still unsettled.
      * @param  string|null  $nextDueOn  The next day it falls due; null where it renews no more, or nothing is paid yet.
      * @param  \DateTimeImmutable|null  $endingAskedAt  When ending it was asked for, so it runs to the end of what is paid; null while it runs on.
      * @param  \DateTimeImmutable|null  $unitReleasedAt  When its unit was found empty, which ended it; null while it was not.

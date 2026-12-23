@@ -21,22 +21,14 @@ final readonly class ItemWaitlistReferenceHolder implements PersonReferenceHolde
      */
     public function __construct(private ItemWaitlists $waitlists) {}
 
-    /**
-     * A merge is never refused for an entry on a waitlist.
-     *
-     * @param  PersonMerge  $merge  The merge.
-     */
+    /** A merge is never refused for an entry on a waitlist. */
     #[\Override]
     public function checkMerge(PersonMerge $merge): ?Refusal
     {
         return null;
     }
 
-    /**
-     * End the later of two entries at one item, then move each column that names the person merged.
-     *
-     * @param  PersonMerge  $merge  The merge.
-     */
+    /** End the later of two entries at one item, then move each column that names the person merged. */
     #[\Override]
     public function moveReferences(PersonMerge $merge): void
     {

@@ -29,33 +29,27 @@ use Illuminate\Database\Eloquent\Builder;
  * The units included by plan, role and certification (SVC-11, REP-1, REP-2, REP-4): for a
  * day, one row for each row of an item's included units, offered now and there by the day or held under on
  * the day, with how many units it gives and how many holdings had a term under it covering the day and
- * their unit not yet found empty, totaled. A row is about
+ * their unit still to be found empty, totaled. A row is about
  * an item and names nobody, so the report holds no personal data; it needs the permission under which an
  * item's included units are shown, so it shows nothing of a row the item's own answer would not.
  */
 final readonly class IncludedUnitsReport implements ReportDefinition
 {
-    /**
-     * Its key.
-     */
+    /** Its key. */
     #[\Override]
     public function key(): string
     {
         return 'includedUnits';
     }
 
-    /**
-     * Its name.
-     */
+    /** Its name. */
     #[\Override]
     public function name(): string
     {
         return 'Included units';
     }
 
-    /**
-     * What it shows.
-     */
+    /** What it shows. */
     #[\Override]
     public function description(): string
     {
@@ -101,18 +95,14 @@ final readonly class IncludedUnitsReport implements ReportDefinition
         ];
     }
 
-    /**
-     * It is run for a day.
-     */
+    /** It is run for a day. */
     #[\Override]
     public function period(): ReportPeriodType
     {
         return ReportPeriodType::Day;
     }
 
-    /**
-     * It compares no periods.
-     */
+    /** It compares no periods. */
     #[\Override]
     public function comparesPeriods(): bool
     {
@@ -130,36 +120,28 @@ final readonly class IncludedUnitsReport implements ReportDefinition
         return [Permission::MembersItemEdit];
     }
 
-    /**
-     * It holds no personal data.
-     */
+    /** It holds no personal data. */
     #[\Override]
     public function holdsPersonalData(): bool
     {
         return false;
     }
 
-    /**
-     * It is light.
-     */
+    /** It is light. */
     #[\Override]
     public function isHeavy(): bool
     {
         return false;
     }
 
-    /**
-     * No row is about a person; the class is the one an item's holding tells, asked of none.
-     */
+    /** No row is about a person; the class is the one an item's holding tells, asked of none. */
     #[\Override]
     public function rowClass(): VisibilityClass
     {
         return VisibilityClass::Account;
     }
 
-    /**
-     * A past day tells nothing of a person.
-     */
+    /** A past day tells nothing of a person. */
     #[\Override]
     public function pastDayClass(): ?VisibilityClass
     {
@@ -169,7 +151,6 @@ final readonly class IncludedUnitsReport implements ReportDefinition
     /**
      * It has no money column.
      *
-     * @param  ReportQuery  $query  The query.
      * @return array<string, list<Money>>
      */
     #[\Override]
@@ -185,7 +166,6 @@ final readonly class IncludedUnitsReport implements ReportDefinition
      * number of rows: the holdings counted by row, the rows with their item, and the names of the plans,
      * the roles and the certifications they name, each once.
      *
-     * @param  ReportQuery  $query  The day.
      * @param  int  $limit  The most rows a run keeps.
      * @return list<ReportRowValues>
      */
@@ -267,11 +247,7 @@ final readonly class IncludedUnitsReport implements ReportDefinition
         return $names;
     }
 
-    /**
-     * The word a person reads for a type of row.
-     *
-     * @param  IncludedUnitType  $type  The type.
-     */
+    /** The word a person reads for a type of row. */
     private static function typeWord(IncludedUnitType $type): string
     {
         return match ($type) {

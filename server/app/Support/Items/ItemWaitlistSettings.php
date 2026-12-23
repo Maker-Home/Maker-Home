@@ -8,8 +8,8 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The settings of the waitlists of extra items (SVC-10): how long a unit offered from a
- * waitlist is held for the person it is offered to.
+ * The settings of the waitlists of items (SVC-10): how long a unit offered from a waitlist is held for the
+ * person it is offered to.
  */
 final readonly class ItemWaitlistSettings
 {

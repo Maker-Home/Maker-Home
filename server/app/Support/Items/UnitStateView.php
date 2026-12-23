@@ -7,9 +7,9 @@ namespace App\Support\Items;
 use App\Enums\Items\UnitState;
 
 /**
- * Where one numbered unit of an extra item stands today (SVC-14, SVC-15), as the one decider
- * works it out: its state, the day it is to be cleared by where it is to be cleared, and the holding that
- * holds it, read whole, where one does.
+ * Where one numbered unit of an item stands today (SVC-14, SVC-15), as the one decider works it out: its
+ * state, the day it is to be cleared by where it is to be cleared, and the holding that holds it, read
+ * whole, where one does.
  */
 final readonly class UnitStateView
 {

@@ -33,9 +33,7 @@ enum RecurringPage: string
         return $this === self::Store ? [] : [self::FIELD => $this->value];
     }
 
-    /**
-     * The page's name, as a link back to it reads.
-     */
+    /** The page's name, as a link back to it reads. */
     public function name(): string
     {
         return match ($this) {
@@ -44,9 +42,7 @@ enum RecurringPage: string
         };
     }
 
-    /**
-     * The words of a button back to the page: "Back to the Store", "Back to Billing".
-     */
+    /** The words of a button back to the page: "Back to the Store", "Back to Billing". */
     public function backLabel(): string
     {
         return match ($this) {
@@ -55,9 +51,7 @@ enum RecurringPage: string
         };
     }
 
-    /**
-     * The page's route name.
-     */
+    /** The page's route name. */
     public function route(): string
     {
         return match ($this) {

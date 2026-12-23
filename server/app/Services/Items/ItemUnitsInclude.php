@@ -18,11 +18,11 @@ use App\Support\Items\ItemUnitFilter;
 use App\Support\Refusal;
 
 /**
- * The numbered units of an extra item as an include of its read (API-25, R577, SVC-1, SVC-12,
- * SVC-14): the first page of every unit, retired ones included, in the list's order, fifty to a page, which
- * listItemUnits goes on from. Both build their page here, so a page and its cursor are the same wherever they
- * are read. Where every unit of the item stands is worked out once for a page, before it is cut, so a filter
- * on the states and the rows' states are the one decider's.
+ * The numbered units of an item as an include of its read (API-25, SVC-1, SVC-12, SVC-14): the first
+ * page of every unit, retired ones included, in the list's order, fifty to a page, which the list of units
+ * goes on from. Both build their page here, so a page and its cursor are the same wherever they are read.
+ * Where every unit of the item stands is worked out once for a page, before it is cut, so a filter on the
+ * states and the rows' states are the one decider's.
  */
 final readonly class ItemUnitsInclude implements RecordInclude
 {
@@ -52,7 +52,6 @@ final readonly class ItemUnitsInclude implements RecordInclude
     /**
      * One page of the item's units.
      *
-     * @param  Item  $item  The item.
      * @param  PageRequest  $page  The page asked for.
      * @param  ItemUnitFilter  $filter  What the list is kept to.
      * @param  Caller  $caller  Who is calling, who is given a unit's holder only where they may read the holding.
@@ -69,9 +68,7 @@ final readonly class ItemUnitsInclude implements RecordInclude
         return new ItemUnitList($this->resources->units($item, $found->items, $states, $caller), $found->nextCursor, $found->previousCursor, $found->totalSize, $found->totalSizeIsMore);
     }
 
-    /**
-     * Its name: units.
-     */
+    /** Its name: units. */
     #[\Override]
     public function name(): ItemInclude
     {
@@ -89,9 +86,7 @@ final readonly class ItemUnitsInclude implements RecordInclude
         return [Permission::MembersItemUnitView];
     }
 
-    /**
-     * It asks no reauthentication, as the list asks none.
-     */
+    /** It asks no reauthentication, as the list asks none. */
     #[\Override]
     public function reauthentication(): Reauthentication
     {
@@ -109,9 +104,7 @@ final readonly class ItemUnitsInclude implements RecordInclude
         return [TokenScope::Everything];
     }
 
-    /**
-     * None: the list names no private class of a person.
-     */
+    /** None: the list names no private class of a person. */
     #[\Override]
     public function getVisibilityClass(): ?VisibilityClass
     {
@@ -130,27 +123,21 @@ final readonly class ItemUnitsInclude implements RecordInclude
         return self::STATEMENTS;
     }
 
-    /**
-     * The list that goes on from its cursor.
-     */
+    /** The list that goes on from its cursor. */
     #[\Override]
     public function getListOperationId(): string
     {
         return 'listItemUnits';
     }
 
-    /**
-     * 50, as the page that draws them shows a page of them.
-     */
+    /** 50, as the page that draws them shows a page of them. */
     #[\Override]
     public function size(): int
     {
         return self::SIZE;
     }
 
-    /**
-     * None: it is a list.
-     */
+    /** None: it is a list. */
     #[\Override]
     public function resource(): ?string
     {
@@ -161,7 +148,6 @@ final readonly class ItemUnitsInclude implements RecordInclude
      * The first page, with the list's total.
      *
      * @param  object  $record  The item, an {@see Item}.
-     * @param  Caller  $caller  Who is calling.
      *
      * @throws \LogicException When the record is not an item.
      */

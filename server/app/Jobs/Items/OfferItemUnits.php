@@ -15,27 +15,22 @@ use App\Support\Scheduling\JobArguments;
 use App\Support\Scheduling\JobParameter;
 
 /**
- * Every minute, offers the units free at each extra item to its waitlist (SVC-10): for
- * each item that has entries not ended, in a transaction of its own under the item's lock, it clears
- * the offers that ran out, counts each as missed and tells its person, and offers the units free to the
- * entries waiting ({@see ItemWaitlists::offer()}). It calls no outside system, and nothing it does decides
- * what is live or free, so a unit is offered within a minute of a person coming into good standing or a
- * take being undone. The waitlists' service provider schedules it.
+ * Every minute, offers the units free at each item to its waitlist (SVC-10): for each item that has
+ * entries not ended, in a transaction of its own under the item's lock, it clears the offers that ran out,
+ * counts each as missed and tells its person, and offers the units free to the entries waiting
+ * ({@see ItemWaitlists::offer()}). It calls no outside system, and nothing it does decides what is live or
+ * free, so a unit is offered within a minute of a person coming into good standing or a take being undone.
  */
 final readonly class OfferItemUnits implements SchedulableJob
 {
-    /**
-     * The job's key.
-     */
+    /** The job's key. */
     #[\Override]
     public static function key(): string
     {
         return 'items.offerItemUnits';
     }
 
-    /**
-     * What it does.
-     */
+    /** What it does. */
     #[\Override]
     public static function description(): string
     {

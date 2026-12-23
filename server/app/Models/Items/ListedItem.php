@@ -20,8 +20,8 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * One item a program lists (EVT-45), at its place in the list: a Store item that goes with
  * it, such as spare blades or the tool used in the class. It belongs to a program, for every session of it,
- * and names an item once. Listing an
- * item sells nothing and holds nothing. Written only through {@see ListedItems}.
+ * and names an item once. Listing an item sells nothing and holds nothing. Written only through
+ * {@see ListedItems}.
  *
  * @property int $id
  * @property string $public_id
@@ -70,7 +70,7 @@ final class ListedItem extends Model implements AuditedRecord
     }
 
     /**
-     * The trail names an extra service listed on a program through its program (AUD-7).
+     * The trail names an item listed on a program through its program (AUD-7).
      */
     #[\Override]
     public static function auditParent(): string

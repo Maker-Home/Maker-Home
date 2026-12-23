@@ -31,16 +31,14 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /portal/store/{itemId}/prices/{itemPriceId}`: buying an item, or giving to a donation, at one of
- * its prices, with what is charged shown before the press (POR-20, PAY-18, SVC-2, SVC-3,
- * W-20): the item and its price (`readItem`), what buying it now charges, the tax where it is more than
- * nothing (PAY-65) and, for a recurring price, for which days (`previewItemTake`, which writes nothing), and the member's saved card
- * (`listPersonPaymentMethods`). Three calls. Where the giver chooses the amount, it comes in the query as
- * `amount`, in minor units, as the Store's form sent it ({@see ShowGiveAmount}). With a saved card, one
- * press buys it and charges that card; with none, a press saves a card at the checkout page, which comes
- * back here; one that charges nothing needs no card. Where no unit is free, or the API refuses, the page
- * says so in the server's words and offers no press. The form carries an idempotency key
- * ({@see IdempotencyKeys}), so a second press buys it once.
+ * `GET /portal/store/{itemId}/prices/{itemPriceId}`: buying an item, or giving to a donation, at one of its
+ * prices, with what is charged shown before the press (SVC-2, SVC-3, POR-20).
+ *
+ * The preview writes nothing and gives what buying now charges, the tax where it is more than nothing and,
+ * for a recurring price, for which days. Where the giver chooses the amount it comes in the query, in minor
+ * units ({@see ShowGiveAmount}). With a saved card one press buys it; with none, a press saves a card at the
+ * checkout page, which comes back here; a press that charges nothing needs no card. Where no unit is free,
+ * or the API refuses, the page says so in the server's words and offers no press.
  */
 final readonly class ShowBuyItem
 {
@@ -83,8 +81,6 @@ final readonly class ShowBuyItem
      * The page.
      *
      * @param  Request  $request  The request, with an amount the giver chose and what the last sending of the form left.
-     * @param  string  $itemId  The item's id, from the path.
-     * @param  string  $itemPriceId  The price's id, from the path.
      *
      * @throws NotFoundHttpException For a price the item is not offered at now, or one whose amount the
      *                               giver chooses and the query gives none.
@@ -146,8 +142,8 @@ final readonly class ShowBuyItem
     /**
      * The price of the item with this id that is offered now.
      *
-     * @param  list<ItemPrice>  $prices  The item's prices.
      * @param  string  $itemPriceId  The price's id.
+     * @param  list<ItemPrice>  $prices  The item's prices.
      */
     private static function offeredPrice(array $prices, string $itemPriceId): ?ItemPrice
     {

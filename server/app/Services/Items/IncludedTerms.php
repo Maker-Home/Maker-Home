@@ -19,26 +19,23 @@ use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * On each due day, an included holding is covered again or not (SVC-11, SVC-4, SVC-3).
- * Each holding billed here of an item with numbered units that may still renew, falls due within its
- * item's grace on the day, and has no line still open, is looked at under its item's row lock, which every
- * take takes first. Where its holder has room under the item's included units, one span is written under
- * the row from its next due day to the day {@see IncludedUnits} gives, announced as renewed, as a paid
- * term is: so a paid holding whose holder now has room is covered from its due day and not billed, and
- * the billing schedule, which leaves it out by the same answer, never bills that term. Where there is no
- * room and the holding is included, its holder is told once, for its last paid day, that it is no longer
- * included, whatever their standing, unless it waits for its holder's renewal
- * ({@see IncludedUnits::waitsForRenewal()}), when nothing is sent and a later run looks again: at the
- * latest the day before its own grace ends, so the notice always goes out before it can expire.
+ * On each due day, covers an included holding again or tells its holder once that it is not included any more
+ * (SVC-11, SVC-4).
  *
- * Run twice on one day, the second writes nothing: a holding covered has a later next due day. A day it
- * missed is picked up within the grace, from the holding's due day, as the billing schedule picks one up.
- * Which notice of which holding was claimed, for which last paid day, is working state, kept in
- * `item_announcements` as the moment `noLongerIncluded`.
+ * Each holding billed here of an item with numbered units that may still renew, falls due within its
+ * item's grace on the day and has no line still open is looked at under its item's row lock, which every
+ * take takes first. With room under a row ({@see IncludedUnits}) one span is written under it from the
+ * next due day, announced as renewed, so the billing schedule, which leaves it out by the same answer,
+ * never bills that term; without room an included holding's holder is told once, for its last paid day,
+ * unless it waits for the holder's renewal, and at the latest the day before its own grace ends, so the
+ * notice always goes out before it can expire. Run twice on one day the second writes nothing, since a
+ * holding covered has a later due day, and a day missed is picked up within the grace. Which notice was
+ * claimed for which last paid day is working state in `item_announcements`, the moment
+ * `noLongerIncluded`.
  */
 final readonly class IncludedTerms
 {
-    /** The moment a holding was told it is no longer included. */
+    /** The moment a holding was told it is not included any more. */
     public const string NO_LONGER_INCLUDED = 'noLongerIncluded';
 
     /**
@@ -84,8 +81,7 @@ final readonly class IncludedTerms
      * One holding, inside its transaction, under its item's row lock: read again, and covered or told.
      *
      * @param  RecurringItemView  $found  The holding as it was found due.
-     * @param  string  $day  The day.
-     * @return int One where it was covered, else nought.
+     * @return int One for a holding covered, else nought.
      */
     private function coverOne(RecurringItemView $found, string $day): int
     {

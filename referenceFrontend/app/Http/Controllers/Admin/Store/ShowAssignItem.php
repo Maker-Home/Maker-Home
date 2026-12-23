@@ -23,24 +23,16 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/people/{personId}/recurring-items/new`: the form that gives a person an item (docs/design.md
- * SVC-2, assignItem): the person (readPerson), and each price of each item on offer to choose from
- * (listItems), an item with no free unit said so and not offered; then whether its first term is
+ * `GET /admin/people/{personId}/recurring-items/new`: the form that gives a person an item (SVC-2): each price
+ * of each item on offer, an item with no free unit said so and not offered, and whether the first term is
  * given without charge, with the reason, or charged to the saved card of the person who pays for them.
- * Two calls. It is opened from the person's page. The form carries an idempotency key
- * ({@see IdempotencyKeys}), the one it last sent where that sending's outcome is not known, so a press
- * after an unsure answer gives no second recurring item.
  *
- * Assign sends the form back to this page ({@see AssignItem}), which then draws the confirm in its place
- * from a fresh preview (previewItemAssignment, which writes nothing), a third call: the days, the price,
- * the tax, the payer's credit that comes off and what the saved card of the person who pays for them will
- * be charged, or that it is given without charge. Confirm sends that amount. Where no unit is free, Confirm
- * is drawn disabled with the reason. A refusal of the preview is drawn beside the form in place of the
- * confirm; an assignment refused `priceChanged` draws the confirm again, from a fresh preview, with the
- * server's words. In a modal the confirm is drawn in the same modal; with script off it is this page.
- * The confirm carries the key its Assign sent, and names the assignment it is for ({@see KEY_FOR}); after
- * a sending whose outcome is not known the form keeps both, so pressing Assign and Confirm again sends the
- * same key for the same assignment, and a new key for another price or for a change to without charge.
+ * Assign sends the form back to this page, which draws the confirm in its place from a fresh preview, which
+ * writes nothing: the days, the price, the tax, the payer's credit that comes off and what the card will be
+ * charged, or that it is given without charge. Confirm sends that amount, and is drawn disabled where no unit
+ * is free. The confirm carries the key its Assign sent and names the assignment it is for ({@see KEY_FOR}),
+ * so pressing again after an unsure answer sends the same key for the same assignment, and a new one for
+ * another.
  */
 final readonly class ShowAssignItem
 {
@@ -84,7 +76,6 @@ final readonly class ShowAssignItem
      * The page.
      *
      * @param  Request  $request  The request, with what the last sending of the form left.
-     * @param  string  $personId  The person's id, from the path.
      */
     public function __invoke(Request $request, string $personId): Response
     {
@@ -134,7 +125,6 @@ final readonly class ShowAssignItem
      * The assignment a key is sent for, as the form names it: the price and whether it is without charge.
      * The person is the page's own.
      *
-     * @param  string  $itemPriceId  The price chosen.
      * @param  bool  $withoutCharge  Whether it is given without charge.
      */
     public static function choice(string $itemPriceId, bool $withoutCharge): string
@@ -146,7 +136,6 @@ final readonly class ShowAssignItem
      * The item whose price was chosen, with that price, for the confirm's heading.
      *
      * @param  list<Item>  $items  The items on offer.
-     * @param  string  $itemPriceId  The price chosen.
      * @return ?array{0: Item, 1: ItemPrice} Null where no item on offer has that price.
      */
     private static function priceOf(array $items, string $itemPriceId): ?array

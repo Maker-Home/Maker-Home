@@ -976,7 +976,7 @@ final class ApiPool
     }
 
     /**
-     * Read a unit of an extra item with who holds it.
+     * Read a unit of an item with who holds it.
      *
      * `GET /api/v1/itemUnits/{itemUnitId}`, permission members.itemUnit.view.
      *
@@ -1025,7 +1025,7 @@ final class ApiPool
     }
 
     /**
-     * Read an extra item.
+     * Read an item.
      *
      * `GET /api/v1/items/{itemId}`, public.
      *
@@ -1084,7 +1084,7 @@ final class ApiPool
     }
 
     /**
-     * List the units of an extra item.
+     * List the units of an item.
      *
      * `GET /api/v1/items/{itemId}/units`, permission members.itemUnit.view.
      *
@@ -1153,7 +1153,7 @@ final class ApiPool
     }
 
     /**
-     * List the holdings of extra items a person holds, and those they are billed for.
+     * List the recurring items a person holds, and those they are billed for.
      *
      * `GET /api/v1/people/{personId}/recurringItems`, permission members.recurringItem.view.
      *
@@ -1181,7 +1181,7 @@ final class ApiPool
     }
 
     /**
-     * List the holdings of extra items.
+     * List the recurring items.
      *
      * `GET /api/v1/recurringItems`, permission members.recurringItem.view.
      *
@@ -1232,7 +1232,7 @@ final class ApiPool
     }
 
     /**
-     * Read a holding of an extra item.
+     * Read a recurring item.
      *
      * `GET /api/v1/recurringItems/{recurringItemId}`, permission members.recurringItem.view.
      *
@@ -1246,7 +1246,7 @@ final class ApiPool
     }
 
     /**
-     * List the messages sent to the holder about one holding of an extra item, the newest first.
+     * List the messages sent to the holder about one recurring item, the newest first.
      *
      * `GET /api/v1/recurringItems/{recurringItemId}/messages`, permission members.recurringItem.view.
      *
@@ -1314,7 +1314,7 @@ final class ApiPool
     }
 
     /**
-     * Read an entry on the waitlist of an extra item.
+     * Read an entry on the waitlist of an item, as the hook `item.waitlistOffered` names one.
      *
      * `GET /api/v1/itemWaitlistEntries/{itemWaitlistEntryId}`, permission members.itemWaitlistEntry.view.
      *
@@ -1328,7 +1328,7 @@ final class ApiPool
     }
 
     /**
-     * List the entries on the waitlist of an extra item, for admins.
+     * List the entries on the waitlist of an item, for admins.
      *
      * `GET /api/v1/items/{itemId}/waitlistEntries`, permission members.itemWaitlistEntry.view.
      *
@@ -1360,7 +1360,7 @@ final class ApiPool
     }
 
     /**
-     * List a person's entries on the waitlists of extra items, newest first, ended ones included.
+     * List a person's entries on the waitlists of items, newest first, ended ones included.
      *
      * `GET /api/v1/people/{personId}/itemWaitlistEntries`, permission members.itemWaitlistEntry.view.
      *

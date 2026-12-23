@@ -10,11 +10,11 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/store/{itemId}/pictures/new`: the form that adds a picture to an item (SVC-1,
- * addItemPicture), which Add picture in the head of the item's card Pictures opens in a modal, and which
- * is a page of its own with script off. It reads nothing: the field, its limits and the idempotency key
- * its press sends once ({@see AddItemPicture::FORM}) are all it draws, and the API refuses a seventh
- * picture, or a file that is no picture it takes, in its own words.
+ * `GET /admin/store/{itemId}/pictures/new`: the form that adds a picture to an item, in a modal or as a page
+ * of its own with script off (SVC-1).
+ *
+ * It reads nothing: the field, its limits and the idempotency key its press sends once are all it draws, and
+ * the API refuses a seventh picture, or a file that is no picture it takes, in its own words.
  */
 final readonly class ShowAddItemPicture
 {
@@ -34,7 +34,6 @@ final readonly class ShowAddItemPicture
      * The page.
      *
      * @param  Request  $request  The request, with what the last sending of the form left.
-     * @param  string  $itemId  The item's id, from the path.
      */
     public function __invoke(Request $request, string $itemId): Response
     {

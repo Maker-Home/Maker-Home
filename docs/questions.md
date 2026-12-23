@@ -30,7 +30,7 @@ A proposal carries no mark: it is asked when its requirement is next touched.
 
 ## Store
 
-- **14** (*Setting*) **Store items.** Which items exist besides totes and pallets, and how many units of each? For a member who pays by the year, is a tote offered by the year by default, with monthly as a choice? What happens to a tote or pallet when its recurring item expires, and after how long? *Recommend:* yearly by default for a yearly member, to avoid twelve small charges; a 14-day grace period; admins told at expiry.
+- **14** (*Setting*) **Store items.** Answered in part (SVC-6, SVC-15): admins are told at expiry, and a unit is cleared after the item's days to clear. Still to answer: Which items exist besides totes and pallets, and how many units of each? For a member who pays by the year, is a tote offered by the year by default, with monthly as a choice? How long is a storage item's grace? *Recommend:* yearly by default for a yearly member, to avoid twelve small charges; a 14-day grace period.
 
 ## Payments
 

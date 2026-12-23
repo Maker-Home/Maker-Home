@@ -1,11 +1,8 @@
 {{--
-    What came of the charge for an item just bought or a gift just given, while it is not paid
-    (App\Http\Controllers\Portal\Store\ShowStoreCharge): not paid, with why in plain words ($failure), and the item was
-    not bought; or still waiting, with a link that checks again. While it waits, the card is a part of the
-    page that public/assets/parts.js reads again by itself after $checkAgainSeconds, a set number of times
-    for the charge: not paid, it is drawn in place; paid, the page is loaded whole and the browser is sent
-    back to the Store. With script off the link is pressed by hand. Each leads back to the page the press was
-    made on ($from): the Store, or Billing for a Keep it pressed there.
+    What came of the charge for an item just bought or a gift just given, while it is not paid: not paid, with
+    why in plain words ($failure); or still waiting, with a link that checks again, which the card, a part of
+    the page, presses by itself after $checkAgainSeconds a set number of times; paid, the page is loaded whole
+    and the browser sent back. Each leads back to the page the press was made on ($from).
 --}}
 @use('App\Http\Controllers\Portal\Store\ShowStoreCharge')
 @use('App\Services\Checkout\CheckoutWords')

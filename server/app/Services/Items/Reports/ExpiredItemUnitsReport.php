@@ -18,11 +18,11 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * The holdings of extra items that expired, or ended as asked, with their unit still occupied
- * (SVC-7, SVC-8, REP-1 to REP-3): every such holding on file on a day, with the first day
- * it stood so and how many days its unit has been occupied since, the longest first. A unit is occupied
- * until an admin confirms it found empty. It needs the permission that lists the holdings, and holds
- * personal data. A row tells that its holder holds an item, which is of the class `account` (SEC-10).
+ * The recurring items that expired, or ended as asked, with their unit still occupied (SVC-7, SVC-8,
+ * REP-1 to REP-3): every such holding on file on a day, with the first day it stood so and how many days
+ * its unit has been occupied since, the longest first. A unit is occupied until an admin confirms it found
+ * empty. It needs the permission that lists the holdings, and holds personal data: a row tells that its
+ * holder holds an item, which is of the class `account` (SEC-10).
  */
 final readonly class ExpiredItemUnitsReport implements ReportDefinition
 {
@@ -31,27 +31,21 @@ final readonly class ExpiredItemUnitsReport implements ReportDefinition
      */
     public function __construct(private RecurringItemsAt $holdings) {}
 
-    /**
-     * Its key.
-     */
+    /** Its key. */
     #[\Override]
     public function key(): string
     {
         return 'expiredItemUnits';
     }
 
-    /**
-     * Its name.
-     */
+    /** Its name. */
     #[\Override]
     public function name(): string
     {
         return 'Expired, unit still occupied';
     }
 
-    /**
-     * What it shows.
-     */
+    /** What it shows. */
     #[\Override]
     public function description(): string
     {
@@ -99,18 +93,14 @@ final readonly class ExpiredItemUnitsReport implements ReportDefinition
         ];
     }
 
-    /**
-     * It is run for a day.
-     */
+    /** It is run for a day. */
     #[\Override]
     public function period(): ReportPeriodType
     {
         return ReportPeriodType::Day;
     }
 
-    /**
-     * It compares no periods.
-     */
+    /** It compares no periods. */
     #[\Override]
     public function comparesPeriods(): bool
     {
@@ -128,36 +118,28 @@ final readonly class ExpiredItemUnitsReport implements ReportDefinition
         return [Permission::MembersRecurringItemView];
     }
 
-    /**
-     * It holds personal data.
-     */
+    /** It holds personal data. */
     #[\Override]
     public function holdsPersonalData(): bool
     {
         return true;
     }
 
-    /**
-     * It is light.
-     */
+    /** It is light. */
     #[\Override]
     public function isHeavy(): bool
     {
         return false;
     }
 
-    /**
-     * A row tells that its holder holds an item.
-     */
+    /** A row tells that its holder holds an item. */
     #[\Override]
     public function rowClass(): VisibilityClass
     {
         return VisibilityClass::Account;
     }
 
-    /**
-     * A past day tells when each holding was recorded, which is of the class its rows already ask.
-     */
+    /** A past day tells when each holding was recorded, which is of the class its rows already ask. */
     #[\Override]
     public function pastDayClass(): ?VisibilityClass
     {
@@ -167,7 +149,6 @@ final readonly class ExpiredItemUnitsReport implements ReportDefinition
     /**
      * It has no money column.
      *
-     * @param  ReportQuery  $query  The query.
      * @return array<string, list<Money>>
      */
     #[\Override]
@@ -181,7 +162,6 @@ final readonly class ExpiredItemUnitsReport implements ReportDefinition
      * their unit not found empty, the longest first. Such holdings are few, so every one is read before
      * they are put in order.
      *
-     * @param  ReportQuery  $query  The day.
      * @param  int  $limit  The most rows a run keeps.
      * @return list<ReportRowValues>
      */

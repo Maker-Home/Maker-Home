@@ -27,12 +27,11 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/store/recurring/{recurringItemId}/method-saves`: save a card, for a member with none saved,
- * before keeping a recurring item no longer included with their plan (SVC-11, PAY-36,
- * `savePaymentMethod`), by the path the page that buys an item saves one ({@see SaveCardToBuy}): a checkout
- * that charges nothing, at the plugin chosen of those offered for recurring
- * charges that save a method ({@see PaymentChoice}), on the checkout page, which comes
+ * before keeping a recurring item that is not included any more (SVC-11, PAY-36).
+ *
+ * It is the path the page that buys an item saves one by ({@see SaveCardToBuy}), at the plugin chosen of those
+ * offered for recurring charges that save a method ({@see PaymentChoice}); the checkout page comes
  * back to the page the card Recurring was drawn on ({@see RecurringPage}), where Keep it is pressed again.
- * A refusal goes back to the modal, in the API's words.
  */
 #[RespondsWith(PageReason::Payment)]
 final readonly class SaveCardToKeep
@@ -58,7 +57,6 @@ final readonly class SaveCardToKeep
      * Start the checkout that saves the card.
      *
      * @param  Request  $request  The form, with its idempotency key and the page the card was drawn on.
-     * @param  string  $recurringItemId  The recurring item's id, from the path.
      */
     public function __invoke(Request $request, string $recurringItemId): RedirectResponse
     {

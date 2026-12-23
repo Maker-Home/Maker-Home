@@ -15,13 +15,12 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of making an item of the Store (D307, POR-20, SVC-1, SVC-3, PAY-18, PAY-67):
- * its name and description, whether it is a donation, the prices it is offered at, whether it hands out
- * numbered units, who may take it, its grace in seconds, the days to clear a unit (SVC-15), whether it is offered, whether the Store shows
- * it (SVC-13), and the units of it included
- * with plans (SVC-11). Every price is in the
- * organization's currency. Its tax class is not set here: the tax table sets an item apart. Numbers and
- * flags are taken only as JSON numbers and booleans.
+ * The input of making an item of the Store (SVC-1, SVC-3, PAY-67): its name and description, whether it
+ * is a donation, the prices it is offered at, whether it hands out numbered units, who may take it, its
+ * grace in seconds, the days to clear a unit (SVC-15), whether it is offered, whether the Store shows it
+ * (SVC-13), and the units of it included with plans, roles and certifications (SVC-11). Every price is in
+ * the organization's currency. Its tax class is not set here: the tax table sets an item apart. Numbers
+ * and flags are taken only as JSON numbers and booleans.
  */
 #[Describes('What the item is called.', field: 'name')]
 #[Describes('What it is, in a sentence or two; left out or null for none.', field: 'description', checkedBeyondRules: true)]
@@ -35,7 +34,7 @@ use Illuminate\Validation\Validator;
 #[Describes(ItemFields::CLEAR_DAYS_WORDS.' Left out, 30.', field: 'clearDays')]
 #[Describes('Whether it may be taken once it is made; left out, it may.', field: 'offered')]
 #[Describes(ItemFields::SHOWN_IN_STORE_WORDS.' Left out, it is shown.', field: 'shownInStore')]
-#[Describes('The units of the item included without charge, the whole list, at most 25 rows, each plan, role or certification once. Only an item with numbered units includes units; on any other, a record given twice, or a row that names its record by another type\'s field, it is refused with invalidArgument, and a plan that does not exist, or a role or a certification that does not exist or is retired, with unknownReference. A plan\'s units are for the membership on it as a whole, however many people it covers: anyone on it may take one until all are taken. A role\'s units are for each person who holds it, everywhere or for one area, while they hold it, and a certification\'s for each person whose holding of it counts, current or due for renewal; a term given under one runs no later than the day before the role\'s holding ends, or the last day the certification is valid. A person covered by several rows has the room of each, tried plan first, then roles, then certifications. Lowering or leaving out a row refuses nothing: a holding already given a term under it keeps that term, and is covered again, or not, on its next due day. Where a row has fewer units than are held under it, the holdings included earliest under it keep theirs, by when each was first included under it, whatever their due days, and a holding a row still covers stays under it; the others are told once and are billed or end at their next due day. A row left out that a holding\'s term names is kept as no longer offered, gives no room, and is no longer listed here; the holding\'s includedWith still names what it was included with. Sending that record again makes a new row.', field: 'includedUnits', checkedBeyondRules: true)]
+#[Describes('The units of the item included without charge, the whole list, at most 25 rows, each plan, role or certification once. Only an item with numbered units includes units; on any other, a record given twice, or a row that names its record by another type\'s field, it is refused with invalidArgument, and a plan that does not exist, or a role or a certification that does not exist or is retired, with unknownReference. A plan\'s units are for the membership on it as a whole, however many people it covers: anyone on it may take one until all are taken. A role\'s units are for each person who holds it, everywhere or for one area, while they hold it, and a certification\'s for each person whose holding of it counts, current or due for renewal; a term given under one runs no later than the day before the role\'s holding ends, or the last day the certification is valid. A person covered by several rows has the room of each, tried plan first, then roles, then certifications. Lowering or leaving out a row refuses nothing: a holding already given a term under it keeps that term, and is covered again, or not, on its next due day. Where a row has fewer units than are held under it, the holdings included earliest under it keep theirs, by when each was first included under it, whatever their due days, and a holding a row still covers stays under it; the others are told once and are billed or end at their next due day. A row left out that a holding\'s term names is kept as not offered, gives no room, and is not listed here; the holding\'s includedWith still names what it was included with. Sending that record again makes a new row.', field: 'includedUnits', checkedBeyondRules: true)]
 #[Describes('What the units are included with: plan, role or certification. The row names that record by planId, roleId or certificationId, and by no other.', field: 'includedUnits.*.type')]
 #[Describes('The id of the plan that includes them, for the type plan.', field: 'includedUnits.*.planId')]
 #[Describes('The id of the role that includes them, for the type role.', field: 'includedUnits.*.roleId')]

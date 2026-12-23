@@ -7,8 +7,7 @@ namespace App\Enums\Items;
 use App\Enums\Memberships\PlanTerm;
 
 /**
- * How an item's price is paid (D307, POR-20, SVC-1): once, or each month or each year
- * while it recurs.
+ * How an item's price is paid (SVC-1): once, or each month or each year while it recurs.
  */
 enum ItemPriceTerm: string
 {
@@ -21,9 +20,7 @@ enum ItemPriceTerm: string
     /** Paid each year while it recurs. */
     case Yearly = 'yearly';
 
-    /**
-     * The length of one term of it, for a price that recurs; null for a price paid once.
-     */
+    /** The length of one term of it, for a price that recurs; null for a price paid once. */
     public function recurs(): ?PlanTerm
     {
         return match ($this) {

@@ -35,21 +35,20 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Psr\Log\LoggerInterface;
 
 /**
- * The waitlists of extra items (SVC-10): the one place an entry is made, offered a unit,
- * and ended. An entry makes no holding and no invoice. The units the waitlist asks are free to nobody else
+ * The waitlists of items (SVC-10): the one place an entry is made, offered a unit, and ended. An entry
+ * makes no holding and no invoice.
+ *
+ * Every act runs under the item's lock, the first lock every path that takes or frees a unit takes, so an
+ * offer and a take never pass each other. The units the waitlist asks are free to nobody else
  * ({@see ItemWaitlistReader}); a unit that frees is offered to the first entry with no offer whose person
  * is in good standing, for that entry alone, for the time a setting gives. An offer that runs out is
  * cleared, counted as missed and told, and the unit is offered on; the entry keeps its place. Taking the
  * item ends the entry once the unit is truly taken: at once for a take that charges nothing or that the
- * payer's credit pays, and for one that orders a charge, once that charge has succeeded and paid the take's
- * days. A charge declined or dropped leaves the entry as it stood, its offer standing until it runs out, so
- * its person may pay another way inside it; while the charge is on its way the offer is not passed, even
- * once its time has run. An entry whose take has been paid is ended by the next act
- * under the item's lock: a take of the item by its person, or the pass that offers the item's units, which
- * runs every minute ({@see endTaken()}).
- *
- * Every act here runs under the item's lock, the first lock every path that takes or frees a unit
- * takes, so an offer and a take never pass each other.
+ * payer's credit pays, and for one that orders a charge once that charge has paid the take's days, so a
+ * charge declined or dropped leaves the entry and its offer standing until the offer runs out, and while
+ * the charge is on its way the offer is not passed on, even past its time. An entry whose take has been
+ * paid is ended by the next act under the item's lock, a take by its person or the pass that offers the
+ * item's units every minute.
  */
 final readonly class ItemWaitlists
 {
@@ -82,7 +81,6 @@ final readonly class ItemWaitlists
      * give; `itemNotNumbered` for an item with no numbered units; `notInGoodStanding` for a person not
      * in good standing; `itemNotFull` while a unit is free to them.
      *
-     * @param  Item  $item  The item.
      * @param  Person  $person  Who joins.
      * @return ItemWaitlistEntry|Refusal The entry, made or standing.
      */
@@ -132,7 +130,6 @@ final readonly class ItemWaitlists
      * Leave a waitlist, under the item's lock: the entry ends as left. With a live offer this declines
      * the unit, and it is offered on in the same transaction. One ended is answered as it stands.
      *
-     * @param  ItemWaitlistEntry  $entry  The entry.
      * @param  ActedBy  $by  Who leaves it, the admin or the integration key that removes it, or nobody on record.
      */
     public function leave(ItemWaitlistEntry $entry, ActedBy $by): ItemWaitlistEntry
@@ -174,7 +171,6 @@ final readonly class ItemWaitlists
      * How many units of an item are free to a person now, as a take by them would find, read without a
      * lock: for a price shown before the take.
      *
-     * @param  Item  $item  The item.
      * @param  Person  $person  Who would hold it.
      */
     public function freeTo(Item $item, Person $person): int
@@ -295,7 +291,6 @@ final readonly class ItemWaitlists
      * Offer, under an item's lock in a transaction of its own, the units free at it: the work of a unit
      * that frees outside any act of the waitlist, such as a unit added.
      *
-     * @param  Item  $item  The item.
      * @return int How many entries were offered a unit.
      */
     public function offerAt(Item $item): int

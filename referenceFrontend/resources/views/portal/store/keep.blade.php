@@ -1,16 +1,12 @@
 {{--
-    Keep it (App\Http\Controllers\Portal\Store\ShowKeepRecurringItem, SVC-8, SVC-11): a recurring item of the
-    member's that was included with their plan and is no longer, which the card Recurring opens in the modal.
-    $holding is the recurring item as readRecurringItem answers it, and $renewal what the server says
-    renewing it now would charge the member, or null where it answers none. With one, the item, its unit and
-    the days it would be kept, and one press: Keep it for the amount the server answers, with the saved card
-    it goes to ($method), or Keep it where it charges nothing. The form sends $keepKey once, the amount drawn
-    ($shown), the page the card was drawn on ($from) and the recurring item's version tag as it was read
-    (App\Support\Admin\RecordTags), and its refusal is drawn at the top, in the server's
-    words. Where it would charge and no card is saved, Add card, with the ways to pay offered for saving one
-    where there is more than one ($saveChoice, <x-feature::billing.pay-with>), goes to the checkout page, which comes back
-    to that page ($methodsRefused, where the list was refused, in its place). With none, the press is drawn
-    disabled with a sentence that says who can keep it ($none), and Close. It is a form's own page (<x-modal-page>), a page of its own with script off.
+    Keep it (SVC-4, SVC-11), a form's own page (<x-modal-page>): $holding is the recurring item as
+    readRecurringItem answers it, and $renewal what the server says renewing it now would charge the member,
+    or null where it answers none. With one, the item, its unit, the days it would be kept and one press, Keep
+    it, for the amount or for nothing, with the saved card it goes to ($method); the form sends $keepKey once,
+    $shown, the amount drawn, $from, the page the card was drawn on, and the recurring item's version tag. Where
+    it would charge and no card is saved, Add card, with $saveChoice (<x-feature::billing.pay-with>), goes to
+    the checkout page, or $methodsRefused where the list was refused. With none, the press is drawn disabled
+    with $none, the sentence that says who can keep it. A refusal is drawn at the top.
 --}}
 @use('App\Http\Controllers\Portal\Payments\PaymentWords')
 @use('App\Http\Controllers\Portal\Store\KeepRecurringItem')

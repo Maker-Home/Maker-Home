@@ -23,7 +23,7 @@ use App\Support\Refusal;
  * ({@see RecurringItemList::neighbors()}), and only to a caller who sees the account and the name of every
  * holder, since its place and its total would otherwise tell what the list's rows leave out; any other caller
  * is refused in the list's words and counted as the list counts it. A holding whose holder the caller may not be
- * given is refused before anything of the list is read, as an id that names nothing is (R129). A holding the
+ * given is refused before anything of the list is read, as an id that names nothing is (SEC-10). A holding the
  * filters do not keep holds its place.
  */
 final readonly class ReadRecurringItemNeighbors
@@ -40,8 +40,6 @@ final readonly class ReadRecurringItemNeighbors
     /**
      * The holding's place.
      *
-     * @param  ReadRecurringItemNeighborsRequest  $request  The list's filters.
-     * @param  RecurringItem  $recurringItemId  The holding the path named.
      * @return ListNeighbors|Refusal A refusal: `permissionMissing` for a caller who does not see the account and
      *                               the name of every holder, or `secondFactorNeeded` where only their roles
      *                               would let them and those powers are not live; `unknownReference` naming

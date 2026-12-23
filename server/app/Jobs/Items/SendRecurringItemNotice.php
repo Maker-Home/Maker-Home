@@ -8,10 +8,10 @@ use App\Jobs\JobQueue\QueuedJob;
 use App\Services\Items\RecurringItemNotices;
 
 /**
- * Sends one of the notices of a holding of an extra item (MSG-2, SVC-2, SVC-6): pushed
- * in the transaction that caused it, so a change rolled back leaves no job, and run in the worker,
- * outside any transaction, as the notifier needs. A notice whose transport cannot take it now throws, and
- * the job is tried again; the notifier sends nothing twice for one cause.
+ * Sends one of the notices of a recurring item (MSG-2, SVC-2, SVC-6): pushed in the transaction that
+ * caused it, so a change rolled back leaves no job, and run in the worker, outside any transaction, as the
+ * notifier needs. A notice whose transport cannot take it now throws, and the job is tried again; the
+ * notifier sends nothing twice for one cause.
  */
 final class SendRecurringItemNotice extends QueuedJob
 {

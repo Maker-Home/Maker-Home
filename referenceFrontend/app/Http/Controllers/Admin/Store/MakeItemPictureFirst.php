@@ -18,18 +18,17 @@ use Illuminate\Http\Request;
 
 /**
  * `PUT /admin/store/{itemId}/pictures/{itemPictureId}/first`: make a picture of an item its first, the one
- * the Store shows (SVC-1), from Make first in the card Pictures. It reads the item for the
- * order its pictures stand in now (`readItem`) and sends that order with this one moved to the front
- * (`changeItem`, `pictureIds`), the others keeping theirs, with the item's version tag the page was drawn
- * with ({@see RecordTags}), so an order changed since is refused and not overwritten. A picture the item does not have is not found.
- * Back to the item's page, which says so, or shows the API's refusal in the card.
+ * the Store shows (SVC-1).
+ *
+ * It reads the item's order and sends it with this picture moved to the front, with the item's version tag
+ * the page was drawn with, so an order changed meanwhile is refused and not overwritten. A picture the item
+ * does not have is not found.
  */
 final readonly class MakeItemPictureFirst
 {
     /**
      * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Where the browser goes next.
-     * @param  UrlGenerator  $urls  The item's page.
      */
     public function __construct(
         private ApiClient $api,
@@ -37,13 +36,7 @@ final readonly class MakeItemPictureFirst
         private UrlGenerator $urls,
     ) {}
 
-    /**
-     * Send it.
-     *
-     * @param  Request  $request  The form's request, with the item's tag it was drawn with.
-     * @param  string  $itemId  The item.
-     * @param  string  $itemPictureId  The picture to put first.
-     */
+    /** Send it. */
     public function __invoke(Request $request, string $itemId, string $itemPictureId): RedirectResponse
     {
         $back = $this->urls->route('admin.store.show', ['itemId' => $itemId]);

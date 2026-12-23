@@ -13,7 +13,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Add a numbered unit to an extra item (SVC-1): its number, its own within the item
+ * Add a numbered unit to an item (SVC-1): its number, its own within the item
  * among the units not retired, and where it is. It is free from then on.
  */
 final readonly class AddItemUnit
@@ -30,8 +30,6 @@ final readonly class AddItemUnit
     /**
      * Add it.
      *
-     * @param  AddItemUnitRequest  $request  Its number and where it is.
-     * @param  Item  $itemId  The item the path names.
      * @return ItemUnit|Refusal A refusal: `itemNotNumbered` for an item that hands out no numbered
      *                          units; `unitNumberTaken` naming `number` for a number another unit of the
      *                          item not retired has.

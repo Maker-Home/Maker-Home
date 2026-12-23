@@ -53,9 +53,7 @@ final readonly class RecurringItemView
         return $this->details->stateOn($day);
     }
 
-    /**
-     * What it is, for the payer's statement and the account page: the item, by the month or the year.
-     */
+    /** What it is, for the payer's statement and the account page: the item, by the month or the year. */
     public function words(): string
     {
         return ItemLineWords::of($this->item, $this->term->term, $this->unit?->number);
@@ -76,9 +74,7 @@ final readonly class RecurringItemView
         return $price ?? throw new \LogicException('A recurring item with no amount of its own is at a price with an amount.');
     }
 
-    /**
-     * The type of each of its lines: `donation` for a donation, `itemTerm` for any other.
-     */
+    /** The type of each of its lines: `donation` for a donation, `itemTerm` for any other. */
     public function lineType(): InvoiceLineType
     {
         return ItemLineWords::typeOf($this->item, $this->term->term);

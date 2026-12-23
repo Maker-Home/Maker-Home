@@ -20,15 +20,13 @@ use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
 
 /**
- * What the fields of an item choose from (SVC-3, SVC-11, PAY-65, PAY-66), read for the item's
- * page and the new item's page: the tax classes, drawn only while at least one class of the table is taxed,
- * read where the person may read the table (readTaxTable) and an empty list where they may not, so the field
- * is drawn disabled with the kit's sentence; and for an item with numbered units, or a new one, the plans,
- * roles and certifications that may include its units without charge, each list read once
- * (`listPlans`, `listRoles`, `listCertifications`), a retired certification left out. A list the person may
- * not read (system.role.view, certifications.certification.view) is not asked for, and its type is drawn
- * disabled with words of its own. Where the person may not change the item, no list of included units is
- * read: its fields are drawn disabled, and the included rows as text.
+ * What the fields of an item's form choose from (SVC-11, PAY-65, PAY-67): the tax classes, and for an item with
+ * numbered units the plans, roles and certifications that may include its units.
+ *
+ * The tax classes are drawn only while a class of the table is taxed; a person who may not read the table is
+ * given an empty list, so the field is drawn disabled. A list of included units is read only where the
+ * person may save the fields, and a list they may not read is not asked for, so its type is drawn disabled
+ * with words of its own; a retired certification is left out.
  */
 final readonly class ItemFormChoices
 {
@@ -103,7 +101,6 @@ final readonly class ItemFormChoices
      * What the rows of included units choose from, by type: each list by id with its names, or null with
      * its refusal where the API refused it, or with `denied` where the person may not read it.
      *
-     * @param  PlanList|Refusal  $plans  The plans.
      * @param  RoleList|Refusal|null  $roles  The roles; null where the person may not list them.
      * @param  CertificationList|Refusal|null  $certifications  The certifications; null where the person may not list them.
      * @return array<string, array{choices: ?array<string, string>, refusal: ?ShownRefusal, denied: bool}> By the type's value.
@@ -131,8 +128,6 @@ final readonly class ItemFormChoices
     /**
      * A list's refusal, as the fieldset draws it.
      *
-     * @param  Refusal  $refusal  The refusal.
-     * @param  string  $operation  The operation refused.
      * @return array{choices: null, refusal: ShownRefusal, denied: false}
      */
     private function refused(Refusal $refusal, string $operation): array

@@ -22,19 +22,17 @@ use App\Support\Items\ItemBuyer;
 use App\Support\Items\UnitStateView;
 
 /**
- * The answers of the items operations, each read with what it carries beside the record: an item with
- * its terms, its pictures, its counts of units, the length of its waitlist and its included units, a unit
+ * The answers of the items operations, each read with what it carries beside the record: an item with its
+ * terms, its pictures, its counts of units, the length of its waitlist and its included units, and a unit
  * with its item's id and whether it is held. A page is read together, one query for each type of fact.
  *
- * An item is answered whole only to a caller who may manage items, for every item (SVC-1, SVC-2).
- * Anyone else is given an item only while it is offered, with only the terms it is offered on and
- * without the tax class its lines are set apart in, and is answered of any other item as of an id
- * that names nothing.
- *
- * The Store's list and an item's read also answer, on each price offered, what the checkout of a
- * purchase at it will ask for the caller (PAY-4), by the rule the purchase is opened with, so a page can
- * draw the choice of plugin before the purchase exists. Whether the person signed in has a saved method
- * is read once for the whole answer, and only where a price answered recurs.
+ * An item is answered whole only to a caller who may manage items, for every item (SVC-1, SVC-2); anyone
+ * else is given an item only while it is offered, with the terms it is offered on and without the tax
+ * class its lines are set apart in, and is answered of any other item as of an id that names nothing. On
+ * each price offered the Store's list and an item's read also answer what the checkout of a purchase at
+ * it will ask for the caller (PAY-4), by the rule the purchase is opened with, so a page can draw the
+ * choice of plugin before the purchase exists; whether the person signed in has a saved method is read
+ * once for the whole answer, and only where a price answered recurs.
  */
 final readonly class ItemResources
 {
@@ -120,9 +118,9 @@ final readonly class ItemResources
      * no checkout, one for members or with numbered units, and an item not offered say nothing of a
      * checkout. Whether the buyer has a saved method is read once, and only where one of those prices recurs.
      *
-     * @param  list<Item>  $items  The items.
      * @param  array<int, list<ItemPrice>>  $terms  Each item's prices, by the item's row key.
      * @param  ItemBuyer  $buyer  Who would buy.
+     * @param  list<Item>  $items  The items.
      * @return array<int, bool> By the price's row key.
      */
     private function savesMethods(array $items, array $terms, ItemBuyer $buyer): array
@@ -156,10 +154,10 @@ final readonly class ItemResources
      * The answers for units of one item, in the order given.
      *
      * @param  Item  $item  Their item.
-     * @param  list<ItemUnit>  $units  The units.
      * @param  array<int, UnitStateView>  $states  Where every unit of the item stands today, by its row key, as
      *                                             {@see UnitStates::of()} gives it.
      * @param  Caller  $caller  Who is calling, who is given a holder only where they may read the holding.
+     * @param  list<ItemUnit>  $units  The units.
      * @return list<ItemUnitResource>
      *
      * @throws \LogicException When a unit is not among those whose states were given.
@@ -175,12 +173,7 @@ final readonly class ItemResources
         }, $units);
     }
 
-    /**
-     * The answer for one unit.
-     *
-     * @param  ItemUnit  $unit  The unit.
-     * @param  Caller  $caller  Who is calling.
-     */
+    /** The answer for one unit. */
     public function unit(ItemUnit $unit, Caller $caller): ItemUnitResource
     {
         $item = Item::query()->whereKey($unit->item_id)->firstOrFail();
@@ -193,7 +186,6 @@ final readonly class ItemResources
      * holding, as a role or a relationship to it gives that; null for none, or a holding not theirs to read.
      *
      * @param  UnitStateView  $state  Where the unit stands, with its holding.
-     * @param  Caller  $caller  Who is calling.
      * @param  bool  $everyHolding  Whether the caller may read every holding.
      */
     private function holderFor(UnitStateView $state, Caller $caller, bool $everyHolding): ?Reference
@@ -213,9 +205,6 @@ final readonly class ItemResources
      * The one rule of whether a unit's holder, and the holding that holds it, are given to a caller (SVC-14,
      * SVC-12, SEC-10): they may read that holding, by a role that reads holdings or by their relationship to
      * it (its holder, its payer or an adult of the holder's household), as the permission function answers.
-     *
-     * @param  Caller  $caller  Who is calling.
-     * @param  RecurringItem  $holding  The holding.
      */
     public function mayReadHolding(Caller $caller, RecurringItem $holding): bool
     {

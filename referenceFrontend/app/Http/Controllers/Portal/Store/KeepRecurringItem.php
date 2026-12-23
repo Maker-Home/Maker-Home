@@ -20,18 +20,15 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /portal/store/recurring/{recurringItemId}/renewals`: Keep it, a recurring item of the member's that
- * was included with their plan and is no longer (SVC-8, SVC-11, `renewRecurringItem`). What
- * is charged goes to the saved card and is carried out by a worker, so the browser goes on to the Store's
- * page that waits for the charge, as a purchase's does ({@see ShowStoreCharge}), which goes back to the page
- * the card was drawn on once it is paid; one that charges nothing
- * goes back to the page the card Recurring was drawn on ({@see RecurringPage}), whose card the modal then
- * redraws in place, with a line that says until when it is kept. It sends the total the modal drew as
- * `expectedTotal` ({@see AmountShown}), so nothing is charged that the member was not shown: where the server
- * refuses it as `priceChanged`, the modal is drawn again from a fresh read with the server's words. The form's key is sent once, so a second
- * press keeps it once, and the same key is sent again after an answer whose outcome is not known. A refusal
- * goes back to the form, in the API's words. A recurring item of someone else's is answered by the API as
- * one that does not exist.
+ * `POST /portal/store/recurring/{recurringItemId}/renewals`: Keep it, renewing a recurring item of the
+ * member's that is not included any more (SVC-4, SVC-11).
+ *
+ * The press sends the total the modal drew ({@see AmountShown}), so nothing is charged that the member was
+ * not shown: the server charges it or refuses it priceChanged, and the modal is drawn again from a fresh read.
+ * A charge is carried out by a worker, so the browser goes on to the page that waits for it
+ * ({@see ShowStoreCharge}), which goes back to the page the card was drawn on; one that charges nothing goes
+ * back there at once. The form's key is sent once, and again after an unsure answer, so a second press keeps
+ * it once.
  */
 #[RespondsWith(PageReason::Payment)]
 final readonly class KeepRecurringItem
@@ -59,7 +56,6 @@ final readonly class KeepRecurringItem
      * Keep it.
      *
      * @param  Request  $request  The form, with its idempotency key the page the card was drawn on, and the tag it was drawn with.
-     * @param  string  $recurringItemId  The recurring item's id, from the path.
      */
     public function __invoke(Request $request, string $recurringItemId): RedirectResponse
     {

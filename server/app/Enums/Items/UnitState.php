@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Enums\Items;
 
 /**
- * Where a numbered unit of an extra item stands today (SVC-14), derived from its holding, the
- * offers of its item's waitlist and whether it was retired, and never stored (P6).
+ * Where a numbered unit of an item stands today (SVC-14), derived from its holding, the offers of its
+ * item's waitlist and whether it was retired, and never stored (P6).
  */
 enum UnitState: string
 {
-    /** Held by a holding that is active: paid through today, or taken and its first charge not yet settled. */
+    /** Held by a holding that is active: paid through today, or taken and its first charge still unsettled. */
     case Paid = 'paid';
 
     /** Held by a holding in grace: its last paid day has passed and it may still be paid. */

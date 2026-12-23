@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * An entry on the waitlist of an extra item (SVC-10): one person's at one item, with
+ * An entry on the waitlist of an item (SVC-10): one person's at one item, with
  * until when a unit is held for it while an offer stands, how many offers it let run out, and how it ended,
  * by whom, with the holding it opened. Where it stands and its position in line are worked out when asked,
  * never stored. Written only through {@see ItemWaitlists}.

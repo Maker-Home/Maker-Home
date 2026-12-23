@@ -40,17 +40,13 @@ final readonly class ItemTakePrice
         public int $creditApplied = 0,
     ) {}
 
-    /**
-     * What it would charge before credit, in minor units: its total where it charges, and nothing otherwise.
-     */
+    /** What it would charge before credit, in minor units: its total where it charges, and nothing otherwise. */
     public function charge(): int
     {
         return $this->charges() ? $this->line->total()->amount : 0;
     }
 
-    /**
-     * What the saved method would be charged, in minor units: what it charges, less the credit that comes off.
-     */
+    /** What the saved method would be charged, in minor units: what it charges, less the credit that comes off. */
     public function amountDue(): int
     {
         return $this->charge() - $this->creditApplied;
@@ -72,9 +68,7 @@ final readonly class ItemTakePrice
         return new self($this->days, $this->line, $this->payer, $this->billingDay, $this->freeUnits, $this->includedWith, $credit);
     }
 
-    /**
-     * Whether a charge would be ordered: the line costs something, and the take is not included.
-     */
+    /** Whether a charge would be ordered: the line costs something, and the take is not included. */
     public function charges(): bool
     {
         return $this->includedWith === null && $this->line->total()->amount > 0;

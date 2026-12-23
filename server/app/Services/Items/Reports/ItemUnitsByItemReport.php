@@ -23,34 +23,28 @@ use App\Support\Reports\ReportRowValues;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The units of each extra item (SVC-7, SVC-10, REP-1 to REP-3): for each item that hands
- * out numbered units and had one on file on a day, how many it had, how many of them were occupied at that
- * day's end, how many were free and how many entries stood on its waitlist, totaled. A row is about an item and names nobody, so the report
- * holds no personal data; it needs the permission that reads the units and who has each.
+ * The units of each item (SVC-7, SVC-10, REP-1 to REP-3): for each item that hands out numbered units and
+ * had one on file on a day, how many it had, how many of them were occupied at that day's end, how many
+ * were free and how many entries stood on its waitlist, totaled. A row is about an item and names nobody,
+ * so the report holds no personal data; it needs the permission that reads the units and who has each.
  */
 final readonly class ItemUnitsByItemReport implements ReportDefinition
 {
-    /**
-     * Its key.
-     */
+    /** Its key. */
     #[\Override]
     public function key(): string
     {
         return 'itemUnitsByItem';
     }
 
-    /**
-     * Its name.
-     */
+    /** Its name. */
     #[\Override]
     public function name(): string
     {
         return 'Units by service';
     }
 
-    /**
-     * What it shows.
-     */
+    /** What it shows. */
     #[\Override]
     public function description(): string
     {
@@ -101,18 +95,14 @@ final readonly class ItemUnitsByItemReport implements ReportDefinition
         ];
     }
 
-    /**
-     * It is run for a day.
-     */
+    /** It is run for a day. */
     #[\Override]
     public function period(): ReportPeriodType
     {
         return ReportPeriodType::Day;
     }
 
-    /**
-     * It compares no periods.
-     */
+    /** It compares no periods. */
     #[\Override]
     public function comparesPeriods(): bool
     {
@@ -130,36 +120,28 @@ final readonly class ItemUnitsByItemReport implements ReportDefinition
         return [Permission::MembersItemUnitView];
     }
 
-    /**
-     * It holds no personal data.
-     */
+    /** It holds no personal data. */
     #[\Override]
     public function holdsPersonalData(): bool
     {
         return false;
     }
 
-    /**
-     * It is light.
-     */
+    /** It is light. */
     #[\Override]
     public function isHeavy(): bool
     {
         return false;
     }
 
-    /**
-     * No row is about a person; the class is the one an item's holding tells, asked of none.
-     */
+    /** No row is about a person; the class is the one an item's holding tells, asked of none. */
     #[\Override]
     public function rowClass(): VisibilityClass
     {
         return VisibilityClass::Account;
     }
 
-    /**
-     * A past day tells nothing of a person.
-     */
+    /** A past day tells nothing of a person. */
     #[\Override]
     public function pastDayClass(): ?VisibilityClass
     {
@@ -169,7 +151,6 @@ final readonly class ItemUnitsByItemReport implements ReportDefinition
     /**
      * It has no money column.
      *
-     * @param  ReportQuery  $query  The query.
      * @return array<string, list<Money>>
      */
     #[\Override]
@@ -182,7 +163,6 @@ final readonly class ItemUnitsByItemReport implements ReportDefinition
      * One row for each item with a unit on file and not deleted at the query's moment, by name, in four
      * statements whatever the number of items: the units, the occupied units, the waitlists and the items.
      *
-     * @param  ReportQuery  $query  The day.
      * @param  int  $limit  The most rows a run keeps.
      * @return list<ReportRowValues>
      */

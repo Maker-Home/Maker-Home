@@ -50,7 +50,7 @@ final readonly class RecurringItem implements BilledRecordResource
      * @param  ?RecurringItemUnit  $unit  The unit it hands out; null for an item with no numbered units.
      * @param  RecurringItemState  $state  Where it stands today.
      * @param  string  $startedOn  The day it began.
-     * @param  ?string  $paidThrough  The last day paid for; null while its first charge is not yet settled.
+     * @param  ?string  $paidThrough  The last day paid for; null while its first charge is still unsettled.
      * @param  ?string  $nextDueOn  The next day it falls due; null where it renews no more, or nothing is paid yet.
      * @param  ?\DateTimeInterface  $endingAskedAt  When ending it was asked for, so it runs to the end of what is paid; null while it runs on.
      * @param  ?\DateTimeInterface  $unitReleasedAt  When its unit was found empty, which ended it; null while it was not.

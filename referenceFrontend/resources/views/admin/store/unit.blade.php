@@ -1,30 +1,21 @@
 {{--
-    One unit and who holds it, a page that is its form (App\Http\Controllers\Admin\Store\ShowUnit, SVC-1,
-    SVC-12, SVC-14, SVC-15, W-24, ADM-1, D317): $read is the unit, with where it stands today, and its holding,
-    as readItemUnit answers it; $notices the first page of the messages sent to the holder about the holding, a
-    Refusal, or null where no holding is given or the person may not list them.
+    A unit's page, which is its form (SVC-12, SVC-14, SVC-15, ADM-1): $read is the unit, with where it stands
+    today and its holding, as readItemUnit answers it; $notices the first page of the messages sent to the
+    holder about the holding, a Refusal, or null where no holding is given or the person may not list them;
+    $steps the way back and stepping; $kept the page it was opened from, which every address that comes back
+    to it keeps.
 
-    Under its head (<x-record-head>, the part #unitHead), which stays in view: the way back and stepping
-    ($steps), "Unit" and its number with where it stands beside it, in its state's words and tone, Save, which
-    sends the form, with Discard and "Unsaved changes", drawn disabled with $saveWhyOff where the person may not
-    change units, and More, which holds its acts: Confirm empty, for a unit to be cleared ($toClear), whose box
-    takes an optional line of what was found and what became of it and sends $emptyKey once, and Delete, for a
-    unit nobody holds, each an "are you sure" box that carries the
-    unit's version tag as it was read (App\Support\Admin\RecordTags), each drawn disabled, with the kit's
-    sentence, for a person who may not make the call it makes. A retired unit ($retired) has no Save and no
-    More, and its fields are disabled. Each act and Save redraw the head and the form (ShowUnit::UNIT), the page
-    asking first where the form holds changes not saved; Delete goes to the item's page, since the unit is gone.
-    A refusal of either box is said as the page's notice.
-
-    The part #unitDetails holds the form (#unitForm, PATCH to admin.store.unit.change, acting in place), with
-    $etag, the unit's version tag as the page read it or as it was sent where it comes back refused, its
-    refusal, and in hidden fields the number and the location as drawn, so a form sent unchanged sends nothing.
-    Its one section, Unit: Number and Location, each drawn disabled with the kit's sentence where $fieldsOpen
-    is false; then, as text, its status and, for a held one, the holder, the item and where the holding stands,
-    with a link to the holding, the day it is paid through and the day it is to be cleared by where it is to
-    be cleared. Under the form, for a held unit, the card Notices: each message sent to the holder about the
-    holding, when, on which channel, which notice and its state. Every address of the page that comes back to
-    it keeps where it was opened from ($kept).
+    Under the head (<x-record-head>, the part #unitHead): Save, Discard and "Unsaved changes", drawn disabled
+    with $saveWhyOff where the person may not change units, and More, with Confirm empty, for a unit to be
+    cleared ($toClear), whose box takes an optional line of what was found and sends $emptyKey once, and
+    Delete, for a unit nobody holds; each an "are you sure" box carrying the unit's version tag, drawn
+    disabled with the kit's sentence for a person who may not make its call. A retired unit ($retired) has no
+    Save and no More, its fields disabled. Save and each act redraw the head and the form (ShowUnit::UNIT),
+    the page asking first where the form holds changes not saved; Delete goes to the item's page, since the
+    unit is gone. The part #unitDetails holds the form (#unitForm, PATCH to admin.store.unit.change, acting in
+    place), with $etag and, in hidden fields, the number and the location as drawn, so a form sent unchanged
+    sends nothing; its fields are disabled where $fieldsOpen is false. Under the form, for a held unit, the
+    card Notices.
 --}}
 @use('App\Http\Controllers\Admin\Store\ConfirmUnitEmpty')
 @use('App\Http\Controllers\Admin\Store\RetireUnit')

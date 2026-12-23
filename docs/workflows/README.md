@@ -6,7 +6,7 @@ How to read one: the numbered steps are who does what, in order. **Who**, **Star
 
 Marks: *Next* is planned for after launch. *Later* is a good idea with no commitment. *Future* is not planned, and is written up only so the architecture leaves room for it.
 
-The Access workflows are in `access.md`. Every other workflow is in `../workflows.md` until its area moves.
+The Access workflows are in `access.md` and the Store's in `store.md`. Every other workflow is in `../workflows.md` until its area moves.
 
 ## Index
 
@@ -45,13 +45,13 @@ The Access workflows are in `access.md`. Every other workflow is in `../workflow
 | W-19 | Recording a waiver signed on paper | Admins |
 | W-130 | Signing at the door | Instructor, attendee |
 | **Store items** |  |  |
-| W-20 | Taking a storage tote or pallet | Member |
-| W-21 | No unit is free | Member |
-| W-135 | Items that go with a class | Admin, member, nonmember |
-| W-138 | Looking over the units | Shop steward, admin |
-| W-22 | A recurring item expires | System, shop steward |
-| W-23 | A tote that comes with a plan, a role or a certification | Admins |
-| W-24 | "Whose tote is this?" | Shop steward |
+| [W-20](store.md#w-20-taking-a-storage-tote-or-pallet) | Taking a storage tote or pallet | Member |
+| [W-21](store.md#w-21-no-unit-is-free) | No unit is free | Member |
+| [W-135](store.md#w-135-items-that-go-with-a-class) | Items that go with a class | Admin, member, nonmember |
+| [W-138](store.md#w-138-looking-over-the-units) | Looking over the units | Shop steward, admin |
+| [W-22](store.md#w-22-a-recurring-item-expires) | A recurring item expires | System, shop steward |
+| [W-23](store.md#w-23-a-tote-that-comes-with-a-plan-a-role-or-a-certification) | A tote that comes with a plan, a role or a certification | Admins |
+| [W-24](store.md#w-24-whose-tote-is-this) | "Whose tote is this?" | Shop steward |
 | **Access** |  |  |
 | [W-25](access.md#w-25-putting-the-badge-on-a-phone) | Putting the badge on a phone | Member |
 | [W-26](access.md#w-26-entering-the-building) | Entering the building | Member |

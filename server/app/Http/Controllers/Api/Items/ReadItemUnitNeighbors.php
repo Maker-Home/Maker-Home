@@ -37,9 +37,6 @@ final readonly class ReadItemUnitNeighbors
     /**
      * The unit's place.
      *
-     * @param  ReadItemUnitNeighborsRequest  $request  The list's filters.
-     * @param  Item  $itemId  The item the path names, whose list it is.
-     * @param  ItemUnit  $itemUnitId  The unit the path names.
      * @return ListNeighbors|Refusal A refusal for a unit of another item, as for an id of none.
      */
     public function __invoke(ReadItemUnitNeighborsRequest $request, Item $itemId, ItemUnit $itemUnitId): ListNeighbors|Refusal

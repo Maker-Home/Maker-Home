@@ -14,13 +14,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT /portal/store/recurring/{recurringItemId}/ending`: End one of the member's recurring items, or
- * Stop a donation (POR-20, SVC-8, PAY-18, `endRecurringItem`). An item is charged no more
- * and runs to the end of what is paid, with nothing given back, and its unit stays theirs until an admin
- * finds it empty; a donation stops at once. One asked to end already is answered as it is, so the same
- * press made twice is one. Back to the page the card Recurring was drawn on ({@see RecurringPage}), with
- * what came of it at the top, or the API's refusal in the item's row on the card. Another person's recurring item is answered by the
- * API as one that does not exist.
+ * `PUT /portal/store/recurring/{recurringItemId}/ending`: End one of the member's recurring items, which
+ * runs to the end of what is paid with its unit theirs until an admin finds it empty, or Stop a donation at
+ * once (SVC-8, POR-20).
+ *
+ * One asked to end already is answered as it is, so the same press made twice is one. Back to the page the
+ * card Recurring was drawn on ({@see RecurringPage}), with the API's refusal in the item's row.
  */
 final readonly class EndRecurringItem
 {
@@ -45,7 +44,6 @@ final readonly class EndRecurringItem
      * Send it.
      *
      * @param  Request  $request  The form, which carries its token, the page it was sent from and the tag it was drawn with.
-     * @param  string  $recurringItemId  The recurring item's id, from the path.
      */
     public function __invoke(Request $request, string $recurringItemId): RedirectResponse
     {

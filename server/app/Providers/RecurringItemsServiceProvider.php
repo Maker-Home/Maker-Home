@@ -55,19 +55,19 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The holdings of extra items (SVC-2 to SVC-6, SVC-8, SVC-12, MSG-2, MIG-28): who holds a
- * item and who pays for it, its unit, its paid spans, and a unit found empty.
+ * The recurring items part (SVC-2 to SVC-6, SVC-8, SVC-12, MSG-2, MIG-28): who holds an item and who pays
+ * for it, its unit, its paid spans, and a unit found empty.
  *
- * It fulfils the items part's contract {@see UnitOccupancy} with {@see HeldUnits}, bound with `singleton()`,
- * so it stands over the default whichever service provider runs first. It registers the holdings as the
- * source of the types of line `itemTerm` and `donation` for the billing schedule, the handler of both that
- * records a paid span, what a payment's receipt says about a line `itemTerm` (how it is stopped),
- * who bills a holding for the charger, and what follows a charge of the origin `itemTaken`: a take whose
- * charge failed or was dropped is undone, and no recovery case is opened. It resolves the path parameter
+ * It fulfils the items part's contract {@see UnitOccupancy} with {@see HeldUnits}, bound with
+ * `singleton()`, so it stands over the default whichever service provider runs first. It registers the
+ * holdings as the source of the types of line `itemTerm` and `donation` for the billing schedule, the
+ * handler of both that records a paid span, what a payment's receipt says about a line `itemTerm`, who
+ * bills a holding for the charger, and what follows a charge of the origin `itemTaken`: a take whose charge
+ * failed or was dropped is undone, and no recovery case is opened. It resolves the path parameter
  * `recurringItemId`, registers its holder of references to people for a merge, declares its setting, its
- * seven notices with the sequence that tells a holder to clear a unit (SVC-15), how a notice to a role names a holding, declares the task list of expired items with its
- * reader (QUE-3, SVC-6), runs `AnnounceItemMoments` daily, and runs `CoverIncludedItems` hourly, which
- * covers again the included holdings that fall due (SVC-11).
+ * seven notices with the sequence that tells a holder to clear a unit (SVC-15) and how a notice to a role
+ * names a holding, declares the task list of expired items with its reader (QUE-3), runs
+ * `AnnounceItemMoments` daily, and runs `CoverIncludedItems` hourly (SVC-11).
  */
 final class RecurringItemsServiceProvider extends ServiceProvider
 {

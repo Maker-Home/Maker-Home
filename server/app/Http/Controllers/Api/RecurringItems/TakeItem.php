@@ -31,7 +31,7 @@ use App\Support\Refusal;
  * takes the amount the giver chooses. Where the item has numbered units the
  * first free one is held for them at once. The days up to the day before the next billing day are charged
  * to the saved method of the person who pays for the holder, so the holding then renews with whatever
- * else is due that day; the answer is the holding and the charge, not yet settled, which the client reads
+ * else is due that day; the answer is the holding and the charge, still unsettled, which the client reads
  * until it is. Should the charge fail or be dropped, the take is undone and the unit is free again. A take
  * priced at nothing orders no charge.
  *
@@ -75,8 +75,6 @@ final readonly class TakeItem
     /**
      * Take it.
      *
-     * @param  TakeItemRequest  $request  The term.
-     * @param  Person  $personId  The person who will hold it.
      * @return ItemTaken|Refusal A refusal: `unknownReference` naming `itemPriceId` for a price or
      *                           an item not offered, or one only admins give; `invalidArgument` naming
      *                           `amount` for an amount missing or given against the price;
@@ -123,12 +121,9 @@ final readonly class TakeItem
 
     /**
      * Why the caller may not order a take's charge on a payer's saved method, or null where they may (PAY-19,
-     * API-18): a personal token its person narrowed pays only where it was given money's changing, and
+     * API-18): a personal token its person narrowed pays only if it holds money's changing, and
      * anyone but the payer needs the permission to charge every record and that of the line's matter.
      *
-     * @param  Caller  $caller  Who is calling.
-     * @param  Person  $by  The caller's person.
-     * @param  Person  $payer  Who would be charged.
      * @param  InvoiceLineType  $lineType  The type of the line the take makes: a price paid once is a fee's, a donation a donation's.
      */
     private function notToCharge(Caller $caller, Person $by, Person $payer, InvoiceLineType $lineType): ?Refusal

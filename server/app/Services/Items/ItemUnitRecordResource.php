@@ -39,7 +39,6 @@ final readonly class ItemUnitRecordResource implements PathRecordResource
      * would refuse.
      *
      * @param  ResolvedPath  $path  The path's records, the unit among them.
-     * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
     public function lockAndGet(ResolvedPath $path, Caller $caller): ?ItemUnitHolding

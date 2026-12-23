@@ -29,52 +29,24 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The one decider of the units of items included without charge (SVC-11, MEM-3, P5, P6):
- * which rows cover a person on a day, the room on each, how far a term given under one runs, and whether a
- * holding is included. Every other session asks it, and nothing it answers is stored. It writes nothing.
+ * The one decider of the units of items included without charge (SVC-11, P5, P6): which rows cover a
+ * person on a day, the room on each, how far a term given under one runs, and whether a holding is
+ * included. It writes nothing.
  *
- * Only a row still offered covers anyone. The rows that cover a person on a day are a list, tried in a
- * fixed order: the row of the plan of the membership that covers them that day, where their standing is
- * good, first; then the rows of the roles they hold, each by its id; then the rows of the certifications
- * they hold, each by its id. A person who is not in good standing that day is covered by no plan's row.
- * A role's row covers a person while they hold the role, everywhere or for one area, as the permissions
- * part reads a holding now ({@see RoleGrantReader::current()}), of a role still in use; a term given under it
- * runs no later than the day before the holding ends, where it has an end, and a holding that ends before
- * the day is over covers nothing that day. A certification's row covers a person while their holding of
- * it counts that day, current or due for renewal, as the certifications part reads it
- * ({@see GrantedCertifications}); a term given under it runs no later than the last day the holding is valid
- * as it stands. Room is counted for each row on its own, and the rows covering a person add up. A
- * role's or a certification's number is for the person who holds it: its room is its units less that
- * person's own holdings of the item under it, counted as a plan's are, with the same rules of a unit in
- * grace and of the units included earliest. A plan's number is for the membership as a whole, however many people it covers: its room is its
- * units less the holdings of the item, not undone and with their unit not found empty, given under the row
- * and the same membership, whoever on it holds them, that have a span under it covering that day, or
- * whose latest span is under it and are still within their item's grace. So a person who leaves the plan
- * keeps an included unit to the end of its term, and it counts against the membership until then; a unit
- * included and not yet covered again at the turn of a term keeps its place, so neither an older paid unit
- * of the same household nor a new take can take it; and a change of who pays for the household changes
- * nothing. Where a row has fewer units than are held under it, as when it was lowered, the holdings
- * included earliest under it keep theirs, by the moment each was first included under that row and then by
- * its id, whatever their due days: asked for a holding included under the row already, the room counts
- * only those included under it before it, and asked for one never under it, every holding under it, as
- * for a new take; a holding that left the row for another and comes back counts as one never under it.
- * The others are told once and are billed or end at their next due day. A holding asked
- * about tries the row it is under first, so one that row still covers stays under it and never takes
- * another row's unit from its holder.
- *
- * On a unit's due day the holder's membership is often in grace, since they share a billing day and the
- * renewal is paid later that day. A holding whose holder would have room once that renewal is paid (the
- * membership in grace on a plan whose row has room) waits for it: the billing schedule leaves it out, the
- * hourly job covers it once the renewal is paid, and an included one is not told. The wait ends with the
- * membership's grace, and at the latest the day before its own grace ends, so it is then billed, or told,
- * once, before it can expire. Only a plan's row waits: a role or a certification is not renewed by a
- * payment. A term given under a plan's row runs from its first day to the earlier of the last day of the
- * term it would pay for and the last day the membership is paid through. A holding is included where its
- * latest span names a row.
- *
- * Until the migration that adds the included units has run, no row covers anyone and no holding is
- * included ({@see IncludedUnitsTable}); until the one that adds a role and a certification to a row has,
- * only a plan's row covers anyone.
+ * The rows covering a person are tried in a fixed order, the plan's row of the membership that covers
+ * them in good standing, then the roles' by id, then the certifications' by id, and a holding is asked
+ * about under the row its latest span names first, so one that row still covers stays under it. Room is
+ * counted for each row on its own, from the holdings not undone and with their unit still held that have
+ * a span under the row covering the day, or whose latest span is under it within the item's grace; a
+ * plan's row counts the membership's holdings, whoever on it holds them, and a role's or a
+ * certification's the person's own. Where a row has fewer units than are held under it, those first
+ * included under it earliest keep theirs, by the moment each was first included and then by id, and a
+ * holding that left the row and comes back counts as a new take. On a unit's due day the holder's
+ * membership is often in grace, since they share a billing day, so a holding whose plan's row would have
+ * room once the renewal is paid waits for it, until the membership's grace ends or the day before its own
+ * does; only a plan's row waits, since a role or a certification is not renewed by a payment. Until the
+ * migration that adds the included units has run no row covers anyone, and until the one that adds a role
+ * and a certification has, only a plan's row does ({@see IncludedUnitsTable}).
  */
 final readonly class IncludedUnits
 {
@@ -108,9 +80,7 @@ final readonly class IncludedUnits
         private MembershipDays $days,
     ) {}
 
-    /**
-     * Whether the included units are there yet: false while their migration is pending.
-     */
+    /** Whether the included units are there yet: false while their migration is pending. */
     public function isThere(): bool
     {
         return $this->table->isThere();
@@ -155,8 +125,6 @@ final readonly class IncludedUnits
      * row of the plan of the membership that covers them, where their standing is good that day; then the
      * rows of the roles they hold, by id; then the rows of the certifications they hold that count, by id.
      *
-     * @param  Item  $item  The item.
-     * @param  Person  $holder  The person.
      * @param  string  $day  The day, `Y-m-d`.
      * @return list<IncludedCover>
      */
@@ -180,8 +148,6 @@ final readonly class IncludedUnits
      * stays under it; the others follow in their order. Asked under the item's row lock, which every take
      * takes first, where a unit is to be given under it.
      *
-     * @param  Item  $item  The item.
-     * @param  Person  $holder  The person.
      * @param  string  $day  The day, `Y-m-d`.
      * @param  ?RecurringItem  $for  The holding the room is asked for, which is not counted against itself
      *                               and, under a row it was included under already, is counted only
@@ -204,11 +170,7 @@ final readonly class IncludedUnits
         return null;
     }
 
-    /**
-     * Whether a holding is included: its latest span names a row of included units.
-     *
-     * @param  RecurringItemView  $view  The holding.
-     */
+    /** Whether a holding is included: its latest span names a row of included units. */
     public function isIncluded(RecurringItemView $view): bool
     {
         return $view->details->includedUnitKey !== null;
@@ -267,10 +229,9 @@ final readonly class IncludedUnits
      * Whether a holding due on a day waits for its holder's renewal: the membership that covers them that
      * day is in grace, on a plan whose offered row for the item would have room for it, and the day is
      * before the last day of the holding's own grace. Only a plan's row waits for a renewal. While it
-     * waits, the billing schedule leaves it out and an included one is not told it is no longer included;
+     * waits, the billing schedule leaves it out and an included one is not told it is not included any more;
      * once the renewal is paid, the job covers it ({@see roomFor()}).
      *
-     * @param  RecurringItemView  $view  The holding.
      * @param  string  $day  The day, `Y-m-d`.
      */
     public function waitsForRenewal(RecurringItemView $view, string $day): bool
@@ -293,8 +254,6 @@ final readonly class IncludedUnits
      * The row of the plan of the membership that covers a person on a day, where their standing is good
      * that day and the membership is paid through it; null for none.
      *
-     * @param  Item  $item  The item.
-     * @param  Person  $holder  The person.
      * @param  string  $day  The day, `Y-m-d`.
      */
     private function planCover(Item $item, Person $holder, string $day): ?IncludedCover
@@ -317,8 +276,6 @@ final readonly class IncludedUnits
      * bounded by the day before the latest end of their holdings of it, or by nothing where one has no
      * end, and left out where that day is before the day asked about.
      *
-     * @param  Item  $item  The item.
-     * @param  Person  $holder  The person.
      * @param  string  $day  The day, `Y-m-d`.
      * @return list<IncludedCover>
      */
@@ -354,8 +311,6 @@ final readonly class IncludedUnits
      * The rows of the certifications a person holds that count on a day, by id, each bounded by the last
      * day the holding is valid as it stands.
      *
-     * @param  Item  $item  The item.
-     * @param  Person  $holder  The person.
      * @param  string  $day  The day, `Y-m-d`.
      * @return list<IncludedCover>
      */
@@ -388,7 +343,6 @@ final readonly class IncludedUnits
      * counted after every holding under it, as a new take is, though it was under the row once before.
      *
      * @param  Item  $item  The row's item, whose grace counts.
-     * @param  ItemIncludedUnit  $row  The row.
      * @param  ?Membership  $membership  The membership, for a plan's row; null for any other.
      * @param  ?Person  $holder  The holder, for a role's or a certification's row; null for a plan's.
      * @param  string  $day  The day, `Y-m-d`.

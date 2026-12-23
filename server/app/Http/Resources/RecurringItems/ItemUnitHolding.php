@@ -7,7 +7,7 @@ namespace App\Http\Resources\RecurringItems;
 use App\Http\Resources\Items\ItemUnit;
 
 /**
- * A unit of an extra item with who holds it, as the API gives it (SVC-12, SVC-14): what
+ * A unit of an item with who holds it, as the API gives it (SVC-12, SVC-14): what
  * answers "whose unit is this?". The unit, with where it stands today; and the holding that holds it, which
  * names its holder, given only to a caller who may see that holder's account and null for any other or where
  * no holding holds it.

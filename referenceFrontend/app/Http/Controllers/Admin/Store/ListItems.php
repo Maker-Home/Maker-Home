@@ -18,12 +18,10 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/store`: the Store (SVC-1, SVC-3, SVC-7, POR-20, PAY-18, ADM-1): a page of the
- * API's list (listItems), which gives a person who may manage items every one, those not offered among them,
- * read through the list's declaration ({@see StoreList}), whose address each row's link carries so the item's
- * page steps through the list. Each item shows its first picture small and its name, which opens its page,
- * its type, its prices, how many of its units are free and whether it is offered. New item leads to the new
- * item's page, drawn disabled where the person may not make an item. One call.
+ * `GET /admin/store`: the Store's list of items (SVC-1, SVC-13, ADM-1): a page of the API's list, which gives
+ * a person who may manage items every item, those not offered or not shown among them.
+ *
+ * Each row's link carries the list's address ({@see StoreList}), so the item's page steps through the list.
  */
 final readonly class ListItems
 {
@@ -50,11 +48,7 @@ final readonly class ListItems
         private Factory $views,
     ) {}
 
-    /**
-     * The page.
-     *
-     * @param  Request  $request  The request, with the page's cursor.
-     */
+    /** The page. */
     public function __invoke(Request $request): Response|RedirectResponse
     {
         $this->access->token();

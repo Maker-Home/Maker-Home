@@ -17,13 +17,12 @@ use App\Support\Items\RecurringItemView;
 use App\Support\Memberships\MembershipDetails;
 
 /**
- * The holdings of extra items as they were on file at a moment, for the storage reports (docs/design.md
- * SVC-7, REP-2, P6): each holding recorded by then, read whole with the facts recorded by then, so that a
- * run for a past day gives what was true at that day's end. A take undone, an ending asked for, a paid span
- * and the confirming that a unit was found empty each count from the moment they were recorded.
- *
- * Two things are read as they are now, since their earlier values are not kept with the day they changed:
- * an item's grace, and the names and numbers an item and a unit carry. It writes nothing.
+ * The recurring items as they were on file at a moment, for the reports of items (SVC-7, REP-2, P6): each
+ * holding recorded by then, read whole with the facts recorded by then, so that a run for a past day gives
+ * what was true at that day's end. A take undone, an ending asked for, a paid span and the confirming that
+ * a unit was found empty each count from the moment they were recorded. Two things are read as they are
+ * now, since their earlier values are not kept with the day they changed: an item's grace, and the names
+ * and numbers an item and a unit carry. It writes nothing.
  */
 final readonly class RecurringItemsAt
 {
@@ -38,7 +37,6 @@ final readonly class RecurringItemsAt
     /**
      * The holdings on file at a moment, the oldest first, read whole in chunks.
      *
-     * @param  \DateTimeImmutable  $at  The moment.
      * @param  bool  $withUnitOnly  Whether to keep to the holdings that hand out a numbered unit.
      * @return \Generator<int, list<RecurringItemView>>
      */
@@ -81,7 +79,6 @@ final readonly class RecurringItemsAt
      * Each holding read whole with what was recorded of it by a moment, in the order given.
      *
      * @param  list<RecurringItem>  $holdings  The holdings.
-     * @param  \DateTimeImmutable  $at  The moment.
      * @return list<RecurringItemView>
      */
     private function views(array $holdings, \DateTimeImmutable $at): array
@@ -127,11 +124,7 @@ final readonly class RecurringItemsAt
         }, $holdings);
     }
 
-    /**
-     * A moment as the database compares it, with its microseconds and its offset.
-     *
-     * @param  \DateTimeImmutable  $at  The moment.
-     */
+    /** A moment as the database compares it, with its microseconds and its offset. */
     private static function text(\DateTimeImmutable $at): string
     {
         return $at->format('Y-m-d H:i:s.uP');

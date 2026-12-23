@@ -19,14 +19,14 @@ use App\Support\Items\RecurringItemView;
 use App\Support\Refusal;
 
 /**
- * Renew a holding of an extra item that is in grace or has expired (SVC-4, SVC-11,
- * PAY-33), as when a unit included with a plan is no longer included and its member keeps it by paying:
+ * Renew a recurring item that is in grace or has expired (SVC-4, SVC-11, PAY-33), as when a plan stops
+ * including a unit and its member keeps it by paying:
  * its holder renews it, or the person who pays for it, and nobody else. Where the holder has room under
  * the item's included units today, it is covered again without charge. Otherwise its first part of a
  * term, from today to the day before its next billing day, is charged as a take's is, at its own price
  * and amount, to the saved method of the person who pays for it, and once that is paid it is a paid
- * holding the billing schedule renews with the dues. The answer is the holding and its charge, not yet
- * settled, which the client reads until it is. Should the charge fail or be dropped, nothing changes but
+ * holding the billing schedule renews with the dues. The answer is the holding and its charge, still
+ * unsettled, which the client reads until it is. Should the charge fail or be dropped, nothing changes but
  * its line, which is voided.
  *
  * A holder who does not pay for it orders the charge only where they hold the permission to charge every
@@ -60,8 +60,6 @@ final readonly class RenewRecurringItem
     /**
      * Renew it.
      *
-     * @param  RenewRecurringItemRequest  $request  The amount the caller was shown.
-     * @param  RecurringItemRecord  $recurringItemId  The holding the path names.
      * @return ItemTaken|Refusal A refusal: `noCredential` for a caller who is neither a person nor a key;
      *                           `unavailable` for a key while the update that keeps it has not run;
      *                           `recurringItemStillRuns`; `recurringItemEnded`; `recurringItemNotRenewable`

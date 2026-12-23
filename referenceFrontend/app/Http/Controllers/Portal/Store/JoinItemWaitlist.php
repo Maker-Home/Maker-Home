@@ -18,15 +18,13 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /portal/store/{itemId}/waitlist-entries`: Join the waitlist, on the page of an item whose every
- * unit is taken (SVC-10, POR-20, `joinItemWaitlist`), for the signed-in person alone, as
- * the Store's buying is. Nothing is paid to join. The form's key is sent, and the same key again after
- * an answer whose outcome is unknown, so a second press joins once; an entry that stands is answered as
- * it is. Back to the item's page, which acts in place (public/assets/parts.js) and redraws the part
- * {@see ShowStoreItem::WAITLIST}, with what was done as a notice, or the refusal drawn in that part in
- * the server's words: a unit that freed meanwhile, the person not in good standing, an item that is not
- * numbered. It is the member's own act, as buying is, so it is never drawn disabled for want of a
- * permission: the server refuses whoever may not join, and its words are drawn in place.
+ * `POST /portal/store/{itemId}/waitlist-entries`: Join the waitlist of an item whose every unit is taken, for
+ * the signed-in person alone (SVC-10).
+ *
+ * Nothing is paid to join. The form's key is sent, and the same key again after an unsure answer, so a second
+ * press joins once; an entry that stands is answered as it is. The press is the member's own act, never drawn
+ * disabled for want of a permission: the server refuses whoever may not join, and its words are drawn in the
+ * part the press redraws ({@see ShowStoreItem::WAITLIST}).
  */
 final readonly class JoinItemWaitlist
 {
@@ -38,7 +36,6 @@ final readonly class JoinItemWaitlist
      * @param  PortalPerson  $person  Who joins.
      * @param  FormOutcome  $outcome  Back to the item's page.
      * @param  IdempotencyKeys  $keys  A fresh key, where the form sent none.
-     * @param  UrlGenerator  $urls  The item's page.
      */
     public function __construct(
         private ApiClient $api,
@@ -52,7 +49,6 @@ final readonly class JoinItemWaitlist
      * Join.
      *
      * @param  Request  $request  The form, with its idempotency key.
-     * @param  string  $itemId  The item's id, from the path.
      */
     public function __invoke(Request $request, string $itemId): RedirectResponse
     {

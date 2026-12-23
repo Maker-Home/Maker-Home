@@ -21,20 +21,20 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The list of holdings as a caller is given it (SVC-7, SVC-12, ADM-1, SEC-10, SEC-28): one page
- * of it, and a holding's place in it, both read from one query ({@see RecurringItemReader::listQuery()}) with
- * the filters made in one place ({@see filter()}), which holds the list's sight and its refusals and nowhere
- * else.
+ * The list of recurring items as a caller is given it (SVC-7, SVC-12, ADM-1, SEC-10, SEC-28): one page of
+ * it, and a holding's place in it, both read from one query ({@see RecurringItemReader::listQuery()}) with
+ * the filters made in one place ({@see filter()}), which holds the list's sight and its refusals.
  *
- * Every field of a holding is its holder's account, and its row names its holder, so the answer writer leaves
- * a row out of a page where the caller may not be given that holder (SEC-10). A filter is therefore taken only
- * from a caller who sees the account of everyone, as the list of people refuses a filter on a field the caller
- * may not see: a page's size would otherwise tell how many holdings the filter keeps that the caller is not
- * given. A holding's place is given only to a caller who sees the account of everyone and holds the permission to view people, filtered
- * or not, since its place, its total and its neighbors' names would otherwise tell what the rows leave out.
- * Any other caller is refused, naming the permission that would show the first session they do not see for
- * everyone, and the refusal is counted as a security event once the operation's transaction has ended. An
- * item a filter names that is not on file keeps no holding, as any filter by id only narrows the list (API-5).
+ * Every field of a holding is its holder's account, and its row names its holder, so the answer writer
+ * leaves a row out of a page where the caller may not be given that holder (SEC-10). A filter is therefore
+ * taken only from a caller who sees the account of everyone, as the list of people refuses a filter on a
+ * field the caller may not see, since a page's size would otherwise tell how many holdings the filter keeps
+ * that the caller is not given; a holding's place is given only to such a caller who also holds the
+ * permission to view people, since its place, its total and its neighbors' names would otherwise tell what
+ * the rows leave out. Any other caller is refused, naming the permission of the first class they do not see
+ * for everyone, and the refusal is counted as a security event once the operation's transaction has ended.
+ * An item a filter names that is not on file keeps no holding, as any filter by id only narrows the list
+ * (API-5).
  */
 final readonly class RecurringItemList
 {
@@ -66,9 +66,6 @@ final readonly class RecurringItemList
     /**
      * One page of the list as the caller is given it, the oldest first.
      *
-     * @param  RecurringItemListFilters  $filters  The filters.
-     * @param  Caller  $caller  Who is asking.
-     * @param  PageRequest  $page  The page.
      * @return Page<RecurringItem>|Refusal A refusal: `permissionMissing` for a filter from a caller who does not
      *                                     see every holder's account, or `secondFactorNeeded` where only their
      *                                     roles would let them and those powers are not live; `invalidArgument` for a cursor this
@@ -89,9 +86,6 @@ final readonly class RecurringItemList
      * side, its place and the total. One the filters do not keep holds its place by its row key and is not in
      * the list.
      *
-     * @param  RecurringItemListFilters  $filters  The filters.
-     * @param  Caller  $caller  Who is asking.
-     * @param  RecurringItem  $holding  The holding.
      * @return Neighbors<RecurringItem>|Refusal A refusal: `permissionMissing` for a caller who does not see the
      *                                          account of every holder or the permission to view people, or `secondFactorNeeded`
      *                                          where only their roles would let them and those powers are not
@@ -113,8 +107,6 @@ final readonly class RecurringItemList
     /**
      * The filters as the holdings' query takes them, for a caller who sees these classes of everyone.
      *
-     * @param  RecurringItemListFilters  $filters  The filters.
-     * @param  Caller  $caller  Who is asking.
      * @param  list<VisibilityClass>  $classes  What the caller must see of everyone, in the order asked.
      * @return RecurringItemFilter|Refusal A refusal, counted where it is for a class the caller does not see.
      */

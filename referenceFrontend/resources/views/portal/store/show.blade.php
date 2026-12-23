@@ -1,17 +1,13 @@
 {{--
-    The member's Store, laid out as a shop (App\Http\Controllers\Portal\Store\ShowStore): first, the
-    card Offered to you (portal.store.offers, the part ShowStore::OFFERS), drawn only while a unit is
-    offered to the person from a waitlist ($offers); then under the
-    heading Items, $items, and under Donations, $donations, each a grid of tiles (<x-item-tile>), each a
-    link to the item's page. A heading with nothing under it is not drawn, and with nothing offered at
-    all the page says so in one line. A list the API refused says so in the grids' place ($itemsRefused).
-    The tiles after the first row of the first grid fetch their picture lazily. Under the grids, the card Recurring
-    (<x-feature::billing.recurring>), whose End and Stop act in place and redraw it (ShowStore::RECURRING). The sentence that
-    says what was done, or a refusal, is at the top. Works with script switched off.
-    Kept to a program ($keptTo, its name, or '' where it could not be read; null for the
-    whole Store), the page
-    draws a line that names it and a link back to the whole Store over the grids, and neither card. All of
-    it is one part (ShowStore::BODY), which that link redraws in place.
+    The member's Store, laid out as a shop (SVC-1, SVC-10, SVC-13, POR-20): the card Offered to you
+    (portal.store.offers, the part ShowStore::OFFERS), drawn only while a unit is offered to the person
+    ($offers); under Items, $items, and under Donations, $donations, each a grid of tiles (<x-item-tile>), a
+    heading with nothing under it not drawn, and with nothing offered one line that says so; $itemsRefused in
+    the grids' place where the list was refused; then the card Recurring (<x-feature::billing.recurring>),
+    redrawn in place by End and Stop (ShowStore::RECURRING). $faults is what the last form left, drawn at the
+    top. Kept to a program ($keptTo, its name, '' where it could not be read, null for the whole Store), the
+    page draws a line that names it and a link back to the whole Store, and neither card; everything is the
+    part ShowStore::BODY, which that link redraws. Works with script switched off.
 --}}
 @use('App\Http\Controllers\Portal\Store\ShowStore')
 @php

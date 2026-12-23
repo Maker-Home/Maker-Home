@@ -28,7 +28,6 @@ final readonly class UnitStillToClear implements NotificationReason
     /**
      * Whether the unit of the holding the message names is still to be cleared.
      *
-     * @param  NotificationEntry  $entry  The notice.
      * @param  NotificationTarget  $target  The recipient, with the holding's id among the values.
      */
     #[\Override]

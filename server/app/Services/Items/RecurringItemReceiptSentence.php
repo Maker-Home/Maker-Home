@@ -9,11 +9,11 @@ use App\Models\Ledger\InvoiceLine;
 use App\Models\People\Person;
 
 /**
- * What the receipt of a payment says about a line of a recurring item that is no donation (docs/design.md
- * SVC-8, PAY-13): how it is stopped, by the one rule of {@see RecurringItemStopSentences}, on the receipt of
- * its first payment and of every renewal alike, as a donation's own receipt says it for a donation. Only a
+ * What the receipt of a payment says about a line of a recurring item that is no donation (SVC-8,
+ * PAY-13): how it is stopped, by the one rule of {@see RecurringItemStopSentences}, on the receipt of its
+ * first payment and of every renewal alike, as a donation's own receipt says it for a donation. Only a
  * holding nobody assigned is the payer's to stop; a line of an item paid once, of an assigned holding, or
- * of one that no longer runs says nothing.
+ * of one that runs no more says nothing.
  */
 final readonly class RecurringItemReceiptSentence implements ReceiptSentence
 {
@@ -29,7 +29,6 @@ final readonly class RecurringItemReceiptSentence implements ReceiptSentence
     /**
      * The sentence for a line of a holding; empty for any other.
      *
-     * @param  InvoiceLine  $line  The line.
      * @param  Person  $payer  Whom the receipt goes to.
      */
     #[\Override]

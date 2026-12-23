@@ -15,12 +15,13 @@ use App\Support\Tasks\UnitToClearDetails;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The tasks of the list of expired items (QUE-3, SVC-6, SVC-8, SVC-15, P13): each holding of
- * an extra item with a unit past its clear-by day, the holding expired or ended and the unit not yet
- * confirmed empty, since something of the holder's may still be in the unit. It is about the holder, since
- * the day after the clear-by day, and says the unit, where it is and that day. It leaves the task list when an
- * admin confirms the unit empty, or when it is paid for again and is active. A holding with no unit, or whose
- * take was undone, is never an item. Nothing is stored to say a holding is in the task list.
+ * The tasks of the list of expired items (QUE-3, SVC-15): each holding whose unit is past its clear-by
+ * day and still to be confirmed empty.
+ *
+ * A task is about the holder, from the day after the clear-by day, and names the unit, where it is and
+ * that day; it leaves the list when an admin confirms the unit empty or the holding is paid for again. A
+ * holding with no unit, or whose take was undone, is never a task, and nothing is stored to say a holding
+ * is on the list (P6).
  */
 final readonly class ExpiredItemsTaskList implements TaskListReader
 {
@@ -51,9 +52,7 @@ final readonly class ExpiredItemsTaskList implements TaskListReader
         return $items;
     }
 
-    /**
-     * How many holdings have a unit past its clear-by day.
-     */
+    /** How many holdings have a unit past its clear-by day. */
     #[\Override]
     public function count(): int
     {

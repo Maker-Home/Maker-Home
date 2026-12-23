@@ -19,12 +19,11 @@ use App\Support\Items\ItemTake;
 use App\Support\Refusal;
 
 /**
- * Assign an extra item to a person (SVC-2, SVC-3, D197): an admin gives it, an item
+ * Assign an item to a person (SVC-2, SVC-3): an admin gives it, an item
  * only admins give among them, to anyone, in good standing or not. Where the item has numbered units
  * the first free one is held at once. Charged, the days up to the day before the next billing day are
  * charged to the saved method of the person who pays for the holder, the charge recorded under the admin
- * or the key,
- * who holds the permission to charge every record; given without charge, with the reason, the first part
+ * or the key, who holds the permission to charge every record; given without charge, with the reason, the first part
  * of a term is recorded as given, under the permission to waive an amount; its later terms are billed as
  * any other. The answer is the holding and its charge, or none. While the charge an earlier take or
  * assignment of the same item for the same person ordered is not settled, an assignment that would charge
@@ -33,7 +32,7 @@ use App\Support\Refusal;
  * and the payer's, is not that amount, it is refused as `priceChanged` and nothing is written (PAY-16).
  *
  * A person who does not exist, or whom the caller may not be given, is `unknownReference`, exactly as one
- * not on file, before anything is written (R129, SEC-10). It asks a recent reauthentication, and is refused without
+ * not on file, before anything is written (SEC-10). It asks a recent reauthentication, and is refused without
  * an `Idempotency-Key` (API-4).
  *
  * An integration key given the permission assigns an item as an admin does, and the holding and its charge

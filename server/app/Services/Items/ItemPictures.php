@@ -20,18 +20,16 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * An item's pictures (SVC-1, POR-20, SEC-17): kept, ordered, removed and given through the
- * stored files exactly as a person's photo is, under the purpose {@see PURPOSE}, whose files belong to
- * their {@see ItemPicture} record. A picture's type is decided from its bytes, and its width and height are
- * read from its own header ({@see PictureMeasure}); it is not decoded, so it is kept as it was sent.
+ * An item's pictures (SVC-1, SEC-17): kept, ordered, removed and given through the stored files exactly as
+ * a person's photo is, under the purpose {@see PURPOSE}, whose files belong to their {@see ItemPicture}.
  *
- * An item has at most {@see MOST} pictures, in an order the admin sets, the first the one the Store shows.
- * Every change takes the item's row for update, as a change of the item does, so the count that guards
- * the limit is taken where it cannot be raced. A picture removed loses its file first and then its record,
- * since a record that holds a file is never deleted, and the pictures after it move up.
- *
- * A picture is not personal data: its purpose names no class of a person and is not kept encrypted, as a
- * page's files are not. It is given to whoever may read its item, and to nobody else.
+ * A picture's type is decided from its bytes and its width and height are read from its own header
+ * ({@see PictureMeasure}); it is not decoded, so it is kept as it was sent. An item has at most
+ * {@see MOST}, in the admin's order, the first the one the Store shows. Every change takes the item's row
+ * for update, as a change of the item does, so the count that guards the limit is taken where it cannot be
+ * raced; a picture removed loses its file first and then its record, since a record that holds a file is
+ * never deleted, and the pictures after it move up. A picture is not personal data: its purpose names no
+ * class of a person and is not kept encrypted, and it is given to whoever may read its item.
  */
 final readonly class ItemPictures
 {
@@ -68,9 +66,7 @@ final readonly class ItemPictures
         return new FilePurpose(self::PURPOSE, ItemPicture::class, [StoredFileType::Png, StoredFileType::Jpeg, StoredFileType::Webp], self::MAX_BYTES, false);
     }
 
-    /**
-     * The largest picture taken, in bytes: what an operation reads of a body, and no more.
-     */
+    /** The largest picture taken, in bytes: what an operation reads of a body, and no more. */
     public function largestBytes(): int
     {
         return $this->files->largestBytes(self::PURPOSE);
@@ -79,7 +75,6 @@ final readonly class ItemPictures
     /**
      * Add a picture to an item, after the ones it has.
      *
-     * @param  Item  $item  The item.
      * @param  \SplFileObject  $picture  The picture, read once from its start.
      * @return array{0: ItemPicture, 1: StoredFile}|FileRefused|Refusal The picture and its file; refused
      *                                                                  for its type, its size, its width and
@@ -124,7 +119,6 @@ final readonly class ItemPictures
     /**
      * Remove a picture of an item: its file, then its record; the pictures after it move up.
      *
-     * @param  Item  $item  The item.
      * @param  ItemPicture  $picture  One of its pictures.
      * @return bool Whether it was there to remove.
      */
@@ -203,7 +197,6 @@ final readonly class ItemPictures
     /**
      * A picture of an item by its id, or null where the item has no such picture.
      *
-     * @param  Item  $item  The item.
      * @param  string  $publicId  The picture's id.
      */
     public function find(Item $item, string $publicId): ?ItemPicture
@@ -228,11 +221,7 @@ final readonly class ItemPictures
         return $this->files->download(self::PURPOSE, $picture, $files[0]->public_id, 'picture');
     }
 
-    /**
-     * Take an item's row for update, so changes of its pictures take turns.
-     *
-     * @param  Item  $item  The item.
-     */
+    /** Take an item's row for update, so changes of its pictures take turns. */
     private static function lock(Item $item): void
     {
         Item::query()->whereKey($item->id)->lockForUpdate()->firstOrFail();

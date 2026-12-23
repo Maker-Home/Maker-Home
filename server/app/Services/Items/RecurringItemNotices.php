@@ -27,28 +27,24 @@ use App\Support\Permissions\StartingRoles;
 use App\Support\System\SystemSettings;
 
 /**
- * The notices of holdings of extra items (MSG-2, SVC-2, SVC-6): to the holder, a
- * item taken, or taken with its unit assigned, which says which unit and where, and, for one the holder
- * took or bought themselves and that is included with nothing, how it is stopped at any time
- * ({@see RecurringItemStopSentences}); a holding that will
- * expire soon and will not renew; one that expired; and one that is no longer included with what it was
- * included with (SVC-11), so it is the holder's until its grace ends. Each is sent by a job the part pushes in the
- * transaction that caused it, so a change rolled back tells nobody, and checks when it is sent that its
- * reason still holds: a take undone since tells nothing, nor does a holding renewed or ended since it was
- * found expiring or expired, nor one covered again since it was found no longer included. None may be switched off, as each is about the holder's own money or their
- * things in the building (NTF-3). The notifier sends nothing twice for one cause.
+ * The notices of recurring items to their holder (MSG-2, SVC-2, SVC-6, SVC-11, SVC-15), and the notice to
+ * admins at expiry (NTF-5).
  *
- * A holder whose unit is to be cleared is told by the sequence `item.unitToClear` (SVC-15, NTF-4), anchored
- * to the unit's clear-by day: at once, a week before that day and on it, each step asking first that the unit
- * is still to be cleared ({@see UnitStillToClear}), so a renewal or a confirmation that the unit is empty
- * tells nothing more. The organization writes its own storage rules into the wording, which is a setting
- * (NTF-3). Every notice to a holder keeps the holding's id among its plain parameters, so the messages about
- * one holding are found ({@see RecurringItemMessages}).
- *
- * Admins are told at expiry by a notice to a role (NTF-5): the hook `recurringItem.expired` tells every holder of
- * the starting role that works the task list of expired items, found by the key it keeps (R108), with the
- * holder's name and the holding, its item and its unit; the item then waits in that task list until the
- * unit is found empty or the holding is paid for.
+ * To the holder: an item taken, or taken with its unit assigned, which says which unit and where, and, for
+ * one the holder took or bought themselves that is included with nothing, how it is stopped at any time
+ * ({@see RecurringItemStopSentences}); a holding that will expire soon and will not renew; one that
+ * expired; and one that is not included any more, so it is the holder's until its grace ends. Each is sent by a
+ * job pushed in the transaction that caused it, so a change rolled back tells nobody, and checks when it is
+ * sent that its reason still holds, so a take undone, a holding renewed or ended, or one covered again
+ * since tells nothing; none may be switched off, as each is about the holder's own money or their things in
+ * the building (NTF-3), and the notifier sends nothing twice for one cause. A holder whose unit is to be
+ * cleared is told by the sequence `item.unitToClear` (NTF-4), anchored to the unit's clear-by day, each
+ * step asking first that the unit is still to be cleared ({@see UnitStillToClear}); the organization writes
+ * its own storage rules into the wording. Every notice to a holder keeps the holding's id among its plain
+ * parameters, so the messages about one holding are found ({@see RecurringItemMessages}). Admins are told
+ * at expiry by the hook `recurringItem.expired`, to every holder of the starting role that works the task
+ * list of expired items, found by the key it keeps (QUE-3), with the holder's name and the holding, its
+ * item and its unit.
  */
 final readonly class RecurringItemNotices
 {
@@ -65,7 +61,7 @@ final readonly class RecurringItemNotices
     public const string EXPIRED = 'item.expired';
 
     /**
-     * A holding no longer included with what it was included with, to its holder: sent once for its last
+     * A holding not included any more with what it was included with, to its holder: sent once for its last
      * paid day when its due day finds no room for it, whatever the holder's standing, as when a row was
      * lowered, taken off, or its units all taken; only a membership in grace on the row's plan holds it
      * back, and it is looked at again.
@@ -151,7 +147,7 @@ final readonly class RecurringItemNotices
      * @param  string  $key  One of the five keys.
      * @param  string  $holdingId  The holding's public id.
      * @return bool Whether it was handed to the notifier: false for a holding gone, a take undone, and a
-     *              holding that no longer stands as the notice says.
+     *              holding that stops standing as the notice says.
      *
      * @throws \LogicException For a key that is not one of the five, or a transaction open.
      */
@@ -186,12 +182,7 @@ final readonly class RecurringItemNotices
         return true;
     }
 
-    /**
-     * Whether a holding still stands as a notice says.
-     *
-     * @param  string  $key  The notice.
-     * @param  RecurringItemView  $view  The holding.
-     */
+    /** Whether a holding still stands as a notice says. */
     private function stillHolds(string $key, RecurringItemView $view): bool
     {
         $state = $view->stateOn($this->days->today());

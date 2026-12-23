@@ -82,12 +82,7 @@ final readonly class RecurringItemResources
         return array_map(static fn (RecurringItemView $view): RecurringItemResource => RecurringItemResource::of($view, $today, $included[$view->holding->id] ?? null, isset($open[$view->holding->id])), $views);
     }
 
-    /**
-     * The answer for one holding, with what it is to the caller.
-     *
-     * @param  RecurringItem  $holding  The holding.
-     * @param  Caller  $caller  Who is calling.
-     */
+    /** The answer for one holding, with what it is to the caller. */
     public function holding(RecurringItem $holding, Caller $caller): RecurringItemResource
     {
         $view = $this->reader->views([$holding])[0];
@@ -95,12 +90,7 @@ final readonly class RecurringItemResources
         return RecurringItemResource::of($view, $this->days->today(), $this->included->includedWith([$view])[$holding->id] ?? null, $this->reader->withOpenLines([$view]) !== [], $this->yours($view, $caller));
     }
 
-    /**
-     * The answer for a take: the recurring item, or none for a price paid once, and its charge.
-     *
-     * @param  ItemTaken  $taken  The take.
-     * @param  Caller  $caller  Who is calling.
-     */
+    /** The answer for a take: the recurring item, or none for a price paid once, and its charge. */
     public function taken(ItemTaken $taken, Caller $caller): ItemTakenResource
     {
         return new ItemTakenResource(
@@ -114,9 +104,6 @@ final readonly class RecurringItemResources
      * ({@see ItemResources::mayReadHolding()}), the one rule the list of units gives a unit's holder by; null for
      * any other, as for a unit no holding holds. The visibility classes of the people it names cut its fields
      * on top.
-     *
-     * @param  ItemUnit  $unit  The unit.
-     * @param  Caller  $caller  Who is calling.
      */
     public function unit(ItemUnit $unit, Caller $caller): ItemUnitHolding
     {
@@ -133,9 +120,6 @@ final readonly class RecurringItemResources
      * is. A renewal is given only where the holding is renewable and the price quote prices it, and, where
      * it would charge, only to a caller who may order that charge, as the press asks it
      * ({@see RenewalCharges}): a free renewal is offered to a holder who does not pay.
-     *
-     * @param  RecurringItemView  $view  The holding.
-     * @param  Caller  $caller  Who is calling.
      */
     private function yours(RecurringItemView $view, Caller $caller): RecurringItemYours
     {

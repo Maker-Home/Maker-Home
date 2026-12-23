@@ -15,7 +15,7 @@ use App\Support\Items\ItemBuyer;
 use App\Support\Refusal;
 
 /**
- * List the items of the Store (D307, POR-20, SVC-1, SVC-2, SVC-3): the items offered now,
+ * List the items of the Store (SVC-1, SVC-2, SVC-3, POR-20): the items offered now,
  * the oldest first, each with its description, whether it is a donation, the prices it is offered at, who
  * may take it, and for an item that hands out numbered units how many it has and how many are free; only
  * the donations, or only the items that are no donation, where asked. Anyone may read it, so a person can
@@ -46,7 +46,6 @@ final readonly class ListItems
     /**
      * One page of the items.
      *
-     * @param  ListItemsRequest  $request  The filter and the page.
      * @return ItemList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListItemsRequest $request): ItemList|Refusal

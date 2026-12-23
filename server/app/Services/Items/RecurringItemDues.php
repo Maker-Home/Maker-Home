@@ -23,30 +23,27 @@ use App\Support\Memberships\MembershipDetails;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The recurring items as the billing schedule asks them (SVC-3, SVC-5, PAY-18, PAY-33,
- * MIG-14): the one source of the types of line `itemTerm` and `donation`, each recurring item's lines of
- * its own type. A recurring item falls due on the day after its last paid day, and stays due within its
- * item's grace, so a day the schedule missed is picked up; it is billed for one whole term counted from the
- * day its terms are counted from, at its amount: the amount the giver chose, or its price as it stands. A
- * recurring donation's terms are counted from the day it was first given, so it is charged on that day
- * each month (PAY-18); every other's from its account's billing day (PAY-33). A recurring item stands on
- * its own (SVC-5): it falls due whatever the standing of its holder's or its payer's membership, or where
- * none covers them. Left out: a recurring item whose take was undone, whose ending was asked for or whose
- * unit was found empty; one billed by another system than the biller asked about; and one with a line not
- * yet paid in full, so a renewal raised and not yet paid is not raised again. It writes nothing.
+ * The recurring items as the billing schedule asks them (SVC-3, SVC-5, PAY-18, PAY-33, MIG-14): the one
+ * source of the types of line `itemTerm` and `donation`. It writes nothing.
  *
- * A holding of an item with numbered units billed here is left out where it is included, where its holder
- * has room under the item's included units that day, or where it waits for its holder's renewal due that
- * day to be paid (SVC-11), as {@see IncludedUnits::leftOutOfBilling()} answers: its
- * next term is covered under the row by {@see IncludedTerms}, so the schedule and that job never bill and
- * cover the same term, whichever runs first. An included holding is never billed: it runs to the end of
- * its last term, then its item's grace, and then it expires.
+ * A recurring item falls due on the day after its last paid day and stays due within its item's grace, so
+ * a day the schedule missed is picked up; it is billed for one whole term counted from the day its terms
+ * are counted from, at its amount, the amount the giver chose or its price as it stands. A recurring
+ * donation's terms are counted from the day it was first given, every other's from its account's billing
+ * day. It falls due whatever the standing of its holder's or its payer's membership (SVC-5). Left out: a
+ * recurring item whose take was undone, whose ending was asked for or whose unit was found empty; one
+ * billed by another system than the biller asked about; and one with a line still unpaid, so a renewal
+ * raised and unpaid is not raised again. A holding of an item with numbered units is also left out where
+ * it is included, where its holder has room under the item's included units that day, or where it waits
+ * for the holder's renewal (SVC-11), as {@see IncludedUnits::leftOutOfBilling()} answers: its next term
+ * is covered by {@see IncludedTerms}, so the schedule and that job never bill and cover the same term,
+ * whichever runs first, and an included holding is never billed.
  */
 final readonly class RecurringItemDues implements DueItemSource
 {
     /**
      * @param  RecurringItemReader  $reader  The holdings read whole.
-     * @param  LedgerReader  $ledger  The lines of a holding not yet paid in full.
+     * @param  LedgerReader  $ledger  The lines of a holding still unpaid in part.
      * @param  IncludedUnits  $included  Whether a holding is included, or its holder has room.
      */
     public function __construct(
@@ -205,7 +202,6 @@ final readonly class RecurringItemDues implements DueItemSource
      * Whether the schedule bills a holding on a day: it falls due, and, for a holding billed here, it is
      * not left to its included units.
      *
-     * @param  RecurringItemView  $view  The holding.
      * @param  string  $onDay  The day, `Y-m-d`.
      * @param  MembershipBiller  $biller  Who bills the holdings asked about.
      * @param  array<string, true>  $open  The public ids of the holdings with a line still open.
@@ -233,7 +229,6 @@ final readonly class RecurringItemDues implements DueItemSource
     /**
      * Whether a holding falls due on a day, within its item's grace, with no line still open.
      *
-     * @param  RecurringItemView  $view  The holding.
      * @param  string  $onDay  The day, `Y-m-d`.
      * @param  array<string, true>  $open  The public ids of the holdings with a line still open.
      */

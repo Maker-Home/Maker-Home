@@ -15,14 +15,14 @@ use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
 
 /**
- * The Store items a program or a session lists, as the group Store items of its Edit draws them
- * (EVT-45, SVC-13; changeProgram, changeSession): a line of pills (<x-pills-field>), each item
- * the record lists a pill, in its order, named from the Store's items (listItems, whole to a person who
- * manages items, those the Store does not show among them, so marked), and the line adds one through a
- * search of them by name (App\Http\Controllers\Admin\Picks\SearchStoreItems). The pills go whole, in
- * their order, as one more field of the record's change, and only where they differ from what the group was
- * drawn with ({@see toSend()}). For a person who may not read every item the line is drawn as one they may
- * not see, with no item read, and nothing of it is sent.
+ * The items a program or a session lists, as the group Store items of its page draws them (EVT-45, SVC-13):
+ * a line of pills, one for each item listed, in the record's order, with a search of the Store's items to add
+ * one.
+ *
+ * The pills go whole, in their order, as one more field of the record's change, and only where they differ
+ * from what the group was drawn with ({@see toSend()}). An item the Store does not show is marked. A person
+ * who may not read every item, as one who manages items does, is drawn the line as one they may not see, with
+ * no item read, and nothing of it is sent.
  */
 final readonly class ListedItemsChoice
 {
@@ -58,9 +58,7 @@ final readonly class ListedItemsChoice
         private CurrentPerson $person,
     ) {}
 
-    /**
-     * Whether the person reads every item, and so may choose among them: one who manages items.
-     */
+    /** Whether the person reads every item, and so may choose among them: one who manages items. */
     public function mayChoose(): bool
     {
         return $this->person->mayCall('changeItem');
@@ -84,7 +82,7 @@ final readonly class ListedItemsChoice
      * ({@see nameOf()}); or the list's refusal. None for a person who may not choose ({@see mayChoose()}).
      *
      * @param  list<string>  $listed  The ids of the items the record lists, in its order.
-     * @param  ItemList|Refusal|null  $first  The first page as listItems answered it ({@see askFirstPage()}); null where it was not read, for a person who may not choose.
+     * @param  ItemList|Refusal|null  $first  The first page as listItems answered it ({@see askFirstPage()}); null where nothing was read, for a person who may not choose.
      * @return list<array{id: string, name: string, type: null}>|ShownRefusal
      */
     public function chosenAnswered(array $listed, ItemList|Refusal|null $first): array|ShownRefusal
@@ -160,7 +158,6 @@ final readonly class ListedItemsChoice
      * drawn and they are other than it was drawn with; null where the group was not drawn, as for a person who
      * may not choose, or nothing of it changed.
      *
-     * @param  Request  $request  The form.
      * @return ?list<string>
      */
     public static function toSend(Request $request): ?array

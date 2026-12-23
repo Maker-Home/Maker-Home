@@ -1,15 +1,12 @@
 {{--
-    One row of the item form's "Included with" (admin.store.includedUnits, drawn by <x-repeater> as a
-    table): Type (Plan, Role, Certification), then a choice of that type's records as $included holds them,
-    with the row's own record added by its name ($row['name']) where the list lacks it, then Units, a whole
-    number from 1, each in a cell of its own, and Remove ($remove) last. Only the choice of records the row's
-    Type takes is shown (<x-fits>), and the frontend sends only the one its Type names. A type whose records
-    the person may not list is drawn disabled in Type, with its sentence under it ($deniedWords). A row
-    already there of a type the person may not list is drawn read only with its record's name and its
-    units, and is sent as it is, so a save keeps it; an empty row where they may list no type at all is
-    drawn disabled and sends nothing; a row kept as it is stands in one cell across the table ($span
-    columns, less Remove's). $place is the row's place, or App\Support\Kit\Repeater::PLACE in the template
-    of an empty row; $row its values (`type`, `id`, `units`, `name`); $listable the types the person may list.
+    One row of the item form's "Included with", drawn by <x-repeater> as a table: Type, a choice of that type's
+    records as $included holds them, with the row's own record added by its name ($row['name']) where the list
+    lacks it, Units, a whole number from 1, and Remove ($remove). Only the choice the row's Type takes is shown
+    (<x-fits>), and only the one its Type names is sent. $listable is the types the person may list: a type
+    they may not is drawn disabled with $deniedWords, a row already there of such a type is drawn read only in
+    one cell across the table ($span) and sent as it is, so a save keeps it, and an empty row where they may
+    list no type sends nothing. $place is the row's place, or App\Support\Kit\Repeater::PLACE in the template
+    of an empty row; $row its values (`type`, `id`, `units`, `name`).
 --}}
 @use('App\ApiClient\IncludedUnitType')
 @use('App\Http\Controllers\Admin\Store\ItemInput')

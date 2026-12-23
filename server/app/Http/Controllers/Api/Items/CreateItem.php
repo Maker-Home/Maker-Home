@@ -12,7 +12,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Make an extra item (SVC-1, SVC-3): its name, the terms it is offered on with the price
+ * Make an item (SVC-1, SVC-3): its name, the terms it is offered on with the price
  * of each, whether it hands out numbered units, who may take it, and its grace. Its lines are in the tax
  * class of their type until the tax table sets the item apart (setItemTaxClass). An item that hands
  * out numbered units has none until they are added.
@@ -31,7 +31,6 @@ final readonly class CreateItem
     /**
      * Make it.
      *
-     * @param  CreateItemRequest  $request  The item's facts.
      * @return Item|Refusal A refusal with code `currencyRefused` naming `terms` for a price in another
      *                      currency than the organization's.
      */

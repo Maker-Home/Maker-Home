@@ -7,7 +7,7 @@ namespace App\Http\Resources\Items;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One page of the extra items, the oldest first (SVC-1, API-5).
+ * One page of the items, the oldest first (SVC-1, API-5).
  */
 final readonly class ItemList
 {

@@ -12,7 +12,7 @@ use App\Support\Api\Caller;
 use Illuminate\Http\Request;
 
 /**
- * End a holding of an extra item (SVC-8): it renews no more and runs to the end of what
+ * End a recurring item (SVC-8): it renews no more and runs to the end of what
  * is paid, with nothing given back; its unit stays held until an admin finds it empty. A member ends their
  * own, and the person who pays for them theirs. A holding asked to end already, or ended, is answered as it
  * is, so a second press changes nothing.
@@ -30,9 +30,6 @@ final readonly class EndRecurringItem
 
     /**
      * Ask to end it.
-     *
-     * @param  Request  $request  The call, which carries the caller.
-     * @param  RecurringItemRecord  $recurringItemId  The holding the path names.
      */
     public function __invoke(Request $request, RecurringItemRecord $recurringItemId): RecurringItem
     {

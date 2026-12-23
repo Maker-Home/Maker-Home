@@ -8,8 +8,8 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The settings of the holdings of extra items (SVC-6): how many days before a holding
- * that will not renew expires its holder is told.
+ * The settings of recurring items (SVC-6): how many days before a holding that will not renew expires its
+ * holder is told.
  */
 final readonly class RecurringItemSettings
 {

@@ -8,24 +8,21 @@ use App\Enums\Items\RecurringItemState;
 use App\Support\Memberships\MembershipDetails;
 
 /**
- * The facts a holding of an extra item stands on (SVC-4, SVC-5, SVC-8), and the one
- * rule that turns them into where it stands on a day, as standing is derived (P6): whether its take was
- * undone, whether ending it was asked for, whether its unit was found empty, its last paid day and its
- * item's grace in whole days, whether it is a donation, and the row of included units its latest span was
- * given under, where it was (SVC-11).
+ * The facts a recurring item stands on (SVC-4, SVC-5, SVC-8, SVC-15), and the one rule that turns them
+ * into where it stands on a day, as standing is derived (P6). Pure: it reads no clock and keeps nothing.
  *
- * Its take undone, or its unit found empty, it has ended. Not yet paid for at all, its first charge not
- * yet settled, it is active, unless ending it was asked for. Paid through the day, it is active. Past its
- * last paid day it has ended where ending it was asked for, it is in grace for its item's grace, and it
- * has expired after that: its unit, where it has one, stays held until an admin finds it empty (SVC-8).
- * A donation stopped has ended at once, whatever it was paid through (PAY-18). In grace or expired, with
- * no line of it still open, it may be renewed, unless it is a donation.
- *
- * From the first day it stands expired or ended, but for a take undone or a unit found empty, its unit is
- * to be cleared by its item's days to clear after that day (SVC-15): the day after its grace ends; where ending
- * it was asked, the day after its last paid day, or the day ending was asked where that is later; or the day
- * ending it was asked where nothing was paid.
- * Pure: it reads no clock and keeps nothing.
+ * The facts are whether its take was undone, whether ending it was asked for, whether its unit was found
+ * empty, its last paid day and its item's grace in whole days, whether it is a donation, and the row of
+ * included units its latest span was given under, if any (SVC-11). Its take undone, or its unit found
+ * empty, it has ended. Unpaid as yet, its first charge still unsettled, it is active, unless ending it was
+ * asked for. Paid through the day, it is active. Past its last paid day it has ended where ending it was
+ * asked for, it is in grace for its item's grace, and it has expired after that; its unit, where it has
+ * one, stays held until an admin finds it empty (SVC-8). A donation stopped has ended at once, whatever it
+ * was paid through (PAY-18). In grace or expired, with no line of it still open, it may be renewed, unless
+ * it is a donation. From the first day it stands expired or ended, but for a take undone or a unit found
+ * empty, its unit is to be cleared by its item's days to clear after that day: the day after its grace
+ * ends; where ending it was asked, the day after its last paid day, or the day ending was asked where that
+ * is later; or the day ending it was asked where nothing was paid.
  */
 final readonly class RecurringItemDetails
 {
@@ -40,7 +37,7 @@ final readonly class RecurringItemDetails
      *                                 null where that span was paid, given without charge or brought.
      * @param  int  $clearDays  Its item's days to clear a unit once it ends or expires (SVC-15).
      * @param  ?string  $endingAskedOn  The day ending it was asked, `Y-m-d` in the organization's time zone;
-     *                                  null where it was not.
+     *                                  null for one given under no row.
      */
     public function __construct(
         public bool $undone,

@@ -19,7 +19,7 @@ use App\Support\Items\IncludedWith;
 use App\Support\PublicId;
 
 /**
- * An item of the Store, as the API gives it (D307, POR-20, SVC-1, SVC-3, PAY-18, PAY-67):
+ * An item of the Store, as the API gives it (SVC-1, SVC-3, SVC-13, PAY-67):
  * its description, whether it is a donation, the prices it is offered at, its pictures, who may take it, its grace, the tax class its lines are set apart in, and for an item that
  * hands out numbered units how many it has, how many are free, how many stand in each state and how many people wait for one. A unit
  * is free while it is neither retired, held nor asked by the item's waitlist, and the units of it included
@@ -68,9 +68,9 @@ final readonly class Item
      * @param  ?ItemUnitsByState  $unitsByState  How many of its units stand in each state today, retired ones
      *                                           included (SVC-14); null for an item that hands out no numbered
      *                                           units. Given only to a caller who may list its units.
-     * @param  ?array<string, object>  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given.
-     * @param  ?list<ItemInclude>  $includable  Every include this caller may be given for this item, asked for or not, one that waits among them (R579). Given only by a read that sent `include`.
-     * @param  ?list<ItemInclude>  $includeWaiting  The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (R579). Given only by a read that sent `include`.
+     * @param  ?array<string, object>  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (API-25). Given only by a read that sent `include`, and empty where none was given.
+     * @param  ?list<ItemInclude>  $includable  Every include this caller may be given for this item, asked for or not, one that waits among them (API-25). Given only by a read that sent `include`.
+     * @param  ?list<ItemInclude>  $includeWaiting  The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (API-25). Given only by a read that sent `include`.
      */
     public function __construct(
         public PublicId $id,

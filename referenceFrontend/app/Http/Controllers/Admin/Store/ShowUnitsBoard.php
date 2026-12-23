@@ -24,17 +24,14 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/store/units`: the units board (SVC-14, ADM-1, listItems, listItemUnits): every
- * item with numbered units, each a card of its units as tiles, so where each unit stands is seen at a glance.
- * Under the page's head stands its bar ({@see UnitsBoardList}): Item, State and Location, Apply and Clear all,
- * the address holding the three. The page reads the items once ({@see ItemChoices}), keeps those with numbered
- * units, the one the Item pill names where it names one, then reads each item's units with the bar's state and
- * location, every item's first page together, and follows each item's pages to the end, up to
- * {@see self::MOST} units an item, past which its card says how many more there are and links to its page.
- * An item's head line is how many of its units stand in each state and how many people wait, as the item's row
- * gives them. A tile is a unit: where it is, its number in its state's tone, its holder's name where the API
- * gives it or else its state's words, faded where it is out of use, and a link to the unit's page that carries
- * the board's address as the way back. A person who may not list units gets the page that says so.
+ * `GET /admin/store/units`: the units board, every item with numbered units as a card of its units as tiles,
+ * so where each unit stands is seen at a glance (SVC-14, ADM-1).
+ *
+ * The items are read once ({@see ItemChoices}), kept to the one the Item pill names, then each item's units
+ * under the bar's state and location, every item's first page together and each item's later pages to the
+ * end, up to {@see self::MOST} units an item, past which the card says how many more there are. A tile shows
+ * its holder's name where the API gives it, else its state's words, and links to the unit's page with the
+ * board's address as the way back.
  */
 final readonly class ShowUnitsBoard
 {
@@ -64,11 +61,7 @@ final readonly class ShowUnitsBoard
         private Factory $views,
     ) {}
 
-    /**
-     * The page.
-     *
-     * @param  Request  $request  The request, with the bar's filters in its query.
-     */
+    /** The page. */
     public function __invoke(Request $request): Response|RedirectResponse
     {
         $unopened = $this->pages->unlessRoleGrants('listItemUnits', self::TITLE);
@@ -114,7 +107,6 @@ final readonly class ShowUnitsBoard
      * One item's card: the item, its units under the bar's filters up to {@see self::MOST}, how many more
      * there are, or the API's refusal.
      *
-     * @param  Item  $item  The item.
      * @param  ItemUnitList|Refusal  $page  The first page of its units.
      * @param  ?string  $state  The state the bar keeps to.
      * @param  ?string  $location  The place the bar keeps to.
@@ -139,32 +131,19 @@ final readonly class ShowUnitsBoard
         return ['item' => $item, 'units' => $units, 'more' => $total === null ? 0 : max(0, $total - count($units)), 'refusal' => null];
     }
 
-    /**
-     * The words a tile says under a unit's number: its holder's name where the API gives it, or else its state.
-     *
-     * @param  ItemUnit  $unit  The unit.
-     */
+    /** The words a tile says under a unit's number: its holder's name where the API gives it, or else its state. */
     public static function note(ItemUnit $unit): string
     {
         return $unit->holder !== null ? $unit->holder->name : ItemWords::unitState($unit);
     }
 
-    /**
-     * Whether a unit is drawn faded: out of use.
-     *
-     * @param  ItemUnit  $unit  The unit.
-     */
+    /** Whether a unit is drawn faded: out of use. */
     public static function muted(ItemUnit $unit): bool
     {
         return $unit->state === UnitState::OutOfUse;
     }
 
-    /**
-     * How many of an item's units stand in one state, as the item gives the counts.
-     *
-     * @param  ItemUnitsByState  $counts  The item's counts.
-     * @param  UnitState  $state  The state.
-     */
+    /** How many of an item's units stand in one state, as the item gives the counts. */
     public static function count(ItemUnitsByState $counts, UnitState $state): int
     {
         return match ($state) {

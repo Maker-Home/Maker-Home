@@ -17,11 +17,10 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The messages sent to the holder about one holding of an extra item (SVC-14, SVC-15, MSG-8):
- * the notices of its take, its expiry and its ending, and the steps of the sequence that tells them to clear
- * its unit. Every one of them keeps the holding's id among its plain parameters, and they are read by it,
- * through an index kept to those notices. What is known of a message is its record: whether it was read is
- * not tracked.
+ * The messages sent to the holder about one recurring item (SVC-14, SVC-15, MSG-8): the notices of its
+ * take, its expiry and its ending, and the steps of the sequence that tells them to clear its unit. Every
+ * one of them keeps the holding's id among its plain parameters, and they are read by it, through an index
+ * kept to those notices. What is known of a message is its record: whether it was read is not tracked.
  */
 final readonly class RecurringItemMessages
 {
@@ -51,9 +50,7 @@ final readonly class RecurringItemMessages
      * One page of the messages about a holding, the newest first, each with whom it went to. A message that
      * went to no person is left out by the query, before the page is cut.
      *
-     * @param  RecurringItem  $holding  The holding.
      * @param  PageRequest  $page  The page asked for.
-     * @param  Caller  $caller  Who is calling.
      * @return Page<MessageRecord>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(RecurringItem $holding, PageRequest $page, Caller $caller): Page|Refusal

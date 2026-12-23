@@ -24,21 +24,20 @@ use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The moments of holdings of extra items that a day brings (SVC-5, SVC-6, SVC-8), each
- * announced once, each by the holding's own state and nothing of a membership (SVC-5): a holding that will
- * expire within the days a setting gives and will not renew, because its ending was asked for, announced
- * as expiring and told to its holder; one whose grace has passed, announced as expired and told to its
- * holder; and one with no unit that ended as its member asked, announced as ended. A holding with a unit is announced as ended when its unit is found empty.
+ * The moments of recurring items that a day brings (SVC-5, SVC-6, SVC-8, SVC-15), each announced once, by
+ * the holding's own state and nothing of a membership.
  *
- * A holding with a unit that stands expired or ended, its unit not yet found empty, is to be cleared (SVC-15):
- * that moment is claimed once for its last paid day, the claim is given a public id, and in the same
- * transaction the sequence `item.unitToClear` is started about that claim, anchored to the moment its
- * clear-by day begins. The claim is the record of one clearing, so a holding renewed and later to be
- * cleared again is a new claim and a new sequence.
- *
- * Which moment of which holding was announced, for which last paid day, is working state, kept in
- * `item_announcements`: claimed in the transaction that announces it, so a run started twice, or by
- * hand, announces each once, and a holding that renews and later expires again is announced again.
+ * A holding that will expire within the days a setting gives and will not renew, because its ending was
+ * asked for, is announced as expiring and its holder told; one whose grace has passed is announced as
+ * expired and its holder told; one with no unit that ended as its member asked is announced as ended, and
+ * one with a unit when its unit is found empty. A holding with a unit that stands expired or ended, its
+ * unit still to be found empty, is to be cleared: that moment is claimed once for its last paid day, the
+ * claim is given a public id, and in the same transaction the sequence `item.unitToClear` is started about
+ * that claim, anchored to the moment its clear-by day begins; the claim is the record of one clearing, so a
+ * holding renewed and later to be cleared again is a new claim and a new sequence. Which moment of which
+ * holding was announced, for which last paid day, is working state in `item_announcements`, claimed in the
+ * transaction that announces it, so a run started twice, or by hand, announces each once, and a holding
+ * that renews and later expires again is announced again.
  */
 final readonly class RecurringItemMoments
 {
@@ -124,8 +123,6 @@ final readonly class RecurringItemMoments
     /**
      * The moments a holding is at on a day.
      *
-     * @param  RecurringItemView  $view  The holding.
-     * @param  string  $day  The day.
      * @param  string  $ahead  The last day a last paid day makes a holding expiring.
      * @return list<string>
      */
@@ -150,10 +147,8 @@ final readonly class RecurringItemMoments
     /**
      * Claim a moment and announce it, once.
      *
-     * @param  RecurringItemView  $view  The holding.
-     * @param  string  $moment  The moment.
      * @param  string  $day  The day it is announced for.
-     * @return bool Whether it was announced now; false where it was before.
+     * @return bool Whether it was announced now; false where an earlier run announced it.
      */
     private function announceOnce(RecurringItemView $view, string $moment, string $day): bool
     {

@@ -21,21 +21,15 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/store/recurring/{recurringItemId}`: one recurring item, a page under the record head with no
- * field of its own (SVC-4, SVC-8, ADM-1, D317, readRecurringItem): who holds it and who pays,
- * the item and how often it is charged, its unit, where it stands, the day it began, its last paid day, what
- * comes next, whether its first term was given without charge and why. Opened from its item's list of
- * recurring items, its head steps through that list as it was filtered ({@see ItemRecurringList}, with
- * readRecurringItemNeighbors asked once the recurring item is given), which the server answers only to a
- * caller who sees every holder's account and name, anyone else being given Back alone; opened from another page
- * of the admin screens, as a person's or a payer's, Back alone leads there ({@see OpenedFrom}); opened any
- * other way, Back alone leads to its item. One call, a second where its unit waits to be emptied: the unit's
- * read (readItemUnit), whose version tag "Unit is empty" sends back ({@see RecordTags}), and the neighbors.
+ * `GET /admin/store/recurring/{recurringItemId}`: a recurring item's page, under the record head with no
+ * field of its own (SVC-4, SVC-8, ADM-1).
  *
- * A recurring item that still runs has End, or Stop for a donation, where Save would stand, working where the
- * item says the person may end it and drawn disabled where not; one that has ended or expired with its unit
- * not yet emptied has "Unit is empty" there instead, drawn disabled where they may not manage units, with an
- * idempotency key ({@see IdempotencyKeys}).
+ * Opened from its item's list, the head steps through that list as it was filtered
+ * ({@see ItemRecurringList}), which the server answers only to a caller who sees every holder's account and
+ * name; opened from another page, Back alone leads there ({@see OpenedFrom}), and otherwise to its item.
+ * Where Save would stand: End, or Stop for a donation, working where the item says the person may end it; or,
+ * once it has ended or expired with its unit still to be emptied, "Unit is empty", which sends the unit's own
+ * version tag ({@see RecordTags}).
  */
 final readonly class ShowRecurringItem
 {
@@ -70,8 +64,7 @@ final readonly class ShowRecurringItem
     /**
      * The page.
      *
-     * @param  Request  $request  The request, with where the page was opened from and what the last sending of a form left.
-     * @param  string  $recurringItemId  The recurring item's id, from the path.
+     * @param  Request  $request  The request, with the page it was opened from and what the last sending of a form left.
      */
     public function __invoke(Request $request, string $recurringItemId): Response|RedirectResponse
     {

@@ -1,16 +1,12 @@
 {{--
-    The group Store items of a program's and of a session's page (EVT-45, SVC-13;
-    App\Http\Controllers\Admin\Programs\ShowProgram, App\Http\Controllers\Admin\Sessions\ShowSession): the Store
-    items the record lists, which go in the same save as its other fields, as a line of pills
-    (<x-pills-field>): each item listed a pill with its remove mark, in the record's order, marked where the
-    Store does not show it, "None" while there is none, and "+ Add a store item", which searches the Store's
-    items by name (admin.picks.storeItems). $rows are the pills, as
+    The group Store items of a program's and of a session's page (EVT-45, SVC-13): the items the record lists,
+    as a line of pills (<x-pills-field>) with a search of the Store's items to add one (admin.picks.storeItems),
+    sent in the same save as the record's other fields. $rows are the pills, as
     App\Http\Controllers\Admin\Store\ListedItemsChoice::chosenAnswered() gives them, or the list's refusal,
-    drawn in the server's words in place of the line, and then nothing of the group is sent. $listed is what
-    the record lists as it was read (ListedItemsChoice::listed()), which the form sends back so that the list
-    goes only where it changed. $form names the form whose refusal of an item, by its place among those sent,
-    stands under the line. $whyOff, the kit's sentence where the person may not read every item, else null,
-    draws the line as one the person may not see, with that sentence, and nothing of it is sent.
+    drawn in place of the line, when nothing of the group is sent; $listed what the record lists as it was read,
+    which the form sends back so the list goes only where it changed; $form the form whose refusal of an item,
+    by its place among those sent, stands under the line; $whyOff the kit's sentence where the person may not
+    read every item, else null, which draws the line as one they may not see and sends nothing of it.
 --}}
 @use('App\Http\Controllers\Admin\Store\ListedItemsChoice')
 @use('App\Support\Api\ShownRefusal')

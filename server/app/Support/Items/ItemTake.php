@@ -71,9 +71,7 @@ final readonly class ItemTake
         }
     }
 
-    /**
-     * Who acts: the person, the key, or nobody.
-     */
+    /** Who acts: the person, the key, or nobody. */
     public function actor(): ActedBy
     {
         return $this->byKey !== null ? ActedBy::key($this->byKey) : ActedBy::personOrSystem($this->by);

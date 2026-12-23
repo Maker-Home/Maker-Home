@@ -1,11 +1,8 @@
 {{--
-    The form that adds a picture to an item of the Store (App\Http\Controllers\Admin\Store\ShowAddItemPicture,
-    SVC-1): one picture field, which sends $pictureKey once, with its limits under it; a refusal is drawn
-    in the API's words where the box draws one, and beside the field where it names the field. Its field is a picture field (App\Enums\PictureField,
-    public/assets/camera.js, with Take a picture where the browser has a camera): a chosen picture longer than the kit
-    draws one, or larger in bytes than the API takes, is made smaller in the browser before it is sent. A
-    form's own page (<x-modal-page>), sent as multipart form data, which Add picture on the item's card
-    Pictures opens in a modal; its save redraws the card (itemPictures).
+    The form that adds a picture to an item (SVC-1), a form's own page (<x-modal-page>) sent as multipart form
+    data: one picture field (App\Enums\PictureField), which sends $pictureKey once, with its limits under it.
+    A picture longer than the kit draws, or larger in bytes than the API takes, is made smaller in the browser
+    before it is sent. Its save redraws the card Pictures.
 --}}
 @use('App\Enums\PictureField')
 @use('App\Http\Controllers\Admin\Store\AddItemPicture')

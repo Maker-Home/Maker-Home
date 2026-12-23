@@ -30,31 +30,16 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PATCH /admin/store/{itemId}`: the head's Save on an item's page, which is its form ({@see ShowItem};
- * SVC-1, SVC-3, SVC-11, SVC-13, POR-20, PAY-18, PAY-65), sending each call only where what was
- * typed differs from what the form was drawn with (the hidden fields {@see DRAWN_ITEM} and
- * {@see DRAWN_TAX_CLASS}); a form sent with nothing changed calls nothing. Its calls go in this one order,
- * each with the version tag the call before it answered ({@see SeveralCallSave}):
+ * `PATCH /admin/store/{itemId}`: the head's Save on an item's page, which is its form (SVC-1, SVC-3, SVC-11,
+ * SVC-13, PAY-67).
  *
- * 1. The tax class (setItemTaxClass), with on whose advice, where the form drew it, the person may set it and
- *    the class chosen is not the one drawn; never for a donation, whose class the tax table sets. It asks a
- *    recent reauthentication, so it goes first: nothing is saved before the dialog that confirms it is you,
- *    drawn over the page, whose one answer sends the form again whole.
- * 2. The item's own fields (changeItem), every field as the form now holds it ({@see ItemInput::toChange()}),
- *    the prices whole, since a price left out is taken off, and for an item with numbered units the rows of
- *    what includes its units whole: exactly what the form sends for the same choices, so a price kept keeps
- *    its id and a holder keeps the price they took. Sent only where it differs from what was drawn.
- *
- * Every group is read only where the person may call its operation: the page draws them disabled for anyone
- * who may not, so nothing of them arrives, and a change of one posted anyway by a person known not to be
- * allowed it is answered as its disabled controls would be, before anything is sent ({@see FormOutcome::notPermitted()}). A price or a number that
- * cannot be sent is refused before anything is sent. A refusal with nothing saved yet comes back to the page
- * in the server's words, with what was typed, or, for a reauthentication, as its dialog; one after the tax
- * class saved comes back with the refusal at its field and the line that the other changes were saved, with
- * what was typed and the tag and the values drawn read afresh ({@see SeveralCallSave::refusedAfterSaving()}).
- * A press of "+ Add price", "+ Add" of an included row or a row's Remove sent with script off saves nothing
- * and draws the page again with one row more or one row less ({@see FormOutcome::rowsChanged()}). The answer
- * is the item's page, keeping where it was opened from.
+ * Each call goes only where what was typed differs from what the form was drawn with, kept in hidden fields,
+ * so a form sent unchanged calls nothing. The tax class goes first, since it asks a recent reauthentication
+ * and nothing is saved before its dialog, and never for a donation; then the item's own fields, every one as
+ * the form holds it, the prices and the rows of included units whole, since a price or a row left out is
+ * taken off, each call carrying the version tag the one before answered ({@see SeveralCallSave}). A group
+ * posted by a person known not to be allowed it is answered as its disabled controls would be, before anything
+ * is sent, and a refusal after the tax class saved comes back with the line that the other changes were saved.
  */
 final readonly class ChangeItem
 {
@@ -71,7 +56,6 @@ final readonly class ChangeItem
      * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  OrganizationTime  $organization  The organization's currency.
-     * @param  UrlGenerator  $urls  The item's page.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  RefusalsForPeople  $refusals  A refusal of a later call as a person reads it.
      */
@@ -88,7 +72,6 @@ final readonly class ChangeItem
      * Send it.
      *
      * @param  Request  $request  The form ({@see ItemInput}), the tag and the values it was drawn with.
-     * @param  string  $itemId  The item's id, from the path.
      */
     public function __invoke(Request $request, string $itemId): RedirectResponse
     {
@@ -150,11 +133,8 @@ final readonly class ChangeItem
 
     /**
      * Whether the item's own fields were sent changed by a person known not to be allowed to change them
-     * ({@see CurrentPerson::knownNotPermitted()}). The page draws them disabled for such a person, so a
-     * browser sends none of them; a change sent anyway is answered as its disabled controls would be,
-     * before anything is sent. Where the currency they are read in could not be read, nothing is known.
-     *
-     * @param  Request  $request  The form.
+     * ({@see CurrentPerson::knownNotPermitted()}), which a browser never does, since the page draws them
+     * disabled. False where the currency they are read in could not be read, when nothing is known.
      */
     private function changePostedWithoutPermission(Request $request): bool
     {
@@ -172,8 +152,6 @@ final readonly class ChangeItem
      * what {@see ItemInput::toChange()} reads from the form sent as it was drawn. The grace is whole days,
      * as the form shows it; the prices are those offered, in their order; the rows of what includes its units
      * are those the form draws, for an item with numbered units alone.
-     *
-     * @param  Item  $item  The item, as read.
      */
     public static function drawn(Item $item): string
     {
@@ -197,11 +175,7 @@ final readonly class ChangeItem
             gracePeriodSeconds: intdiv($item->gracePeriodSeconds, ItemInput::DAY) * ItemInput::DAY, clearDays: $item->clearDays, offered: $item->offered, shownInStore: $item->shownInStore, includedUnits: $included));
     }
 
-    /**
-     * A change of the item's own fields, written as {@see drawn()} writes them.
-     *
-     * @param  ChangeItemRequest  $change  The change.
-     */
+    /** A change of the item's own fields, written as {@see drawn()} writes them. */
     private static function written(ChangeItemRequest $change): string
     {
         return json_encode($change->toArray(), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
@@ -210,8 +184,6 @@ final readonly class ChangeItem
     /**
      * The tax class to set where the form drew it and the class chosen is not the one drawn; null where nothing
      * is to be set. A donation's field is drawn disabled, so it never arrives.
-     *
-     * @param  Request  $request  The form.
      */
     private static function taxClassToSet(Request $request): ?SetItemTaxClassRequest
     {
@@ -231,11 +203,6 @@ final readonly class ChangeItem
      * earlier call saved ({@see SeveralCallSave::refusedAfterSaving()}), and otherwise as any refusal, with
      * what was typed, or the dialog that confirms it is you where the call asks one.
      *
-     * @param  Request  $request  The form's request.
-     * @param  SeveralCallSave  $save  The calls made so far.
-     * @param  Refusal  $refused  The refusal.
-     * @param  string  $operation  The operation refused.
-     * @param  string  $backTo  The item's page.
      * @param  ?array<string, string>  $reauthenticationFor  The item, for an operation that asks a reauthentication; null for one that never does.
      */
     private function refused(Request $request, SeveralCallSave $save, Refusal $refused, string $operation, string $backTo, ?array $reauthenticationFor): RedirectResponse
@@ -244,11 +211,7 @@ final readonly class ChangeItem
             ?? $this->outcome->refused($request, $refused, $operation, self::FORM, $backTo, $reauthenticationFor);
     }
 
-    /**
-     * The version tag an answer carries, or its refusal.
-     *
-     * @param  Item|Refusal  $result  The API's answer.
-     */
+    /** The version tag an answer carries, or its refusal. */
     private static function tagOf(Item|Refusal $result): Refusal|string
     {
         return $result instanceof Refusal ? $result : $result->etag;

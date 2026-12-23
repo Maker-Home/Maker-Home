@@ -28,12 +28,12 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The waitlists of extra items (SVC-10, MSG-2): an entry for a person at an item, the
- * offer of a unit that frees, and the take that ends it.
+ * The waitlists of items (SVC-10, MSG-2): an entry for a person at an item, the offer of a unit that
+ * frees, and the take that ends it.
  *
- * It resolves the path parameter `itemWaitlistEntryId` and registers its record's answer, registers its holder of references to people for
- * a merge, declares its setting, the length of an offer, and its two notices, and runs `OfferItemUnits`
- * every minute.
+ * It resolves the path parameter `itemWaitlistEntryId` and registers its record's answer, registers its
+ * holder of references to people for a merge, declares its setting, the length of an offer, and its two
+ * notices, and runs `OfferItemUnits` every minute.
  */
 final class ItemWaitlistsServiceProvider extends ServiceProvider
 {

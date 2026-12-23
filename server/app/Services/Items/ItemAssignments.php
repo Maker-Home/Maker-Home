@@ -19,10 +19,9 @@ use App\Support\Items\ItemTakePrice;
 use App\Support\Refusal;
 
 /**
- * What assigning an extra item would charge, and whether the caller may assign it so (SVC-2,
- * SVC-3, PAY-19, R129): the one path that both the assignment, `assignItem`, and its preview,
- * `previewItemAssignment`, take, so the preview tells a caller nothing the assignment would refuse them and
- * prices it as the assignment does. Nothing is written.
+ * What assigning an item would charge, and whether the caller may assign it so (SVC-2, SVC-3, PAY-19,
+ * SEC-10): the one path that both the assignment and its preview take, so the preview tells a caller
+ * nothing the assignment would refuse them and prices it as the assignment does. Nothing is written.
  */
 final readonly class ItemAssignments
 {
@@ -40,7 +39,6 @@ final readonly class ItemAssignments
     /**
      * The person given it, the term, and what it would charge, or why the caller may not assign it.
      *
-     * @param  Caller  $caller  Who is calling.
      * @param  ?Person  $holder  The person given it, as the step that resolves input ids found them.
      * @param  string  $itemPriceId  The public id of the term.
      * @param  bool  $withoutCharge  Whether its first part of a term would be given without charge.
@@ -77,8 +75,6 @@ final readonly class ItemAssignments
      * Why the caller may not order an assignment's charge, or null where they may: asked again under the
      * item's lock where the assignment comes to charge there, so one read here as charging nothing, as an
      * included one, never charges, nor spends the payer's credit, for a caller who may not charge.
-     *
-     * @param  Caller  $caller  Who is calling.
      */
     public function notToCharge(Caller $caller): ?Refusal
     {
@@ -88,12 +84,11 @@ final readonly class ItemAssignments
     /**
      * Why the caller may not charge, or waive, for every record, or null where they may.
      *
-     * @param  Caller  $caller  Who is calling.
      * @param  Permission  $asked  The permission to charge, or to waive an amount.
      */
     private function notAllowed(Caller $caller, Permission $asked): ?Refusal
     {
-        // A personal token its person narrowed charges or waives only where it was given money's changing (API-18).
+        // A personal token its person narrowed charges or waives only if it holds money's changing (API-18).
         $everyRecord = TokenChoice::refusal($caller, $asked, true) ?? $this->permissions->checkAllRecords($caller, $asked);
 
         return $everyRecord === true ? null : $everyRecord;
@@ -102,9 +97,6 @@ final readonly class ItemAssignments
     /**
      * Whether the caller may be given a holding of the person: they see every class of the person that a
      * holding's answer needs.
-     *
-     * @param  Person  $holder  The person given it.
-     * @param  Caller  $caller  Who is calling.
      */
     private function shown(Person $holder, Caller $caller): bool
     {

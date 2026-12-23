@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Enums\Items;
 
 /**
- * Where an entry on the waitlist of an extra item stands (SVC-10), worked out when asked
- * and never stored, by the first that fits.
+ * Where an entry on the waitlist of an item stands (SVC-10), worked out when asked and never stored, by
+ * the first that fits.
  */
 enum ItemWaitlistEntryState: string
 {
@@ -16,7 +16,7 @@ enum ItemWaitlistEntryState: string
     /** It ended as its person left the waitlist, or an admin removed it; leaving with an offer declines the unit. */
     case Left = 'left';
 
-    /** The item is no longer offered, so the entry waits for nothing. */
+    /** The item is not offered now, so the entry waits for nothing. */
     case Closed = 'closed';
 
     /** A unit is held for it until its offer runs out. */

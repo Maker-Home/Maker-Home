@@ -8,14 +8,14 @@ use App\Models\Items\ItemUnit;
 use App\Support\Items\NoUnitsHeld;
 
 /**
- * Which units of an extra item are held (SVC-2, SVC-8, SVC-12): the one answer the
- * items part reads to tell a free unit from a held one, so that "the free units" is right before
- * holdings exist and after. A unit is held from the moment a holding takes it until admins confirm it is
- * empty, whatever the state of the holding's payment. It is derived when asked, never stored on the unit.
+ * Which units of an item are held (SVC-2, SVC-8, SVC-12): the one answer the items part reads to tell a
+ * free unit from a held one, so that "the free units" is right before holdings exist and after.
  *
- * Its default, {@see NoUnitsHeld}, answers that none is held; the holdings part binds its own.
- * A holder of the answer that takes a unit locks the unit's row first, as retiring a unit does, so a unit
- * is never retired as it is taken.
+ * A unit is held from the moment a holding takes it until an admin confirms it empty, whatever the state
+ * of the holding's payment, and is derived when asked, never stored on the unit. Its default,
+ * {@see NoUnitsHeld}, answers that none is held; the holdings part binds its own. A holder of the answer
+ * that takes a unit locks the unit's row first, as retiring a unit does, so a unit is never retired as it
+ * is taken.
  */
 interface UnitOccupancy
 {

@@ -1,13 +1,12 @@
 {{--
-    One row of the item page's prices (admin.store.show, drawn by <x-repeater> as a table): its term, its
-    amount and Any amount, each in a cell of its own, and Remove ($remove) last. Any amount is for a donation
-    alone, and One time for an item with no numbered units alone: on an item edited, the one that does not fit
-    is drawn disabled, Any amount with the words that say why; on a new item each is disabled as the choice
-    of donation or of numbered units is made (<x-fits>), drawn by $donationCurrent and $numberedCurrent, the
-    choices as the form is drawn ('1' or '0'). $place is the row's place, or App\Support\Kit\Repeater::PLACE
-    in the template of an empty row; $row its values (`term`, `amount`, `any`); $terms the terms the item may
-    be offered on; $item the item edited, or null for a new one; a fault the refusal names on the row's term
-    or amount is drawn under it in its cell, and the prices' own fault ($pricesFault) marks every term.
+    One row of the item page's prices, drawn by <x-repeater> as a table: its term, its amount, Any amount and
+    Remove ($remove). Any amount is for a donation alone, and One time for an item with no numbered units alone:
+    on an item edited the one that does not fit is drawn disabled, Any amount with the words that say why; on a
+    new item each follows the choice of donation or of numbered units as it is made (<x-fits>), from
+    $donationCurrent and $numberedCurrent, the choices as the form is drawn ('1' or '0'). $place is the row's
+    place, or App\Support\Kit\Repeater::PLACE in the template of an empty row; $row its values (`term`,
+    `amount`, `any`); $terms the terms the item may be offered on; $item the item edited, or null for a new one;
+    $pricesFault the prices' own fault, which marks every term.
 --}}
 @use('App\ApiClient\ItemPriceTerm')
 @use('App\Http\Controllers\Admin\Store\ItemInput')

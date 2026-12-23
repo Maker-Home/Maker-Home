@@ -25,11 +25,10 @@ use Illuminate\Database\Eloquent\Model;
  * (SVC-11, MEM-3): data on the item, as a price is, naming exactly one of the three. A
  * plan's number is for the membership as a whole, however many people it covers; a role's or a
  * certification's is for each person who holds it. One offered row at most for an item and a plan, a role
- * or a certification, and one unit or more. A row taken off that a holding's term names is kept, as no
- * longer offered, so the term still names what it was given under; it gives no room. Whether a person has
- * room under it,
- * and which holdings were given a term under it, are worked out and never kept here (P6). Written only
- * through {@see Items}.
+ * or a certification, and one unit or more. A row taken off that a holding's term names is kept, not
+ * offered, so the term still names what it was given under; it gives no room. Whether a person has room
+ * under it, and which holdings were given a term under it, are worked out and never kept here (P6).
+ * Written only through {@see Items}.
  *
  * @property int $id
  * @property string $public_id
@@ -86,7 +85,7 @@ final class ItemIncludedUnit extends Model implements AuditedRecord
     }
 
     /**
-     * The trail names units of an extra service included through its extra service (AUD-7).
+     * The trail names a row of included units through its item (AUD-7).
      */
     #[\Override]
     public static function auditParent(): string

@@ -17,12 +17,11 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * The holdings of extra items by state (SVC-7, REP-1 to REP-3): every holding on file on
- * a day, with its holder, its item, its unit and where it stood at that day's end. A run grouped by the
- * state, or by the item, counts them. It needs the permission that lists the holdings, and holds
- * personal data. A row tells that its holder holds an item, which is of the class `account`, so a row is
- * kept only for a caller who sees that class on its holder, and a run kept to one state filters on a field
- * of that class (SEC-10).
+ * The recurring items by state (SVC-7, REP-1 to REP-3): every holding on file on a day, with its holder,
+ * its item, its unit and where it stood at that day's end. A run grouped by the state, or by the item,
+ * counts them. It needs the permission that lists the holdings, and holds personal data: a row tells that
+ * its holder holds an item, which is of the class `account`, so a row is kept only for a caller who sees
+ * that class on its holder, and a run kept to one state filters on a field of that class (SEC-10).
  */
 final readonly class RecurringItemsByStateReport implements ReportDefinition
 {
@@ -31,27 +30,21 @@ final readonly class RecurringItemsByStateReport implements ReportDefinition
      */
     public function __construct(private RecurringItemsAt $holdings) {}
 
-    /**
-     * Its key.
-     */
+    /** Its key. */
     #[\Override]
     public function key(): string
     {
         return 'recurringItemsByState';
     }
 
-    /**
-     * Its name.
-     */
+    /** Its name. */
     #[\Override]
     public function name(): string
     {
         return 'Services by state';
     }
 
-    /**
-     * What it shows.
-     */
+    /** What it shows. */
     #[\Override]
     public function description(): string
     {
@@ -91,18 +84,14 @@ final readonly class RecurringItemsByStateReport implements ReportDefinition
         return ItemReportWords::holdingColumns();
     }
 
-    /**
-     * It is run for a day.
-     */
+    /** It is run for a day. */
     #[\Override]
     public function period(): ReportPeriodType
     {
         return ReportPeriodType::Day;
     }
 
-    /**
-     * It compares no periods.
-     */
+    /** It compares no periods. */
     #[\Override]
     public function comparesPeriods(): bool
     {
@@ -120,36 +109,28 @@ final readonly class RecurringItemsByStateReport implements ReportDefinition
         return [Permission::MembersRecurringItemView];
     }
 
-    /**
-     * It holds personal data.
-     */
+    /** It holds personal data. */
     #[\Override]
     public function holdsPersonalData(): bool
     {
         return true;
     }
 
-    /**
-     * It is light.
-     */
+    /** It is light. */
     #[\Override]
     public function isHeavy(): bool
     {
         return false;
     }
 
-    /**
-     * A row tells that its holder holds an item.
-     */
+    /** A row tells that its holder holds an item. */
     #[\Override]
     public function rowClass(): VisibilityClass
     {
         return VisibilityClass::Account;
     }
 
-    /**
-     * A past day tells when each holding was recorded, which is of the class its rows already ask.
-     */
+    /** A past day tells when each holding was recorded, which is of the class its rows already ask. */
     #[\Override]
     public function pastDayClass(): ?VisibilityClass
     {
@@ -159,7 +140,6 @@ final readonly class RecurringItemsByStateReport implements ReportDefinition
     /**
      * It has no money column.
      *
-     * @param  ReportQuery  $query  The query.
      * @return array<string, list<Money>>
      */
     #[\Override]

@@ -28,8 +28,6 @@ final readonly class AddItemPicture
     /**
      * Add it.
      *
-     * @param  AddItemPictureRequest  $request  The picture.
-     * @param  Item  $itemId  The item the path names.
      * @return ItemPicture|Refusal A refusal with code `fileRefused` for a picture of a type not taken, too
      *                             large, too wide or tall, or empty; `itemPictureLimitReached` where the item has six
      *                             pictures; `requestTooLarge` for a body past what one request may carry;

@@ -13,9 +13,8 @@ use App\Support\Admin\Lists\RecordChoices;
 use Illuminate\Container\Attributes\Scoped;
 
 /**
- * The Store items that hand out numbered units, as the units board's Item pill offers them and as the board
- * draws a card for each (SVC-14, ADM-1, listItems): the API's, asked once in a request, up to
- * the largest page it gives, for a person who may list items.
+ * The items that hand out numbered units, for the units board's Item pill and its cards (SVC-14): the API's
+ * list, read once in a request up to its largest page, for a person who may list items.
  */
 #[Scoped]
 final class ItemChoices implements RecordChoices
@@ -38,9 +37,7 @@ final class ItemChoices implements RecordChoices
         private readonly CurrentPerson $access,
     ) {}
 
-    /**
-     * Ask for the read the choices are made of, in the request's pool, once, where the person may make it.
-     */
+    /** Ask for the read the choices are made of, in the request's pool, once, where the person may make it. */
     #[\Override]
     public function ask(): void
     {

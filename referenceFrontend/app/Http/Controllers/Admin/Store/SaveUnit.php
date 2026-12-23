@@ -19,14 +19,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/store/{itemId}/units` and `PATCH /admin/store/units/{itemUnitId}`: add a unit to an item,
- * free from then on, from the form Add a unit opens on the item's Units card, and go back to the item's units,
- * at the page of them the person had ({@see RefererPage}); or the head's Save on a unit's page, which is its
- * form ({@see ShowUnit}), which sends its number and where it is (changeItemUnit) with the tag the page was
- * drawn with, only where either differs from what the page was drawn with ({@see DRAWN_NUMBER},
- * {@see DRAWN_LOCATION}), and goes back to the unit's page, keeping where it was opened from (docs/design.md
- * SVC-1, addItemUnit, changeItemUnit). A refusal, such as a number another unit has, goes back to the form in
- * the API's words, with what was typed put back.
+ * `POST /admin/store/{itemId}/units` and `PATCH /admin/store/units/{itemUnitId}`: add a unit to an item, free
+ * from then on, or save a unit's page, which is its form (SVC-1).
+ *
+ * A change is sent only where the number or the location differs from what the page was drawn with, kept in
+ * hidden fields, with the tag the page was drawn with. A refusal, such as a number another unit has, goes
+ * back to the form in the API's words, with what was typed put back.
  */
 final readonly class SaveUnit
 {
@@ -56,7 +54,6 @@ final readonly class SaveUnit
      * Add the unit.
      *
      * @param  Request  $request  The form, with `number` and `location`.
-     * @param  string  $itemId  The item's id, from the path.
      */
     public function add(Request $request, string $itemId): RedirectResponse
     {
@@ -74,7 +71,6 @@ final readonly class SaveUnit
      * Change the unit: its page's Save.
      *
      * @param  Request  $request  The form, with `number`, `location`, what the page was drawn with and its tag.
-     * @param  string  $itemUnitId  The unit's id, from the path.
      */
     public function change(Request $request, string $itemUnitId): RedirectResponse
     {

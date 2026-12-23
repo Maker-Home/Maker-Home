@@ -17,10 +17,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /admin/store/units/{itemUnitId}`: retire a unit (SVC-1,
- * retireItemUnit), from the More of the unit's page: it is never free again and its number may be given to
- * another. A held unit is refused in the API's words, on the unit's page, keeping where it was opened from.
- * Then to the item's page, since the unit is gone ({@see self::itemPage()}): never with a way back to the unit.
+ * `DELETE /admin/store/units/{itemUnitId}`: retire a unit, which is never free again and gives up its number
+ * (SVC-1).
+ *
+ * A held unit is refused in the API's words, on the unit's page. Once the unit is gone the browser goes to
+ * the item's page, with the way back the unit's page was opened with and never a way back to the unit
+ * ({@see self::itemPage()}).
  */
 #[RespondsWith(PageReason::OtherAddress)]
 final readonly class RetireUnit
@@ -39,12 +41,7 @@ final readonly class RetireUnit
         private FormOutcome $outcome,
     ) {}
 
-    /**
-     * Send it.
-     *
-     * @param  Request  $request  The form, with the tag it was drawn with.
-     * @param  string  $itemUnitId  The unit's id, from the path.
-     */
+    /** Send it. */
     public function __invoke(Request $request, string $itemUnitId): RedirectResponse
     {
         $page = $this->urls->route('admin.store.unit', ['itemUnitId' => $itemUnitId, ...OpenedFrom::kept($request)]);
@@ -62,14 +59,11 @@ final readonly class RetireUnit
 
     /**
      * The item's page the browser goes to once the unit is gone, with the way back the unit's page was opened
-     * with: that address itself where it is this item's page, which carries the item page's own way back (the
-     * Store and its stepping); the item's page with it as its way back where it is another page; the item's
-     * page stepping through the Store where the unit's page was opened from nowhere, or from a place not
-     * believed ({@see OpenedFrom::afterGone()}). The address always
-     * carries a way back, so the item's page never takes the deleted unit's page, its Referer, for one.
-     *
-     * @param  Request  $request  The press, with where the unit's page was opened from.
-     * @param  string  $itemId  The item the unit belonged to.
+     * with: that address itself where it is this item's page, which carries the item page's own way back; the
+     * item's page with it as its way back where it is another page; the item's page stepping through the Store
+     * where the unit's page was opened from nowhere, or from a place not believed
+     * ({@see OpenedFrom::afterGone()}). The address always carries a way back, so the item's page never takes
+     * the deleted unit's page, its Referer, for one.
      */
     private function itemPage(Request $request, string $itemId): string
     {

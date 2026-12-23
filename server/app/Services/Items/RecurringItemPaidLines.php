@@ -8,13 +8,13 @@ use App\Contracts\Ledger\PaidLineHandler;
 use App\Support\Ledger\PaidLine;
 
 /**
- * What follows a line of a holding of an extra item paid in full (SVC-3, SVC-4, PAY-24;
- * decision 11 of the plan): the days it paid for are recorded as the holding's paid span, inside the
- * payment's transaction, so the holding is active the moment the payment is recorded, and its beginning
- * or renewal is announced. Registered for the types of line `itemTerm` and `donation`; a line of a donation
- * that is not a recurring item's, as one given once is, has no span and is passed by. Every line of a
- * donation paid in full has its receipt sent ({@see DonationReceipts}). It writes rows, announces and
- * pushes, and never refuses.
+ * What follows a line of a recurring item paid in full (SVC-3, SVC-4, PAY-24): the days it paid for are
+ * recorded as the holding's paid span, inside the payment's transaction, so the holding is active the
+ * moment the payment is recorded, and its beginning or renewal is announced.
+ *
+ * Registered for the types of line `itemTerm` and `donation`; a line of a donation that is not a recurring
+ * item's, as one given once is, has no span and is passed by. Every line of a donation paid in full has
+ * its receipt sent ({@see DonationReceipts}). It writes rows, announces and pushes, and never refuses.
  */
 final readonly class RecurringItemPaidLines implements PaidLineHandler
 {

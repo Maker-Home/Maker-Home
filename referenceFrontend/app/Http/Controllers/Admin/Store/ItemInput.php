@@ -23,19 +23,15 @@ use App\Support\Admin\MoneyAmount;
 use Illuminate\Http\Request;
 
 /**
- * An item form's fields as the item operations take them (createItem, changeItem): its name and
- * description, who can buy it, its prices, each a row of a term and an amount typed in whole units of the
- * organization's currency and sent as the count of minor units the API takes ({@see MoneyAmount}), or
- * "Any amount" where the giver chooses, a row left empty being ignored, its grace typed in days
- * and sent in seconds, whether it is offered and whether the Store shows it; a new one also whether it is a donation and whether it has
- * numbered units, which never change. A price or a number that is not one, a price both typed and left to
- * the giver, no price at all, or a choice not in the contract's list cannot be sent, so it is answered here
- * as the API answers a malformed field, on that field; everything else is the API's to judge. A change sends
- * every field, its prices whole, since a price left out is taken off. An item with numbered units also sends
- * the units its plans, roles and certifications include without charge (SVC-11), the rows whole, where the
- * form drew them ({@see self::INCLUDED_DRAWN}): each row with its type, the record of that type in its own
- * field (`planId`, `roleId`, `certificationId`) and a whole number of units from 1, a row removed from the
- * form or left empty being left out.
+ * An item form's fields as the item operations take them.
+ *
+ * An amount is typed in whole units of the organization's currency and sent as minor units
+ * ({@see MoneyAmount}), or left to the giver; a row left empty is ignored; the grace is typed in days and
+ * sent in seconds. What cannot be sent, a price or a number that is not one, a price both typed and left to
+ * the giver, no price at all, or a choice not in the contract's list, is answered here as the API answers a
+ * malformed field, on that field; everything else is the API's to judge. A change sends every field, the
+ * prices whole, since a price left out is taken off, and the rows of included units whole where the form drew
+ * them ({@see self::INCLUDED_DRAWN}), each row's record in the field of its type (SVC-11).
  */
 final readonly class ItemInput
 {
@@ -87,10 +83,7 @@ final readonly class ItemInput
     /** What a person is told of a field that cannot be sent. */
     private const string NOT_SENT = 'Some of what you entered is not right.';
 
-    /**
-     * @param  Request  $request  The form's request.
-     * @param  string  $currency  The organization's currency, which every amount is in.
-     */
+    /** @param  string  $currency  The organization's currency, which every amount is in. */
     public function __construct(private Request $request, private string $currency) {}
 
     /**

@@ -12,10 +12,8 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/store/{itemId}/units/new`: the form that adds a unit to an item (SVC-1,
- * addItemUnit): its number and where it is. It reads its item, for the title (readItem). One call. The
- * Units card of the item's page opens it in a modal, and it is a page of its own with script off. A unit is
- * changed on its own page ({@see ShowUnit}).
+ * `GET /admin/store/{itemId}/units/new`: the form that adds a unit to an item, its number and where it is, in
+ * a modal or as a page of its own with script off (SVC-1). It reads the item for its title.
  */
 final readonly class ShowUnitForm
 {
@@ -32,11 +30,7 @@ final readonly class ShowUnitForm
         private CurrentPerson $access,
     ) {}
 
-    /**
-     * The form for a new unit.
-     *
-     * @param  string  $itemId  The item's id, from the path.
-     */
+    /** The form for a new unit. */
     public function add(string $itemId): Response
     {
         $this->access->token();

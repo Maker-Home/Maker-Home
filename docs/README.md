@@ -23,7 +23,8 @@ This folder holds the project's documents: the plan in brief, the specification,
 | `requirements/access.md` | The requirements of access to tools and areas and of hardware, one row an id. Read to check a rule by its id |
 | `reference/accessDecision.md` | How the access decision works: the one decider and its steps, the credentials, the badge, the access check, tool sessions, and a reader an admin can build. Read to learn the mechanism |
 | `reference/hardware.md` | How hardware works: one thing with types, set-up and the key, the heartbeat and the hook, releases, unlocking by hand, the wall display and the camera barcode reader. Read to learn the mechanism |
-| `workflows/README.md`, `workflows/access.md` | The index of every workflow, and the Access workflows step by step. Read to check that a requirement is complete |
+| `requirements/store.md` | The requirements of the Store, its items, units and recurring items, one row an id. Read to check a rule by its id |
+| `workflows/README.md`, `workflows/access.md`, `workflows/store.md` | The index of every workflow, and the Access and Store workflows step by step. Read to check that a requirement is complete |
 
 ## Where each id lives
 
@@ -37,7 +38,7 @@ This folder holds the project's documents: the plan in brief, the specification,
 | `INT-` | Plugins, hooks and rules | `design.md` section 6 |
 | `MEM-` | People and memberships | `design.md` section 7 |
 | `AGR-` | Agreements and the liability waiver | `design.md` section 7.1 |
-| `SVC-` | Store items | `design.md` section 7.2 |
+| `SVC-` | The Store's items | `requirements/store.md` |
 | `DIR-` | The website directory | `design.md` section 7.3 |
 | `AGE-` | Age | `design.md` section 7.4 |
 | `REF-` | Referrals | `design.md` section 7.5 |
@@ -72,4 +73,4 @@ This folder holds the project's documents: the plan in brief, the specification,
 | `USE-` | Billing by use (Future) | `futureIdeas.md` |
 | `CAM-` | Cameras linked to activity (Future) | `futureIdeas.md` |
 | `FBK-` | A tip for the instructor (Future) | `futureIdeas.md` |
-| `W-` | Workflows | `workflows.md`; the Access workflows, `workflows/access.md`, and the index, `workflows/README.md` |
+| `W-` | Workflows | `workflows.md`; the Access workflows, `workflows/access.md`, the Store's, `workflows/store.md`, and the index, `workflows/README.md` |

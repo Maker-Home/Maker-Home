@@ -8,7 +8,7 @@ use App\Models\Items\ItemUnit;
 use App\Support\PublicId;
 
 /**
- * The unit a holding of an extra item hands out, as a holding names it (SVC-2, SVC-12):
+ * The unit a recurring item hands out, as a holding names it (SVC-2, SVC-12):
  * its id, its number and where it is.
  */
 final readonly class RecurringItemUnit

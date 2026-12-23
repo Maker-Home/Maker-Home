@@ -2480,7 +2480,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Read a unit of an extra item with who holds it.
+     * Read a unit of an item with who holds it.
      *
      * `GET /api/v1/itemUnits/{itemUnitId}`, permission members.itemUnit.view.
      *
@@ -2499,7 +2499,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Change a unit of an extra item.
+     * Change a unit of an item.
      *
      * `PATCH /api/v1/itemUnits/{itemUnitId}`, permission members.itemUnit.edit.
      *
@@ -2522,7 +2522,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Retire a unit of an extra item.
+     * Retire a unit of an item.
      *
      * `DELETE /api/v1/itemUnits/{itemUnitId}`, permission members.itemUnit.delete.
      *
@@ -2544,7 +2544,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Confirm a unit of an extra item found empty.
+     * Confirm a unit of an item found empty.
      *
      * `POST /api/v1/itemUnits/{itemUnitId}/confirmEmpty`, permission members.itemUnit.edit.
      *
@@ -2608,7 +2608,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Make an extra item.
+     * Make an item.
      *
      * `POST /api/v1/items`, permission members.item.create.
      *
@@ -2632,7 +2632,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Read an extra item.
+     * Read an item.
      *
      * `GET /api/v1/items/{itemId}`, public.
      *
@@ -2656,7 +2656,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Change an extra item.
+     * Change an item.
      *
      * `PATCH /api/v1/items/{itemId}`, permission members.item.edit.
      *
@@ -2771,7 +2771,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List the units of an extra item.
+     * List the units of an item.
      *
      * `GET /api/v1/items/{itemId}/units`, permission members.itemUnit.view.
      *
@@ -2815,7 +2815,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Add a numbered unit to an extra item.
+     * Add a numbered unit to an item.
      *
      * `POST /api/v1/items/{itemId}/units`, permission members.itemUnit.create.
      *
@@ -2868,7 +2868,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List the holdings of extra items a person holds, and those they are billed for.
+     * List the recurring items a person holds, and those they are billed for.
      *
      * `GET /api/v1/people/{personId}/recurringItems`, permission members.recurringItem.view.
      *
@@ -2943,7 +2943,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List the holdings of extra items.
+     * List the recurring items.
      *
      * `GET /api/v1/recurringItems`, permission members.recurringItem.view.
      *
@@ -2998,7 +2998,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Assign an extra item to a person.
+     * Assign an item to a person.
      *
      * `POST /api/v1/recurringItems`, permission members.recurringItem.create.
      *
@@ -3020,7 +3020,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Ask what assigning an extra item to a person now would charge.
+     * Ask what assigning an item to a person now would charge.
      *
      * `POST /api/v1/recurringItems/preview`, permission members.recurringItem.create.
      *
@@ -3039,7 +3039,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Read a holding of an extra item.
+     * Read a recurring item.
      *
      * `GET /api/v1/recurringItems/{recurringItemId}`, permission members.recurringItem.view.
      *
@@ -3058,7 +3058,7 @@ final readonly class ApiClient
     }
 
     /**
-     * End a holding of an extra item.
+     * End a recurring item.
      *
      * `POST /api/v1/recurringItems/{recurringItemId}/end`, built in for own and payer.
      *
@@ -3080,7 +3080,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List the messages sent to the holder about one holding of an extra item, the newest first.
+     * List the messages sent to the holder about one recurring item, the newest first.
      *
      * `GET /api/v1/recurringItems/{recurringItemId}/messages`, permission members.recurringItem.view.
      *
@@ -3156,7 +3156,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Renew a holding of an extra item that is in grace or has expired, as when a unit included with a plan is no longer included and its member keeps it by paying.
+     * Renew a recurring item that is in grace or has expired, as when a plan stops including a unit and its member keeps it by paying.
      *
      * `POST /api/v1/recurringItems/{recurringItemId}/renew`, built in for own and payer.
      *
@@ -3181,7 +3181,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Read an entry on the waitlist of an extra item.
+     * Read an entry on the waitlist of an item, as the hook `item.waitlistOffered` names one.
      *
      * `GET /api/v1/itemWaitlistEntries/{itemWaitlistEntryId}`, permission members.itemWaitlistEntry.view.
      *
@@ -3200,7 +3200,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Leave the waitlist of an extra item.
+     * Leave the waitlist of an item.
      *
      * `DELETE /api/v1/itemWaitlistEntries/{itemWaitlistEntryId}`, permission members.itemWaitlistEntry.delete.
      *
@@ -3222,7 +3222,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List the entries on the waitlist of an extra item, for admins.
+     * List the entries on the waitlist of an item, for admins.
      *
      * `GET /api/v1/items/{itemId}/waitlistEntries`, permission members.itemWaitlistEntry.view.
      *
@@ -3258,7 +3258,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List a person's entries on the waitlists of extra items, newest first, ended ones included.
+     * List a person's entries on the waitlists of items, newest first, ended ones included.
      *
      * `GET /api/v1/people/{personId}/itemWaitlistEntries`, permission members.itemWaitlistEntry.view.
      *
@@ -3290,7 +3290,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Join the waitlist of an extra item for a person.
+     * Join the waitlist of an item for a person, when every unit of the item is taken.
      *
      * `POST /api/v1/people/{personId}/itemWaitlistEntries`, built in for own and payer.
      *

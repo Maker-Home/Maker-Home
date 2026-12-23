@@ -1,17 +1,12 @@
 <?php
 
 /*
- * The member's Store (POR-20, PAY-18, SVC-1, SVC-2, SVC-8, W-20): the shop's page with the
- * items and donations they can buy or give, and what of theirs recurs; each item's own page; the form
- * of a donation whose giver chooses the amount, which goes on to the page that gives it; the page that buys one at a price, with what is
- * charged shown before the press; the press that buys it; saving a card first where none is saved, by the
- * checkout page under /checkout (routes/web/checkout.php), which comes back to the page that buys it; the
- * page that waits for the charge; and ending a recurring item, which the card Recurring offers on the
- * Store, the Membership page and the Payments page, or keeping one no longer included with a plan, from a
- * modal the card opens, which charges for it where the server says so (SVC-11). Joining an item's waitlist, from the page of an item
- * whose every unit is taken, and leaving it, or turning down a unit offered from it, from that page or
- * the Store's card Offered to you (SVC-10). Every route passes the sign-in door.
- * App\Providers\PortalItemsServiceProvider adds the Store to the member's menu.
+ * The member's Store (SVC-1, SVC-2, SVC-8, SVC-10, SVC-11, POR-20): the shop's page, each item's page, the
+ * form of a donation whose giver chooses the amount, the page that buys an item at a price with what is
+ * charged shown before the press, saving a card first where none is saved by the checkout page under
+ * /checkout, the page that waits for the charge, ending a recurring item from the card Recurring and keeping
+ * one that is included no more, and joining, leaving or turning down an offer of an item's waitlist. Every
+ * route passes the sign-in door. App\Providers\PortalItemsServiceProvider adds the Store to the member's menu.
  */
 
 declare(strict_types=1);

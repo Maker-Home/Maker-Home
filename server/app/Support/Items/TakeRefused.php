@@ -7,9 +7,9 @@ namespace App\Support\Items;
 use App\Support\Refusal;
 
 /**
- * A take of an extra item was refused part way (SVC-2): thrown inside the take's own
- * transaction so the holding, its invoice and its unit's hold are undone together, and caught by the
- * holdings part, which answers the refusal. It never leaves that part.
+ * A take of an item was refused part way (SVC-2): thrown inside the take's own transaction so the holding,
+ * its invoice and its unit's hold are undone together, and caught by the holdings part, which answers the
+ * refusal. It never leaves that part.
  */
 final class TakeRefused extends \RuntimeException
 {

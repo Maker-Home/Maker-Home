@@ -8,8 +8,8 @@ use App\Contracts\PathRecordResolver;
 use App\Models\Items\ItemUnit;
 
 /**
- * Resolves `itemUnitId` in a path (SEC-10): a unit of an extra item, by its public
- * id, retired or not. Whether the caller may reach it is the permission function's, asked next.
+ * Resolves `itemUnitId` in a path (SEC-10): a unit of an item, by its public id, retired or not. Whether
+ * the caller may reach it is the permission function's, asked next.
  */
 final readonly class ItemUnitPathResolver implements PathRecordResolver
 {
@@ -30,9 +30,7 @@ final readonly class ItemUnitPathResolver implements PathRecordResolver
         return $this->units->find($value);
     }
 
-    /**
-     * None: its id is judged as a first record.
-     */
+    /** None: its id is judged as a first record. */
     #[\Override]
     public function parentParameter(): ?string
     {

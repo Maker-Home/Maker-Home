@@ -13,7 +13,7 @@ use App\Support\Api\InputRecords;
 use App\Support\Refusal;
 
 /**
- * Ask what assigning an extra item to a person now would charge (SVC-2, SVC-3, PAY-16,
+ * Ask what assigning an item to a person now would charge (SVC-2, SVC-3, PAY-16,
  * PAY-32): the days up to the day before the next billing day, priced by the price quote, the credit of the
  * person who pays that comes off, what their saved method would be charged, and how many units are free;
  * nothing for one given without charge. It finds the person and the price, and asks the caller what the
@@ -32,7 +32,6 @@ final readonly class PreviewItemAssignment
     /**
      * The price.
      *
-     * @param  PreviewItemAssignmentRequest  $request  The person, the term, and whether it would be given without charge.
      * @return RecurringItemPreview|Refusal A refusal: `unknownReference`, with `fields`, for a person not on
      *                                      file or whom the caller may not be given, a term not on file, or a
      *                                      price not offered, a donation's or one paid once; `permissionMissing`

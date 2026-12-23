@@ -18,12 +18,11 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * The holdings of extra items expiring soon (SVC-7, REP-1 to REP-3): every holding on
- * file on a day that was active or in grace at that day's end and whose last paid day falls before a
- * number of days on, as the list of holdings keeps to `expiringBefore`, the soonest first. It needs the
- * permission that lists the holdings, and holds personal data. A row tells that its holder holds a
- * item, which is of the class `account` (SEC-10). Its one parameter, the number of days, filters on
- * nothing of a person.
+ * The recurring items expiring soon (SVC-7, REP-1 to REP-3): every holding on file on a day that was
+ * active or in grace at that day's end and whose last paid day falls before a number of days on, as the
+ * list of holdings keeps to `expiringBefore`, the soonest first. It needs the permission that lists the
+ * holdings, and holds personal data: a row tells that its holder holds an item, which is of the class
+ * `account` (SEC-10). Its one parameter, the number of days, filters on nothing of a person.
  */
 final readonly class ItemsExpiringSoonReport implements ReportDefinition
 {
@@ -38,27 +37,21 @@ final readonly class ItemsExpiringSoonReport implements ReportDefinition
      */
     public function __construct(private RecurringItemsAt $holdings) {}
 
-    /**
-     * Its key.
-     */
+    /** Its key. */
     #[\Override]
     public function key(): string
     {
         return 'itemsExpiringSoon';
     }
 
-    /**
-     * Its name.
-     */
+    /** Its name. */
     #[\Override]
     public function name(): string
     {
         return 'Services expiring soon';
     }
 
-    /**
-     * What it shows.
-     */
+    /** What it shows. */
     #[\Override]
     public function description(): string
     {
@@ -101,18 +94,14 @@ final readonly class ItemsExpiringSoonReport implements ReportDefinition
         return ItemReportWords::holdingColumns();
     }
 
-    /**
-     * It is run for a day.
-     */
+    /** It is run for a day. */
     #[\Override]
     public function period(): ReportPeriodType
     {
         return ReportPeriodType::Day;
     }
 
-    /**
-     * It compares no periods.
-     */
+    /** It compares no periods. */
     #[\Override]
     public function comparesPeriods(): bool
     {
@@ -130,36 +119,28 @@ final readonly class ItemsExpiringSoonReport implements ReportDefinition
         return [Permission::MembersRecurringItemView];
     }
 
-    /**
-     * It holds personal data.
-     */
+    /** It holds personal data. */
     #[\Override]
     public function holdsPersonalData(): bool
     {
         return true;
     }
 
-    /**
-     * It is light.
-     */
+    /** It is light. */
     #[\Override]
     public function isHeavy(): bool
     {
         return false;
     }
 
-    /**
-     * A row tells that its holder holds an item.
-     */
+    /** A row tells that its holder holds an item. */
     #[\Override]
     public function rowClass(): VisibilityClass
     {
         return VisibilityClass::Account;
     }
 
-    /**
-     * A past day tells when each holding was recorded, which is of the class its rows already ask.
-     */
+    /** A past day tells when each holding was recorded, which is of the class its rows already ask. */
     #[\Override]
     public function pastDayClass(): ?VisibilityClass
     {
@@ -169,7 +150,6 @@ final readonly class ItemsExpiringSoonReport implements ReportDefinition
     /**
      * It has no money column.
      *
-     * @param  ReportQuery  $query  The query.
      * @return array<string, list<Money>>
      */
     #[\Override]

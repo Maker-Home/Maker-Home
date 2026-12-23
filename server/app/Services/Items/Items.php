@@ -34,35 +34,25 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The items of the Store (D307, POR-20, SVC-1, SVC-3, PAY-18, PAY-67): the one place an
- * item and the prices it is offered at are made, changed, found and listed. Who may make or change one is
- * the permission function's; each change is audited.
+ * The one place an item and the prices it is offered at are made, changed, found and listed (SVC-1,
+ * SVC-3, SVC-11, PAY-67). Who may make or change one is the permission function's; each change is
+ * audited.
  *
- * An item is offered at one or more prices, each paid once, by the month or by the year, at an amount in
- * the organization's currency, which is the one currency every price is in, and never below nothing (the
- * plan's decision 3). A donation's price may have no amount, so the giver chooses it. A donation hands out
- * no numbered units. Any item without numbered units may be paid once, beside any recurring prices it has;
- * an item with numbered units is offered by the month or by the year, since a unit is held for a term.
- * An item may have several prices on one term, at different amounts, and at most one with no amount on a
- * term. A price is its term and its amount, and its amount is never changed in place. Setting the prices
- * sets them whole: a price whose term and amount are both given stays, with its id; one not given is taken
- * off and kept as not offered, since a recurring item or a paid line may name it; one that is new is made.
- * A recurring item standing at a price taken off goes on at that price's amount, so it is billed what it
- * was bought at, while a new buyer pays the price offered now. The tax
- * class an item's lines are set apart in is set apart from its other facts, through the tax table, under
- * the tax table's own permission and on advice where the class is taxed (PAY-72); a donation's lines are in
- * the class of the type `donation`, and are never set apart. A change takes the item's row for update, so
- * two changes of one item take turns.
- *
- * An item with numbered units may include a number of its units without charge with a plan, for the
- * membership on it as a whole, or with a role or a certification, for each person who holds it (SVC-11,
- * MEM-3): data on the item, as a price is, set whole, one row at most for a plan, a role or a
- * certification among those offered. A role retired, or a certification deleted, is not given a row. A
- * row whose record is sent again keeps its id, and one new is made. A row
- * left out is removed where no holding's term names it, and is otherwise kept, as no longer offered, as a
- * price taken off is kept, so the term still names what it was given under: it gives no room from
- * then on, and sending its record again makes a new row. Lowering or taking out a row refuses nothing:
- * holdings given a term under it keep that term, and each is covered again, or not, on its next due day.
+ * Every price is in the organization's one currency and never below nothing; a donation's price may have
+ * no amount, a donation hands out no numbered units, and an item with numbered units is offered by the
+ * month or by the year alone. A price is its term and its amount, never changed in place, and at most one
+ * price a term has no amount. The prices are set whole: a price whose term and amount are both given
+ * stays, with its id; one not given is taken off and kept as not offered, since a recurring item or a paid
+ * line may name it, and a recurring item standing at it goes on at its amount while a new buyer pays the
+ * price offered now; one that is new is made. The tax class an item's lines are set apart in is set apart
+ * from its other facts, through the tax table, under the tax table's own permission and on advice where
+ * the class is taxed (PAY-72); a donation's lines are in the class of the type `donation`, never set apart.
+ * The rows of included units are set whole the same way, one row at most for a plan, a role or a
+ * certification among those offered, none for a retired role or a deleted certification: a row sent
+ * again keeps its id, a row left out is removed where no holding's term names it and otherwise kept as not
+ * offered, giving no room, and sending its record again makes a new row; lowering or taking out a row
+ * refuses nothing, since each holding under it is covered again, or not, on its next due day. A change
+ * takes the item's row for update, so two changes of one item take turns.
  */
 final readonly class Items
 {
@@ -275,7 +265,6 @@ final readonly class Items
      * either side, its place and the total. One the list does not keep keeps its place by its row key and is
      * not in the list.
      *
-     * @param  Item  $item  The item.
      * @param  bool  $offeredOnly  Whether only the items offered now that the Store shows are listed, or
      *                             every item (SVC-13).
      * @param  ?bool  $donation  Only donations where true, only items that are no donation where false;
@@ -314,7 +303,6 @@ final readonly class Items
      * and the total. One the list does not keep has no place there, and nothing on either side.
      *
      * @param  list<Item>  $listed  The items listed, in order.
-     * @param  Item  $item  The item.
      * @param  bool  $offeredOnly  Whether only the items offered now are listed, or those not offered too.
      * @param  ?bool  $donation  Only donations where true, only items that are no donation where false;
      *                           null for both.
@@ -431,7 +419,7 @@ final readonly class Items
     /**
      * Set an item's included units whole: an offered row whose record is given keeps its row and id, and
      * its units where they change; one not given is removed where no holding's term names it, and is
-     * otherwise kept as no longer offered; one that is new is made. A row that does not change is not
+     * otherwise kept as not offered; one that is new is made. A row that does not change is not
      * written.
      *
      * @param  Item  $item  The item, saved, with numbered units.
@@ -480,8 +468,8 @@ final readonly class Items
      * units; a record given twice; any while their migration is pending, and a role's or a
      * certification's while the migration that adds them is.
      *
-     * @param  bool  $numbered  Whether the item hands out numbered units.
      * @param  list<IncludedUnitInput>  $rows  The rows.
+     * @param  bool  $numbered  Whether the item hands out numbered units.
      */
     private function includedRefusal(bool $numbered, array $rows): ?Refusal
     {
@@ -567,7 +555,6 @@ final readonly class Items
      * The offered rows of an item that name a role or a certification, by type and the record's public id,
      * whatever has become of the record.
      *
-     * @param  Item  $item  The item.
      * @return array<string, ItemIncludedUnit>
      */
     private function keptRows(Item $item): array
@@ -591,8 +578,6 @@ final readonly class Items
 
     /**
      * A row's record as {@see recordsOf()} keys it: its type and the public id it names.
-     *
-     * @param  IncludedUnitInput  $row  The row.
      */
     private static function recordOf(IncludedUnitInput $row): string
     {
@@ -602,7 +587,6 @@ final readonly class Items
     /**
      * What makes a price the one it is among an item's: its term and its amount.
      *
-     * @param  ItemPriceTerm  $term  The term.
      * @param  ?int  $amount  The amount in minor units; null where the giver chooses it.
      */
     private static function priceKey(ItemPriceTerm $term, ?int $amount): string
@@ -639,11 +623,7 @@ final readonly class Items
         return null;
     }
 
-    /**
-     * Where a term stands among the prices: once first, then monthly.
-     *
-     * @param  ItemPriceTerm  $term  The term.
-     */
+    /** Where a term stands among the prices: once first, then monthly. */
     private static function termOrder(ItemPriceTerm $term): int
     {
         return (int) array_search($term, ItemPriceTerm::cases(), true);

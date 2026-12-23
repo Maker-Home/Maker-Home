@@ -25,17 +25,13 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/store`: Create on the new item's page (SVC-1, SVC-3, POR-20, PAY-18,
- * createItem), from its form ({@see ItemInput}), with every amount in the organization's currency and the
- * page's idempotency key, so a second press makes the item once, and go to the new item's page. Where the form
- * drew the tax class and a class was chosen, it is set after (setItemTaxClass), with on whose advice, from
- * the item as the creation answered it and its version tag, since a class needs the item to exist. A class
- * chosen anyway by a person known not to be allowed to set it, whose field is drawn disabled, is answered as
- * that field would be, before anything is sent ({@see FormOutcome::notPermitted()}). A refusal
- * of the item goes back to the new item's page in the API's words, with what was typed and the same key; a
- * refused tax class goes to the new item's page, which then exists, with the refusal at the tax class, the
- * line that the other changes were saved and what was typed ({@see SeveralCallSave::refusedAfterSaving()}). A press of "+ Add price" or a row's Remove sent with script off
- * saves nothing and draws the page again with one row more or one row less ({@see FormOutcome::rowsChanged()}).
+ * `POST /admin/store`: Create on the new item's page (SVC-1, SVC-3, PAY-67).
+ *
+ * The item is made with the page's idempotency key, so a second press makes it once, and its tax class is set
+ * after, from the item as the creation answered it, since a class needs the item to exist. A class chosen by
+ * a person known not to be allowed to set it is answered as its disabled field would be, before anything is
+ * sent. A refused tax class goes to the new item's page, which then exists, with the line that the other
+ * changes were saved ({@see SeveralCallSave}).
  */
 #[RespondsWith(PageReason::OtherAddress)]
 final readonly class SaveItem
@@ -116,7 +112,6 @@ final readonly class SaveItem
      * The tax class to set where the form drew it and a class other than the new item's was chosen; null where
      * nothing is to be set.
      *
-     * @param  Request  $request  The form.
      * @param  Item  $item  The item as it was made.
      */
     private function taxClassToSet(Request $request, Item $item): ?SetItemTaxClassRequest

@@ -1,16 +1,13 @@
 {{--
-    Buying an item, or giving to a donation (App\Http\Controllers\Portal\Store\ShowBuyItem): $item at $price,
-    which $priceWords says, with $chosen, the amount the giver chose where the price has none; $preview, what
-    buying it now charges, the tax where it is more than nothing and, for a recurring price, for which days, or null with $previewRefused
-    where the API refused it, with $shown, its total as the form carries it back; and $method, the member's saved card, or null, with $methodsRefused where the
-    list was refused. Where the preview says it would be included with a plan, a role or a certification, one line says so and that
-    nothing is charged, in place of the lines of the charge, and nothing about a card is drawn. With no unit free, or a refusal, the page says so in the server's words and offers no
-    press. Otherwise one that charges nothing, or one with a saved card, has one press: Give for a
-    donation, Buy for a price paid once, and for a recurring price words carrying what is charged; one with
-    no saved card has Add card, with the ways to pay offered for saving one where there is more than one
-    ($saveChoice, <x-feature::billing.pay-with>), which goes to the checkout page and comes back here. Each form sends $buyKey once, and the amount chosen; the press sends $shown, which the server charges or refuses, and its refusal draws this page again from a fresh preview. The refusal of a
-    press is drawn at the top. Works with script off. Each form is a payment, or leads to one, so each is a
-    page of its own (data-mh-page) and never acts in place.
+    Buying an item, or giving to a donation (SVC-2, POR-20): $item at $price, which $priceWords says, with
+    $chosen, the amount the giver chose where the price has none; $preview, what buying it now charges, or null
+    with $previewRefused where the API refused it, and $shown, its total as the form carries it back; $method,
+    the member's saved card, or null, with $methodsRefused where the list was refused; $buyKey, which each form
+    sends once; $saveChoice, the ways to pay offered for saving a card (<x-feature::billing.pay-with>). Where
+    the preview says the unit is included, one line says so in place of the lines of the charge, and nothing of
+    a card is drawn. With no unit free, or a refusal, the page offers no press. Each form is a payment, or
+    leads to one, so each is a page of its own (data-mh-page) and never acts in place; the refusal of a press is
+    drawn at the top.
 --}}
 @use('App\Http\Controllers\Portal\Payments\PaymentWords')
 @use('App\Http\Controllers\Portal\Store\ShowBuyItem')

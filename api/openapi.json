@@ -27307,7 +27307,7 @@
                 "tags": [
                     "items"
                 ],
-                "summary": "Read a unit of an extra item with who holds it",
+                "summary": "Read a unit of an item with who holds it",
                 "description": "The unit, with where it stands today, the day it is to be cleared by where it is to be cleared, and its holder, and the holding that holds it, which answers \"whose unit is this?\". The holding and the unit's holder are given only to a caller who may read that holding, by a role that reads holdings or by a relationship to it, the one rule the list of an item's units keeps, and are null for any other, as for a unit no holding holds; the visibility classes of the people the holding names cut its fields on top.",
                 "operationId": "readItemUnit",
                 "x-permission": "members.itemUnit.view",
@@ -27409,7 +27409,7 @@
                 "tags": [
                     "items"
                 ],
-                "summary": "Change a unit of an extra item",
+                "summary": "Change a unit of an item",
                 "description": "Its number, or where it is, as when a tote is relabeled or moved. Who holds it does not change. The answer is the unit as its read gives it, with its new tag.",
                 "operationId": "changeItemUnit",
                 "x-permission": "members.itemUnit.edit",
@@ -27596,7 +27596,7 @@
                 "tags": [
                     "items"
                 ],
-                "summary": "Retire a unit of an extra item",
+                "summary": "Retire a unit of an item",
                 "description": "It is never free again, and its number may be given to another unit. It is kept, so a holding that named it still names it. A held unit is not retired: its holding ends and it is found empty first. A unit retired already is answered as it is. The answer is the unit as its read gives it, with its new tag.",
                 "operationId": "retireItemUnit",
                 "x-permission": "members.itemUnit.delete",
@@ -27780,7 +27780,7 @@
                 "tags": [
                     "items"
                 ],
-                "summary": "Confirm a unit of an extra item found empty",
+                "summary": "Confirm a unit of an item found empty",
                 "description": "Its holding has ended or expired and whatever was in it was cleared, so the unit is free from now on, and the holding stands ended. Recorded under the admin who confirms it, with the line they write of what was found in it and what became of it, where there was anything to say; the holder is told nothing more about clearing it. It takes an `Idempotency-Key`, and is refused without one, so a second press is answered as the first.\n\nAn integration key given the permission confirms one too, and the release records the key as who confirmed it. Until the migration that keeps the key has run, a key is refused as unavailable.",
                 "operationId": "confirmUnitEmpty",
                 "x-permission": "members.itemUnit.edit",
@@ -28113,7 +28113,7 @@
                 "tags": [
                     "items"
                 ],
-                "summary": "Make an extra item",
+                "summary": "Make an item",
                 "description": "Its name, the terms it is offered on with the price of each, whether it hands out numbered units, who may take it, and its grace. Its lines are in the tax class of their type until the tax table sets the item apart (setItemTaxClass). An item that hands out numbered units has none until they are added.",
                 "operationId": "createItem",
                 "x-permission": "members.item.create",
@@ -28277,7 +28277,7 @@
                 "tags": [
                     "items"
                 ],
-                "summary": "Read an extra item",
+                "summary": "Read an item",
                 "description": "The terms it is offered on and their prices, who may take it, its grace, and for an item that hands out numbered units how many it has and how many are free. Anyone may read an item that is offered now; any other caller is refused one that is not, naming `members.item.edit`; an id that names no item is not found. A caller who may manage items reads any item, with every term it is or was offered on and the tax class its lines are set apart in. Each price offered says what the checkout of a purchase at it will ask, for the person signed in, or for a visitor where nobody is.\n\nA caller names in `include` what to give beside it: its numbered units and the entries on its waitlist, each the first page of its own list under the item, which goes on from the page's `nextCursor`. The answer then carries `included`, `includable` and `includeWaiting`. An include the caller may not be given is left out, and the call is never refused for it.",
                 "operationId": "readItem",
                 "x-permission": "public",
@@ -28403,7 +28403,7 @@
                 "tags": [
                     "items"
                 ],
-                "summary": "Change an extra item",
+                "summary": "Change an item",
                 "description": "Its name, its terms and their prices, who may take it, its grace, or whether it is offered; its tax class is the tax table's (setItemTaxClass). The terms sent are set whole: a length left out is taken off and kept. A price changed is a new price, offered to new takes and assignments from now; a holding already made keeps the price it was taken at, its next terms included, and is neither ended nor charged by this.",
                 "operationId": "changeItem",
                 "x-permission": "members.item.edit",
@@ -29129,8 +29129,8 @@
                 "tags": [
                     "items"
                 ],
-                "summary": "List the units of an extra item",
-                "description": "Every unit, retired ones included, by where each is, then by number, then as they were added, each with its number, where it is, where it stands today, the day it is to be cleared by where it is to be cleared, and who holds it, given only to a caller who may read that holding. The units board and an item's page read it, kept to some states or to one place.",
+                "summary": "List the units of an item",
+                "description": "Every unit, retired ones included, by where each is, then by number, then as they were added, each with its number, where it is, where it stands today, the day it is to be cleared by where it is to be cleared, and who holds it, given only to a caller who may read that holding. The list is kept to some states or to one place where asked.",
                 "operationId": "listItemUnits",
                 "x-permission": "members.itemUnit.view",
                 "x-rateLimitClass": "admin",
@@ -29273,7 +29273,7 @@
                 "tags": [
                     "items"
                 ],
-                "summary": "Add a numbered unit to an extra item",
+                "summary": "Add a numbered unit to an item",
                 "description": "Its number, its own within the item among the units not retired, and where it is. It is free from then on.",
                 "operationId": "addItemUnit",
                 "x-permission": "members.itemUnit.create",
@@ -29581,7 +29581,7 @@
                 "tags": [
                     "recurringItems"
                 ],
-                "summary": "List the holdings of extra items a person holds, and those they are billed for",
+                "summary": "List the recurring items a person holds, and those they are billed for",
                 "description": "Every one, ended ones included, the oldest first, with where each stands today, its unit and its last paid day. A member reads their own, and the person who pays for them theirs; who else may is the permission function's. A holding whose holder the caller may not see is left out. A person the caller may not be given is refused, as an id that names nobody is.",
                 "operationId": "listPersonRecurringItems",
                 "x-permission": "members.recurringItem.view",
@@ -29878,7 +29878,7 @@
                     "recurringItems"
                 ],
                 "summary": "Take an item for a person, or give one",
-                "description": "A member in good standing takes it for themselves, or the person who pays for them does, and anyone signed in takes an item anyone may take. A price paid once raises one line whose record is the item, charged to the saved method, and makes no recurring item, so the answer's recurring item is null. A recurring donation is charged whole on the day it is given, and on that day each month. A price with no amount takes the amount the giver chooses. Where the item has numbered units the first free one is held for them at once. The days up to the day before the next billing day are charged to the saved method of the person who pays for the holder, so the holding then renews with whatever else is due that day; the answer is the holding and the charge, not yet settled, which the client reads until it is. Should the charge fail or be dropped, the take is undone and the unit is free again. A take priced at nothing orders no charge.\n\nOnly the payer's own method is charged, by the payer: anyone else orders the charge only where they hold the permission to charge every record, as an admin's role gives it, and the charge is recorded under them. A caller who is neither the holder nor the person who pays for them is asked a recent reauthentication by the layer; so a member of a household who does not pay for it takes nothing that costs money by themselves. That admin charges an item's line only where their roles manage the matter of the line the take makes, as every admin who charges another person's saved method: a recurring item's term, a fee for a price paid once, a donation for a donation's. Two people taking the last unit at once: one holds it and the other is answered that none is free. The units the item's waitlist asks are free to nobody else; a person offered a unit takes it here, which ends their entry once the unit is taken: at once where nothing is charged, and otherwise once the charge has paid it, so a card declined keeps their place and their offer until it runs out; one whose offer ran out is answered so, and keeps their place. While the charge an earlier take or assignment of the same item for the same person ordered is not settled, a take that would charge is refused as `paymentUnderWay`, and nothing is charged. An item only admins give is not taken this way. It is refused without an `Idempotency-Key`. A take sends the total its preview gave, `expectedTotal`, and where what it would charge now is not that amount it is refused `priceChanged` with the new total, and nothing is written, held or charged.",
+                "description": "A member in good standing takes it for themselves, or the person who pays for them does, and anyone signed in takes an item anyone may take. A price paid once raises one line whose record is the item, charged to the saved method, and makes no recurring item, so the answer's recurring item is null. A recurring donation is charged whole on the day it is given, and on that day each month. A price with no amount takes the amount the giver chooses. Where the item has numbered units the first free one is held for them at once. The days up to the day before the next billing day are charged to the saved method of the person who pays for the holder, so the holding then renews with whatever else is due that day; the answer is the holding and the charge, still unsettled, which the client reads until it is. Should the charge fail or be dropped, the take is undone and the unit is free again. A take priced at nothing orders no charge.\n\nOnly the payer's own method is charged, by the payer: anyone else orders the charge only where they hold the permission to charge every record, as an admin's role gives it, and the charge is recorded under them. A caller who is neither the holder nor the person who pays for them is asked a recent reauthentication by the layer; so a member of a household who does not pay for it takes nothing that costs money by themselves. That admin charges an item's line only where their roles manage the matter of the line the take makes, as every admin who charges another person's saved method: a recurring item's term, a fee for a price paid once, a donation for a donation's. Two people taking the last unit at once: one holds it and the other is answered that none is free. The units the item's waitlist asks are free to nobody else; a person offered a unit takes it here, which ends their entry once the unit is taken: at once where nothing is charged, and otherwise once the charge has paid it, so a card declined keeps their place and their offer until it runs out; one whose offer ran out is answered so, and keeps their place. While the charge an earlier take or assignment of the same item for the same person ordered is not settled, a take that would charge is refused as `paymentUnderWay`, and nothing is charged. An item only admins give is not taken this way. It is refused without an `Idempotency-Key`. A take sends the total its preview gave, `expectedTotal`, and where what it would charge now is not that amount it is refused `priceChanged` with the new total, and nothing is written, held or charged.",
                 "operationId": "takeItem",
                 "x-builtIn": {
                     "for": [
@@ -30105,7 +30105,7 @@
                 "tags": [
                     "recurringItems"
                 ],
-                "summary": "List the holdings of extra items",
+                "summary": "List the recurring items",
                 "description": "Every holding, the oldest first, by words in its holder's name, by the state it stands at today, by item, by a last paid day before a day, by whether it is included and by who bills it, each with its holder and its unit. Words reach the holder's legal name and email address only for a caller who may search those of everyone, as the list of people's do. A holding whose holder the caller may not be given is left out. Every field of a holding is its holder's account, so a filter is taken only from a caller who sees that class of everyone, as the list of people refuses a filter on a field the caller may not see; the rows of a page are left out after it is read, and its size would otherwise tell how many holdings the filter keeps that the caller is not given. A refusal is counted as a security event. A holding's place in this list (readRecurringItemNeighbors) is read under the same sight and refusals.",
                 "operationId": "listRecurringItems",
                 "x-permission": "members.recurringItem.view",
@@ -30291,7 +30291,7 @@
                 "tags": [
                     "recurringItems"
                 ],
-                "summary": "Assign an extra item to a person",
+                "summary": "Assign an item to a person",
                 "description": "An admin gives it, an item only admins give among them, to anyone, in good standing or not. Where the item has numbered units the first free one is held at once. Charged, the days up to the day before the next billing day are charged to the saved method of the person who pays for the holder, the charge recorded under the admin or the key, who holds the permission to charge every record; given without charge, with the reason, the first part of a term is recorded as given, under the permission to waive an amount; its later terms are billed as any other. The answer is the holding and its charge, or none. While the charge an earlier take or assignment of the same item for the same person ordered is not settled, an assignment that would charge is refused as `paymentUnderWay`, and nothing is charged. It is sent the amount its preview, `previewItemAssignment`, gave the caller, and where what it would charge, worked out under the item's lock and the payer's, is not that amount, it is refused as `priceChanged` and nothing is written.\n\nA person who does not exist, or whom the caller may not be given, is `unknownReference`, exactly as one not on file, before anything is written. It asks a recent reauthentication, and is refused without an `Idempotency-Key`.\n\nAn integration key given the permission assigns an item as an admin does, and the holding and its charge record the key as who did it. Until the migrations that keep the key have run, a key is refused as unavailable.",
                 "operationId": "assignItem",
                 "x-permission": "members.recurringItem.create",
@@ -30511,7 +30511,7 @@
                 "tags": [
                     "recurringItems"
                 ],
-                "summary": "Ask what assigning an extra item to a person now would charge",
+                "summary": "Ask what assigning an item to a person now would charge",
                 "description": "The days up to the day before the next billing day, priced by the price quote, the credit of the person who pays that comes off, what their saved method would be charged, and how many units are free; nothing for one given without charge. It finds the person and the price, and asks the caller what the assignment asks, by the assignment's own path, so it refuses what the assignment would refuse and prices what the assignment would charge. Nothing is written, nothing is held and nothing is charged.",
                 "operationId": "previewItemAssignment",
                 "x-permission": "members.recurringItem.create",
@@ -30674,7 +30674,7 @@
                 "tags": [
                     "recurringItems"
                 ],
-                "summary": "Read a holding of an extra item",
+                "summary": "Read a recurring item",
                 "description": "Who holds it and who pays for it, its unit, where it stands today, its last paid day and the next it falls due. It is its holder's account: a holding the caller may not reach is refused, as an id that names nothing is.",
                 "operationId": "readRecurringItem",
                 "x-permission": "members.recurringItem.view",
@@ -30793,7 +30793,7 @@
                 "tags": [
                     "recurringItems"
                 ],
-                "summary": "End a holding of an extra item",
+                "summary": "End a recurring item",
                 "description": "It renews no more and runs to the end of what is paid, with nothing given back; its unit stays held until an admin finds it empty. A member ends their own, and the person who pays for them theirs. A holding asked to end already, or ended, is answered as it is, so a second press changes nothing.",
                 "operationId": "endRecurringItem",
                 "x-builtIn": {
@@ -30964,8 +30964,8 @@
                 "tags": [
                     "recurringItems"
                 ],
-                "summary": "List the messages sent to the holder about one holding of an extra item, the newest first",
-                "description": "The notices of its take, its expiry and its ending, and each step of the sequence that tells them to clear its unit, each with its channel, when it was sent and its delivery state. Whether a message was read is not known. A unit's page shows the first page beside the unit, and this list goes on from its cursor. Whoever may read the holding reads them.",
+                "summary": "List the messages sent to the holder about one recurring item, the newest first",
+                "description": "The notices of its take, its expiry and its ending, and each step of the sequence that tells them to clear its unit, each with its channel, when it was sent and its delivery state. Whether a message was read is not known. Whoever may read the holding reads them.",
                 "operationId": "listRecurringItemMessages",
                 "x-permission": "members.recurringItem.view",
                 "x-builtIn": {
@@ -31279,8 +31279,8 @@
                 "tags": [
                     "recurringItems"
                 ],
-                "summary": "Renew a holding of an extra item that is in grace or has expired, as when a unit included with a plan is no longer included and its member keeps it by paying",
-                "description": "Its holder renews it, or the person who pays for it, and nobody else. Where the holder has room under the item's included units today, it is covered again without charge. Otherwise its first part of a term, from today to the day before its next billing day, is charged as a take's is, at its own price and amount, to the saved method of the person who pays for it, and once that is paid it is a paid holding the billing schedule renews with the dues. The answer is the holding and its charge, not yet settled, which the client reads until it is. Should the charge fail or be dropped, nothing changes but its line, which is voided.\n\nA holder who does not pay for it orders the charge only where they hold the permission to charge every record and their roles manage the matter of its line, as for a take, so a member of a household who does not pay for it renews nothing that costs money by themselves. A holding that is active, or whose last line is still open, is `recurringItemStillRuns`; one undone, asked to end or whose unit was found empty is `recurringItemEnded`; a donation is not renewed, `recurringItemNotRenewable`. While a charge for the same item and holder is not settled, it is `paymentUnderWay`. It is refused without an `Idempotency-Key`. A renewal sends the total its read gave the caller, `expectedTotal`, 0 where it is free, and where what it would charge now is not that amount it is refused `priceChanged` with the new total, and nothing is written or charged.",
+                "summary": "Renew a recurring item that is in grace or has expired, as when a plan stops including a unit and its member keeps it by paying",
+                "description": "Its holder renews it, or the person who pays for it, and nobody else. Where the holder has room under the item's included units today, it is covered again without charge. Otherwise its first part of a term, from today to the day before its next billing day, is charged as a take's is, at its own price and amount, to the saved method of the person who pays for it, and once that is paid it is a paid holding the billing schedule renews with the dues. The answer is the holding and its charge, still unsettled, which the client reads until it is. Should the charge fail or be dropped, nothing changes but its line, which is voided.\n\nA holder who does not pay for it orders the charge only where they hold the permission to charge every record and their roles manage the matter of its line, as for a take, so a member of a household who does not pay for it renews nothing that costs money by themselves. A holding that is active, or whose last line is still open, is `recurringItemStillRuns`; one undone, asked to end or whose unit was found empty is `recurringItemEnded`; a donation is not renewed, `recurringItemNotRenewable`. While a charge for the same item and holder is not settled, it is `paymentUnderWay`. It is refused without an `Idempotency-Key`. A renewal sends the total its read gave the caller, `expectedTotal`, 0 where it is free, and where what it would charge now is not that amount it is refused `priceChanged` with the new total, and nothing is written or charged.",
                 "operationId": "renewRecurringItem",
                 "x-builtIn": {
                     "for": [
@@ -31558,8 +31558,8 @@
                 "tags": [
                     "itemWaitlists"
                 ],
-                "summary": "Read an entry on the waitlist of an extra item",
-                "description": "A client sent the hook `item.waitlistOffered` reads the entry it names, and a page reads one entry again. Its person's own, the payer's, a household adult's, or any for a role that sees people's accounts; one the caller may not reach is answered not found. Where it stands and its position are worked out now.",
+                "summary": "Read an entry on the waitlist of an item, as the hook `item.waitlistOffered` names one",
+                "description": "Its person's own, the payer's, a household adult's, or any for a role that sees people's accounts; one the caller may not reach is answered not found. Where it stands and its position are worked out now.",
                 "operationId": "readItemWaitlistEntry",
                 "x-permission": "members.itemWaitlistEntry.view",
                 "x-builtIn": {
@@ -31670,8 +31670,8 @@
                 "tags": [
                     "itemWaitlists"
                 ],
-                "summary": "Leave the waitlist of an extra item",
-                "description": "The portal's Leave the waitlist and No thanks, and the admin's Delete on an item's waitlist, call it. The entry ends as left. With a unit offered this declines it, and the unit is offered on at once. One ended is answered as it stands.\n\nAn integration key given the permission removes any entry as an admin does, and the entry records the key as who ended it. Until the migration that keeps the key has run, a key is refused as unavailable.",
+                "summary": "Leave the waitlist of an item",
+                "description": "The entry ends as left, whether its person leaves, turns an offer down or an admin removes it. With a unit offered this declines it, and the unit is offered on at once. One ended is answered as it stands.\n\nAn integration key given the permission removes any entry as an admin does, and the entry records the key as who ended it. Until the migration that keeps the key has run, a key is refused as unavailable.",
                 "operationId": "leaveItemWaitlist",
                 "x-permission": "members.itemWaitlistEntry.delete",
                 "x-builtIn": {
@@ -31842,8 +31842,8 @@
                 "tags": [
                     "itemWaitlists"
                 ],
-                "summary": "List the entries on the waitlist of an extra item, for admins",
-                "description": "The admin's waitlist page of an item calls it. In line order, the first to join first, in one state or all, each with its position, its offer and the offers it let run out. An entry whose person the caller may not see is left out. Every field of an entry is its person's account, so the filter by state is taken only from a caller who sees that class of everyone, as the list of people refuses a filter on a field the caller may not see; the rows of a page are left out after it is read, and its size would otherwise tell how many entries the filter keeps that the caller is not given. A refusal is counted as a security event.",
+                "summary": "List the entries on the waitlist of an item, for admins",
+                "description": "In line order, the first to join first, in one state or all, each with its position, its offer and the offers it let run out. An entry whose person the caller may not see is left out. Every field of an entry is its person's account, so the filter by state is taken only from a caller who sees that class of everyone, as the list of people refuses a filter on a field the caller may not see; the rows of a page are left out after it is read, and its size would otherwise tell how many entries the filter keeps that the caller is not given. A refusal is counted as a security event.",
                 "operationId": "listItemWaitlistEntries",
                 "x-permission": "members.itemWaitlistEntry.view",
                 "x-rateLimitClass": "admin",
@@ -31972,8 +31972,8 @@
                 "tags": [
                     "itemWaitlists"
                 ],
-                "summary": "List a person's entries on the waitlists of extra items, newest first, ended ones included",
-                "description": "The portal's Items page calls it to show where the member is in line and the offer they hold. A member reads their own, the person who pays for them theirs, and a household's adult those of its people; who else may is the permission function's. A person the caller may not be given is answered not found, as an id that names nobody.",
+                "summary": "List a person's entries on the waitlists of items, newest first, ended ones included",
+                "description": "Where the person is in line and the offer they hold. A member reads their own, the person who pays for them theirs, and a household's adult those of its people; who else may is the permission function's. A person the caller may not be given is answered not found, as an id that names nobody.",
                 "operationId": "listPersonItemWaitlistEntries",
                 "x-permission": "members.itemWaitlistEntry.view",
                 "x-builtIn": {
@@ -32091,8 +32091,8 @@
                 "tags": [
                     "itemWaitlists"
                 ],
-                "summary": "Join the waitlist of an extra item for a person",
-                "description": "The portal's Items page calls it when every unit of an item is taken, for the member or for the person they pay for. The person is offered the next unit that frees, in order of joining, and told; until then the units the waitlist asks are free to nobody else. An entry that stands for the person at the item is answered as it is, so a repeat joins once. It makes no holding and no invoice.",
+                "summary": "Join the waitlist of an item for a person, when every unit of the item is taken",
+                "description": "A member joins for themselves, or for the person they pay for. The person is offered the next unit that frees, in order of joining, and told; until then the units the waitlist asks are free to nobody else. An entry that stands for the person at the item is answered as it is, so a repeat joins once. It makes no holding and no invoice.",
                 "operationId": "joinItemWaitlist",
                 "x-builtIn": {
                     "for": [
@@ -152776,7 +152776,7 @@
                     "units",
                     "waitlistEntries"
                 ],
-                "description": "The includes of the read of an extra item: what a caller may ask for by name in `include`, answered beside the item under `included`. Each is the first page of a list of the item's that has an operation of its own, which goes on from the page's `nextCursor`.\n\n- `units`: The item's numbered units, retired ones included, the oldest first, fifty to a page, as listItemUnits lists them.\n- `waitlistEntries`: The entries on the item's waitlist, in line order, every state, two hundred to a page, as listItemWaitlistEntries lists them."
+                "description": "The includes of the read of an item: what a caller may ask for by name in `include`, answered beside the item under `included`. Each is the first page of a list of the item's that has an operation of its own, which goes on from the page's `nextCursor`.\n\n- `units`: The item's numbered units, retired ones included, the oldest first, fifty to a page, as listItemUnits lists them.\n- `waitlistEntries`: The entries on the item's waitlist, in line order, every state, two hundred to a page, as listItemWaitlistEntries lists them."
             },
             "itemIncluded": {
                 "type": "object",
@@ -152843,7 +152843,7 @@
                     "nextCursor",
                     "previousCursor"
                 ],
-                "description": "One page of the extra items, the oldest first.",
+                "description": "One page of the items, the oldest first.",
                 "properties": {
                     "items": {
                         "type": "array",
@@ -153005,7 +153005,7 @@
                     "recurringItem",
                     "charge"
                 ],
-                "description": "A take of an item, as the API gives it: the recurring item, or none for a price paid once, which holds nothing, and the charge ordered for it, not yet settled, which the client reads until it is; none where it was priced at nothing or given without charge.",
+                "description": "A take of an item, as the API gives it: the recurring item, or none for a price paid once, which holds nothing, and the charge ordered for it, still unsettled, which the client reads until it is; none for a take priced at nothing or given without charge.",
                 "properties": {
                     "recurringItem": {
                         "oneOf": [
@@ -153056,7 +153056,7 @@
                     "createdAt",
                     "updatedAt"
                 ],
-                "description": "A numbered unit of an extra item, as the API gives it: its number, where it is, where it stands today, the day it is to be cleared by where it is to be cleared, who holds it, and whether it is retired.",
+                "description": "A numbered unit of an item, as the API gives it: its number, where it is, where it stands today, the day it is to be cleared by where it is to be cleared, who holds it, and whether it is retired.",
                 "properties": {
                     "id": {
                         "$ref": "#/components/schemas/id",
@@ -153130,7 +153130,7 @@
                     "unit",
                     "holding"
                 ],
-                "description": "A unit of an extra item with who holds it, as the API gives it: what answers \"whose unit is this?\".",
+                "description": "A unit of an item with who holds it, as the API gives it: what answers \"whose unit is this?\".",
                 "properties": {
                     "etag": {
                         "type": "string",
@@ -153161,7 +153161,7 @@
                     "nextCursor",
                     "previousCursor"
                 ],
-                "description": "One page of an extra item's units, the oldest first, retired ones included.",
+                "description": "One page of an item's units, the oldest first, retired ones included.",
                 "properties": {
                     "items": {
                         "type": "array",
@@ -153249,7 +153249,7 @@
                     "endedAt",
                     "recurringItemId"
                 ],
-                "description": "An entry on the waitlist of an extra item, as the API gives it: the item, the person, where it stands and its position in line, the offer it holds, and how it ended with the holding taking the item opened.",
+                "description": "An entry on the waitlist of an item, as the API gives it: the item, the person, where it stands and its position in line, the offer it holds, and how it ended with the holding taking the item opened.",
                 "properties": {
                     "id": {
                         "$ref": "#/components/schemas/id",
@@ -153273,7 +153273,7 @@
                     },
                     "state": {
                         "$ref": "#/components/schemas/itemWaitlistEntryState",
-                        "description": "Where it stands, by the first that fits: accepted or left, as it ended; closed, where the item is no longer offered; offered, while its offer's time is ahead; waiting.",
+                        "description": "Where it stands, by the first that fits: accepted or left, as it ended; closed, where the item is not offered now; offered, while its offer's time is ahead; waiting.",
                         "x-visibility": "account"
                     },
                     "position": {
@@ -153325,7 +153325,7 @@
                             "integer",
                             "null"
                         ],
-                        "description": "How many offers it let run out, for a caller who may list the holdings of items; null for any other caller, until a field can declare the permission that shows it.",
+                        "description": "How many offers it let run out, for a caller who may list the holdings of items; null for any other caller, since no field attribute declares that permission.",
                         "x-visibility": "account"
                     }
                 }
@@ -153338,7 +153338,7 @@
                     "nextCursor",
                     "previousCursor"
                 ],
-                "description": "One page of entries on the waitlists of extra items: an item's in line order, or a person's newest first.",
+                "description": "One page of entries on the waitlists of items: an item's in line order, or a person's newest first.",
                 "properties": {
                     "items": {
                         "type": "array",
@@ -153380,7 +153380,7 @@
                     "offered",
                     "waiting"
                 ],
-                "description": "Where an entry on the waitlist of an extra item stands, worked out when asked and never stored, by the first that fits.\n\n- `accepted`: It ended as its person took the item, with the unit offered or one free.\n- `left`: It ended as its person left the waitlist, or an admin removed it; leaving with an offer declines the unit.\n- `closed`: The item is no longer offered, so the entry waits for nothing.\n- `offered`: A unit is held for it until its offer runs out.\n- `waiting`: It waits for a unit."
+                "description": "Where an entry on the waitlist of an item stands, worked out when asked and never stored, by the first that fits.\n\n- `accepted`: It ended as its person took the item, with the unit offered or one free.\n- `left`: It ended as its person left the waitlist, or an admin removed it; leaving with an offer declines the unit.\n- `closed`: The item is not offered now, so the entry waits for nothing.\n- `offered`: A unit is held for it until its offer runs out.\n- `waiting`: It waits for a unit."
             },
             "jobParameterType": {
                 "type": "string",
@@ -168851,7 +168851,7 @@
                             "null"
                         ],
                         "format": "date",
-                        "description": "The last day paid for; null while its first charge is not yet settled.",
+                        "description": "The last day paid for; null while its first charge is still unsettled.",
                         "x-visibility": "account"
                     },
                     "nextDueOn": {
@@ -169131,7 +169131,7 @@
                     "expired",
                     "ended"
                 ],
-                "description": "Where a holding of an extra item stands on a day, derived from its paid spans, its item's grace and what was asked of it, as standing is, and never stored.\n\n- `active`: Paid through the day, or taken and its first charge not yet settled.\n- `grace`: Its last paid day has passed, and it is still within its item's grace.\n- `expired`: Its grace has passed with nothing more paid; its unit, where it has one, is still held until found empty.\n- `ended`: Ended: its take was undone, its member asked to end it and what was paid has run out, or its unit was found empty."
+                "description": "Where a recurring item stands on a day, derived from its paid spans, its item's grace and what was asked of it, as standing is, and never stored.\n\n- `active`: Paid through the day, or taken and its first charge still unsettled.\n- `grace`: Its last paid day has passed, and it is still within its item's grace.\n- `expired`: Its grace has passed with nothing more paid; its unit, where it has one, is still held until found empty.\n- `ended`: Ended: its take was undone, its member asked to end it and what was paid has run out, or its unit was found empty."
             },
             "recurringItemUnit": {
                 "type": "object",
@@ -169142,7 +169142,7 @@
                     "number",
                     "location"
                 ],
-                "description": "The unit a holding of an extra item hands out, as a holding names it: its id, its number and where it is.",
+                "description": "The unit a recurring item hands out, as a holding names it: its id, its number and where it is.",
                 "properties": {
                     "id": {
                         "$ref": "#/components/schemas/id",
@@ -183913,7 +183913,7 @@
                     "free",
                     "outOfUse"
                 ],
-                "description": "Where a numbered unit of an extra item stands today, derived from its holding, the offers of its item's waitlist and whether it was retired, and never stored.\n\n- `paid`: Held by a holding that is active: paid through today, or taken and its first charge not yet settled.\n- `overdue`: Held by a holding in grace: its last paid day has passed and it may still be paid.\n- `toClear`: Held by a holding that has expired or ended, so the unit is to be cleared by its clear-by day and then confirmed empty.\n- `offered`: Held by nobody and kept for a live offer of the item's waitlist.\n- `free`: Held by nobody and kept for nobody.\n- `outOfUse`: Retired, so it is never free again."
+                "description": "Where a numbered unit of an item stands today, derived from its holding, the offers of its item's waitlist and whether it was retired, and never stored.\n\n- `paid`: Held by a holding that is active: paid through today, or taken and its first charge still unsettled.\n- `overdue`: Held by a holding in grace: its last paid day has passed and it may still be paid.\n- `toClear`: Held by a holding that has expired or ended, so the unit is to be cleared by its clear-by day and then confirmed empty.\n- `offered`: Held by nobody and kept for a live offer of the item's waitlist.\n- `free`: Held by nobody and kept for nobody.\n- `outOfUse`: Retired, so it is never free again."
             },
             "unlinkedChatAccount": {
                 "type": "object",

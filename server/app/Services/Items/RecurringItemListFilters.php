@@ -30,9 +30,7 @@ final readonly class RecurringItemListFilters
         public ?MembershipBiller $billedBy = null,
     ) {}
 
-    /**
-     * Whether any filter is asked, a search among them.
-     */
+    /** Whether any filter is asked, a search among them. */
     public function asked(): bool
     {
         return $this->words !== [] || $this->itemId !== null || $this->state !== null || $this->expiringBefore !== null || $this->included !== null || $this->billedBy !== null;

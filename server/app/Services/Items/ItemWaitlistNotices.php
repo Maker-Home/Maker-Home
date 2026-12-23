@@ -22,13 +22,13 @@ use App\Support\Notifications\Wording;
 use App\Support\System\SystemSettings;
 
 /**
- * The notices of the waitlists of extra items (SVC-10, MSG-2), each to the person on the
- * list: a unit offered, held for them until a moment; and an offer that ran out, after which they keep
- * their place. The offer's link opens the Items page of the portal, behind the sign-in, and acts on
- * nothing. Each is sent by a job the waitlist pushes in the transaction that caused it, and checks when it
- * is sent that its reason still holds: an offer taken, declined or ended since tells nothing. Neither may be
- * switched off, as each is about a unit held for the person (NTF-3). The notifier sends nothing twice for
- * one offer.
+ * The notices of the waitlists of items (SVC-10, MSG-2), each to the person on the list: a unit offered,
+ * held for them until a moment; and an offer that ran out, after which they keep their place.
+ *
+ * The offer's link opens the Store, behind the sign-in, and acts on nothing. Each is sent by a job the
+ * waitlist pushes in the transaction that caused it, and checks when it is sent that its reason still
+ * holds: an offer taken, declined or ended since tells nothing. Neither may be switched off, as each is
+ * about a unit held for the person (NTF-3), and the notifier sends nothing twice for one offer.
  */
 final readonly class ItemWaitlistNotices
 {
@@ -88,7 +88,7 @@ final readonly class ItemWaitlistNotices
      * @param  string  $entryId  The entry's public id.
      * @param  string  $cause  The moment the offer it is about runs out, `U.u`.
      * @return bool Whether it was handed to the notifier: false for an entry gone or ended, or an offer that
-     *              is no longer the live one.
+     *              is not the live one now.
      *
      * @throws \LogicException For a key that is not one of the two.
      */
@@ -119,9 +119,7 @@ final readonly class ItemWaitlistNotices
         return true;
     }
 
-    /**
-     * The organization's time zone; UTC where the setting names none.
-     */
+    /** The organization's time zone; UTC where the setting names none. */
     private function zone(): \DateTimeZone
     {
         $zone = $this->settings->text(SystemSettings::ORGANIZATION_TIME_ZONE);

@@ -19,9 +19,9 @@ use App\Support\Items\RecurringItemFilter;
 use App\Support\Refusal;
 
 /**
- * A person's holdings of extra items as an include of their read (API-25, R577, SVC-2, SVC-8):
- * the first page of the list of those they hold and those they are billed for, ended ones included, the
- * oldest first, at the list's own default size, which listPersonRecurringItems goes on from. Both build their
+ * A person's recurring items as an include of their read (API-25, SVC-2, SVC-8): the first page of the
+ * list of those they hold and those they are billed for, ended ones included, the oldest first, at the
+ * list's own default size, which the list of a person's recurring items goes on from. Both build their
  * page here, so a page and its cursor are the same wherever they are read.
  */
 final readonly class PersonRecurringItemsInclude implements RecordInclude
@@ -38,7 +38,6 @@ final readonly class PersonRecurringItemsInclude implements RecordInclude
     /**
      * One page of the holdings the person holds or is billed for.
      *
-     * @param  Person  $person  The person.
      * @param  PageRequest  $page  The page asked for.
      * @return Page<RecurringItem>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
@@ -52,9 +51,7 @@ final readonly class PersonRecurringItemsInclude implements RecordInclude
         return $found->withItems($this->resources->holdings($found->items));
     }
 
-    /**
-     * Its name: recurringItems.
-     */
+    /** Its name: recurringItems. */
     #[\Override]
     public function name(): PersonInclude
     {
@@ -72,9 +69,7 @@ final readonly class PersonRecurringItemsInclude implements RecordInclude
         return [Permission::MembersRecurringItemView, Permission::MembersRecurringItemMineView];
     }
 
-    /**
-     * It asks no reauthentication, as the list asks none.
-     */
+    /** It asks no reauthentication, as the list asks none. */
     #[\Override]
     public function reauthentication(): Reauthentication
     {
@@ -92,45 +87,35 @@ final readonly class PersonRecurringItemsInclude implements RecordInclude
         return [TokenScope::Everything];
     }
 
-    /**
-     * None: the list names no private class of the person.
-     */
+    /** None: the list names no private class of the person. */
     #[\Override]
     public function getVisibilityClass(): ?VisibilityClass
     {
         return null;
     }
 
-    /**
-     * Eleven: the page, and each fact its rows name, read once for the whole page. Two more count the list's total.
-     */
+    /** Eleven: the page, and each fact its rows name, read once for the whole page. Two more count the list's total. */
     #[\Override]
     public function statements(): int
     {
         return 11;
     }
 
-    /**
-     * The list that goes on from its cursor.
-     */
+    /** The list that goes on from its cursor. */
     #[\Override]
     public function getListOperationId(): string
     {
         return 'listPersonRecurringItems';
     }
 
-    /**
-     * Fifty, the list's own default page.
-     */
+    /** Fifty, the list's own default page. */
     #[\Override]
     public function size(): int
     {
         return PageRequest::DEFAULT_LIMIT;
     }
 
-    /**
-     * None: it is a list.
-     */
+    /** None: it is a list. */
     #[\Override]
     public function resource(): ?string
     {
@@ -141,7 +126,6 @@ final readonly class PersonRecurringItemsInclude implements RecordInclude
      * The first page of the person's holdings, with the list's total.
      *
      * @param  object  $record  The person, a {@see Person}.
-     * @param  Caller  $caller  Who is calling.
      * @return Page<RecurringItem>|Refusal
      *
      * @throws \LogicException When the record is not a person.

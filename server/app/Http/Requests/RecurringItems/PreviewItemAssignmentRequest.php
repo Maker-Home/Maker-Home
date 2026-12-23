@@ -12,7 +12,7 @@ use App\Support\Contract\InputDefault;
 use App\Support\Contract\PartOf;
 
 /**
- * The input of asking what assigning an extra item would charge (SVC-2): the person, the
+ * The input of asking what assigning an item would charge (SVC-2): the person, the
  * term of the item and whether its first part of a term would be given without charge. The assignment sends
  * the same, with why it is given without charge and the total this answered ({@see AssignItemRequest}).
  * Whether the person and the term exist is the operation's to answer, with `unknownReference`.

@@ -16,9 +16,9 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Leave the waitlist of an extra item (SVC-10): the portal's Leave the waitlist and No
- * thanks, and the admin's Delete on an item's waitlist, call it. The entry ends as left. With a unit
- * offered this declines it, and the unit is offered on at once. One ended is answered as it stands.
+ * Leave the waitlist of an item (SVC-10): the entry ends as left, whether its person leaves, turns an
+ * offer down or an admin removes it. With a unit offered this declines it, and the unit is offered on at
+ * once. One ended is answered as it stands.
  *
  * An integration key given the permission removes any entry as an admin does, and the entry records the
  * key as who ended it (API-22). Until the migration that keeps the key has run, a key is refused as
@@ -42,8 +42,6 @@ final readonly class LeaveItemWaitlist
     /**
      * Leave it.
      *
-     * @param  Request  $request  The request, which names the caller.
-     * @param  ItemWaitlistEntryRecord  $itemWaitlistEntryId  The entry the path names.
      * @return ItemWaitlistEntry|Refusal A refusal with code `unavailable` for a key while the update that keeps it has not run.
      */
     public function __invoke(Request $request, ItemWaitlistEntryRecord $itemWaitlistEntryId): ItemWaitlistEntry|Refusal

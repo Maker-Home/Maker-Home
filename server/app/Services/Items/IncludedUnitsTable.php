@@ -8,15 +8,15 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Asks the database whether the included units of items are there yet (SVC-11;
- * docs/codingStandards.md, Code survives a pending migration): the table `item_included_units` and the
- * columns of `recurring_item_periods` that name a row and a membership, which one migration adds, the
- * columns last. It keeps the answer once it is yes: a migration is never taken back. Until the migration
- * has run, no item includes a unit, no holding is included, every take is charged and every holding
- * billed as before, and a change of an item's included units is refused as unavailable. The columns of
- * `item_included_units` that name a role or a certification come with a later migration, the
- * certification's last: until it has run, only a plan includes units, and a row of a role or a
- * certification is refused as unavailable.
+ * Asks the database whether the included units of items are there (SVC-11; docs/codingStandards.md, Code
+ * survives a pending migration): the table `item_included_units` and the columns of
+ * `recurring_item_periods` that name a row and a membership, which one migration adds, the columns last.
+ *
+ * It keeps the answer once it is yes, since a migration is never taken back. Until the migration has run,
+ * no item includes a unit, no holding is included, every take is charged, every holding is billed, and a
+ * change of an item's included units is refused as unavailable; until the later migration that adds the
+ * columns naming a role or a certification has run, the certification's last, only a plan includes units,
+ * and a row of a role or a certification is refused as unavailable.
  */
 final class IncludedUnitsTable
 {

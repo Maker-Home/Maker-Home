@@ -13,10 +13,9 @@ use App\Support\Reports\ReportNumber;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * What the storage reports say (SVC-7, REP-1): the written definition of each word the
- * three reports of holdings share, their columns, and a holding's row, and the definitions of the waiting
- * count, of income by item and of the included units, so that each word is defined once and shown the
- * same way in each.
+ * What the reports of items say (SVC-7, REP-1): the written definition of each word the three reports of
+ * holdings share, their columns, and a holding's row, and the definitions of the waiting count, of income
+ * by item and of the included units, so that each word is defined once and shown the same way in each.
  */
 final class ItemReportWords
 {
@@ -35,9 +34,7 @@ final class ItemReportWords
         ];
     }
 
-    /**
-     * The definition of the waiting count of the units of each service (SVC-10).
-     */
+    /** The definition of the waiting count of the units of each service (SVC-10). */
     public static function waitingNumber(): ReportNumber
     {
         return new ReportNumber('Waiting', 'The entries on the service\'s waitlist made by the end of the day and not ended by then, whether or not a unit was offered to them. A run made before this count was shown has it empty.');

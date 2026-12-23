@@ -8,10 +8,10 @@ use App\Enums\Items\RecurringItemState;
 use App\Enums\Memberships\MembershipBiller;
 
 /**
- * What a list of holdings of extra items keeps to (SVC-7, API-5): one item, one
- * holder, one person who holds or pays, a state today, a last paid day before a day, and whether its
- * latest term was given under an item's included units (SVC-11), who bills it (MIG-28), and words found in
- * its holder's name as the list of people finds them (ADM-1), each optional.
+ * What a list of recurring items keeps to (SVC-7, API-5): one item, one holder, one person who holds or
+ * pays, a state today, a last paid day before a day, and whether its latest term was given under an item's
+ * included units (SVC-11), who bills it (MIG-28), and words found in its holder's name as the list of
+ * people finds them (ADM-1), each optional.
  */
 final readonly class RecurringItemFilter
 {
@@ -43,7 +43,6 @@ final readonly class RecurringItemFilter
     /**
      * Whether a holding read whole is kept, by what is derived of it.
      *
-     * @param  RecurringItemView  $view  The holding.
      * @param  string  $today  Today, `Y-m-d`.
      */
     public function keeps(RecurringItemView $view, string $today): bool

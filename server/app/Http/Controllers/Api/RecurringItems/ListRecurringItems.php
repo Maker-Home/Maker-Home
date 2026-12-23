@@ -13,7 +13,7 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List the holdings of extra items (SVC-7, SVC-12, ADM-1): every holding, the oldest first,
+ * List the recurring items (SVC-7, SVC-12, ADM-1): every holding, the oldest first,
  * by words in its holder's name, by the state it stands at today, by item, by a last paid day before a day, by
  * whether it is included and by who bills it, each with its holder and its unit. Words reach the holder's legal
  * name and email address only for a caller who may search those of everyone, as the list of people's do. A
@@ -38,7 +38,6 @@ final readonly class ListRecurringItems
     /**
      * One page of the holdings.
      *
-     * @param  ListRecurringItemsRequest  $request  The filters and the page.
      * @return Page<RecurringItem>|Refusal A refusal: `permissionMissing` for a filter from a caller who
      *                                     does not see every holder's account, or `secondFactorNeeded`
      *                                     where only their roles would let them and those powers are not

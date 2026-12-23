@@ -87,15 +87,14 @@ use App\Support\Pricing\QuoteAsk;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The items part (SVC-1 to SVC-3): extra items, the terms each is offered on, and
- * their numbered units.
+ * The items part (SVC-1 to SVC-3): the items, the terms each is offered on, and their numbered units.
  *
  * It declares the contract {@see UnitOccupancy}, which units are held, and binds its stub with
  * `singletonIf()`, so the holdings part's own, bound with `singleton()` in its own service provider,
- * stands whichever runs first. It registers a term of an item in {@see QuotableThings}, under the type
- * of line `itemTerm`, declares the purpose an item's pictures are kept under, and resolves the path
- * parameters `itemId`, `itemPictureId` and `itemUnitId`. No column of its tables refers to a person, so
- * it holds nothing a merge moves.
+ * stands whichever runs first. It registers a term of an item in {@see QuotableThings}, under the type of
+ * line `itemTerm`, declares the purpose an item's pictures are kept under, and resolves the path parameters
+ * `itemId`, `itemPictureId` and `itemUnitId`. No column of its tables refers to a person, so it holds
+ * nothing a merge moves.
  */
 final class ItemsServiceProvider extends ServiceProvider
 {
@@ -172,7 +171,7 @@ final class ItemsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $recordNames = $this->app->make(AuditRecordNames::class);
-        // A place on a waiting list is named by its person and its extra service, a service held by its holder and the service.
+        // A place on a waiting list is named by its person and its item, a recurring item by its holder and the item.
         $recordNames->addNamedBy(ItemWaitlistEntry::class, $recordNames->joining(ItemWaitlistEntry::class, 'person_id', ' for ', 'item_id'));
         $recordNames->addNamedBy(RecurringItem::class, $recordNames->joining(RecurringItem::class, 'holder_person_id', ': ', 'item_id'));
         $recordNames->addThroughParent(ItemIncludedUnit::class, ItemPicture::class, ItemPrice::class, ItemUnit::class, ItemPurchase::class, ListedItem::class, RecurringItemPeriod::class, UnitRelease::class);

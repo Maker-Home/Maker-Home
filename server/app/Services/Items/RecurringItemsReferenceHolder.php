@@ -18,22 +18,14 @@ use App\Support\Refusal;
  */
 final readonly class RecurringItemsReferenceHolder implements PersonReferenceHolder
 {
-    /**
-     * Nothing of holdings stands in a merge's way.
-     *
-     * @param  PersonMerge  $merge  The merge.
-     */
+    /** Nothing of holdings stands in a merge's way. */
     #[\Override]
     public function checkMerge(PersonMerge $merge): ?Refusal
     {
         return null;
     }
 
-    /**
-     * Move each column that names the person merged to the person kept, through the audit path.
-     *
-     * @param  PersonMerge  $merge  The merge.
-     */
+    /** Move each column that names the person merged to the person kept, through the audit path. */
     #[\Override]
     public function moveReferences(PersonMerge $merge): void
     {

@@ -8,9 +8,8 @@ use App\Contracts\PathRecordResolver;
 use App\Models\Items\RecurringItem;
 
 /**
- * Resolves `recurringItemId` in a path (SEC-10): a holding of an extra item, by its
- * public id, whatever it stands at. Whether the caller may reach it is the permission function's, asked
- * next, through its holder.
+ * Resolves `recurringItemId` in a path (SEC-10): a recurring item, by its public id, whatever it stands
+ * at. Whether the caller may reach it is the permission function's, asked next, through its holder.
  */
 final readonly class RecurringItemPathResolver implements PathRecordResolver
 {
@@ -31,9 +30,7 @@ final readonly class RecurringItemPathResolver implements PathRecordResolver
         return $this->holdings->find($value);
     }
 
-    /**
-     * None: its id is judged as a first record.
-     */
+    /** None: its id is judged as a first record. */
     #[\Override]
     public function parentParameter(): ?string
     {

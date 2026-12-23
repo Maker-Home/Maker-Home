@@ -1,25 +1,17 @@
 {{--
-    One recurring item, a page under the record head with no field of its own
-    (App\Http\Controllers\Admin\Store\ShowRecurringItem, SVC-4, SVC-8, POR-20, PAY-18, ADM-1, D317): $holding
-    as readRecurringItem answers it.
+    A recurring item's page, under the record head with no field of its own (SVC-4, SVC-8, ADM-1): $holding as
+    readRecurringItem answers it, $steps the way back and stepping, $kept the page it was opened from, which
+    every address that comes back to it keeps.
 
-    Under its head (<x-record-head>, the part #recurringHead), which stays in view: the way back and stepping
-    ($steps), the item's name and the holder's, with its status beside it in its tone, and no Save. Its one main
-    act stands where Save would: End, or Stop for a donation, while it still runs, working where the item says
-    the person may end it ($holding->yours->mayEnd) and drawn disabled where not; or, once it has ended or
-    expired with its unit not yet emptied, "Unit is empty", which sends $emptyKey once, drawn disabled, with the
-    kit's sentence, where the person may not confirm a unit empty. Each is an "are you sure" box
-    (<x-confirm-action>) carrying the version tag of what it changes (App\Support\Admin\RecordTags): End the
-    holding's, and "Unit is empty" the unit's as its own read gives it ($unitTag; null where that read was not
-    made or refused). Each acts in place (public/assets/parts.js), redrawing the head and the facts
-    (ShowRecurringItem::WHOLE), with the sentence as the notice, and a refusal of either is said as the page's
-    notice. Every address of the page that comes back to it keeps where it was opened from ($kept).
-
-    Its one section, Recurring item: whose it is and who pays, its amount and term, its unit with a link to the
-    unit's page, its status, the day it began, its paid-through day, what comes next, and whether its first term
-    was given without charge and why. Its Amount reads Included while it is included, and a line under the facts
-    names what it is included with, or, once it is in grace or expired, that it is no longer included and until
-    when it is kept (IncludedWords::adminLine).
+    Where Save would stand: End, or Stop for a donation, while it still runs, working where
+    $holding->yours->mayEnd says so; or, once it has ended or expired with its unit still to be emptied, "Unit
+    is empty", which sends $emptyKey once, drawn disabled with the kit's sentence where the person may not
+    confirm a unit empty. Each is an "are you sure" box (<x-confirm-action>) carrying the version tag of what it
+    changes: End the holding's, "Unit is empty" the unit's ($unitTag; null where its read was not made or
+    refused). Each redraws the head and the facts in place (ShowRecurringItem::WHOLE), and a refusal is said as
+    the page's notice. Its Amount reads Included while it is included, and a line under the facts names what it
+    is included with, or, in grace or expired, that it is included no more and until when it is kept
+    (IncludedWords::adminLine).
 --}}
 @use('App\Http\Controllers\Admin\Store\ConfirmUnitEmpty')
 @use('App\Http\Controllers\Admin\Store\EndRecurringItem')

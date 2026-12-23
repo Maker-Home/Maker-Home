@@ -26,12 +26,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /portal/store/{itemId}/prices/{itemPriceId}/method-saves`: save a card, for a member with none
- * saved, before buying an item (POR-20, PAY-36, `savePaymentMethod`), by the path the
- * member's Billing page saves one: a checkout that charges nothing, at the plugin chosen of those offered
- * for recurring charges that save a method ({@see PaymentChoice}), on the checkout page, which comes back
- * to the page that buys the item, with the amount the giver chose, once it is done. Saving where none is saved asks no reauthentication. A refusal goes
- * back to that page in the API's words.
+ * `POST /portal/store/{itemId}/prices/{itemPriceId}/method-saves`: save a card, for a member with none saved,
+ * before buying an item (PAY-36, POR-20).
+ *
+ * It is the path the Billing page saves one by: a checkout that charges nothing, at the plugin chosen of those
+ * offered for recurring charges that save a method ({@see PaymentChoice}), whose page comes back to the page
+ * that buys the item, with the amount the giver chose. Saving where none is saved asks no reauthentication.
  */
 #[RespondsWith(PageReason::Payment)]
 final readonly class SaveCardToBuy
@@ -60,8 +60,6 @@ final readonly class SaveCardToBuy
      * Start the checkout that saves the card.
      *
      * @param  Request  $request  The form, with its idempotency key and an amount the giver chose.
-     * @param  string  $itemId  The item's id, from the path.
-     * @param  string  $itemPriceId  The price's id, from the path.
      */
     public function __invoke(Request $request, string $itemId, string $itemPriceId): RedirectResponse
     {

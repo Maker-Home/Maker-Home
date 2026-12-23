@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Enums\Items;
 
 /**
- * Where a holding of an extra item stands on a day (SVC-4, SVC-8), derived from its paid
- * spans, its item's grace and what was asked of it, as standing is, and never stored (P6).
+ * Where a recurring item stands on a day (SVC-4, SVC-8), derived from its paid spans, its item's grace and
+ * what was asked of it, as standing is, and never stored (P6).
  */
 enum RecurringItemState: string
 {
-    /** Paid through the day, or taken and its first charge not yet settled. */
+    /** Paid through the day, or taken and its first charge still unsettled. */
     case Active = 'active';
 
     /** Its last paid day has passed, and it is still within its item's grace. */

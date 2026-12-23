@@ -37,7 +37,6 @@ final readonly class ItemRecordResource implements PathRecordResource
      * Lock the item the path names, and answer it as its read would; nothing where the read would refuse.
      *
      * @param  ResolvedPath  $path  The path's records, the item among them.
-     * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
     public function lockAndGet(ResolvedPath $path, Caller $caller): ?ItemResource
