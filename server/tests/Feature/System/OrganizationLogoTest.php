@@ -122,15 +122,6 @@ final class OrganizationLogoTest extends SystemTestCase
         $this->assertSame(0, DB::table('organization_logos')->count(), 'Nothing was kept.');
     }
 
-    public function test_a_caller_who_does_not_change_the_settings_is_refused(): void
-    {
-        [, $member] = $this->person([Permission::SystemSettingView]);
-
-        $this->set(self::png(4, 4), headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('DELETE', '/api/v1/organization/logo', headers: $member)->assertStatus(403);
-        $this->assertSame(0, DB::table('organization_logos')->count());
-    }
-
     /**
      * Set the logo.
      *

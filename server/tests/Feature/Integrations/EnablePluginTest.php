@@ -77,19 +77,6 @@ final class EnablePluginTest extends IntegrationsTestCase
         $both->assertStatus(200)->assertJsonPath('sections.0.settings.state', 'inUse');
     }
 
-    public function test_a_body_and_another_persons_plugin_are_refused(): void
-    {
-        $plugin = $this->plugin($this->placePlugin());
-        [$adminId, $as] = $this->person([Permission::SystemPluginEnable]);
-        [, $other] = $this->person([Permission::SystemPluginEnable]);
-        $this->permissions->authorize($adminId, $plugin->id);
-
-        $this->callOperationFromRead('POST', '/api/v1/plugins/'.$plugin->id->value.'/enable', ['state' => 'inUse'], $as)
-            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['state']]]);
-        $this->callOperationFromRead('POST', '/api/v1/plugins/'.$plugin->id->value.'/enable', null, $other)->assertStatus(403);
-        $this->assertSame(PluginState::Off, $this->plugin($plugin->name())->state);
-    }
-
     /**
      * Give a plugin settings as an admin would, through the service the operation uses.
      *

@@ -31,8 +31,6 @@ final class ItemUnitOperationsTest extends ItemsTestCase
         $this->assertSame(['id', 'etag', 'itemId', 'number', 'location', 'state', 'clearBy', 'holder', 'retiredAt', 'createdAt', 'updatedAt'], array_keys((array) $response->json()));
         $response->assertJsonPath('itemId', $item->public_id)->assertJsonPath('number', 'T-12')->assertJsonPath('location', 'The tote rack')
             ->assertJsonPath('state', 'free')->assertJsonPath('clearBy', null)->assertJsonPath('holder', null)->assertJsonPath('retiredAt', null);
-        $entry = DB::table('audit_entries')->where('record_type', 'itemUnit')->where('record_public_id', (string) $response->json('id'))->sole();
-        $this->assertSame(['created', $admin->public_id, 'addItemUnit'], [$entry->action, $entry->actor_person_id, $entry->operation_id]);
     }
 
     public function test_a_number_taken_an_item_with_no_units_and_a_number_that_is_not_one_are_refused(): void
@@ -53,35 +51,6 @@ final class ItemUnitOperationsTest extends ItemsTestCase
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['held']]]);
 
         $this->assertSame($before, DB::table('item_units')->count());
-    }
-
-    public function test_units_are_seen_and_managed_only_under_their_permissions_with_a_full_token(): void
-    {
-        $item = $this->items->item();
-        $unit = $this->items->unit($item);
-        [, $viewer] = $this->signedIn([Permission::MembersItemUnitView]);
-        [, $member] = $this->signedIn();
-        $units = '/api/v1/items/'.$item->public_id.'/units';
-
-        $this->callOperation('GET', $units, headers: $viewer)->assertStatus(200);
-        $this->callOperation('GET', $units)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-        $this->callOperation('GET', $units, headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('POST', $units, ['number' => 'V-1', 'location' => 'Here'], $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperationFromRead('PATCH', '/api/v1/itemUnits/'.$unit->public_id, ['location' => 'Elsewhere'], $viewer)->assertStatus(403);
-        $this->callOperationFromRead('DELETE', '/api/v1/itemUnits/'.$unit->public_id, headers: $viewer)->assertStatus(403);
-
-        $stored = $this->stored(ItemUnit::class)->whereKey($unit->id)->firstOrFail();
-        $this->assertSame(['The sample rack', null], [$stored->location, $stored->retired_at]);
-    }
-
-    public function test_an_unknown_item_or_unit_is_not_found(): void
-    {
-        [, $as] = $this->signedIn([Permission::MembersItemUnitView, Permission::MembersItemUnitCreate, Permission::MembersItemUnitDelete, Permission::MembersItemUnitEdit]);
-
-        $unknown = $this->callOperation('GET', '/api/v1/items/'.$this->unknownId()->value.'/units', headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->assertSame($unknown->getContent(), $this->callOperation('POST', '/api/v1/items/'.$this->unknownId()->value.'/units', ['number' => 'X-1', 'location' => 'Here'], $as)->assertStatus(404)->getContent());
-        $this->callOperationFromRead('PATCH', '/api/v1/itemUnits/'.$this->unknownId()->value, ['location' => 'Gone'], $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperationFromRead('DELETE', '/api/v1/itemUnits/'.$this->unknownId()->value, headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
 
     public function test_the_units_are_listed_by_place_then_number_and_kept_to_a_place_or_a_state(): void

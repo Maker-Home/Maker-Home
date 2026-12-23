@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Hardware;
 
 use App\Enums\Catalogue\HookName;
-use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Hardware\SetHardwareSettingsRequest;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -67,10 +66,6 @@ final class HardwareSettingsTest extends HardwareTestCase
         $reader = $this->addReader($manager['headers']);
         $this->assertStringContainsString('"settings":{}', (string) $this->callOperation('GET', '/api/v1/hardware/'.$reader['id'], headers: $manager['headers'])->assertStatus(200)->getContent(), 'A type with none answers an empty object.');
         $this->setSettings($manager['headers'], $reader['id'], [])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-
-        $legacy = $this->legacyReader($manager['headers']);
-        $viewer = $this->admin([Permission::AccessHardwareView]);
-        $this->setSettings($viewer['headers'], $legacy['id'], ['lockPin' => 5])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     /**

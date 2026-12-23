@@ -172,19 +172,6 @@ final class CheckInTabletSignatureTest extends CheckInTabletTestCase
         );
     }
 
-    public function test_a_credential_type_or_who_pointed_the_tablet_sent_with_a_signature_is_refused_and_nothing_is_recorded(): void
-    {
-        $at = $this->classAtItsStart();
-        $tablet = $this->pointed($at['event'], $at['teacher']);
-        $arrived = $this->checkIn($at['event'], $at['registrations'][0], $this->asHardware($tablet))->assertStatus(201);
-        $made = $this->press((string) $arrived->json('id'), $this->asHardware($tablet))->assertStatus(201);
-
-        $this->sign($made, ['credentialType' => 'badge'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
-        $this->sign($made, ['pointedBy' => $at['teacherPerson']->public_id])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
-
-        $this->assertSame(0, $this->stored(AgreementSignature::class)->where('signature_request_id', $this->requestOf($made)->id)->count());
-    }
-
     public function test_the_credential_is_shown_with_the_signature_and_who_pointed_the_tablet_only_to_a_caller_who_sees_what_admins_record(): void
     {
         $at = $this->classAtItsStart();

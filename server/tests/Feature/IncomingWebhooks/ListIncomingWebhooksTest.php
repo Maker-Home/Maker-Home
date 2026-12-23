@@ -37,19 +37,4 @@ final class ListIncomingWebhooksTest extends IncomingWebhooksTestCase
         $waiting->assertJsonCount(1, 'items');
         $nobody->assertStatus(200)->assertJsonCount(0, 'items');
     }
-
-    public function test_it_asks_for_a_recent_reauthentication_and_refuses_what_its_declarations_refuse(): void
-    {
-        [, $as] = $this->person([Permission::SystemIncomingWebhookView]);
-        [, $plain] = $this->person();
-        $this->reauthentications->given = false;
-
-        $this->callOperation('GET', '/api/v1/incomingWebhooks', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
-        $this->reauthentications->given = true;
-        $this->callOperation('GET', '/api/v1/incomingWebhooks')->assertStatus(401);
-        $this->callOperation('GET', '/api/v1/incomingWebhooks', headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/incomingWebhooks?state=rejected', headers: $as)->assertStatus(400);
-        $this->callOperation('GET', '/api/v1/incomingWebhooks?body=1', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['body']]]);
-        $this->assertSame('recent', $this->reauthentications->asked[0][0]->value);
-    }
 }

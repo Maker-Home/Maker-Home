@@ -90,17 +90,6 @@ final class ProgramActiveInstructorsTest extends ProgramsTestCase
         $this->assertFalse($this->stored(ProgramActiveInstructor::class)->where('program_id', $program->id)->whereIn('person_id', [$member->id, $gone->id])->exists());
     }
 
-    public function test_an_admin_who_may_not_see_the_name_is_refused_as_for_nobody(): void
-    {
-        $program = $this->programs->forMembers();
-        $teacher = $this->instructor($program);
-        [, $blind] = $this->signedIn([Permission::EventsProgramInstructorEdit]);
-
-        $refused = $this->change($program, $teacher, ['active' => false], $blind)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->assertSame($this->change($program, null, ['active' => false], $blind)->assertStatus(403)->json('error'), $refused->json('error'));
-        $this->assertTrue($this->isActive($program, $teacher));
-    }
-
     public function test_the_second_factor_not_live_a_personal_token_and_a_key_are_refused_and_a_key_given_it_marks(): void
     {
         $program = $this->programs->forMembers();

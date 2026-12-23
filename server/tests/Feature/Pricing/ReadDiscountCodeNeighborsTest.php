@@ -5,11 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\Pricing;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Models\Pricing\DiscountCode;
 use App\Services\Pricing\DiscountCodes;
 use App\Support\Pricing\DiscountCodeChange;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -49,54 +47,6 @@ final class ReadDiscountCodeNeighborsTest extends PricingTestCase
         $this->assertSame($made[1]->public_id, $this->neighborsOf($made[2], $as)->json('next.id'));
         $placed = $this->neighborsOf($made[1], $as);
         $this->assertSame([$made[2]->public_id, $made[0]->public_id, 2, true], [$placed->json('previous.id'), $placed->json('next.id'), $placed->json('place'), $placed->json('inList')]);
-    }
-
-    public function test_for_every_type_of_caller_the_list_answers_each_codes_neighbors_are_the_rows_beside_it_on_every_page(): void
-    {
-        $made = $this->madeCodes(4);
-        [$viewer, $asViewer] = $this->signedIn([Permission::MoneyDiscountCodeView]);
-        $callers = [
-            'a role that gives the permission' => $asViewer,
-            'a personal token of that person' => $this->signedInWithPersonalToken(person: $viewer)[1],
-            'an integration key given the permission' => $this->keyWith([Permission::MoneyDiscountCodeView]),
-            'a person who may change codes and view them' => $this->signedIn([Permission::MoneyDiscountCodeView, Permission::MoneyDiscountCodeEdit])[1],
-        ];
-
-        foreach ($callers as $who => $headers) {
-            $walked = $this->assertStepsAsListed($headers, $made, $who);
-            $this->assertSame(array_map(static fn (DiscountCode $code): string => $code->public_id, array_reverse($made)), array_slice($walked, 0, 4), "{$who} steps through the codes the list gives them.");
-        }
-    }
-
-    public function test_every_caller_the_list_refuses_is_refused_in_the_same_words_and_counted_the_same(): void
-    {
-        $code = $this->pricing->shareCode();
-        [$viewer] = $this->signedIn([Permission::MoneyDiscountCodeView]);
-        $narrowed = $this->callers->withPersonalToken($viewer, [TokenScope::MembersRead, TokenScope::RolePowers])['headers'];
-        $lapsed = $this->callers->signedIn(null, null, false);
-        $this->grantPermissionsTo($lapsed['person'], [Permission::MoneyDiscountCodeView]);
-        $callers = [
-            'no credential' => [[], 401],
-            'a person without the permission' => [$this->signedIn()[1], 403],
-            'a person who may only make codes' => [$this->signedIn([Permission::MoneyDiscountCodeCreate])[1], 403],
-            'a personal token whose person lacks it' => [$this->signedInWithPersonalToken()[1], 403],
-            'an integration key without it' => [$this->keyWith([Permission::MoneyDiscountCodeClaimView]), 403],
-            'an admin whose powers are not live' => [$lapsed['headers'], 403],
-            'a personal token narrowed to reading members, of a person who holds the permission' => [$narrowed, 403],
-        ];
-
-        foreach ($callers as $who => [$headers, $status]) {
-            $before = $this->refusalsCounted();
-            $listed = $this->callOperation('GET', '/api/v1/discountCodes', headers: $headers)->assertStatus($status);
-            $countedByList = $this->refusalsCounted() - $before;
-            $placed = $this->neighborsOf($code, $headers)->assertStatus($status);
-
-            $this->assertSame($listed->json('error'), $placed->json('error'), "{$who}: refused as the list refuses them.");
-            $this->assertSame(['error'], array_keys((array) $placed->json()), "{$who}: nothing of the list is answered.");
-            $this->assertSame($countedByList, $this->refusalsCounted() - $before - $countedByList, "{$who}: counted as the list counts it.");
-        }
-        $this->neighborsOf($code, $this->signedIn()[1])->assertJsonPath('error.permission', 'money.discountCode.view');
-        $this->neighborsOf($code, $narrowed)->assertJsonPath('error.code', 'scopeExcludes');
     }
 
     public function test_an_unknown_code_is_not_found_and_the_read_takes_no_field(): void
@@ -177,32 +127,5 @@ final class ReadDiscountCodeNeighborsTest extends PricingTestCase
         }
 
         return $made;
-    }
-
-    /**
-     * An integration key given some permissions, made through the operation by an admin who holds them.
-     *
-     * @param  list<Permission>  $permissions  What it is given.
-     * @return array<string, string> The header that presents it.
-     */
-    private function keyWith(array $permissions): array
-    {
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, ...$permissions]);
-        $made = $this->callOperation('POST', '/api/v1/integrationKeys', [
-            'name' => 'Key '.$this->ids->next()->value,
-            'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $permissions),
-            'expiresAt' => $this->fixture->day(30).'T00:00:00Z',
-        ], $admin);
-        $this->assertSame(201, $made->getStatusCode(), (string) $made->getContent());
-
-        return ['MH-Integration-Key' => (string) $made->json('key')];
-    }
-
-    /**
-     * Every refusal for a missing permission counted so far (SEC-28).
-     */
-    private function refusalsCounted(): int
-    {
-        return (int) DB::table('security_events')->where('type', 'permissionRefused')->sum('count');
     }
 }

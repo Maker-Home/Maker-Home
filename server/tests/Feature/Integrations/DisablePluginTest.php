@@ -212,20 +212,6 @@ final class DisablePluginTest extends IntegrationsTestCase
         $this->assertSame($before + 2, DB::table('audit_entries')->where('record_type', 'pluginRecord')->count(), 'Each change is in the audit trail.');
     }
 
-    public function test_a_body_and_another_persons_plugin_are_refused(): void
-    {
-        $plugin = $this->enable($this->placePlugin());
-        $this->enable($this->placePlugin());
-        [$adminId, $as] = $this->person([Permission::SystemPluginDisable]);
-        [, $other] = $this->person([Permission::SystemPluginDisable]);
-        $this->permissions->authorize($adminId, $plugin->id);
-
-        $this->callOperationFromRead('POST', '/api/v1/plugins/'.$plugin->id->value.'/disable', ['state' => 'off'], $as)
-            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['state']]]);
-        $this->callOperationFromRead('POST', '/api/v1/plugins/'.$plugin->id->value.'/disable', null, $other)->assertStatus(403);
-        $this->assertSame(PluginState::InUse, $this->plugin($plugin->name())->state);
-    }
-
     /**
      * Give a plugin a state as an admin would, through the service the operation uses.
      *

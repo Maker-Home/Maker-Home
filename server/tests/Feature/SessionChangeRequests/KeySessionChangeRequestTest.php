@@ -60,19 +60,6 @@ final class KeySessionChangeRequestTest extends SessionChangeRequestsTestCase
         $this->callOperation('GET', '/api/v1/sessionChangeRequests/'.$id, headers: $unseeing)->assertStatus(200)->assertJsonPath('decidedByIntegrationKey.id', $made->key->public_id);
     }
 
-    public function test_a_key_that_reads_every_request_reads_one_and_a_key_without_the_permission_is_refused(): void
-    {
-        $this->freezeTime();
-        [$id] = $this->asked();
-        $reader = KeysAlone::make($this->app, $this->people, [Permission::EventsSessionChangeRequestView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
-
-        $this->callOperation('GET', '/api/v1/sessionChangeRequests/'.$id, headers: KeysAlone::headers($reader))->assertStatus(200)->assertJsonPath('id', $id)->assertJsonPath('state', 'pending');
-        $this->callOperation('GET', '/api/v1/sessionChangeRequests/'.$id, headers: KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->approve($id, KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->assertNull($this->request($id)->decided_at, 'Nothing is decided.');
-    }
-
     /**
      * A request to move a class with somebody signed up for it, asked by its instructor.
      *

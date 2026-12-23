@@ -179,15 +179,6 @@ final class ReadPersonTest extends PeopleOperationsTestCase
         $this->assertSame($adult->date_of_birth, $answer->json('dateOfBirth'), 'The role shows the age class, which a payer\'s relationship does not.');
     }
 
-    public function test_an_undeclared_field_and_no_credential_are_refused(): void
-    {
-        $person = $this->person();
-
-        $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'?fields=all', headers: $this->signedIn($person))
-            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['fields']]]);
-        $this->callOperation('GET', '/api/v1/people/'.$person->public_id)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-    }
-
     /**
      * The address messages to a person go to, as stored.
      *

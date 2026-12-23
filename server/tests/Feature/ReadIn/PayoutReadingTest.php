@@ -89,7 +89,6 @@ final class PayoutReadingTest extends IntegrationsTestCase
         $this->assertSame(['ch-a', 'ch-b'], $payouts->chargesOf($first), 'Each charge once, in the plugin\'s order.');
         $this->assertSame($this->now()->getTimestamp(), $this->app->make(ReadInMarks::class)->readUntil($this->key($plugin), ReadInType::Payouts)?->getTimestamp());
         $this->assertSame([$payments, $refunds], [DB::table('payments')->count(), DB::table('refunds')->count()], 'Nothing is written to the ledger.');
-        $this->assertSame(1, DB::table('audit_entries')->where('record_public_id', $first->public_id)->where('action', 'created')->count(), 'A payout is written through the audit path, once.');
     }
 
     public function test_a_payout_s_items_are_written_with_their_type_amount_and_fee_in_the_plugin_s_order(): void

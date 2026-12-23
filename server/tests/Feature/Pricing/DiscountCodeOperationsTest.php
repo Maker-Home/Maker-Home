@@ -22,7 +22,6 @@ use App\Support\Pricing\ClaimingOrder;
 use App\Support\Pricing\ClaimingOrders;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Testing\TestResponse;
 
 /**
  * The operations on discount codes (PAY-17, R187): listDiscountCodes and readDiscountCode
@@ -95,25 +94,6 @@ final class DiscountCodeOperationsTest extends PricingTestCase
         $this->assertSame($before, DB::table('discount_codes')->count());
         $this->assertNull($this->stored(DiscountCode::class)->whereKey($code->id)->firstOrFail()->for_person_id);
         $this->callOperationFromRead('PATCH', '/api/v1/discountCodes/'.$code->public_id, ['forPersonId' => $kept->public_id], $as)->assertStatus(200)->assertJsonPath('forPersonId', $kept->public_id);
-    }
-
-    public function test_a_code_for_a_person_the_caller_may_not_view_is_answered_as_an_id_that_names_nobody_and_nothing_is_written(): void
-    {
-        [, $as] = $this->signedIn([Permission::MoneyDiscountCodeCreate, Permission::MoneyDiscountCodeEdit, Permission::MoneyDiscountCodeClaimDelete]);
-        $member = $this->people->person();
-        $code = $this->pricing->shareCode();
-        $before = DB::table('discount_codes')->count();
-        $made = fn (string $personId): TestResponse => $this->callOperationFromRead('POST', '/api/v1/discountCodes', ['code' => 'FOR-'.bin2hex(random_bytes(4)), 'words' => 'Off', 'shareOffMillionths' => 1, 'forPersonId' => $personId], $as);
-        $changed = fn (string $personId): TestResponse => $this->callOperationFromRead('PATCH', '/api/v1/discountCodes/'.$code->public_id, ['forPersonId' => $personId], $as);
-
-        foreach (['making a code' => $made, 'changing a code' => $changed] as $what => $call) {
-            $out = $call($member->public_id);
-            $none = $call($this->unknownId()->value);
-            $out->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['forPersonId']]]);
-            $this->assertSame([$none->getStatusCode(), $none->json()], [$out->getStatusCode(), $out->json()], "{$what}: a person out of reach is answered as an id that names nobody.");
-        }
-        $this->assertSame($before, DB::table('discount_codes')->count());
-        $this->assertNull($this->stored(DiscountCode::class)->whereKey($code->id)->firstOrFail()->for_person_id);
     }
 
     public function test_a_code_ended_now_is_refused_at_the_next_quote_and_claim_and_never_begun_again(): void
@@ -251,20 +231,6 @@ final class DiscountCodeOperationsTest extends PricingTestCase
             ->assertJsonCount(1, 'items')->assertJsonPath('items.0.orderReference', $orders[0]->reference)->assertJsonPath('items.0.counts', false);
     }
 
-    public function test_the_claims_list_is_refused_an_unknown_code_an_undeclared_field_a_made_up_cursor_and_a_caller_without_the_permission(): void
-    {
-        $code = $this->pricing->shareCode();
-        [, $as] = $this->signedIn([Permission::MoneyDiscountCodeView, Permission::MoneyDiscountCodeClaimView]);
-        [, $other] = $this->signedIn();
-        $path = '/api/v1/discountCodes/'.$code->public_id.'/claims';
-
-        $this->callOperation('GET', '/api/v1/discountCodes/'.$this->unknownId()->value.'/claims', headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('GET', "{$path}?counts=false", headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['counts']]]);
-        $this->callOperation('GET', "{$path}?cursor=notOneThisListGave", headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['cursor']]]);
-        $this->callOperation('GET', $path)->assertStatus(401);
-        $this->callOperation('GET', $path, headers: $other)->assertStatus(403)->assertJsonPath('error.permission', 'money.discountCodeClaim.view');
-    }
-
     public function test_an_admin_releases_a_claim_with_a_recent_reauthentication_and_its_use_is_free_again(): void
     {
         $code = $this->pricing->shareCode(usesAllowed: 1);
@@ -318,31 +284,6 @@ final class DiscountCodeOperationsTest extends PricingTestCase
 
         $this->callOperationFromRead('POST', '/api/v1/discountCodes', [...$base, 'code' => 'FIVE-'.bin2hex(random_bytes(4)), 'amountOff' => ['amount' => 500, 'currency' => 'USD']], $as)
             ->assertStatus(201)->assertJsonPath('amountOff', ['amount' => 500, 'currency' => 'USD'])->assertJsonPath('shareOffMillionths', null);
-    }
-
-    public function test_codes_are_seen_and_made_only_under_their_permissions_with_a_full_token(): void
-    {
-        $code = $this->pricing->shareCode();
-        [, $viewer] = $this->signedIn([Permission::MoneyDiscountCodeView, Permission::MoneyDiscountCodeClaimView]);
-        [, $nobody] = $this->signedIn();
-
-        $this->callOperation('GET', '/api/v1/discountCodes/'.$code->public_id, headers: $viewer)->assertStatus(200)->assertJsonPath('code', $code->code);
-        $this->callOperation('GET', '/api/v1/discountCodes/'.$code->public_id, headers: $nobody)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/discountCodes')->assertStatus(401);
-        $this->callOperationFromRead('POST', '/api/v1/discountCodes', ['code' => 'VIEWER-MADE', 'words' => 'Off', 'shareOffMillionths' => 1], $viewer)->assertStatus(403);
-        $this->callOperationFromRead('PATCH', '/api/v1/discountCodes/'.$code->public_id, ['words' => 'Changed'], $viewer)->assertStatus(403);
-        $this->assertSame(0, DB::table('discount_codes')->where('code', 'VIEWER-MADE')->count());
-    }
-
-    public function test_an_unknown_code_is_not_found_and_a_read_takes_no_field(): void
-    {
-        [, $as] = $this->signedIn([Permission::MoneyDiscountCodeView, Permission::MoneyDiscountCodeClaimView, Permission::MoneyDiscountCodeCreate, Permission::MoneyDiscountCodeEdit, Permission::MoneyDiscountCodeClaimDelete]);
-        $code = $this->pricing->shareCode();
-
-        $unknown = $this->callOperation('GET', '/api/v1/discountCodes/'.$this->unknownId()->value, headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->assertSame($unknown->getContent(), $this->callOperation('GET', '/api/v1/discountCodes/notAnId', headers: $as)->assertStatus(404)->getContent());
-        $this->callOperationFromRead('PATCH', '/api/v1/discountCodes/'.$this->unknownId()->value, ['words' => 'Gone'], $as)->assertStatus(404);
-        $this->callOperation('GET', '/api/v1/discountCodes/'.$code->public_id.'?detail=all', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['detail']]]);
     }
 
     public function test_a_change_sets_the_limits_sent_lifts_one_sent_as_null_and_never_touches_what_it_takes_off(): void

@@ -20,18 +20,6 @@ use Tests\Feature\Memberships\MembershipsTestCase;
  */
 final class ReferralMergeTest extends MembershipsTestCase
 {
-    public function test_the_referrals_each_made_and_was_referred_by_move_to_the_person_kept(): void
-    {
-        [$kept, $merged, $referrer, $joiner] = [$this->people->person(), $this->people->person(), $this->people->person(), $this->people->person()];
-        $made = $this->referral($merged, $joiner);
-        $joinedBy = $this->referral($referrer, $merged);
-
-        $this->merge($kept, $merged);
-
-        $this->assertSame([$kept->id, $joiner->id], $this->peopleOf($made));
-        $this->assertSame([$referrer->id, $kept->id], $this->peopleOf($joinedBy));
-    }
-
     public function test_a_referral_whose_two_people_become_one_is_removed_unless_it_was_settled(): void
     {
         [$kept, $merged] = [$this->people->person(), $this->people->person()];

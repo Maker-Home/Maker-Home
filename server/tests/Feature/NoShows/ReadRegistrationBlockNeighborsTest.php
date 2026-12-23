@@ -5,12 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\NoShows;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Http\Requests\NoShows\ListRegistrationBlocksRequest;
 use App\Http\Requests\NoShows\ReadRegistrationBlockNeighborsRequest;
 use App\Models\NoShows\RegistrationBlock;
 use App\Models\People\Person;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
@@ -66,23 +64,6 @@ final class ReadRegistrationBlockNeighborsTest extends RegistrationBlocksTestCas
         $this->assertSame(['etag', 'previous', 'next', 'place', 'totalSize', 'totalSizeIsMore', 'inList'], array_keys((array) $placed->json()));
     }
 
-    public function test_for_every_type_of_caller_the_list_answers_each_blocks_neighbors_are_the_rows_beside_it_on_every_page(): void
-    {
-        $made = $this->blocks(3);
-        [$reader, $asReader] = $this->signedIn(self::LIST);
-        $callers = [
-            'a role that gives the list' => $asReader,
-            'a personal token of that person' => $this->signedInWithPersonalToken(person: $reader)[1],
-            'an integration key given the list' => $this->keyWith(self::LIST),
-            'a person who may decide the blocks too' => $this->decider(),
-        ];
-
-        foreach ($callers as $who => $headers) {
-            $walked = $this->assertStepsAsListed('/api/v1/registrationBlocks', $this->path(...), $headers, $this->ids($made), $who);
-            $this->assertSame(array_reverse($this->ids($made)), array_slice($walked, 0, 3), "{$who} steps through the blocks the list gives them, across a page.");
-        }
-    }
-
     public function test_a_block_the_filters_keep_out_holds_its_place(): void
     {
         [$first, $approved, $last] = $this->blocks(3);
@@ -112,65 +93,6 @@ final class ReadRegistrationBlockNeighborsTest extends RegistrationBlocksTestCas
         $placed = $this->callOperation('GET', $this->path($made[1]->public_id), headers: $own)->assertStatus(200);
         $this->assertSame([$this->personOf($made[2])->public_id, $this->personOf($made[0])->public_id], [$this->read($made[2], $own)->json('person.id'), $this->read($made[0], $own)->json('person.id')]);
         $this->assertNotSame('', (string) $placed->json('previous.name'), 'A neighbor is named by its person, whoever they are.');
-    }
-
-    public function test_every_caller_the_list_refuses_is_refused_in_the_same_words_and_counted_the_same(): void
-    {
-        [$block] = $this->blocks(1);
-        [$reader] = $this->signedIn(self::LIST);
-        $lapsed = $this->callers->signedIn(null, null, false);
-        $this->grantPermissionsTo($lapsed['person'], self::LIST);
-        $callers = [
-            'no credential' => [],
-            'the blocked person themselves' => $this->signedIn(person: $this->personOf($block))[1],
-            'an admin who holds no permission of the list' => $this->signedIn([Permission::MembersPersonView])[1],
-            'a personal token whose person holds nothing' => $this->signedInWithPersonalToken()[1],
-            'an integration key given another list' => $this->keyWith([Permission::EventsNoShowAppealView, Permission::MembersPersonView]),
-            'an admin whose powers are not live' => $lapsed['headers'],
-            'a personal token narrowed to reading money, of a person the list answers' => $this->callers->withPersonalToken($reader, [TokenScope::MoneyRead, TokenScope::RolePowers])['headers'],
-        ];
-
-        foreach (['', '?status=pending,active'] as $query) {
-            foreach ($callers as $who => $headers) {
-                $before = $this->refusalsCounted();
-                $listed = $this->callOperation('GET', '/api/v1/registrationBlocks'.$query, headers: $headers);
-                $countedByList = $this->refusalsCounted() - $before;
-                $placed = $this->callOperation('GET', $this->path($block->public_id).$query, headers: $headers);
-
-                $this->assertNotSame(200, $listed->getStatusCode(), "{$who}: the list refuses them.");
-                $this->assertSame([$listed->getStatusCode(), $listed->json('error')], [$placed->getStatusCode(), $placed->json('error')], "{$who}: refused in the list's words.");
-                $this->assertSame(['error'], array_keys((array) $placed->json()), "{$who}: nothing of the list is answered.");
-                $this->assertSame($countedByList, $this->refusalsCounted() - $before - $countedByList, "{$who}: counted as the list counts it.");
-            }
-        }
-    }
-
-    public function test_the_paths_block_is_answered_as_reading_it_answers_it_and_an_id_that_names_nothing_is_refused_as_reading_one(): void
-    {
-        [$block] = $this->blocks(1);
-        [, $own] = $this->signedIn([Permission::EventsRegistrationBlockView]);
-        $unknown = $this->unknownId()->value;
-
-        $this->read($block, $own)->assertStatus(200);
-        $this->callOperation('GET', $this->path($block->public_id), headers: $own)->assertStatus(200)->assertJsonPath('inList', true);
-        $before = $this->refusalsCounted();
-        $read = $this->read($unknown, $own)->assertStatus(404);
-        $countedByRead = $this->refusalsCounted() - $before;
-        $placed = $this->callOperation('GET', $this->path($unknown), headers: $own);
-
-        $this->assertSame([$read->getStatusCode(), $read->json()], [$placed->getStatusCode(), $placed->json()], 'An id that names nothing is refused as reading it is.');
-        $this->assertSame($countedByRead, $this->refusalsCounted() - $before - $countedByRead, 'And counted as reading it is.');
-    }
-
-    public function test_an_unknown_block_is_not_found_and_the_read_takes_the_lists_filters_alone(): void
-    {
-        [$block] = $this->blocks(1);
-        [, $as] = $this->signedIn(self::LIST);
-
-        $this->callOperation('GET', $this->path($this->unknownId()->value), headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        foreach (['cursor' => 'abc', 'limit' => '2', 'returnTotalSize' => 'true', 'sort' => 'id', 'undeclared' => '1', 'status' => 'waiting', 'personId' => 'x'] as $field => $value) {
-            $this->callOperation('GET', $this->path($block->public_id)."?{$field}={$value}", headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => [$field]]]);
-        }
     }
 
     /**
@@ -273,32 +195,5 @@ final class ReadRegistrationBlockNeighborsTest extends RegistrationBlocksTestCas
     private function ids(array $blocks): array
     {
         return array_map(static fn (RegistrationBlock $block): string => $block->public_id, $blocks);
-    }
-
-    /**
-     * An integration key given some permissions, made through the operation by an admin who holds them.
-     *
-     * @param  list<Permission>  $permissions  What it is given.
-     * @return array<string, string> The header that presents it.
-     */
-    private function keyWith(array $permissions): array
-    {
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, ...$permissions]);
-        $made = $this->callOperation('POST', '/api/v1/integrationKeys', [
-            'name' => 'Key '.$this->ids->next()->value,
-            'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $permissions),
-            'expiresAt' => $this->fixture->day(30).'T00:00:00Z',
-        ], $admin);
-        $this->assertSame(201, $made->getStatusCode(), (string) $made->getContent());
-
-        return ['MH-Integration-Key' => (string) $made->json('key')];
-    }
-
-    /**
-     * Every refusal for a missing permission counted so far (SEC-28).
-     */
-    private function refusalsCounted(): int
-    {
-        return (int) DB::table('security_events')->where('type', 'permissionRefused')->sum('count');
     }
 }

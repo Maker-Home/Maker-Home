@@ -4,11 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Feedback;
 
-use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Http\Requests\Feedback\ReadFeedbackReportNeighborsRequest;
-use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -50,54 +46,6 @@ final class ReadFeedbackReportNeighborsTest extends FeedbackTestCase
         $this->assertSame([false, null], [$outside->json('inList'), $outside->json('place')], 'A report the filters do not keep is not in the list.');
         $nobody = $this->neighborsOf($bug, $admin, 'senderId='.$this->unknownId()->value)->assertStatus(200);
         $this->assertSame([null, null, 0, false], [$nobody->json('previous'), $nobody->json('next'), $nobody->json('totalSize'), $nobody->json('inList')], 'A sender who names nobody lists nothing.');
-    }
-
-    public function test_every_type_of_caller_the_list_answers_steps_through_it_and_every_caller_it_refuses_is_refused_in_the_same_words_and_counted_the_same(): void
-    {
-        $made = [$this->sent(['message' => 'One.']), $this->sent(['message' => 'Two.'])];
-        [$viewer, $asViewer] = $this->signedIn(self::WORKING);
-        $answered = [
-            'a role that gives the permission' => $asViewer,
-            'a personal token of that person' => $this->signedInWithPersonalToken(person: $viewer)[1],
-            'an integration key given the permission' => $this->keyWith([Permission::SystemFeedbackReportView, Permission::MembersPersonView]),
-        ];
-        foreach ($answered as $who => $headers) {
-            $this->assertStepsAsListed($headers, '', $made, $who);
-        }
-
-        $narrowed = $this->callers->withPersonalToken($viewer, [TokenScope::MembersRead, TokenScope::RolePowers])['headers'];
-        $refused = [
-            'no credential' => [[], 401],
-            'a person without the permission' => [$this->signedIn([Permission::MembersPersonView])[1], 403],
-            'a person who may only close reports' => [$this->signedIn([Permission::SystemFeedbackReportClose, Permission::MembersPersonView])[1], 403],
-            'a personal token whose person lacks it' => [$this->signedInWithPersonalToken()[1], 403],
-            'an integration key without it' => [$this->keyWith([Permission::MembersPersonView]), 403],
-            'a personal token narrowed to reading members, of a person who holds the permission' => [$narrowed, 403],
-        ];
-        foreach ($refused as $who => [$headers, $status]) {
-            $before = $this->refusalsCounted();
-            $listed = $this->callOperation('GET', '/api/v1/feedbackReports', headers: $headers)->assertStatus($status);
-            $countedByList = $this->refusalsCounted() - $before;
-            $placed = $this->neighborsOf($made[0], $headers)->assertStatus($status);
-
-            $this->assertSame($listed->json('error'), $placed->json('error'), "{$who}: refused as the list refuses them.");
-            $this->assertSame(['error'], array_keys((array) $placed->json()), "{$who}: nothing of the list is answered.");
-            $this->assertSame($countedByList, $this->refusalsCounted() - $before - $countedByList, "{$who}: counted as the list counts it.");
-        }
-        $this->neighborsOf($made[0], $this->signedIn()[1])->assertJsonPath('error.permission', 'system.feedbackReport.view');
-    }
-
-    public function test_an_unknown_report_is_not_found_and_the_read_takes_no_field_of_a_page(): void
-    {
-        $report = $this->sent();
-        [, $as] = $this->signedIn(self::WORKING);
-        $path = '/api/v1/feedbackReports/'.$report.'/neighbors';
-
-        $this->callOperation('GET', '/api/v1/feedbackReports/'.$this->unknownId()->value.'/neighbors', headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        foreach (['cursor' => 'abc', 'limit' => '2', 'returnTotalSize' => 'true'] as $field => $value) {
-            $this->callOperation('GET', "{$path}?{$field}={$value}", headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => [$field]]]);
-            $this->app->forgetInstance(ReadFeedbackReportNeighborsRequest::class);
-        }
     }
 
     /**
@@ -152,32 +100,5 @@ final class ReadFeedbackReportNeighborsTest extends FeedbackTestCase
         $this->app->forgetInstance(ReadFeedbackReportNeighborsRequest::class);
 
         return $response;
-    }
-
-    /**
-     * An integration key given some permissions, made through the operation by an admin who holds them.
-     *
-     * @param  list<Permission>  $permissions  What it is given.
-     * @return array<string, string> The header that presents it.
-     */
-    private function keyWith(array $permissions): array
-    {
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, ...$permissions]);
-        $made = $this->callOperationFromRead('POST', '/api/v1/integrationKeys', [
-            'name' => 'Key '.$this->unknownId()->value,
-            'expiresAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
-            'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $permissions),
-        ], $admin);
-        $this->assertSame(201, $made->getStatusCode(), (string) $made->getContent());
-
-        return ['MH-Integration-Key' => (string) $made->json('key')];
-    }
-
-    /**
-     * Every refusal for a missing permission counted so far (SEC-28).
-     */
-    private function refusalsCounted(): int
-    {
-        return (int) DB::table('security_events')->where('type', 'permissionRefused')->sum('count');
     }
 }

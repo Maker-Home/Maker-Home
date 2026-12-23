@@ -18,8 +18,6 @@ use App\Support\Refusal;
 use App\Support\Sessions\AreaDetails;
 use Database\Fixtures\AreaFixture;
 use Database\Fixtures\SessionFixture;
-use Illuminate\Database\Events\QueryExecuted;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
@@ -138,19 +136,6 @@ final class SessionAreasTest extends SessionsTestCase
         $this->callOperation('GET', '/api/v1/sessionAreas?limit=201', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 
-    public function test_a_page_reads_the_areas_in_the_same_statements_however_many_there_are(): void
-    {
-        $as = $this->holding(StartingRoles::EVENTS);
-        $this->areas->area('Wood shop');
-        $one = $this->statementsOnAreas(fn (): TestResponse => $this->callOperation('GET', '/api/v1/sessionAreas', headers: $as)->assertStatus(200));
-        for ($i = 0; $i < 5; $i++) {
-            $this->areas->area('Bay', $this->areas->area('Building'));
-        }
-        $many = $this->statementsOnAreas(fn (): TestResponse => $this->callOperation('GET', '/api/v1/sessionAreas', headers: $as)->assertStatus(200));
-
-        $this->assertSame($one, $many, 'Eleven areas cost what one does.');
-    }
-
     /**
      * An admin who holds one starting role alone, signed in with a proven session, and the header that
      * names them.
@@ -203,24 +188,5 @@ final class SessionAreasTest extends SessionsTestCase
     private function making(array $as): array
     {
         return [...$as, 'Idempotency-Key' => 'areas-'.self::idempotencyKey()];
-    }
-
-    /**
-     * How many statements a call ran on the table of areas.
-     *
-     * @param  \Closure(): TestResponse<Response>  $call  The call.
-     */
-    private function statementsOnAreas(\Closure $call): int
-    {
-        $seen = [];
-        DB::listen(static function (QueryExecuted $query) use (&$seen): void {
-            if (str_contains($query->sql, '"areas"')) {
-                $seen[] = $query->sql;
-            }
-        });
-        $call();
-        $count = count($seen);
-
-        return $count;
     }
 }

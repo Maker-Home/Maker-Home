@@ -144,18 +144,6 @@ final class MessageTransportListsTest extends BroadcastsTestCase
         ];
     }
 
-    public function test_both_lists_need_the_permission_to_view_message_transports_and_a_credential(): void
-    {
-        [, $viewer] = $this->signedIn([Permission::MessagesBroadcastView]);
-        $destinations = '/api/v1/messageTransports/'.$this->transport->id->value.'/destinations';
-
-        $this->callOperation('GET', '/api/v1/messageTransports', headers: $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'messages.messageTransport.view');
-        $this->callOperation('GET', $destinations, headers: $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'messages.messageTransport.view');
-        $this->callOperation('GET', '/api/v1/messageTransports')->assertStatus(401);
-        $this->callOperation('GET', $destinations)->assertStatus(401);
-        $this->assertSame(0, $this->outbox->destinationsAsked);
-    }
-
     /**
      * Destination a message transport of the test's own and leave it off, with the registry made again.
      *

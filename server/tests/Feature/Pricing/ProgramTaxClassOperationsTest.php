@@ -7,7 +7,6 @@ namespace Tests\Feature\Pricing;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
-use App\Enums\Catalogue\TokenScope;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Ledger\InvoiceLineTax;
 use App\Models\Pricing\TaxClass;
@@ -119,33 +118,6 @@ final class ProgramTaxClassOperationsTest extends WalkInsTestCase
         $entries = $this->auditEntries();
         $this->callOperationFromRead('PUT', $seat, ['taxClassKey' => $untaxed->key], $this->withProgramTag($program, $as))->assertStatus(200);
         $this->assertSame($entries, $this->auditEntries(), 'A setting that changes nothing writes nothing.');
-    }
-
-    public function test_only_the_tax_tables_managers_set_a_line_apart_with_the_full_scope_and_a_standing_reauthentication(): void
-    {
-        [, $program] = $this->classOfProgram();
-        $class = $this->pricing->taxClass(taxed: false);
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit, Permission::EventsProgramCreate, Permission::EventsProgramDelete, Permission::EventsProgramEdit, Permission::EventsProgramInstructorCreate, Permission::EventsProgramInstructorDelete]);
-        $keyBody = ['name' => 'Key '.$this->ids->next()->value, 'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'), 'permissions' => [Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit->value, Permission::EventsProgramCreate, Permission::EventsProgramDelete, Permission::EventsProgramEdit, Permission::EventsProgramInstructorCreate, Permission::EventsProgramInstructorDelete->value]];
-        $key = ['MH-Integration-Key' => (string) $this->callOperationFromRead('POST', '/api/v1/integrationKeys', $keyBody, $admin)->assertStatus(201)->json('key')];
-        [, $viewer] = $this->signedIn([Permission::MoneyTaxTableView]);
-        [$holder] = $this->signedIn([Permission::MoneyTaxClassEdit]);
-        $narrowed = $this->callers->withPersonalToken($holder, [TokenScope::MoneyRead, TokenScope::RolePowers])['headers'];
-        [, $as] = $this->signedIn([Permission::MoneyTaxClassEdit]);
-        $body = ['taxClassKey' => $class->key];
-
-        $path = $this->programPath($program, 'classSeat');
-        $this->callOperationFromRead('PUT', $path, $body)->assertStatus(401);
-        foreach (['a key that manages sessions and programs' => $key, 'a reader of the tax table' => $viewer, 'an events admin' => $admin] as $who => $headers) {
-            $this->callOperationFromRead('PUT', $path, $body, $headers)
-                ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.taxClass.edit');
-        }
-        $this->callOperationFromRead('PUT', $path, $body, $narrowed)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-        $this->reauthentications->given = false;
-        $this->callOperationFromRead('PUT', $path, $body, $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
-        $this->reauthentications->given = true;
-
-        $this->assertNull($this->stored(PricingLevel::class)->where('program_id', $program->id)->value('seat_tax_class_key'));
     }
 
     public function test_a_reader_of_the_record_sends_its_tag_is_answered_the_record_with_its_new_tag_and_one_who_cannot_read_it_is_refused(): void

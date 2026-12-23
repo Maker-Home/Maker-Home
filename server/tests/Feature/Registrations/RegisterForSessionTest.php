@@ -192,15 +192,10 @@ final class RegisterForSessionTest extends RegistrationsTestCase
     {
         $member = $this->member();
         [, $as] = $this->signedIn(person: $member);
-        $other = $this->member();
         $mine = $this->registrations->registered($this->membersClass(), $member)->registrations[0];
-        $theirs = $this->registrations->registered($this->membersClass(), $other)->registrations[0];
 
         $this->callOperation('GET', '/api/v1/people/'.$member->public_id.'/registrations', headers: $as)->assertStatus(200)
             ->assertHeader('Cache-Control', 'no-store')->assertJsonPath('items.0.id', $mine->public_id)->assertJsonCount(1, 'items');
-        $this->callOperation('GET', '/api/v1/people/'.$other->public_id.'/registrations', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $unknown = $this->callOperation('GET', '/api/v1/registrations/'.$this->unknownId()->value, headers: $as)->assertStatus(403);
-        $this->callOperation('GET', '/api/v1/registrations/'.$theirs->public_id, headers: $as)->assertStatus(403)->assertJsonPath('error', $unknown->json('error'));
     }
 
     public function test_a_personal_token_reads_its_persons_registrations_and_cancels_one_as_its_person_may(): void

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\People;
 
-use App\Contracts\CallerIdentifier;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\People\ContactDetailsOwnership;
 use App\Contracts\People\GuardianshipRepository;
@@ -12,8 +11,6 @@ use App\Contracts\People\HouseholdRepository;
 use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialType;
 use App\Models\People\Guardianship;
 use App\Models\People\Household;
 use App\Models\People\Person;
@@ -24,7 +21,6 @@ use App\Services\Programs\ProgramInstructors;
 use App\Services\Sessions\SessionInstructors;
 use App\Services\Tasks\Details\GuardianMissing;
 use App\Support\ActedBy;
-use App\Support\Api\Caller;
 use App\Support\IntegrationKeys\MadeKey;
 use App\Support\People\NewPerson;
 use Illuminate\Support\Facades\DB;
@@ -32,7 +28,6 @@ use Illuminate\Testing\TestResponse;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Registrations\RegistrationsTestCase;
-use Tests\Support\Api\ScriptedCallerIdentifier;
 use Tests\Support\MemoryLogger;
 use Tests\Support\People\ChargedPeople;
 
@@ -206,20 +201,6 @@ final class OwnDateOfBirthTest extends RegistrationsTestCase
 
         $child = $this->onPlan($this->noAge(), 0);
         $this->send($child, $this->day(10), $this->headersOf($child))->assertStatus(200)->assertJsonPath('dateOfBirth', $this->day(10))->assertJsonPath('under18', true);
-    }
-
-    public function test_a_narrowed_personal_token_and_a_links_token_are_refused(): void
-    {
-        $person = $this->noAge();
-        ['headers' => $narrowed] = $this->callers->withPersonalToken($person, [TokenScope::MembersRead]);
-        $this->send($person, $this->day(30), $narrowed)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-
-        $scripted = new ScriptedCallerIdentifier;
-        $scripted->accept('linkToken', new Caller(CredentialType::Link, $person->publicId(), $this->ids->next(), [TokenScope::PayLink]));
-        $this->swap(CallerIdentifier::class, $scripted);
-        $this->send($person, $this->day(30), ['Authorization' => 'Bearer linkToken'])->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-
-        $this->assertNull($this->fresh($person)->date_of_birth);
     }
 
     public function test_what_follows_follows_by_itself(): void

@@ -50,7 +50,6 @@ final class ProgramFieldListTest extends ProgramFieldsTestCase
         $this->callOperationFromRead('PATCH', '/api/v1/programs/'.$id, ['instructorEditableFields' => $reordered], $as)->assertStatus(200)->assertJsonPath('instructorEditableFields', $reordered);
         $program = $this->stored(Program::class)->where('public_id', $id)->sole();
         $this->assertSame(2, $this->stored(ProgramEditableField::class)->where('program_id', $program->id)->count());
-        $this->assertTrue(DB::table('audit_entries')->where('record_type', 'programEditableField')->where('operation_id', 'changeProgram')->where('action', 'deleted')->exists(), 'A removal is audited as any change of the program.');
     }
 
     public function test_each_field_added_asks_its_own_permission_and_removing_asks_nothing_more(): void

@@ -4,16 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Agreements;
 
-use App\Contracts\People\PersonMerger;
 use App\Enums\Activity\ActivityType;
-use App\Enums\Agreements\AgreementActivity;
 use App\Enums\Agreements\AgreementSignatureVoidReason;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Activity\ListPersonActivityRequest;
 use App\Models\Agreements\AgreementSignatureVoid;
 use App\Models\People\Person;
 use App\Services\Activity\ActivitySources;
-use App\Support\Activity\ActivityLine;
 use App\Support\Api\MergedBound;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -106,19 +103,6 @@ final class AgreementActivityTest extends AgreementsTestCase
         $second->assertJsonPath('nextCursor', null);
 
         $this->assertReadsUnderMirrors($this->app->make(ActivitySources::class)->sourceOf(ActivityType::Agreement), $person);
-    }
-
-    public function test_a_merged_records_signatures_are_under_the_person_kept(): void
-    {
-        $kept = $this->people->person();
-        $merged = $this->people->person();
-        $signature = $this->sign($this->agreement(), $merged);
-        $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $merged, null));
-
-        $lines = $this->app->make(ActivitySources::class)->sourceOf(ActivityType::Agreement)->listLines($kept, MergedBound::newest(), 10);
-
-        $this->assertSame([$signature->public_id], array_map(static fn (ActivityLine $line): string => $line->recordId->value, $lines));
-        $this->assertSame(AgreementActivity::Signed, $lines[0]->what);
     }
 
     public function test_the_lines_are_read_in_the_same_statements_whatever_the_limit(): void

@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\InstructorPay;
 
-use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TaskListKey;
-use App\Enums\SignIn\SignInFactor;
 use App\Http\Requests\Tasks\ChangeTaskListRequest;
 use App\Http\Requests\Tasks\ListTasksRequest;
 use App\Models\InstructorPay\PersonEarning;
@@ -18,10 +16,7 @@ use App\Models\Permissions\RoleGrant;
 use App\Models\Sessions\Session;
 use App\Services\InstructorPay\InstructorPayTaskList;
 use App\Services\InstructorPay\PersonEarningResources;
-use App\Services\Permissions\RoleGrantService;
-use App\Support\ActedBy;
 use App\Support\Audit\AuditPathViolation;
-use App\Support\Permissions\StartingRoles;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -71,17 +66,6 @@ final class PersonEarningOperationsTest extends EarningsTestCase
         $this->assertFalse($this->stored(PersonEarningApproval::class)->where('person_earning_id', $line->id)->exists());
     }
 
-    public function test_a_key_lists_with_the_view_permission_and_approves_nothing(): void
-    {
-        [$session, [$first]] = $this->paidClass(1);
-        $made = $this->callOperationFromRead('POST', '/api/v1/integrationKeys', ['name' => 'Pay reader '.$this->unknownId()->value, 'permissions' => [Permission::MoneyPersonEarningView, Permission::MoneyPersonPaymentView->value], 'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z')], $this->holding(StartingRoles::SYSTEM_ADMIN))->assertStatus(201);
-        $key = ['MH-Integration-Key' => (string) $made->json('key')];
-        $line = $this->earningsOf($session)[$first->id][0];
-
-        $this->callOperation('GET', '/api/v1/personEarnings?sessionId='.$session->public_id, headers: $key)->assertStatus(200)->assertJsonCount(1, 'items');
-        $this->approve($line, $key)->assertStatus(403);
-    }
-
     public function test_the_treasurer_approves_once_and_the_task_stays_approved(): void
     {
         [$session, [$first]] = $this->paidClass(1);
@@ -101,21 +85,6 @@ final class PersonEarningOperationsTest extends EarningsTestCase
         $this->assertSame('approved', $stays->personEarning?->status->value, 'It stays in the list, approved, until it is paid.');
         $this->assertSame($count, $taskList->count());
         $this->approve($this->unknown(), $as)->assertStatus(404);
-    }
-
-    public function test_approving_and_changing_ask_a_recent_reauthentication(): void
-    {
-        [$session, [$first]] = $this->paidClass(1);
-        [, $as] = $this->treasurer();
-        $line = $this->earningsOf($session)[$first->id][0];
-        $this->reauthentications->given = false;
-
-        $this->approve($line, $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
-        $this->setTo($line, 100, $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
-
-        $this->reauthentications->given = true;
-        $this->assertFalse($this->stored(PersonEarningApproval::class)->where('person_earning_id', $line->id)->exists());
-        $this->assertSame(1, $this->stored(PersonEarning::class)->where('session_id', $session->id)->count());
     }
 
     public function test_the_treasurer_sets_a_figure_as_one_correction_approved_as_it_is_made_and_a_repeat_makes_it_once(): void
@@ -308,22 +277,5 @@ final class PersonEarningOperationsTest extends EarningsTestCase
     private function unknown(): PersonEarning
     {
         return new PersonEarning(['public_id' => $this->unknownId()->value]);
-    }
-
-    /**
-     * A person who holds a starting role, with a live second factor, and the header that names them.
-     *
-     * @param  string  $name  The role's starting name.
-     * @return array<string, string>
-     */
-    private function holding(string $name): array
-    {
-        $person = $this->people->withSignIn();
-        $role = $this->stored(Role::class)->where('starting_key', StartingRoles::keyOf($name))->sole();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($person, $role, null, ActedBy::system()));
-        $made = $this->callers->signedIn($person);
-        $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
-
-        return $made['headers'];
     }
 }

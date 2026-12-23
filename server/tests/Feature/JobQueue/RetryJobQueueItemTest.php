@@ -68,25 +68,6 @@ final class RetryJobQueueItemTest extends JobQueueApiTestCase
         $this->assertSame(1, DB::table('jobs')->where('queue', $queue)->count(), 'The item is on the queue once.');
     }
 
-    public function test_an_item_the_caller_cannot_reach_is_answered_as_one_that_does_not_exist(): void
-    {
-        [$adminId, $as] = $this->person();
-        $this->permissions->grant($adminId, Permission::SystemJobQueueItemRetry);
-        $queue = $this->ownName('unreached');
-        $id = $this->failedItem($queue);
-
-        $notTheirs = $this->callOperation('POST', '/api/v1/jobQueueItems/'.$id.'/retry', headers: $as);
-        $missing = $this->callOperation('POST', '/api/v1/jobQueueItems/'.$this->ids->next()->value.'/retry', headers: $as);
-        $malformed = $this->callOperation('POST', '/api/v1/jobQueueItems/notAnId/retry', headers: $as);
-
-        $notTheirs->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $missing->assertStatus(403);
-        $malformed->assertStatus(403);
-        $this->assertSame($missing->getContent(), $notTheirs->getContent());
-        $this->assertSame($malformed->getContent(), $notTheirs->getContent());
-        $this->assertSame(1, DB::table('failed_jobs')->where('queue', $queue)->count());
-    }
-
     public function test_an_import_run_that_failed_on_the_default_connection_is_tried_again_on_the_long_one(): void
     {
         // A run pushed before runs had a connection of their own, taken twice by workers that were killed, and

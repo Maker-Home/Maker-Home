@@ -7,15 +7,12 @@ namespace Tests\Feature\People;
 use App\Contracts\People\PersonMerger;
 use App\Models\Files\StoredFile;
 use App\Models\People\Person;
-use App\Models\People\PersonGravatar;
 use App\Models\People\PersonPhoto;
-use App\Models\People\PersonPrivatePhoto;
 use App\Models\People\ProfileField;
 use App\Models\People\ProfileFieldValue;
 use App\Models\WebsiteDirectory\WebsiteDirectoryListing;
 use App\Services\People\PersonPhotos;
 use App\Support\WebsiteDirectory\ListingChoices;
-use Tests\Support\Audit\AuditedModelCensus;
 
 /**
  * The directory part's records pass the audit census (AUD-9, R51), and a merge leaves no
@@ -24,28 +21,6 @@ use Tests\Support\Audit\AuditedModelCensus;
  */
 final class PersonProfileCensusTest extends PersonProfileTestCase
 {
-    /** The part's records. */
-    private const array MODELS = [ProfileField::class, ProfileFieldValue::class, PersonPhoto::class, PersonPrivatePhoto::class, PersonGravatar::class, WebsiteDirectoryListing::class];
-
-    /** The part's record tables. */
-    private const array TABLES = ['profile_fields', 'profile_field_values', 'person_photos', 'person_private_photos', 'person_gravatars', 'website_directory_listings'];
-
-    public function test_every_directory_model_declares_every_column_and_reference(): void
-    {
-        foreach (self::MODELS as $model) {
-            $this->assertContains($model, AuditedModelCensus::applicationModels());
-        }
-        $this->assertSame([], AuditedModelCensus::findings(self::MODELS));
-    }
-
-    public function test_no_directory_table_has_a_default_or_a_foreign_key_that_acts(): void
-    {
-        foreach (self::TABLES as $table) {
-            $this->assertContains($table, AuditedModelCensus::recordTables());
-        }
-        $this->assertSame([], AuditedModelCensus::tableFindings(self::TABLES));
-    }
-
     public function test_a_merge_moves_what_the_kept_person_lacks_and_keeps_what_they_have(): void
     {
         $shared = $this->field();

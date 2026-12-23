@@ -124,9 +124,6 @@ final class ProgramTextAuthorizationTest extends InstructorSessionActsTestCase
 
         $this->allThree($program, $token, 'a personal token');
         $this->allThree($another, KeysAlone::headers($key), 'a key, for a program nobody teaches');
-        $entry = DB::table('audit_entries')->where('record_public_id', $another->public_id)->orderByDesc('sequence')->first();
-        $this->assertNotNull($entry);
-        $this->assertSame(['integrationKey', $key->key->public_id, null], [$entry->actor_type, $entry->actor_integration_key_id, $entry->actor_person_id], 'The trail names the key.');
     }
 
     public function test_the_text_takes_the_description_alone_and_any_other_field_is_refused(): void

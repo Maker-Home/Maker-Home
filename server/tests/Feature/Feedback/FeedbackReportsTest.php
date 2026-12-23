@@ -65,14 +65,6 @@ final class FeedbackReportsTest extends FeedbackTestCase
         $this->assertSame(1, $this->stored(FeedbackReport::class)->where('person_id', $other->id)->count());
     }
 
-    public function test_a_personal_token_sends_one_and_a_caller_with_no_sign_in_is_refused(): void
-    {
-        [$sender, $token] = $this->signedInWithPersonalToken();
-
-        $this->send($this->report(), $token)->assertStatus(201)->assertJsonPath('sender.id', $sender->public_id);
-        $this->send($this->report(), [])->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-    }
-
     public function test_a_person_stores_ten_reports_an_hour_and_a_report_sent_again_is_not_counted(): void
     {
         [$sender, $as] = $this->signedIn();

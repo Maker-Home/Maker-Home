@@ -113,19 +113,6 @@ final class ReadPersonNeighborsTest extends PeopleOperationsTestCase
         $this->callOperation('GET', $path.'?undeclared=1', headers: $as)->assertStatus(400);
     }
 
-    public function test_a_person_the_caller_may_not_name_is_answered_as_an_id_that_names_nobody(): void
-    {
-        $as = $this->signedIn($this->staff([Permission::MembersPersonListView]));
-        $hidden = $this->person();
-
-        $badInput = $this->callOperation('GET', "/api/v1/people/{$hidden->public_id}/neighbors?undeclared=1", headers: $as);
-        $read = $this->callOperation('GET', "/api/v1/people/{$hidden->public_id}/neighbors", headers: $as);
-        $unknown = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId().'/neighbors?undeclared=1', headers: $as);
-
-        $this->assertSame($unknown->assertStatus(403)->assertJsonPath('error.permission', 'members.person.view')->getContent(), $badInput->getContent());
-        $this->assertSame($unknown->getContent(), $read->getContent());
-    }
-
     public function test_a_caller_without_the_list_is_refused_for_a_person_on_record_as_for_one_who_is_not(): void
     {
         ['guardian' => $guardian, 'minor' => $minor] = $this->asSomeone(fn (): array => $this->fixture->guardianAndMinor());

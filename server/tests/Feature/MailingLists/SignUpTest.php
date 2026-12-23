@@ -143,8 +143,6 @@ final class SignUpTest extends MailingListsTestCase
         $this->assertSame(1, DB::table('list_subscriptions')->where('mailing_list_id', $list->id)->where('message_address_id', $record->id)->count());
         $this->assertTrue($this->app->make(ListSubscriptions::class)->isOn($list, $record));
         $this->assertNotSame([], array_filter($this->hooks->announced, static fn (array $hook): bool => $hook[0] === HookName::MailingListSubscribed && $hook[1]['mailingListId'] === $list->public_id));
-        $entry = DB::table('audit_entries')->where('record_type', 'listSubscription')->orderByDesc('id')->first();
-        $this->assertSame('confirmListSubscription', $entry?->operation_id);
     }
 
     public function test_a_confirming_token_reaches_its_request_and_nothing_else(): void

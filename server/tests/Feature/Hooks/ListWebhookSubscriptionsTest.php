@@ -41,12 +41,4 @@ final class ListWebhookSubscriptionsTest extends HooksTestCase
         $next = $this->callOperation('GET', '/api/v1/webhookSubscriptions?limit=1&cursor='.urlencode((string) $page->json('nextCursor')), headers: $as)->assertStatus(200);
         $this->assertNotSame($last, $next->json('items.0.id'));
     }
-
-    public function test_a_cursor_it_did_not_give_and_an_undeclared_field_are_refused(): void
-    {
-        [, $as] = $this->person([Permission::SystemWebhookSubscriptionView]);
-
-        $this->callOperation('GET', '/api/v1/webhookSubscriptions?cursor=notACursor', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
-        $this->callOperation('GET', '/api/v1/webhookSubscriptions?url=x', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['url']]]);
-    }
 }

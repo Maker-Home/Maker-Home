@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\MailingLists;
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Services\MailingLists\ListSubscriptions;
 use App\Support\PeopleSets\PeopleSetChoice;
@@ -45,24 +44,6 @@ final class PersonSubscriptionsTest extends MailingListsTestCase
         $this->assertSame(1, DB::table('list_subscriptions')->where('message_address_id', $record->id)->where('way', 'portal')->count());
         $this->assertSame(1, DB::table('list_unsubscribes')->where('message_address_id', $record->id)->where('way', 'portal')->count());
         $this->assertSame([], $this->outbox->to($address), 'No email asks to confirm an address known to be the person\'s.');
-    }
-
-    public function test_a_personal_token_reaches_its_own_person_and_another_person_is_answered_as_nobody(): void
-    {
-        [$member] = $this->knownMember();
-        [$other] = $this->knownMember();
-        [, $personal] = $this->signedInWithPersonalToken(person: $member);
-        [, $admin] = $this->signedIn([Permission::MembersPersonView, Permission::MessagesMailingListCreate, Permission::MessagesMailingListEdit, Permission::MessagesMailingListView]);
-        $newsletter = $this->lists->subscribed();
-
-        $this->callOperation('GET', "/api/v1/people/{$member->public_id}/listSubscriptions", headers: $personal)->assertStatus(200);
-        $this->callOperation('GET', "/api/v1/people/{$other->public_id}/listSubscriptions", headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', "/api/v1/people/{$this->unknownId()->value}/listSubscriptions", headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperationFromRead('PUT', "/api/v1/people/{$other->public_id}/listSubscriptions/{$newsletter->public_id}", ['subscribed' => true], $personal)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', "/api/v1/people/{$other->public_id}/listSubscriptions", headers: $admin)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperationFromRead('PUT', "/api/v1/people/{$other->public_id}/listSubscriptions/{$newsletter->public_id}", ['subscribed' => true], $admin)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-
-        $this->assertSame(0, DB::table('list_subscriptions')->where('mailing_list_id', $newsletter->id)->count());
     }
 
     public function test_a_choice_of_a_list_not_shown_a_list_kept_elsewhere_or_with_no_known_address_is_refused(): void

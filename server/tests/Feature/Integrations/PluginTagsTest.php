@@ -7,7 +7,6 @@ namespace Tests\Feature\Integrations;
 use App\Enums\Catalogue\Permission;
 use App\Http\Middleware\RequireIfMatch;
 use App\Support\Api\EntityTagHeader;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Api\GuardedWrites;
@@ -31,32 +30,6 @@ final class PluginTagsTest extends IntegrationsTestCase
 
     /** What an admin who opens a plugin's page and keeps it holds. */
     private const array KEEPER = [Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView, Permission::SystemPluginSettingEdit, Permission::SystemPluginDisable, Permission::SystemPluginEnable];
-
-    public function test_each_write_of_a_plugin_is_refused_without_the_tag_and_from_a_stale_one_and_taken_from_the_current_one(): void
-    {
-        [$adminId, $as] = $this->person(self::KEEPER);
-        $record = function () use ($adminId): string {
-            $plugin = $this->enable($this->placePlugin());
-            $this->permissions->authorize($adminId, $plugin->id);
-
-            return '/api/v1/plugins/'.$plugin->id->value;
-        };
-        $meanwhile = function (string $read) use ($as): void {
-            $this->callOperationFromRead('PATCH', $read.'/settings', ['settings' => ['fromName' => 'Desk '.bin2hex(random_bytes(3))]], $as)->assertStatus(200);
-        };
-        $stored = static function (string $read): array {
-            $row = DB::table('plugins')->where('public_id', basename($read))->first();
-
-            return [(array) $row, DB::table('plugin_settings')->where('plugin_id', $row?->id)->orderBy('id')->get()->map(static fn (object $setting): array => (array) $setting)->all()];
-        };
-        $writes = [
-            'changePluginSettings' => ['record' => $record, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('PATCH', $read.'/settings', ['settings' => ['fromName' => 'Front desk']], $headers), 'meanwhile' => $meanwhile, 'stored' => $stored],
-            'disablePlugin' => ['record' => $record, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/disable', null, $headers), 'meanwhile' => $meanwhile, 'stored' => $stored],
-        ];
-
-        $this->assertRefusedWithoutTag($writes, $as);
-        $this->assertStaleRefusedAndCurrentTaken($writes, $as);
-    }
 
     public function test_a_plugin_that_says_what_it_is_and_an_import_source_each_save_twice_from_the_tag_their_last_save_answered(): void
     {

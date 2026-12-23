@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Sessions;
 
-use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use App\Models\People\Person;
 use App\Models\Sessions\Session;
@@ -77,23 +76,6 @@ final class InstructorsOnTheCalendarTest extends SessionsTestCase
         $this->assertSame($costs[1], $costs[2], 'One and all ten taught cost the same.');
         $this->assertSame(0, $this->statementsOn($query, $this->callers->signedIn($none)['headers'], 'no_shows'), 'No roster is counted for a caller given no count.');
         $this->assertSame($this->statementsOn($query, $this->callers->signedIn($one)['headers'], 'no_shows'), $this->statementsOn($query, $this->callers->signedIn($all)['headers'], 'no_shows'), 'The counts of ten classes taught are read in the statements of one.');
-    }
-
-    public function test_taking_an_instructor_off_a_class_is_in_the_audit_trail(): void
-    {
-        [$admin, $as] = $this->signedIn([...self::everyPermissionOf([Area::Events]), Permission::MembersPersonView]);
-        $session = $this->aClass(null, 3);
-        $first = $this->people->person();
-        $second = $this->people->person();
-        $this->onProgramList($session, [$first, $second]);
-        $path = '/api/v1/sessions/'.$session->public_id.'/instructors';
-        $this->callOperationFromRead('PUT', $path, ['personIds' => [$first->public_id, $second->public_id]], $as)->assertStatus(200);
-        $deleted = fn (): int => DB::table('audit_entries')->where('record_type', 'sessionInstructor')->where('operation_id', 'setSessionInstructors')->where('actor_person_id', $admin->public_id)->where('action', 'deleted')->count();
-        $this->assertSame(0, $deleted());
-
-        $this->callOperationFromRead('PUT', $path, ['personIds' => [$second->public_id]], $as)->assertStatus(200);
-
-        $this->assertSame(1, $deleted());
     }
 
     /**

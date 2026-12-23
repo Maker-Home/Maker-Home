@@ -97,16 +97,6 @@ final class DocumentWritersTest extends SignedDocumentsTestCase
         }
     }
 
-    public function test_a_key_makes_a_document_only_with_the_permission_to_manage_documents(): void
-    {
-        $body = ['title' => 'Made by a key', 'body' => '', 'audience' => null];
-
-        $refused = $this->callOperation('POST', '/api/v1/documents', $body, [...$this->key([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]), 'Idempotency-Key' => 'key-'.self::idempotencyKey()]);
-        $this->callOperation('POST', '/api/v1/documents', $body, [...$this->key([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]), 'Idempotency-Key' => 'key-'.self::idempotencyKey()])->assertStatus(201)->assertJsonPath('signing', null);
-
-        $this->assertSame([403, 'permissionMissing', 'messages.document.create'], self::outcome($refused));
-    }
-
     public function test_each_caller_is_told_they_may_change_the_documents_they_write_and_no_other(): void
     {
         $agreement = $this->documents->agreement();

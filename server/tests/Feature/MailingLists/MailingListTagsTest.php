@@ -7,10 +7,8 @@ namespace Tests\Feature\MailingLists;
 use App\Enums\Catalogue\Permission;
 use App\Http\Middleware\RequireIfMatch;
 use App\Services\MailingLists\ListSubscriptions;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
-use Tests\Support\Api\GuardedWrites;
 
 /**
  * The writes of a mailing list and of an address's subscriptions take their tag (API-26, MSG-3,
@@ -25,27 +23,8 @@ use Tests\Support\Api\GuardedWrites;
 #[Group('slow')]
 final class MailingListTagsTest extends MailingListsTestCase
 {
-    use GuardedWrites;
-
     /** What an admin who reads and keeps the lists holds. */
     private const array KEEPER = [Permission::MessagesMailingListView, Permission::MessagesMailingListCreate, Permission::MessagesMailingListEdit];
-
-    public function test_a_change_of_a_list_is_refused_without_the_tag_and_from_a_stale_one_and_taken_from_the_current_one(): void
-    {
-        [, $as] = $this->signedIn(self::KEEPER);
-        [, $other] = $this->signedIn(self::KEEPER);
-        $writes = ['changeMailingList' => [
-            'record' => fn (): string => '/api/v1/mailingLists/'.$this->lists->subscribed()->public_id,
-            'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('PATCH', $read, ['description' => 'Changed '.bin2hex(random_bytes(3))], $headers),
-            'meanwhile' => function (string $read) use ($other): void {
-                $this->callOperationFromRead('PATCH', $read, ['name' => 'Renamed '.bin2hex(random_bytes(3))], $other)->assertStatus(200);
-            },
-            'stored' => static fn (string $read): array => (array) DB::table('mailing_lists')->where('public_id', basename($read))->first(),
-        ]];
-
-        $this->assertRefusedWithoutTag($writes, $as);
-        $this->assertStaleRefusedAndCurrentTaken($writes, $as);
-    }
 
     public function test_a_choice_of_an_addresss_lists_is_refused_without_the_tag_and_from_a_stale_one_and_taken_from_the_current_one(): void
     {

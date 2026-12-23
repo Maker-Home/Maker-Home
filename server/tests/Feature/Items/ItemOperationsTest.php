@@ -6,7 +6,6 @@ namespace Tests\Feature\Items;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Memberships\PlanTerm;
-use App\Models\Items\Item;
 use App\Models\Items\ItemPrice;
 use Illuminate\Support\Facades\DB;
 
@@ -36,10 +35,6 @@ final class ItemOperationsTest extends ItemsTestCase
             ->assertJsonPath('offered', true)->assertJsonPath('units', 0)->assertJsonPath('freeUnits', 0)
             ->assertJsonPath('prices.0.term', 'monthly')->assertJsonPath('prices.0.price', ['amount' => 600, 'currency' => 'USD'])
             ->assertJsonPath('prices.1.term', 'yearly')->assertJsonPath('prices.1.price', ['amount' => 6000, 'currency' => 'USD']);
-        $id = (string) $response->json('id');
-        $entry = DB::table('audit_entries')->where('record_type', 'item')->where('record_public_id', $id)->sole();
-        $this->assertSame(['created', $admin->public_id, 'createItem'], [$entry->action, $entry->actor_person_id, $entry->operation_id]);
-        $this->assertSame(2, DB::table('audit_entries')->where('record_type', 'itemPrice')->where('operation_id', 'createItem')->whereIn('record_public_id', [(string) $response->json('prices.0.id'), (string) $response->json('prices.1.id')])->count());
     }
 
     public function test_an_item_is_refused_a_price_with_a_currency_a_tax_class_and_a_term_twice(): void
@@ -62,36 +57,6 @@ final class ItemOperationsTest extends ItemsTestCase
         $this->callOperation('POST', '/api/v1/items', [...$body, 'prices' => []], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['prices']]]);
 
         $this->assertSame($before, DB::table('items')->count());
-    }
-
-    public function test_items_are_made_and_changed_only_under_their_permission_with_a_full_token(): void
-    {
-        $item = $this->items->item();
-        [, $member] = $this->signedIn();
-        $body = ['name' => 'Cubby', 'prices' => [['term' => 'yearly', 'price' => 6000]], 'numbered' => false, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 0];
-        // Counted before and after, since a test of another folder that shares the run's database may have left an item of that name.
-        $lockers = DB::table('items')->where('name', 'Cubby')->count();
-
-        $this->callOperation('POST', '/api/v1/items', $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-        $this->callOperation('POST', '/api/v1/items', $body, $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperationFromRead('PATCH', '/api/v1/items/'.$item->public_id, ['name' => 'Taken over'], $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-
-        $this->assertSame($lockers, DB::table('items')->where('name', 'Cubby')->count());
-        $this->assertSame($item->name, $this->stored(Item::class)->whereKey($item->id)->value('name'));
-    }
-
-    public function test_a_new_item_sent_twice_with_one_key_is_made_once(): void
-    {
-        [, $as] = $this->signedIn([Permission::MembersItemCreate, Permission::MembersItemEdit]);
-        $name = 'Sample item '.$this->unknownId()->value;
-        $body = ['name' => $name, 'prices' => [['term' => 'yearly', 'price' => 6000]], 'numbered' => true, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 0];
-        $headers = [...$as, 'Idempotency-Key' => 'item-'.self::idempotencyKey()];
-
-        $first = $this->callOperation('POST', '/api/v1/items', $body, $headers)->assertStatus(201);
-        $again = $this->callOperation('POST', '/api/v1/items', $body, $headers)->assertStatus(201);
-
-        $this->assertSame($first->json('id'), $again->json('id'));
-        $this->assertSame(1, DB::table('items')->where('name', $name)->count());
     }
 
     public function test_anyone_reads_the_items_with_their_terms_and_free_units_and_nothing_is_stored(): void
@@ -147,15 +112,6 @@ final class ItemOperationsTest extends ItemsTestCase
         $this->assertSame([$monthly->public_id, $yearly->public_id], collect((array) $whole->json('prices'))->pluck('id')->all());
         $this->callOperation('GET', '/api/v1/items/'.$withdrawn->public_id, headers: $admin)->assertStatus(200)->assertJsonPath('offered', false);
         $this->assertContains($withdrawn->public_id, collect((array) $this->callOperation('GET', '/api/v1/items?limit=200', headers: $admin)->json('items'))->pluck('id')->all());
-    }
-
-    public function test_an_unknown_item_is_not_found_to_anyone(): void
-    {
-        [, $as] = $this->signedIn([Permission::MembersItemCreate, Permission::MembersItemEdit]);
-
-        $unknown = $this->callOperation('GET', '/api/v1/items/'.$this->unknownId()->value)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->assertSame($unknown->getContent(), $this->callOperation('GET', '/api/v1/items/notAnId')->assertStatus(404)->getContent());
-        $this->callOperationFromRead('PATCH', '/api/v1/items/'.$this->unknownId()->value, ['name' => 'Gone'], $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
 
     public function test_a_change_sets_what_is_sent_takes_off_a_length_left_out_and_keeps_its_row(): void

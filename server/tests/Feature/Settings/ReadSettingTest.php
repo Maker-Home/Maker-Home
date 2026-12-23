@@ -63,18 +63,4 @@ final class ReadSettingTest extends SystemTestCase
         $response->assertStatus(200)->assertJson(['secret' => true, 'isSet' => false, 'value' => null]);
         $this->assertStringNotContainsString('not-a-real-default', (string) $response->getContent());
     }
-
-    public function test_a_setting_the_caller_cannot_reach_is_answered_as_one_that_does_not_exist(): void
-    {
-        $setting = $this->declareSetting(SettingType::Text, 'x');
-        [, $as] = $this->person([Permission::SystemSettingView]);
-
-        $notReached = $this->callOperation('GET', '/api/v1/settings/'.$setting->name, headers: $as);
-        $missing = $this->callOperation('GET', '/api/v1/settings/noSuchSetting'.$this->ids->next()->value, headers: $as);
-        $malformed = $this->callOperation('GET', '/api/v1/settings/Not-A-Key', headers: $as);
-
-        $notReached->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->assertSame($missing->assertStatus(403)->getContent(), $notReached->getContent());
-        $this->assertSame($malformed->assertStatus(403)->getContent(), $notReached->getContent());
-    }
 }

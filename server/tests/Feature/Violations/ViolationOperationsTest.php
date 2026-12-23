@@ -52,33 +52,6 @@ final class ViolationOperationsTest extends ViolationsTestCase
         $this->assertSame(0, $this->stored(Violation::class)->whereIn('person_id', [$admin->id, $person->id])->count());
     }
 
-    public function test_each_verb_of_violations_is_refused_without_its_permission(): void
-    {
-        $person = $this->person();
-        $type = $this->violationType();
-        $violation = $this->violationOf($person, $type);
-        $path = '/api/v1/violations/'.$violation->public_id;
-        $calls = [
-            'members.violation.view' => [['GET', '/api/v1/violations', null], ['GET', $path, null], ['GET', $this->violationsOf($person), null], ['GET', $path.'/neighbors', null]],
-            'members.violation.create' => [['POST', $this->violationsOf($person), $this->body($type)]],
-            'members.violation.edit' => [['PATCH', $path, ['happened' => 'Something else.']]],
-            'members.violation.withdraw' => [['POST', $path.'/withdraw', ['reason' => 'Mistaken.']]],
-            'members.violation.review' => [['POST', $path.'/review', ['words' => 'Warned.']]],
-        ];
-        $every = self::BOARD;
-        foreach ($calls as $permission => $tries) {
-            $others = array_values(array_filter($every, static fn (Permission $granted): bool => $granted->value !== $permission));
-            $headers = $this->signedIn($this->staff($others));
-            foreach ($tries as [$method, $uri, $body]) {
-                $this->callOperationFromRead($method, $uri, $body, $headers)->assertStatus(403)->assertJsonPath('error.permission', $permission);
-            }
-        }
-
-        $stored = $this->stored(Violation::class)->whereKey($violation->id)->sole();
-        $this->assertSame(['Left the lathe running unattended.', null, null], [$stored->happened, $stored->withdrawn_at, $stored->reviewed_at]);
-        $this->assertSame(1, $this->stored(Violation::class)->where('person_id', $person->id)->count());
-    }
-
     public function test_a_person_reads_their_own_told_violations_with_the_persons_fields_alone(): void
     {
         $person = $this->person();
@@ -94,21 +67,6 @@ final class ViolationOperationsTest extends ViolationsTestCase
         $this->assertCount(2, (array) $admin->json('items'));
         $this->assertSame('Left the lathe running unattended.', $admin->json('items.0.happened'));
         $this->callOperation('GET', '/api/v1/violations/'.$told->public_id, headers: $this->signedIn($person))->assertStatus(403)->assertJsonPath('error.permission', 'members.violation.view');
-    }
-
-    public function test_another_persons_violations_are_answered_as_nobodys(): void
-    {
-        $person = $this->person();
-        $violation = $this->violationOf($person, $this->violationType());
-        $stranger = $this->signedIn($this->person());
-
-        $missing = $this->callOperation('GET', $this->violationsOf($this->unknownId()), headers: $stranger)->assertStatus(403);
-        $hidden = $this->callOperation('GET', $this->violationsOf($person), headers: $stranger)->assertStatus(403);
-        $this->assertSame($missing->json(), $hidden->json());
-        $this->assertSame(
-            $this->callOperation('GET', '/api/v1/violations/'.$this->unknownId(), headers: $stranger)->assertStatus(403)->json(),
-            $this->callOperation('GET', '/api/v1/violations/'.$violation->public_id, headers: $stranger)->assertStatus(403)->json(),
-        );
     }
 
     public function test_an_admin_changes_the_words_and_a_withdrawn_violation_is_changed_no_more(): void

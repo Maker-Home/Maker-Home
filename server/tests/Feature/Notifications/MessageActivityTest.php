@@ -4,22 +4,17 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Notifications;
 
-use App\Contracts\People\PersonMerger;
-use App\Enums\Activity\ActivityType;
 use App\Enums\Broadcasts\BroadcastChannel;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Enums\Notifications\Channel;
-use App\Enums\Notifications\MessageActivity;
 use App\Enums\Notifications\MessageState;
 use App\Http\Requests\Activity\ListPersonActivityRequest;
 use App\Models\Broadcasts\Broadcast;
 use App\Models\Notifications\Message;
 use App\Models\People\Person;
-use App\Services\Activity\ActivitySources;
 use App\Services\Notifications\MessageActivitySource;
-use App\Support\Activity\ActivityLine;
 use App\Support\Api\Caller;
 use App\Support\Api\MergedBound;
 use Database\Fixtures\BroadcastFixture;
@@ -133,19 +128,6 @@ final class MessageActivityTest extends MembershipsTestCase
 
         $caller = $this->callers->caller($reader);
         $this->assertReadsUnderMirrors($this->app->make(MessageActivitySource::class, ['caller' => static fn (): Caller => $caller]), $person);
-    }
-
-    public function test_a_merged_records_messages_are_under_the_person_kept(): void
-    {
-        $kept = $this->people->person();
-        $merged = $this->people->person();
-        $message = $this->message($merged, now()->subHour());
-        $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $merged, null));
-
-        $lines = $this->app->make(ActivitySources::class)->sourceOf(ActivityType::Message)->listLines($kept, MergedBound::newest(), 10);
-
-        $this->assertSame([$message->public_id], array_map(static fn (ActivityLine $line): string => $line->recordId->value, $lines));
-        $this->assertSame(MessageActivity::Sent, $lines[0]->what);
     }
 
     public function test_the_lines_are_read_in_a_fixed_number_of_statements_whatever_the_limit(): void

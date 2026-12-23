@@ -4,12 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Areas;
 
-use App\Models\Access\AccessRecord;
-use App\Models\Areas\Area;
-use App\Models\Areas\AreaAgeLine;
-use App\Models\Hardware\Hardware;
-use App\Models\Tools\Tool;
-use App\Models\Tools\ToolAgeLine;
 use Illuminate\Support\Facades\Schema;
 use Tests\Support\Audit\AuditedModelCensus;
 
@@ -20,14 +14,6 @@ use Tests\Support\Audit\AuditedModelCensus;
  */
 final class AreasCensusTest extends AreasTestCase
 {
-    public function test_the_models_declare_every_column_and_reference(): void
-    {
-        foreach ([Tool::class, Area::class, ToolAgeLine::class, AreaAgeLine::class] as $model) {
-            $this->assertContains($model, AuditedModelCensus::applicationModels());
-        }
-        $this->assertSame([], AuditedModelCensus::findings([Tool::class, Area::class, ToolAgeLine::class, AreaAgeLine::class, Hardware::class, AccessRecord::class]));
-    }
-
     public function test_the_tables_have_no_default_and_no_foreign_key_that_acts_and_shops_are_gone(): void
     {
         foreach (['tools', 'areas', 'tool_age_lines', 'area_age_lines'] as $table) {

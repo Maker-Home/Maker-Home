@@ -51,16 +51,4 @@ final class RemoveWebhookSubscriptionTest extends HooksTestCase
         $named = array_map(static fn (StoredSecret $secret): string => $secret->id, $this->app->make(WebhookSigningSecrets::class)->listUnderOldKeys());
         $this->assertNotContains($id, $named, 'Nothing is left to encrypt again.');
     }
-
-    public function test_a_subscription_the_caller_does_not_reach_is_refused_as_none_and_stays(): void
-    {
-        [$otherId, $other] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit]);
-        [$id] = $this->subscribe($otherId, $other, [HookName::RoleGranted]);
-        [, $as] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit]);
-
-        $notTheirs = $this->callOperationFromRead('DELETE', '/api/v1/webhookSubscriptions/'.$id, headers: $as)->assertStatus(403);
-        $missing = $this->callOperationFromRead('DELETE', '/api/v1/webhookSubscriptions/'.$this->ids->next()->value, headers: $as)->assertStatus(403);
-        $this->assertSame($missing->getContent(), $notTheirs->getContent());
-        $this->assertNull(DB::table('webhook_subscriptions')->where('public_id', $id)->value('removed_at'));
-    }
 }

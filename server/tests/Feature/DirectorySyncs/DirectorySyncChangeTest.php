@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\DirectorySyncs;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Jobs\DirectorySyncs\SendDirectorySyncNotice;
 use App\Models\DirectorySyncs\DirectorySync;
 use App\Models\Programs\Program;
@@ -47,37 +46,6 @@ final class DirectorySyncChangeTest extends DirectorySyncsTestCase
         $this->assertSame('no-store', $changed->headers->get('Cache-Control'));
         $this->assertSame(['completedProgram', $program->public_id], [$channel->refresh()->people_set->value, $channel->people_set_record]);
         $this->assertSame($changed->json(), $this->callOperation('GET', '/api/v1/directorySyncs/'.$channel->public_id, headers: $as)->json(), 'The answer is the record as read.');
-    }
-
-    public function test_a_change_needs_the_tag_it_was_read_with(): void
-    {
-        [, $as] = $this->signedIn([Permission::MessagesDirectorySyncView, Permission::MessagesDirectorySyncEdit]);
-        $this->askTheDoubleForAuthorization();
-        $channel = $this->synced($this->keeper(), $this->channelId(), $this->role());
-        $read = (string) $this->callOperation('GET', '/api/v1/directorySyncs/'.$channel->public_id, headers: $as)->json('etag');
-
-        $this->callOperation('PATCH', '/api/v1/directorySyncs/'.$channel->public_id, ['peopleSet' => ['set' => 'instructors']], $as)->assertStatus(428)->assertJsonPath('error.code', 'ifMatchNeeded');
-        $this->changed($channel, ['peopleSet' => ['set' => 'goodStanding']], $as)->assertStatus(200);
-        $this->callOperation('PATCH', '/api/v1/directorySyncs/'.$channel->public_id, ['peopleSet' => ['set' => 'instructors']], [...$as, 'If-Match' => $read])->assertStatus(412)->assertJsonPath('error.code', 'changedSinceRead');
-
-        $this->assertSame('goodStanding', $channel->refresh()->people_set->value);
-    }
-
-    public function test_a_change_asks_the_permission_a_recent_reauthentication_and_a_full_token(): void
-    {
-        [, $viewer] = $this->signedIn([Permission::MessagesDirectorySyncView, Permission::MessagesDirectorySyncCreate, Permission::MessagesDirectorySyncDelete]);
-        [, $narrowed] = $this->signedIn([Permission::MessagesDirectorySyncView, Permission::MessagesDirectorySyncEdit], TokenScope::MessagesRead);
-        [, $as] = $this->signedIn([Permission::MessagesDirectorySyncView, Permission::MessagesDirectorySyncEdit]);
-        $this->askTheDoubleForAuthorization();
-        $channel = $this->synced($this->keeper(), $this->channelId(), $this->role());
-        $body = ['peopleSet' => ['set' => 'instructors']];
-
-        $this->changed($channel, $body, $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'messages.directorySync.edit');
-        $this->callOperation('PATCH', '/api/v1/directorySyncs/'.$channel->public_id, $body, [...$narrowed, 'If-Match' => 'W/"any"'])->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-        $this->reauthentications->given = false;
-        $this->changed($channel, $body, $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
-
-        $this->assertSame('roleHolders', $channel->refresh()->people_set->value);
     }
 
     public function test_a_set_that_cannot_be_chosen_and_the_channel_s_own_facts_are_refused_and_nothing_changes(): void

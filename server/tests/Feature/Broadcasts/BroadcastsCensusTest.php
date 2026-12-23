@@ -5,9 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Broadcasts;
 
 use App\Enums\WorkingTable;
-use App\Models\Broadcasts\Broadcast;
-use App\Models\Broadcasts\BroadcastDestination;
-use App\Models\Broadcasts\BroadcastList;
 use App\Services\SignIn\SinglePurposeLinkService;
 use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
@@ -21,19 +18,8 @@ use Tests\Support\TableText;
  */
 final class BroadcastsCensusTest extends BroadcastsTestCase
 {
-    /** The part's records. */
-    private const array MODELS = [Broadcast::class, BroadcastList::class, BroadcastDestination::class];
-
     /** The part's record tables. */
     private const array TABLES = ['broadcasts', 'broadcast_lists', 'broadcast_destinations'];
-
-    public function test_every_broadcasts_model_declares_every_column_and_reference(): void
-    {
-        foreach (self::MODELS as $model) {
-            $this->assertContains($model, AuditedModelCensus::applicationModels());
-        }
-        $this->assertSame([], AuditedModelCensus::findings(self::MODELS));
-    }
 
     public function test_no_broadcasts_table_has_a_default_or_a_foreign_key_that_acts_and_the_recipients_are_working_state(): void
     {

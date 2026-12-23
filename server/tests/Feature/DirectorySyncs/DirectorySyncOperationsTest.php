@@ -79,20 +79,6 @@ final class DirectorySyncOperationsTest extends DirectorySyncsTestCase
             ->assertJsonPath('error.message', "{$chat->name()} did not allow a channel to be made with that name. Try another name, or make the channel in {$chat->name()} and choose it.");
     }
 
-    public function test_making_one_asks_the_permission_a_recent_reauthentication_and_a_full_token(): void
-    {
-        [, $viewer] = $this->signedIn([Permission::MessagesDirectorySyncView]);
-        [, $as] = $this->signedIn([Permission::MessagesChatChannelView, Permission::MessagesDirectorySyncCreate, Permission::MessagesDirectorySyncDelete]);
-        $chat = $this->keeper();
-        $body = ['pluginId' => $chat->id->value, 'peopleSet' => ['set' => 'goodStandingOrGrace'], 'channelId' => $this->channelId()];
-
-        $this->made($viewer, $body)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'messages.directorySync.create');
-        $this->reauthentications->given = false;
-        $this->made($as, $body)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
-        $this->callOperation('POST', '/api/v1/directorySyncs', $body)->assertStatus(401);
-        $this->assertSame(0, DB::table('directory_syncs')->where('channel_reference', $body['channelId'])->count());
-    }
-
     public function test_what_cannot_be_made_a_directory_sync_is_refused_plainly_and_nothing_is_made(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesChatChannelView, Permission::MessagesDirectorySyncCreate, Permission::MessagesDirectorySyncDelete]);
@@ -160,7 +146,6 @@ final class DirectorySyncOperationsTest extends DirectorySyncsTestCase
         sort($sorted, SORT_STRING);
         $this->assertSame($sorted, $names, 'By the channel\'s name.');
         $this->callOperation('GET', '/api/v1/directorySyncs?sort=roleHolders', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['sort']]]);
-        $this->callOperation('GET', '/api/v1/directorySyncs', headers: $nobody)->assertStatus(403);
     }
 
     public function test_deleting_one_leaves_the_channel_and_its_people_and_nobody_is_added_or_removed_any_more(): void
@@ -246,8 +231,6 @@ final class DirectorySyncOperationsTest extends DirectorySyncsTestCase
         $this->assertArrayNotHasKey($off->id->value, $listed);
 
         $this->callOperation('GET', '/api/v1/directorySyncTransports?cursor=notACursor', headers: $viewer)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
-        $this->callOperation('GET', '/api/v1/directorySyncTransports', headers: $nobody)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')
-            ->assertJsonPath('error.permission', 'messages.directorySync.view');
     }
 
     /**

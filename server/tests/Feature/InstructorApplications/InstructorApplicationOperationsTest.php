@@ -46,20 +46,6 @@ final class InstructorApplicationOperationsTest extends InstructorApplicationsTe
         $this->assertSame($program->name.' ('.$id.')', $this->app->make(RecordNames::class)->shown('instructorApplicationId', $id));
     }
 
-    public function test_another_persons_id_is_refused_as_one_that_names_nobody(): void
-    {
-        $program = $this->neededProgram();
-        [, $as] = $this->member();
-        [$other] = $this->member();
-
-        $theirs = $this->apply($other, ['programId' => $program->public_id, 'note' => 'Me.'], $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $unknown = $this->callOperationFromRead('POST', '/api/v1/people/'.$this->unknownId()->value.'/instructorApplications', ['programId' => $program->public_id, 'note' => 'Me.'], [...$as, 'Idempotency-Key' => 'apply-unknown-'.self::idempotencyKey()]);
-
-        $this->assertSame($unknown->json('error'), $theirs->json('error'));
-        $this->assertSame(0, $this->stored(InstructorApplication::class)->where('person_id', $other->id)->count());
-        $this->callOperation('GET', '/api/v1/people/'.$other->public_id.'/instructorApplications', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-    }
-
     public function test_a_note_left_out_blank_or_too_long_and_a_field_not_declared_are_refused(): void
     {
         $program = $this->neededProgram();

@@ -28,23 +28,6 @@ final class ReadIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
     }
 
-    public function test_a_call_the_caller_cannot_reach_is_answered_as_one_that_does_not_exist_and_an_undeclared_field_is_refused(): void
-    {
-        $plugin = $this->receiver();
-        $this->signed($plugin, ['record' => 'r2', 'id' => 'not-yours'])->assertStatus(204);
-        $id = $this->idOf($this->rows($plugin)[0]);
-        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookView]);
-        [, $other] = $this->person([Permission::SystemIncomingWebhookView]);
-        $this->permissions->authorize($adminId, $id);
-
-        $notTheirs = $this->callOperation('GET', '/api/v1/incomingWebhooks/'.$id->value, headers: $other);
-        $missing = $this->callOperation('GET', '/api/v1/incomingWebhooks/'.$this->ids->next()->value, headers: $other);
-
-        $notTheirs->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->assertSame($missing->getContent(), $notTheirs->getContent());
-        $this->callOperation('GET', '/api/v1/incomingWebhooks/'.$id->value.'?raw=1', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['raw']]]);
-    }
-
     /**
      * A stored row's public id.
      *

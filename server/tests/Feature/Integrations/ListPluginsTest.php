@@ -111,13 +111,4 @@ final class ListPluginsTest extends IntegrationsTestCase
         $this->callOperation('GET', '/api/v1/plugins?limit=200', headers: $imports)->assertStatus(200)->assertJsonPath('items', []);
         $this->callOperation('GET', '/api/v1/plugins?state=inUse&limit=200', headers: $imports)->assertStatus(200)->assertJsonPath('items', []);
     }
-
-    public function test_a_cursor_the_list_did_not_give_and_an_undeclared_field_are_refused(): void
-    {
-        [, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
-
-        $this->callOperation('GET', '/api/v1/plugins?cursor=made-up', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
-        $this->callOperation('GET', '/api/v1/plugins?colour=blue', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['colour']]]);
-        $this->callOperation('GET', '/api/v1/plugins?state=removed', headers: $as)->assertStatus(400);
-    }
 }

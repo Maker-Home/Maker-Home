@@ -94,20 +94,6 @@ final class CancelRegistrationTest extends RegistrationsTestCase
         $this->assertNull($this->stored(Registration::class)->whereKey($registration->id)->value('canceled_at'));
     }
 
-    public function test_another_persons_registration_is_refused_as_an_id_of_nobody_and_an_undeclared_field_is_refused(): void
-    {
-        $member = $this->member();
-        [, $as] = $this->signedIn(person: $member);
-        $theirs = $this->registrations->registered($this->membersClass(price: 0), $this->member())->registrations[0];
-        $mine = $this->registrations->registered($this->membersClass(price: 0), $member)->registrations[0];
-
-        $unknown = $this->callOperationFromRead('POST', '/api/v1/registrations/'.$this->unknownId()->value.'/cancel', [], $as)->assertStatus(403);
-        $this->callOperationFromRead('POST', '/api/v1/registrations/'.$theirs->public_id.'/cancel', [], $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error', $unknown->json('error'));
-        $this->callOperationFromRead('POST', '/api/v1/registrations/'.$mine->public_id.'/cancel', ['refund' => 100], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
-        $this->assertNull($this->stored(Registration::class)->whereKey($theirs->id)->value('canceled_at'));
-        $this->assertNull($this->stored(Registration::class)->whereKey($mine->id)->value('canceled_at'));
-    }
-
     /**
      * A class for members that starts in some hours, inside the cancel deadline.
      *

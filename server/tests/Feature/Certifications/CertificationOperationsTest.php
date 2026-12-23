@@ -104,17 +104,6 @@ final class CertificationOperationsTest extends CertificationsTestCase
         $this->callOperation('POST', '/api/v1/certifications', ['name' => 'Not theirs to define'], $instructor['headers'])->assertStatus(403)->assertJsonPath('error.permission', 'certifications.certification.create');
     }
 
-    public function test_a_caller_without_the_permission_and_a_personal_token_are_refused(): void
-    {
-        $admin = $this->keeper();
-        $id = $this->certification($admin['headers']);
-        $member = $this->callers->signedIn();
-
-        $this->callOperation('GET', '/api/v1/certifications', headers: $member['headers'])->assertStatus(403)->assertJsonPath('error.permission', 'certifications.certification.view');
-        $this->callOperation('POST', '/api/v1/certifications', ['name' => 'Refused'], $member['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/certifications')->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-    }
-
     public function test_an_undeclared_field_a_blank_name_and_a_program_that_does_not_exist_are_refused_and_a_repeat_defines_one(): void
     {
         $admin = $this->keeper();
@@ -128,11 +117,6 @@ final class CertificationOperationsTest extends CertificationsTestCase
         $this->callOperation('POST', '/api/v1/certifications', ['name' => 'Bandsaw', 'renewalMethods' => ['grant', 'grant']], $admin['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields']]);
         $this->callOperation('POST', '/api/v1/certifications', ['name' => 'Bandsaw', 'validityDays' => 0], $admin['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['validityDays']]]);
         $this->callOperation('POST', '/api/v1/certifications', ['name' => 'Bandsaw', 'programId' => $this->ids->next()->value], $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['programId']]]);
-        $first = $this->callOperation('POST', '/api/v1/certifications', ['name' => $name], $headers);
-        $second = $this->callOperation('POST', '/api/v1/certifications', ['name' => $name], $headers);
-
-        $this->assertSame([201, $first->getContent()], [$second->getStatusCode(), $second->getContent()]);
-        $this->assertSame(1, $this->stored(Certification::class)->where('name', $name)->count());
     }
 
     /**

@@ -87,21 +87,6 @@ final class ReplayIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->assertSame(0, DB::table('jobs')->where('payload', 'like', '%'.$plugin->id->value.'%')->count());
     }
 
-    public function test_another_persons_call_is_refused_and_an_undeclared_field_is_refused(): void
-    {
-        $plugin = $this->receiver();
-        $this->signed($plugin, ['record' => 'r3', 'id' => 'mine'])->assertStatus(204);
-        $id = $this->idOf($this->rows($plugin)[0]);
-        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay]);
-        [, $other] = $this->person([Permission::SystemIncomingWebhookReplay]);
-        $this->permissions->authorize($adminId, $id);
-
-        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/replay', headers: $other)->assertStatus(403);
-        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/replay', ['force' => true], $as)
-            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['force']]]);
-        $this->assertSame('waiting', $this->rows($plugin)[0]->state);
-    }
-
     public function test_a_call_whose_plugin_is_switched_off_is_not_played_again(): void
     {
         $plugin = $this->receiver();

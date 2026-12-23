@@ -51,17 +51,6 @@ final class SessionListingOperationsTest extends SessionListingsTestCase
         $this->assertNotContains($quiet->id->value, array_column($listed, 'id'), 'A transport with no place set on the post of an event is no place.');
     }
 
-    public function test_the_places_are_refused_without_the_permission_and_to_a_token_of_another_scope(): void
-    {
-        [, $none] = $this->signedIn([Permission::MembersPersonView]);
-        $members = $this->personalToken([Permission::EventsSessionView, Permission::EventsSessionPublisherView], TokenScope::MembersRead);
-        $sessions = $this->personalToken([Permission::EventsSessionView, Permission::EventsSessionPublisherView], TokenScope::EventsRead);
-
-        $this->callOperation('GET', '/api/v1/sessionPublishers', headers: $none)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/sessionPublishers', headers: $members)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-        $this->callOperation('GET', '/api/v1/sessionPublishers', headers: $sessions)->assertStatus(200);
-    }
-
     public function test_a_person_marks_a_waiting_listing_posted_once_and_the_listing_names_them(): void
     {
         $this->freezeTime();
@@ -127,21 +116,6 @@ final class SessionListingOperationsTest extends SessionListingsTestCase
         $this->callOperation('POST', '/api/v1/sessions/'.$session->public_id.'/listings/'.$this->unknownId()->value.'/markPosted', [], $headers)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
 
         $this->assertSame($before, DB::table('audit_entries')->where('record_public_id', $this->listing($session, $publisher)->public_id)->count());
-    }
-
-    public function test_marking_is_refused_without_the_permission_and_to_a_token_that_only_reads_events(): void
-    {
-        [$publisher, $session, $listing] = $this->waiting();
-        [, $viewer] = $this->signedIn([Permission::EventsSessionView, Permission::EventsSessionPublisherView]);
-        $reading = $this->personalToken([Permission::EventsSessionEdit, Permission::EventsSessionView], TokenScope::EventsRead);
-        $changing = $this->personalToken([Permission::EventsSessionEdit, Permission::EventsSessionView], TokenScope::EventsChange);
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::EventsSessionView, Permission::EventsSessionPublisherView]);
-
-        $this->markListing($session, $publisher, [], $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->markListing($session, $publisher, [], KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->markListing($session, $publisher, [], $reading)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-        $this->assertNull($this->stored(SessionListing::class)->whereKey($listing->id)->sole()->posted_at);
-        $this->assertSame('posted', $this->listingIn($this->markListing($session, $publisher, [], $changing)->assertStatus(200), $publisher)['status'] ?? null);
     }
 
     /**

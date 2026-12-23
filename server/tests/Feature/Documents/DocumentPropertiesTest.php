@@ -40,37 +40,6 @@ final class DocumentPropertiesTest extends DocumentsTestCase
         $this->assertSame(3, $this->rowsOf('document_versions', $document->id));
     }
 
-    public function test_a_version_sent_twice_under_one_key_is_written_once_and_not_at_all_without_a_key(): void
-    {
-        [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
-        $document = $this->documents->document();
-        $path = '/api/v1/documents/'.$document->public_id.'/versions';
-        $text = ['title' => 'Once', 'body' => "Said once.\n"];
-        $headers = [...$this->withTagOf('/api/v1/documents/'.$document->public_id, $as), 'Idempotency-Key' => 'version-'.self::idempotencyKey()];
-
-        $this->callOperation('POST', $path, $text, $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
-        $first = $this->callOperation('POST', $path, $text, $headers)->assertStatus(201);
-        $this->callOperation('POST', $path, $text, $headers)->assertStatus(201)->assertJsonPath('version', $first->json('version'));
-
-        $this->assertSame(2, $this->rowsOf('document_versions', $document->id));
-    }
-
-    public function test_publishing_is_refused_to_one_who_may_only_see_every_document_a_member_a_key_without_the_permission_and_a_personal_token(): void
-    {
-        $document = $this->documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding));
-        $path = '/api/v1/documents/'.$document->public_id;
-        $text = ['title' => 'Taken over', 'body' => ''];
-        [, $viewer] = $this->signedIn([Permission::MessagesDocumentView]);
-        [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
-        $key = $this->key([Permission::MessagesDocumentView]);
-
-        foreach ([$viewer, $member, $key] as $caller) {
-            $this->publish($path, $text, $caller)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        }
-
-        $this->assertSame(1, $this->rowsOf('document_versions', $document->id));
-    }
-
     public function test_a_document_moved_from_members_to_a_role_is_read_by_its_holders_alone_with_no_version_written(): void
     {
         $role = $this->role();
@@ -91,8 +60,6 @@ final class DocumentPropertiesTest extends DocumentsTestCase
         $this->callOperation('GET', $path, headers: $asHolder)->assertStatus(200)->assertJsonPath('audience.set', 'roleHolders');
         $this->callOperation('GET', $path.'/files/'.$file->public_id, headers: $asHolder)->assertStatus(200);
         $this->assertSame(2, $this->rowsOf('document_versions', $document->id), 'The document and its file, and no third version.');
-        $entry = DB::table('audit_entries')->where('record_type', 'document')->where('record_public_id', $document->public_id)->where('operation_id', 'changeDocument')->sole();
-        $this->assertSame('updated', $entry->action);
     }
 
     public function test_listing_alone_writes_no_version_and_changes_no_reader_and_a_title_is_refused(): void

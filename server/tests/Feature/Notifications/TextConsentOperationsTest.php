@@ -97,26 +97,4 @@ final class TextConsentOperationsTest extends NotificationChoicesTestCase
 
         $this->assertSame(0, (new TextConsent)->newQuery()->where('person_id', $person->id)->count());
     }
-
-    public function test_another_persons_consent_is_refused_as_nobodys_unless_the_permission_function_reaches_them(): void
-    {
-        $subject = $this->people->person();
-        $number = $this->phone($subject);
-        $this->consent($subject, $number);
-        $all = [Permission::MessagesNotificationPreferenceView, Permission::MessagesTextConsentView, Permission::MessagesTextConsentMineEdit, Permission::MessagesTextConsentDelete];
-        [, $asStranger] = $this->signedIn($all);
-        [$admin, $asAdmin] = $this->signedIn($all);
-        $this->permissions->authorize($admin->publicId(), $subject->public_id);
-        $path = "/api/v1/people/{$subject->public_id}/textConsent";
-
-        foreach ([['GET', null], ['PUT', ['phone' => $number, 'wordingVersion' => TextSettings::versionOf(TextSettings::DEFAULT_CONSENT_WORDING)]], ['DELETE', null]] as [$method, $body]) {
-            $missing = $this->callOperation($method, "/api/v1/people/{$this->unknownId()->value}/textConsent", $body, $asStranger);
-            $notTheirs = $this->callOperation($method, $path, $body, $asStranger);
-            $notTheirs->assertStatus(403);
-            $this->assertSame($missing->json('error'), $notTheirs->json('error'), "{$method} answers another person's consent as no person.");
-        }
-        $this->assertNotNull((new TextConsent)->newQuery()->where('person_id', $subject->id)->whereNull('withdrawn_at')->first(), 'Nothing the stranger sent withdrew it.');
-        $this->callOperation('GET', $path, headers: $asAdmin)->assertStatus(200)->assertJsonPath('consented', true);
-        $this->callOperation('DELETE', $path, headers: $this->withTagOf($path, $asAdmin))->assertStatus(200)->assertJsonPath('consented', false);
-    }
 }

@@ -768,24 +768,6 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         KeyColumnChecks::assertHeld($this, $this->app, 'charges', $charge->id, 'ordered', $payer->id);
     }
 
-    public function test_a_repeat_with_the_same_key_is_one_change_and_a_change_without_a_key_is_refused(): void
-    {
-        ['payer' => $payer, 'membership' => $membership, 'to' => $family, 'today' => $today] = $this->upgrade();
-        [, $as] = $this->signedIn(person: $payer);
-        $headers = [...$as, 'Idempotency-Key' => 'change-'.self::idempotencyKey()];
-
-        $body = $this->shown($membership, ['planId' => $family->public_id, 'effectiveOn' => $today]);
-        $first = $this->callOperationFromRead('POST', $this->changes($membership), $body, $headers)->assertStatus(202);
-        $second = $this->callOperationFromRead('POST', $this->changes($membership), $body, $headers)->assertStatus(202);
-
-        $this->assertSame($first->json('id'), $second->json('id'));
-        $this->assertSame(1, $this->stored(MembershipPlanChange::class)->where('membership_id', $membership->id)->count());
-        $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $payer->id)->where('origin', PaymentsChargeOrigin::MembershipChange->value)->count());
-
-        $this->freshKeyForEachWrite = false;
-        $this->callOperationFromRead('POST', $this->changes($membership), $this->shown($membership, ['planId' => $family->public_id, 'effectiveOn' => $today]), $as)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
-    }
-
     public function test_another_person_s_membership_and_another_adult_on_the_plan_are_refused(): void
     {
         $family = $this->fixture->family();

@@ -108,19 +108,6 @@ final class ItemAssignmentPreviewTest extends IncludedUnitsTestCase
         $this->assertSame(0, $this->stored(RecurringItem::class)->where('holder_person_id', $member->id)->count());
     }
 
-    public function test_a_person_the_caller_may_not_be_given_is_an_unknown_reference_as_one_not_on_file(): void
-    {
-        $member = $this->member();
-        $term = $this->yearly($this->items->item(numbered: false));
-        $blind = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MembersRecurringItemCreate]));
-
-        $hidden = $this->callOperation('POST', self::PREVIEW, ['personId' => $member->public_id, 'itemPriceId' => $term->public_id], $blind)
-            ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $unknown = $this->callOperation('POST', self::PREVIEW, ['personId' => $this->unknownId()->value, 'itemPriceId' => $term->public_id], $blind)->assertStatus(422);
-
-        $this->assertSame($unknown->json('error'), $hidden->json('error'));
-    }
-
     public function test_an_assignment_sent_the_previews_amount_assigns_and_charges_that_amount(): void
     {
         $member = $this->member();

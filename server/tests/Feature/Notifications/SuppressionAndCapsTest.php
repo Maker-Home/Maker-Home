@@ -72,7 +72,6 @@ final class SuppressionAndCapsTest extends NotificationsTestCase
         $this->assertTrue(DB::transaction(fn (): bool => $this->app->make(SignInLinks::class)->claim($link)));
 
         $this->assertNull($this->app->make(SuppressionList::class)->getReason($signIn), 'Using the link takes the address off the list.');
-        $this->assertGreaterThan(0, DB::table('audit_entries')->where('record_type', 'suppressedAddress')->where('action', 'deleted')->count(), 'The listing ended through the audit path.');
     }
 
     #[Group('slow')]

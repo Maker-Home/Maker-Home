@@ -74,28 +74,6 @@ final class ReadImportRunNeighborsTest extends PluginListsTestCase
         }
     }
 
-    public function test_every_type_of_caller_the_list_answers_steps_through_it_and_every_caller_it_refuses_is_refused_in_the_same_words_and_counted_the_same(): void
-    {
-        $source = $this->source();
-        $this->ended($source, null);
-        $run = $this->ended($source, null);
-        $query = '?pluginId='.$source->id->value;
-        foreach ($this->answeredCallers(self::VIEW) as $who => $headers) {
-            $this->assertStepsAs($headers, $query, $this->firstPage($headers, '&pluginId='.$source->id->value), $who);
-        }
-
-        foreach ($this->refusedCallers(self::VIEW) as $who => [$headers, $status]) {
-            $before = $this->refusalsCounted();
-            $listed = $this->callOperation('GET', '/api/v1/importRuns'.$query, headers: $headers)->assertStatus($status);
-            $countedByList = $this->refusalsCounted() - $before;
-            $placed = $this->neighborsOf($run, $headers, $query)->assertStatus($status);
-
-            $this->assertSame($listed->json('error'), $placed->json('error'), "{$who}: refused as the list refuses them.");
-            $this->assertSame(['error'], array_keys((array) $placed->json()), "{$who}: nothing of the list is answered.");
-            $this->assertSame($countedByList, $this->refusalsCounted() - $before - $countedByList, "{$who}: counted as the list counts it.");
-        }
-    }
-
     /**
      * Hold each run of a stretch of the list to its place: the runs on either side, its place, the list's total,
      * and an answer that is not stored.

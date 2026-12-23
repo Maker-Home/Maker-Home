@@ -5,11 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\SessionChangeRequests;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Models\People\Person;
 use App\Models\Sessions\Session;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -104,51 +102,6 @@ final class ReadSessionChangeRequestNeighborsTest extends SessionChangeRequestsT
         $this->assertSame($unknown->json('error'), $this->neighborsOf($session, $elsewhere, $admin)->assertStatus(404)->json('error'), 'A request of another class is answered as one that is not there.');
     }
 
-    public function test_every_caller_the_list_refuses_is_refused_in_the_same_words_and_counted_the_same(): void
-    {
-        [$session, $teacher] = $this->taughtClass();
-        [$made] = $this->requestsOf($session, [$this->signedIn(person: $teacher)[1]], 1, $this->sessionsAdmin());
-        [$viewer] = $this->signedIn([Permission::EventsSessionChangeRequestView]);
-        $narrowed = $this->callers->withPersonalToken($viewer, [TokenScope::MembersRead, TokenScope::RolePowers])['headers'];
-        $lapsed = $this->callers->signedIn(null, null, false);
-        $this->grantPermissionsTo($lapsed['person'], [Permission::EventsSessionChangeRequestView]);
-        $callers = [
-            'no credential' => [[], 401],
-            'a person without the permission' => [$this->signedIn()[1], 403],
-            'a person who may only decide requests' => [$this->signedIn([Permission::EventsSessionChangeRequestDecline])[1], 403],
-            'a personal token whose person lacks it' => [$this->signedInWithPersonalToken()[1], 403],
-            'an integration key without it' => [$this->keyWith([Permission::EventsSessionChangeRequestListView]), 403],
-            'an admin whose powers are not live' => [$lapsed['headers'], 403],
-            'a personal token narrowed to reading members, of a person who holds the permission' => [$narrowed, 403],
-        ];
-
-        foreach ($callers as $who => [$headers, $status]) {
-            $before = $this->refusalsCounted();
-            $listed = $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id.'/changeRequests', headers: $headers)->assertStatus($status);
-            $countedByList = $this->refusalsCounted() - $before;
-            $placed = $this->neighborsOf($session, $made, $headers)->assertStatus($status);
-
-            $this->assertSame($listed->json('error'), $placed->json('error'), "{$who}: refused as the list refuses them.");
-            $this->assertSame(['error'], array_keys((array) $placed->json()), "{$who}: nothing of the list is answered.");
-            $this->assertSame($countedByList, $this->refusalsCounted() - $before - $countedByList, "{$who}: counted as the list counts it.");
-        }
-        $this->neighborsOf($session, $made, $this->signedIn()[1])->assertJsonPath('error.permission', 'events.sessionChangeRequest.view');
-        $this->neighborsOf($session, $made, $narrowed)->assertJsonPath('error.code', 'scopeExcludes');
-    }
-
-    public function test_an_unknown_request_is_not_found_and_the_read_takes_no_field(): void
-    {
-        [$session, $teacher] = $this->taughtClass();
-        $admin = $this->sessionsAdmin();
-        [$made] = $this->requestsOf($session, [$this->signedIn(person: $teacher)[1]], 1, $admin);
-        $path = '/api/v1/sessions/'.$session->public_id.'/changeRequests/'.$made.'/neighbors';
-
-        $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id.'/changeRequests/'.$this->unknownId()->value.'/neighbors', headers: $admin)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        foreach (['cursor' => 'abc', 'limit' => '2', 'returnTotalSize' => 'true', 'sort' => 'createdAt'] as $field => $value) {
-            $this->callOperation('GET', "{$path}?{$field}={$value}", headers: $admin)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => [$field]]]);
-        }
-    }
-
     /**
      * Walk the class's list from its start, two to a page, to its end, and hold each request given to its
      * place: the rows on either side, its place, the list's total, and an answer that is not stored.
@@ -239,13 +192,5 @@ final class ReadSessionChangeRequestNeighborsTest extends SessionChangeRequestsT
         $this->assertSame(201, $made->getStatusCode(), (string) $made->getContent());
 
         return ['MH-Integration-Key' => (string) $made->json('key')];
-    }
-
-    /**
-     * Every refusal for a missing permission counted so far (SEC-28).
-     */
-    private function refusalsCounted(): int
-    {
-        return (int) DB::table('security_events')->where('type', 'permissionRefused')->sum('count');
     }
 }

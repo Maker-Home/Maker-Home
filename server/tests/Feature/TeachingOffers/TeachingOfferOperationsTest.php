@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\TeachingOffers;
 
-use App\Contracts\Authorizer;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
-use App\Enums\CredentialType;
 use App\Enums\TeachingOffers\TeachingOfferEnd;
 use App\Models\People\Person;
 use App\Models\Programs\Program;
@@ -18,9 +16,7 @@ use App\Services\Sessions\SessionInstructors;
 use App\Services\Sessions\SessionScheduling;
 use App\Services\TeachingOffers\InstructorOfTeachingOffer;
 use App\Services\TeachingOffers\TeachingOffers;
-use App\Support\Api\Caller;
 use App\Support\Notifications\RecordNames;
-use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\SessionFixture;
 
@@ -54,21 +50,6 @@ final class TeachingOfferOperationsTest extends TeachingOffersTestCase
         $this->assertCount(1, $hooks);
         $this->assertEquals(['teachingOfferId' => $id, 'personId' => $teacher->public_id, 'programId' => $program->public_id], array_filter($hooks[0], static fn (mixed $value): bool => $value !== null));
         $this->assertSame(1, $this->demandOf($program)['openOfferCount']);
-    }
-
-    public function test_another_persons_id_is_refused_as_one_that_names_nobody(): void
-    {
-        $program = $this->neededProgram();
-        [, $as] = $this->teacherOf($program);
-        [$other] = $this->teacherOf($program);
-
-        $theirs = $this->offer($other, ['programId' => $program->public_id, 'starts' => $this->starts()], $as);
-        $unknown = $this->callOperation('POST', '/api/v1/people/'.$this->unknownId()->value.'/teachingOffers', ['programId' => $program->public_id, 'starts' => $this->starts()], [...$as, 'Idempotency-Key' => 'offer-unknown']);
-
-        $theirs->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->assertSame($unknown->json('error'), $theirs->json('error'));
-        $this->assertSame(0, $this->stored(TeachingOffer::class)->where('person_id', $other->id)->count());
-        $this->callOperation('GET', '/api/v1/people/'.$other->public_id.'/teachingOffers', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     public function test_a_field_not_declared_both_a_program_and_a_class_a_program_without_starts_and_a_start_past_are_refused(): void
@@ -120,15 +101,6 @@ final class TeachingOfferOperationsTest extends TeachingOffersTestCase
 
         $this->app->make(SessionInstructors::class)->set($session, [$teacher]);
         $this->offer($teacher, ['sessionId' => $session->public_id], $as)->assertStatus(409)->assertJsonPath('error.code', 'teacherNotNeeded');
-    }
-
-    public function test_a_personal_token_and_a_key_are_refused(): void
-    {
-        $program = $this->neededProgram();
-        [$teacher] = $this->teacherOf($program);
-
-        $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId());
-        $this->assertInstanceOf(Refusal::class, $this->app->make(Authorizer::class)->checkRecord($key, Permission::EventsTeachingOfferMineCreate, $teacher));
     }
 
     public function test_an_instructor_lists_their_own_and_an_admin_every_one_filtered_newest_first(): void

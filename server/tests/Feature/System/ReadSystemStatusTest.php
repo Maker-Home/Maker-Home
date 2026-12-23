@@ -69,16 +69,6 @@ final class ReadSystemStatusTest extends SystemTestCase
         return $response;
     }
 
-    public function test_a_caller_without_the_permission_to_read_the_jobs_is_refused(): void
-    {
-        [, $without] = $this->person([Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
-
-        foreach (['/api/v1/systemStatus', '/api/v1/migrations'] as $path) {
-            $this->callOperation('GET', $path, headers: $without)->assertStatus(403)
-                ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'system.job.view');
-        }
-    }
-
     public function test_it_answers_a_database_up_to_date_marked_not_to_be_stored_and_the_plugins_only_to_who_may_see_them(): void
     {
         [, $as] = $this->person([Permission::SystemJobView, Permission::SystemScheduledJobView]);

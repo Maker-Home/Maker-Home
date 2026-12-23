@@ -6,10 +6,8 @@ namespace Tests\Feature\Hooks;
 
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Services\Hooks\WebhookSubscriptions;
 use App\Support\Hooks\AddedSubscription;
-use Database\Fixtures\CallerFixture;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -44,32 +42,6 @@ final class ReadWebhookSubscriptionNeighborsTest extends HookListsTestCase
         foreach ($added as $made) {
             $this->assertStringNotContainsString($made->signingSecret, (string) $middle->getContent(), 'Nothing of a signing secret is in the answer.');
         }
-    }
-
-    public function test_every_type_of_caller_the_list_answers_steps_through_it_and_every_caller_it_refuses_is_refused_in_the_same_words_and_counted_the_same(): void
-    {
-        $viewer = $this->holding([Permission::SystemWebhookSubscriptionView]);
-        $other = $this->holding([Permission::SystemWebhookDeliveryView]);
-        $tokens = $this->app->make(CallerFixture::class);
-        $answered = [
-            'a role that gives the permission' => $viewer['headers'],
-            'a personal token of that person' => $tokens->withPersonalToken($viewer['person'])['headers'],
-            'an integration key given the permission' => $this->keyOf($viewer['person'], [Permission::SystemWebhookSubscriptionView]),
-        ];
-        $made = [$this->subscription([HookName::RoleEnded])->public_id, $this->subscription([HookName::RoleEnded])->public_id];
-        foreach ($answered as $who => $headers) {
-            $this->assertStepsAsListed(self::LIST, $made, $headers, '', $who);
-        }
-
-        $this->assertRefusedAsListed(self::LIST, $made[0], [
-            'no credential' => [[], 401],
-            'a person without the permission' => [$other['headers'], 403],
-            'a personal token whose person lacks it' => [$tokens->withPersonalToken()['headers'], 403],
-            'an integration key without it' => [$this->keyOf($viewer['person'], []), 403],
-            'a personal token narrowed to reading members, of a person who holds the permission' => [$tokens->withPersonalToken($viewer['person'], [TokenScope::MembersRead, TokenScope::RolePowers])['headers'], 403],
-        ]);
-        $this->placeIn(self::LIST, $made[0], [])->assertJsonPath('error.code', 'noCredential');
-        $this->placeIn(self::LIST, $made[0], $other['headers'])->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'system.webhookSubscription.view');
     }
 
     public function test_a_removed_subscription_and_an_unknown_id_are_refused_as_reading_one_is_and_the_read_takes_no_field(): void

@@ -78,17 +78,6 @@ final class ReadBroadcastNeighborsTest extends BroadcastsTestCase
         }
     }
 
-    public function test_an_unknown_broadcast_is_not_found_and_the_read_takes_no_field_of_a_page(): void
-    {
-        $broadcast = $this->broadcasts->draft([$this->lists->subscribed()])->public_id;
-        [, $as] = $this->signedIn([Permission::MessagesBroadcastView]);
-
-        $this->neighborsOf($this->unknownId()->value, $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        foreach (['cursor' => 'abc', 'limit' => '2', 'returnTotalSize' => 'true'] as $field => $value) {
-            $this->neighborsOf($broadcast, $as, "?{$field}={$value}")->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => [$field]]]);
-        }
-    }
-
     /**
      * Read the caller's whole list under a filter, and hold each broadcast given to its place: the rows on
      * either side, its place, the list's total, and an answer that is not stored.

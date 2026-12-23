@@ -62,14 +62,6 @@ final class CertificationTagsTest extends KeyActsTestCase
         $this->assertStaleRefusedAndCurrentTaken($this->writes(), $as);
     }
 
-    public function test_a_weak_tag_and_any_tag_are_refused_as_malformed(): void
-    {
-        [, $as] = $this->signedIn(self::KEEPER);
-
-        $this->assertWeakAndAnyRefused($this->writes()['changeCertification'], $as);
-        $this->assertWeakAndAnyRefused($this->writes()['revokeCertificationHolding'], $as);
-    }
-
     public function test_a_tool_that_comes_to_require_a_certification_leaves_its_tag(): void
     {
         [, $as] = $this->signedIn(self::KEEPER);

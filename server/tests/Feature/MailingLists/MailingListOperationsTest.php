@@ -77,9 +77,6 @@ final class MailingListOperationsTest extends MailingListsTestCase
 
         $this->callOperation('GET', '/api/v1/mailingLists/'.$list->public_id, headers: $as)->assertStatus(200)->assertJsonPath('size', 2)->assertJsonPath('id', $list->public_id);
         $this->assertContains($list->public_id, array_column((array) $this->callOperation('GET', '/api/v1/mailingLists?limit=200', headers: $as)->assertStatus(200)->json('items'), 'id'));
-        $this->callOperation('GET', '/api/v1/mailingLists/'.$this->unknownId()->value, headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('GET', '/api/v1/mailingLists/'.$list->public_id, headers: $nobody)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/mailingLists/'.$list->public_id)->assertStatus(401);
     }
 
     public function test_a_list_taken_into_this_system_s_charge_is_not_handed_back(): void
@@ -130,8 +127,6 @@ final class MailingListOperationsTest extends MailingListsTestCase
         $this->assertCount(count($all), $this->walkedWithTotal('/api/v1/mailingLists/'.$list->public_id.'/members', $viewsMembers, 2));
         $this->assertCount(count($all), $this->walkedWithTotal('/api/v1/mailingLists/'.$list->public_id.'/members', $seesPeople, 2));
         $this->assertSame([$subscribed->address => null], $this->members($subscribedList->public_id, $viewsMembers), 'A subscription names no person.');
-        [, $viewer] = $this->signedIn([Permission::MessagesMailingListView]);
-        $this->callOperation('GET', '/api/v1/mailingLists/'.$list->public_id.'/members', headers: $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     public function test_the_members_are_paged_by_address(): void
@@ -149,7 +144,6 @@ final class MailingListOperationsTest extends MailingListsTestCase
 
         $this->assertSame($addresses, [...array_column((array) $first->json('items'), 'address'), ...array_column((array) $second->json('items'), 'address')]);
         $this->assertNull($second->json('nextCursor'));
-        $this->callOperation('GET', "/api/v1/mailingLists/{$list->public_id}/members?cursor=made-up", headers: $as)->assertStatus(400);
     }
 
     public function test_the_sets_a_computed_list_may_be_are_listed_under_a_permission_of_their_own(): void

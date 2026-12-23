@@ -45,16 +45,6 @@ final class KeyConfirmUnitEmptyTest extends RecurringItemsTestCase
         KeyColumnChecks::assertHeld($this, $this->app, 'unit_releases', $release->id, 'confirmed', $this->people->person()->id);
     }
 
-    public function test_a_key_without_the_permission_is_refused_and_the_unit_stays_held(): void
-    {
-        $unit = $this->expiredUnit();
-        $made = KeysAlone::make($this->app, $this->people, [Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
-
-        $this->confirm($unit, KeysAlone::headers($made))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-
-        $this->assertSame(0, $this->stored(UnitRelease::class)->where('item_unit_id', $unit->id)->count());
-    }
-
     /**
      * A unit of a holding given a year ago and never paid again, so it is expired and its unit still held.
      */

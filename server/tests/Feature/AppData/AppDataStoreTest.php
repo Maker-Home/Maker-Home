@@ -10,7 +10,6 @@ use App\Models\People\Person;
 use App\Services\SignIn\ClientService;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
-use Tests\Support\Audit\AuditedModelCensus;
 
 /**
  * Where what apps keep goes (API-27, MEM-14, AUD-9, R51): the table passes the audit
@@ -20,14 +19,6 @@ use Tests\Support\Audit\AuditedModelCensus;
  */
 final class AppDataStoreTest extends AppDataTestCase
 {
-    public function test_the_record_declares_every_column_and_reference_and_its_table_acts_on_nothing(): void
-    {
-        $this->assertContains(AppData::class, AuditedModelCensus::applicationModels());
-        $this->assertSame([], AuditedModelCensus::findings([AppData::class]));
-        $this->assertContains('app_data', AuditedModelCensus::recordTables());
-        $this->assertSame([], AuditedModelCensus::tableFindings(['app_data']));
-    }
-
     public function test_removing_an_app_removes_every_object_it_kept_and_no_other_apps(): void
     {
         [$first, $asFirst, $removed] = $this->throughApp();

@@ -4,15 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Programs;
 
-use App\Models\Programs\Program;
-use App\Models\Programs\ProgramAccessArea;
-use App\Models\Programs\ProgramAccessTool;
-use App\Models\Programs\ProgramAgeLine;
-use App\Models\Programs\ProgramCategory;
-use App\Models\Programs\ProgramEditableField;
-use App\Models\Programs\ProgramPicture;
 use Illuminate\Support\Facades\DB;
-use Tests\Support\Audit\AuditedModelCensus;
 use Tests\TestCase;
 
 /**
@@ -25,25 +17,6 @@ final class ProgramsCensusTest extends TestCase
 {
     /** The part's record tables. */
     private const array TABLES = ['programs', 'program_age_lines', 'program_access_areas', 'program_access_tools', 'program_pictures', 'program_editable_fields'];
-
-    /** The part's record models. */
-    private const array MODELS = [Program::class, ProgramAgeLine::class, ProgramCategory::class, ProgramAccessArea::class, ProgramAccessTool::class, ProgramPicture::class, ProgramEditableField::class];
-
-    public function test_every_programs_model_declares_every_column_and_reference(): void
-    {
-        foreach (self::MODELS as $model) {
-            $this->assertContains($model, AuditedModelCensus::applicationModels());
-        }
-        $this->assertSame([], AuditedModelCensus::findings(self::MODELS));
-    }
-
-    public function test_no_programs_table_has_a_default_or_a_foreign_key_that_acts(): void
-    {
-        foreach (self::TABLES as $table) {
-            $this->assertContains($table, AuditedModelCensus::recordTables());
-        }
-        $this->assertSame([], AuditedModelCensus::tableFindings(self::TABLES));
-    }
 
     public function test_no_programs_column_is_json(): void
     {

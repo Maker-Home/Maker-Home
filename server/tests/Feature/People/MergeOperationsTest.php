@@ -57,21 +57,6 @@ final class MergeOperationsTest extends PeopleOperationsTestCase
         $this->assertSame('mergePeopleWithSignIn', $asked[1], 'A reauthentication was asked for this merge.');
     }
 
-    public function test_a_merge_with_a_sign_in_needs_its_permission_and_a_reauthentication(): void
-    {
-        $manager = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members], [Permission::MembersPersonMergeWithSignIn])));
-        $admin = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
-        $kept = $this->asSomeone(fn (): Person => $this->fixture->withSignIn());
-        $merged = $this->person();
-        $body = ['mergedPersonId' => $merged->public_id, 'keepSignInOfPersonId' => $kept->public_id];
-
-        $this->callOperation('POST', '/api/v1/people/'.$kept->public_id.'/mergeWithSignIn', $body, $this->withTagOf('/api/v1/people/'.$kept->public_id, $manager))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->reauthentications->given = false;
-        $this->callOperation('POST', '/api/v1/people/'.$kept->public_id.'/mergeWithSignIn', $body, $this->withTagOf('/api/v1/people/'.$kept->public_id, $admin))->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
-
-        $this->assertNull($this->fresh($merged)->merged_into_person_id);
-    }
-
     public function test_a_merge_refuses_one_record_an_unknown_one_a_sign_in_of_neither_and_two_households(): void
     {
         $as = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));

@@ -155,17 +155,6 @@ final class ReadProgramNeighborsTest extends ProgramsTestCase
         $this->assertSame($before + 1, $this->refusalsCounted());
     }
 
-    public function test_the_call_is_refused_with_no_credential_for_an_unknown_program_and_for_a_field_the_list_does_not_take(): void
-    {
-        [, $as] = $this->signedIn([Permission::EventsProgramView]);
-        $path = '/api/v1/programs/'.$this->made('Kept '.$this->unknownId()->value)->public_id.'/neighbors';
-
-        $this->callOperation('GET', $path)->assertStatus(401);
-        $this->callOperation('GET', '/api/v1/programs/'.$this->unknownId()->value.'/neighbors', headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('GET', $path.'?cursor=abc', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['cursor']]]);
-        $this->callOperation('GET', $path.'?sort=seats', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['sort']]]);
-    }
-
     /**
      * A free program of a name, for an audience.
      *

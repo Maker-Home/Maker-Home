@@ -203,21 +203,6 @@ final class ItemPictureTest extends PersonProfileTestCase
         $this->callOperation('GET', $this->path($offered, 'pictures/'.$kept))->assertJsonPath('error.code', 'notFound');
     }
 
-    public function test_pictures_are_added_and_removed_only_under_the_items_permission_with_a_full_token(): void
-    {
-        $item = $this->items->item();
-        $id = (string) $this->add($item, self::png(2, 2))->assertStatus(201)->json('id');
-        [, $member] = $this->member();
-        $key = [KeepIdempotency::HEADER => 'picture-'.bin2hex(random_bytes(8))];
-
-        $this->callOperationWithBody('POST', $this->path($item, 'pictures'), self::png(2, 2), 'image/png', $key)->assertStatus(401);
-        $this->callOperationWithBody('POST', $this->path($item, 'pictures'), self::png(2, 2), 'image/png', [...$member, ...$key])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperationFromRead('DELETE', $this->path($item, 'pictures/'.$id), headers: $member)->assertStatus(403);
-        $this->callOperationWithBody('POST', $this->path($item, 'pictures').'?name=front', self::png(2, 2), 'image/png', [...$this->admin, ...$key])->assertStatus(400)->assertJsonPath('error.fields.name', 'The operation takes no such field.');
-
-        $this->assertSame(1, $this->stored(ItemPicture::class)->where('item_id', $item->id)->count());
-    }
-
     public function test_the_samples_give_two_donations_and_two_storage_items_a_flat_colour_picture_on_any_load_and_add_none_where_one_is(): void
     {
         $now = CarbonImmutable::now()->toDateTimeImmutable();

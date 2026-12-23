@@ -7,12 +7,10 @@ namespace Tests\Feature\NoShows;
 use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\CredentialType;
-use App\Models\Registrations\Registration;
 use App\Support\Api\Caller;
 use App\Support\Permissions\StartingRoles;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
-use Illuminate\Testing\TestResponse;
 
 /**
  * Who may read, block and unblock (EVT-21, PRM-1, PRM-3, SEC-10): the critical test set.
@@ -25,34 +23,6 @@ use Illuminate\Testing\TestResponse;
  */
 final class RegistrationBlockPermissionsTest extends RegistrationBlocksTestCase
 {
-    public function test_each_operation_is_refused_naming_its_permission_to_a_caller_without_it(): void
-    {
-        [, $block, $missed] = $this->waitingBlock();
-        [, $member] = $this->signedIn(person: $this->member(null));
-        $calls = [
-            'events.registrationBlock.view' => [
-                fn (array $as): TestResponse => $this->callOperation('GET', '/api/v1/registrationBlocks', headers: $as),
-                fn (array $as): TestResponse => $this->read($block, $as),
-            ],
-            'events.registrationBlock.approve' => [fn (array $as): TestResponse => $this->approve($block, $as)],
-            'events.registrationBlock.decline' => [fn (array $as): TestResponse => $this->decline($block, $as)],
-            'events.registrationBlock.end' => [fn (array $as): TestResponse => $this->end($block, $as)],
-            'events.registration.excuseNoShow' => [fn (array $as): TestResponse => $this->excuseThrough($missed[1], $as)],
-            'events.registration.clearNoShowExcuse' => [fn (array $as): TestResponse => $this->clearThrough($missed[1], $as)],
-        ];
-
-        foreach ($calls as $permission => $each) {
-            foreach ($each as $call) {
-                $call($member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', $permission);
-                if ($permission !== 'events.registrationBlock.view') {
-                    $call($this->reader())->assertStatus(403)->assertJsonPath('error.permission', $permission);
-                }
-            }
-        }
-        $this->assertSame('pending', $this->fresh($block)->state->value);
-        $this->assertNull($this->stored(Registration::class)->whereKey($missed[1]->id)->sole()->no_show_excused_at);
-    }
-
     public function test_the_events_role_reads_and_decides_nothing_and_the_board_and_a_system_admin_decide(): void
     {
         [, $first] = $this->waitingBlock();

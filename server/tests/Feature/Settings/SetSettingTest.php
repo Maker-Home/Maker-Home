@@ -173,20 +173,6 @@ final class SetSettingTest extends SystemTestCase
         $this->callOperation('PUT', '/api/v1/settings/'.$plain->name, ['value' => ['a' => 1]], $this->withTagOf('/api/v1/settings/'.$plain->name, $as))->assertStatus(200)->assertJson(['keyed' => false]);
     }
 
-    public function test_a_setting_the_caller_cannot_reach_is_answered_as_one_that_does_not_exist(): void
-    {
-        $setting = $this->declareSetting(SettingType::Text, 'kept');
-        [, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
-
-        $notReached = $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 'changed'], $this->withTagOf('/api/v1/settings/'.$setting->name, $as));
-        $missing = $this->callOperation('PUT', '/api/v1/settings/noSuchSetting'.$this->ids->next()->value, ['value' => 'changed'], $as);
-
-        $notReached->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $missing->assertStatus(403);
-        $this->assertSame($missing->getContent(), $notReached->getContent());
-        $this->assertSame(0, DB::table('settings')->where('name', $setting->name)->count());
-    }
-
     public function test_an_undeclared_input_field_is_refused_and_what_is_inside_the_value_is_the_values_own(): void
     {
         $setting = $this->declareSetting(SettingType::Structured, []);

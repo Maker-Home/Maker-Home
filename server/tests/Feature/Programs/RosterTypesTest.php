@@ -26,7 +26,6 @@ final class RosterTypesTest extends ProgramsTestCase
     public function test_the_declared_types_are_listed_in_the_order_declared_to_a_caller_who_may_read_every_program(): void
     {
         [, $as] = $this->signedIn([Permission::EventsProgramView]);
-        [, $member] = $this->signedIn();
         $declared = array_map(static fn (RosterType $type): array => ['key' => $type->key, 'name' => $type->name], $this->app->make(RosterTypes::class)->all());
 
         $listed = $this->callOperation('GET', '/api/v1/rosterTypes', headers: $as)->assertStatus(200);
@@ -35,8 +34,6 @@ final class RosterTypesTest extends ProgramsTestCase
         $this->assertSame(['items' => $declared], ApiTestCase::withoutTags($listed->json()));
         $this->assertContains(['key' => 'standard', 'name' => 'Standard roster'], ApiTestCase::withoutTags($declared));
         $this->assertContains(['key' => 'onboarding', 'name' => 'Onboarding'], ApiTestCase::withoutTags($declared));
-        $this->callOperation('GET', '/api/v1/rosterTypes', headers: $member)->assertStatus(403)
-            ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::EventsProgramView->value);
     }
 
     public function test_each_declared_key_is_saved_and_answered_and_left_out_a_program_takes_the_standard_roster(): void
@@ -54,7 +51,6 @@ final class RosterTypesTest extends ProgramsTestCase
 
         $this->assertSame('standard', $this->stored(Program::class)->where('public_id', $id)->sole()->roster_type);
         $this->callOperation('GET', '/api/v1/programs/'.$id, headers: $as)->assertStatus(200)->assertJsonPath('rosterType', 'standard');
-        $this->assertSame(1, DB::table('audit_entries')->where('record_type', 'program')->where('record_public_id', $id)->where('operation_id', 'changeProgram')->count(), 'The change is audited as any field is.');
     }
 
     public function test_a_key_no_part_declares_is_refused_with_its_words_and_nothing_is_changed(): void

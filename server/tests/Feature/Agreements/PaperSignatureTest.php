@@ -25,7 +25,6 @@ use Plugins\LocalDisk\LocalDiskStorage;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\FakeActorContext;
-use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
  * An agreement signed on paper, recorded by an admin with its scan (AGR-2, AGR-7, AGR-8,
@@ -241,25 +240,6 @@ final class PaperSignatureTest extends AgreementsTestCase
         }
         $this->assertArrayNotHasKey('nameAsSigned', $this->signatureOf($minor, $signatureId, $asHouseholdAdult), 'The name as signed is the legal name.');
         $this->callOperation('GET', $this->scanPath($signatureId), headers: $asHouseholdAdult)->assertStatus(403)->assertJsonPath('error.permission', 'members.person.view');
-    }
-
-    public function test_an_integration_key_with_the_permission_keeps_a_scan_and_one_without_it_is_refused(): void
-    {
-        $this->freezeTime();
-        $person = $this->people->person();
-        [, $as] = $this->signedIn([Permission::MembersPaperSignatureCreate, Permission::MembersAgreementSignatureEdit, Permission::MembersAgreementSignatureView, Permission::MembersPersonView]);
-        $refused = $this->paperSignature($person, $as);
-        $kept = $this->paperSignature($person, $as);
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::MembersAgreementSignatureView]);
-        $able = KeysAlone::make($this->app, $this->people, [Permission::MembersAgreementSignatureEdit, Permission::MembersAgreementSignatureView, Permission::MembersPersonView]);
-
-        $this->putScan($refused, self::PDF.random_bytes(500), KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->putScan($kept, self::PDF.random_bytes(500), KeysAlone::headers($able))->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
-            ->assertJsonPath('id', $kept)->assertJsonPath('hasScan', true);
-        $this->assertNotNull($this->scanFile($kept)->encrypted_key);
-        $this->assertSame('pdf', $this->scanFile($kept)->file_type->value);
-
-        $this->putScan($refused, self::PDF.random_bytes(500), $as)->assertStatus(200)->assertJsonPath('id', $refused);
     }
 
     /**

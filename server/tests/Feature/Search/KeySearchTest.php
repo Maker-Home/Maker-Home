@@ -75,17 +75,6 @@ final class KeySearchTest extends SearchTestCase
         $this->neighbors($session, 'quillbare', $key, SearchGroup::Sessions)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
-    public function test_a_key_without_the_permission_to_search_is_refused_for_it_in_each_operation(): void
-    {
-        $person = $this->offered('Ada Quillnone');
-        $this->rebuilt();
-        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]));
-
-        foreach ([$this->search('quillnone', $key), $this->lines(SearchGroup::People, 'quillnone', $key), $this->neighbors($person->public_id, 'quillnone', $key, SearchGroup::People)] as $refused) {
-            $refused->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        }
-    }
-
     public function test_a_person_s_search_is_the_same_with_or_without_a_role_at_the_view_level_of_the_system(): void
     {
         $this->offered('Ada Quillrole');

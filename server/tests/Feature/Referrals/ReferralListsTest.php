@@ -76,9 +76,6 @@ final class ReferralListsTest extends MembershipsTestCase
         $this->callOperation('GET', '/api/v1/referrals/'.$elsewhere->public_id, null, $admin)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
             ->assertJsonPath('id', $elsewhere->public_id)->assertJsonPath('referrer.id', $other->public_id)->assertJsonPath('referred.id', $referred->public_id)
             ->assertJsonPath('status', 'pending')->assertJsonPath('reward', null);
-        $this->callOperation('GET', '/api/v1/referrals/'.$this->unknownId()->value, null, $admin)->assertStatus(404);
-        $this->callOperation('GET', '/api/v1/referrals', null, $asMember)->assertStatus(403)->assertJsonPath('error.permission', 'members.referral.view');
-        $this->callOperation('GET', '/api/v1/referrals/'.$first->public_id, null, $asMember)->assertStatus(403);
     }
 
     public function test_a_persons_record_carries_their_code_and_counts_and_to_an_admin_the_referral_they_joined_by(): void

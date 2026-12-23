@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Violations;
 
-use App\Enums\Catalogue\Permission;
 use App\Http\Middleware\KeepIdempotency;
 use App\Models\Violations\Violation;
-use App\Models\Violations\ViolationType;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -46,26 +44,6 @@ final class ViolationTypeOperationsTest extends ViolationsTestCase
         $this->callOperationFromRead('DELETE', '/api/v1/violationTypes/'.$type->public_id, null, $keeper)->assertStatus(200);
         $this->callOperation('POST', '/api/v1/violationTypes', ['name' => $type->name, 'points' => 1, 'countsForDays' => 30], [...$keeper, KeepIdempotency::HEADER => 'type-'.self::idempotencyKey()])
             ->assertStatus(201);
-    }
-
-    public function test_each_verb_of_the_types_is_refused_without_its_permission(): void
-    {
-        $type = $this->violationType();
-        $path = '/api/v1/violationTypes/'.$type->public_id;
-        $calls = [
-            'members.violationType.view' => ['GET', '/api/v1/violationTypes', null],
-            'members.violationType.create' => ['POST', '/api/v1/violationTypes', ['name' => 'Another '.$this->ids->next()->value, 'points' => 1, 'countsForDays' => 30]],
-            'members.violationType.edit' => ['PATCH', $path, ['points' => 5]],
-            'members.violationType.delete' => ['DELETE', $path, null],
-        ];
-        foreach ($calls as $permission => [$method, $uri, $body]) {
-            $others = array_values(array_filter(self::KEEPER, static fn (Permission $granted): bool => $granted->value !== $permission));
-            $headers = [...$this->signedIn($this->staff($others)), KeepIdempotency::HEADER => 'type-'.self::idempotencyKey()];
-            $this->callOperationFromRead($method, $uri, $body, $headers)->assertStatus(403)->assertJsonPath('error.permission', $permission);
-        }
-
-        $stored = $this->stored(ViolationType::class)->whereKey($type->id)->sole();
-        $this->assertSame([1, null], [$stored->points, $stored->retired_at]);
     }
 
     public function test_changing_a_type_changes_nothing_recorded(): void

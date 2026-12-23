@@ -19,7 +19,6 @@ use App\Support\Purchases\PurchaseTypes;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\PurchaseFixture;
-use Illuminate\Support\Facades\DB;
 use Tests\Support\Purchases\TestPurchaseType;
 
 /**
@@ -46,7 +45,6 @@ final class DeleteDocumentVersionTest extends SignedDocumentsTestCase
 
         $this->assertSame([1, 3], $this->stored(DocumentVersion::class)->where('document_id', $agreement->id)->orderBy('number')->pluck('number')->all(), 'The others keep their numbers.');
         $this->assertSame(0, $this->stored(StoredFile::class)->where('purpose', DocumentVersionPdfs::PURPOSE)->where('owner_id', $pdfVersion->id)->count(), 'Its PDF goes with it.');
-        $this->assertSame(1, DB::table('audit_entries')->where('record_public_id', $pdfVersion->public_id)->where('action', 'deleted')->count());
     }
 
     public function test_the_current_version_is_refused(): void

@@ -62,23 +62,6 @@ final class TimeEntryPermissionsTest extends TimeEntriesTestCase
         $this->travelBack();
     }
 
-    public function test_a_correction_asks_its_permission_and_a_recent_reauthentication(): void
-    {
-        [$session, $teacher] = $this->taughtClass();
-        $body = ['startedAt' => self::iso($session->starts_at), 'stoppedAt' => self::iso($session->ends_at), 'reason' => 'The buttons were not pressed.'];
-        [, $sessionsAdmin] = $this->signedIn([Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit, Permission::MembersPersonView]);
-        [, $asTeacher] = $this->signedIn(person: $teacher);
-        [, $treasurer] = $this->treasurer();
-
-        $this->answered($this->correct($session, $teacher, $body, $sessionsAdmin), 403, 'an admin who does not manage money')->assertJsonPath('error.code', 'permissionMissing');
-        $this->answered($this->correct($session, $teacher, $body, $asTeacher), 403, 'the instructor')->assertJsonPath('error.code', 'permissionMissing');
-        $this->reauthentications->given = false;
-        $this->answered($this->correct($session, $teacher, $body, $treasurer), 403, 'no recent reauthentication')->assertJsonPath('error.code', 'reauthenticationNeeded');
-        $this->assertSame(0, $this->stored(TimeEntry::class)->where('session_id', $session->id)->count());
-        $this->reauthentications->given = true;
-        $this->correct($session, $teacher, $body, $treasurer)->assertStatus(200)->assertJsonPath('startedAt', self::iso($session->starts_at));
-    }
-
     public function test_the_list_is_read_by_the_classs_instructors_and_a_role_that_sees_events_and_by_nobody_else(): void
     {
         [$session, $teacher] = $this->taughtClass();

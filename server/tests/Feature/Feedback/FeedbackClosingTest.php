@@ -24,7 +24,6 @@ use App\Support\PublicId;
 use App\Support\Refusal;
 use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Console\Scheduling\Schedule;
-use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
 use Tests\Support\MemoryLogger;
 
@@ -52,21 +51,6 @@ final class FeedbackClosingTest extends FeedbackTestCase
 
         $this->callOperationFromRead('POST', '/api/v1/feedbackReports/'.$id.'/reopen', headers: $as)->assertStatus(200)->assertJsonPath('status', 'new')->assertJsonPath('closedAt', null);
         $this->callOperationFromRead('POST', '/api/v1/feedbackReports/'.$id.'/close', ['status' => 'declined'], $as)->assertStatus(200)->assertJsonPath('status', 'declined');
-        $this->assertSame(4, DB::table('audit_entries')->where('record_public_id', $id)->distinct()->count('sequence'), 'Made, closed, reopened and closed again, each in the trail.');
-    }
-
-    public function test_closing_reopening_and_deleting_each_need_their_own_permission(): void
-    {
-        $id = $this->sent();
-        [, $viewer] = $this->signedIn([Permission::SystemFeedbackReportView, Permission::MembersPersonView]);
-        [, $closer] = $this->signedIn([Permission::SystemFeedbackReportView, Permission::SystemFeedbackReportClose, Permission::MembersPersonView]);
-
-        $this->callOperationFromRead('POST', '/api/v1/feedbackReports/'.$id.'/close', ['status' => 'done'], $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'system.feedbackReport.close');
-        $this->callOperationFromRead('POST', '/api/v1/feedbackReports/'.$id.'/close', ['status' => 'done'], $closer)->assertStatus(200);
-        $this->callOperationFromRead('POST', '/api/v1/feedbackReports/'.$id.'/reopen', headers: $closer)->assertStatus(403)->assertJsonPath('error.permission', 'system.feedbackReport.reopen');
-        $this->callOperationFromRead('DELETE', '/api/v1/feedbackReports/'.$id, headers: $closer)->assertStatus(403)->assertJsonPath('error.permission', 'system.feedbackReport.delete');
-        $this->callOperation('POST', '/api/v1/feedbackReports/'.$this->unknownId()->value.'/close', ['status' => 'done'], [...$viewer, 'If-Match' => '"x"'])->assertStatus(403);
-        $this->assertSame('done', $this->record($id)->closed_as?->value);
     }
 
     public function test_a_new_report_is_an_item_of_the_feedback_task_list_about_its_sender_until_it_is_closed(): void

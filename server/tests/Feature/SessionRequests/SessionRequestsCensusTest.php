@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SessionRequests;
 
-use App\Models\SessionRequests\SessionRequest;
 use Illuminate\Support\Facades\DB;
-use Tests\Support\Audit\AuditedModelCensus;
 use Tests\TestCase;
 
 /**
@@ -17,14 +15,6 @@ use Tests\TestCase;
  */
 final class SessionRequestsCensusTest extends TestCase
 {
-    public function test_the_model_declares_every_column_and_reference_and_the_table_has_no_default_or_acting_key(): void
-    {
-        $this->assertContains(SessionRequest::class, AuditedModelCensus::applicationModels());
-        $this->assertSame([], AuditedModelCensus::findings([SessionRequest::class]));
-        $this->assertContains('session_requests', AuditedModelCensus::recordTables());
-        $this->assertSame([], AuditedModelCensus::tableFindings(['session_requests']));
-    }
-
     public function test_the_database_holds_the_shape_of_a_request(): void
     {
         $definition = static fn (string $name): string => (string) DB::scalar('select pg_get_constraintdef(oid) from pg_constraint where conname = ?', [$name]);

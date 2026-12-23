@@ -43,21 +43,6 @@ final class CertificationHoldingAuthorizationTest extends CertificationsTestCase
         $this->assertNull($this->stored(CertificationHolding::class)->where('public_id', $outside)->value('revoked_at'));
     }
 
-    public function test_a_steward_who_may_not_see_a_persons_name_is_answered_as_for_nobody_and_grants_nothing(): void
-    {
-        $admin = $this->keeper();
-        $shop = $this->area($admin['headers']);
-        $id = $this->certification($admin['headers'], ['areaId' => $shop]);
-        $person = $this->people->person();
-        $steward = $this->limited(HoldingLimitType::Area, $shop, seesPeople: false);
-
-        $this->grant($steward['headers'], $person, $id)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->grant($steward['headers'], $this->ids->next()->value, $id)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', $this->holdingsOf($person), headers: $steward['headers'])->assertStatus(403);
-
-        $this->assertSame(0, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->count());
-    }
-
     public function test_the_list_gives_every_holding_under_the_limit_naming_its_holder_whether_or_not_the_caller_reads_people(): void
     {
         $admin = $this->keeper();

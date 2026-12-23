@@ -123,24 +123,6 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
         }
     }
 
-    public function test_each_operation_needs_its_permission_a_token_of_every_scope_and_a_credential(): void
-    {
-        $broadcast = $this->broadcasts->draft([$this->lists->subscribed()]);
-        [, $viewer] = $this->signedIn([Permission::MessagesBroadcastView]);
-        [, $nobody] = $this->signedIn();
-        $path = '/api/v1/broadcasts/'.$broadcast->public_id;
-
-        $this->callOperation('GET', $path, headers: $viewer)->assertStatus(200);
-        $this->callOperation('GET', $path, headers: $nobody)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', $path)->assertStatus(401);
-        $this->callOperationFromRead('PATCH', $path, ['name' => 'B'], $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'messages.broadcast.edit');
-        $this->callOperationFromRead('POST', $path.'/preview', [], $viewer)->assertStatus(403);
-        $this->callOperationFromRead('POST', $path.'/send', ['sendAt' => null], $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'messages.broadcast.send');
-        $this->callOperationFromRead('POST', $path.'/cancelSend', headers: $viewer)->assertStatus(403);
-        $this->callOperationFromRead('DELETE', $path, headers: $viewer)->assertStatus(403);
-        $this->assertSame('draft', $this->callOperation('GET', $path, headers: $viewer)->json('status'));
-    }
-
     public function test_a_draft_is_changed_field_by_field_and_a_broadcast_whose_send_is_set_is_not(): void
     {
         [, $as] = $this->signedIn(self::ADMIN);

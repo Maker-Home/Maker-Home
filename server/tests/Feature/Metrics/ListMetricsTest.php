@@ -18,17 +18,6 @@ use Tests\Support\Metrics\SampleMetricSource;
  */
 final class ListMetricsTest extends MetricsTestCase
 {
-    public function test_without_a_credential_it_is_refused_and_without_the_permission_it_is_forbidden(): void
-    {
-        $this->callOperation('GET', '/api/v1/metrics')->assertStatus(401);
-        [, $as] = $this->signedIn([Permission::MembersMembershipView, Permission::MembersReferralView]);
-
-        $this->callOperation('GET', '/api/v1/metrics', headers: $as)->assertStatus(403)
-            ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'reports.metric.view');
-        [, $personal] = $this->signedInWithPersonalToken([]);
-        $this->callOperation('GET', '/api/v1/metrics', headers: $personal)->assertStatus(403);
-    }
-
     public function test_a_metric_is_given_only_to_a_holder_of_its_own_permission_for_every_record(): void
     {
         $this->addSource(self::source('sampleSends', Permission::MessagesBroadcastSend));

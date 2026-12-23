@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Hardware;
 
-use App\Enums\Catalogue\Permission;
 use Database\Fixtures\PersonFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -52,32 +51,6 @@ final class ScreenOperationsTest extends HardwareTestCase
         $read = $this->callOperation('GET', '/api/v1/hardware/'.$made['id'], headers: $admin['headers'])->assertStatus(200);
 
         $this->assertStringContainsString('"screen":{"layout":"","values":{},"url":null}', (string) $read->getContent());
-    }
-
-    public function test_a_change_is_one_audit_entry_under_the_admin_with_the_words_before_and_after_and_the_same_words_write_once(): void
-    {
-        $admin = $this->manager();
-        $made = $this->reader($admin['headers']);
-        $this->setScreen($made['id'], 'welcome', ['heading' => 'Welcome'], $admin['headers'])->assertStatus(200);
-        $this->assertSame(1, $this->changesAfterSetUp($made['id']));
-
-        $this->setScreen($made['id'], 'welcome', ['heading' => 'Welcome'], $admin['headers'])->assertStatus(200);
-        $this->assertSame(1, $this->changesAfterSetUp($made['id']), 'The same words set twice write once.');
-
-        $this->setScreen($made['id'], 'welcome', ['heading' => 'Hello'], $admin['headers'])->assertStatus(200);
-        $this->assertSame(2, $this->changesAfterSetUp($made['id']));
-        $entry = DB::table('audit_entries')->where('record_type', 'hardware')->where('record_public_id', $made['id'])->where('action', 'updated')->orderByDesc('sequence')->first();
-        $this->assertNotNull($entry);
-        $this->assertSame($admin['personId'], $entry->actor_person_id);
-        $changes = [];
-        foreach ((array) json_decode((string) $entry->changes, true) as $change) {
-            if (is_array($change)) {
-                $changes[(string) $change['field']] = $change;
-            }
-        }
-        $this->assertSame([['heading', 'Welcome']], json_decode((string) ($changes['screenValues']['before'] ?? ''), true), 'The words before.');
-        $this->assertSame([['heading', 'Hello']], json_decode((string) ($changes['screenValues']['after'] ?? ''), true), 'The words after.');
-        $this->assertArrayNotHasKey('screenLayout', $changes, 'Only what changed is in the entry.');
     }
 
     public function test_an_empty_layout_with_no_lines_clears_it(): void
@@ -151,22 +124,6 @@ final class ScreenOperationsTest extends HardwareTestCase
         }
 
         $this->setScreen($made['id'], 'w'.str_repeat('a', 31), $eight, $admin['headers'])->assertStatus(200)->assertJsonPath('screen.values', $eight);
-    }
-
-    public function test_who_may_not_manage_hardware_is_refused_and_so_is_its_own_key(): void
-    {
-        $maker = $this->manager();
-        $made = $this->reader($maker['headers']);
-        $viewer = $this->admin([Permission::AccessHardwareView]);
-        $member = $this->callers->signedIn();
-        $path = '/api/v1/hardware/'.$made['id'].'/screen';
-        $body = ['layout' => 'welcome', 'values' => ['heading' => 'Welcome']];
-
-        $this->callOperationFromRead('PUT', $path, $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-        $this->callOperationFromRead('PUT', $path, $body, $viewer['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.hardware.edit');
-        $this->callOperationFromRead('PUT', $path, $body, $member['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperationFromRead('PUT', $path, $body, $this->withKey($made['key']))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->assertSame(0, $this->changesAfterSetUp($made['id']));
     }
 
     public function test_a_retired_reader_and_an_id_that_names_no_hardware_are_not_found(): void

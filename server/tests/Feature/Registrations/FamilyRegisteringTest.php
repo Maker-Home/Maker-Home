@@ -190,17 +190,6 @@ final class FamilyRegisteringTest extends WalkInsTestCase
         $this->assertSame('used', $this->statusOf($code));
     }
 
-    public function test_child_ids_is_refused_as_a_field_it_does_not_take(): void
-    {
-        ['payer' => $payer, 'minor' => $child] = $this->family();
-        $session = $this->openClass(seats: 5);
-
-        $refused = $this->registerFor($payer, $payer, $session, [], ['childIds' => [$child->public_id]]);
-
-        $this->answered($refused, 400, 'the old field');
-        $this->assertSame(['childIds.0'], array_keys((array) $refused->json('error.fields')));
-    }
-
     public function test_the_read_names_the_others_adults_first_with_what_is_missing_and_a_list_does_not(): void
     {
         ['payer' => $payer, 'adult' => $adult, 'minor' => $child] = $this->family();

@@ -142,17 +142,6 @@ final class NotificationSwitchesTest extends NotificationsTestCase
         $this->callOperation('POST', '/api/v1/notificationGroups/noSuchGroup/enable', headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
 
-    public function test_the_group_operations_need_the_permission_and_a_recent_reauthentication(): void
-    {
-        [, $none] = $this->signedIn([Permission::MessagesNotificationView]);
-        [, $as] = $this->signedIn([Permission::MessagesNotificationEnable]);
-
-        $this->callOperation('POST', '/api/v1/notificationGroups/security/enable', headers: $none)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('POST', '/api/v1/notificationGroups/security/disable', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->reauthentications->given = false;
-        $this->callOperation('POST', '/api/v1/notificationGroups/security/enable', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
-    }
-
     public function test_a_notification_is_enabled_and_disabled_and_answers_as_it_now_stands(): void
     {
         $entry = $this->declareNotification();

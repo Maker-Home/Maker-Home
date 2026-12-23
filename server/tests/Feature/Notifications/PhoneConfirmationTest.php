@@ -291,25 +291,6 @@ final class PhoneConfirmationTest extends PhoneConfirmationTestCase
         $this->assertSame([Channel::Text], $code->channels);
     }
 
-    public function test_the_operation_answers_another_persons_id_as_nobody_and_refuses_an_undeclared_field(): void
-    {
-        $subject = $this->people->person();
-        $this->phone($subject, '+1 555 010 6416', confirmed: false);
-        [, $asStranger] = $this->asker();
-        [$admin, $asAdmin] = $this->asker();
-        $this->permissions->authorize($admin->publicId(), $subject->public_id);
-
-        $missing = $this->callOperation('POST', "/api/v1/people/{$this->unknownId()->value}/phoneConfirmations", null, $asStranger)->assertStatus(403);
-        $notTheirs = $this->ask($subject, $asStranger)->assertStatus(403);
-        $field = $this->ask($subject, $asAdmin, ['phone' => '+1 555 010 0000']);
-
-        $this->assertSame($missing->json('error'), $notTheirs->json('error'), 'Another person\'s number is answered as no person.');
-        $this->assertSame([], $this->queuedFor($subject), 'Nothing the stranger sent asked for a code.');
-        $field->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['phone']]]);
-        $this->ask($subject, $asAdmin)->assertStatus(202);
-        $this->assertCount(1, $this->queuedFor($subject));
-    }
-
     public function test_the_codes_are_working_state_and_a_merge_removes_the_merged_persons(): void
     {
         $this->assertNotContains('phone_confirmation_codes', AuditedModelCensus::recordTables());

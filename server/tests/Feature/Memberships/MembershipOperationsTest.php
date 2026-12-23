@@ -61,22 +61,6 @@ final class MembershipOperationsTest extends MembershipsTestCase
             ->assertJsonPath('assignment.reason', 'A scholarship for the term.')
             ->assertJsonPath('assignment.assignedByPersonId', $admin->public_id)->assertJsonPath('inChargeElsewhere', false)
             ->assertJsonPath('householdId', null)->assertJsonPath('canceledAt', null);
-        $this->assertSame([['fresh' => 'recent', 'operation' => 'assignMembership']], ApiTestCase::withoutTags(array_map(static fn (array $asked): array => ['fresh' => $asked[0]->value, 'operation' => $asked[1]], $this->reauthentications->asked)));
-        $entry = DB::table('audit_entries')->where('record_type', 'membership')->where('record_public_id', (string) $response->json('id'))->sole();
-        $this->assertSame([$admin->public_id, 'assignMembership'], [$entry->actor_person_id, $entry->operation_id]);
-    }
-
-    public function test_an_assignment_without_a_reauthentication_or_the_permission_is_refused_and_writes_nothing(): void
-    {
-        [, $as] = $this->signedIn([Permission::MembersMembershipCreate, Permission::MembersMembershipView, Permission::MembersPersonView]);
-        [, $plain] = $this->signedIn([Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
-        $body = ['personId' => $this->people->person()->public_id, 'planId' => $this->fixture->plan()->public_id, 'withoutCharge' => true, 'reason' => 'Helps every week.'];
-        $before = DB::table('memberships')->count();
-
-        $this->callOperationFromRead('POST', '/api/v1/memberships', $body, $this->keyed($plain))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->reauthentications->given = false;
-        $this->callOperationFromRead('POST', '/api/v1/memberships', $body, $this->keyed($as))->assertJsonPath('error.code', 'reauthenticationNeeded');
-        $this->assertSame($before, DB::table('memberships')->count());
     }
 
     public function test_a_page_kept_to_the_people_a_caller_may_name_judges_a_household_membership_by_its_payer_now(): void

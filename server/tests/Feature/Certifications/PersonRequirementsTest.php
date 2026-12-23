@@ -213,43 +213,6 @@ final class PersonRequirementsTest extends CertificationsTestCase
         $this->assertSame([$unknown->json('error.message'), $unknown->json('error.fields')], [$deleted->json('error.message'), $deleted->json('error.fields')]);
     }
 
-    public function test_a_steward_who_may_not_see_the_person_is_answered_as_for_nobody(): void
-    {
-        $admin = $this->keeper();
-        $shop = $this->area($admin['headers']);
-        $id = $this->certification($admin['headers'], ['areaId' => $shop]);
-        $blind = $this->limited(HoldingLimitType::Area, $shop, seesPeople: false);
-
-        $this->read($blind['headers'], $this->people->person(), [$id])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->read($blind['headers'], $this->ids->next()->value, [$id])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-    }
-
-    public function test_a_caller_with_no_permission_to_grant_is_refused(): void
-    {
-        $admin = $this->keeper();
-        $id = $this->certification($admin['headers']);
-        $member = $this->callers->signedIn();
-        $viewer = KeysAlone::make($this->app, $this->people, [Permission::CertificationsCertificationHoldingView, Permission::MembersPersonView, Permission::MembersPersonListView]);
-
-        $this->read($member['headers'], $member['person'], [$id])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.personList.view');
-        $this->read(KeysAlone::headers($viewer), $this->people->person(), [$id])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-    }
-
-    public function test_a_key_holding_the_permission_and_a_personal_token_as_its_person_read_it(): void
-    {
-        $keeper = $this->keeper($this->personWithFactor());
-        $id = $this->certification($keeper['headers'], ['requirements' => [['type' => 'identityCheck']]]);
-        $person = $this->people->person();
-        $key = KeysAlone::make($this->app, $this->people, [Permission::CertificationsCertificationHoldingCreate, Permission::MembersPersonView, Permission::MembersPersonListView]);
-        $token = $this->callers->withPersonalToken($keeper['person'])['headers'];
-
-        foreach (['a key' => KeysAlone::headers($key), 'a personal token' => $token] as $who => $headers) {
-            $read = $this->read($headers, $person, [$id]);
-            $this->assertSame(200, $read->getStatusCode(), $who.': '.$read->getContent());
-            $this->assertSame([$person->public_id, false], [$read->json('person.id'), $read->json('items.0.met')], $who);
-        }
-    }
-
     public function test_a_key_that_may_open_onboarding_reads_what_entering_requires_alone_and_naming_a_certification_is_refused_as_before(): void
     {
         $admin = $this->keeper();

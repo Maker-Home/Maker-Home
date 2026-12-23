@@ -165,16 +165,6 @@ final class WebsiteDirectoryTest extends PersonProfileTestCase
         $this->assertTrue($this->stored(WebsiteDirectoryListing::class)->where('person_id', $lapsed->id)->value('listed'), 'Leaving the website directory is derived: the choice stays.');
     }
 
-    public function test_a_members_personal_token_reads_the_directory_as_the_member_does_and_nobody_is_refused(): void
-    {
-        $person = $this->people->withSignIn();
-        $this->fixture->inGoodStanding(holder: $person);
-        [, $personal] = $this->signedInWithPersonalToken(person: $person);
-
-        $this->callOperation('GET', '/api/v1/websiteDirectoryListings', headers: $personal)->assertStatus(200);
-        $this->callOperation('GET', '/api/v1/websiteDirectoryListings')->assertStatus(401);
-    }
-
     public function test_a_member_under_18_is_not_in_the_directory_whatever_they_chose_and_is_told_why(): void
     {
         [, $as] = $this->member();

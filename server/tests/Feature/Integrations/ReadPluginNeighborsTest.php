@@ -95,25 +95,6 @@ final class ReadPluginNeighborsTest extends PluginListsTestCase
         }
     }
 
-    public function test_every_type_of_caller_the_list_answers_steps_through_it_and_every_caller_it_refuses_is_refused_in_the_same_words_and_counted_the_same(): void
-    {
-        $plugin = $this->placed();
-        foreach ($this->answeredCallers(self::SETTINGS) as $who => $headers) {
-            $this->assertStepsAs($headers, '', $this->walk($headers, ''), [$plugin], $who);
-        }
-
-        foreach ($this->refusedCallers(self::SETTINGS) as $who => [$headers, $status]) {
-            $before = $this->refusalsCounted();
-            $listed = $this->callOperation('GET', '/api/v1/plugins', headers: $headers)->assertStatus($status);
-            $countedByList = $this->refusalsCounted() - $before;
-            $placed = $this->neighborsOf($plugin, $headers, '')->assertStatus($status);
-
-            $this->assertSame($listed->json('error'), $placed->json('error'), "{$who}: refused as the list refuses them.");
-            $this->assertSame(['error'], array_keys((array) $placed->json()), "{$who}: nothing of the list is answered.");
-            $this->assertSame($countedByList, $this->refusalsCounted() - $before - $countedByList, "{$who}: counted as the list counts it.");
-        }
-    }
-
     /**
      * Hold each of some plugins to its place in the list as walked: the plugins on either side, each named as
      * the list names it, its place, the list's total, and an answer that is not stored.

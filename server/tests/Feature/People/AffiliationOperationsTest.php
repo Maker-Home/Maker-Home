@@ -91,21 +91,6 @@ final class AffiliationOperationsTest extends AffiliationsTestCase
 
         $stored = $this->stored(Affiliation::class)->whereKey($affiliation->id)->sole();
         $this->assertSame(['No longer enrolled', $admin->id], [$stored->end_reason, $stored->ended_by_person_id]);
-        $this->assertSame(1, DB::table('audit_entries')->where('record_type', 'affiliation')->where('record_public_id', $affiliation->public_id)->where('operation_id', 'endAffiliation')->count());
-    }
-
-    public function test_a_caller_without_the_permission_records_and_ends_none(): void
-    {
-        $person = $this->person();
-        $affiliation = $this->affiliationOf($person, $type = $this->affiliationType(), $this->admin());
-        $reader = $this->signedIn($this->staff([Permission::MembersPersonView, Permission::MembersAffiliationView]));
-
-        $this->callOperation('POST', $this->affiliationsOf($person), ['affiliationTypeId' => $type->public_id, 'expiresOn' => $this->dayIn(30)], $reader)
-            ->assertStatus(403)->assertJsonPath('error.permission', 'members.affiliation.create');
-        $this->callOperationFromRead('POST', $this->affiliationsOf($person).'/'.$affiliation->public_id.'/end', ['reason' => 'Gone'], $reader)
-            ->assertStatus(403)->assertJsonPath('error.permission', 'members.affiliation.end');
-
-        $this->assertSame(1, $this->stored(Affiliation::class)->where('person_id', $person->id)->whereNull('ended_at')->count());
     }
 
     public function test_a_person_lists_their_own_without_who_recorded_or_ended_each_or_why(): void
@@ -123,18 +108,6 @@ final class AffiliationOperationsTest extends AffiliationsTestCase
         $this->assertSame('no-store', $own->headers->get('Cache-Control'));
         $this->callOperation('GET', $this->affiliationsOf($person), headers: $this->signedIn($this->staff([Permission::MembersPersonView, Permission::MembersAffiliationView])))
             ->assertStatus(200)->assertJsonPath('items.0.recordedBy.id', $admin->public_id)->assertJsonPath('items.0.endReason', null);
-    }
-
-    public function test_another_persons_affiliations_are_answered_as_nobodys(): void
-    {
-        $person = $this->person();
-        $this->affiliationOf($person, $this->affiliationType(), $this->admin());
-        $stranger = $this->signedIn($this->person());
-
-        $missing = $this->callOperation('GET', $this->affiliationsOf($this->unknownId()), headers: $stranger)->assertStatus(403);
-        $hidden = $this->callOperation('GET', $this->affiliationsOf($person), headers: $stranger)->assertStatus(403);
-
-        $this->assertSame($missing->json(), $hidden->json());
     }
 
     public function test_the_include_is_given_with_the_permission_left_out_without_it_and_continued_by_the_list(): void

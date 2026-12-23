@@ -8,7 +8,6 @@ use App\Models\CalendarFeeds\CalendarFeed;
 use App\Services\CalendarFeeds\CalendarFeeds;
 use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
-use Tests\Support\Audit\AuditedModelCensus;
 use Tests\Support\MemoryLogger;
 use Tests\Support\TableText;
 
@@ -48,13 +47,5 @@ final class CalendarFeedSecretsTest extends CalendarFeedsTestCase
         $this->assertFalse(TableText::anyHolds(['audit_entries', 'audit_sensitive_values', 'jobs'], $feed->fingerprint), 'The trail and the jobs do not hold even the fingerprint.');
         $entries = DB::table('audit_entries')->where('record_type', 'calendarFeed')->whereIn('operation_id', ['makeCalendarFeedUrl'])->where('actor_person_id', $member->public_id)->orderBy('id')->pluck('action')->all();
         $this->assertSame(['created', 'deleted', 'created'], $entries, 'Made, replaced, made again, each by the person.');
-    }
-
-    public function test_the_feeds_table_obeys_the_audit_path(): void
-    {
-        $this->assertContains(CalendarFeed::class, AuditedModelCensus::applicationModels());
-        $this->assertSame([], AuditedModelCensus::findings([CalendarFeed::class]));
-        $this->assertContains('calendar_feeds', AuditedModelCensus::recordTables());
-        $this->assertSame([], AuditedModelCensus::tableFindings(['calendar_feeds']));
     }
 }

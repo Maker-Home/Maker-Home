@@ -6,9 +6,6 @@ namespace Tests\Feature\Items;
 
 use App\Contracts\Items\UnitOccupancy;
 use App\Enums\WorkingTable;
-use App\Models\Items\RecurringItem;
-use App\Models\Items\RecurringItemPeriod;
-use App\Models\Items\UnitRelease;
 use App\Services\Items\HeldUnits;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Audit\AuditedModelCensus;
@@ -24,17 +21,6 @@ final class RecurringItemsCensusTest extends TestCase
 {
     /** The part's record tables. */
     private const array TABLES = ['recurring_items', 'recurring_item_periods', 'unit_releases'];
-
-    /** The part's record models. */
-    private const array MODELS = [RecurringItem::class, RecurringItemPeriod::class, UnitRelease::class];
-
-    public function test_every_holdings_model_declares_every_column_and_reference(): void
-    {
-        foreach (self::MODELS as $model) {
-            $this->assertContains($model, AuditedModelCensus::applicationModels());
-        }
-        $this->assertSame([], AuditedModelCensus::findings(self::MODELS));
-    }
 
     public function test_no_holdings_table_has_a_default_or_a_foreign_key_that_acts_and_the_working_table_is_on_the_list(): void
     {

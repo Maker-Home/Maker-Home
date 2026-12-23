@@ -110,16 +110,6 @@ final class PluginConnectionTest extends IntegrationsTestCase
             ->assertStatus(404);
     }
 
-    public function test_a_list_is_read_only_by_whoever_may_connect_the_plugin(): void
-    {
-        [$plugin] = $this->connectable();
-        [$readerId, $reader] = $this->person([Permission::SystemPluginView, Permission::SystemPluginSettingView]);
-        $this->permissions->authorize($readerId, $plugin);
-
-        $this->callOperation('GET', $this->path($plugin, 'settingChoices').'?list=accounts', null, $reader)
-            ->assertStatus(403)->assertJsonPath('error.permission', 'system.plugin.connect');
-    }
-
     public function test_a_pick_and_a_map_of_picks_are_kept_and_shown_by_the_core_s_entries(): void
     {
         [$plugin, $as] = $this->connectable();

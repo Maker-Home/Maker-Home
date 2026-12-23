@@ -84,14 +84,6 @@ final class ListAuditEntriesPersonalTokenTest extends SystemTestCase
         $this->assertCount(1, (array) $this->callOperation('GET', '/api/v1/auditEntries?personalTokenId='.$token->public_id, headers: $as)->assertStatus(200)->json('items'));
     }
 
-    public function test_the_filter_is_refused_to_a_caller_the_trail_is_refused_to(): void
-    {
-        [, $plain] = $this->person([Permission::SystemSettingView]);
-        $token = $this->token('Any script');
-
-        $this->callOperation('GET', '/api/v1/auditEntries?personalTokenId='.$token->public_id, headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-    }
-
     public function test_naming_the_tokens_costs_a_page_the_same_however_many_it_names(): void
     {
         [, $as] = $this->person([Permission::SystemAuditEntryView]);

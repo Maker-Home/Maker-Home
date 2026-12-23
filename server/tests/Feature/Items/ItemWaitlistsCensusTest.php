@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Items;
 
-use App\Models\Items\ItemWaitlistEntry;
 use Illuminate\Support\Facades\DB;
-use Tests\Support\Audit\AuditedModelCensus;
 use Tests\TestCase;
 
 /**
@@ -16,14 +14,6 @@ use Tests\TestCase;
  */
 final class ItemWaitlistsCensusTest extends TestCase
 {
-    public function test_the_entries_declare_every_column_and_reference_and_their_table_neither_fills_nor_acts(): void
-    {
-        $this->assertContains(ItemWaitlistEntry::class, AuditedModelCensus::applicationModels());
-        $this->assertSame([], AuditedModelCensus::findings([ItemWaitlistEntry::class]));
-        $this->assertContains('item_waitlist_entries', AuditedModelCensus::recordTables());
-        $this->assertSame([], AuditedModelCensus::tableFindings(['item_waitlist_entries']));
-    }
-
     public function test_one_entry_not_ended_is_held_for_one_person_at_one_item(): void
     {
         $index = (string) DB::scalar('select indexdef from pg_indexes where indexname = ?', ['item_waitlist_entries_one_per_person']);

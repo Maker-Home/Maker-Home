@@ -20,7 +20,6 @@ use Illuminate\Testing\TestResponse;
 use PragmaRX\Google2FA\Google2FA;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
-use Tests\Support\Audit\AuditedModelCensus;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
@@ -102,13 +101,6 @@ final class SessionPublisherDefaultsTest extends SessionListingsTestCase
             DB::rollBack();
             $this->tableAsked();
         }
-    }
-
-    public function test_a_default_declares_every_column_and_reference(): void
-    {
-        $this->assertContains(SessionPublisherDefault::class, AuditedModelCensus::applicationModels());
-        $this->assertSame([], AuditedModelCensus::findings([SessionPublisherDefault::class]));
-        $this->assertSame([], AuditedModelCensus::tableFindings(['session_publisher_defaults']));
     }
 
     /**

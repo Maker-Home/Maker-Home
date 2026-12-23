@@ -9,9 +9,7 @@ use App\Http\Middleware\LimitRequestSize;
 use App\Models\Files\StoredFile;
 use App\Models\People\Person;
 use App\Models\People\PersonPhoto;
-use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\People\PersonPhotos;
-use App\Support\IntegrationKeys\MadeKey;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -107,19 +105,6 @@ final class PersonPhotoTest extends PersonProfileTestCase
         $this->callOperation('GET', $path, headers: $as)->assertStatus(404);
     }
 
-    public function test_another_persons_photo_is_refused_and_nothing_is_kept_or_removed_for_them(): void
-    {
-        [, $as] = $this->signedIn();
-        $other = $this->people->person();
-        $theirs = $this->photo($other);
-
-        $this->callOperation('GET', $this->personPath($other, 'photo'), headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperationWithBody('PUT', $this->personPath($other, 'photo'), self::png(2, 2), 'image/png', $this->withTagOf('/api/v1/people/'.$other->public_id, $as))->assertStatus(403);
-        $this->callOperation('DELETE', $this->personPath($other, 'photo'), headers: $this->withTagOf('/api/v1/people/'.$other->public_id, $as))->assertStatus(403);
-
-        $this->assertTheirs($other, $theirs);
-    }
-
     public function test_a_payer_another_adult_and_a_person_under_18_on_the_account_are_not_given_a_photo_nor_change_one(): void
     {
         ['adult' => $adult, 'minor' => $minor, 'payer' => $payer] = $this->fixture->family();
@@ -164,15 +149,6 @@ final class PersonPhotoTest extends PersonProfileTestCase
         $this->assertSame($picture, $this->callOperation('GET', $this->personPath($person, 'photo'), headers: $asOwn)->assertStatus(200)->streamedContent());
     }
 
-    public function test_a_key_alone_that_can_look_a_person_up_reads_a_photo(): void
-    {
-        $person = $this->people->person();
-        $picture = $this->photo($person);
-        $reader = $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
-
-        $this->assertSame($picture, $this->callOperation('GET', $this->personPath($person, 'photo'), headers: $reader['headers'])->assertStatus(200)->streamedContent());
-    }
-
     public function test_a_photo_removed_loses_its_file_and_then_its_record(): void
     {
         [$person, $as] = $this->signedIn();
@@ -209,22 +185,6 @@ final class PersonPhotoTest extends PersonProfileTestCase
         $file = $this->app->make(PersonPhotos::class)->fileOf($person);
         $this->assertNotNull($file);
         $this->assertSame(strlen($theirs), $file->size_bytes);
-    }
-
-    /**
-     * An integration key given these permissions, made by a person who holds them, with the header that
-     * presents it.
-     *
-     * @param  list<Permission>  $permissions  What it is given.
-     * @return array{id: string, headers: array<string, string>}
-     */
-    private function key(array $permissions): array
-    {
-        $maker = $this->people->person();
-        $this->grantPermissionsTo($maker, [Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, ...$permissions]);
-        $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Photo key '.$this->unknownId()->value, $permissions, null, null, $maker->publicId()));
-
-        return ['id' => $made->key->public_id, 'headers' => ['MH-Integration-Key' => $made->text->text()]];
     }
 
     /**

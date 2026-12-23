@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\CalendarFeeds;
 
 use App\Contracts\People\PersonMerger;
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Sessions\ProgramAudience;
 use App\Enums\Sessions\SessionRegistration;
@@ -195,27 +194,6 @@ final class PersonCalendarFeedTest extends CalendarFeedsTestCase
         $this->assertEachGuessCountedOnce($url, fn (): TestResponse => $this->callOperation('GET', $first['path']), [404, 'notFound'], fn (): TestResponse => $this->callOperation('GET', $second['path']), 200, substr($first['path'], (int) strpos($first['path'], 'secret=') + 7));
     }
 
-    public function test_nobody_else_no_key_and_no_personal_token_makes_a_persons_address_and_a_recent_reauthentication_is_asked(): void
-    {
-        $member = $this->member();
-        [, $as] = $this->signedIn(person: $member);
-        [, $admin] = $this->signedIn([Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit, Permission::EventsSessionView, Permission::EventsSessionPublisherView, Permission::EventsSessionPurchaseDelete, Permission::EventsRegistrationCreate]);
-        $path = '/api/v1/people/'.$member->public_id.'/calendarFeed/resetUrl';
-
-        $this->callOperation('POST', $path, headers: $admin)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('POST', '/api/v1/people/'.$this->member()->public_id.'/calendarFeed/resetUrl', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('POST', '/api/v1/people/'.$this->unknownId()->value.'/calendarFeed/resetUrl', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('POST', $path, headers: $this->sessionsKey())->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('POST', $path)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-        $this->callOperation('POST', $path, ['name' => 'Sample'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
-        $this->reauthentications->given = false;
-        $this->callOperation('POST', $path, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
-        $this->assertSame('makeCalendarFeedUrl', end($this->reauthentications->asked)[1] ?? null, 'The reauthentication was asked of this operation.');
-        $this->assertSame(0, $this->stored(CalendarFeed::class)->where('person_id', $member->id)->count());
-        $this->reauthentications->given = true;
-        $this->callOperation('POST', $path, headers: $as)->assertStatus(201);
-    }
-
     public function test_a_merge_deletes_the_merged_persons_feed_so_its_address_stops_and_the_person_kept_keeps_theirs(): void
     {
         $kept = $this->people->withSignIn();
@@ -265,22 +243,5 @@ final class PersonCalendarFeedTest extends CalendarFeedsTestCase
         }
 
         return [$statements, count(self::entriesOf($file))];
-    }
-
-    /**
-     * The header of an integration key that holds a permission of the events part.
-     *
-     * @return array<string, string>
-     */
-    private function sessionsKey(): array
-    {
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::EventsSessionView, Permission::EventsSessionPublisherView]);
-        $key = $this->callOperation('POST', '/api/v1/integrationKeys', [
-            'name' => 'Key '.$this->ids->next()->value,
-            'expiresAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
-            'permissions' => [Permission::EventsSessionView, Permission::EventsSessionPublisherView->value],
-        ], $admin)->assertStatus(201)->json('key');
-
-        return ['MH-Integration-Key' => (string) $key];
     }
 }

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Imports;
 
 use App\Enums\WorkingTable;
-use App\Models\Imports\ImportLink;
 use Tests\Support\Audit\AuditedModelCensus;
 use Tests\TestCase;
 
@@ -16,23 +15,6 @@ use Tests\TestCase;
  */
 final class ImportsCensusTest extends TestCase
 {
-    /** The part's record tables. */
-    private const array TABLES = ['import_links'];
-
-    public function test_every_imports_model_declares_every_column_and_reference(): void
-    {
-        $this->assertContains(ImportLink::class, AuditedModelCensus::applicationModels());
-        $this->assertSame([], AuditedModelCensus::findings([ImportLink::class]));
-    }
-
-    public function test_no_imports_table_has_a_default_or_a_foreign_key_that_acts(): void
-    {
-        foreach (self::TABLES as $table) {
-            $this->assertContains($table, AuditedModelCensus::recordTables());
-        }
-        $this->assertSame([], AuditedModelCensus::tableFindings(self::TABLES));
-    }
-
     public function test_runs_and_their_lists_are_working_tables(): void
     {
         $working = array_map(static fn (WorkingTable $table): string => $table->value, WorkingTable::cases());

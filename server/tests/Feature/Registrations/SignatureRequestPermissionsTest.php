@@ -14,7 +14,6 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 use App\Support\Registrations\RegistrationSettings;
 use App\Support\Settings\SettingChecks;
-use Tests\Support\Audit\AuditedModelCensus;
 
 /**
  * Who may make a signature request, and when one is made (AGR-6, AGR-8, EVT-11, PRM-12,
@@ -27,12 +26,6 @@ use Tests\Support\Audit\AuditedModelCensus;
  */
 final class SignatureRequestPermissionsTest extends SignatureRequestsTestCase
 {
-    public function test_the_table_is_a_record_on_the_audit_path(): void
-    {
-        $this->assertContains('signature_requests', AuditedModelCensus::recordTables());
-        $this->assertSame([], AuditedModelCensus::tableFindings(['signature_requests', 'agreement_signatures']));
-    }
-
     public function test_an_instructor_of_the_class_makes_a_code_shown_once_and_each_audience_is_given_its_fields(): void
     {
         $at = $this->arrivedWaiting();

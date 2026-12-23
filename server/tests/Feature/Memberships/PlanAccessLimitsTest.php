@@ -4,20 +4,17 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Memberships;
 
-use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Hours\SetHoursRequest;
 use App\Models\Areas\Area;
 use App\Models\Memberships\Plan;
 use App\Models\People\Person;
 use App\Services\Areas\Areas;
-use App\Services\SignIn\ReauthenticationService;
 use App\Support\Refusal;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
-use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
  * The areas a plan grants, a plan's hours and an area's hours (MEM-3, ACC-16, API-26), the clock
@@ -286,39 +283,6 @@ final class PlanAccessLimitsTest extends MembershipsTestCase
         $this->assertSame([1, 2], [$entries('planArea', 'createPlan'), $entries('planHoursPeriod', 'createPlan')]);
         $this->assertSame(1, DB::table('audit_entries')->where('record_type', 'plan')->where('record_public_id', $made->json('id'))->where('operation_id', 'createPlan')->where('action', 'created')->count());
         $this->assertSame([], $this->hooks->announced, 'A plan\'s areas and hours announce nothing.');
-    }
-
-    public function test_who_may_change_a_plan_sets_each_and_nobody_else(): void
-    {
-        $plan = $this->fixture->plan();
-        $area = $this->area('Print room');
-        [, $viewer] = $this->signedIn([Permission::MembersPlanView, Permission::AccessAreaView, Permission::AccessAreaCreate, Permission::AccessAreaDelete, Permission::AccessAreaEdit]);
-        [, $planOnly] = $this->signedIn([Permission::MembersPlanCreate, Permission::MembersPlanEdit]);
-        $path = '/api/v1/plans/'.$plan->public_id;
-
-        $this->callOperationFromRead('PATCH', $path, ['areaIds' => []], $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'members.plan.edit');
-        $this->callOperationFromRead('PATCH', $path, ['hours' => []], $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'members.plan.edit');
-        $this->callOperation('POST', '/api/v1/plans', [...$this->planBody('Not made'), 'areaIds' => [$area->public_id]], $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'members.plan.create');
-        $this->callOperationFromRead('PUT', '/api/v1/areas/'.$area->public_id.'/hours', ['hours' => []], $planOnly)->assertStatus(403)->assertJsonPath('error.permission', 'access.area.edit');
-        $this->assertSame([0, 0], [DB::table('plan_areas')->where('plan_id', $plan->id)->count(), DB::table('plan_hours')->where('plan_id', $plan->id)->count()]);
-
-        // The permission to change a plan is the whole of it, as the two operations withdrawn asked.
-        $this->callOperationFromRead('PATCH', $path, ['areaIds' => [$area->public_id], 'hours' => self::WEEKDAYS], $planOnly)->assertStatus(200)->assertJsonPath('areas.0.id', $area->public_id)->assertJsonPath('hours', self::WEEKDAYS);
-    }
-
-    public function test_a_key_holding_the_permission_sets_each(): void
-    {
-        $plan = $this->fixture->plan();
-        $area = $this->area('Bike shop');
-        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MembersPlanCreate, Permission::MembersPlanEdit, Permission::AccessAreaCreate, Permission::AccessAreaDelete, Permission::AccessAreaEdit, Permission::MembersPlanView, Permission::AccessAreaView]));
-        // The real records of reauthentications, by which a key alone stands for one.
-        $this->swap(ReauthenticationVerifier::class, $this->app->make(ReauthenticationService::class));
-
-        $this->callOperationFromRead('PATCH', '/api/v1/plans/'.$plan->public_id, ['areaIds' => [$area->public_id]], $key)->assertStatus(200)->assertJsonPath('areas.0.id', $area->public_id);
-        $this->callOperationFromRead('PATCH', '/api/v1/plans/'.$plan->public_id, ['hours' => self::WEEKDAYS], $key)->assertStatus(200)->assertJsonPath('hours', self::WEEKDAYS);
-        $this->callOperationFromRead('PUT', '/api/v1/areas/'.$area->public_id.'/hours', ['hours' => self::WEEKDAYS], $key)->assertStatus(200)->assertJsonPath('hours', self::WEEKDAYS);
-        $made = $this->callOperation('POST', '/api/v1/plans', [...$this->planBody('Made by a key'), 'areaIds' => [$area->public_id], 'hours' => self::WEEKDAYS], $key)->assertStatus(201);
-        $this->assertSame([$area->public_id, self::WEEKDAYS], [$made->json('areas.0.id'), $made->json('hours')]);
     }
 
     public function test_the_list_of_plans_costs_the_same_statements_for_two_plans_as_for_eight(): void

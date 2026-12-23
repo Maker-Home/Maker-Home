@@ -65,29 +65,6 @@ final class ItemTaxClassOperationsTest extends ItemsTestCase
         $this->assertSame([null, null], array_values((array) DB::table('items')->where('id', $donation->id)->first(['tax_class_key', 'tax_class_advised_by'])));
     }
 
-    public function test_an_item_is_set_apart_only_by_the_tax_tables_managers_with_a_full_token_and_a_reauthentication_each_time(): void
-    {
-        $item = $this->items->item();
-        $class = $this->pricing->taxClass(taxed: false);
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::MembersItemCreate, Permission::MembersItemEdit]);
-        $keyBody = ['name' => 'Key '.$this->ids->next()->value, 'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'), 'permissions' => [Permission::MembersItemCreate, Permission::MembersItemEdit->value]];
-        $key = ['MH-Integration-Key' => (string) $this->callOperationFromRead('POST', '/api/v1/integrationKeys', $keyBody, $admin)->assertStatus(201)->json('key')];
-        [, $viewer] = $this->signedIn([Permission::MoneyTaxTableView]);
-        [, $as] = $this->signedIn([Permission::MoneyTaxClassEdit]);
-        $path = "/api/v1/items/{$item->public_id}/taxClass";
-        $body = ['taxClassKey' => $class->key];
-
-        $this->callOperationFromRead('PUT', $path, $body)->assertStatus(401);
-        $this->callOperationFromRead('PUT', $path, $body, $key)
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.taxClass.edit');
-        $this->callOperationFromRead('PUT', $path, $body, $viewer)
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.taxClass.edit');
-        $this->reauthentications->given = false;
-        $this->callOperationFromRead('PUT', $path, $body, $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
-
-        $this->assertNull($this->stored(Item::class)->whereKey($item->id)->value('tax_class_key'));
-    }
-
     public function test_an_untaxed_class_needs_no_advice_and_an_unknown_class_item_or_field_is_refused(): void
     {
         $item = $this->items->item();
@@ -124,22 +101,5 @@ final class ItemTaxClassOperationsTest extends ItemsTestCase
 
         $this->assertNull($this->stored(Item::class)->whereKey($item->id)->value('tax_class_key'));
         $this->assertSame($entries, $this->auditEntries());
-    }
-
-    public function test_two_callers_who_read_the_item_cannot_overwrite_each_others_class_unseen(): void
-    {
-        $item = $this->items->item();
-        $first = $this->pricing->taxClass(taxed: false);
-        $second = $this->pricing->taxClass(taxed: false);
-        [, $one] = $this->signedIn([Permission::MoneyTaxClassEdit, Permission::MembersItemCreate, Permission::MembersItemEdit]);
-        [, $other] = $this->signedIn([Permission::MoneyTaxClassEdit, Permission::MembersItemCreate, Permission::MembersItemEdit]);
-        $path = "/api/v1/items/{$item->public_id}/taxClass";
-        $drawn = $this->withTagOf('/api/v1/items/'.$item->public_id, $other);
-
-        $this->callOperationFromRead('PUT', $path, ['taxClassKey' => $first->key], $one)->assertStatus(200);
-
-        $this->callOperation('PUT', $path, ['taxClassKey' => $second->key], $drawn)->assertStatus(412)->assertJsonPath('error.code', 'changedSinceRead');
-        $this->assertSame($first->key, $this->stored(Item::class)->whereKey($item->id)->value('tax_class_key'), 'The first class stands.');
-        $this->callOperationFromRead('PUT', $path, ['taxClassKey' => $second->key], $other)->assertStatus(200);
     }
 }

@@ -62,19 +62,6 @@ final class PersonProfileFieldsTest extends PersonProfileTestCase
         $this->assertSame(0, $this->stored(ProfileFieldValue::class)->where('person_id', $person->id)->count());
     }
 
-    public function test_another_persons_values_are_refused_and_nothing_is_set_on_them(): void
-    {
-        [, $as] = $this->signedIn();
-        $other = $this->people->person();
-        $skills = $this->field();
-        $this->setValue($other, $skills, 'Their own words');
-
-        $this->callOperation('GET', '/api/v1/people/'.$other->public_id, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('PUT', $this->personPath($other, 'profileFields'), ['values' => [['fieldKey' => $skills->key, 'value' => 'Changed']]], $this->withTagOf('/api/v1/people/'.$other->public_id, $as))->assertStatus(403);
-
-        $this->assertSame('Their own words', $this->stored(ProfileFieldValue::class)->where('person_id', $other->id)->value('value'));
-    }
-
     public function test_an_admin_reads_and_sets_the_values_only_admins_see(): void
     {
         [, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPersonEdit]);

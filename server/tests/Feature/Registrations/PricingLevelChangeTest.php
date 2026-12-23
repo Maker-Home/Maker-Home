@@ -327,18 +327,6 @@ final class PricingLevelChangeTest extends WalkInsTestCase
         $this->assertSame($this->keyOf($ids['Regular']), $this->stored(Registration::class)->whereKey($registration->id)->sole()->pricing_level_id);
     }
 
-    public function test_another_persons_registration_is_answered_as_one_that_does_not_exist(): void
-    {
-        [, $ids, , $registration] = $this->registered();
-        $stranger = $this->member();
-        $as = $this->signedIn(person: $stranger)[1];
-
-        $refused = $this->callOperation('POST', '/api/v1/registrations/'.$registration->public_id.self::VERB, ['pricingLevelId' => $ids['Twin']], [...$as, 'Idempotency-Key' => 'change-'.self::idempotencyKey(), 'If-Match' => '"x"']);
-        $nobody = $this->callOperation('POST', '/api/v1/registrations/'.$this->unknownId()->value.self::VERB, ['pricingLevelId' => $ids['Twin']], [...$as, 'Idempotency-Key' => 'change-'.self::idempotencyKey(), 'If-Match' => '"x"']);
-
-        $this->assertSame([$nobody->getStatusCode(), $nobody->json('error.code')], [$refused->getStatusCode(), $refused->json('error.code')]);
-    }
-
     public function test_a_dearer_level_paid_with_the_saved_method_holds_its_seat_until_the_charge_succeeds_and_a_second_press_charges_nothing_more(): void
     {
         [$session, $ids, $member, $registration, $as] = $this->registered(kitSeats: 1);

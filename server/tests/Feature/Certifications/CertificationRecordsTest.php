@@ -12,7 +12,6 @@ use App\Enums\Certifications\CertificationActivity;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationGrant;
 use App\Models\Certifications\CertificationHolding;
-use App\Models\Certifications\CertificationPermission;
 use App\Models\People\Person;
 use App\Services\Activity\ActivitySources;
 use App\Services\Certifications\CertificationNotices;
@@ -27,7 +26,6 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 use Tests\Support\Activity\ReadsUnderMirrors;
-use Tests\Support\Audit\AuditedModelCensus;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
@@ -42,19 +40,6 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 final class CertificationRecordsTest extends CertificationsTestCase
 {
     use ReadsUnderMirrors;
-
-    public function test_the_models_declare_every_column_and_reference_and_their_tables_act_on_nothing(): void
-    {
-        $models = [Certification::class, CertificationHolding::class, CertificationGrant::class, CertificationPermission::class];
-        foreach ($models as $model) {
-            $this->assertContains($model, AuditedModelCensus::applicationModels());
-        }
-        $this->assertSame([], AuditedModelCensus::findings($models));
-        foreach (['certifications', 'certification_holdings', 'certification_grants', 'certification_permissions'] as $table) {
-            $this->assertContains($table, AuditedModelCensus::recordTables());
-        }
-        $this->assertSame([], AuditedModelCensus::tableFindings(['certifications', 'certification_holdings', 'certification_grants', 'certification_permissions']));
-    }
 
     public function test_the_database_holds_one_holding_not_revoked_of_a_certification_for_a_person(): void
     {

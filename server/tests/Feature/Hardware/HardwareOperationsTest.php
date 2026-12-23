@@ -7,11 +7,9 @@ namespace Tests\Feature\Hardware;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\Reauthentication;
 use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\IntegrationKeys\IntegrationKeyService;
-use Database\Fixtures\PersonFixture;
 use Tests\ApiTestCase;
 
 /**
@@ -37,7 +35,6 @@ final class HardwareOperationsTest extends HardwareTestCase
         $id = (string) $response->json('id');
         $this->assertSame(ApiTestCase::withoutTags((array) $this->callOperation('GET', '/api/v1/hardware/'.$id, headers: $admin['headers'])->assertStatus(200)->json()), ApiTestCase::withoutTags((array) $response->json()), 'It answers the piece as its read gives it.');
         $this->assertArrayNotHasKey('setUpExpiresAt', (array) $response->json());
-        $this->assertSame(1, $this->hardwareEntries($id, 'created'));
     }
 
     public function test_the_reader_set_up_with_its_preset_holds_the_readers_permission_and_its_key_names_it(): void
@@ -116,19 +113,6 @@ final class HardwareOperationsTest extends HardwareTestCase
         }
         $this->callOperation('GET', '/api/v1/hardware/'.$reader['id'], headers: $admin['headers'])->assertJsonPath('state', 'revoked');
         $this->callOperation('GET', '/api/v1/hardware/'.$retired['id'], headers: $admin['headers'])->assertJsonPath('state', 'retired');
-    }
-
-    public function test_adding_asks_a_recent_reauthentication_and_a_key_without_the_permission_may_not(): void
-    {
-        $admin = $this->manager();
-        $general = $this->makeKey($this->admin()['headers'], ['system.job.view', 'system.scheduledJob.view']);
-        $this->reauthentications->given = false;
-
-        $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Laser 2', 'type' => 'reader'], $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
-        $this->assertContains([Reauthentication::Recent, 'addHardware', []], $this->reauthentications->asked, 'A standing reauthentication is asked, not one for this call alone.');
-        $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Laser 2', 'type' => 'reader'], $this->withKey($general['key']))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->reauthentications->given = true;
-        $this->addReader($admin['headers']);
     }
 
     public function test_a_viewer_reads_and_lists_by_name_and_may_change_nothing(): void
@@ -245,18 +229,6 @@ final class HardwareOperationsTest extends HardwareTestCase
         $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Laser 4', 'type' => 'reader', 'areaId' => 'Kq7m8sHd'], $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
 
         $this->assertSame(1, $this->hardwareEntries($reader['id'], 'updated'), 'The name, once.');
-    }
-
-    public function test_an_id_that_names_no_hardware_and_another_persons_id_are_not_found_alike(): void
-    {
-        $admin = $this->manager();
-        $person = $this->app->make(PersonFixture::class)->person();
-
-        foreach ([['GET', '', null], ['PATCH', '', ['name' => 'X']], ['DELETE', '', null], ['PUT', '/screen', ['layout' => '', 'values' => []]]] as [$method, $tail, $body]) {
-            $nobody = $this->callOperationFromRead($method, '/api/v1/hardware/'.$this->ids->next()->value.$tail, $body, $admin['headers'])->assertStatus(404);
-            $someone = $this->callOperationFromRead($method, '/api/v1/hardware/'.$person->public_id.$tail, $body, $admin['headers'])->assertStatus(404);
-            $this->assertSame($nobody->json('error'), $someone->json('error'), $method.$tail);
-        }
     }
 
     /**

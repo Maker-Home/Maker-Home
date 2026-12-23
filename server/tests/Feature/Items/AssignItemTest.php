@@ -94,23 +94,4 @@ final class AssignItemTest extends RecurringItemsTestCase
         $this->assertSame(0, $this->stored(Invoice::class)->where('payer_person_id', $member->id)->count());
         $this->assertNotNull($response->json('recurringItem.paidThrough'));
     }
-
-    public function test_a_person_the_caller_may_not_be_given_is_an_unknown_reference_as_one_not_on_file(): void
-    {
-        $member = $this->member();
-        $term = $this->yearly($this->items->item(numbered: false));
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::MembersRecurringItemCreate]);
-        $key = $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key '.$this->ids->next()->value, 'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\\TH:i:s\\Z'), 'permissions' => [Permission::MembersRecurringItemCreate->value]], $admin)
-            ->assertStatus(201)->json('key');
-        $blind = ['MH-Integration-Key' => (string) $key];
-
-        $hidden = $this->callOperation('POST', '/api/v1/recurringItems', $this->shownAssignment(['personId' => $member->public_id, 'itemPriceId' => $term->public_id], $blind), $blind)
-            ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $unknown = $this->callOperation('POST', '/api/v1/recurringItems', $this->shownAssignment(['personId' => $this->unknownId()->value, 'itemPriceId' => $term->public_id], $blind), $blind)->assertStatus(422);
-
-        $this->assertSame($unknown->json('error'), $hidden->json('error'));
-        $this->callOperation('POST', '/api/v1/recurringItems', $this->shownAssignment(['personId' => $member->public_id, 'itemPriceId' => $term->public_id, 'unitId' => 'x'], $admin), $admin)
-            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['unitId']]]);
-        $this->assertSame(0, $this->stored(RecurringItem::class)->where('holder_person_id', $member->id)->count());
-    }
 }

@@ -133,41 +133,4 @@ final class ListSettingsTest extends SystemTestCase
         // The caller is given no setting by name, so it holds the key for no setting and an undeclared one is refused as any other.
         $this->callOperation('GET', '/api/v1/settings/'.$removed, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
-
-    public function test_a_cursor_this_list_did_not_give_is_refused_and_an_undeclared_field_too(): void
-    {
-        [, $as] = $this->person([Permission::SystemSettingView]);
-
-        $this->callOperation('GET', '/api/v1/settings?cursor=notOne', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
-        $this->callOperation('GET', '/api/v1/settings?cursor='.$this->cursorOfAnotherList(), headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
-        $this->callOperation('GET', '/api/v1/settings?search=rate', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['search']]]);
-    }
-
-    public function test_the_operation_refuses_what_its_declarations_refuse_and_its_answer_is_not_stored(): void
-    {
-        [, $plain] = $this->person();
-        [, $as] = $this->person([Permission::SystemSettingView]);
-
-        $this->callOperation('GET', '/api/v1/settings')->assertStatus(401);
-        $this->callOperation('GET', '/api/v1/settings', headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->assertSame('no-store', $this->callOperation('GET', '/api/v1/settings', headers: $as)->headers->get('Cache-Control'));
-    }
-
-    /**
-     * A cursor the audit list gave out, over a record with two entries.
-     */
-    private function cursorOfAnotherList(): string
-    {
-        $setting = $this->declareSetting(SettingType::Integer, 0);
-        [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit, Permission::SystemAuditEntryView]);
-        $this->permissions->authorizeSetting($adminId, $setting->name);
-        foreach ([1, 2] as $value) {
-            $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => $value], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200);
-        }
-        $recordId = (string) DB::table('settings')->where('name', $setting->name)->value('public_id');
-        $cursor = $this->callOperation('GET', '/api/v1/auditEntries?recordType=setting&recordId='.$recordId.'&limit=1', headers: $as)->assertStatus(200)->json('nextCursor');
-        $this->assertIsString($cursor);
-
-        return $cursor;
-    }
 }

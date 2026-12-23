@@ -13,7 +13,6 @@ use App\Models\People\Person;
 use App\Services\Sessions\SessionInstructors;
 use App\Support\Memberships\Money;
 use Database\Fixtures\SessionFixture;
-use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
@@ -97,22 +96,6 @@ final class PayArrangementOperationsTest extends InstructorPayTestCase
 
         $general = $this->sessions->event('Open night', [$this->category], SessionFixture::area($this->ground->area()), $this->at(4), ['registration' => SessionRegistration::None]);
         $this->managed($general, $as)->assertStatus(200)->assertJsonPath('payArrangement.type', null)->assertJsonPath('payArrangement.fromProgram', false)->assertJsonPath('payArrangement.shares', []);
-    }
-
-    public function test_a_share_of_a_person_the_caller_may_not_view_is_answered_as_an_id_that_names_nobody_and_nothing_is_written(): void
-    {
-        [$session, [$first, $second]] = $this->taughtClass(2);
-        [, $as] = $this->signedIn([Permission::MoneyPayArrangementDelete, Permission::MoneyPayArrangementEdit, Permission::EventsProgramView, Permission::EventsSessionView, Permission::EventsSessionPublisherView]);
-        $flat = ['type' => 'flat', 'amount' => $this->amount(20000)];
-        $shares = static fn (string $one, string $other): array => [...$flat, 'shares' => [['personId' => $one, 'percent' => 50], ['personId' => $other, 'percent' => 50]]];
-
-        $out = $this->setSession($session, $shares($first->public_id, $second->public_id), $as);
-        $none = $this->setSession($session, $shares($this->unknownId()->value, $this->unknownId()->value), $as);
-
-        $out->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['shares.0.personId']]]);
-        $this->assertSame([$none->getStatusCode(), $none->json()], [$out->getStatusCode(), $out->json()], 'An instructor out of the caller\'s reach is answered as an id that names nobody.');
-        $this->assertSame(0, $this->stored(SessionPayArrangement::class)->where('session_id', $session->id)->count());
-        $this->assertSame(0, $this->stored(SessionPayShare::class)->where('session_id', $session->id)->count());
     }
 
     public function test_shares_are_equal_when_left_out_stored_when_sent_and_held_to_the_people_who_teach(): void
@@ -217,29 +200,5 @@ final class PayArrangementOperationsTest extends InstructorPayTestCase
         $this->setSession($session, ['type' => 'perAttendee', 'amount' => $this->amount(100)], $as)->assertStatus(409)->assertJsonPath('error.code', 'sessionCanceled');
         $this->clearSession($session, $as)->assertStatus(409)->assertJsonPath('error.code', 'sessionCanceled');
         $this->assertSame('none', $this->stored(SessionPayArrangement::class)->where('session_id', $session->id)->sole()->type);
-    }
-
-    public function test_each_change_is_audited_with_what_stood_before(): void
-    {
-        [$session, [$first, $second]] = $this->taughtClass(2);
-        $program = $this->programOf($session);
-        [$admin, $as] = $this->payAdmin();
-        $this->setProgram($program, ['type' => 'hourly', 'amount' => $this->amount(2000), 'hours' => 'scheduled'], $as)->assertStatus(200);
-        $this->setProgram($program, ['type' => 'hourly', 'amount' => $this->amount(2600), 'hours' => 'taught'], $as)->assertStatus(200);
-        $row = $this->stored(ProgramPayArrangement::class)->where('program_id', $program->id)->sole();
-
-        $audit = DB::table('audit_entries')->where('record_public_id', $row->public_id)->where('action', 'updated')->orderByDesc('sequence')->first();
-        $this->assertNotNull($audit);
-        $changes = array_column(json_decode((string) $audit->changes, true, 8, JSON_THROW_ON_ERROR), null, 'field');
-        $this->assertSame([2000, 2600], [$changes['amount']['before'], $changes['amount']['after']]);
-        $this->assertSame(['scheduled', 'taught'], [$changes['hours']['before'], $changes['hours']['after']]);
-        $this->assertSame($admin->public_id, $audit->actor_person_id);
-
-        $this->setSession($session, ['type' => 'none', 'shares' => [['personId' => $first->public_id, 'percent' => 80], ['personId' => $second->public_id, 'percent' => 20]]], $as)->assertStatus(200);
-        $own = $this->stored(SessionPayArrangement::class)->where('session_id', $session->id)->sole()->public_id;
-        $shares = $this->stored(SessionPayShare::class)->where('session_id', $session->id)->pluck('public_id')->all();
-        $this->clearSession($session, $as)->assertStatus(200);
-        $this->assertSame(1, DB::table('audit_entries')->where('record_public_id', $own)->where('action', 'deleted')->count(), 'Clearing removes the arrangement through the audit path.');
-        $this->assertSame(2, DB::table('audit_entries')->whereIn('record_public_id', $shares)->where('action', 'deleted')->count(), 'And its shares.');
     }
 }

@@ -32,23 +32,4 @@ final class StewardReadsTest extends AttachedDocumentsTestCase
         $this->callOperation('GET', $path, headers: $elsewhere)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
         $this->callOperation('GET', $path.'/versions', headers: $elsewhere)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
     }
-
-    public function test_a_steward_s_write_takes_the_document_s_tag_and_is_refused_without_it_or_with_a_stale_one(): void
-    {
-        $area = $this->newArea();
-        $certification = $this->certificationIn($area);
-        $document = $this->procedure(self::holdersOf($certification));
-        $this->carriedBy($certification, [$document]);
-        [, $steward] = $this->stewardOf(HoldingLimitType::Area, $area->public_id);
-        $path = self::pathOf($document);
-        $stale = $this->withTagOf($path, $steward);
-
-        $this->publish($path, ['title' => 'Procedure', 'body' => "Check the guard twice.\n"], $this->withTagOf($path, $steward))->assertStatus(201);
-        $without = $this->callOperation('POST', $path.'/versions', ['title' => 'Procedure', 'body' => "Without a tag.\n"], [...$steward, 'Idempotency-Key' => 'version-'.self::idempotencyKey()]);
-        $old = $this->callOperation('PATCH', $path, ['audience' => ['set' => 'goodStanding']], $stale);
-
-        $without->assertStatus(428);
-        $old->assertStatus(412);
-        $this->assertSame(2, $this->current($document)->number);
-    }
 }

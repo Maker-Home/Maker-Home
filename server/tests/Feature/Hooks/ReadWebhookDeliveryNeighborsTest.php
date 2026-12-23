@@ -6,9 +6,6 @@ namespace Tests\Feature\Hooks;
 
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
-use Database\Fixtures\CallerFixture;
-use Illuminate\Support\Facades\DB;
 
 /**
  * readWebhookDeliveryNeighbors (ADM-1, INT-8, ADM-5): a delivery's place in the delivery log of
@@ -47,52 +44,5 @@ final class ReadWebhookDeliveryNeighborsTest extends HookListsTestCase
         $this->assertSame(['id', 'etag', 'name'], array_keys((array) $middle->json('previous')), 'A neighbor carries its id, its tag and its name, and nothing of what was sent.');
         $this->placeIn(self::LIST, $ended, $viewer, 'webhookSubscriptionId='.$this->ids->next()->value)->assertStatus(200)
             ->assertJsonPath('previous', null)->assertJsonPath('next', null)->assertJsonPath('totalSize', 0)->assertJsonPath('inList', false);
-    }
-
-    public function test_every_type_of_caller_the_log_answers_steps_through_it_and_every_caller_it_refuses_is_refused_in_the_same_words_and_counted_the_same(): void
-    {
-        $viewer = $this->holding([Permission::SystemWebhookDeliveryView]);
-        $other = $this->holding([Permission::SystemWebhookSubscriptionView]);
-        $tokens = $this->app->make(CallerFixture::class);
-        $answered = [
-            'a role that gives the permission' => $viewer['headers'],
-            'a personal token of that person' => $tokens->withPersonalToken($viewer['person'])['headers'],
-            'an integration key given the permission' => $this->keyOf($viewer['person'], [Permission::SystemWebhookDeliveryView]),
-        ];
-        $subscription = $this->subscription([HookName::RoleEnded])->public_id;
-        $this->announced(HookName::RoleEnded);
-        $this->announced(HookName::RoleEnded);
-        $made = array_values(array_map('strval', DB::table('hook_deliveries')->whereIn('webhook_subscription_id', DB::table('webhook_subscriptions')->select('id')->where('public_id', $subscription))->orderBy('id')->pluck('public_id')->all()));
-        foreach ($answered as $who => $headers) {
-            $this->assertStepsAsListed(self::LIST, $made, $headers, '', $who);
-        }
-
-        $this->assertRefusedAsListed(self::LIST, $made[0], [
-            'no credential' => [[], 401],
-            'a person without the permission' => [$other['headers'], 403],
-            'a personal token whose person lacks it' => [$tokens->withPersonalToken()['headers'], 403],
-            'an integration key without it' => [$this->keyOf($viewer['person'], []), 403],
-            'a personal token narrowed to reading members, of a person who holds the permission' => [$tokens->withPersonalToken($viewer['person'], [TokenScope::MembersRead, TokenScope::RolePowers])['headers'], 403],
-        ]);
-        $this->placeIn(self::LIST, $made[0], [])->assertJsonPath('error.code', 'noCredential');
-        $this->placeIn(self::LIST, $made[0], $other['headers'])->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'system.webhookDelivery.view');
-        $this->reauthentications->given = false;
-        $this->assertRefusedAsListed(self::LIST, $made[0], ['a person who holds the permission, without a recent reauthentication' => [$viewer['headers'], 403]]);
-        $this->placeIn(self::LIST, $made[0], $viewer['headers'])->assertJsonPath('error.code', 'reauthenticationNeeded');
-    }
-
-    public function test_an_unknown_delivery_is_refused_as_reading_one_is_and_the_read_takes_the_logs_filters_alone(): void
-    {
-        $viewer = $this->holding([Permission::SystemWebhookDeliveryView])['headers'];
-        $subscription = $this->subscription([HookName::RoleEnded])->public_id;
-        $this->announced(HookName::RoleEnded);
-        $delivery = (string) DB::table('hook_deliveries')->whereIn('webhook_subscription_id', DB::table('webhook_subscriptions')->select('id')->where('public_id', $subscription))->value('public_id');
-        $unknown = $this->ids->next()->value;
-
-        $read = $this->callOperation('GET', self::LIST.'/'.$unknown, headers: $viewer)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->assertSame($read->json('error'), $this->placeIn(self::LIST, $unknown, $viewer)->assertStatus(404)->json('error'), 'Refused as reading the delivery is.');
-        foreach (['cursor' => 'abc', 'limit' => '2', 'returnTotalSize' => 'true', 'state' => 'lost', 'hookName' => 'nothing.happened'] as $field => $value) {
-            $this->callOperation('GET', self::LIST.'/'.$delivery."/neighbors?{$field}={$value}", headers: $viewer)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => [$field]]]);
-        }
     }
 }

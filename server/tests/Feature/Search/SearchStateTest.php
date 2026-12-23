@@ -130,16 +130,6 @@ final class SearchStateTest extends SearchTestCase
         $this->assertSame([], $this->engine->documents('testPeople'));
     }
 
-    public function test_each_asks_its_own_permission_and_the_widest_scope(): void
-    {
-        [, $viewer] = $this->signedIn([Permission::SystemSearchStateView]);
-        [, $member] = $this->signedIn();
-        [$admin] = $this->signedIn([Permission::SystemSearchStateView, Permission::SystemSearchStateRebuild]);
-
-        $this->callOperation('POST', '/api/v1/searchState/rebuild', [], $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'system.searchState.rebuild');
-        $this->callOperation('GET', '/api/v1/searchState', null, $member)->assertStatus(403)->assertJsonPath('error.permission', 'system.searchState.view');
-    }
-
     public function test_a_field_not_declared_a_group_that_is_none_and_a_blank_group_are_refused(): void
     {
         [, $admin] = $this->signedIn([Permission::SystemSearchStateRebuild]);

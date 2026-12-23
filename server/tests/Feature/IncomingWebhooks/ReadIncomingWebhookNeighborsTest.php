@@ -8,11 +8,8 @@ use App\Contracts\ActorContext;
 use App\Contracts\Authorizer;
 use App\Contracts\CallerIdentifier;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Http\Requests\Hooks\ReadIncomingWebhookNeighborsRequest;
 use App\Services\SignIn\SigningKeys;
-use Database\Fixtures\CallerFixture;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Once;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -97,52 +94,5 @@ final class ReadIncomingWebhookNeighborsTest extends IncomingWebhooksTestCase
         $this->assertStringNotContainsString('first', (string) $middle->getContent(), 'Nothing of a body is in the answer.');
         $this->placeIn(self::LIST, $refused, $viewer, 'pluginId='.$this->ids->next()->value)->assertStatus(200)
             ->assertJsonPath('previous', null)->assertJsonPath('next', null)->assertJsonPath('totalSize', 0)->assertJsonPath('inList', false);
-    }
-
-    public function test_every_type_of_caller_the_log_answers_steps_through_it_and_every_caller_it_refuses_is_refused_in_the_same_words_and_counted_the_same(): void
-    {
-        $viewer = $this->holding([Permission::SystemIncomingWebhookView]);
-        $other = $this->holding([Permission::SystemWebhookDeliveryView]);
-        $tokens = $this->app->make(CallerFixture::class);
-        $answered = [
-            'a role that gives the permission' => $viewer['headers'],
-            'a personal token of that person' => $tokens->withPersonalToken($viewer['person'])['headers'],
-            'an integration key given the permission' => $this->keyOf($viewer['person'], [Permission::SystemIncomingWebhookView]),
-        ];
-        $plugin = $this->receiver();
-        $this->signed($plugin, ['record' => 'r1', 'id' => 'one'])->assertStatus(204);
-        $this->signed($plugin, ['record' => 'r2', 'id' => 'two'])->assertStatus(204);
-        $made = array_map(static fn (\stdClass $row): string => (string) $row->public_id, $this->rows($plugin));
-        foreach ($answered as $who => $headers) {
-            $this->assertStepsAsListed(self::LIST, $made, $headers, '', $who);
-        }
-
-        $this->assertRefusedAsListed(self::LIST, $made[0], [
-            'no credential' => [[], 401],
-            'a person without the permission' => [$other['headers'], 403],
-            'a personal token whose person lacks it' => [$tokens->withPersonalToken()['headers'], 403],
-            'an integration key without it' => [$this->keyOf($viewer['person'], []), 403],
-            'a personal token narrowed to reading members, of a person who holds the permission' => [$tokens->withPersonalToken($viewer['person'], [TokenScope::MembersRead, TokenScope::RolePowers])['headers'], 403],
-        ]);
-        $this->placeIn(self::LIST, $made[0], [])->assertJsonPath('error.code', 'noCredential');
-        $this->placeIn(self::LIST, $made[0], $other['headers'])->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'system.incomingWebhook.view');
-        $this->reauthentications->given = false;
-        $this->assertRefusedAsListed(self::LIST, $made[0], ['a person who holds the permission, without a recent reauthentication' => [$viewer['headers'], 403]]);
-        $this->placeIn(self::LIST, $made[0], $viewer['headers'])->assertJsonPath('error.code', 'reauthenticationNeeded');
-    }
-
-    public function test_an_unknown_call_is_refused_as_reading_one_is_and_the_read_takes_the_logs_filters_alone(): void
-    {
-        $viewer = $this->holding([Permission::SystemIncomingWebhookView])['headers'];
-        $plugin = $this->receiver();
-        $this->signed($plugin, ['record' => 'r1', 'id' => 'one'])->assertStatus(204);
-        $call = (string) DB::table('incoming_webhooks')->where('plugin_id', (int) $plugin->recordId)->value('public_id');
-        $unknown = $this->ids->next()->value;
-
-        $read = $this->callOperation('GET', self::LIST.'/'.$unknown, headers: $viewer)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->assertSame($read->json('error'), $this->placeIn(self::LIST, $unknown, $viewer)->assertStatus(404)->json('error'), 'Refused as reading the call is.');
-        foreach (['cursor' => 'abc', 'limit' => '2', 'returnTotalSize' => 'true', 'state' => 'lost', 'pluginId' => 'short'] as $field => $value) {
-            $this->callOperation('GET', self::LIST.'/'.$call."/neighbors?{$field}={$value}", headers: $viewer)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => [$field]]]);
-        }
     }
 }

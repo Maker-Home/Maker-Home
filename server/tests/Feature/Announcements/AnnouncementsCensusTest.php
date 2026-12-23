@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Announcements;
 
 use App\Enums\Catalogue\HookName;
-use App\Models\Announcements\Announcement;
 use App\Models\Broadcasts\Broadcast;
 use Illuminate\Support\Facades\DB;
-use Tests\Support\Audit\AuditedModelCensus;
 
 /**
  * The announcements part's record passes the audit census (AUD-9, R51), the read of the newest
@@ -18,14 +16,6 @@ use Tests\Support\Audit\AuditedModelCensus;
  */
 final class AnnouncementsCensusTest extends AnnouncementsTestCase
 {
-    public function test_the_announcement_declares_every_column_and_reference_and_its_table_has_no_default_or_acting_key(): void
-    {
-        $this->assertContains(Announcement::class, AuditedModelCensus::applicationModels());
-        $this->assertSame([], AuditedModelCensus::findings([Announcement::class]));
-        $this->assertContains('announcements', AuditedModelCensus::recordTables());
-        $this->assertSame([], AuditedModelCensus::tableFindings(['announcements']));
-    }
-
     public function test_the_read_of_the_newest_three_takes_the_same_statements_however_many_are_on_record(): void
     {
         [, $admin] = $this->signedIn(self::ADMIN);

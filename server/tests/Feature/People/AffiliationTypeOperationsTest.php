@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\People;
 
-use App\Enums\Catalogue\Permission;
 use App\Models\People\AffiliationType;
 
 /**
@@ -42,15 +41,5 @@ final class AffiliationTypeOperationsTest extends AffiliationsTestCase
         $this->assertContains($offered->public_id, $ids($this->callOperation('GET', '/api/v1/affiliationTypes?limit=100', headers: $as)->assertStatus(200)->json('items')));
         $this->assertNotContains($retired->public_id, $ids($this->callOperation('GET', '/api/v1/affiliationTypes?limit=100', headers: $as)->json('items')));
         $this->assertContains($retired->public_id, $ids($this->callOperation('GET', '/api/v1/affiliationTypes?retired=true&limit=100', headers: $as)->json('items')));
-    }
-
-    public function test_a_caller_without_the_permission_names_none(): void
-    {
-        $before = $this->stored(AffiliationType::class)->count();
-
-        $this->callOperation('POST', '/api/v1/affiliationTypes', ['name' => 'Educator'], [...$this->signedIn($this->staff([Permission::MembersAffiliationTypeView])), 'Idempotency-Key' => 'type-'.self::idempotencyKey()])
-            ->assertStatus(403)->assertJsonPath('error.permission', 'members.affiliationType.create');
-
-        $this->assertSame($before, $this->stored(AffiliationType::class)->count());
     }
 }

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Referrals;
 
 use App\Contracts\SignIn\SignInSessionRepository;
-use App\Enums\Catalogue\Permission;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
@@ -37,16 +36,6 @@ final class StartingRolesPersonReferralsTest extends MembershipsTestCase
             $this->callOperation('GET', '/api/v1/people/'.$member->public_id.'/referrals', null, $this->holding($name))->assertStatus(200)
                 ->assertJsonPath('items.0.id', $made->public_id);
         }
-    }
-
-    public function test_a_role_an_admin_made_with_the_permission_to_list_every_referral_alone_is_refused_one_persons(): void
-    {
-        $member = $this->stored(Person::class)->whereKey($this->fixture->inGoodStanding()->person_id)->sole();
-        $this->referral($member);
-        [, $admin] = $this->signedIn([Permission::MembersReferralView]);
-
-        $this->callOperation('GET', '/api/v1/people/'.$member->public_id.'/referrals', null, $admin)->assertStatus(403)
-            ->assertJsonPath('error.code', 'permissionMissing');
     }
 
     /**

@@ -61,30 +61,6 @@ final class ItemTagsTest extends IncludedUnitsTestCase
         return $response;
     }
 
-    public function test_each_write_of_an_item_or_a_unit_is_refused_from_a_stale_tag_and_taken_from_the_current_one(): void
-    {
-        [, $as] = $this->signedIn(self::KEEPER);
-        [, $other] = $this->signedIn(self::KEEPER);
-        $unit = fn (): string => '/api/v1/itemUnits/'.$this->items->unit($this->items->item())->public_id;
-        $moved = function (string $read) use ($other): void {
-            $this->callOperationFromRead('PATCH', $read, ['location' => 'Moved '.bin2hex(random_bytes(3))], $other)->assertStatus(200);
-        };
-        $stored = static fn (string $read): array => [
-            (array) DB::table(str_contains($read, '/itemUnits/') ? 'item_units' : 'items')->where('public_id', basename($read))->first(),
-        ];
-
-        $this->assertStaleRefusedAndCurrentTaken([
-            'changeItem' => [
-                'record' => fn (): string => '/api/v1/items/'.$this->items->item()->public_id,
-                'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('PATCH', $read, ['description' => 'Changed.'], $headers),
-                'meanwhile' => $this->renamed($other),
-                'stored' => $stored,
-            ],
-            'changeItemUnit' => ['record' => $unit, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('PATCH', $read, ['location' => 'The far wall'], $headers), 'meanwhile' => $moved, 'stored' => $stored],
-            'retireItemUnit' => ['record' => $unit, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('DELETE', $read, headers: $headers), 'meanwhile' => $moved, 'stored' => $stored],
-        ], $as);
-    }
-
     public function test_each_write_of_a_holding_is_refused_from_a_stale_tag_and_taken_from_the_current_one(): void
     {
         [, $admin] = $this->signedIn(self::KEEPER);

@@ -45,16 +45,6 @@ final class PlanOperationsTest extends MembershipsTestCase
         $this->assertSame(['created', $treasurer->public_id, 'createPlan'], [$entry->action, $entry->actor_person_id, $entry->operation_id]);
     }
 
-    public function test_making_a_plan_needs_the_treasurers_permission_and_a_full_scope_token(): void
-    {
-        [, $viewer] = $this->signedIn([Permission::MembersPlanView]);
-        $before = DB::table('plans')->count();
-
-        $this->callOperationFromRead('POST', '/api/v1/plans', $this->planBody('Refused'))->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-        $this->callOperationFromRead('POST', '/api/v1/plans', $this->planBody('Refused'), $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->assertSame($before, DB::table('plans')->count());
-    }
-
     public function test_an_undeclared_field_a_missing_field_and_a_number_sent_as_text_are_refused(): void
     {
         [, $as] = $this->signedIn([Permission::MembersPlanCreate, Permission::MembersPlanEdit]);

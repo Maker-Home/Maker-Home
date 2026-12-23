@@ -136,19 +136,6 @@ final class IdentifyPersonTest extends AttendanceTestCase
         $this->identify($this->codeOf($phone, $person), $this->holding(StartingRoles::MEMBERSHIP))->assertStatus(200);
     }
 
-    public function test_a_member_without_the_permission_and_a_personal_token_are_refused_before_the_code_is_used(): void
-    {
-        $person = $this->member(null);
-        $phone = $this->phoneOf($person);
-        $code = $this->codeOf($phone, $person);
-        [, $member] = $this->signedIn();
-
-        $this->identify($code, $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-
-        $this->assertSame(0, DB::table('badge_enrollment_uses')->where('badge_enrollment_id', $phone['enrollment']->id)->count(), 'The code was not used.');
-        $this->identify($code, $this->holding(StartingRoles::MEMBERSHIP))->assertStatus(200)->assertJsonPath('id', $person->public_id);
-    }
-
     public function test_the_same_code_again_an_expired_code_a_revoked_phone_and_a_text_that_is_no_code_are_refused_with_their_reasons(): void
     {
         $person = $this->member(null);

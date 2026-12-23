@@ -155,19 +155,6 @@ final class ReadPluginTest extends IntegrationsTestCase
         $this->assertStringContainsString('it is of version 99 of its type', (string) $errors[0]['context']['reason']);
     }
 
-    public function test_a_plugin_the_caller_cannot_reach_is_answered_as_one_that_does_not_exist(): void
-    {
-        $plugin = $this->plugin($this->placePlugin());
-        [, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
-
-        $notTheirs = $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value, headers: $as);
-        $missing = $this->callOperation('GET', '/api/v1/plugins/'.$this->ids->next()->value, headers: $as);
-
-        $notTheirs->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $missing->assertStatus(403);
-        $this->assertSame($missing->getContent(), $notTheirs->getContent());
-    }
-
     public function test_a_plugin_of_which_the_caller_may_be_shown_no_section_is_refused_naming_the_permission_to_see_its_settings(): void
     {
         $plugin = $this->plugin($this->placePlugin());

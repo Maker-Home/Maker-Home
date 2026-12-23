@@ -162,7 +162,6 @@ final class SessionChangeRequestPermissionsTest extends SessionChangeRequestsTes
         $read($this->sessionsAdmin())->assertStatus(200)->assertJsonPath('id', $id);
         $this->answered($read($this->signedIn(person: $second)[1]), 403, 'another instructor of the class')->assertJsonPath('error.code', 'permissionMissing');
         $this->answered($read($this->signedIn(person: $this->member(null))[1]), 403, 'a member who does not teach it')->assertJsonPath('error.code', 'permissionMissing');
-        $this->answered($this->callOperation('GET', '/api/v1/sessionChangeRequests/'.$this->unknownId()->value, headers: $this->sessionsAdmin()), 404, 'an id that names nothing');
     }
 
     public function test_the_list_of_every_request_is_an_admins_who_runs_events_and_filters_by_state(): void

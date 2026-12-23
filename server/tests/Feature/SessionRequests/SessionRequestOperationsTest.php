@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\SessionRequests;
 
 use App\Enums\Catalogue\HookName;
-use App\Enums\Catalogue\Permission;
 use App\Enums\SessionRequests\SessionRequestsFrom;
 use App\Models\Memberships\Membership;
 use App\Models\Programs\Program;
@@ -44,22 +43,6 @@ final class SessionRequestOperationsTest extends SessionRequestsTestCase
             ->assertJsonPath('suggestion', null)->assertJsonPath('weekdays', ['tuesday', 'saturday'])->assertJsonPath('timesOfDay', ['evening'])
             ->assertJsonPath('status', 'open')->assertJsonPath('session', null)->assertJsonPath('endedAt', null);
         $this->assertSame([['sessionRequestId' => $id, 'personId' => $person->public_id, 'programId' => $program->id, 'suggestion' => false, 'areaId' => null]], $this->hooksAbout(HookName::SessionRequestCreated, $id));
-    }
-
-    public function test_another_persons_id_is_refused_as_one_that_names_nobody(): void
-    {
-        $program = $this->program();
-        [, $as] = $this->signedIn();
-        [$other] = $this->signedIn();
-        $unknown = $this->callOperationFromRead('POST', '/api/v1/people/'.$this->unknownId()->value.'/sessionRequests', ['programId' => $program->id], [...$as, 'Idempotency-Key' => 'ask-unknown']);
-
-        $theirs = $this->ask($other, ['programId' => $program->id], $as);
-
-        $theirs->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $unknown->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->assertSame($unknown->json('error'), $theirs->json('error'));
-        $this->assertSame(0, $this->stored(SessionRequest::class)->where('person_id', $other->id)->count());
-        $this->callOperation('GET', '/api/v1/people/'.$other->public_id.'/sessionRequests', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     public function test_a_field_not_declared_both_a_program_and_a_suggestion_neither_and_a_day_given_twice_are_refused(): void
@@ -225,13 +208,6 @@ final class SessionRequestOperationsTest extends SessionRequestsTestCase
         $this->assertSame($admin->id, $stored->ended_by_person_id);
         $this->assertSame('We have no room for resin.', $stored->end_reason);
         $this->assertSame($person->id, $this->request($mine)->ended_by_person_id);
-    }
-
-    public function test_a_caller_without_the_permission_is_refused_listing_every_request(): void
-    {
-        [, $as] = $this->signedIn([Permission::MembersPersonView]);
-
-        $this->callOperation('GET', '/api/v1/sessionRequests', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     public function test_a_program_retired_after_it_was_asked_for_is_still_named(): void

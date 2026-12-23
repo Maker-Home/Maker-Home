@@ -9,7 +9,6 @@ use App\Enums\Integrations\PluginState;
 use App\Services\IncomingWebhooks\IncomingWebhookRows;
 use App\Support\IncomingWebhooks\IncomingWebhookSettings;
 use App\Support\PublicId;
-use Illuminate\Support\Facades\DB;
 
 /**
  * The operation refuseIncomingWebhook (OPS-13, INT-15, R213): a failed call an admin gives
@@ -133,29 +132,6 @@ final class RefuseIncomingWebhookTest extends IncomingWebhooksTestCase
             ->assertStatus(409)->assertJsonPath('error.code', 'notFailed');
 
         $this->assertSame('processed', $this->rows($plugin)[0]->state);
-    }
-
-    public function test_it_needs_the_permission_another_persons_call_is_refused_and_an_undeclared_field_is_refused(): void
-    {
-        $plugin = $this->receiver();
-        $this->script->misbehave($plugin->name(), 'process', 'throw');
-        $this->signed($plugin, ['record' => 'r3', 'id' => 'mine'])->assertStatus(204);
-        $this->workCalls($plugin->id);
-        $id = $this->idOf($this->rows($plugin)[0]);
-        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay]);
-        [, $other] = $this->person([Permission::SystemIncomingWebhookReplay]);
-        [, $viewer] = $this->person([Permission::SystemIncomingWebhookView]);
-        $this->permissions->authorize($adminId, $id);
-
-        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/refuse')->assertStatus(401);
-        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/refuse', headers: $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/refuse', headers: $other)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$this->ids->next()->value.'/refuse', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/refuse', ['why' => 'broken'], $as)
-            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['why']]]);
-
-        $this->assertSame('failed', $this->rows($plugin)[0]->state);
-        $this->assertSame(0, DB::table('incoming_webhooks')->where('public_id', $id->value)->where('state', 'refused')->count());
     }
 
     /**

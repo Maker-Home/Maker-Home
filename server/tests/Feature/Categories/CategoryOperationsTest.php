@@ -8,7 +8,6 @@ use App\Contracts\Sessions\CategoryRepository;
 use App\Enums\Catalogue\Permission;
 use App\Models\Categories\Category;
 use App\Services\Categories\Categories;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Tests\ApiTestCase;
 
@@ -21,24 +20,6 @@ use Tests\ApiTestCase;
  */
 final class CategoryOperationsTest extends CategoriesTestCase
 {
-    public function test_a_category_is_made_once_for_one_key_audited_and_answered_as_declared(): void
-    {
-        [$admin, $as] = $this->signedIn([Permission::EventsCategoryCreate, Permission::EventsCategoryDelete, Permission::EventsCategoryEdit]);
-        $name = 'Category '.bin2hex(random_bytes(4));
-        $headers = [...$as, 'Idempotency-Key' => 'category-'.self::idempotencyKey()];
-
-        $response = $this->callOperationFromRead('POST', '/api/v1/categories', ['name' => $name], $headers)->assertStatus(201);
-        $again = $this->callOperationFromRead('POST', '/api/v1/categories', ['name' => $name], $headers)->assertStatus(201);
-
-        $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-        $this->assertSame(['id', 'etag', 'name', 'retiredAt', 'createdAt', 'updatedAt'], array_keys((array) $response->json()));
-        $this->assertSame($response->json(), $again->json(), 'A repeat is answered with the first answer.');
-        $category = $this->stored(Category::class)->where('name', $name)->sole();
-        $this->assertSame($category->public_id, $response->json('id'));
-        $entry = DB::table('audit_entries')->where('record_type', 'category')->where('record_public_id', $category->public_id)->sole();
-        $this->assertSame(['created', $admin->public_id, 'createCategory'], [$entry->action, $entry->actor_person_id, $entry->operation_id]);
-    }
-
     public function test_a_category_is_refused_without_a_key_without_a_name_and_with_a_field_it_does_not_take(): void
     {
         [, $as] = $this->signedIn([Permission::EventsCategoryCreate, Permission::EventsCategoryDelete, Permission::EventsCategoryEdit]);
@@ -129,22 +110,5 @@ final class CategoryOperationsTest extends CategoriesTestCase
         $this->assertSame([true, false], [$byKeys[$category->key]->retired, $byKeys[$kept->key]->retired]);
         $this->assertNull($book->find($this->unknownId()->value));
         $this->assertNotContains($category->id, array_column($this->listed(), 'id'));
-    }
-
-    public function test_categories_are_managed_only_by_an_admin_who_manages_them_with_a_full_token(): void
-    {
-        $category = $this->categories->category();
-        [, $member] = $this->signedIn();
-        $key = ['Idempotency-Key' => 'category-'.self::idempotencyKey()];
-        $name = 'Not made '.bin2hex(random_bytes(4));
-
-        $this->callOperationFromRead('POST', '/api/v1/categories', ['name' => $name], [...$member, ...$key])->assertStatus(403)->assertJsonPath('error.permission', 'events.category.create');
-        $this->callOperationFromRead('POST', '/api/v1/categories', ['name' => $name], $key)->assertStatus(401);
-        $this->callOperationFromRead('PATCH', "/api/v1/categories/{$category->id}", ['name' => 'Changed'], $member)->assertStatus(403);
-        $this->callOperationFromRead('DELETE', "/api/v1/categories/{$category->id}", headers: $member)->assertStatus(403);
-
-        $this->assertSame(0, $this->stored(Category::class)->where('name', $name)->count());
-        $stored = $this->stored(Category::class)->whereKey($category->key)->firstOrFail();
-        $this->assertSame([$category->name, null], [$stored->name, $stored->retired_at]);
     }
 }

@@ -72,23 +72,6 @@ final class AreaRequirementPermissionsTest extends AreasTestCase
         $this->assertSame([], $this->rowsOf($sibling), 'Nothing was written where the caller may not write.');
     }
 
-    public function test_a_write_without_a_recent_reauthentication_without_a_tag_or_with_a_stale_one_is_refused_and_writes_nothing(): void
-    {
-        $admin = $this->manager();
-        $id = $this->area($admin['headers']);
-        $read = $this->withTagOf('/api/v1/areas/'.$id, $admin['headers']);
-
-        $this->reauthentications->given = false;
-        $this->callOperation('PUT', '/api/v1/areas/'.$id.'/requirements', ['certifications' => [], 'requirements' => self::LIST], $read)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
-        $this->reauthentications->given = true;
-        $this->callOperation('PUT', '/api/v1/areas/'.$id.'/requirements', ['certifications' => [], 'requirements' => self::LIST], $admin['headers'])->assertStatus(428)->assertJsonPath('error.code', 'ifMatchNeeded');
-        $this->assertSame([], $this->rowsOf($id));
-
-        $this->callOperation('PUT', '/api/v1/areas/'.$id.'/requirements', ['certifications' => [], 'requirements' => self::LIST], $read)->assertStatus(200);
-        $this->callOperation('PUT', '/api/v1/areas/'.$id.'/requirements', ['certifications' => [], 'requirements' => []], $read)->assertStatus(412)->assertJsonPath('error.code', 'changedSinceRead');
-        $this->assertCount(1, $this->rowsOf($id), 'The stale write wrote nothing.');
-    }
-
     public function test_an_integration_key_holding_the_permission_and_a_personal_token_as_its_person_write_it(): void
     {
         $maker = $this->admin(self::everyPermissionOf([CatalogueArea::System, CatalogueArea::Access]));

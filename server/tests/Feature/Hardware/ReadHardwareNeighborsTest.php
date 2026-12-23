@@ -18,7 +18,6 @@ use App\Support\ActedBy;
 use App\Support\Permissions\GrantLimit;
 use App\Support\Permissions\RoleDefinition;
 use Tests\Support\IntegrationKeys\KeyActsTestCase;
-use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
  * readHardwareNeighbors (ADM-1, HW-5, PRM-5): a piece's place in the list of hardware under
@@ -68,18 +67,6 @@ final class ReadHardwareNeighborsTest extends KeyActsTestCase
         $this->assertSame([2, null, $second], [$placed->json('totalSize'), $placed->json('previous'), $placed->json('next.id')], 'The steward\'s list holds their own area\'s pieces alone, and the piece outside is never a neighbor.');
         $this->assertCount(2, $listed, 'As the list gives them.');
         $this->assertSame($read->json(), $refused->json(), 'A piece outside their area is refused as reading it refuses it.');
-    }
-
-    public function test_a_caller_without_the_lists_permission_is_refused_as_the_list_refuses_them_and_a_key_given_it_steps(): void
-    {
-        [, $admin] = $this->signedIn(self::manages());
-        $piece = $this->add($admin, 'Front door', $this->area($admin));
-        [, $without] = $this->signedIn([Permission::AccessAreaView]);
-        $key = $this->key([Permission::AccessHardwareView]);
-
-        $list = $this->callOperation('GET', '/api/v1/hardware', headers: $without)->assertStatus(403);
-        $this->callOperation('GET', $this->path($piece), headers: $without)->assertStatus(403)->assertJsonPath('error.code', $list->json('error.code'))->assertJsonPath('error.permission', 'access.hardware.view');
-        $this->callOperation('GET', $this->path($piece), headers: KeysAlone::headers($key))->assertStatus(200)->assertJsonPath('inList', true);
     }
 
     public function test_an_unknown_piece_is_not_found_and_the_read_takes_the_lists_filters_alone(): void

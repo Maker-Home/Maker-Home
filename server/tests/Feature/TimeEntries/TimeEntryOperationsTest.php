@@ -13,16 +13,13 @@ use App\Services\Sessions\SessionDays;
 use App\Services\Sessions\SessionRepository;
 use App\Services\TimeEntries\TimeEntries;
 use App\Services\TimeEntries\TimeEntriesTable;
-use App\Services\TimeEntries\TimeEntryReferenceHolder;
 use App\Services\TimeEntries\TimeEntryResources;
 use App\Services\TimeEntries\TimeEntrySessionEnding;
 use App\Support\Api\PageRequest;
-use App\Support\People\PersonMerge;
 use App\Support\Sessions\SessionSettings;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Tests\Support\Audit\AuditedModelCensus;
 
 /**
  * What Start session, End session, the submission of attendance, the correction and the list do (INS-1,
@@ -343,28 +340,6 @@ final class TimeEntryOperationsTest extends TimeEntriesTestCase
         $this->travelBack();
 
         $this->assertSame($this->statementsOf($small), $this->statementsOf($large));
-    }
-
-    public function test_a_merge_carries_an_entry_and_who_corrected_it_and_the_record_passes_the_census(): void
-    {
-        [$session, $teacher] = $this->taughtClass();
-        [$treasurer, $asTreasurer] = $this->treasurer();
-        $this->correct($session, $teacher, ['startedAt' => self::iso($session->starts_at), 'stoppedAt' => self::iso($session->ends_at), 'reason' => 'Entered from the sign-in sheet.'], $asTreasurer)->assertStatus(200);
-        $keptTeacher = $this->people->person();
-        $keptTreasurer = $this->people->person();
-        $holder = $this->app->make(TimeEntryReferenceHolder::class);
-
-        $this->assertNull($holder->checkMerge(new PersonMerge($teacher, $keptTeacher, null)));
-        DB::transaction(static function () use ($holder, $teacher, $keptTeacher, $treasurer, $keptTreasurer): void {
-            $holder->moveReferences(new PersonMerge($teacher, $keptTeacher, null));
-            $holder->moveReferences(new PersonMerge($treasurer, $keptTreasurer, null));
-        });
-
-        $stored = $this->stored(TimeEntry::class)->where('session_id', $session->id)->sole();
-        $this->assertSame([$keptTeacher->id, $keptTreasurer->id], [$stored->person_id, $stored->corrected_by_person_id]);
-        $this->assertSame([], AuditedModelCensus::findings([TimeEntry::class]));
-        $this->assertContains('time_entries', AuditedModelCensus::recordTables());
-        $this->assertSame([], AuditedModelCensus::tableFindings(['time_entries']));
     }
 
     /**

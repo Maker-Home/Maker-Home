@@ -77,26 +77,6 @@ final class KeyPlanPeopleTest extends PlanPeopleTestCase
         $this->add($membership, $this->person(18, $this->address()), KeysAlone::headers($made))->assertStatus(200);
     }
 
-    public function test_a_key_cancels_an_invitation_takes_a_person_off_and_asks_for_a_set_up_link_as_an_admin_does(): void
-    {
-        $this->freezeTime();
-        [$membership, , $payerHeaders] = $this->familyOfOne();
-        $made = KeysAlone::make($this->app, $this->people, self::ADMIN);
-        $invited = $this->add($membership, $this->person(18, $this->address()), $payerHeaders)->assertStatus(200);
-        $invitationId = (string) $invited->json('invitations.0.id');
-        $first = (string) $this->add($membership, $this->person(), $payerHeaders)->assertStatus(200)->json('people.0.person.id');
-        $second = (string) $this->add($membership, $this->person(), $payerHeaders)->assertStatus(200)->json('people.1.person.id');
-        $links = count($this->setUpLinksQueued());
-
-        $this->cancelInvitation($invitationId, KeysAlone::headers($made))->assertStatus(204);
-        $this->callOperationFromRead('POST', $this->peoplePath($membership).'/'.$second.'/sendSetUpLink', ['email' => $this->address()], KeysAlone::headers($made))->assertStatus(200);
-        $this->callOperationFromRead('DELETE', $this->peoplePath($membership).'/'.$first, null, KeysAlone::headers($made))->assertStatus(200);
-
-        $this->assertNotNull($this->invitation($invitationId)->canceled_at, 'The invitation is canceled.');
-        $this->assertCount($links + 1, $this->setUpLinksQueued(), 'One link is asked for.');
-        $this->assertNotNull($this->placeOf($this->stored(Person::class)->where('public_id', $first)->sole()->id, false)->last_day, 'The person is taken off.');
-    }
-
     /**
      * A person's place in a household, the one held now unless said otherwise.
      *

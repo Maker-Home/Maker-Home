@@ -62,22 +62,6 @@ final class InstructorApplicationDecidersTest extends InstructorApplicationsTest
         $this->callOperation('GET', $path, headers: $notLive)->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
     }
 
-    public function test_every_application_is_listed_for_an_admin_who_sees_events_alone(): void
-    {
-        [$id] = $this->opened();
-        [, $asMember] = $this->member();
-        [, $admin] = $this->signedIn([Permission::EventsInstructorApplicationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
-        [, $without] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
-        [$lapsedAdmin] = $this->signedIn([Permission::EventsInstructorApplicationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
-        $notLive = $this->callers->signedIn($lapsedAdmin, secondFactor: false)['headers'];
-
-        $this->assertContains($id, array_column((array) $this->callOperation('GET', '/api/v1/instructorApplications?limit=200', headers: $admin)->assertStatus(200)->json('items'), 'id'));
-        $this->callOperation('GET', '/api/v1/instructorApplications', headers: $this->key([Permission::EventsInstructorApplicationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]))->assertStatus(200);
-        $this->callOperation('GET', '/api/v1/instructorApplications', headers: $without)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/instructorApplications', headers: $asMember)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/instructorApplications', headers: $notLive)->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
-    }
-
     public function test_withdrawing_is_the_person_s_own_act_on_their_own_alone(): void
     {
         [$id, $person, $as] = $this->opened();

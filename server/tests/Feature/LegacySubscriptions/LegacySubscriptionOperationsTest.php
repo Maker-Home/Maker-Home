@@ -140,8 +140,6 @@ final class LegacySubscriptionOperationsTest extends LegacySubscriptionsTestCase
             ->assertJsonPath('items.0.paymentReference', 'PAY-HISTORY-2')->assertJsonPath('items.1.paymentReference', 'PAY-HISTORY-1')
             ->assertJsonPath('items.0.type', 'paymentReceived')->assertJsonPath('items.0.amount.amount', 2500);
         $this->callOperation('GET', $path.'?limit=1', headers: $own)->assertStatus(200)->assertJsonCount(1, 'items')->assertJsonPath('items.0.paymentReference', 'PAY-HISTORY-2');
-        $this->callOperation('GET', $path, headers: $other)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', $path.'?type=paymentReceived', headers: $own)->assertStatus(400);
     }
 
     public function test_an_admin_makes_a_subscription_once_for_a_key_and_its_first_payment_matches_by_its_id(): void

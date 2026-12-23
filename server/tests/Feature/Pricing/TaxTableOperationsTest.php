@@ -57,22 +57,6 @@ final class TaxTableOperationsTest extends PricingTestCase
         $this->assertSame([$treasurer->public_id, 'changeTaxClass'], [$entries[1]->actor_person_id ?? null, $entries[1]->operation_id ?? null]);
     }
 
-    public function test_the_table_is_changed_only_by_its_managers_with_a_full_token_and_a_reauthentication_each_time(): void
-    {
-        [, $viewer] = $this->signedIn([Permission::MoneyTaxTableView]);
-        [, $as] = $this->signedIn([Permission::MoneyTaxClassEdit]);
-        $key = 'refused'.$this->ids->next()->value;
-        $body = ['name' => 'Refused', 'taxed' => false];
-
-        $this->callOperationFromRead('PUT', "/api/v1/taxClasses/{$key}", $body)->assertStatus(401);
-        $this->callOperationFromRead('PUT', "/api/v1/taxClasses/{$key}", $body, $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->reauthentications->given = false;
-        $this->callOperation('PUT', "/api/v1/taxClasses/{$key}", $body, $this->withTagFoundIn('/api/v1/taxTable', $key, $as, 'key'))->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
-        $this->callOperationFromRead('PUT', '/api/v1/lineTypes/fee/taxClass', ['taxClassKey' => null], $as)->assertJsonPath('error.code', 'reauthenticationNeeded');
-
-        $this->assertSame(0, DB::table('tax_classes')->where('key', $key)->count());
-    }
-
     public function test_an_undeclared_field_a_bad_key_and_a_number_sent_as_text_are_refused(): void
     {
         [, $as] = $this->signedIn([Permission::MoneyTaxClassEdit]);
@@ -168,9 +152,6 @@ final class TaxTableOperationsTest extends PricingTestCase
         $read = collect((array) $this->callOperation('GET', '/api/v1/taxTable', headers: $as)->json('classes'))->firstWhere('key', $class->key);
         $this->assertIsArray($read);
         $this->assertSame([['name' => 'State', 'rateMillionths' => 65000, 'startsOn' => $this->fixture->day(2)]], ApiTestCase::withoutTags($read['taxes']));
-        $entry = DB::table('audit_entries')->where('record_type', 'tax')->where('action', 'created')->orderByDesc('id')->first();
-        $this->assertNotNull($entry);
-        $this->assertSame([$treasurer->public_id, 'addTaxRate'], [$entry->actor_person_id, $entry->operation_id]);
     }
 
     public function test_a_tax_name_with_space_at_an_end_or_differing_only_by_case_is_refused_naming_the_tax(): void

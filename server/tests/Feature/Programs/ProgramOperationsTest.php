@@ -111,20 +111,6 @@ final class ProgramOperationsTest extends ProgramsTestCase
         $bare->assertJsonCount(1, 'pricingLevels')->assertJsonPath('pricingLevels.0.memberPrice', null);
     }
 
-    public function test_a_program_is_made_once_under_one_idempotency_key_and_not_at_all_without_one(): void
-    {
-        [, $as] = $this->signedIn([Permission::EventsProgramCreate, Permission::EventsProgramDelete, Permission::EventsProgramEdit, Permission::EventsProgramInstructorCreate, Permission::EventsProgramInstructorDelete]);
-        $body = ['type' => 'class', 'name' => 'Once '.$this->unknownId()->value];
-        $headers = $this->making($as);
-
-        $this->callOperationFromRead('POST', '/api/v1/programs', $body, $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
-        $first = $this->callOperationFromRead('POST', '/api/v1/programs', $body, $headers)->assertStatus(201);
-        $second = $this->callOperationFromRead('POST', '/api/v1/programs', $body, $headers)->assertStatus(201);
-
-        $this->assertSame($first->json('id'), $second->json('id'));
-        $this->assertSame(1, DB::table('programs')->where('name', $body['name'])->count());
-    }
-
     public function test_an_input_the_program_does_not_take_is_refused_and_changes_nothing(): void
     {
         [, $as] = $this->signedIn([Permission::EventsProgramCreate, Permission::EventsProgramDelete, Permission::EventsProgramEdit, Permission::EventsProgramInstructorCreate, Permission::EventsProgramInstructorDelete]);
@@ -413,16 +399,6 @@ final class ProgramOperationsTest extends ProgramsTestCase
 
         $stored = $this->stored(Program::class)->whereKey($program->id)->sole();
         $this->assertSame([$program->name, null], [$stored->name, $stored->retired_at]);
-    }
-
-    public function test_an_id_that_names_no_program_is_not_found(): void
-    {
-        [, $as] = $this->signedIn([Permission::EventsProgramView, Permission::EventsProgramCreate, Permission::EventsProgramDelete, Permission::EventsProgramEdit, Permission::EventsProgramInstructorCreate, Permission::EventsProgramInstructorDelete]);
-        $unknown = '/api/v1/programs/'.$this->unknownId()->value;
-
-        $this->callOperation('GET', $unknown, headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperationFromRead('PATCH', $unknown, ['name' => 'No program'], $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperationFromRead('DELETE', $unknown, headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
 
     /**

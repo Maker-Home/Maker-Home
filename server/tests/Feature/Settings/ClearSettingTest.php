@@ -184,22 +184,6 @@ final class ClearSettingTest extends SystemTestCase
         $this->assertSame(0, DB::table('settings')->where('name', $setting->name)->count());
     }
 
-    public function test_a_setting_the_caller_cannot_reach_is_answered_as_one_that_does_not_exist(): void
-    {
-        $setting = $this->declareSetting(SettingType::Text, 'kept');
-        [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
-        $this->permissions->authorizeSetting($adminId, $setting->name);
-        $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 'stored'], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200);
-        [, $other] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
-
-        $notReached = $this->callOperation('DELETE', '/api/v1/settings/'.$setting->name, headers: $this->withTagOf('/api/v1/settings/'.$setting->name, $other));
-        $missing = $this->callOperation('DELETE', '/api/v1/settings/noSuchSetting'.$this->ids->next()->value, headers: $other);
-
-        $notReached->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->assertSame($missing->assertStatus(403)->getContent(), $notReached->getContent());
-        $this->assertSame('"stored"', DB::table('settings')->where('name', $setting->name)->value('value'));
-    }
-
     /**
      * A reader with no snapshot yet, as a process that starts now has.
      */

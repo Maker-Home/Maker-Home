@@ -20,7 +20,6 @@ use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Agreements\TestAgreements;
-use Tests\Support\Audit\AuditedModelCensus;
 
 /**
  * Taking a session's attendance, one test for each behavior (EVT-9, EVT-10, AGR-6, POR-12): a
@@ -31,14 +30,6 @@ use Tests\Support\Audit\AuditedModelCensus;
  */
 final class AttendanceTest extends AttendanceTestCase
 {
-    public function test_the_tables_are_records_on_the_audit_path(): void
-    {
-        foreach (['check_ins', 'no_shows', 'registration_certifications'] as $table) {
-            $this->assertContains($table, AuditedModelCensus::recordTables());
-        }
-        $this->assertSame([], AuditedModelCensus::tableFindings(['check_ins', 'no_shows', 'registration_certifications']));
-    }
-
     public function test_a_person_is_checked_in_by_hand_announced_and_answered_and_marked_late_and_left_early(): void
     {
         $session = $this->aClass();

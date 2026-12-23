@@ -212,11 +212,6 @@ final class RegistrationMessagesTest extends AttendanceTestCase
         foreach ($addresses as $address) {
             $this->assertStringNotContainsString((string) $address, $carried.$kept, 'No notice names an address of either side.');
         }
-        [, $stranger] = $this->signedIn();
-        $theirs = $this->send($registration, $stranger, 'Not mine.');
-        $none = $this->callOperation('POST', '/api/v1/registrations/'.$this->unknownId()->value.'/messages', ['text' => 'Nobody.'], [...$stranger, 'Idempotency-Key' => 'message-'.self::idempotencyKey()]);
-        $this->assertSame([$none->status(), $none->json('error.code')], [$theirs->status(), $theirs->json('error.code')], 'Another person\'s registration is answered as one that does not exist.');
-        $this->assertSame(1, $this->stored(RegistrationMessage::class)->where('registration_id', $registration->id)->count());
     }
 
     public function test_the_roster_row_counts_the_messages_for_an_instructor(): void

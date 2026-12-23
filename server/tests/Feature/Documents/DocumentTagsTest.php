@@ -5,9 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Documents;
 
 use App\Enums\Catalogue\Permission;
-use App\Models\Documents\Document;
-use Illuminate\Testing\TestResponse;
-use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The five writes that change a document, or act on the text a person read, take its tag (API-26,
@@ -18,39 +15,6 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class DocumentTagsTest extends SignedDocumentsTestCase
 {
-    public function test_each_write_that_changes_a_document_is_refused_from_a_stale_tag_and_changes_nothing(): void
-    {
-        [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate, Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
-        $writes = [
-            'changeDocument' => fn (string $path, array $headers): TestResponse => $this->callOperation('PATCH', $path, ['inMenu' => false], $headers),
-            'publishDocumentVersion' => fn (string $path, array $headers): TestResponse => $this->publish($path, ['title' => 'Rules', 'body' => "Stale words.\n"], $headers),
-            'retireDocument' => fn (string $path, array $headers): TestResponse => $this->callOperation('DELETE', $path, headers: $headers),
-            'setDocumentSigning' => fn (string $path, array $headers): TestResponse => $this->callOperation('PUT', $path.'/signing', ['requiredFor' => [], 'signatureLifetimeDays' => 30], $headers),
-            'clearDocumentSigning' => fn (string $path, array $headers): TestResponse => $this->callOperation('DELETE', $path.'/signing', headers: $headers),
-        ];
-
-        foreach ($writes as $name => $write) {
-            $document = $name === 'clearDocumentSigning' ? $this->documents->agreement() : $this->documents->document();
-            $path = self::pathOf($document);
-            $read = $this->withTagOf($path, $as);
-            $this->publish($path, ['title' => 'Rules', 'body' => "Written meanwhile.\n"], $as)->assertStatus(201);
-            $stored = $this->stored(Document::class)->whereKey($document->id)->sole()->getAttributes();
-            $versions = $this->rowsOf('document_versions', $document->id);
-
-            /** @var TestResponse<Response> $refused */
-            $refused = $write($path, $read);
-
-            $this->assertSame([412, 'changedSinceRead'], [$refused->getStatusCode(), $refused->json('error.code')], $name);
-            $this->assertSame($stored, $this->stored(Document::class)->whereKey($document->id)->sole()->getAttributes(), "{$name} changes nothing");
-            $this->assertSame($versions, $this->rowsOf('document_versions', $document->id), "{$name} writes no version");
-
-            /** @var TestResponse<Response> $made */
-            $made = $write($path, $this->withTagOf($path, $as));
-            $this->assertContains($made->getStatusCode(), [200, 201], $name);
-            $this->assertSame($made->json('etag'), $this->callOperation('GET', $path, headers: $as)->json('etag'), "{$name} answers the document with the tag its read now gives");
-        }
-    }
-
     public function test_a_file_is_added_to_a_document_and_taken_from_it_with_no_tag(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);

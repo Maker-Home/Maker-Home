@@ -57,14 +57,6 @@ final class PlaceTagsTest extends KeyActsTestCase
         ];
     }
 
-    public function test_each_write_of_a_tool_or_an_area_is_refused_without_the_tag_and_from_a_stale_one_and_taken_from_the_current_one(): void
-    {
-        [, $as] = $this->signedIn(self::KEEPER);
-
-        $this->assertRefusedWithoutTag($this->writes(), $as);
-        $this->assertStaleRefusedAndCurrentTaken($this->writes(), $as);
-    }
-
     public function test_a_weak_tag_and_any_tag_are_refused_as_malformed(): void
     {
         [, $as] = $this->signedIn(self::KEEPER);

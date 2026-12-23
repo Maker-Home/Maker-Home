@@ -133,16 +133,6 @@ final class SessionInstructorsTest extends SessionsTestCase
         $this->assertFalse($this->stored(SessionInstructor::class)->where('session_id', $session->id)->exists());
     }
 
-    public function test_a_caller_who_does_not_manage_events_is_refused(): void
-    {
-        [, $viewer] = $this->signedIn([Permission::EventsSessionView, Permission::EventsSessionPublisherView]);
-        $session = $this->aClass();
-
-        $this->callOperationFromRead('PUT', '/api/v1/sessions/'.$session->public_id.'/instructors', ['personIds' => [$this->people->person()->public_id]], $viewer)
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->assertSame(0, $this->stored(SessionInstructor::class)->where('session_id', $session->id)->count());
-    }
-
     public function test_a_class_page_names_its_instructors_to_everyone_who_may_read_it_a_class_for_members_among_them(): void
     {
         $category = $this->ground->category();

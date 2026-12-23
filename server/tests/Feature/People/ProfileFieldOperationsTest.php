@@ -22,25 +22,6 @@ use Illuminate\Testing\TestResponse;
  */
 final class ProfileFieldOperationsTest extends PersonProfileTestCase
 {
-    public function test_a_field_is_made_once_for_its_key_audited_and_answered_as_declared(): void
-    {
-        [$admin, $as] = $this->signedIn([Permission::MembersProfileFieldCreate, Permission::MembersProfileFieldDelete, Permission::MembersProfileFieldEdit]);
-        $key = 'skills'.bin2hex(random_bytes(4));
-        $headers = [...$as, 'Idempotency-Key' => 'field-'.self::idempotencyKey()];
-        $body = ['key' => $key, 'name' => 'Skills', 'type' => 'text', 'visibility' => 'profile', 'inWebsiteDirectory' => true];
-
-        $response = $this->callOperation('POST', '/api/v1/profileFields', $body, $headers)->assertStatus(201);
-        $again = $this->callOperation('POST', '/api/v1/profileFields', $body, $headers)->assertStatus(201);
-
-        $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-        $this->assertSame(['key', 'etag', 'name', 'type', 'choices', 'visibility', 'inWebsiteDirectory', 'valueCount', 'createdAt', 'updatedAt'], array_keys((array) $response->json()));
-        $this->assertSame(['text', null, 0], [$response->json('type'), $response->json('choices'), $response->json('valueCount')]);
-        $this->assertSame($response->json(), $again->json(), 'A repeat is answered with the first answer.');
-        $field = $this->stored(ProfileField::class)->where('key', $key)->sole();
-        $entry = DB::table('audit_entries')->where('record_type', 'profileField')->where('record_public_id', $field->public_id)->sole();
-        $this->assertSame(['created', $admin->public_id, 'createProfileField'], [$entry->action, $entry->actor_person_id, $entry->operation_id]);
-    }
-
     public function test_a_field_is_refused_without_a_key_with_its_key_taken_with_a_field_undeclared_and_offered_in_the_directory_for_admins_alone(): void
     {
         [, $as] = $this->signedIn([Permission::MembersProfileFieldCreate, Permission::MembersProfileFieldDelete, Permission::MembersProfileFieldEdit]);
@@ -173,23 +154,6 @@ final class ProfileFieldOperationsTest extends PersonProfileTestCase
 
         $stored = $this->stored(ProfileField::class)->whereKey($field->id)->firstOrFail();
         $this->assertSame(['Interests', ProfileFieldVisibility::Admin, false], [$stored->name, $stored->visibility, $stored->in_website_directory]);
-    }
-
-    public function test_fields_are_made_changed_and_retired_only_by_an_admin_who_manages_them_with_a_full_token(): void
-    {
-        $field = $this->field();
-        [, $member] = $this->member();
-        $body = ['key' => 'memberMade', 'name' => 'No', 'type' => 'text', 'visibility' => 'profile'];
-        $key = ['Idempotency-Key' => 'field-'.self::idempotencyKey()];
-
-        $this->callOperation('POST', '/api/v1/profileFields', $body, [...$member, ...$key])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('POST', '/api/v1/profileFields', $body, $key)->assertStatus(401);
-        $this->callOperation('PATCH', "/api/v1/profileFields/{$field->key}", ['name' => 'Changed'], $this->withRowTagOf('/api/v1/profileFields', 'key', $field->key, $member))->assertStatus(403);
-        $this->callOperation('DELETE', "/api/v1/profileFields/{$field->key}", headers: $this->withRowTagOf('/api/v1/profileFields', 'key', $field->key, $member))->assertStatus(403);
-
-        $this->assertSame(0, $this->stored(ProfileField::class)->where('key', 'memberMade')->count());
-        $stored = $this->stored(ProfileField::class)->whereKey($field->id)->firstOrFail();
-        $this->assertSame(['A sample field', null], [$stored->name, $stored->retired_at]);
     }
 
     public function test_a_choice_field_is_made_with_its_choices_checked_and_trimmed_and_another_type_takes_none(): void

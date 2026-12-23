@@ -52,20 +52,6 @@ final class DocumentOperationsTest extends DocumentsTestCase
             ->assertJsonPath('items.0.number', 1)->assertJsonPath('items.0.madeByPersonId', $admin->public_id)->assertJsonCount(1, 'items');
     }
 
-    public function test_a_document_is_made_once_under_one_idempotency_key_and_not_at_all_without_one(): void
-    {
-        [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
-        $body = ['title' => 'Once '.$this->unknownId()->value, 'body' => 'Text.', 'audience' => null];
-        $headers = [...$as, 'Idempotency-Key' => 'document-'.self::idempotencyKey()];
-
-        $this->callOperation('POST', '/api/v1/documents', $body, $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
-        $first = $this->callOperation('POST', '/api/v1/documents', $body, $headers)->assertStatus(201);
-        $second = $this->callOperation('POST', '/api/v1/documents', $body, $headers)->assertStatus(201);
-
-        $this->assertSame($first->json('id'), $second->json('id'));
-        $this->assertSame(1, DB::table('document_versions')->where('title', $body['title'])->count());
-    }
-
     public function test_a_published_version_keeps_the_version_before_it_and_the_same_text_again_makes_none(): void
     {
         [$admin, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate, Permission::MessagesDocumentView]);

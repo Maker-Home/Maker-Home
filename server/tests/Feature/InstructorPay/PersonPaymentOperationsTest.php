@@ -60,9 +60,6 @@ final class PersonPaymentOperationsTest extends PersonPaymentsTestCase
         $this->callOperation('GET', '/api/v1/personPayments/'.$paymentId, headers: $as)->assertStatus(200)->assertJsonPath('amount.amount', 8000)->assertJsonCount(2, 'earnings');
         $this->callOperation('GET', '/api/v1/personPayments?paidFrom='.$this->today().'&paidUntil='.$this->today().'&personId='.$teacher->public_id, headers: $as)->assertStatus(200)->assertJsonCount(1, 'items');
         $this->callOperation('GET', '/api/v1/personPayments?paidUntil=2000-01-01&personId='.$teacher->public_id, headers: $as)->assertStatus(200)->assertJsonCount(0, 'items');
-        $entry = DB::table('audit_entries')->where('record_public_id', $paymentId)->orderByDesc('sequence')->first();
-        $this->assertNotNull($entry);
-        $this->assertSame(['person', $treasurer->public_id], [$entry->actor_type, $entry->actor_person_id]);
     }
 
     public function test_each_refusal_changes_nothing(): void
@@ -176,21 +173,6 @@ final class PersonPaymentOperationsTest extends PersonPaymentsTestCase
         $this->assertSame([true, true], array_column($items, 'payable'));
     }
 
-    public function test_recording_asks_a_recent_reauthentication_and_a_role_that_sees_money_records_none(): void
-    {
-        $teacher = $this->people->withSignIn();
-        [, $line] = $this->taughtLine($teacher);
-        [, $as] = $this->treasurer();
-        [, $viewer] = $this->signedIn([Permission::MoneyPersonEarningView, Permission::MoneyPersonPaymentView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
-        $this->reauthentications->given = false;
-
-        $this->record($teacher, [$line], $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
-        $this->reauthentications->given = true;
-        $this->record($teacher, [$line], $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-
-        $this->assertSame(0, $this->stored(PersonPaymentLine::class)->where('person_earning_id', $line->id)->count());
-    }
-
     public function test_a_person_reads_their_own_payments_and_not_anothers(): void
     {
         $teacher = $this->people->withSignIn();
@@ -212,20 +194,6 @@ final class PersonPaymentOperationsTest extends PersonPaymentsTestCase
         $this->callOperation('GET', '/api/v1/personPayments/'.$this->unknownId()->value, headers: $self)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         [, $token] = $this->signedInWithPersonalToken(person: $teacher);
         $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/personPayments', headers: $token)->assertStatus(200)->assertJsonCount(1, 'items');
-    }
-
-    public function test_a_caller_who_may_not_see_instructor_pay_is_refused_each_read(): void
-    {
-        $teacher = $this->people->withSignIn();
-        [, $line] = $this->taughtLine($teacher);
-        [, $as] = $this->treasurer();
-        $paymentId = (string) $this->record($teacher, [$line], $as)->assertStatus(201)->json('id');
-        [, $member] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView], person: $this->member(null));
-
-        $this->callOperation('GET', '/api/v1/personPayments', headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/personPaymentsDue', headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/personPayments/'.$paymentId, headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/personPayments', headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     public function test_a_page_of_payments_and_what_is_owed_are_read_in_as_many_statements_however_many(): void

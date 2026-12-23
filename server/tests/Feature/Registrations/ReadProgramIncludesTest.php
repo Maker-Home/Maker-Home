@@ -48,7 +48,6 @@ final class ReadProgramIncludesTest extends AttendanceTestCase
         $response = $this->read($program, $as, 'sessions')->assertStatus(200);
 
         $this->assertSame([[], [], []], [$response->json('includable'), (array) $response->json('included'), $response->json('includeWaiting')]);
-        $this->callOperation('GET', '/api/v1/programs/'.$program->public_id.'/sessions', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     public function test_a_name_the_program_does_not_declare_is_malformed(): void

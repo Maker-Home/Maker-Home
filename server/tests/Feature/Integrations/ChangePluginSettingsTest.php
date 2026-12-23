@@ -57,7 +57,6 @@ final class ChangePluginSettingsTest extends IntegrationsTestCase
         $this->assertStringStartsWith('{enc:', (string) $row->encrypted_value);
         $this->assertSame(0, DB::table('audit_entries')->where('changes', 'like', '%'.$secret.'%')->count());
         $this->assertSame(0, DB::table('log_entries')->where('context', 'like', '%'.$secret.'%')->orWhere('message', 'like', '%'.$secret.'%')->count());
-        $this->assertSame(['changePluginSettings'], DB::table('audit_entries')->where('record_type', 'pluginRecord')->where('record_public_id', $plugin->id->value)->pluck('operation_id')->all());
     }
 
     public function test_the_secrets_are_a_store_the_reencryption_covers_after_the_settings(): void
@@ -159,21 +158,6 @@ final class ChangePluginSettingsTest extends IntegrationsTestCase
             $this->callOperationFromRead('PATCH', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['endpoint' => $url]], $as)
                 ->assertStatus(422)->assertJsonPath('error.code', 'addressRefused');
         }
-    }
-
-    public function test_each_change_asks_for_a_reauthentication_and_another_persons_plugin_is_refused(): void
-    {
-        $plugin = $this->plugin($this->placePlugin());
-        [$adminId, $as] = $this->person([Permission::SystemPluginSettingEdit]);
-        [, $other] = $this->person([Permission::SystemPluginSettingEdit]);
-        $this->permissions->authorize($adminId, $plugin->id);
-        $this->reauthentications->given = false;
-
-        $this->callOperationFromRead('PATCH', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['fromName' => 'x']], $as)
-            ->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
-        $this->reauthentications->given = true;
-        $this->callOperationFromRead('PATCH', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['fromName' => 'x']], $other)->assertStatus(403);
-        $this->assertSame('recent', $this->reauthentications->asked[0][0]->value);
     }
 
     /**

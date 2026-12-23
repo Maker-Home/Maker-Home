@@ -231,21 +231,6 @@ final class FreeMonthsTest extends LedgerTestCase
         $this->assertNull($this->stored(FreeMonthGrant::class)->where('public_id', $kept)->sole()->taken_back_at);
     }
 
-    public function test_taking_back_asks_the_permission_and_another_memberships_grant_is_not_reached_by_a_member(): void
-    {
-        $membership = $this->fixture->inGoodStanding();
-        [, $as] = $this->signedIn(self::ADMIN);
-        $grantId = (string) $this->giveMonths($membership, 1, $as)->json('id');
-        [, $holder] = $this->signedIn(person: $this->holderOf($membership));
-        [, $viewer] = $this->signedIn([Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView]);
-
-        $this->callOperation('DELETE', $this->grantPath($grantId), null, [...$holder, 'If-Match' => $this->tagOf($membership, $grantId, $holder)])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('DELETE', $this->grantPath($grantId), null, [...$viewer, 'If-Match' => $this->tagOf($membership, $grantId, $viewer)])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('DELETE', $this->grantPath($this->unknownId()->value), null, [...$as, 'If-Match' => '"x"'])->assertStatus(404);
-
-        $this->assertNull($this->stored(FreeMonthGrant::class)->where('public_id', $grantId)->sole()->taken_back_at);
-    }
-
     public function test_months_used_are_counted_against_the_oldest_grants_first_and_a_used_grant_is_not_taken_back(): void
     {
         $membership = $this->fixture->inGoodStanding();

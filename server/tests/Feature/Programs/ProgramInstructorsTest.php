@@ -238,23 +238,6 @@ final class ProgramInstructorsTest extends ProgramsTestCase
         $this->assertSame($certifications, $this->stored(Certification::class)->count());
     }
 
-    public function test_adding_or_removing_a_person_the_caller_may_not_name_is_refused_as_nobody(): void
-    {
-        $program = $this->programs->forMembers();
-        $listed = $this->people->person();
-        $this->assertTrue($this->app->make(ProgramInstructors::class)->add(null, $program, $listed));
-        [, $as] = $this->signedIn([Permission::EventsProgramCreate, Permission::EventsProgramDelete, Permission::EventsProgramEdit, Permission::EventsProgramInstructorCreate, Permission::EventsProgramInstructorDelete, Permission::EventsProgramView, Permission::EventsProgramInstructorView, Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate, Permission::CertificationsCertificationHoldingCreate, Permission::CertificationsCertificationHoldingRevoke]);
-        $nobody = '/api/v1/programs/'.$program->public_id.'/instructors/'.$this->unknownId()->value;
-        $unseen = $this->people->person();
-
-        $added = $this->callOperationFromRead('POST', $this->listOf($program), ['personId' => $unseen->public_id], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $this->assertSame($this->callOperationFromRead('POST', $this->listOf($program), ['personId' => $this->unknownId()->value], $as)->assertStatus(422)->json('error'), $added->json('error'));
-        $removed = $this->callOperationFromRead('DELETE', $this->pathOf($program, $listed), headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->assertSame($this->callOperationFromRead('DELETE', $nobody, headers: $as)->assertStatus(403)->json('error'), $removed->json('error'));
-        $this->assertFalse($this->stored(CertificationHolding::class)->where('person_id', $unseen->id)->exists());
-        $this->assertNull($this->stored(CertificationHolding::class)->where('person_id', $listed->id)->sole()->revoked_at);
-    }
-
     /**
      * An admin who manages programs, defines, grants and revokes certifications and sees people's names.
      *

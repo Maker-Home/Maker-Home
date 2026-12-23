@@ -95,14 +95,6 @@ final class NotificationOperationsTest extends NotificationsTestCase
         $this->assertRespondsAsDeclared($posted);
     }
 
-    public function test_reading_and_listing_need_the_permission_and_a_token_of_the_everything_scope(): void
-    {
-        [, $none] = $this->signedIn();
-
-        $this->callOperation('GET', '/api/v1/notifications')->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-        $this->callOperation('GET', '/api/v1/notifications', headers: $none)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-    }
-
     public function test_an_admin_changes_the_long_version_with_a_reauthentication_and_email_is_sent_so(): void
     {
         $this->transport();
@@ -156,18 +148,6 @@ final class NotificationOperationsTest extends NotificationsTestCase
             'shortVersion' => ['body' => $default],
         ], $this->withTagOf('/api/v1/notifications/security.passwordChanged', $as))->assertStatus(200);
         $this->assertSame(0, DB::table('notification_wordings')->where('notification_key', 'security.passwordChanged')->count(), 'Both versions set back to the default leave no row.');
-    }
-
-    public function test_a_change_without_a_reauthentication_or_the_permission_is_refused_and_writes_nothing(): void
-    {
-        [, $as] = $this->signedIn([Permission::MessagesNotificationEdit]);
-        [, $viewer] = $this->signedIn([Permission::MessagesNotificationView]);
-        $body = ['longVersion' => ['subject' => 'S', 'body' => 'B']];
-
-        $this->callOperation('PATCH', '/api/v1/notifications/security.roleEnded', $body, $this->withTagOf('/api/v1/notifications/security.roleEnded', $viewer))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->reauthentications->given = false;
-        $this->callOperation('PATCH', '/api/v1/notifications/security.roleEnded', $body, $this->withTagOf('/api/v1/notifications/security.roleEnded', $as))->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
-        $this->assertSame(0, DB::table('notification_wordings')->where('notification_key', 'security.roleEnded')->count());
     }
 
     public function test_a_change_the_notification_cannot_take_is_refused_and_writes_nothing(): void

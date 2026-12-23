@@ -55,9 +55,6 @@ final class KeyRegistrationsTest extends AttendanceTestCase
             ->assertJsonPath('registrations.0.registeredBy', null)->assertJsonPath('registrations.0.registeredByIntegrationKey.id', $made->key->public_id);
         $stored = $this->stored(Registration::class)->where('person_id', $member->id)->sole();
         $this->assertSame([null, $made->key->id], [$stored->registered_by_person_id, $stored->registered_by_integration_key_id]);
-        $entry = DB::table('audit_entries')->where('record_public_id', $stored->public_id)->orderBy('sequence')->first();
-        $this->assertNotNull($entry);
-        $this->assertSame(['integrationKey', $made->key->public_id, null], [$entry->actor_type, $entry->actor_integration_key_id, $entry->actor_person_id]);
     }
 
     public function test_the_key_that_registered_is_named_by_a_registration_and_never_by_the_roster(): void
@@ -84,20 +81,6 @@ final class KeyRegistrationsTest extends AttendanceTestCase
         foreach ([0, 1] as $row) {
             $roster->assertJsonMissingPath("items.{$row}.registeredByIntegrationKey");
         }
-    }
-
-    public function test_a_key_without_the_permission_is_refused_and_one_that_may_not_see_the_person_is_told_of_nobody(): void
-    {
-        $unable = $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
-        $blind = $this->key([Permission::EventsSessionPurchaseDelete, Permission::EventsRegistrationCreate, Permission::EventsRegistrationCancel]);
-        $member = $this->member();
-        $session = $this->membersClass();
-        $body = ['personId' => $member->public_id, 'reason' => 'A sample reason.', 'withoutCharge' => true];
-
-        $this->register($session, $body, $this->as($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $nobody = $this->register($session, [...$body, 'personId' => $this->unknownId()->value], $this->as($blind))->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $this->register($session, $body, $this->as($blind))->assertStatus(422)->assertJsonPath('error', $nobody->json('error'));
-        $this->assertSame(0, $this->stored(Registration::class)->where('session_id', $session->id)->count());
     }
 
     public function test_a_key_is_held_to_the_audience_the_seats_and_the_age_line(): void

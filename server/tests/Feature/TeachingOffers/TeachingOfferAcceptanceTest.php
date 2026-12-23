@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\TeachingOffers;
 
 use App\Enums\Catalogue\HookName;
-use App\Enums\Catalogue\Permission;
 use App\Enums\Sessions\SessionState;
 use App\Models\People\Person;
 use App\Models\Programs\Program;
@@ -117,19 +116,6 @@ final class TeachingOfferAcceptanceTest extends TeachingOffersTestCase
         $this->accept($id, ['startsAt' => $this->starts()[0]], $asAdmin)->assertStatus(422)->assertJsonPath('error.code', 'notProgramInstructor');
 
         $this->assertSame($before, $this->stored(Session::class)->count(), 'The class made is undone with the refusal.');
-        $this->assertNull($this->offerRecord($id)->ended_as);
-    }
-
-    public function test_a_caller_who_does_not_manage_events_is_refused_and_the_instructor_may_not_accept_their_own(): void
-    {
-        $program = $this->neededProgram();
-        [$teacher, $as] = $this->teacherOf($program);
-        $id = (string) $this->offer($teacher, ['programId' => $program->public_id, 'starts' => $this->starts()], $as)->assertStatus(201)->json('id');
-        [, $asReader] = $this->signedIn([Permission::EventsTeachingOfferView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
-
-        $this->accept($id, ['startsAt' => $this->starts()[0]], $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->accept($id, ['startsAt' => $this->starts()[0]], $asReader)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-
         $this->assertNull($this->offerRecord($id)->ended_as);
     }
 

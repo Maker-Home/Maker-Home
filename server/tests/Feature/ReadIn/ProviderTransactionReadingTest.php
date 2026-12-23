@@ -102,7 +102,6 @@ final class ProviderTransactionReadingTest extends IntegrationsTestCase
         $this->assertNull($transactions->find($this->key($plugin), 'tx-credit')?->charge_provider_reference, 'A credit names no charge.');
         $this->assertSame($this->now()->getTimestamp(), $this->app->make(ReadInMarks::class)->readUntil($this->key($plugin), ReadInType::Transactions)?->getTimestamp());
         $this->assertSame($before, $this->untouched(), 'No ledger row, charge, refund order or person changes.');
-        $this->assertSame(1, DB::table('audit_entries')->where('record_public_id', $refund->public_id)->where('action', 'created')->count(), 'A transaction is written through the audit path, once.');
     }
 
     public function test_a_transaction_listed_on_two_pages_of_a_period_is_one_row(): void

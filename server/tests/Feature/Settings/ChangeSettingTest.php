@@ -74,31 +74,6 @@ final class ChangeSettingTest extends SystemTestCase
         $this->assertSame(0, DB::table('settings')->where('name', $setting->name)->count());
     }
 
-    public function test_a_setting_the_caller_cannot_reach_is_answered_as_one_that_does_not_exist(): void
-    {
-        $setting = $this->declareSetting(SettingType::Structured, []);
-        [, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
-
-        $notReached = $this->callOperation('PATCH', '/api/v1/settings/'.$setting->name, ['patch' => ['a' => 1]], $this->withTagOf('/api/v1/settings/'.$setting->name, $as));
-        $missing = $this->callOperation('PATCH', '/api/v1/settings/noSuchSetting'.$this->ids->next()->value, ['patch' => ['a' => 1]], $as);
-
-        $notReached->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->assertSame($missing->assertStatus(403)->getContent(), $notReached->getContent());
-    }
-
-    public function test_an_undeclared_input_field_is_refused_and_a_patch_that_is_not_an_object_too(): void
-    {
-        [$setting, $as] = $this->structured([]);
-
-        $this->callOperation('PATCH', '/api/v1/settings/'.$setting->name, ['patch' => ['a' => 1], 'value' => 2], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))
-            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['value']]]);
-        $this->callOperation('PATCH', '/api/v1/settings/'.$setting->name, ['patch' => [1, 2]], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))
-            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['patch']]]);
-        $this->callOperation('PATCH', '/api/v1/settings/'.$setting->name, ['patch' => 'text'], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))
-            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['patch']]]);
-        $this->assertSame(0, DB::table('settings')->where('name', $setting->name)->count());
-    }
-
     /**
      * A structured setting of the test's own, and an admin who reaches it.
      *

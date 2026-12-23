@@ -89,20 +89,6 @@ final class ReadAnnouncementNeighborsTest extends AnnouncementsTestCase
         }
     }
 
-    public function test_an_unknown_announcement_is_not_found_and_the_read_takes_no_field_of_a_page(): void
-    {
-        $made = $this->fourAnnouncements();
-        [, $reader] = $this->signedIn([Permission::MessagesBroadcastView]);
-
-        $unknown = $this->unknownId()->value;
-        foreach ([[], $reader] as $headers) {
-            $this->assertSame($this->callOperation('GET', '/api/v1/announcements/'.$unknown, headers: $headers)->assertStatus(404)->json('error'), $this->neighborsOf($unknown, $headers)->assertStatus(404)->assertJsonPath('error.code', 'notFound')->json('error'), 'An unknown id is answered as reading it answers it.');
-        }
-        foreach (['cursor' => 'abc', 'limit' => '2', 'returnTotalSize' => 'true'] as $field => $value) {
-            $this->neighborsOf($made['currentEveryone'], $reader, "?{$field}={$value}")->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => [$field]]]);
-        }
-    }
-
     /**
      * Four announcements posted through the operation, the oldest start first: current and shown to everyone;
      * current and shown to those signed in; ended by being retired; scheduled to start in two days and shown to

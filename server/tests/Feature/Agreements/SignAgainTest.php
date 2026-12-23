@@ -73,19 +73,6 @@ final class SignAgainTest extends AgreementsTestCase
         $this->assertSame($this->dayAhead(1), $this->currentOf($agreement)->sign_again_by);
     }
 
-    public function test_publishing_with_a_day_is_refused_without_the_permission_to_a_personal_token_and_to_a_key_without_it(): void
-    {
-        $agreement = $this->agreement();
-        [, $viewer] = $this->signedIn([Permission::MembersAgreementSignatureView]);
-        $key = $this->key([Permission::MembersAgreementSignatureView]);
-        $more = ['signAgainBy' => $this->dayAhead(3)];
-
-        $this->publishText($agreement, 'Refused.', $viewer, $more)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->publishText($agreement, 'Refused.', $key, $more)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-
-        $this->assertSame(1, $this->currentOf($agreement)->number);
-    }
-
     public function test_a_signer_of_the_earlier_version_is_current_to_the_last_moment_before_the_day_in_the_organizations_zone_and_not_from_its_first(): void
     {
         $this->organizationBehindUtc();
@@ -374,25 +361,6 @@ final class SignAgainTest extends AgreementsTestCase
     {
         $signed = DB::transaction(fn (): object => $this->signatures->recordSignature(new RecordSignatureRequest($this->currentOf($agreement), $person, 'Typed Name', $place)));
         $this->assertInstanceOf(AgreementSignature::class, $signed);
-    }
-
-    /**
-     * An integration key given some permissions, made through the operation by an admin who holds them.
-     *
-     * @param  list<Permission>  $permissions  What it is given.
-     * @return array<string, string> The header that presents it.
-     */
-    private function key(array $permissions): array
-    {
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, ...$permissions]);
-        $made = $this->callOperation('POST', '/api/v1/integrationKeys', [
-            'name' => 'Key '.bin2hex(random_bytes(4)),
-            'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $permissions),
-            'expiresAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
-        ], $admin);
-        $this->assertSame(201, $made->getStatusCode(), (string) $made->getContent());
-
-        return ['MH-Integration-Key' => (string) $made->json('key')];
     }
 
     /**

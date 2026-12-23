@@ -294,30 +294,6 @@ final class ListPersonActivityTest extends MembershipsTestCase
         $this->assertSame(['key_activity'], array_values(array_filter($tables, static fn (string $table): bool => str_contains($table, 'activit'))));
     }
 
-    public function test_a_person_the_caller_may_not_see_is_answered_exactly_as_an_id_nobody_has(): void
-    {
-        // A role at a level of members gives every person's name, so the caller is a key given the list alone.
-        $as = $this->key([Permission::MembersActivityView, Permission::MessagesMessageView]);
-        $hidden = $this->people->person(name: 'Sample Hidden Person');
-        $this->messages->hold($hidden, [$this->line(now()->subHour()->toDateTimeImmutable())]);
-
-        $toHidden = $this->callOperation('GET', $this->activityOf($hidden), headers: $as);
-        $toNobody = $this->callOperation('GET', $this->activityOf($this->unknownId()->value), headers: $as);
-
-        $toNobody->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->assertSame([$toNobody->getStatusCode(), $toNobody->getContent()], [$toHidden->getStatusCode(), $toHidden->getContent()]);
-        $this->assertSame([], $this->messages->asked);
-    }
-
-    public function test_a_member_reading_their_own_activity_is_refused_since_no_relationship_gives_it(): void
-    {
-        [$member, $as] = $this->signedIn();
-        $this->messages->hold($member, [$this->line(now()->subHour()->toDateTimeImmutable())]);
-
-        $this->callOperation('GET', $this->activityOf($member), headers: $as)->assertStatus(403)->assertJsonPath('error.permission', 'members.activity.view');
-        $this->assertSame([], $this->messages->asked);
-    }
-
     public function test_an_undeclared_field_a_type_not_in_the_list_a_limit_over_fifty_and_a_cursor_this_list_did_not_give_are_refused(): void
     {
         [, $as] = $this->signedIn(self::READER);

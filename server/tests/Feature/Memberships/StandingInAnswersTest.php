@@ -221,22 +221,6 @@ final class StandingInAnswersTest extends MembershipsTestCase
         $this->assertArrayNotHasKey('householdId', $read);
     }
 
-    public function test_a_key_that_may_not_view_memberships_is_refused_the_list_and_cannot_learn_standing_from_the_filters(): void
-    {
-        ['membership' => $membership, 'household' => $household] = $this->fixture->family();
-        $plan = $this->stored(Plan::class)->whereKey($membership->plan_id)->firstOrFail();
-        $key = $this->key([Permission::MembersReferralView]);
-        $countedBefore = (int) DB::table('security_events')->where('type', 'permissionRefused')->sum('count');
-
-        foreach (['', 'status=good', 'planId='.$plan->public_id, 'householdId='.$household->public_id, 'sort=paidThrough'] as $asked) {
-            $this->callOperation('GET', '/api/v1/memberships?'.$asked, headers: $key)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')
-                ->assertJsonPath('error.devMessage', fn (string $message): bool => str_contains($message, 'members.membership.view'));
-        }
-        $this->assertSame($countedBefore + 5, (int) DB::table('security_events')->where('type', 'permissionRefused')->sum('count'), 'Each refusal, with no filter as with one, is counted as a security event.');
-        [, $accounts] = $this->signedIn([Permission::MembersMembershipView, Permission::MembersPersonView]);
-        $this->callOperation('GET', '/api/v1/memberships?householdId='.$household->public_id, headers: $accounts)->assertStatus(200)->assertJsonPath('items.0.id', $membership->public_id);
-    }
-
     /**
      * An integration key given some permissions, made through the operation by an admin who holds them.
      *

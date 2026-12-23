@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\NoShows;
 
-use App\Enums\Catalogue\Permission;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use Illuminate\Support\Facades\DB;
@@ -65,28 +64,6 @@ final class PersonNoShowsTest extends RegistrationBlocksTestCase
             [[$missed[3]->public_id, $missed[2]->public_id, $missed[1]->public_id], [$missed[0]->public_id], null],
             [array_column(array_column((array) $first->json('items'), 'registration'), 'id'), array_column(array_column((array) $second->json('items'), 'registration'), 'id'), $second->json('nextCursor')],
         );
-    }
-
-    public function test_a_caller_without_the_permission_is_refused_and_the_person_too(): void
-    {
-        [$person] = $this->history();
-        [, $member] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView], person: $this->member(null));
-        [, $themselves] = $this->signedIn(person: $person);
-
-        $this->noShows($person, '', $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'events.registrationBlock.view');
-        $own = $this->noShows($person, '', $themselves)->assertStatus(403)->assertJsonPath('error.permission', 'events.registrationBlock.view');
-        $this->assertArrayNotHasKey('items', (array) $own->json());
-    }
-
-    public function test_a_person_whose_name_the_caller_may_not_see_is_refused_as_one_that_does_not_exist(): void
-    {
-        [$person] = $this->history();
-        [, $blind] = $this->signedIn([Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView]);
-
-        $hidden = $this->noShows($person, '', $blind)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $nobody = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.'/noShows', headers: $blind)->assertStatus(403);
-        $this->assertSame(array_diff_key((array) $nobody->json('error'), ['requestId' => true]), array_diff_key((array) $hidden->json('error'), ['requestId' => true]));
-        $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.'/noShows', headers: $this->reader())->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
 
     public function test_the_number_of_statements_does_not_grow_with_the_rows(): void

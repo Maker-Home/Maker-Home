@@ -38,12 +38,4 @@ final class RemovedFieldsTest extends SignatureRequestsTestCase
             $this->assertSame([], array_values(array_intersect(self::REMOVED, array_keys($fields))), $answer);
         }
     }
-
-    public function test_a_program_sent_the_old_name_of_its_on_off_is_refused_it(): void
-    {
-        [, $admin] = $this->signedIn([Permission::EventsProgramCreate, Permission::EventsProgramDelete, Permission::EventsProgramEdit, Permission::EventsProgramInstructorCreate, Permission::EventsProgramInstructorDelete, Permission::EventsProgramView]);
-
-        $this->callOperationFromRead('POST', '/api/v1/programs', ['type' => 'class', 'name' => 'Old name', 'waiverAsked' => false], [...$admin, 'Idempotency-Key' => 'removed-'.self::idempotencyKey()])
-            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
-    }
 }

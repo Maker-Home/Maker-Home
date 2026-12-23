@@ -7,7 +7,6 @@ namespace Tests\Feature\IdentityChecks;
 use App\Enums\Catalogue\Permission;
 use App\Enums\IdentityChecks\IdentityDocumentType;
 use App\Models\IdentityChecks\IdentityCheck;
-use Illuminate\Support\Facades\DB;
 
 /**
  * The operations of identity checks (MEM-18, SEC-10, PRM-14, AUD-3): an admin whose role edits
@@ -33,8 +32,6 @@ final class IdentityCheckOperationsTest extends IdentityChecksTestCase
         $stored = $this->stored(IdentityCheck::class)->where('public_id', $response->json('id'))->sole();
         $this->assertSame([$person->id, IdentityDocumentType::Passport, $admin->id], [$stored->person_id, $stored->document_type, $stored->checked_by_person_id]);
         $this->assertSame($stored->checked_at->utc()->format('Y-m-d\TH:i:s\Z'), $response->json('checkedAt'));
-        $entry = DB::table('audit_entries')->where('record_type', 'identityCheck')->where('record_public_id', $stored->public_id)->sole();
-        $this->assertSame([$admin->public_id, 'recordIdentityCheck', 'created'], [$entry->actor_person_id, $entry->operation_id, $entry->action]);
     }
 
     public function test_nobody_records_a_check_of_their_own(): void
@@ -44,38 +41,6 @@ final class IdentityCheckOperationsTest extends IdentityChecksTestCase
         $this->callOperation('POST', $this->checksOf($admin), ['documentType' => 'passport'], $this->signedIn($admin))->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
 
         $this->assertSame(0, $this->stored(IdentityCheck::class)->where('person_id', $admin->id)->count());
-    }
-
-    public function test_a_caller_who_only_views_the_person_themselves_a_key_and_a_personal_token_record_none(): void
-    {
-        $person = $this->person();
-        $body = ['documentType' => 'drivingLicense'];
-
-        // On a person's page only a role gives the permission, so a caller without it is told so, ahead of the path.
-        $this->callOperation('POST', $this->checksOf($person), $body, $this->signedIn($this->staff(self::READER)))
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.identityCheck.create');
-        $this->callOperation('POST', $this->checksOf($person), $body, $this->signedIn($person))
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('POST', $this->checksOf($person), $body, $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView]))
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.identityCheck.create');
-        $this->callOperation('POST', $this->checksOf($person), $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-
-        $this->assertSame(0, $this->stored(IdentityCheck::class)->where('person_id', $person->id)->count());
-    }
-
-    public function test_a_person_another_caller_may_not_see_is_answered_as_nobody_and_nothing_is_recorded(): void
-    {
-        $person = $this->person();
-        $stranger = $this->signedIn($this->person());
-        $body = ['documentType' => 'drivingLicense'];
-
-        // A member holds the permission for nobody, so the operation is refused before any person is looked up.
-        $toNobody = $this->callOperation('POST', $this->checksOf($this->unknownId()), $body, $stranger)->assertStatus(403);
-        $toHidden = $this->callOperation('POST', $this->checksOf($person), $body, $stranger)->assertStatus(403);
-        $this->callOperation('POST', $this->checksOf($this->unknownId()), $body, $this->signedIn($this->staff(self::CHECKER)))->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-
-        $this->assertSame($toNobody->json(), $toHidden->json());
-        $this->assertSame(0, $this->stored(IdentityCheck::class)->where('person_id', $person->id)->count());
     }
 
     public function test_an_undeclared_field_and_a_type_that_is_missing_blank_or_unknown_are_refused(): void

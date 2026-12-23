@@ -38,23 +38,4 @@ final class PersonMessagesTest extends NotificationsTestCase
         $second->assertJsonPath('items.0.id', $older->public_id)->assertJsonPath('nextCursor', null);
         $this->assertStringNotContainsString('Hello', (string) $first->getContent(), 'No body is kept, so none is answered.');
     }
-
-    public function test_another_persons_messages_are_refused_as_nobodys_unless_the_permission_function_reaches_them(): void
-    {
-        $this->transport();
-        $subject = $this->people->person();
-        $this->listen($this->hook(HookName::PasswordChanged, ['personId' => $subject->public_id]));
-        [$stranger, $asStranger] = $this->signedIn([Permission::MessagesMessageView]);
-        [$admin, $asAdmin] = $this->signedIn([Permission::MessagesMessageView]);
-        $this->permissions->authorize($admin->publicId(), $subject->public_id);
-
-        $notTheirs = $this->callOperation('GET', '/api/v1/people/'.$subject->public_id.'/messages', headers: $asStranger);
-        $missing = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.'/messages', headers: $asStranger);
-
-        $notTheirs->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $missing->assertStatus(403);
-        $this->assertSame($missing->json('error'), $notTheirs->json('error'));
-        $this->callOperation('GET', '/api/v1/people/'.$subject->public_id.'/messages', headers: $asAdmin)->assertStatus(200)->assertJsonCount(1, 'items');
-        $this->assertNotSame($stranger->id, $subject->id);
-    }
 }

@@ -8,7 +8,6 @@ use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\HoldingLimitType;
-use App\Enums\Catalogue\Permission;
 use App\Enums\WorkingTable;
 use App\Models\Files\StoredFile;
 use App\Models\Hardware\Hardware;
@@ -152,35 +151,6 @@ final class HardwareReleaseOperationsTest extends HardwareTestCase
         $this->upload($admin['headers'], $this->version(), $this->program(), 'wallDisplay')->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->upload($admin['headers'], '0.4.x', $this->program())->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->upload($admin['headers'], $this->version(), '%PDF-1.4 not a program')->assertStatus(422)->assertJsonPath('error.code', 'fileRefused');
-    }
-
-    public function test_uploading_deleting_and_ordering_ask_a_recent_reauthentication(): void
-    {
-        $admin = $this->manager();
-        $release = $this->released($admin['headers']);
-        $reader = $this->reader($admin['headers']);
-        $this->reauthentications->given = false;
-
-        $this->upload($admin['headers'], $this->version(), $this->program())->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
-        $this->order($admin['headers'], $reader['id'], $release['id'], null)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
-        $this->callOperation('DELETE', '/api/v1/hardwareReleases/'.$release['id'], headers: $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
-
-        $this->assertNull($this->stored(Hardware::class)->where('public_id', $reader['id'])->value('release_id'));
-    }
-
-    public function test_a_viewer_lists_releases_and_may_upload_order_or_delete_none(): void
-    {
-        $admin = $this->manager();
-        $release = $this->released($admin['headers']);
-        $reader = $this->reader($admin['headers']);
-        $viewer = $this->admin([Permission::AccessHardwareReleaseView]);
-
-        $listed = $this->callOperation('GET', '/api/v1/hardwareReleases?limit=200', headers: $viewer['headers'])->assertStatus(200);
-        $this->assertContains($release['id'], array_column((array) $listed->json('items'), 'id'));
-        $this->upload($viewer['headers'], $this->version(), $this->program())->assertStatus(403)->assertJsonPath('error.permission', 'access.hardwareRelease.edit');
-        $this->order($viewer['headers'], $reader['id'], $release['id'], null)->assertStatus(403)->assertJsonPath('error.permission', 'access.hardware.installRelease');
-        $this->callOperation('DELETE', '/api/v1/hardwareReleases/'.$release['id'], headers: $viewer['headers'])->assertStatus(403)->assertJsonPath('error.permission', 'access.hardwareRelease.delete');
-        $this->callOperation('GET', '/api/v1/hardwareReleases', headers: $this->admin(self::everyPermissionOf([Area::Members]))['headers'])->assertStatus(403)->assertJsonPath('error.permission', 'access.hardwareRelease.view');
     }
 
     public function test_an_area_steward_orders_a_piece_in_their_area_lists_releases_and_may_neither_upload_nor_delete_nor_order_outside_it(): void

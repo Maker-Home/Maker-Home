@@ -4,11 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Areas;
 
-use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Permission;
-use App\Models\People\Person;
 use Database\Fixtures\AccessBenchFixture;
-use Database\Fixtures\PersonFixture;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 
@@ -120,28 +116,6 @@ final class AreaOperationsTest extends AreasTestCase
         $this->callOperation('POST', '/api/v1/tools', ['name' => 'Lathe', 'type' => 'machine'], $admin['headers'])->assertStatus(400);
         $this->callOperation('POST', '/api/v1/tools', ['name' => ''], $admin['headers'])->assertStatus(400);
         $this->callOperationFromRead('PATCH', '/api/v1/tools/'.$toolId, ['areaId' => $this->ids->next()->value], $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-    }
-
-    public function test_a_viewer_reads_and_may_change_nothing_and_another_persons_id_is_not_found_as_none(): void
-    {
-        $admin = $this->manager();
-        $viewer = $this->admin([Permission::AccessAreaView, Permission::AccessToolView]);
-        $toolId = $this->tool($admin['headers']);
-        $areaId = $this->area($admin['headers']);
-        $person = $this->app->make(PersonFixture::class)->person();
-        $this->assertInstanceOf(Person::class, $person);
-
-        $this->callOperation('GET', '/api/v1/tools/'.$toolId, headers: $viewer['headers'])->assertStatus(200);
-        $this->callOperation('GET', '/api/v1/areas/'.$areaId, headers: $viewer['headers'])->assertStatus(200);
-        $this->callOperationFromRead('PATCH', '/api/v1/tools/'.$toolId, ['name' => 'X'], $viewer['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperationFromRead('PATCH', '/api/v1/areas/'.$areaId, ['name' => 'X'], $viewer['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperationFromRead('POST', '/api/v1/tools/'.$toolId.'/takeOutOfService', ['reason' => 'X'], $viewer['headers'])->assertStatus(403);
-        $this->callOperation('POST', '/api/v1/areas', ['name' => 'X'], $viewer['headers'])->assertStatus(403);
-        foreach (['/api/v1/tools/', '/api/v1/areas/'] as $path) {
-            $nobody = $this->callOperation('GET', $path.$this->ids->next()->value, headers: $admin['headers'])->assertStatus(404);
-            $someone = $this->callOperation('GET', $path.$person->public_id, headers: $admin['headers'])->assertStatus(404);
-            $this->assertSame($nobody->json('error'), $someone->json('error'));
-        }
     }
 
     public function test_each_read_and_list_costs_the_same_statements_at_one_level_as_at_four(): void

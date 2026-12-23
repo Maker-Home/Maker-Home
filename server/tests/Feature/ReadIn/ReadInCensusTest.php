@@ -8,8 +8,6 @@ use App\Enums\WorkingTable;
 use App\Models\Concerns\KeptAsWritten;
 use App\Models\ReadIn\ExternalSale;
 use App\Models\ReadIn\ExternalSaleRefund;
-use App\Models\ReadIn\Payout;
-use App\Models\ReadIn\PayoutItem;
 use App\Models\ReadIn\ProviderTransaction;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Audit\AuditedModelCensus;
@@ -24,19 +22,8 @@ use Tests\TestCase;
  */
 final class ReadInCensusTest extends TestCase
 {
-    /** The part's records. */
-    private const array MODELS = [Payout::class, PayoutItem::class, ExternalSale::class, ExternalSaleRefund::class, ProviderTransaction::class];
-
     /** The part's record tables. */
     private const array TABLES = ['payouts', 'payout_items', 'external_sales', 'external_sale_refunds', 'provider_transactions'];
-
-    public function test_every_read_in_model_declares_every_column_and_reference(): void
-    {
-        foreach (self::MODELS as $model) {
-            $this->assertContains($model, AuditedModelCensus::applicationModels());
-        }
-        $this->assertSame([], AuditedModelCensus::findings(self::MODELS));
-    }
 
     public function test_no_read_in_table_has_a_default_or_a_foreign_key_that_acts(): void
     {

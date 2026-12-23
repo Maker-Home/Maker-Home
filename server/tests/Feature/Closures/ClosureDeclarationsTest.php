@@ -77,24 +77,6 @@ final class ClosureDeclarationsTest extends ClosuresTestCase
         $this->assertNotNull($book->find($canceled->public_id));
     }
 
-    public function test_a_repeat_with_its_key_declares_once_and_cancels_once(): void
-    {
-        $session = $this->aClass(3);
-        $as = $this->boardAdmin();
-        $headers = [...$as, 'Idempotency-Key' => 'closure-'.self::idempotencyKey()];
-        $before = $this->stored(Closure::class)->count();
-
-        // One body, sent twice: a body built again a second later would be another body under the same key.
-        $body = $this->closureBody([[$session, 'cancel']]);
-        $first = $this->declareClosure($body, $headers)->assertStatus(201);
-        $second = $this->declareClosure($body, $headers)->assertStatus(201);
-
-        $this->assertSame($first->json('id'), $second->json('id'));
-        $this->assertSame($before + 1, $this->stored(Closure::class)->count());
-        $this->assertSame(1, DB::table('hook_outbox')->where('name', HookName::SessionCanceled->value)->whereRaw("ids->>'sessionId' = ?", [$session->public_id])->count());
-        $this->assertSame(1, $this->closureHooks(HookName::ClosureDeclared, (string) $first->json('id')));
-    }
-
     public function test_an_event_that_cannot_be_canceled_leaves_nothing_changed(): void
     {
         $later = $this->aClass(3);

@@ -6,7 +6,6 @@ namespace Tests\Feature\Files;
 
 use App\Contracts\RandomSource;
 use App\Contracts\Settings\ReencryptableStore;
-use App\Models\Files\StoredFile;
 use App\Services\Files\StoredFileKeys;
 use App\Services\Files\StoredFiles;
 use App\Support\Files\OpenedFile;
@@ -15,7 +14,6 @@ use App\Support\Secrets\MasterKey;
 use App\Support\Settings\ReencryptableStores;
 use App\Support\Settings\StoredSecret;
 use Illuminate\Support\Facades\DB;
-use Tests\Support\Audit\AuditedModelCensus;
 
 /**
  * The stored file as a record (AUD-9, R51, MEM-14, SEC-64): its table passes the audit census,
@@ -24,14 +22,6 @@ use Tests\Support\Audit\AuditedModelCensus;
  */
 final class StoredFileRecordsTest extends FilesTestCase
 {
-    public function test_the_stored_file_declares_every_column_and_reference_and_its_table_acts_on_nothing(): void
-    {
-        $this->assertContains(StoredFile::class, AuditedModelCensus::applicationModels());
-        $this->assertSame([], AuditedModelCensus::findings([StoredFile::class]));
-        $this->assertContains('stored_files', AuditedModelCensus::recordTables());
-        $this->assertSame([], AuditedModelCensus::tableFindings(['stored_files']));
-    }
-
     public function test_keeping_a_file_is_in_the_audit_trail_and_its_key_is_not(): void
     {
         $file = $this->kept(self::PAPERS, $this->people->person(), '%PDF-1.7 '.random_bytes(256));

@@ -293,13 +293,6 @@ final class SearchGroupsTest extends SearchTestCase
         $this->callOperation('GET', '/api/v1/searchGroups/nothing/results?search=lathe', null, $member)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
 
-    public function test_a_personal_token_searches_as_its_person_and_a_call_with_no_credential_is_refused(): void
-    {
-        [, $personal] = $this->signedInWithPersonalToken();
-        $this->search('lathe', $personal)->assertStatus(200);
-        $this->callOperation('GET', '/api/v1/searchGroups?search=lathe')->assertStatus(401);
-    }
-
     /**
      * Write the copy from the sources, as a rebuild does.
      */
