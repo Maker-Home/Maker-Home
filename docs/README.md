@@ -6,6 +6,11 @@ This folder holds the project's documents: the plan in brief, the specification,
 |---|---|
 | `overview.md` | The plan in brief, for people, with the table of every feature. Read first, and whenever explaining the project |
 | `design.md` | The specification: how the hackerspace runs today, principles, vocabulary, numbered requirements, decisions. Read before changing or relying on any requirement |
+| `requirements/api.md` | The requirements of the API: the contract, versions, refusals, retries, lists, what an operation declares, the credentials and what each reaches, what is prepared for signing other services in, and building on the API, one row an id. Read to check a rule by its id |
+| `reference/principles.md` | The fourteen principles, each with its rule and its reason, and the choices that run across features placed under the principle each serves. Read before any design argument |
+| `reference/glossary.md` | Every term of the project, one to two lines each, alphabetical, with the widely used word beside the project's where they differ. Read before using a term |
+| `reference/architecture.md` | How the system is put together: the components, the API from both ends, a request's path through the API layer, the reference frontend, background work, and building on the API. Read to learn how the parts fit |
+| `reference/hackerspaceToday.md` | How the hackerspace runs today, as a table of facts, each with its source. Read before a requirement leans on what happens today |
 | `workflows.md` | Every workflow step by step, each naming the requirements it needs. Read to check that a requirement is complete, or to add one |
 | `migrationPlan.md` | The move off Wild Apricot: stages, steps, owners, risks, gaps. Read before planning or reviewing any step of the move |
 | `codingStandards.md` | The one coding standards document: how code is written, named, logged, tested, run and reviewed. Read before writing any code, test or code sample |
@@ -24,11 +29,11 @@ This folder holds the project's documents: the plan in brief, the specification,
 
 | Prefix | What it covers | File and section |
 |---|---|---|
-| `P` | Principles | `design.md` section 3 |
-| `API-` | The API | `design.md` sections 5.2 and 5.3 |
+| `P` | Principles | `reference/principles.md` |
+| `API-` | The API | `requirements/api.md` |
 | `SSO-1` to `SSO-11` | Sign-in for the hackerspace's other services (Future) | `futureIdeas.md` |
-| `SSO-12` to `SSO-20` | What is prepared for sign-in for the hackerspace's other services | `design.md` section 5.6 |
-| `APP-` | Building on the API | `design.md` section 5.7 |
+| `SSO-12` to `SSO-20` | What is prepared for sign-in for the hackerspace's other services | `requirements/api.md` |
+| `APP-` | Building on the API | `requirements/api.md` |
 | `INT-` | Plugins, hooks and rules | `design.md` section 6 |
 | `MEM-` | People and memberships | `design.md` section 7 |
 | `AGR-` | Agreements and the liability waiver | `design.md` section 7.1 |
@@ -59,7 +64,7 @@ This folder holds the project's documents: the plan in brief, the specification,
 | `LOG-` | Logs | `design.md` section 15.8 |
 | `MIG-` | Leaving Wild Apricot | `design.md` section 16 |
 | `OPS-` | Operating requirements | `design.md` section 17 |
-| `D` | Decisions | `design.md` section 19 |
+| `D` | Decisions left for their areas' packages; every other is written where it belongs | `design.md` section 19 |
 | `R` | Proposals that wait for the project lead | `questions.md` |
 | A number | Open questions | `questions.md` |
 | `VOT-` | Board elections (Future) | `futureIdeas.md` |
