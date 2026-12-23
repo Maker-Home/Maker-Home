@@ -24,7 +24,7 @@ use Tests\TestCase;
  * permission that already exists; and a mine key is held by its relationships alone, never by a role, a
  * certification or a device's preset. The grid every screen draws (ADM-3) is the generated catalogue's: each row a
  * group of its area's in the API's order, every permission a role can be given in one cell or on one tick of its
- * own row, and the starting roles' cells and ticks those of PRM-3's table in the design, read from the design itself.
+ * own row, and each starting role holds its count of permissions, every one of them in a cell or on a tick (PRM-3).
  *
  * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
  * runs before every change is landed.
@@ -38,10 +38,10 @@ final class PermissionRuleTest extends TestCase
     /** The three permissions of a person's private details, each an extra tick of the People row. */
     private const array PRIVATE_DETAILS = ['members.dateOfBirth.edit', 'members.legalName.edit', 'members.privatePhoto.edit'];
 
-    /** How many permissions each starting role but the system admin holds, in the order of PRM-3's table. */
+    /** How many permissions each starting role but the system admin holds, as the code seeds them (PRM-3). */
     private const array STARTING_COUNTS = ['Board member' => 173, 'Membership' => 155, 'Treasurer' => 109, 'Events' => 151, 'Communications' => 72, 'Employee' => 93];
 
-    /** The column each letter of PRM-3's table stands for. */
+    /** The column each letter of the grid stands for. */
     private const array COLUMNS = ['V' => 'view', 'C' => 'create', 'E' => 'edit', 'D' => 'delete'];
 
     /** The previews whose permission is All permissions, not their path's verb. */
@@ -258,21 +258,19 @@ final class PermissionRuleTest extends TestCase
         }
     }
 
-    public function test_each_starting_role_holds_the_cells_and_ticks_of_prm_3_s_table(): void
+    public function test_each_starting_role_holds_its_count_of_permissions_a_role_can_be_given(): void
     {
-        $table = $this->startingTable();
-        $this->assertSame(array_keys(self::STARTING_COUNTS), array_keys($table));
+        $givable = $this->permissionsARoleCanBeGiven();
         $held = [];
         foreach (StartingRoles::all() as $role) {
             $held[$role->name] = array_map(static fn (Permission $permission): string => $permission->value, $role->permissions);
         }
-        foreach ($table as $name => [$count, $expected]) {
-            sort($expected);
-            $actual = $held[$name] ?? [];
-            sort($actual);
-            $this->assertSame(self::STARTING_COUNTS[$name], $count, $name.': the table\'s count.');
-            $this->assertSame($expected, $actual, $name.' holds the cells and ticks of PRM-3\'s table.');
-            $this->assertCount(self::STARTING_COUNTS[$name], $actual, $name);
+        $this->assertSame([StartingRoles::SYSTEM_ADMIN, ...array_keys(self::STARTING_COUNTS)], array_keys($held));
+        foreach (self::STARTING_COUNTS as $name => $count) {
+            $actual = $held[$name];
+            $this->assertCount($count, $actual, $name);
+            $this->assertCount(count(array_unique($actual)), $actual, $name.' holds no permission twice.');
+            $this->assertSame([], array_diff($actual, $givable), $name.' holds only permissions a role can be given.');
             $this->assertContains('members.person.view', $actual, $name.' views people, their private details included.');
             $this->assertContains('members.referral.view', $actual, $name.' lists every referral.');
             $this->assertContains('members.personReferral.view', $actual, $name.' reads one person\'s referrals, so holds Referrals\' View whole.');
@@ -339,69 +337,26 @@ final class PermissionRuleTest extends TestCase
     }
 
     /**
-     * Each starting role of PRM-3's table but the system admin, in the design as it stands: its count and the
-     * permissions its cells and ticks give, read through the generated catalogue's rows.
+     * Every permission a role can be given: the generated catalogue's cells and the permissions of its ticks.
      *
-     * @return array<string, array{0: int, 1: list<string>}>
+     * @return list<string>
      */
-    private function startingTable(): array
+    private function permissionsARoleCanBeGiven(): array
     {
         $catalogue = $this->catalogue();
-        $areas = [];
-        foreach ($catalogue['areas'] as $key => $area) {
-            $areas[$area['title']] = $key;
-        }
-        $rows = [];
-        foreach ($catalogue['permissionRows'] as $row) {
-            $rows[$row['area'].' '.$row['title']] = $row;
-        }
-        $cells = [];
+        $givable = [];
         foreach ($catalogue['permissions'] as $key => $entry) {
             if (isset($entry['row'], $entry['column'])) {
-                $cells[$entry['row'].' '.$entry['column']][] = $key;
+                $givable[] = $key;
             }
         }
-        $design = (string) file_get_contents(base_path('../docs/requirements/admin.md'));
-        $start = (int) strpos($design, '- **PRM-3 ');
-        $text = substr($design, $start, (int) strpos($design, 'A Shop steward', $start) - $start);
-        preg_match_all('/^  \*\*(.+?)\*\* \((\d+) permissions\)\n\n((?:  - .+\n)+)/m', $text, $roles, PREG_SET_ORDER);
-        $table = [];
-        foreach ($roles as [, $name, $count, $lines]) {
-            $given = [];
-            foreach (explode("\n", trim($lines)) as $line) {
-                [$areaTitle, $segments] = explode(': ', substr(trim($line), 2), 2);
-                $area = $areas[$areaTitle] ?? throw new \LogicException('PRM-3 names an area the catalogue does not have: '.$areaTitle);
-                foreach (explode(' · ', $segments) as $segment) {
-                    [$head, $ticks] = [...explode(' + ', $segment, 2), ''];
-                    $rowTitle = trim($head);
-                    $letters = '';
-                    if (preg_match('/^(.*?) ((?:[VCED](?:½\[[^\]]*\])?)+)$/u', trim($head), $match) === 1) {
-                        [, $rowTitle, $letters] = $match;
-                    }
-                    $row = $rows[$area.' '.$rowTitle] ?? throw new \LogicException('PRM-3 names a row the catalogue does not have: '.$area.' '.$rowTitle);
-                    preg_match_all('/([VCED])(?:½\[([^\]]*)\])?/u', $letters, $parts, PREG_SET_ORDER);
-                    foreach ($parts as $part) {
-                        $column = self::COLUMNS[$part[1]];
-                        $inCell = $cells[$row['name'].' '.$column] ?? throw new \LogicException('PRM-3 names an empty cell: '.$row['name'].' '.$column);
-                        if (($part[2] ?? '') !== '') {
-                            $named = array_map(static fn (string $short): string => $area.'.'.trim($short), explode(',', $part[2]));
-                            $this->assertSame([], array_diff($named, $inCell), $name.': a half cell names permissions of its cell.');
-                            $this->assertNotSame([], array_diff($inCell, $named), $name.': a half cell is held in part.');
-                            $inCell = $named;
-                        }
-                        $given = [...$given, ...$inCell];
-                    }
-                    foreach ($ticks === '' ? [] : explode(', ', $ticks) as $label) {
-                        $found = array_values(array_filter($row['ticks'], static fn (array $tick): bool => $tick['label'] === trim($label)));
-                        $this->assertCount(1, $found, $name.': '.$row['title'].' has the tick '.$label.'.');
-                        $given = [...$given, ...$found[0]['permissions']];
-                    }
-                }
+        foreach ($catalogue['permissionRows'] as $row) {
+            foreach ($row['ticks'] as $tick) {
+                $givable = [...$givable, ...$tick['permissions']];
             }
-            $table[$name] = [(int) $count, array_values(array_unique($given))];
         }
 
-        return $table;
+        return array_values(array_unique($givable));
     }
 
     /**

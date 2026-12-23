@@ -10,8 +10,8 @@ use App\Enums\Catalogue\Permission;
  * The roles the system starts with (PRM-3): ordinary roles, made once at install, which a system admin
  * then changes or retires like any other.
  *
- * Each holds the permissions PRM-3's table gives it, one by one, found by its starting key: a cell of the
- * table held is every permission drawn in it, and an extra tick held is every permission under it. The
+ * Each holds the permissions of its work, one by one, found by its starting key: a cell of the grid held
+ * is every permission drawn in it, and an extra tick held is every permission under it (PRM-3). The
  * system admin holds the global admin permission, which gives every permission a role can give
  * ({@see GrantedPermissions}), and beside it only the two marks of a frontend's key, stating a caller's
  * address and passing on sign-ins, which no person uses, so that a system admin can make a frontend's key
@@ -74,7 +74,7 @@ final class StartingRoles
     }
 
     /**
-     * Every starting role, in the order of PRM-3's table.
+     * Every starting role, in the order the roles are listed in (PRM-3).
      *
      * @return list<RoleDefinition>
      */
@@ -86,7 +86,7 @@ final class StartingRoles
     }
 
     /**
-     * Each starting role's permissions, by its starting key, in the order of PRM-3's table.
+     * Each starting role's permissions, by its starting key, in the order the roles are listed in (PRM-3).
      *
      * @return array<string, list<Permission>>
      */
