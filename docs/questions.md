@@ -78,6 +78,8 @@ A proposal carries no mark: it is asked when its requirement is next touched.
 
 - **45** (*Setting*) **What is on the members-only pages today,** and roughly how many pages and files?
 
+- **115** (*Back end*) **A record's page: links to its sections, or tabs?** The asked design (`reference/architecture.md`, and the overview's row) says a record's sections stand on the page with the head linking to each, everything shown when the page opens, and tabs only between separate lists. The coding standards' Pages section and the code draw a record's sections as tabs under the head, one at a time, every section on the page with script off, held by `RecordPagesTest`. Recommended: tabs, as the code stands, and the asked text reworded to say so.
+
 ## Permissions
 
 - **52** (*Setting*) **Starting roles.** Which roles should exist on the first day, and which permissions each holds? *Recommend:* the starting table under PRM-3, corrected by the board.
