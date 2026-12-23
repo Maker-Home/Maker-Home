@@ -54,6 +54,12 @@ abstract class DocumentsTestCase extends MembershipsTestCase
     /** The form requests an operation of the tag binds, forgotten after each call. */
     private const array FORM_REQUESTS = [CreateDocumentRequest::class, ChangeDocumentRequest::class, PublishDocumentVersionRequest::class, AddDocumentFileRequest::class];
 
+    /** What every title made to sort first starts with. */
+    private const string FIRST = '00000000000000000000000000000000';
+
+    /** A number past every moment in microseconds, which a prefix counts down from, so a later prefix sorts first. */
+    private const int COUNTDOWN = 9_000_000_000_000_000_000;
+
     protected DocumentFixture $documents;
 
     /** The folder the test's copy of the local disk plugin keeps its files in. */
@@ -99,6 +105,16 @@ abstract class DocumentsTestCase extends MembershipsTestCase
         $headers = isset($headers['If-Match']) ? $headers : $this->withTagOf($documentPath, $headers);
 
         return $this->callOperation('POST', $documentPath.'/versions', $body, [...$headers, 'Idempotency-Key' => 'version-'.bin2hex(random_bytes(8))]);
+    }
+
+    /**
+     * The start of a test's own titles, which sorts before every title the tests before it left in the shared
+     * database: its number of a fixed width counts down with the real time, which travel in a test does not move.
+     * A test whose documents have to be the first of a list takes one prefix for them all.
+     */
+    protected function firstPrefix(): string
+    {
+        return self::FIRST.' '.sprintf('%019d', self::COUNTDOWN - (int) (microtime(true) * 1_000_000)).bin2hex(random_bytes(2));
     }
 
     /**

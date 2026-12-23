@@ -36,13 +36,6 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class DocumentReadersTest extends DocumentsTestCase
 {
-    /**
-     * The start of the titles of this test's own documents, which are in the menu: it sorts before any title of a
-     * document in the menu that the other tests leave in the shared database, so a list of those from its start
-     * reaches this test's documents first and asks of no other.
-     */
-    private const string FIRST = '00000000000000000000000000000000';
-
     /** What each caller is answered for each document: read, refused for the audience or the scope, not found, or its credential refused. */
     private const array TABLE = [
         'nobody' => ['everyone' => 'read', 'members' => 'audience', 'role' => 'audience', 'plan' => 'audience', 'retired' => 'refused'],
@@ -162,10 +155,10 @@ final class DocumentReadersTest extends DocumentsTestCase
     {
         [, $viewer] = $this->signedIn([Permission::MessagesDocumentView]);
         [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
-        $tag = bin2hex(random_bytes(4));
+        $prefix = $this->firstPrefix();
         $made = [];
         foreach ([['Mu', null], ['Alpha', PeopleSetKey::GoodStanding], ['Zeta', null], ['Alpha', null], ['Beta', PeopleSetKey::GoodStanding], ['Alpha', PeopleSetKey::GoodStanding]] as [$word, $set]) {
-            $made[] = $this->made(self::FIRST." {$tag} {$word}", $set === null ? null : new PeopleSetChoice($set))->public_id;
+            $made[] = $this->made("{$prefix} {$word}", $set === null ? null : new PeopleSetChoice($set))->public_id;
         }
         $ours = array_flip($made);
         // By title, the three of one title in the order they were made.
@@ -180,11 +173,11 @@ final class DocumentReadersTest extends DocumentsTestCase
     {
         [, $nonmember] = $this->signedIn([]);
         [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
-        $tag = bin2hex(random_bytes(4));
+        $prefix = $this->firstPrefix();
         $forEveryone = [];
         $forMembers = [];
         foreach ([null, PeopleSetKey::GoodStanding, PeopleSetKey::GoodStanding, null, PeopleSetKey::GoodStanding, null, PeopleSetKey::GoodStanding] as $set) {
-            $made = $this->made(self::FIRST." {$tag} ".$this->ids->next()->value, $set === null ? null : new PeopleSetChoice($set))->public_id;
+            $made = $this->made($prefix.' '.$this->ids->next()->value, $set === null ? null : new PeopleSetChoice($set))->public_id;
             $set === null ? $forEveryone[] = $made : $forMembers[] = $made;
         }
 
@@ -201,22 +194,29 @@ final class DocumentReadersTest extends DocumentsTestCase
     {
         [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
         [, $viewer] = $this->signedIn([Permission::MessagesDocumentView, Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
-        $tag = bin2hex(random_bytes(4));
-        $make = function (int $count) use ($tag): void {
+        $prefix = $this->firstPrefix();
+        $ours = [];
+        $make = function (int $count) use ($prefix, &$ours): void {
             for ($made = 0; $made < $count; $made++) {
                 // Titled to come first, so a page of as many as there are holds these alone.
-                $this->made(self::FIRST." {$tag} ".$this->ids->next()->value, $made % 2 === 0 ? null : new PeopleSetChoice(PeopleSetKey::GoodStanding));
+                $ours[] = $this->made($prefix.' '.$this->ids->next()->value, $made % 2 === 0 ? null : new PeopleSetChoice(PeopleSetKey::GoodStanding))->public_id;
             }
+        };
+        // Both pages have to hold a document for a set, whose audience is read, or their costs do not compare.
+        $holdsOurs = function (TestResponse $page) use (&$ours): void {
+            $this->assertEqualsCanonicalizing($ours, array_column((array) $page->json('items'), 'id'), 'The page holds this test\'s documents alone.');
         };
         $make(3);
         // A first call of each caller warms what every later call has.
-        $this->listCall($member, 3);
-        $this->listCall($viewer, 3);
+        $holdsOurs($this->listCall($member, 3));
+        $holdsOurs($this->listCall($viewer, 3));
         $fewForMember = $this->statementsOf(fn (): TestResponse => $this->listCall($member, 3));
         $fewForEvery = $this->statementsOf(fn (): TestResponse => $this->listCall($viewer, 3));
         $make(27);
         $manyForMember = $this->statementsOf(fn (): TestResponse => $this->listCall($member, 30));
         $manyForEvery = $this->statementsOf(fn (): TestResponse => $this->listCall($viewer, 30));
+        $holdsOurs($this->listCall($member, 30));
+        $holdsOurs($this->listCall($viewer, 30));
 
         $document = $this->documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding));
         $this->documents->file($document, 'one.png');

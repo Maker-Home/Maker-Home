@@ -29,16 +29,10 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class ReadDocumentNeighborsTest extends AttachedDocumentsTestCase
 {
-    /** The start of the titles of this test's own documents: it sorts before any title the other tests leave. */
-    private const string FIRST = '00000000000000000000000000000000';
-
-    /** A number past every moment in microseconds, which a prefix counts down from, so a later prefix sorts first. */
-    private const int COUNTDOWN = 9_000_000_000_000_000_000;
-
     public function test_the_documents_on_either_side_are_those_beside_it_on_the_lists_own_pages(): void
     {
         [, $viewer] = $this->signedIn([Permission::MessagesDocumentView]);
-        $prefix = $this->prefix();
+        $prefix = $this->firstPrefix();
         $made = [];
         foreach (['Delta', 'Alpha', 'Charlie', 'Alpha', 'Bravo'] as $word) {
             $made[] = $this->made("{$prefix} {$word}");
@@ -58,7 +52,7 @@ final class ReadDocumentNeighborsTest extends AttachedDocumentsTestCase
         $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::PublicReading), 1000);
         $plan = $this->fixture->plan();
         $role = $this->role();
-        $prefix = $this->prefix();
+        $prefix = $this->firstPrefix();
         $documents = [
             'everyone' => $this->made("{$prefix} A"),
             'members' => $this->made("{$prefix} B", new PeopleSetChoice(PeopleSetKey::GoodStanding)),
@@ -99,7 +93,7 @@ final class ReadDocumentNeighborsTest extends AttachedDocumentsTestCase
     public function test_each_filter_keeps_its_own_list_and_a_document_it_no_longer_keeps_holds_its_place_by_its_title(): void
     {
         [, $viewer] = $this->signedIn([Permission::MessagesDocumentView]);
-        $prefix = $this->prefix();
+        $prefix = $this->firstPrefix();
         $made = [
             $this->made("{$prefix} A"),
             $this->made("{$prefix} B", inMenu: false),
@@ -120,7 +114,7 @@ final class ReadDocumentNeighborsTest extends AttachedDocumentsTestCase
     public function test_a_program_or_a_certification_keeps_its_own_order_and_a_document_it_does_not_carry_has_nothing_beside_it(): void
     {
         [, $viewer] = $this->signedIn([Permission::MessagesDocumentView]);
-        $prefix = $this->prefix();
+        $prefix = $this->firstPrefix();
         [$a, $b, $c, $loose] = [$this->made("{$prefix} A"), $this->made("{$prefix} B"), $this->made("{$prefix} C"), $this->made("{$prefix} D")];
         $certification = $this->certificationIn(null);
         $this->carriedBy($certification, [$c, $a, $b]);
@@ -142,7 +136,7 @@ final class ReadDocumentNeighborsTest extends AttachedDocumentsTestCase
 
     public function test_a_caller_with_no_credential_steps_through_the_documents_for_everyone_alone(): void
     {
-        $prefix = $this->prefix();
+        $prefix = $this->firstPrefix();
         $first = $this->made("{$prefix} A");
         $between = $this->made("{$prefix} B", new PeopleSetChoice(PeopleSetKey::GoodStanding));
         $last = $this->made("{$prefix} C");
@@ -156,7 +150,7 @@ final class ReadDocumentNeighborsTest extends AttachedDocumentsTestCase
     public function test_a_member_steps_through_the_documents_for_everyone_and_their_sets_and_never_a_retired_one(): void
     {
         [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
-        $prefix = $this->prefix();
+        $prefix = $this->firstPrefix();
         $made = [$this->made("{$prefix} A"), $this->made("{$prefix} B", new PeopleSetChoice(PeopleSetKey::GoodStanding)), $this->made("{$prefix} C", new PeopleSetChoice(PeopleSetKey::GoodStanding)), $this->made("{$prefix} D")];
         $this->retired($made[2]);
 
@@ -168,7 +162,7 @@ final class ReadDocumentNeighborsTest extends AttachedDocumentsTestCase
     public function test_a_caller_who_reads_every_document_steps_through_every_set_and_the_retired_ones_alone_where_asked(): void
     {
         [, $viewer] = $this->signedIn([Permission::MessagesDocumentView]);
-        $prefix = $this->prefix();
+        $prefix = $this->firstPrefix();
         $made = [$this->made("{$prefix} A"), $this->made("{$prefix} B", new PeopleSetChoice(PeopleSetKey::RoleHolders, $this->role()->public_id)), $this->made("{$prefix} C"), $this->made("{$prefix} D")];
         $this->retired($made[2]);
 
@@ -182,11 +176,11 @@ final class ReadDocumentNeighborsTest extends AttachedDocumentsTestCase
     public function test_the_documents_path_is_refused_as_reading_it_is_and_counted_the_same(): void
     {
         [$member, $asMember] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
-        $retired = $this->made($this->prefix().' Retired');
+        $retired = $this->made($this->firstPrefix().' Retired');
         $this->retired($retired);
         $role = $this->role();
-        $forRole = $this->made($this->prefix().' Role', new PeopleSetChoice(PeopleSetKey::RoleHolders, $role->public_id));
-        $forMembers = $this->made($this->prefix().' Members', new PeopleSetChoice(PeopleSetKey::GoodStanding));
+        $forRole = $this->made($this->firstPrefix().' Role', new PeopleSetChoice(PeopleSetKey::RoleHolders, $role->public_id));
+        $forMembers = $this->made($this->firstPrefix().' Members', new PeopleSetChoice(PeopleSetKey::GoodStanding));
 
         foreach ([[$retired, 'permissionMissing'], [$forRole, 'audienceExcludes']] as [$document, $code]) {
             $before = $this->refusalsCounted();
@@ -207,7 +201,7 @@ final class ReadDocumentNeighborsTest extends AttachedDocumentsTestCase
     {
         $area = $this->newArea();
         $certification = $this->certificationIn($area);
-        $prefix = $this->prefix();
+        $prefix = $this->firstPrefix();
         $before = $this->made("{$prefix} A");
         $written = $this->procedure(self::holdersOf($certification), title: "{$prefix} B");
         $after = $this->made("{$prefix} C");
@@ -224,7 +218,7 @@ final class ReadDocumentNeighborsTest extends AttachedDocumentsTestCase
     public function test_a_personal_token_steps_as_its_person_and_a_key_by_its_permissions(): void
     {
         [$member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
-        $prefix = $this->prefix();
+        $prefix = $this->firstPrefix();
         $made = [$this->made("{$prefix} A"), $this->made("{$prefix} B", new PeopleSetChoice(PeopleSetKey::GoodStanding)), $this->made("{$prefix} C")];
         $this->retired($made[2]);
         $token = $this->signedInWithPersonalToken(person: $member)[1];
@@ -237,7 +231,7 @@ final class ReadDocumentNeighborsTest extends AttachedDocumentsTestCase
     public function test_a_caller_whose_powers_are_not_live_is_given_what_the_list_gives_them_then(): void
     {
         $lapsed = $this->lapsedAdmin();
-        $prefix = $this->prefix();
+        $prefix = $this->firstPrefix();
         $made = [$this->made("{$prefix} A"), $this->made("{$prefix} B", new PeopleSetChoice(PeopleSetKey::GoodStanding)), $this->made("{$prefix} C")];
 
         $this->assertStepsAsListed('', $lapsed, $prefix, $made);
@@ -247,7 +241,7 @@ final class ReadDocumentNeighborsTest extends AttachedDocumentsTestCase
 
     public function test_an_unknown_document_is_not_found_a_field_the_list_does_not_filter_by_is_refused_and_no_credential_is_needed(): void
     {
-        $document = $this->made($this->prefix().' Kept');
+        $document = $this->made($this->firstPrefix().' Kept');
         $path = '/api/v1/documents/'.$document->public_id.'/neighbors';
 
         $this->callOperation('GET', $path)->assertStatus(200)->assertJsonPath('inList', true);
@@ -375,15 +369,6 @@ final class ReadDocumentNeighborsTest extends AttachedDocumentsTestCase
     private function neighborsOf(Document $document, string $filter, array $headers): TestResponse
     {
         return $this->callOperation('GET', '/api/v1/documents/'.$document->public_id.'/neighbors'.($filter === '' ? '' : '?'.$filter), headers: $headers);
-    }
-
-    /**
-     * The start of this test's titles, its own: it sorts first, before every prefix made before it, since its
-     * number of a fixed width counts down with the real time, which travel in a test does not move.
-     */
-    private function prefix(): string
-    {
-        return self::FIRST.' '.sprintf('%019d', self::COUNTDOWN - (int) (microtime(true) * 1_000_000)).bin2hex(random_bytes(2));
     }
 
     /**
