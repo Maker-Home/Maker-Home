@@ -1,8 +1,8 @@
 <?php
 
 /*
- * A sale made at a payment company outside the member system holds where it was taken (docs/design.md
- * PAY-61, PAY-64): `channel`, `register` for the company's own register and `invoice` for one of its own
+ * A sale made at a payment company outside the member system holds where it was taken
+ * (PAY-61, PAY-64): `channel`, `register` for the company's own register and `invoice` for one of its own
  * invoices paid there, as the payment plugin reports it, never empty and with no default, as every column of
  * a record table. The sales read in so far, with what was given back of them, are deleted, and so is each
  * plugin's mark of how far it has read them, so the next daily read reads them again with their channel.

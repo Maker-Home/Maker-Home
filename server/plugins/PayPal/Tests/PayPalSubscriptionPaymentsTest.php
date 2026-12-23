@@ -20,8 +20,8 @@ use Plugins\PayPal\PayPalSettings;
 use Plugins\PayPal\PayPalSubscriptionPayments;
 
 /**
- * What the PayPal plugin reads as the payments of the subscriptions PayPal runs itself (docs/design.md
- * MIG-35): each completed payment received whose reference is a subscription's, read from PayPal's
+ * What the PayPal plugin reads as the payments of the subscriptions PayPal runs itself
+ * (MIG-35): each completed payment received whose reference is a subscription's, read from PayPal's
  * transaction search as recorded, the clock stopped, with its payer's address. Every other record is left
  * out; the period is read in windows PayPal takes, a page of PayPal's at a time; a search PayPal does not
  * allow asks an admin, and one it fails is tried again later; and nothing of a payer or a payment is sent

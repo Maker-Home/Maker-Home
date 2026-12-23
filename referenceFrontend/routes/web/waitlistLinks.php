@@ -1,8 +1,8 @@
 <?php
 
 /*
- * The pages the link in a waiting list's message opens, for a place joined without signing in (docs/design.md
- * EVT-31, SEC-32): the landing at /waitlist/open, whose query carries the link's secret once, as the server
+ * The pages the link in a waiting list's message opens, for a place joined without signing in
+ * (EVT-31, SEC-32): the landing at /waitlist/open, whose query carries the link's secret once, as the server
  * writes the link, which is exchanged and sent on; the place's page, which says where it stands; Take the
  * seat, which opens the purchase of the seat offered; and leaving the list, which with an offer declines it. A
  * link that does not work is said so at its own address. No route asks a sign-in: the link's token is the

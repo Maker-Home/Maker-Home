@@ -12,7 +12,7 @@ use Plugins\PayPal\PayPalTranslation;
 use Plugins\PayPal\PayPalValues;
 
 /**
- * The translations between the system's values and PayPal's (docs/design.md section 8.2, R162): an
+ * The translations between the system's values and PayPal's (`docs/requirements/payments.md`, R162): an
  * amount in minor units as PayPal writes it, in the currencies PayPal takes in whole units though they
  * have two decimals, and the system's reference as PayPal keeps it.
  */

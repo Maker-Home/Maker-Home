@@ -14,8 +14,8 @@ use App\Support\Registrations\RegistrationsMade;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A person with no date of birth on record registers as a member of the oldest band (docs/design.md
- * AGE-1, AGE-6): a session that is closed to children takes them, whoever registers them, and the session's
+ * A person with no date of birth on record registers as a member of the oldest band
+ * (AGE-1, AGE-6): a session that is closed to children takes them, whoever registers them, and the session's
  * read names them as one an adult of their household may register; a session closed to adults refuses them
  * as an adult, and a line that asks a child to come with a guardian asks nobody of them. An age saved in
  * place of a date of birth that says under 18 keeps their band unknown, so a session that asks an age

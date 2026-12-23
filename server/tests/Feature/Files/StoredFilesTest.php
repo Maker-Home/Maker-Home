@@ -24,8 +24,8 @@ use Tests\Support\Files\OpenedFiles;
 use Tests\Support\Files\OpenStoredFile;
 
 /**
- * Files kept and opened through the record they belong to (SEC-17, SEC-62, CNT-3, docs/design.md section
- * 6.2): a file is kept at the storage plugin the setting names, with its type decided from its bytes
+ * Files kept and opened through the record they belong to (SEC-17, SEC-62, CNT-3,
+ * `docs/reference/pluginsAndHooks.md`): a file is kept at the storage plugin the setting names, with its type decided from its bytes
  * and its size held to its purpose; a file whose bytes are not of a type its purpose takes, one too large
  * and an empty one are refused and nothing of them is kept; a file is reached only through its own record
  * and purpose; a purpose that asks is kept encrypted, so no byte of it lies on the disk as it was sent; a

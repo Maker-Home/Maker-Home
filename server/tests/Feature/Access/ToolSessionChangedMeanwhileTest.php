@@ -17,8 +17,8 @@ use Tests\Support\Hardware\ConcurrentHardwareAct;
 
 /**
  * A reader's key revoked, or the reader moved, by another process that commits while a check from that
- * reader is deciding: after the key was authenticated and before the check took the tool's row (docs/design.md
- * ACC-9, P5). The other process is run to its end from inside the check, just after the badge's code is
+ * reader is deciding: after the key was authenticated and before the check took the tool's row
+ * (ACC-9, P5). The other process is run to its end from inside the check, just after the badge's code is
  * resolved, so it lands at that point each time. A check for a key revoked so is answered as a revoked
  * key's call is and keeps nothing; a check for a reader moved so is asked about where the reader is now.
  * Neither opens a session at the tool the check began at.

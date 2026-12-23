@@ -46,8 +46,8 @@ use Tests\Support\Memberships\ConcurrentPlanChangeRefund;
 use Tests\Support\Memberships\ShownPlanChange;
 
 /**
- * The refund of a move down made now, sent together with what could take the same money (docs/design.md
- * PAY-41, PAY-10, PAY-16, R645): each runs in a process of its own, released together from a gate, so they
+ * The refund of a move down made now, sent together with what could take the same money
+ * (PAY-41, PAY-10, PAY-16, R645): each runs in a process of its own, released together from a gate, so they
  * truly meet. Two admins moving the same membership down at once make one change and one refund order, and
  * two moving it up at once make one change and order one charge of the payer's saved method (PAY-16). A
  * change and an ordinary refund of the term's payment at once never order back more than the payment took.

@@ -47,8 +47,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Feature\PaymentReports\PaymentReportsTestCase;
 
 /**
- * The sales read in from a payment company outside this system in the money reports (docs/design.md
- * PAY-61, PAY-63, PAY-64, PAY-18, PAY-69, PAY-15, REP-1, D310), each figure worked out by hand: a sale
+ * The sales read in from a payment company outside this system in the money reports
+ * (PAY-61, PAY-63, PAY-64, PAY-18, PAY-69, PAY-15, REP-1, D310), each figure worked out by hand: a sale
  * counts once, beside the ledger's rows, on the day it was taken, its price, its tax and its donation
  * apart, and what was given back of it on the day it went back; one paid on the company's own invoice
  * counts under accounts of its own beside the register's, and the totals over both hold; income by type, the tax report, the accounting file, refunds and the

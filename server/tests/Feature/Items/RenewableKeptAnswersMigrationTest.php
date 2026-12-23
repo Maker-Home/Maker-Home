@@ -9,8 +9,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * The migration that forgets the kept answers that do not say whether an item is renewable (docs/design.md
- * SVC-4, SVC-11): the kept answers of takeItem, assignItem and confirmUnitEmpty, whose recurring item gained
+ * The migration that forgets the kept answers that do not say whether an item is renewable
+ * (SVC-4, SVC-11): the kept answers of takeItem, assignItem and confirmUnitEmpty, whose recurring item gained
  * `renewable` and `yours.renewal`, are removed, and every other operation's are kept.
  */
 final class RenewableKeptAnswersMigrationTest extends TestCase

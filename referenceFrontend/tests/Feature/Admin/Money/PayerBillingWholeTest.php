@@ -19,8 +19,8 @@ use Tests\Support\Admin\PersonPageAnswers;
 use Tests\Support\ItemAnswers as I;
 
 /**
- * The Billing section of a payer's page shows their billing whole, as the member's own Billing page does (docs/design.md
- * PAY-32, ADM-2), with the client faked: the summary with what is overdue, the credit and the next charge's
+ * The Billing section of a payer's page shows their billing whole, as the member's own Billing page does
+ * (PAY-32, ADM-2), with the client faked: the summary with what is overdue, the credit and the next charge's
  * lines, the saved card, the recurring items, the invoices, the payments and the recovery cases, each row a link to its admin page; a list the caller may not see says so in its card's place, a list
  * not given otherwise says so in its card, and the rest of the section stands. The saved card, the
  * invoices and the payments come with the account and the recurring items with the person, as includes;

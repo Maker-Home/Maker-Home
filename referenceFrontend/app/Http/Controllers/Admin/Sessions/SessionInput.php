@@ -45,7 +45,7 @@ use Illuminate\Http\Request;
 
 /**
  * The session forms' fields as the sessions operations take them (createSession, changeSession, repeatSession;
- * docs/design.md W-39, EVT-15).
+ * W-39, EVT-15).
  *
  * A field left empty is sent as no value at all, so the server fills it: from the session it starts from
  * where one is named (decision 24 of the sessions plan). The frontend fills nothing itself. What does not
@@ -210,7 +210,7 @@ final readonly class SessionInput
     }
 
     /**
-     * The program New program… makes, of type Event (EVT-1, docs/design.md section 3.5 of the shape): its
+     * The program New program… makes, of type Event (EVT-1): its
      * name, description and categories, who can come, its pricing levels and seats, the terms its sessions
      * start with and the switch of pricing level, whether it keeps the materials fee, whether it asks
      * agreements, and its Store items. A field left empty is left out, so the server fills it. The

@@ -1,8 +1,8 @@
 <?php
 
 /*
- * A link of the sign-in pages keeps where the press that used it sent the browser (docs/design.md
- * SEC-20, R96): `sign_in_links.went_to`, the path and query on this server a press that signed the
+ * A link of the sign-in pages keeps where the press that used it sent the browser
+ * (SEC-20, R96): `sign_in_links.went_to`, the path and query on this server a press that signed the
  * browser in sent it on to (the authorization address a client sent it from, or a sign-in page), so a
  * second press from that browser moments later is sent there too, whatever its browser session still
  * holds. Null until a press signs a browser in with the link, and for every link used otherwise.

@@ -34,8 +34,8 @@ use Tests\Support\Audit\AuditedModelCensus;
 use Tests\Support\InstructorPay\FailingSessionEnding;
 
 /**
- * What a class keeps of how its instructors are paid when its attendance is submitted (docs/design.md
- * INS-3, INS-4, P7): the terms and the shares in force at that moment, answered from then on whatever its
+ * What a class keeps of how its instructors are paid when its attendance is submitted
+ * (INS-3, INS-4, P7): the terms and the shares in force at that moment, answered from then on whatever its
  * program's arrangement or its instructors later say, and by whether it is timed too; none set kept as none
  * set with the equal parts of who taught it, until the one set such a class is given, which may state their
  * percents and is then kept, each kept share's change audited with who made it; nothing kept by a submission that is

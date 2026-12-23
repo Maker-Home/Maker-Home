@@ -10,8 +10,8 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Tasks\ConcurrentTaskAssignment;
 
 /**
- * Two people assigning one task at the same moment, each from the item as they read it (docs/design.md
- * QUE-2, API-26): each call runs in a process of its own, released together from a gate, so they truly meet
+ * Two people assigning one task at the same moment, each from the item as they read it
+ * (QUE-2, API-26): each call runs in a process of its own, released together from a gate, so they truly meet
  * at the item's lock. One assigns the item and the other, sent with the same tag, is refused as changed since
  * it was read; neither fails, and one assignment is kept.
  *

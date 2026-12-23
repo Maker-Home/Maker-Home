@@ -7,7 +7,7 @@ namespace Tests\Support\Standards;
 /**
  * Where the letters "kind" may still stand, for the standards test's rule `typeWord`
  * ({@see StandardsChecker}): the word is type, never kind, in the code, the database, the contract and
- * the screens (docs/design.md section 4). What keeps it is what was written before the rename and is
+ * the screens (`docs/reference/glossary.md`). What keeps it is what was written before the rename and is
  * read as it was: the migration that renamed the old names and its test, the trail's fingerprints and
  * the columns the trail had, the column of the deferred steps a fresh install meets before the rename,
  * the two plugins that read what they kept under the old name, the frontend's test of the words a

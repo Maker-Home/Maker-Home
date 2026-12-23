@@ -14,8 +14,8 @@ use Tests\Support\MemoryLogger;
 use Tests\TestCase;
 
 /**
- * A failed statement is reported without the row values PostgreSQL's own message carries (docs/design.md
- * LOG-3).
+ * A failed statement is reported without the row values PostgreSQL's own message carries
+ * (LOG-3).
  */
 final class DatabaseFailureReportTest extends TestCase
 {

@@ -1,7 +1,7 @@
 # production
 
 How MakerHome runs on a real host. Production runs the same containers as development, from the same pinned images, under `compose.yml` with `production/compose.yml` merged on top (OPS-19, OPS-20).
-This file is the install, from a bare host to the first system admin signed in (`docs/workflows.md` W-113), then covers updating, backups and going back.
+This file is the install, from a bare host to the first system admin signed in (W-113), then covers updating, backups and going back.
 Before the first real install, also work through [firstInstallChecks.md](firstInstallChecks.md).
 
 | File | What it is |

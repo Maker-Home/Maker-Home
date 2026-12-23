@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin screens for scheduled jobs and the job queue (OPS-12, docs/design.md section 5.5): the
+ * The admin screens for scheduled jobs and the job queue (OPS-12, `docs/reference/architecture.md`): the
  * schedule, the jobs that can be scheduled and the form for one, the runs, the queue, and the three
  * things done from them. Under /admin, behind the sign-in door; the menu entry and the actions are
  * App\Providers\AdminJobsServiceProvider's.

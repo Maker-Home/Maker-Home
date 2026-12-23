@@ -25,8 +25,8 @@ use Tests\Support\StaticSettings;
 use Tests\TestCase;
 
 /**
- * Wrong passwords for one address, counted for the address and the source together (docs/design.md
- * SEC-20, SEC-63, R97, R202, R240), with Laravel's test time and a cache in memory.
+ * Wrong passwords for one address, counted for the address and the source together
+ * (SEC-20, SEC-63, R97, R202, R240), with Laravel's test time and a cache in memory.
  */
 final class WrongPasswordsTest extends TestCase
 {

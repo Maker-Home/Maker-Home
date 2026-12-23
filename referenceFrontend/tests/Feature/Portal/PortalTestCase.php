@@ -269,7 +269,7 @@ abstract class PortalTestCase extends AdminScreenTestCase
 
     /**
      * A page as drawn, less the account menu's Developer group, whose API documentation is the one admin
-     * page offered to everyone signed in (docs/design.md section 5.4, API-9).
+     * page offered to everyone signed in (`docs/reference/architecture.md`, API-9).
      *
      * @param  TestResponse<Response>  $response  The page.
      */

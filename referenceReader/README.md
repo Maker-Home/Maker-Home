@@ -66,11 +66,11 @@ An admin uploads a release on the Hardware page and presses **Install update**. 
 ./mh hardware make-release-key --type=reader
 ```
 
-For the stand-in, `signRelease` signs releases with a key of your own. [`docs/design.md`](../docs/design.md) HW-15 says what the server does.
+For the stand-in, `signRelease` signs releases with a key of your own. [HW-15](../docs/requirements/access.md) says what the server does.
 
 ## Hearing from the server, and telling it
 
-The reader asks the server for its state about once a minute. When something changes, the server also posts a small signed message to the reader on port 8437 (`hookPort`; 0 turns it off), and the reader asks for its state straight away, so Unlock reaches the relay in about two seconds. The reader tells the server about its faults: a latch that didn't switch, an output that failed, an input that isn't answering, an update refused. [`docs/design.md`](../docs/design.md) HW-7 says what the server does.
+The reader asks the server for its state about once a minute. When something changes, the server also posts a small signed message to the reader on port 8437 (`hookPort`; 0 turns it off), and the reader asks for its state straight away, so Unlock reaches the relay in about two seconds. The reader tells the server about its faults: a latch that didn't switch, an output that failed, an input that isn't answering, an update refused. [HW-7](../docs/requirements/access.md) says what the server does.
 
 ## On the bench
 
@@ -78,4 +78,4 @@ The reader asks the server for its state about once a minute. When something cha
 
 ## Next
 
-[`plugins/README.md`](plugins/README.md) shows how to add hardware. [`standards.md`](standards.md) has the rules for the code, and [`docs/design.md`](../docs/design.md) sections 10.4 to 10.7 say what a reader must do. Three things the reader does on its own, which the server has not adopted, are question 114 there.
+[`plugins/README.md`](plugins/README.md) shows how to add hardware. [`standards.md`](standards.md) has the rules for the code, and [`docs/reference/accessDecision.md`](../docs/reference/accessDecision.md) says what a reader must do. Three things the reader does on its own, which the server has not adopted, are question 114 there.

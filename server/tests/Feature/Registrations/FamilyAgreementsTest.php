@@ -9,8 +9,8 @@ use App\Models\Registrations\Registration;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * An adult whom another adult of their household registers signs their own agreements (docs/design.md
- * EVT-3, AGR-5, AGR-6, EVT-12): the registration is confirmed with something still to sign, the roster
+ * An adult whom another adult of their household registers signs their own agreements
+ * (EVT-3, AGR-5, AGR-6, EVT-12): the registration is confirmed with something still to sign, the roster
  * answers what is left, a scan leaves them arrived and waiting to sign, and whoever registered them is
  * given nothing of what they have signed.
  *

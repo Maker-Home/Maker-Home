@@ -42,8 +42,8 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\Payments\GivenPaymentPluginUses;
 
 /**
- * The legacy subscriptions on record set beside the payments their payment company took (docs/design.md
- * MIG-35, PAY-52, P6) through the real route, the clock stopped and the fake payment company answering:
+ * The legacy subscriptions on record set beside the payments their payment company took
+ * (MIG-35, PAY-52, P6) through the real route, the clock stopped and the fake payment company answering:
  * records that match give equal lines and no difference, at a plugin with every column of the payment
  * settings at No as at any other, where one is made by hand too; each type of difference is found; a subscription
  * is live up to its interval and the late days and no day more, by its own interval, the record's, or a

@@ -11,8 +11,8 @@ use App\Services\Recovery\RecoveryNotices;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The cause of a case of a subscription the payment company runs itself that was not paid (docs/design.md
- * PAY-56, PAY-58): it names no charge, since nothing was charged here; it picks the subscription's own
+ * The cause of a case of a subscription the payment company runs itself that was not paid
+ * (PAY-56, PAY-58): it names no charge, since nothing was charged here; it picks the subscription's own
  * sequence whatever the type of the thing; and the member is asked to fix it at the payment company or pay.
  */
 final class SubscriptionNotPaidCauseTest extends TestCase

@@ -13,8 +13,8 @@ use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A person suspended or merged away is answered as nobody through a first-party frontend (docs/design.md
- * SEC-16, MEM-21): before the password, their right password is refused exactly as a wrong one, after one
+ * A person suspended or merged away is answered as nobody through a first-party frontend
+ * (SEC-16, MEM-21): before the password, their right password is refused exactly as a wrong one, after one
  * check of a hash; and with a handle still signed in from before, the browser is given no code.
  */
 final class NobodyTest extends FrontendSignInTestCase

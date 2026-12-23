@@ -18,8 +18,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/violation-types/{violationTypeId}`: one violation type's page, which is its form (docs/design.md
- * VIO-1, D317, readViolationType), under its head with Back alone to the types, since the API gives no
+ * `GET /admin/violation-types/{violationTypeId}`: one violation type's page, which is its form
+ * (VIO-1, D317, readViolationType), under its head with Back alone to the types, since the API gives no
  * neighbors of a type, and its status, Offered or Retired. Its one section holds the type's six fields, open
  * and filled in, which the head's Save sends ({@see ChangeViolationType}); for a person who may not change types
  * every field and Save are drawn disabled with the kit's sentence. A retired type's fields are read-only and it

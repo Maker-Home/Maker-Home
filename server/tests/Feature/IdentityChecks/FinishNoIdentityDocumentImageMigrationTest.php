@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The database change that finishes keeping no image of an identity document
- * (database/migrations/2026_11_18_405101_finish_keeping_no_image_of_an_identity_document.php, docs/design.md
+ * (database/migrations/2026_11_18_405101_finish_keeping_no_image_of_an_identity_document.php,
  * MEM-18): the answers kept for a repeat of recordIdentityCheck are forgotten while another operation's
  * stay.
  *

@@ -17,8 +17,8 @@ use App\Support\Kit\FileUploads;
 use Illuminate\Http\Request;
 
 /**
- * The picture field of a program's form, and of the new program the New session page makes (docs/design.md
- * EVT-1; setProgramPicture, removeProgramPicture), as {@see ProgramPictureInput} sends it: a file chosen in
+ * The picture field of a program's form, and of the new program the New session page makes
+ * (EVT-1; setProgramPicture, removeProgramPicture), as {@see ProgramPictureInput} sends it: a file chosen in
  * the kit's one picture field, or, on the change form where the program has a picture, the tick that
  * removes it. It is sent after the program's own fields, and only once they are saved. The bytes go
  * to the API as they came, which reads their type from them and refuses a file that is no picture it

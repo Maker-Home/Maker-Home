@@ -9,7 +9,7 @@ use App\Services\Theme\ThemeChoice;
 use App\Support\FrontendWiring;
 
 /**
- * Preferences (docs/design.md section 5.4), with the client faked: the account menu's entry opens it in the
+ * Preferences (`docs/reference/architecture.md`), with the client faked: the account menu's entry opens it in the
  * modal; it is a page of its own that draws Appearance with the theme's control and Advanced with the
  * development bar's, the present choice of each pressed, and Close in place of Save; a choice of the bar
  * sets its cookie, sends one merge of the frontend's app data naming the bar alone and goes back to the

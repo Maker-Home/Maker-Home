@@ -7,8 +7,8 @@ namespace App\Http\Requests\SignInPages;
 use App\Enums\SignInPages\SecurityChange;
 
 /**
- * The security pages' form that asks for an emailed link in place of the password in use (docs/design.md
- * SEC-59, SEC-16): the one change the link is to allow.
+ * The security pages' form that asks for an emailed link in place of the password in use
+ * (SEC-59, SEC-16): the one change the link is to allow.
  */
 final class SecurityLinkRequest extends PageRequest
 {

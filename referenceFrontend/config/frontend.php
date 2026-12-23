@@ -1,8 +1,8 @@
 <?php
 
 /*
- * What the frontend needs to reach the server, from its own short environment block (docs/design.md
- * OPS-20, OPS-21, API-17). Each value is read here and nowhere else; a value that is missing stops the
+ * What the frontend needs to reach the server, from its own short environment block
+ * (OPS-20, OPS-21, API-17). Each value is read here and nowhere else; a value that is missing stops the
  * first request that needs it, never the process at start, so the public pages and the checks run
  * without the server's credentials (App\Support\FrontendWiring).
  *
@@ -23,7 +23,7 @@
  *   lead's word, for now (App\Services\Admin\Reauthentications).
  * - MH_DEV_BAR: `off` where no person's development bar is drawn until they turn it on in Preferences,
  *   whatever the environment's name, as the browser stage has it; anything else, or not set, leaves the
- *   start to the environment (docs/design.md section 5.4; App\Services\DevBar\DevBarChoice).
+ *   start to the environment (`docs/reference/architecture.md`; App\Services\DevBar\DevBarChoice).
  * - MH_FRONTEND_CONCURRENCY: the most calls to the API a request has in flight at once when it sends
  *   several reads together (App\ApiClient\ApiPool): a round is sent as one sliding window of this many,
  *   each of the rest going as soon as one is answered. The install works it out from the server's number

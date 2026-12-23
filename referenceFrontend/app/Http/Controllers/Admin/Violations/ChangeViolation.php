@@ -18,8 +18,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PATCH /admin/violations/{violationId}`: the Save of a violation's page, which is its form (docs/design.md
- * VIO-8, D317, changeViolation): what happened, the words for the person, what follows, where and the links,
+ * `PATCH /admin/violations/{violationId}`: the Save of a violation's page, which is its form
+ * (VIO-8, D317, changeViolation): what happened, the words for the person, what follows, where and the links,
  * and nothing else. The violation is read first, and only the fields typed otherwise than it stands are sent,
  * in one call, with the version tag the form was drawn with ({@see RecordTags}), so a change made since is
  * refused in the server's words; where none differs, nothing is sent. A text emptied is sent as none; a place

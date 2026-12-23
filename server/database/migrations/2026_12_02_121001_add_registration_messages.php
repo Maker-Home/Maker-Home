@@ -1,8 +1,8 @@
 <?php
 
 /*
- * The messages between the people of a registration and the instructors of its class (docs/design.md
- * EVT-46): one row for each message written, by the portal or as a reply through a plugin that receives
+ * The messages between the people of a registration and the instructors of its class
+ * (EVT-46): one row for each message written, by the portal or as a reply through a plugin that receives
  * replies. A row is a record, audited, with a public id, kept as it was written; no column has a default
  * and no foreign key acts by itself (R51). Who wrote it is a person, or an integration key that called
  * alone, never both. What the writer was to the registration when they wrote is kept as a fact, since it

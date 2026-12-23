@@ -1,8 +1,8 @@
 <?php
 
 /*
- * The webhook queue keeps the sender's own id for a call, where its provider reads one (docs/design.md
- * SEC-26, INT-9, OPS-13): Slack's event id, the id Amazon's notice service gives a notice. A call that
+ * The webhook queue keeps the sender's own id for a call, where its provider reads one
+ * (SEC-26, INT-9, OPS-13): Slack's event id, the id Amazon's notice service gives a notice. A call that
  * arrives again with an id already stored for its provider, a sender's retry or a recorded call played
  * again inside its signature's window, is answered as taken and is neither stored nor worked again; the
  * unique index holds that rule. Rows stored before, and the calls of a provider that reads no id, have

@@ -19,8 +19,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/programs`: the programs not retired, by name or by when each was last offered (docs/design.md
- * EVT-1, ADM-1, listPrograms), paged by the API's cursor, each with its last and next class, each a link to
+ * `GET /admin/programs`: the programs not retired, by name or by when each was last offered
+ * (EVT-1, ADM-1, listPrograms), paged by the API's cursor, each with its last and next class, each a link to
  * the class's page where the person may open it, how many instructors it has where the API gives that,
  * and the defaults it gives its classes, and the way to make one for a person who may call `createProgram`. Over the list stands the list's bar ({@see ListBars}), drawn from what
  * the list declares ({@see ProgramList}): its address is read by the list's reader, which keeps what the

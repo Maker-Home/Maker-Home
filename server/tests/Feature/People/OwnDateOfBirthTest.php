@@ -32,8 +32,8 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\People\ChargedPeople;
 
 /**
- * A person gives their own date of birth once, on their profile, where none is on record (docs/design.md
- * PRM-10, PRM-15, MEM-2, AGE-1): through the one setter of a person's date of birth, built in for the person
+ * A person gives their own date of birth once, on their profile, where none is on record
+ * (PRM-10, PRM-15, MEM-2, AGE-1): through the one setter of a person's date of birth, built in for the person
  * alone. Nobody gives it for them, a guardian, a payer, another adult of the household, an instructor, a holder
  * of every permission but the one that corrects it and a key on its maker's record included. Once on record it
  * is not changed or removed by the person, a date against the age group a plan added them in or against a saved

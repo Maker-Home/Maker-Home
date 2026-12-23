@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The member portal: a signed-in person's own pages, made for a phone first (docs/design.md section 12).
+ * The member portal: a signed-in person's own pages, made for a phone first (`docs/requirements/portal.md`).
  * Every route here passes the sign-in door: the home, the profile, which is its form and is saved by a PATCH to its own
  * address, with the form of a separate address for messages and the form of one's own date of birth, and a guardian's
  * page for each child, which is the child's form and is saved alike,

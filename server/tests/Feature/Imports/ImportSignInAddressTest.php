@@ -21,8 +21,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\SignInPages\RecordingNotifier;
 
 /**
- * The address on a person's record in the old system is the one they sign in with here (docs/design.md
- * D286, MIG-4, MEM-21): the import gives it as their first sign-in address, confirmed, so "forgot password"
+ * The address on a person's record in the old system is the one they sign in with here
+ * (D286, MIG-4, MEM-21): the import gives it as their first sign-in address, confirmed, so "forgot password"
  * finds them as it finds anyone; an address another person here signs in with stays for messages alone
  * and is listed; the source stays in charge of their details until they set a password (MIG-25); and a
  * person an earlier run brought with no sign-in address is given one by the next whole run.

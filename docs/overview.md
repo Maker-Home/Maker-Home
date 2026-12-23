@@ -1,8 +1,58 @@
 # MakerHome, the Tampa Hackerspace member system: read this first
 
-MakerHome replaces Wild Apricot. This page starts with the table of every feature and when it is planned. After it come what is left out, the order of work, the move off Wild Apricot, and what is still undecided. The appendices hold the other lists, and the last one says why it is built the way it is.
+MakerHome replaces Wild Apricot. This page says what the system does and why, what is in and out, the choices that shape it, every feature and whether it is built, the order of work and the move off Wild Apricot. The rules are the requirements under `requirements/`, how each mechanism works is a page under `reference/`, and `README.md`, beside this page, says which file holds what.
 
-## 1. Every feature, and when it is planned
+## 1. What this is
+
+Tampa Hackerspace is a member-run makerspace: a building of shops and tools that members pay dues to use, with classes and events open to the public. Its membership runs on Wild Apricot, a hosted membership service, with a card system at the doors (`reference/hackerspaceToday.md` is how it runs today, fact by fact, with sources). The hackerspace wants to stop, and to have one system of its own that does everything the hosted service does and the one thing it cannot: decide, at a door or a machine, whether the person standing there may use it.
+
+The member system does six jobs:
+
+1. **Members.** Who they are, which plan they hold, whether they are in good standing, which liability waiver they signed and whether it is still current, and which extra services, storage for one, they pay for. With the roll come the things that depend on it: the voting roll, the website directory and members-only pages.
+2. **Payments.** Dues, service fees, class fees and donations, collected through outside payment companies. The system holds tokens and never card numbers. Failed payments are common, so getting a member to fix one and following through until it is fixed is designed as carefully as taking the payment.
+3. **Certifications.** Which person is signed off on which tool, how they earned it, and when it expires.
+4. **Access.** A small reader at a tool or a door sends a scanned credential and gets back yes or no.
+5. **Events and classes.** A public calendar where members and nonmembers register and pay, promoted in Slack, on other calendars and on social media. Members can ask for a session of a class, and a session without a teacher can find one.
+6. **Messages.** Notifications, mailing lists, email broadcasts and Slack, reaching each person on the channel that works for them.
+
+Two things hold across all six: every outside system is reached through a plugin, and the system is secure from its first operation, because registration and payment are open to the public internet. Both are among the choices in section 3.
+
+## 2. Scope
+
+**Built for Tampa Hackerspace, and nothing in the code says so.** One organization per install. Its name, branding, addresses, plans, policies and wording are settings or data, never code, so another organization could start its own instance by configuring it (OPS-9). The one exception is the sample set that a development site loads, which is styled after the hackerspace (OPS-38).
+
+**Open source, not open contribution.** The code is under version 3 of the GNU Affero General Public License or any later version. The license's text is the file `LICENSE` at the root of the repository, unaltered. The project takes no code from outside: the project lead writes the base. Bug reports, ideas, forks and plugins are welcome. A fork is a copy that someone else keeps and changes apart from the project. When the project opens to contributions, each one comes in under a contributor agreement, which is the signed terms on which a person's code is taken in. The agreement follows the Harmony Agreements, version 1.0 (`sources.md`). The contributor keeps the copyright in their contribution, and gives the project a permanent license to use it as part of MakerHome. The project may license the contribution under any license, open source or commercial. In return, the project also licenses it under the license MakerHome is under on the day the contribution is given. Whoever takes over the project's rights must agree in writing to keep these terms.
+
+**In scope:** the six jobs above; a server with a published API; a reference web frontend with public pages, a member portal that installs on a phone, and admin screens; a website directory; members-only pages; reporting; an import from Wild Apricot, including each member giving a card again; the specification of the access check a reader makes, and a reference reader.
+
+**Out of scope:**
+- Holding card numbers or bank details in any form.
+- Double-entry accounting. The system keeps a ledger of what members owe and paid, and exports to an accounting package.
+- A website builder. The public website stays where it is and links to or embeds the calendar. Members-only documents (CNT-1) are plain documents with an audience, nothing more.
+- Reader hardware as a product. Any hardware that can make the access check works; the project supplies the API and one reference build.
+- Hosting several organizations in one install. A second organization means a second instance.
+
+What else is not planned, and what stands in its place, is the table in section 5. A future feature is written up in `futureIdeas.md` only so the architecture leaves room for it.
+
+**Assumed until answered:** a few hundred members and a few thousand people on record; tens of readers; unpaid admins and one paid one (questions 4 and 5).
+
+## 3. The choices that shape it
+
+Six choices settle most arguments before they start, each said here in a few sentences and explained for a developer on the page named. The fourteen principles behind them are `reference/principles.md`.
+
+**Every outside system is a plugin.** The core knows jobs, taking a payment, sending a message, publishing a session, and never products. Each outside system is a folder of code that does one such job through a published interface, added, replaced or switched off without touching the core, so the hackerspace can change payment company, email service or chat without the business noticing. A change is recorded first and announced to plugins afterwards, so a slow or broken outside system never slows or fails what a person is doing. How plugins, hooks and rules work is `reference/pluginsAndHooks.md`.
+
+**One decision for every door and machine.** Whether a person may use something is decided by one piece of code, asked by every reader, screen and other system alike, and a refusal always says why and what to do about it. Nothing else holds a copy of who may do what, so two doors can never disagree, and the server runs inside the building, so the doors keep working when the internet is down. How the decision is made, what the three credentials are, and how a reader an admin can build asks it are `reference/accessDecision.md`; the hardware around it is `reference/hardware.md`.
+
+**Money is a ledger that is only added to.** Every invoice, payment, refund and credit is a row that is never changed or deleted; a correction is a new row. What a person owes, and whether they are in good standing, is read off the ledger whenever it is asked. The system holds the payment company's token for a saved card and never the card itself. How the ledger works, how a renewal moves through it and how a failed payment is recovered are `reference/ledger.md`.
+
+**Nothing is stored that can be worked out.** A membership's status, whether a certification or a waiver is current, whether a seat is free and whether something needs attention are computed from recorded facts when asked, never kept in a column that a job must keep up to date. So nothing is ever wrong until a job catches up, and a report for any past date is the same computation over the facts of that day. The reasoning is under P6 in `reference/principles.md`.
+
+**The API is the one door.** Every capability is an operation of a published API before it is a screen, and the website that comes with the system uses only that API, with no private way in, so anything a screen does, a phone app, a kiosk, a reader or a member's script can do with the right credential. Every operation says who may call it and how often before it can exist, and rate limiting, input checking and the audit trail are part of the layer every request passes through. How the parts fit together, and what a request goes through, is `reference/architecture.md`.
+
+**The hackerspace owns its business.** When a renewal is due, what is owed, who is in good standing and what happens when a payment fails are decided here. An outside system carries out one action when told, take this payment, send this message, publish this session, and holds no schedule, rule or status that the hackerspace runs on. So any of them can be replaced, and a member moved from one payment company to another, without the business noticing. How that holds for money is `reference/ledger.md`.
+
+## 4. Every feature, and when it is planned
 
 ### How to read the tables
 
@@ -11,11 +61,11 @@ MakerHome replaces Wild Apricot. This page starts with the table of every featur
 - **Launch** means it must exist before Wild Apricot can be turned off, or it was asked for by name.
 - **Next** means soon after, once launch is stable.
 - **Later** means a good idea with no commitment.
-- **Future** means not planned at all. It is written up in `design.md`, in section 22 or, for sign-in to other services, section 5.6, only so the architecture leaves room for it.
+- **Future** means not planned at all. It is written up in `futureIdeas.md` only so the architecture leaves room for it.
 - **Out** means deliberately not done.
 
 **Why:**
-- **Asked**: the project lead asked for it or decided it. The Requirement column names where it is said as it now stands; where a choice between alternatives was made, a decision in `design.md` section 19 stands behind it.
+- **Asked**: the project lead asked for it or decided it. The Requirement column names where it is said as it now stands.
 - **WA**: Wild Apricot does it today and the hackerspace would miss it.
 - **Hand**: done by hand or in a separate tool today.
 - **Useful**: not asked for by name, but it makes the rest work well.
@@ -23,7 +73,7 @@ MakerHome replaces Wild Apricot. This page starts with the table of every featur
 
 **Built:** the last column says whether the feature is built. **✓** means built: the server's part exists and has tests, and where the feature has a screen on the website, the screen exists. **Part** means partly built, and the words after it say what is there and what is missing. A blank means not started. A row whose When is Future or Out has no mark and is not counted. A mark says what is in the code. It does not say that the feature has been reviewed, or tried against a real account at an outside company. A row's mark is changed in the same change that lands the feature. The line above each table counts its rows marked ✓.
 
-The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
+The Requirement column gives the ids of the requirements that say the feature as it now stands, or the question that still waits; `README.md` says which file holds each. The tables use the glossary's words (`reference/glossary.md`), and one more: a slice is a part of a phase that can be built and used before the rest of the phase.
 
 In the whole section, built: 338 of 390. Partly built: 17. Not started: 35.
 
@@ -203,7 +253,7 @@ Built: 31 of 39.
 | A person can hold more than one access card at once, and each is replaced or unassigned by itself | Launch | Asked | ACC-6 | ✓ |
 | A card's number is matched ignoring leading zeros and letter case, when it is assigned and at every scan, so 0000510001 and 510001 are one card. A 26-bit card's facility code and card number, as Wild Apricot writes them, is kept as one number, the facility code then the card number in five digits, which is what a door's reader sends: 123-45678 is 12345678 | Launch | Asked | ACC-6 | ✓ |
 | The door readers in place today ask the member system's access check themselves: card number in, yes or no out, and nothing else | Launch | Asked | ACC-21 | ✓ |
-| Legacy hardware, which cannot speak HTTPS, may call over plain HTTP: a setting, off by default, three calls and no other, only from the building's network, with a red banner on the Hardware page while it is on. It turns itself off when no legacy hardware is left. It is not secure and is known to be a bad design, kept only until the legacy hardware is removed, and then removed with it | Launch | Asked | SEC-68, HW-2, D318 | ✓ |
+| Legacy hardware, which cannot speak HTTPS, may call over plain HTTP: a setting, off by default, three calls and no other, only from the building's network, with a red banner on the Hardware page while it is on. It turns itself off when no legacy hardware is left. It is not secure and is known to be a bad design, kept only until the legacy hardware is removed, and then removed with it | Launch | Asked | SEC-68, HW-2 | ✓ |
 | Card access retired over time, reader by reader, with a report of who still uses it. The server has no setting for which credential a place accepts | Launch | Asked | ACC-22 | ✓ |
 | Tool sessions, set for each tool: on only for a set time, or on and off | Launch | Asked | ACC-9 | ✓ |
 | Out of service: a tool or an area is marked in one step, with a reason. The reader there shows it and refuses every scan | Launch | Useful | ACC-12 | ✓ |
@@ -230,9 +280,9 @@ Built: 31 of 39.
 | Asking "may this person use this?", for other systems | Launch | Asked | ACC-14 | ✓ |
 | Pushing access into an outside door system | Later | Useful | ACC-15 | |
 | Readers that verify the badge with no server | Later | Useful | ACC-11 | |
-| Holding a tool while its session runs | Next | Hand | section 11.5 | |
-| Booking time on a tool | Future | Asked | `design.md` section 22.2 | |
-| Billing by use: laser time, printer filament | Future | Asked | `design.md` section 22.3 | |
+| Holding a tool while its session runs | Next | Hand | EVT-25 | |
+| Booking time on a tool | Future | Asked | BKG-1 | |
+| Billing by use: laser time, printer filament | Future | Asked | USE-1 | |
 
 ### Events and classes
 Built: 32 of 40.
@@ -437,7 +487,7 @@ Built: 31 of 31.
 
 ### Sign-in for other services
 
-Not built now. At launch people sign in to the member system only, and the wiki and other services keep their own sign-ins. The three ways this could be built are listed in `design.md` section 5.6. The base for the first is in place, because MakerHome's own sign-in already uses the standard protocol and the library that way would build on (API-15). Nothing is connected, and the rest is not chosen.
+Not built now. At launch people sign in to the member system only, and the wiki and other services keep their own sign-ins. The three ways this could be built are listed in `futureIdeas.md`. The base for the first is in place, because MakerHome's own sign-in already uses the standard protocol and the library that way would build on (API-15). Nothing is connected, and the rest is not chosen.
 
 Built: 1 of 1.
 
@@ -450,7 +500,7 @@ Built: 1 of 1.
 | A person sees and ends their sign-ins to connected services | Future | Safe | SSO-5 | |
 | Accounts that already exist in a connected service tied to the right person at first sign-in | Future | Safe | SSO-11 | |
 | Built on an established library and run against the public conformance tests | Future | Safe | SSO-10 | |
-| Signing in to the member system with a Google or other outside account | Out | | D37 | |
+| Signing in to the member system with a Google or other outside account | Out | | SEC-20 | |
 | Other sign-on standards | Future | Useful | SSO-8 | |
 | Prepared at launch: one stable id for each person, one part that signs people in, one place that checks a token, and a sign-in that already follows the standard protocol | Launch | Asked | SSO-12 to SSO-20, API-15 | ✓ |
 
@@ -552,11 +602,10 @@ Built: 21 of 30.
 | Whatever Wild Apricot taxes today stays taxed, unless the treasurer decides it should stop | Launch | Safe | MIG-40 | Part: a report of what Wild Apricot taxes, by line type, tax and rate; nothing carries it into the tax table |
 | No other service is left depending on Wild Apricot to sign people in | Launch | Safe | MIG-41 | |
 
-## 2. What is not planned
+## 5. What is not planned
 
 | Not planned | Instead |
 |---|---|
-| A website builder | The public website stays as it is and can show the calendar |
 | Signing in with a Google account | Not wanted. People sign in to MakerHome itself |
 | Selling goods | The store stays in Square |
 | Running board elections | A future feature. Until then the system produces the voting roll and the vote is run another way |
@@ -568,17 +617,15 @@ Built: 21 of 30.
 
 A future feature is not scheduled. The design leaves room for it.
 
-## 3. The order of work
+## 6. The order of work
 
-The launch features of phases 2, 3 and 4 are built side by side, and not one phase after another (`design.md` section 18, D304). What is built of each feature is the Built column of section 1, which is the one record of it. Nothing is released to the public between the phases (D183).
+The launch features of phases 2, 3 and 4 are built side by side, and not one phase after another: each is built when the files it touches are free, features that share files are built one after another, and nothing marked Next, Later or Future is built. What is built of each feature is the Built column of section 4, which is the one record of it. Nothing is released to the public between the phases, so a phase may lean on something a later phase builds: it builds the scaffolding, and the later phase completes it. Whether the move off Wild Apricot then goes in stages or in one cutover is decided when the build is done.
 
-Nothing has taken money. No real payment has been taken through any payment plugin, not at a real account and not in a sandbox. Two independent reviews have read the money side and buying before there is an account (`threatReview.md` sections 21 and 22). The second answered that no real payment is to be taken yet, and none is taken until what it found is closed and read again.
-
-One small test came before the work that leans on its answer. **What is in Wild Apricot?** Run, reading only, and its result is in MIG-21. It counted what is there and confirmed the fields the import brings, the one that ties a member to their PayPal subscription among them. It found no sales tax on the newest invoices. The treasurer still confirms on Wild Apricot's own tax screen whether any tax is set up.
+What is in Wild Apricot was counted first, reading only (MIG-21): it confirmed the fields the import brings and found no sales tax on the newest invoices, which the treasurer still confirms on Wild Apricot's own tax screen.
 
 No test of the saved cards is run. AffiniPay cannot charge the cards that members saved through Wild Apricot without Wild Apricot, so no card is taken over and each member gives a card again (PAY-50).
 
-The phases, in the order decided (D151):
+The phases, in the order decided:
 
 | Phase | What is built | Wild Apricot meanwhile |
 |---|---|---|
@@ -588,11 +635,13 @@ The phases, in the order decided (D151):
 | 4. Access | Doors, machines, the phone badge, hardware, tools and areas as records | Until then the access cards work as they do today |
 | 5. Shutdown | Old web addresses redirected, an archive kept | Gone |
 
-Nothing changes at the hackerspace's doors until phase 4.
+Membership and billing come first because they matter most to the hackerspace. Access is the last of the launch features: until then the access cards go on working through the card system exactly as they do today, so nothing changes at the doors while the money moves. The cost of this order is that billing moves while events and members-only pages are still in Wild Apricot, which MIG-26 covers.
 
-## 4. Moving off Wild Apricot
+What has been reviewed, what each review found, and what must happen before real money is taken, is `threatReview.md`: the money side in its section 21, and buying before there is an account in its section 22.
 
-The full plan is `migrationPlan.md`. Whether the move goes in its stages or in one cutover is decided when the build is done, and the plan stands until then (D183). The rules that keep the move safe:
+## 7. Moving off Wild Apricot
+
+The full plan is `migrationPlan.md`. Whether the move goes in its stages or in one cutover is decided when the build is done, and the plan stands until then. The rules that keep the move safe:
 
 - Nothing in Wild Apricot is switched off until its replacement has run beside it on real data.
 - Each membership is billed by one system at a time, so nobody can be charged twice.
@@ -612,22 +661,6 @@ What could go wrong, and the answer to each:
 - **A stage goes badly.** Until the very end, a membership can be handed back to Wild Apricot.
 - **Everything depends on one server in the building.** It has a battery, it is backed up every night, and restoring from a backup is tested. Whether a copy of the backup is kept away from the building depends on how the backup folder is set up.
 
-## 5. What is still open, and where the detail is
+## 8. What is still open, and where the detail is
 
 What waits for the project lead's answer, each question and proposal with its number and a recommended answer, is `questions.md`. The index of the documents, and the map of where every id lives, is `README.md`. Both are in the `docs/` folder, next to this one.
-
----
-
-Everything below is reference.
-
-## Appendix A. Everything Wild Apricot does
-
-Moved: `docs/wildApricotFeatures.md`
-
-## Appendix B. The other systems in use
-
-Moved: `docs/systemsInUse.md`
-
-## Appendix C. Ideas held for later
-
-Moved: `docs/futureIdeas.md`

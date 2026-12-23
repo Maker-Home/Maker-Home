@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * endMembership (MEM-9, MEM-11, MEM-6, docs/design.md section 6.3): whoever may assign a membership
+ * endMembership (MEM-9, MEM-11, MEM-6, `docs/reference/pluginsAndHooks.md`): whoever may assign a membership
  * ends one early, assigned or paid for and billed here, with no money moved, at once or from a later
  * day, with the reauthentication an assignment asks for and a reason only admins read; the end is announced as `membership.ended` once, by the operation when it
  * comes true at once and by the daily job when its day comes. Standing follows from the end day and is

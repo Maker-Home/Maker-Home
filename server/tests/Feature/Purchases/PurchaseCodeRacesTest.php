@@ -16,8 +16,8 @@ use Tests\Support\Pricing\ReleasesProcessesTogether;
 use Tests\Support\Purchases\ConcurrentPurchaseClaim;
 
 /**
- * Two purchases that want a discount code's last use, their charges ordered together (docs/design.md
- * PAY-17, R622): each claims in a process of its own, released together from a gate, so they truly meet.
+ * Two purchases that want a discount code's last use, their charges ordered together
+ * (PAY-17, R622): each claims in a process of its own, released together from a gate, so they truly meet.
  * Each has a checkout that can still be paid, so each claim counts. The lock on the code's row lets one
  * claim and refuses the other, so nothing is charged for it.
  *

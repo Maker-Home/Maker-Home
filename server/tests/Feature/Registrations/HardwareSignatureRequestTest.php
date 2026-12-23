@@ -63,8 +63,8 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\TableText;
 
 /**
- * A signature request a check-in tablet makes from a badge or a session pass scanned at it (docs/design.md
- * HW-11, HW-12, AGR-6, ACC-30), the clock stopped: it asks the first agreement the tablet's place requires
+ * A signature request a check-in tablet makes from a badge or a session pass scanned at it
+ * (HW-11, HW-12, AGR-6, ACC-30), the clock stopped: it asks the first agreement the tablet's place requires
  * that the person is not current in, nearest area first, and answers what the place still asks; a tablet
  * located nowhere asks what the areas at the top list. A text that is nobody's, an access card, a type the
  * tablet's record does not read, and a pass of a registration not confirmed or of a class over name nobody;

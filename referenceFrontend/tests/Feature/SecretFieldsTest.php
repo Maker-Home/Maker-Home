@@ -12,8 +12,8 @@ use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 /**
- * Where a sign-in secret could land in the frontend's session or on a page, and does not (docs/design.md
- * LOG-3, SEC-18, D199): a link's landing address is not kept as the previous address, a field that
+ * Where a sign-in secret could land in the frontend's session or on a page, and does not
+ * (LOG-3, SEC-18, D199): a link's landing address is not kept as the previous address, a field that
  * carries a secret is never flashed back for a form, and a failure on a request that takes one is drawn
  * as the plain error page with debug on. A pager's links carry no such field, nor a card's number.
  */

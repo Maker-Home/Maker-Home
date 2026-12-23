@@ -35,7 +35,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/sessions/{sessionId}`: one session's page, which is its form (docs/design.md W-39, W-54, EVT-1,
+ * `GET /admin/sessions/{sessionId}`: one session's page, which is its form (W-39, W-54, EVT-1,
  * EVT-8, EVT-15, D317), for a session of a class or of a session, a draft or a private one among them, under
  * its head (`<x-record-head>`): the way back and stepping through the list of sessions it was opened from
  * (readSessionNeighbors, {@see Stepping}), or Back alone to the list; its title, its program's name with its

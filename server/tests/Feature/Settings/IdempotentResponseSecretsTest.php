@@ -24,8 +24,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
 
 /**
- * The kept first answers to idempotency keys are encrypted again under a new master key (docs/design.md
- * SEC-64, API-4): a repeat after the replacement is still answered with the first answer, and the
+ * The kept first answers to idempotency keys are encrypted again under a new master key
+ * (SEC-64, API-4): a repeat after the replacement is still answered with the first answer, and the
  * retired key is no longer needed to read it.
  */
 final class IdempotentResponseSecretsTest extends TestCase

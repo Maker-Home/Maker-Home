@@ -11,8 +11,8 @@ use App\Models\People\Household;
 use App\Models\People\Person;
 
 /**
- * The memberships' report takes the filters and orders of the list of memberships (docs/design.md
- * REP-3, ADM-1, API-5), through the whole API layer: by plan and by household it keeps the holders the
+ * The memberships' report takes the filters and orders of the list of memberships
+ * (REP-3, ADM-1, API-5), through the whole API layer: by plan and by household it keeps the holders the
  * list keeps, and in an order it gives them as the list does.
  */
 final class MembershipListReportFiltersTest extends ReportsTestCase

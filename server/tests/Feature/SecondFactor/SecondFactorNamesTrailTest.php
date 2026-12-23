@@ -12,8 +12,8 @@ use Tests\Support\SecondFactor\SoftwareAuthenticator;
 use Tests\Support\TableText;
 
 /**
- * What a person calls a passkey and an authenticator app is a sensitive field of theirs (docs/design.md
- * AUD-7, AUD-9, SEC-2): its value is kept apart from the entry, read in the trail by whoever may see how
+ * What a person calls a passkey and an authenticator app is a sensitive field of theirs
+ * (AUD-7, AUD-9, SEC-2): its value is kept apart from the entry, read in the trail by whoever may see how
  * the person signs in, and removed with the record's kept-apart values.
  */
 final class SecondFactorNamesTrailTest extends SecondFactorTestCase

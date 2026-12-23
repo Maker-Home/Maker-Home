@@ -1,4 +1,4 @@
-// The public menu on a phone (docs/design.md section 5.4): a sheet under the header, opened by its button
+// The public menu on a phone (`docs/reference/architecture.md`): a sheet under the header, opened by its button
 // and closed by its own, with script on and off; and with script off the calendar's chips still filter.
 
 import { chipLink, openPage } from '../helpers/pages.js';

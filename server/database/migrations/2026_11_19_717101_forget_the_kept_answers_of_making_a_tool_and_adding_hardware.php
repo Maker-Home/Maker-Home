@@ -2,8 +2,8 @@
 
 /*
  * A tool answers whether it is in use, how its sessions run and for how long, `inUse`, `sessionMode` and
- * `sessionSeconds`, and a piece of hardware the open tool session its key opened, `session` (docs/design.md
- * ACC-9, HW-7), so the answers kept for a repeat of making a tool, of adding hardware and of making an
+ * `sessionSeconds`, and a piece of hardware the open tool session its key opened, `session`
+ * (ACC-9, HW-7), so the answers kept for a repeat of making a tool, of adding hardware and of making an
  * area, whose answer holds the hardware located at it, which hold the shape of before, are forgotten.
  */
 

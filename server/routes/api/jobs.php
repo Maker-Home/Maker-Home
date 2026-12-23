@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the jobs tag (OPS-12, docs/design.md section 5.5): the jobs that can be scheduled,
+ * The operations of the jobs tag (OPS-12, `docs/reference/architecture.md`): the jobs that can be scheduled,
  * the scheduled jobs and their runs, and the items of the job queue. Loaded under /api/v1 in the api
  * group.
  */

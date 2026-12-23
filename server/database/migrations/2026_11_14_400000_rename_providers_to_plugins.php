@@ -1,7 +1,7 @@
 <?php
 
 /*
- * What the code called a provider is a plugin (docs/design.md section 4): the installable folder that
+ * What the code called a provider is a plugin (`docs/reference/glossary.md`): the installable folder that
  * connects an outside system. This renames the database's own names and the stored values that held the
  * old word, so the code that reads them by their new names finds them. It names the old names as plain
  * strings and uses no class whose name changed with them.

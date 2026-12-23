@@ -1,8 +1,8 @@
 <?php
 
 /*
- * The operations of the signIn tag on a person's record that the sign-in pages answer (docs/design.md
- * MEM-21, D119, SEC-14, SEC-69): an admin changing another person's sign-in address after checking a photo
+ * The operations of the signIn tag on a person's record that the sign-in pages answer
+ * (MEM-21, D119, SEC-14, SEC-69): an admin changing another person's sign-in address after checking a photo
  * ID, and setting another person's temporary password. Loaded under /api/v1 in the api group.
  */
 

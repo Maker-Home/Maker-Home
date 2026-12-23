@@ -17,8 +17,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A file's type is decided from its bytes alone and its size is held to its purpose (docs/design.md
- * SEC-17): each binary type by the bytes it begins with, a text type only when every byte is UTF-8 text
+ * A file's type is decided from its bytes alone and its size is held to its purpose
+ * (SEC-17): each binary type by the bytes it begins with, a text type only when every byte is UTF-8 text
  * with no control character, a character split across two reads is still text, and a file of a purpose
  * kept encrypted is written encrypted and nothing else.
  */

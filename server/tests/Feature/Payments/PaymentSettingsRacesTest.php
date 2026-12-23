@@ -15,8 +15,8 @@ use Tests\Support\Payments\ConcurrentPluginUsesChange;
 use Tests\Support\Payments\GivenPaymentPluginUses;
 
 /**
- * A change in part of the payment settings' matrix while a payment plugin is switched off (docs/design.md
- * PAY-4, INT-15): the Disable holds the plugins' state lock in its transaction, as every change of a
+ * A change in part of the payment settings' matrix while a payment plugin is switched off
+ * (PAY-4, INT-15): the Disable holds the plugins' state lock in its transaction, as every change of a
  * plugin's state does, and the change, made as changeSetting makes it in a process of its own, takes that
  * lock before its check, so it waits for the Disable and is then refused. Exactly one of the two wins, and
  * the matrix never names a plugin that is off.

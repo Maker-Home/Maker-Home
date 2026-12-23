@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the legacy subscriptions tag (docs/design.md section 8.8, PAY-53, PAY-55, PAY-56,
+ * The operations of the legacy subscriptions tag (`docs/requirements/payments.md`, PAY-53, PAY-55, PAY-56,
  * PAY-58, PAY-59): the subscriptions payment companies run themselves for memberships, listed, read with
  * where a member's move to a saved method stands, and read with their history of reports; an admin's
  * acts on them by hand, making one, linking one to another membership and recording an end no report

@@ -32,7 +32,7 @@ use Tests\Support\Integrations\StoppedClock;
 
 /**
  * The fake payment plugin passes its contract's conformance suite with every ability and its own fields
- * (INT-5, docs/design.md section 8.2), and receives calls as a payment company sends them.
+ * (INT-5, `docs/requirements/payments.md`), and receives calls as a payment company sends them.
  */
 class FakePaymentPluginTest extends PaymentInterfaceConformance
 {

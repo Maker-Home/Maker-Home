@@ -17,8 +17,8 @@ use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 
 /**
- * The search engine's circuit breaker for a test with no application and no database (docs/design.md
- * ADM-13): its counts in a cache in memory of the test's own, and a connection that never opens a
+ * The search engine's circuit breaker for a test with no application and no database
+ * (ADM-13): its counts in a cache in memory of the test's own, and a connection that never opens a
  * transaction, so every count is written at once. The cache's clock is Carbon's, which a test moves.
  */
 final class MemoryCircuitBreaker

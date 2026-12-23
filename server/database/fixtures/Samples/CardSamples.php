@@ -26,8 +26,8 @@ use Illuminate\Database\ConnectionInterface;
 
 /**
  * A chapter of the sample set: a saved card for the sample member and for each sample member who pays by
- * the month, so a development site shows a member's saved card and takes a payment from it (docs/design.md
- * PAY-9, OPS-6). Each card is given by the development payment plugin through a checkout that charges
+ * the month, so a development site shows a member's saved card and takes a payment from it
+ * (PAY-9, OPS-6). Each card is given by the development payment plugin through a checkout that charges
  * nothing, as a person's own would be, and saved through the payments part's own way of saving a method a
  * plugin gave. It runs only where the registry lists the development payment plugin, which it does on a
  * developer's machine alone, and only where no other payment plugin has a yes in a column of the payment

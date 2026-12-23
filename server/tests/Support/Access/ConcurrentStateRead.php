@@ -12,8 +12,8 @@ use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
 
 /**
- * A process of its own that reads a key's own state, for the test of two state reads at once (docs/design.md
- * EVT-39, HW-7): it boots the application afresh against the run's database, says `ready` on a line of its
+ * A process of its own that reads a key's own state, for the test of two state reads at once
+ * (EVT-39, HW-7): it boots the application afresh against the run's database, says `ready` on a line of its
  * own and waits at the gate, a session lock the test holds, then sends `readCurrentIntegrationKey` through
  * the HTTP kernel with the key, and prints the status it was answered with, a space, and the answer's body.
  */

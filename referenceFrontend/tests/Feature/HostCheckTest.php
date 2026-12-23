@@ -16,8 +16,8 @@ use Tests\TestCase;
 /**
  * In production the frontend answers only the names it is served on, the hosts of MH_FRONTEND_ORIGINS,
  * so no page, link, form or redirect is ever drawn for a Host a sender made up; any other is not found,
- * before anything reads the request. A developer's machine and a test run answer any name (docs/design.md
- * D202).
+ * before anything reads the request. A developer's machine and a test run answer any name
+ * (D202).
  */
 final class HostCheckTest extends TestCase
 {

@@ -13,8 +13,8 @@ use App\Support\Refusal;
 use Tests\Support\Integrations\RecordingTextReplies;
 
 /**
- * The cases a text transport's receiver is held to for the replies people send to its texts (docs/design.md
- * MSG-9, LOG-3): the test of every plugin that carries texts uses this beside the webhook receiver's
+ * The cases a text transport's receiver is held to for the replies people send to its texts
+ * (MSG-9, LOG-3): the test of every plugin that carries texts uses this beside the webhook receiver's
  * conformance suite. A reply of stop is handed to the core's {@see RecordingTextReplies} as a stop at the
  * number it came from, and a request for help as help; any other reply, a longer one that holds the word
  * stop among them, is handed nothing; what is kept of a reply that is neither holds neither its words nor

@@ -1,8 +1,8 @@
 <?php
 
 /*
- * A chat account can be tied to a person by an import, beside by hand and by a match (docs/design.md
- * SLK-2, MIG-2, D193): the account id the other system keeps on a person's record. The rule of the
+ * A chat account can be tied to a person by an import, beside by hand and by a match
+ * (SLK-2, MIG-2, D193): the account id the other system keeps on a person's record. The rule of the
  * column's values gains the third.
  */
 

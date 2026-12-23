@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * The database change that makes every assigned membership a sponsored one
- * (database/migrations/2026_11_18_310101_make_every_assigned_membership_sponsored.php, docs/design.md
+ * (database/migrations/2026_11_18_310101_make_every_assigned_membership_sponsored.php,
  * MEM-11, D309), run on a database that still holds the old shape: the column of the type, its check of
  * the three types, the check that held the type, the reason and the assigner together, a membership of
  * each type, one paid for, a kept answer and a cached value. After it the column and its check are gone,

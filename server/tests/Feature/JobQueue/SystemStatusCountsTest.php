@@ -11,7 +11,7 @@ use Tests\Support\Audit\AuditTestTables;
 
 /**
  * The counts readSystemStatus answers of the job queue and the scheduler (ADM-17, OPS-12,
- * section 5.5): the items waiting and failed, and the scheduler's runs that failed in the last 24 hours.
+ * `docs/reference/architecture.md`): the items waiting and failed, and the scheduler's runs that failed in the last 24 hours.
  * The run's database keeps what every other test left, so each count is read before and after.
  */
 final class SystemStatusCountsTest extends JobQueueApiTestCase

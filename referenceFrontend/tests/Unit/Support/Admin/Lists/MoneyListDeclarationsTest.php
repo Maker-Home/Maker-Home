@@ -22,8 +22,8 @@ use App\Support\Api\OperationPermission;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The declarations of the lists of invoices and of payments agree with the contract (docs/design.md
- * ADM-1, API-5): each filter is a query field of the list's operation, and of the read of neighbors where
+ * The declarations of the lists of invoices and of payments agree with the contract
+ * (ADM-1, API-5): each filter is a query field of the list's operation, and of the read of neighbors where
  * the list has one, a choice offers the values its enum holds, a range of days taken as moments is of
  * moments in the contract, and each names the permissions the contract says show its field
  * (`x-shownWith`). Neither has a search or an order, since neither operation takes one; the payer is set

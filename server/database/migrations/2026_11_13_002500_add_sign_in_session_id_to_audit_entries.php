@@ -1,8 +1,8 @@
 <?php
 
 /*
- * Each audit entry names the sign-in session or personal token it was made through (docs/design.md
- * AUD-1, API-18): a person's browsers and their several personal tokens can then be told apart in the
+ * Each audit entry names the sign-in session or personal token it was made through
+ * (AUD-1, API-18): a person's browsers and their several personal tokens can then be told apart in the
  * trail, and after a leak one token's writes can be told from another's. The column holds the session's
  * public id, never a row key, and is empty for an entry made with no token. An entry made before it has
  * none, and its fingerprint is unchanged: the column is chained only where it holds a value.

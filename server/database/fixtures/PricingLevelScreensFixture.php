@@ -29,7 +29,7 @@ use App\Support\Sessions\PricingLevelInput;
 use Psr\Clock\ClockInterface;
 
 /**
- * What the browser spec of pricing levels builds on (docs/codingStandards.md, Browser tests; docs/design.md
+ * What the browser spec of pricing levels builds on (docs/codingStandards.md, Browser tests;
  * EVT-43, EVT-44, EVT-45): an admin who signs in with a password and an authenticator app and holds a role
  * of their own that manages events, and so programs, and items, so the program's Edit offers every item; a
  * program of one pricing level, with a member's price of 20 and a nonmember's of 35, and a session of it three

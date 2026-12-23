@@ -13,7 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The member's badge on the phone (App\Http\Controllers\Portal\Badge; docs/design.md section 10.3, ACC-5,
+ * The member's badge on the phone (App\Http\Controllers\Portal\Badge; `docs/reference/accessDecision.md`, ACC-5,
  * ACC-26, ACC-28, POR-3, POR-4): the badge page is generic, opens no session, sets no cookie and holds
  * nothing of a person; the frontend's time is answered to anyone; enrolling calls enrollBadge for the
  * signed-in person alone, with the key, the browser's short name and a key for a repeat, passes the

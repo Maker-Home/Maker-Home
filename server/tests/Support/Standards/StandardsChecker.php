@@ -87,11 +87,11 @@ use PhpParser\PrettyPrinter\Standard;
  *   test's name or a sentence a person reads. The folders whose comments are not yet read, the migrations,
  *   lock files, the copied libraries, a license, the Arduino sketch and the documents are not read.
  * - `citationForm`: a citation is the bare id (docs/codingStandards.md, Comments, documentation and voice):
- *   no line of a text file holds the specification's path, `docs/design.md`, with or without backticks around
- *   it, followed by an id, a requirement's (`ACC-8`), a decision's (`D266`), a proposal's (`R592`) or a
- *   principle's (`P6`) ({@see CITATION_BY_PATH}). The path followed by `section`, by words or by nothing is a
- *   reference to the document itself and passes. The rule's own test ({@see CITATION_FORM_SAMPLES}) is not read,
- *   since its samples hold the form.
+ *   no line of a text file holds a path to a design document or a workflows document under `docs/`
+ *   ({@see CITATION_BY_PATH}), with or without backticks around it and whatever follows it. Neither is a file
+ *   of the repository: a requirement, a principle or a workflow is cited by its id (`ACC-8`, `P6`, `W-33`),
+ *   and `docs/README.md` says which file holds each. The rule's own test ({@see CITATION_FORM_SAMPLES}) is not
+ *   read, since its samples hold the form.
  * - `waiverWord`: no line holds the word {@see WaiverWordAllowlist::WORD}, in any case, where
  *   {@see WaiverWordAllowlist} does not allow it: nothing is named for one agreement. The contract, the server's
  *   code, routes, configuration, fixtures and tests, the frontend's code, routes, views and tests, and the browser
@@ -218,8 +218,8 @@ final class StandardsChecker
     /** Folders and files whose text is read for the words. */
     private const array TEXT_PLACES = ['server', 'referenceFrontend', 'dev', 'production', 'referenceReader', 'tests', 'api', 'compose.yml', 'compose.override.yml', 'mh', '.gitignore'];
 
-    /** A citation of the specification by its path before an id, which the rule `citationForm` finds. */
-    private const string CITATION_BY_PATH = '/`?docs\/design\.md`? (?:[A-Z]{2,5}-[0-9]+|[DRP][0-9]+)\b/';
+    /** A path to a design document or a workflows document under `docs/`, which the rule `citationForm` finds. */
+    private const string CITATION_BY_PATH = '/docs\/(?:design|workflows)\.md/';
 
     /** The one file whose lines hold the form on purpose: the samples of the rule `citationForm`'s own test. */
     private const string CITATION_FORM_SAMPLES = 'server/tests/Unit/CitationFormRuleTest.php';
@@ -600,7 +600,7 @@ final class StandardsChecker
                 $findings[] = new Finding($relative, 'line '.$lineNumber, 'commentHistory', 'a comment that says what was, which only the code as it stands is for');
             }
             if ($relative !== self::CITATION_FORM_SAMPLES && preg_match(self::CITATION_BY_PATH, $line) === 1) {
-                $findings[] = new Finding($relative, 'line '.$lineNumber, 'citationForm', 'a citation of the specification by its path before an id, where the citation is the bare id');
+                $findings[] = new Finding($relative, 'line '.$lineNumber, 'citationForm', 'a path to a design or a workflows document, where a citation is the bare id and docs/README.md says which file holds it');
             }
             if ($readsReauthenticationWord && ReauthenticationWordAllowlist::holdsTheOldWord($line)) {
                 $findings[] = new Finding($relative, 'line '.$lineNumber, 'reauthenticationWord', 'the old word for a reauthentication, which is no word of this project: reauthentication');

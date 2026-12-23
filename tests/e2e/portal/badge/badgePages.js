@@ -1,4 +1,4 @@
-// What the badge's specs share (docs/design.md section 10.3, ACC-5): the bench's reader, whose key the
+// What the badge's specs share (`docs/reference/accessDecision.md`, ACC-5): the bench's reader, whose key the
 // access check takes as a reader's; the code a badge page shows, read back exactly; a check of a code
 // as the reader sends it; and what the phone keeps for its badge.
 

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Builds the reference frontend's application (docs/design.md section 5.4).
+ * Builds the reference frontend's application (`docs/reference/architecture.md`).
  *
  * As in the server, the framework's own configuration files are not merged under ours, so every value
  * the frontend runs on is one of config/*.php, which reads only MH_* variables, and there is no .env

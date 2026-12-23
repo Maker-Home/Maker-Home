@@ -12,7 +12,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * What the browser specs of the admins' event screens build on (docs/codingStandards.md, Browser tests;
- * docs/design.md W-39, W-54, EVT-15): an area, a category and a program with two prices, which the spec
+ * W-39, W-54, EVT-15): an area, a category and a program with two prices, which the spec
  * schedules a class of through the screens, and a published open night that nobody registers for, which
  * the spec repeats weekly through the screens. Each is made through the services an operation calls,
  * with every time taken from the clock, and every name carries a random tail through the fixtures it

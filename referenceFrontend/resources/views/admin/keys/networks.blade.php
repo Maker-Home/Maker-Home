@@ -1,6 +1,6 @@
 {{--
-    The field "Allowed networks" of a key's form, for making a key and changing one (docs/design.md
-    API-22, SEC-60): a box, Building network, and a box of text with one IP address or range on each
+    The field "Allowed networks" of a key's form, for making a key and changing one
+    (API-22, SEC-60): a box, Building network, and a box of text with one IP address or range on each
     line. Both left blank, the key is used from any network, and the form says so. `networks` is what the
     form draws (App\Support\Admin\KeyNetworks), `refused` the refusal the last sending brought back, if any,
     and `field` the name the operation gives the ranges, whose faults, each by its place, are drawn under

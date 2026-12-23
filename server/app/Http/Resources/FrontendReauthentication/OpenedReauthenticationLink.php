@@ -7,8 +7,8 @@ namespace App\Http\Resources\FrontendReauthentication;
 use App\Support\PublicId;
 
 /**
- * A reauthentication's emailed link, opened in the browser signed in to the session that asked (docs/design.md
- * SEC-59, SEC-20): the reauthentication it gives and what is about to be done. Opening gives nothing; a press does.
+ * A reauthentication's emailed link, opened in the browser signed in to the session that asked
+ * (SEC-59, SEC-20): the reauthentication it gives and what is about to be done. Opening gives nothing; a press does.
  */
 final readonly class OpenedReauthenticationLink
 {

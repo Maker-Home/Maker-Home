@@ -1,8 +1,8 @@
 <?php
 
 /*
- * Whether a refund order's money becomes credit the payer can spend where the refund fails (docs/design.md
- * EVT-7, PAY-10): true on an order a person's own cancel of a registration makes, since the money of such a
+ * Whether a refund order's money becomes credit the payer can spend where the refund fails
+ * (EVT-7, PAY-10): true on an order a person's own cancel of a registration makes, since the money of such a
  * cancel stays with the payer as credit where it cannot go back to the method that paid; false on every other
  * order, and on every order there is already, whose failure leaves the money where it was.
  */

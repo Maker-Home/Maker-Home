@@ -33,8 +33,8 @@ use Tests\Support\Integrations\FakePaymentPlugin;
 use Tests\Support\MemoryLogger;
 
 /**
- * The sales taken at a payment company outside this system, read from the payment plugins (docs/design.md
- * PAY-61, PAY-62, SEC-45, P7, P8): the daily job writes each sale a plugin in use reports once, and what
+ * The sales taken at a payment company outside this system, read from the payment plugins
+ * (PAY-61, PAY-62, SEC-45, P7, P8): the daily job writes each sale a plugin in use reports once, and what
  * more was given back of it when it is read again by the time it changed, however often it runs; it moves
  * each plugin's mark when a period is read whole and leaves it at a refusal; a plugin's fault or slow
  * answer stops its reading alone; it reads nothing while another run is at work; and it asks nothing of a

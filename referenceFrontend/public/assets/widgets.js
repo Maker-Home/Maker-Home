@@ -1,5 +1,5 @@
-// A widget an outside service draws into an element, on a page of its own or in the dialog (docs/design.md
-// SEC-18): the check a public paying page draws is one. An element marked data-mh-widget declares it: the
+// A widget an outside service draws into an element, on a page of its own or in the dialog
+// (SEC-18): the check a public paying page draws is one. An element marked data-mh-widget declares it: the
 // address of the service's script (data-mh-widget-script), the script's function that draws a widget into
 // an element and answers its id (data-mh-widget-render), the one that removes a widget by that id, where
 // the script has one (data-mh-widget-remove), and the widget's options as a JSON object

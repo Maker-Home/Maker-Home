@@ -11,8 +11,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Api\RecordingHookAnnouncer;
 
 /**
- * A world in which the only first-party frontends on file are the ones a test registers (docs/design.md
- * API-13): the run's other tests share the database and keep their marked keys, so every live frontend's
+ * A world in which the only first-party frontends on file are the ones a test registers
+ * (API-13): the run's other tests share the database and keep their marked keys, so every live frontend's
  * key is revoked inside a transaction, its hook announced to nobody, the test's frontends are made, and
  * what the test does is done, before the transaction is rolled back. What is done must be read before
  * that, as a notice the recording notifier kept, an answer, or a printed line.

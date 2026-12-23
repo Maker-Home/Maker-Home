@@ -26,8 +26,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FirstParty\MarkedFrontends;
 
 /**
- * An instructor moves or cancels a class themselves while nobody is signed up for it (docs/design.md
- * EVT-11, EVT-25): the critical test set of who may cancel a class without an admin. While the class has
+ * An instructor moves or cancels a class themselves while nobody is signed up for it
+ * (EVT-11, EVT-25): the critical test set of who may cancel a class without an admin. While the class has
  * no registration that is not canceled, the move or the cancel is made at once by the code an approval
  * runs, the request is answered approved and automatic with nobody who decided it, and the audit and the
  * hooks name the instructor; a confirmed registration, or one awaiting payment, makes the request wait as

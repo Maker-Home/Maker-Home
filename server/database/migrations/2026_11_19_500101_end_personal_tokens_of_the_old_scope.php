@@ -1,8 +1,8 @@
 <?php
 
 /*
- * A personal token is an extension of its person's own sign-in and carries the scope everything (docs/design.md
- * API-18, API-24). Every personal token on file was made with the scope it no longer carries, which the check of a
+ * A personal token is an extension of its person's own sign-in and carries the scope everything
+ * (API-18, API-24). Every personal token on file was made with the scope it no longer carries, which the check of a
  * caller refuses as a scope its type does not issue: each one still open is ended, as revoked, as the system's
  * doing and through the records' audit path, so the trail says it went, and its access tokens are revoked. The
  * member makes a new one. A fresh install has none, and changes nothing.

@@ -13,7 +13,7 @@ use Tests\ApiTestCase;
 
 /**
  * The database change that takes out the purchases' own notice of a purchase not given
- * (database/migrations/2026_11_19_668101_take_out_the_notice_of_a_purchase_not_given.php, docs/design.md
+ * (database/migrations/2026_11_19_668101_take_out_the_notice_of_a_purchase_not_given.php,
  * PAY-24), run on a database that still holds what the notice left: a wording, a preference and a shared
  * place kept under its key, and a job that would have sent it, waiting and failed. After it, each record is gone through the
  * audit trail as the system's doing, the job is gone, and what another notice keeps stays. The catalogue

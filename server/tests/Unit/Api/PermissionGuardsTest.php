@@ -14,7 +14,7 @@ use Tests\Support\Permissions\FormSamples;
 use Tests\TestCase;
 
 /**
- * The guards a route's form is held to (docs/design.md section 7, PRM-15): whom an operation on the caller's own
+ * The guards a route's form is held to (`docs/requirements/members.md`, PRM-15): whom an operation on the caller's own
  * records alone may build its permission in for, and which record a part of a record may name.
  */
 final class PermissionGuardsTest extends TestCase

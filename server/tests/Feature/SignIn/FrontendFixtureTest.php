@@ -29,8 +29,8 @@ use Tests\Support\Database\ClassDatabaseOfItsOwn;
 use Tests\Support\Dev\DevelopmentFiles;
 
 /**
- * A frontend registered with the client id, the secret and the key its environment names (docs/design.md
- * API-14, API-17): how the development environment and the browser stage have a frontend a person can
+ * A frontend registered with the client id, the secret and the key its environment names
+ * (API-14, API-17): how the development environment and the browser stage have a frontend a person can
  * sign in through. The client returns to the sign-in's address and to the checkout's two, the client and
  * the key are accepted as the ones the server gave out would be, loading them again changes nothing but
  * a return address the client lacks, the development frontend returns to the address the site is reached by

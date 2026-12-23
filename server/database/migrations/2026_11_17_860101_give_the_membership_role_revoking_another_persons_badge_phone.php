@@ -2,8 +2,8 @@
 
 /*
  * The starting Membership role of a system already installed is given revoking another person's phone
- * enrolled for the badge, access.badgeEnrollment.revoke, as a fresh install now gives it (docs/design.md
- * ACC-18, ACC-28, PRM-3): it goes with unbinding a card, which that role does for anyone, and it now
+ * enrolled for the badge, access.badgeEnrollment.revoke, as a fresh install now gives it
+ * (ACC-18, ACC-28, PRM-3): it goes with unbinding a card, which that role does for anyone, and it now
  * stands apart from the levels, so no level of access gives it. The role is found by the key it was made
  * with (roles.starting_key), whatever an admin has since called it. The change goes through the roles'
  * own service, audited as the system's doing. A role that carries it already is left as it is. A fresh

@@ -2,7 +2,7 @@
 
 /*
  * The word is type, never kind, and a thing is called by the name widely used systems give it
- * (docs/design.md section 4). This renames the database's own names that held the old words, so the
+ * (`docs/reference/glossary.md`). This renames the database's own names that held the old words, so the
  * code that reads them by their new names finds them. It names the old names as plain strings and uses
  * no class of the code.
  *

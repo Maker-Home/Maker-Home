@@ -13,8 +13,8 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The content security policy on every answer the frontend gives, error pages included (docs/design.md
- * SEC-18, SEC-19).
+ * The content security policy on every answer the frontend gives, error pages included
+ * (SEC-18, SEC-19).
  *
  * Everything comes from the frontend's own origin: no inline script, no `style` attribute and no
  * `<style>` element, no other host. The kit's stylesheet draws some small pictures as `data:` images,

@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Event;
 use Tests\Feature\People\PeopleOperationsTestCase;
 
 /**
- * Every answer says where its time went (docs/design.md section 5.4): a `Server-Timing` header with the
+ * Every answer says where its time went (`docs/reference/architecture.md`): a `Server-Timing` header with the
  * boot, the work, the database's time and statement count, and the peak memory, and nothing else.
  */
 final class ServerTimingTest extends PeopleOperationsTestCase

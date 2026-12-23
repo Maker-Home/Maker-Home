@@ -9,8 +9,8 @@ use App\Support\Admin\Closures\ClosureDraft;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/closures/new`: the first of the three pages that declare a closure (docs/design.md
- * EVT-27), the period, the reason and the announcement, empty ({@see ClosurePages}).
+ * `GET /admin/closures/new`: the first of the three pages that declare a closure
+ * (EVT-27), the period, the reason and the announcement, empty ({@see ClosurePages}).
  */
 final readonly class ShowDeclareClosure
 {

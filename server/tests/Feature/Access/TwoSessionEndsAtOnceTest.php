@@ -18,7 +18,7 @@ use Tests\Support\Access\ConcurrentEndedSessionsRun;
 
 /**
  * A tool session's end announced once when two of the ways to announce it meet, each in a process of its
- * own, released together from a gate (ACC-9, docs/design.md section 6.3): two runs at once of the job that
+ * own, released together from a gate (ACC-9, `docs/reference/pluginsAndHooks.md`): two runs at once of the job that
  * announces the sessions past their limit announce each end once; the job beside a reader's late end of a
  * session past its limit announces it once; a scan off beside a reader's end of one session announces one
  * end; and at the limit, where the check's moment and the job's are two readings of the clock, the job

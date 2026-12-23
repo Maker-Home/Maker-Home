@@ -3,7 +3,7 @@
     script but the pages' one for a passkey, which a page that offers one loads from this server, no style
     attribute and no <style> element, which loads nothing from another host. It shows the
     kit's light theme in the kit's centred card, as the reference frontend shows a page for nobody signed in
-    (section 5.4); its two stylesheets,
+    (`docs/reference/architecture.md`); its two stylesheets,
     the kit's and public/assets/signIn.css, are the server's own copies, each address carrying the file's
     modification time so a changed file is fetched again. Its icon, public/assets/icon.svg, is the server's
     copy of the reference frontend's, so a browser asks for no other. The organization's name, from its settings, heads

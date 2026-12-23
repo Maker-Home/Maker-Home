@@ -13,8 +13,8 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The answer of the dialog that confirms it is you, at the kept form's own address (docs/design.md
- * SEC-59, SEC-21, D200): a sending that names a state is the dialog's answer, which is given here before
+ * The answer of the dialog that confirms it is you, at the kept form's own address
+ * (SEC-59, SEC-21, D200): a sending that names a state is the dialog's answer, which is given here before
  * any screen reads the request ({@see Reauthentications::answer()}). Once it is given, the fields the person
  * typed are put back from where they are kept on the frontend's own server, in place of everything the
  * answer carried, and the screen's controller

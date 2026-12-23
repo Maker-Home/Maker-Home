@@ -1,8 +1,8 @@
 <?php
 
 /*
- * The webhook queue keeps how the sender of an unproven call has been asked about it (docs/design.md
- * OPS-13, PAY-54, PAY-55, SEC-20): ask_tries counts the tries that could not reach its sender, apart from
+ * The webhook queue keeps how the sender of an unproven call has been asked about it
+ * (OPS-13, PAY-54, PAY-55, SEC-20): ask_tries counts the tries that could not reach its sender, apart from
  * attempts, so a replay starts its delays again while attempts stays the total; asked_at is when it was
  * last asked, so a try is spent only once its delay has passed; started_by names the run of the job that
  * last began a call, so a job that fails for good settles only a call it began; and counted says the call

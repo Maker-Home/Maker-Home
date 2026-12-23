@@ -14,8 +14,8 @@ use Plugins\WildApricot\AccountApi;
 use Tests\Support\Hooks\TlsListener;
 
 /**
- * The account's API through Laravel's real HTTP client and its library's real curl handler (docs/design.md
- * SEC-65, MIG-2), against a listener of the test's own on the loopback address, whose certificate is for
+ * The account's API through Laravel's real HTTP client and its library's real curl handler
+ * (SEC-65, MIG-2), against a listener of the test's own on the loopback address, whose certificate is for
  * `localhost` and issued by an authority the call is told to trust: the options every call is made with
  * are ones the library takes, a token and the contacts are read, a redirect is not followed, an answer
  * past the size limit is the plugin's own fault, and an untrusted certificate is never spoken to.

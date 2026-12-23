@@ -13,7 +13,7 @@ use App\Support\Refusal;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The conformance suite of the `storageInterface` contract (INT-5, docs/design.md section 6.2, SEC-17): a
+ * The conformance suite of the `storageInterface` contract (INT-5, `docs/reference/pluginsAndHooks.md`, SEC-17): a
  * plugin's own test extends it. An object it keeps is held whole under its name, as its size and
  * checksum say, and given back byte for byte; putting it again stores nothing new; putting other bytes
  * under the name replaces them; it says whether it holds one; removing one leaves it not held and not

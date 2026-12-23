@@ -7,7 +7,7 @@ namespace App\Http\Resources\Jobs;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One page of the items of the job queue (docs/design.md section 5.5, API-5).
+ * One page of the items of the job queue (API-5).
  */
 final readonly class JobQueueItemList
 {

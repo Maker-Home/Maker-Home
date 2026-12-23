@@ -13,7 +13,7 @@ use App\Support\Refusal;
 
 /**
  * What the browser specs of the portal's shell, profile and security pages build on
- * (docs/codingStandards.md, Browser tests; docs/design.md section 12): a member who signs in with a
+ * (docs/codingStandards.md, Browser tests; `docs/requirements/portal.md`): a member who signs in with a
  * password and holds a membership in good standing, and a guardian and their child who each sign in
  * with a password, the child under 18, each made through the services an operation calls.
  *

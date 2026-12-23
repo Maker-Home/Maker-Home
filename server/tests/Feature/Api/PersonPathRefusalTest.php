@@ -43,8 +43,8 @@ use Tests\Support\FirstParty\MarkedFrontends;
 
 /**
  * An operation about the person its path names refuses a caller who may not see what its answer needs of
- * that person as not permitted, exactly as it answers that caller an id that names nobody (docs/design.md
- * R129, SEC-10, SEC-28): the same bytes, before the input, the reauthentication or the operation's own
+ * that person as not permitted, exactly as it answers that caller an id that names nobody
+ * (R129, SEC-10, SEC-28): the same bytes, before the input, the reauthentication or the operation's own
  * refusals are reached, and with nothing written, announced or kept behind it; with the role's powers live
  * or not; and with the same count of refusals against the caller. Each caller holds the operation's own
  * permission and not the view of what the answer needs. A caller who holds both is answered not found for

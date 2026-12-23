@@ -105,8 +105,8 @@ abstract class PlanPeopleTestCase extends MembershipsTestCase
 
     /**
      * Cancel an invitation through the operation, as the payer or an admin does it from the membership's
-     * read, which gives them its invitations: with the tag the invitation carries there (docs/design.md
-     * API-26), where the caller is given it.
+     * read, which gives them its invitations: with the tag the invitation carries there
+     * (API-26), where the caller is given it.
      *
      * @param  string  $invitationId  The invitation's id.
      * @param  array<string, string>  $headers  Who cancels it.

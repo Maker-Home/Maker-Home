@@ -16,8 +16,8 @@ use Tests\Support\Integrations\MemoryPluginStore;
 use Tests\TestCase;
 
 /**
- * The QuickBooks plugin is made by the application's container as the registry makes it (docs/design.md
- * INT-6, SEC-25): from its context and the services its manifest names, and it is an accounting plugin,
+ * The QuickBooks plugin is made by the application's container as the registry makes it
+ * (INT-6, SEC-25): from its context and the services its manifest names, and it is an accounting plugin,
  * connected by OAuth, whose settings are picked from its lists.
  */
 final class QuickBooksMadeByContainerTest extends TestCase

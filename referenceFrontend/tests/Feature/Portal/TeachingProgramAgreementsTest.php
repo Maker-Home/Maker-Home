@@ -14,8 +14,8 @@ use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * The teaching card of a class that asks the agreement of its place and one of its program (docs/design.md
- * AGR-5, AGR-6, CNT-7, POR-12), with the client faked: the class's documents as one line under its head;
+ * The teaching card of a class that asks the agreement of its place and one of its program
+ * (AGR-5, AGR-6, CNT-7, POR-12), with the client faked: the class's documents as one line under its head;
  * the waiting group, Waiting for a signature; each waiting row saying what is left from the server's `toSign`
  * alone, each document by its title, for an adult and for a minor; one Show code to sign for each document left, each asking its
  * own; Email the link the same; and the code panel saying, once one is signed, what is still left. The

@@ -39,8 +39,8 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The full refund after a move is for the people who were in the session when it moved (docs/design.md
- * EVT-8, EVT-7, P6): a registration whose seat was taken before the session's last move gives back
+ * The full refund after a move is for the people who were in the session when it moved
+ * (EVT-8, EVT-7, P6): a registration whose seat was taken before the session's last move gives back
  * everything to a cancel until the session, as moved, starts; one made after it has the session's own terms,
  * the deadline and the share after it. Each further move, a move back included, gives the same to everyone
  * in the session at that move. The session's public terms are its own and a move changes nothing of them. What

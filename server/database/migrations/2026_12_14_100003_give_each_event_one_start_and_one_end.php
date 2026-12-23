@@ -1,8 +1,8 @@
 <?php
 
 /*
- * An event, a class or a general event, has one start, one end and the areas it books, its own (docs/design.md
- * EVT-1, EVT-15, EVT-25). A multi-date offering is several events: a run where it recurs, or chained courses.
+ * An event, a class or a general event, has one start, one end and the areas it books, its own
+ * (EVT-1, EVT-15, EVT-25). A multi-date offering is several events: a run where it recurs, or chained courses.
  *
  * `events.starts_at` and `events.ends_at` are its moments in UTC, the end after the start, filled from the
  * earliest start and the latest end of the rows the times were kept in; an event that had none is given its

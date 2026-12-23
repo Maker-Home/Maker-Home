@@ -55,7 +55,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The payment contract's values (docs/design.md section 8.2, PAY-1, PAY-3, INT-4): what each holds is of
+ * The payment contract's values (`docs/requirements/payments.md`, PAY-1, PAY-3, INT-4): what each holds is of
  * its shape, a card number is in none of them, an outcome carries a reason exactly when it failed, and a
  * checkout page is asked to allow no host its plugin's manifest does not name. The capability has its
  * contract, its version and its abilities; no plugin is handed either of the two report contracts;

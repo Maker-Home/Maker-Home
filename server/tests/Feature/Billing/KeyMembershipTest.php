@@ -27,8 +27,8 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key assigns, cancels, takes back the cancellation of and ends a membership (docs/design.md
- * MEM-9, MEM-11, API-22, AUD-1): a key given the permissions does each as an admin does, once for one press.
+ * An integration key assigns, cancels, takes back the cancellation of and ends a membership
+ * (MEM-9, MEM-11, API-22, AUD-1): a key given the permissions does each as an admin does, once for one press.
  * A sponsored membership names the key as who assigned it and no person, and its answer shows the assignment
  * with the key given only to a reader who may see integration keys; one to be paid records nobody, its
  * invoice raised as for an admin. A cancellation names the key, and taking it back clears both. Every

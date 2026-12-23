@@ -6,8 +6,6 @@ How to read one: the numbered steps are who does what, in order. **Who**, **Star
 
 Marks: *Next* is planned for after launch. *Later* is a good idea with no commitment. *Future* is not planned, and is written up only so the architecture leaves room for it.
 
-The moved workflows are in `access.md`, `store.md`, `portal.md`, `admin.md`, `certifications.md`, `messages.md`, `migration.md`, `members.md`, `payments.md`, `events.md`. Every other workflow is in `../workflows.md` until its area moves.
-
 ## Index
 
 | # | Workflow | Who |

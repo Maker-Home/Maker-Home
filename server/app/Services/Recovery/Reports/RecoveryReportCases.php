@@ -24,8 +24,8 @@ use App\Support\Recovery\RecoveryRetryKeys;
 use Carbon\CarbonImmutable;
 
 /**
- * The cases of failed payments as the reports of failed payments read them at a moment (docs/design.md
- * PAY-31, REP-1, REP-2, REP-8): which were opened, where each stood then by the one decider
+ * The cases of failed payments as the reports of failed payments read them at a moment
+ * (PAY-31, REP-1, REP-2, REP-8): which were opened, where each stood then by the one decider
  * ({@see RecoveryReader::getDetailsAt()}), and what each failed, was paid and lost. Every case a report needs is
  * read in a fixed number of statements, however many there are: none is read alone. Nothing is stored.
  *

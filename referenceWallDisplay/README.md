@@ -2,7 +2,7 @@
 
 A wall display for MakerHome: a TV on the wall that shows who's in the building, the sessions coming up, the entrance's Sign an agreement, or any web page. It's a Raspberry Pi with a screen, running one small Go program that holds the display's key and asks the member system what to show, and a full-screen browser that the program points at its own page, the site's hardware page or the web page. What it shows is picked on the server's Hardware page, not on the device.
 
-[`docs/design.md`](../docs/design.md) HW-14 says what it must do, and [`standards.md`](standards.md) how it's written.
+[HW-14](../docs/requirements/access.md) says what it must do, and [`standards.md`](standards.md) how it's written.
 
 ## Parts
 

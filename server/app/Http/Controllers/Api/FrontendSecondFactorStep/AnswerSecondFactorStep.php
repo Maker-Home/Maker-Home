@@ -14,8 +14,8 @@ use App\Support\Refusal;
 use App\Support\SecondFactorPages\StepOutcome;
 
 /**
- * Answer the step after the first factor, for the browser whose handle the call states (docs/design.md
- * SEC-2, SEC-20, API-13, D199, R96, R97, R128): a code from an authenticator app, a recovery code, or the
+ * Answer the step after the first factor, for the browser whose handle the call states
+ * (SEC-2, SEC-20, API-13, D199, R96, R97, R128): a code from an authenticator app, a recovery code, or the
  * browser's answer to the passkey challenge the step began with.
  *
  * At a sign-in's step a right answer signs the browser in, with both factors, and the answer gives the

@@ -12,8 +12,8 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\IntegrationKeys\ConcurrentClientAdder;
 
 /**
- * Two runs of `mh client add --frontend-key` under one new name at the same moment (docs/design.md
- * API-17, R250): each runs in a process of its own, released together from a gate, so their checks of the
+ * Two runs of `mh client add --frontend-key` under one new name at the same moment
+ * (API-17, R250): each runs in a process of its own, released together from a gate, so their checks of the
  * name and the lock held from the check to the commit truly meet. One client and one live frontend's key
  * of the name are made, and the other run is refused, whichever passed its first check.
  *

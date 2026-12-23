@@ -1,5 +1,5 @@
 /*
- * The frontend's own stylesheet, over the Tabler kit's (D168, D190, docs/design.md section 5.4).
+ * The frontend's own stylesheet, over the Tabler kit's (D168, D190, `docs/reference/architecture.md`).
  *
  * Every page runs under a content security policy with no style attribute and no <style> element, so
  * whatever a page needs that the kit's classes do not give is a class here.

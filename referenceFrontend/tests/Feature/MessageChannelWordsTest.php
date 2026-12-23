@@ -10,7 +10,7 @@ use Tests\TestCase;
 
 /**
  * A message that goes by the person's own choice of channels is said to go on the channels they chose,
- * never to be emailed (docs/design.md section 4, channel; NTF-3). Every template is compiled as Blade
+ * never to be emailed (`docs/reference/glossary.md`, channel; NTF-3). Every template is compiled as Blade
  * compiles it, so its comments fall away, and every class of the frontend but the generated client is read
  * as PHP reads it, so its comments fall away. What is left is the text of the pages and every string a
  * page can show, and none of it says that a message is emailed, mailed, sent by email or in an email,

@@ -2,7 +2,7 @@
 
 /*
  * Gives the once-only claims on a membership's announcements that were made before claims were keyed by
- * what a change follows from the key the announcing job now makes (MEM-6, docs/design.md section 6.3).
+ * what a change follows from the key the announcing job now makes (MEM-6, `docs/reference/pluginsAndHooks.md`).
  *
  * The migration that brought those keys in kept each older claim under its day (`day:<day>`), which no
  * claim the job makes now matches, so the first run after it would announce every past grace, lapse,

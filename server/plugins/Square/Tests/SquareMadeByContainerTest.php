@@ -16,8 +16,8 @@ use Tests\Support\Integrations\MemoryPluginStore;
 use Tests\TestCase;
 
 /**
- * The Square plugin is made by the application's container as the registry makes it (docs/design.md
- * INT-6, SEC-25): from its context and the services its manifest names, with every class of its own that
+ * The Square plugin is made by the application's container as the registry makes it
+ * (INT-6, SEC-25): from its context and the services its manifest names, with every class of its own that
  * a constructor takes among those the registry gives its own HTTP client.
  */
 final class SquareMadeByContainerTest extends TestCase

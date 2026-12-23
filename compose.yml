@@ -1,4 +1,4 @@
-# The containers of MakerHome: what every environment shares (docs/design.md section 17.2).
+# The containers of MakerHome: what every environment shares (`docs/requirements/operations.md`).
 #
 # Docker Compose merges compose.override.yml, the development file, on top of this one by itself, so a
 # developer types only `docker compose up -d`, then `mh db install --load-samples`. The override adds the

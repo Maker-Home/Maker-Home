@@ -18,8 +18,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * Who came in on a class's passes, for the Access log card of a session's admin page (docs/design.md
- * EVT-37, `listSessionAccessRecords`): every scan of a pass of a registration for it, newest first,
+ * Who came in on a class's passes, for the Access log card of a session's admin page
+ * (EVT-37, `listSessionAccessRecords`): every scan of a pass of a registration for it, newest first,
  * {@see PAGE} a page, paged by the API's cursor in {@see CURSOR}. It is read only for an admin who may
  * make that call; for any other the card is drawn disabled. Each row is what the
  * server gives this caller, and the server leaves out a scan whose person the caller may not see.

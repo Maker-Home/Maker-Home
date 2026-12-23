@@ -12,8 +12,8 @@ use Plugins\Slack\SlackApi;
 use Tests\Support\Hooks\TlsListener;
 
 /**
- * Slack's Web API through Laravel's real HTTP client and its library's real handler (docs/design.md
- * SEC-65, SLK-7), against a listener of the test's own on the loopback address, whose certificate is for
+ * Slack's Web API through Laravel's real HTTP client and its library's real handler
+ * (SEC-65, SLK-7), against a listener of the test's own on the loopback address, whose certificate is for
  * `localhost` and issued by an authority the call is told to trust: the options every call is made with
  * are the ones the library takes, a whole answer is read, a redirect is not followed and an untrusted
  * certificate is never spoken to.

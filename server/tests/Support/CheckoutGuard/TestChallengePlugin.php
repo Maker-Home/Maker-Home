@@ -14,8 +14,8 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 
 /**
- * A challenge plugin the checkout guard's tests install and turn on as an admin would (docs/design.md
- * SEC-15). The registry makes a plugin afresh for each hand-out, so it keeps nothing between an issue and
+ * A challenge plugin the checkout guard's tests install and turn on as an admin would
+ * (SEC-15). The registry makes a plugin afresh for each hand-out, so it keeps nothing between an issue and
  * a verify: an answer passes when its response is {@see passingResponse()} of its challenge's id, and the
  * id, which names the type of form it was issued for, is of the type of form the answer is sent from. A test
  * can make it refuse, as a service that cannot be reached does, and read the address it was last given.

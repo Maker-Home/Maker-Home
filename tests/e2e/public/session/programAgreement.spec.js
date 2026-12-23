@@ -1,5 +1,5 @@
-// A member registers for a class whose program carries an agreement and a handout (docs/design.md
-// CNT-7, AGR-5), signs the agreement from the confirmation on the session's panel, on its own page and
+// A member registers for a class whose program carries an agreement and a handout
+// (CNT-7, AGR-5), signs the agreement from the confirmation on the session's panel, on its own page and
 // never by a tick, comes back to the panel, which then asks nothing more of it, and opens the handout
 // from the class's Documents. At 360 pixels. The class is the memberRegisterScreens fixture's
 // `programAgreementClass`: a free class that asks no agreement of its place, of a program carrying "{word} safety rules",

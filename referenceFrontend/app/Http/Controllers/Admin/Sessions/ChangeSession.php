@@ -35,7 +35,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PATCH /admin/sessions/{sessionId}`: the Save of the session's page, which is its form (docs/design.md W-39
+ * `PATCH /admin/sessions/{sessionId}`: the Save of the session's page, which is its form (W-39
  * step 5, EVT-15, EVT-34, D317; {@see ShowSession}), sending only what was typed otherwise than the form was
  * drawn with; a form sent with nothing changed calls nothing. Its program's facts are no field of it: they
  * are changed on the program (EVT-1). Its calls go in one order, each with the version tag the call before it

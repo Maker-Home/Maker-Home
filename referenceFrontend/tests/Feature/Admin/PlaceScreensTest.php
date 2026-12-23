@@ -15,8 +15,8 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The pages of tools and areas, and giving a role limited to an area (docs/design.md
- * ACC-29, ACC-12, HW-5, D126, D284, D285), with the client faked: the Tools page with each tool's area and
+ * The pages of tools and areas, and giving a role limited to an area
+ * (ACC-29, ACC-12, HW-5, D126, D284, D285), with the client faked: the Tools page with each tool's area and
  * status in plain words; a tool's page with its Hardware card and New hardware here; the Areas page drawn
  * as the tree, with each area's address, stewards and status and the lines for what is taken from above;
  * an area's page with what is inside it; the forms that add, edit and take out of service, each sending

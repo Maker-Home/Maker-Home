@@ -78,8 +78,8 @@ abstract class ApiTestCase extends TestCase
     }
 
     /**
-     * The headers of a write that takes its record's version tag, as a client sends them (docs/design.md
-     * API-26): those given, with `If-Match` set to the `ETag` the record's read gives the same caller now.
+     * The headers of a write that takes its record's version tag, as a client sends them
+     * (API-26): those given, with `If-Match` set to the `ETag` the record's read gives the same caller now.
      * Where the read gives no tag, as to a caller who may not read the record, the headers are given as
      * they are, and the write is refused for its own reason.
      *

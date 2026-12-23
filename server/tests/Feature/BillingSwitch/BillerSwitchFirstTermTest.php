@@ -23,8 +23,8 @@ use Tests\Feature\Billing\MembershipTermDays;
 use Tests\Support\FakeActorContext;
 
 /**
- * What a row of the list of the move off the import source says a switch would lead to (docs/design.md
- * MIG-14, MIG-17, PAY-8, PAY-13, PAY-33), with the clock stopped: the day its first term here falls due
+ * What a row of the list of the move off the import source says a switch would lead to
+ * (MIG-14, MIG-17, PAY-8, PAY-13, PAY-33), with the clock stopped: the day its first term here falls due
  * and whether the next run bills it, the billing day the switch then writes, whether that term is billed
  * short into step with another membership running here, and how it is paid, each way the billing
  * schedule decides it; where the run would bill nothing, as for a membership that lapsed, one a

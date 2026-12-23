@@ -24,8 +24,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PATCH /admin/documents/{documentId}`: the Save of a document's page, which is its form (docs/design.md
- * CNT-1, CNT-4, CNT-7, AGR-1, AGR-3, API-26), and back to its page, keeping the list it was opened from
+ * `PATCH /admin/documents/{documentId}`: the Save of a document's page, which is its form
+ * (CNT-1, CNT-4, CNT-7, AGR-1, AGR-3, API-26), and back to its page, keeping the list it was opened from
  * ({@see ShowDocument::fromList()}). The document is read first (readDocument), and each part of what was
  * typed is sent only where the page drew it open for this person ({@see DocumentScreen::fieldsOpen()}) and it
  * differs from the document as it stands: a group drawn disabled is not sent, and a change of one posted

@@ -21,8 +21,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/instructor-pay`: the Waiting tab of the treasurer's page of instructor pay (docs/design.md
- * INS-4, INS-5, listAllPersonEarnings): the lines that wait for approval, a page at a time by the API's
+ * `GET /admin/instructor-pay`: the Waiting tab of the treasurer's page of instructor pay
+ * (INS-4, INS-5, listAllPersonEarnings): the lines that wait for approval, a page at a time by the API's
  * cursor, the oldest first, grouped under each class in the order its first line comes. A correction
  * names the line it corrects where that line is on the page or, where it is not, among the lines of its
  * class, which are read once for each such class; where that read is refused, it says Correction alone.

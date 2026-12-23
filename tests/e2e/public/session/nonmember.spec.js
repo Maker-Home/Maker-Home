@@ -1,5 +1,5 @@
-// A visitor registers for a class without signing in, on the nonmember's side of its panel (docs/design.md
-// EVT-4, EVT-6, D214, D243, D287), on the sessions the publicSessionScreens fixture makes. The side is headed
+// A visitor registers for a class without signing in, on the nonmember's side of its panel
+// (EVT-4, EVT-6, D214, D243, D287), on the sessions the publicSessionScreens fixture makes. The side is headed
 // "Not a member? Register here" and never says guest; it asks a name and the email address twice, which
 // must match, and offers "Add a
 // child", which draws a child's fields with "Remove" and "+ Add child". Pressing "Continue to

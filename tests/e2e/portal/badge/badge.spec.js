@@ -1,4 +1,4 @@
-// The member's badge on a phone (docs/design.md section 10.3, ACC-5, ACC-26, ACC-28, POR-3, POR-4,
+// The member's badge on a phone (`docs/reference/accessDecision.md`, ACC-5, ACC-26, ACC-28, POR-3, POR-4,
 // POR-5): the first signed-in page at a phone's width enrolls the phone once, asking nothing, and the
 // badge page draws a code of 41 modules a side; the bench's reader key checks it, allowed and told the
 // phone is new, and the same code again is refused as used; 8 seconds on the page draws another code;

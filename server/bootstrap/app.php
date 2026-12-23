@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Builds the server application, with the API layer (docs/design.md section 5.2, SEC-47).
+ * Builds the server application, with the API layer (`docs/reference/architecture.md`, SEC-47).
  *
  * Two departures from Laravel's skeleton hold for every package. The framework's own configuration
  * files are not merged under ours, so a value the server runs on is one of config/*.php and reads only

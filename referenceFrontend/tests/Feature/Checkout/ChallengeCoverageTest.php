@@ -11,8 +11,8 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
- * Every press that sends an operation taking the answer to the check draws the check (docs/design.md
- * SEC-12, SEC-15): every public checkout form and every public step of signing in. The operations are
+ * Every press that sends an operation taking the answer to the check draws the check
+ * (SEC-12, SEC-15): every public checkout form and every public step of signing in. The operations are
  * those whose request, as the contract declares it, has the field `challengeAnswer`. Each place in the
  * frontend that sends one either draws `<x-feature::signIn.challenge>`, or a sign-in form's
  * `<x-feature::signIn.check>`, on the page whose form makes the press, and passes the answer on, or is a

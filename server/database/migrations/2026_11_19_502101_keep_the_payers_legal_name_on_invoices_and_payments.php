@@ -1,8 +1,8 @@
 <?php
 
 /*
- * An invoice and a payment keep their payer's legal name as it was when each was written (docs/design.md
- * MEM-13, PAY-5, P7). Each is a document of its moment: a later change of the person's legal name, an ID
+ * An invoice and a payment keep their payer's legal name as it was when each was written
+ * (MEM-13, PAY-5, P7). Each is a document of its moment: a later change of the person's legal name, an ID
  * check that locks it, or a merge that moves the row to the person kept, changes no invoice or payment
  * already written. So `invoices` and `payments` each gain `payer_legal_name`, which the ledger writes in
  * the statement that writes the row, and which every answer and report of the name reads. The ledger's

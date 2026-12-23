@@ -1,5 +1,5 @@
-// The seats of a program's or an event's pricing levels, kept one way or the other (docs/design.md
-// EVT-43, admin/shared/pricingLevels.blade.php). The levels' table gives each row a switch No limit with the
+// The seats of a program's or an event's pricing levels, kept one way or the other
+// (EVT-43, admin/shared/pricingLevels.blade.php). The levels' table gives each row a switch No limit with the
 // level's number beside it, and under the rows a row marked data-mh-seats-total holds the same switch and
 // number for the record's own seats. Seats are limited by the record's number or by the levels', never
 // both, so: setting a number on a level (its switch turned off) sets the total to No limit, and the total

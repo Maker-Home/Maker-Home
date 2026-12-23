@@ -9,8 +9,8 @@ use App\Services\SignInPages\SignInFlows;
 use Illuminate\Http\Request;
 
 /**
- * Begin a sign-in with a passkey alone, for the browser whose handle the call states (docs/design.md
- * SEC-70, API-13, D199): the options of a passkey challenge for the browser's passkey call, which the
+ * Begin a sign-in with a passkey alone, for the browser whose handle the call states
+ * (SEC-70, API-13, D199): the options of a passkey challenge for the browser's passkey call, which the
  * frontend's sign-in page asks for each time it is drawn.
  *
  * The challenge names nobody, allows every discoverable passkey made at the frontend's address and

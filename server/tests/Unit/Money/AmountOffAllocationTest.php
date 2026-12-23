@@ -11,8 +11,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * An amount off shared across lines by the discount code's rule, {@see DiscountCodeRule::shares()}, through {@see Allocation} (docs/design.md
- * PAY-17; the plan's decision 15): each line's price its weight and its limit, the largest line first, then
+ * An amount off shared across lines by the discount code's rule, {@see DiscountCodeRule::shares()}, through {@see Allocation}
+ * (PAY-17; the plan's decision 15): each line's price its weight and its limit, the largest line first, then
  * by the lines' own facts, then by position; so in proportion to their prices, the odd minor units to the
  * largest line, and never past a line's price.
  */

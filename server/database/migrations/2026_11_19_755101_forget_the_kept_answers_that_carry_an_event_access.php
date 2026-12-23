@@ -1,8 +1,8 @@
 <?php
 
 /*
- * An event's and a course's access answers the doors it keeps unlocked, `unlockAreas` (docs/design.md
- * EVT-39), so the answers kept for a repeat of each operation that answers a course or an event with its
+ * An event's and a course's access answers the doors it keeps unlocked, `unlockAreas`
+ * (EVT-39), so the answers kept for a repeat of each operation that answers a course or an event with its
  * access, which hold the shape of before, are forgotten.
  */
 

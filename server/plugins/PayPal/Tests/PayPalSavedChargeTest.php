@@ -35,7 +35,7 @@ use Plugins\PayPal\PayPalSettings;
 use Tests\Support\Integrations\StoppedClock;
 
 /**
- * A saved card or PayPal account charged with the payer away (docs/design.md section 8.2, PAY-16, R162,
+ * A saved card or PayPal account charged with the payer away (`docs/requirements/payments.md`, PAY-16, R162,
  * D277): by an order made with no payment source, kept under the charge's reference before anything is
  * captured, then captured with the vault's id and a stored credential the merchant started, under the
  * request's idempotency key, a card's sent as recurring or unscheduled as the request says. A charge PayPal turned down, and a method the vault no longer holds, fail

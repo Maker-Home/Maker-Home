@@ -13,8 +13,8 @@ use App\Services\Registrations\CertificationNotEarnedTaskList;
 use App\Services\Sessions\SessionRepository;
 
 /**
- * Which seat in an earlier session counts toward a certification a later session requires (docs/design.md
- * CERT-5, EVT-12): a registration not canceled, paid or not, in a session of the program that grants it,
+ * Which seat in an earlier session counts toward a certification a later session requires
+ * (CERT-5, EVT-12): a registration not canceled, paid or not, in a session of the program that grants it,
  * which ends no later than the later session starts, so classes back to back count.
  * A seat whose session ends after the later one starts does not, and the refusal and what the event says is
  * missing say so in the same words. A canceled seat gives nothing, and neither does a seat in a class of

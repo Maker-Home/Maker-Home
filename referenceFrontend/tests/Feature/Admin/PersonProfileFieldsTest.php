@@ -8,8 +8,8 @@ use App\ApiClient\PermissionKey;
 use Tests\Support\InPlace;
 
 /**
- * A person's values of the fields the organization defines for itself, on their page (docs/design.md
- * ADM-2, MEM-13): the Details section, the page's form, reads the fields in use and draws one for each class
+ * A person's values of the fields the organization defines for itself, on their page
+ * (ADM-2, MEM-13): the Details section, the page's form, reads the fields in use and draws one for each class
  * the read gave, in the list's order, drawn disabled for a caller who may not change them, and its Save
  * sends only the values that changed, last, an emptied one as none, its refusal stopping it and marked on
  * its field.

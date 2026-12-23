@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/closures`: the closures, newest first, a page at a time (listClosures, docs/design.md
+ * `GET /admin/closures`: the closures, newest first, a page at a time (listClosures,
  * EVT-27, ADM-1), as the list declares itself ({@see ClosureList}): a table of From, Until, Reason and
  * Status, each row leading to its closure's page with the list's address, so that page steps through the
  * list. Declare a closure is drawn disabled where the person may not declare one

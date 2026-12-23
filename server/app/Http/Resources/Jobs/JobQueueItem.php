@@ -9,7 +9,7 @@ use App\Support\JobQueue\QueueItem;
 use App\Support\PublicId;
 
 /**
- * One item of the job queue, as the API gives it (docs/design.md section 5.5, LOG-2).
+ * One item of the job queue, as the API gives it (LOG-2).
  */
 final readonly class JobQueueItem
 {

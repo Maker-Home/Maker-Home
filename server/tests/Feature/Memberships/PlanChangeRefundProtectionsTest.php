@@ -39,8 +39,8 @@ use Tests\Feature\Billing\BillingTestCase;
 use Tests\Support\Memberships\ShownPlanChange;
 
 /**
- * The protections of the refund of a move down made now, each with a test that would miss it (docs/design.md
- * PAY-41, PAY-10, PAY-16, R645): an ordinary refund ordered before the change and confirmed after is held to
+ * The protections of the refund of a move down made now, each with a test that would miss it
+ * (PAY-41, PAY-10, PAY-16, R645): an ordinary refund ordered before the change and confirmed after is held to
  * what the payment still holds; the refund goes back only through a payment of the present payer, and a
  * household's former payer's is not one; a refund that pays out a credit takes no more than is left of it,
  * when ordered and when confirmed; the guards of an order that names a credit; a dispute lost, and a term paid

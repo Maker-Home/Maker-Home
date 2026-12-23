@@ -1,6 +1,6 @@
 {{--
-    Which sessions of a run a cancel, a move, an edit or a change of instructors reaches (docs/design.md
-    EVT-15), as a calendar's box for a recurring session asks it: three plain radios, This session, This and
+    Which sessions of a run a cancel, a move, an edit or a change of instructors reaches
+    (EVT-15), as a calendar's box for a recurring session asks it: three plain radios, This session, This and
     following sessions, All sessions. A choice that would change no session, as the session's read answered it
     ($ranges, App\ApiClient\SessionRangeCounts), is drawn disabled, with $nothingLeft ("Nothing left to
     cancel") as its title and as words a screen reader reads after it; where $thisEventOpen is true, This

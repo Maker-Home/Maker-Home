@@ -27,8 +27,8 @@ use Tests\ApiTestCase;
 
 /**
  * Only the treasurer raises an invoice by hand, since every line of one carries a typed amount, and an
- * admin charges another person's saved method only for the matters their roles manage (docs/design.md
- * PAY-19, PRM-3). Three admins who each hold one starting role only, the Membership role's, the Events
+ * admin charges another person's saved method only for the matters their roles manage
+ * (PAY-19, PRM-3). Three admins who each hold one starting role only, the Membership role's, the Events
  * role's and the treasurer's, are each tried at charging a membership's invoice, a class's, one of both and
  * a general fee's, each raised by the system at its own price, and at raising a general fee, a materials
  * fee and an invoice of a general fee and a materials fee. Each role charges its own

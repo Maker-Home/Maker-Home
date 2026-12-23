@@ -1,8 +1,8 @@
 <?php
 
 /*
- * A document named in another record's answer says whether it must be signed as `mustBeSigned` (docs/design.md
- * CNT-7), so the answers kept for a repeat of the writes that answer a class with its course's documents, which
+ * A document named in another record's answer says whether it must be signed as `mustBeSigned`
+ * (CNT-7), so the answers kept for a repeat of the writes that answer a class with its course's documents, which
  * hold the shape of before, are forgotten.
  */
 

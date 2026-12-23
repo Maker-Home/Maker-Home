@@ -11,8 +11,8 @@ use App\Support\Contract\Example;
 use App\Support\Contract\SecretInput;
 
 /**
- * The input of signing a browser in with a passkey alone on a first-party frontend (docs/design.md
- * SEC-70, API-13): the browser's answer to the challenge `beginPasskeySignIn` began, as JSON, passed on
+ * The input of signing a browser in with a passkey alone on a first-party frontend
+ * (SEC-70, API-13): the browser's answer to the challenge `beginPasskeySignIn` began, as JSON, passed on
  * as the browser gave it. It is a secret.
  */
 #[SecretInput('answer')]

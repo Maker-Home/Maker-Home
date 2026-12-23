@@ -1,5 +1,5 @@
 // The development bar at the foot of every page of a signed-in person on a development site
-// (D236, R571, docs/design.md section 5.4), on a desktop: a call of the list opens in the modal with its
+// (D236, R571, `docs/reference/architecture.md`), on a desktop: a call of the list opens in the modal with its
 // request and its response, the token shown only as hidden (D275, R665); with script off the bar is a
 // plain table at the foot of the page and a call opens as a page of its own, with no Copy button; and
 // Preferences, opened from the account menu, turns it off and on again. The stage draws no bar until a

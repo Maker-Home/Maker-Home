@@ -18,7 +18,7 @@ use Tests\TestCase;
 
 /**
  * The values the first slice of sessions adds to the catalogues (PRM-1, PRM-2, API-10,
- * section 6.3, AGE-4), each whole: where it sits, the status it answers with and what it means.
+ * `docs/reference/pluginsAndHooks.md`, AGE-4), each whole: where it sits, the status it answers with and what it means.
  */
 final class SessionsCatalogueTest extends TestCase
 {

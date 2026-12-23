@@ -2,7 +2,7 @@
 
 /*
  * The subscriptions a payment company runs itself for a membership, what it reports of them, and the
- * payments it reports that match no member (docs/design.md section 8.8, PAY-52 to PAY-57, PAY-59, INT-16):
+ * payments it reports that match no member (`docs/requirements/payments.md`, PAY-52 to PAY-57, PAY-59, INT-16):
  * `legacy_subscriptions`, `legacy_subscription_reports` and `held_payments`, three record tables.
  *
  * A legacy subscription names its plugin, the payment company's own id for it once a notice has given

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the clients tag (API-14, design section 15.3): the registered clients
+ * The operations of the clients tag (API-14, `docs/reference/identityAndSignIn.md`): the registered clients
  * that ask people to sign in to them, each with its return addresses and its secret. They are the
  * system's, not a member's sign-in. Loaded under /api/v1 in the api group.
  */

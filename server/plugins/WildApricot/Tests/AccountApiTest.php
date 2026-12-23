@@ -20,7 +20,7 @@ use PHPUnit\Framework\TestCase;
 use Plugins\WildApricot\AccountApi;
 
 /**
- * The account's API as the plugin calls it (vendor documentation in docs/design.md section 21): the key
+ * The account's API as the plugin calls it (vendor documentation in `docs/sources.md`): the key
  * exchanged for a token once and the token kept until shortly before it runs out; every contact's id read
  * synchronously in one call and the contacts by id, at most 100 a call; each request paced to the limit
  * of its type; each request given what is left of one budget, the core's limit on a plugin's call less

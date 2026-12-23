@@ -19,7 +19,7 @@ use App\Support\Sessions\SessionPlaceInput;
 use Psr\Clock\ClockInterface;
 
 /**
- * What the browser specs of the calendar build on (docs/codingStandards.md, Browser tests; docs/design.md
+ * What the browser specs of the calendar build on (docs/codingStandards.md, Browser tests;
  * EVT-2, EVT-28, POR-8): a calendar shaped like today's mix, from tomorrow on by the clock given, each
  * session made through the events part's services as an operation would make it, under placeholder words.
  *

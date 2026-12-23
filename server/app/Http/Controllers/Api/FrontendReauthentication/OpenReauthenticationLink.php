@@ -11,8 +11,8 @@ use App\Services\SignInPages\ReauthenticationWords;
 use App\Support\Refusal;
 
 /**
- * Open a reauthentication's emailed link, as the frontend's landing page passes its secret on (docs/design.md
- * SEC-59, SEC-20, R91): it is kept in the browser's session for the press, and the answer says what is
+ * Open a reauthentication's emailed link, as the frontend's landing page passes its secret on
+ * (SEC-59, SEC-20, R91): it is kept in the browser's session for the press, and the answer says what is
  * about to be done. Opening gives nothing.
  *
  * A link that is used, has run out, was never given or is for another type is `linkNotWorking`; one whose

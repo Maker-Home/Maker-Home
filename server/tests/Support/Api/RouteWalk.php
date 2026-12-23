@@ -148,8 +148,8 @@ final readonly class RouteWalk
     }
 
     /**
-     * What is wrong with how operations fall into the entries of a personal token's choice (docs/design.md
-     * API-18, API-24): every operation open to a personal token (it takes everything, and is neither
+     * What is wrong with how operations fall into the entries of a personal token's choice
+     * (API-18, API-24): every operation open to a personal token (it takes everything, and is neither
      * first-party nor closed) asks a permission and is decided by a narrowed token's choice and falls into exactly one entry,
      * the one of its permission's area for reading where it is a GET and for changing otherwise; every entry of
      * the catalogue is for one area and one of reading and changing, or is the admin work, which alone carries
@@ -400,8 +400,8 @@ final readonly class RouteWalk
     public const array PERMISSION_MARKS = ['grantedInGoodStanding', 'mayBeLimitedTo', 'relationshipsUnder18'];
 
     /**
-     * What a committed contract says that keeps a key from what its permissions allow (docs/design.md
-     * PRM-14, API-10, API-22): an operation that asks a permission, is neither first-party nor closed to
+     * What a committed contract says that keeps a key from what its permissions allow
+     * (PRM-14, API-10, API-22): an operation that asks a permission, is neither first-party nor closed to
      * delegated credentials, and does not list a key alone in its security; and a row of the permission
      * catalogue that carries a mark beside its place ({@see PERMISSION_PLACE}) that is not one of {@see PERMISSION_MARKS},
      * such as a mark that a permission is for a person only. A mark added to the catalogue is added to

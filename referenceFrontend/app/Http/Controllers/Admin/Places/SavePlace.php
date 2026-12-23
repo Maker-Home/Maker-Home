@@ -39,8 +39,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/tools` and `POST /admin/areas`: Create, on a new tool's page or a new area's (docs/design.md
- * ACC-29, D285), which leads to the new one's page; a change is saved by {@see ChangePlace}. A tool's area left at None is sent
+ * `POST /admin/tools` and `POST /admin/areas`: Create, on a new tool's page or a new area's
+ * (ACC-29, D285), which leads to the new one's page; a change is saved by {@see ChangePlace}. A tool's area left at None is sent
  * as none, and so is an area's Inside left at Nothing. An address left empty is sent as none. A tool's
  * Session and Time limit are sent as `sessionMode` and `sessionSeconds`, the minutes typed times sixty, and
  * the server alone says what it takes of them (ACC-9); a time limit that is not a whole number cannot be

@@ -27,8 +27,8 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Standing is derived for any moment from the dates, the plan's grace period and the suspensions,
- * through the clock, each as it held on the day asked about, and nothing stores it (docs/design.md
- * MEM-6, MEM-10, MEM-2, MEM-17, P6).
+ * through the clock, each as it held on the day asked about, and nothing stores it
+ * (MEM-6, MEM-10, MEM-2, MEM-17, P6).
  */
 final class StandingTest extends MembershipsTestCase
 {

@@ -29,4 +29,4 @@ It runs in the development containers (`dev/README.md`), at <https://server.loca
 
 ## Where to look next
 
-What the server must do is `docs/design.md`. How its code is laid out, written, tested and run is `docs/codingStandards.md`. The contract it writes, and how to try it, is `api/README.md`. How it runs on a real host is `production/README.md`.
+What the server must do is the requirements under `docs/requirements/`, each found by its id through `docs/README.md`. How its code is laid out, written, tested and run is `docs/codingStandards.md`. The contract it writes, and how to try it, is `api/README.md`. How it runs on a real host is `production/README.md`.

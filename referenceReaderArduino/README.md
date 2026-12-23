@@ -4,7 +4,7 @@ A door reader for MakerHome on an Arduino Ethernet board. You tap an access card
 
 **It's a legacy reader.** This board is an 8-bit microcontroller with 2 KB of memory, and it can't speak HTTPS: the TLS library for its Ethernet part needs more memory than the whole board has. So it talks to the server over plain HTTP, which MakerHome allows only for legacy hardware, by a setting, for three calls. That's not secure, and everyone involved knows it: anyone on the building's network can read its key and the card numbers it sends, or answer in the server's place. It's here so that boards already at doors keep working until they're replaced. For a new door, build [`referenceReader`](../referenceReader/README.md) on a Raspberry Pi, which speaks HTTPS.
 
-[`standards.md`](standards.md) says how the program works and why. [`docs/design.md`](../docs/design.md) ACC-21, HW-2, HW-4, HW-17 and SEC-68 say what the server does for it.
+[`standards.md`](standards.md) says how the program works and why. ACC-21, HW-2, HW-4 and HW-17 ([`docs/requirements/access.md`](../docs/requirements/access.md)) and SEC-68 ([`docs/requirements/security.md`](../docs/requirements/security.md)) say what the server does for it.
 
 ## Parts
 

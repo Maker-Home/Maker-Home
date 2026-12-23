@@ -15,8 +15,8 @@ use Tests\Support\Registrations\ConcurrentSessionPurchase;
 use Tests\Support\TestClock;
 
 /**
- * An instructor submits attendance as a visitor opens a purchase with a walk-in code (docs/design.md
- * EVT-40, EVT-10): each in a process of its own, released together from a gate, so they truly meet. Both
+ * An instructor submits attendance as a visitor opens a purchase with a walk-in code
+ * (EVT-40, EVT-10): each in a process of its own, released together from a gate, so they truly meet. Both
  * take the session's row lock, and a person paying holds no submission up: the submission is made either
  * way, and either the purchase was held first, or the code no longer lets anyone in.
  *

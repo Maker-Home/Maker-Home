@@ -27,8 +27,8 @@ use Carbon\CarbonImmutable;
 use Tests\Feature\PaymentReports\PaymentReportsTestCase;
 
 /**
- * Refunds and disputes, and the payment company's references in the accounting file (docs/design.md
- * REP-4, PAY-10, PAY-11, PAY-15, D310), over payments a fake plugin took: a refund ordered here counts on
+ * Refunds and disputes, and the payment company's references in the accounting file
+ * (REP-4, PAY-10, PAY-11, PAY-15, D310), over payments a fake plugin took: a refund ordered here counts on
  * the day it went back, with the company's id for it; a dispute still open is a row of its own with what
  * it names; a lost dispute is the refund it took, with the dispute's id and its status, and no row of its
  * own. Each figure is worked out by hand; a row is found by its own reference, since the run's database

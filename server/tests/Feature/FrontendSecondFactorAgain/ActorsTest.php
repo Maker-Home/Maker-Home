@@ -7,8 +7,8 @@ namespace Tests\Feature\FrontendSecondFactorAgain;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Who the audit trail says gave the second factor again on a first-party frontend (docs/design.md
- * API-13, SEC-21, LOG-1): the person the token names, never the system, with the address the frontend
+ * Who the audit trail says gave the second factor again on a first-party frontend
+ * (API-13, SEC-21, LOG-1): the person the token names, never the system, with the address the frontend
  * stated and the marked key that vouched for it, though the operation keeps its own transactions.
  */
 final class ActorsTest extends AgainTestCase

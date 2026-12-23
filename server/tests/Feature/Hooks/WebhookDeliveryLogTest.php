@@ -13,8 +13,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Hooks\FakeOutboundHttp;
 
 /**
- * The operations listWebhookDeliveries, readWebhookDelivery and replayWebhookDelivery (docs/design.md
- * INT-8, ADM-5, SEC-10): the delivery log, filtered by subscription, state and hook, without what was sent
+ * The operations listWebhookDeliveries, readWebhookDelivery and replayWebhookDelivery
+ * (INT-8, ADM-5, SEC-10): the delivery log, filtered by subscription, state and hook, without what was sent
  * in a list and with it where one is read, behind a recent reauthentication; and replay.
  */
 final class WebhookDeliveryLogTest extends HooksTestCase

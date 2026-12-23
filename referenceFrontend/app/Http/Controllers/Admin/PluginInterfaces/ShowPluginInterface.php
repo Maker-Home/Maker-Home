@@ -16,8 +16,8 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /admin/plugin-interfaces/{pluginInterfaceId}`: one of the server's plugin interfaces (docs/design.md
- * INT-19), by its id, read out of `listPluginInterfaces`, which has no read of one: its facts, its doc
+ * `GET /admin/plugin-interfaces/{pluginInterfaceId}`: one of the server's plugin interfaces
+ * (INT-19), by its id, read out of `listPluginInterfaces`, which has no read of one: its facts, its doc
  * comment, its methods and its abilities, then the objects its methods take and answer and those they hold,
  * which each typed object of a signature leads to. An id the answer does not hold is not found. A refused
  * read is drawn in the page's place.

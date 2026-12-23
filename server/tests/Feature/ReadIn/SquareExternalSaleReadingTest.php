@@ -20,8 +20,8 @@ use Tests\Support\Integrations\MovingClock;
 use Tests\Support\MemoryLogger;
 
 /**
- * The sales the Square plugin reports, read in by the daily job as the core reads them (docs/design.md
- * PAY-61, PAY-62, P7): a sale Square answers again in a later run is not written a second time, and a sale
+ * The sales the Square plugin reports, read in by the daily job as the core reads them
+ * (PAY-61, PAY-62, P7): a sale Square answers again in a later run is not written a second time, and a sale
  * read again on the other channel keeps the channel it was first read on, with a warning that carries no
  * secret and nothing of the card. Square is recorded, and nothing leaves the process.
  */

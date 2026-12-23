@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The operations of the messages tag (docs/design.md section 14, NTF-1, NTF-3, MSG-8, MSG-9, SLK-2): the
+ * The operations of the messages tag (`docs/requirements/messages.md`, NTF-1, NTF-3, MSG-8, MSG-9, SLK-2): the
  * catalogue of notifications with its wording, previews and test sends, each notification on or off for the
  * organization and a group of them turned at once (MIG-42), the record of every message to a
  * person, listed and read with what it said, what a person chose for each notification, confirming their phone number by a texted code (SEC-14), and the message transports a broadcast or

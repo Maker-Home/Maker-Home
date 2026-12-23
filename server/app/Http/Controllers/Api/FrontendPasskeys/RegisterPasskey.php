@@ -13,8 +13,8 @@ use App\Services\SignInPages\SignIns;
 use App\Support\Refusal;
 
 /**
- * Register the passkey or security key the browser made for the set-up waiting in it (docs/design.md
- * SEC-2, SEC-59, R274, API-13): the answer is verified for the frontend's own address and stored, the
+ * Register the passkey or security key the browser made for the set-up waiting in it
+ * (SEC-2, SEC-59, R274, API-13): the answer is verified for the frontend's own address and stored, the
  * passkey counts as the second factor proven in the browser's sign-in session, and the person's new
  * recovery codes are answered, this once, in place of any they had.
  *

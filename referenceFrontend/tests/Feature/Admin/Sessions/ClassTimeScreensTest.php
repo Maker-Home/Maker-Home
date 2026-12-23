@@ -10,8 +10,8 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The Class time card of a class's attendance page and the form that corrects a time (docs/design.md
- * INS-1, INS-2), with the client faked: the card with times recorded, not recorded and corrected, and
+ * The Class time card of a class's attendance page and the form that corrects a time
+ * (INS-1, INS-2), with the client faked: the card with times recorded, not recorded and corrected, and
  * Submit reading Submit attendance and end class; no card where the list gives no entry, as for a class
  * that is not timed, and Submit reading Submit attendance; no card without the permission to read the times; Edit only with the permission to
  * correct; the form filled; the call as sent, a time emptied sent as null, through the reauthentication;

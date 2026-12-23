@@ -11,8 +11,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/violations/{violationId}/files/new`: the form that adds a file to a violation (docs/design.md
- * VIO-2, addViolationFile), which Add file in the head of the violation's card Files opens in a modal where the
+ * `GET /admin/violations/{violationId}/files/new`: the form that adds a file to a violation
+ * (VIO-2, addViolationFile), which Add file in the head of the violation's card Files opens in a modal where the
  * browser runs no script, and which is a page of its own. It reads nothing: the field and the idempotency key
  * its press sends once are all it draws, and the API refuses an eleventh file, or one that is no picture or
  * PDF, in its own words.

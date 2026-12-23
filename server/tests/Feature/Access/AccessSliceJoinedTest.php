@@ -19,8 +19,8 @@ use Tests\ApiTestCase;
 use Tests\Support\TableText;
 
 /**
- * The first slice of access joined end to end, on the merged parts and with no stand-in (docs/design.md
- * ACC-1, ACC-3, ACC-4, ACC-8, API-22, INT-14, SEC-10, LOG-3): the bench's samples are checked by their
+ * The first slice of access joined end to end, on the merged parts and with no stand-in
+ * (ACC-1, ACC-3, ACC-4, ACC-8, API-22, INT-14, SEC-10, LOG-3): the bench's samples are checked by their
  * cards with the bench's key and answered as the reader's contract writes each row; a text of the shape a
  * printed code had is nobody's, as any unknown text is; a member's badge is allowed, is nobody's once its
  * person is merged away, and is refused while its person is suspended; every type of credential has its

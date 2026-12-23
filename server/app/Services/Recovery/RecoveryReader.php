@@ -44,8 +44,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * The one reader of the cases of failed payments and the one answer to where each stands (docs/design.md
- * PAY-21, PAY-22, PAY-26, P6). Nothing about where a case stands is stored but an admin's closing: it is
+ * The one reader of the cases of failed payments and the one answer to where each stands
+ * (PAY-21, PAY-22, PAY-26, P6). Nothing about where a case stands is stored but an admin's closing: it is
  * worked out here, when asked, from the case's lines, the charges that pay them, a hold and a closing.
  *
  * In this order: a case an admin closed has ended; one whose lines owe nothing is recovered; one for a

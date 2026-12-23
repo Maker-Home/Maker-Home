@@ -361,7 +361,7 @@ final class PermissionRuleTest extends TestCase
                 $cells[$entry['row'].' '.$entry['column']][] = $key;
             }
         }
-        $design = (string) file_get_contents(base_path('../docs/design.md'));
+        $design = (string) file_get_contents(base_path('../docs/requirements/admin.md'));
         $start = (int) strpos($design, '- **PRM-3 ');
         $text = substr($design, $start, (int) strpos($design, 'A Shop steward', $start) - $start);
         preg_match_all('/^  \*\*(.+?)\*\* \((\d+) permissions\)\n\n((?:  - .+\n)+)/m', $text, $roles, PREG_SET_ORDER);

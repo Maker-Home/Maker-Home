@@ -86,15 +86,19 @@ They are in [`docs/`](docs/). Start with [`overview.md`](docs/overview.md), the 
 
 | Document | What it is |
 |---|---|
-| [`overview.md`](docs/overview.md) | The plan in brief, and every feature |
-| [`design.md`](docs/design.md) | The specification: requirements, decisions and open questions |
-| [`workflows.md`](docs/workflows.md) | Every task, step by step |
+| [`overview.md`](docs/overview.md) | The explanation: what it does and why, the key design choices, and every feature |
+| [`requirements/`](docs/requirements/) | What the system must do, one file an area and one row an id |
+| [`reference/`](docs/reference/) | How each mechanism works and why: the principles, the glossary, the architecture, the access decision, the ledger and the rest |
+| [`workflows/`](docs/workflows/README.md) | Every task, step by step, with an index |
 | [`migrationPlan.md`](docs/migrationPlan.md) | The move off Wild Apricot |
 | [`codingStandards.md`](docs/codingStandards.md) | How the code is written, tested and run |
 | [`threatReview.md`](docs/threatReview.md) | What is protected, from whom, and how |
+| [`sources.md`](docs/sources.md), [`futureIdeas.md`](docs/futureIdeas.md), [`questions.md`](docs/questions.md), [`wildApricotFeatures.md`](docs/wildApricotFeatures.md), [`systemsInUse.md`](docs/systemsInUse.md) | The lists: where each fact came from, the ideas held for later, what is still open, and the two lists of the move |
+
+[`docs/README.md`](docs/README.md) is the index, and says which file holds each id.
 
 Each code folder has a short README of its own. [`production/README.md`](production/README.md) installs it on a real host.
 
 ## License
 
-Version 3 of the GNU Affero General Public License, or any later version: [`LICENSE`](LICENSE). It is open source, not open contribution: the project takes no code from outside, and bug reports, ideas, forks and plugins are welcome ([`docs/design.md`](docs/design.md), section 2).
+Version 3 of the GNU Affero General Public License, or any later version: [`LICENSE`](LICENSE). It is open source, not open contribution: the project takes no code from outside, and bug reports, ideas, forks and plugins are welcome ([`docs/overview.md`](docs/overview.md), Scope).

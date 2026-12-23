@@ -19,7 +19,7 @@ use Tests\Support\JobQueue\WriteThingJob;
 use Tests\TestCase;
 
 /**
- * The job queue (docs/design.md section 5.5, AUD-4, LOG-2): Laravel's on the database, so a job pushed
+ * The job queue (`docs/reference/architecture.md`, AUD-4, LOG-2): Laravel's on the database, so a job pushed
  * inside a transaction commits with it; each job carries its id, its request id and the person who caused
  * it into the worker, where what it writes is audited as the system's doing for that person; and a job is
  * tried a bounded number of times with growing delays, then kept in `failed_jobs`.

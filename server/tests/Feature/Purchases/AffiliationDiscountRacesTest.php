@@ -20,8 +20,8 @@ use Tests\Support\Pricing\ReleasesProcessesTogether;
 use Tests\Support\Purchases\ConcurrentPurchaseClaim;
 
 /**
- * A discount for the holders of an affiliation meeting a code's last use (docs/design.md
- * PAY-17, MEM-23): two purchases keep a code with one use left, and for one buyer the discount that
+ * A discount for the holders of an affiliation meeting a code's last use
+ * (PAY-17, MEM-23): two purchases keep a code with one use left, and for one buyer the discount that
  * applies by itself takes more; their charges ordered together, each in a process of its own released
  * from a gate, the holder's claims nothing, since the code did not apply, so the other takes the last use
  * and neither is refused. An affiliation ended before the charge is ordered is AffiliationDiscountPurchaseTest's.

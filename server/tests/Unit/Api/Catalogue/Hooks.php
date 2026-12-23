@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Api\Catalogue;
 
 /**
- * The area each hook is announced in (docs/design.md section 6.3), written by hand. A hook added to the
+ * The area each hook is announced in (`docs/reference/pluginsAndHooks.md`), written by hand. A hook added to the
  * catalogue adds its row here.
  */
 final class Hooks

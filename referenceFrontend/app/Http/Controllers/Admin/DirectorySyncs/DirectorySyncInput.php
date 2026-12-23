@@ -27,8 +27,8 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
 
 /**
- * What the form that adds a directory sync, and the form of a directory sync's page, hold (docs/design.md
- * SLK-4). The form of a directory sync's page holds the part of the directory alone, as the add form asks it
+ * What the form that adds a directory sync, and the form of a directory sync's page, hold
+ * (SLK-4). The form of a directory sync's page holds the part of the directory alone, as the add form asks it
  * ({@see self::toChange()}). The add form holds the chat service, by its plugin's
  * id, chosen among those that sync channels or fixed where there is one; an existing channel of that
  * service, chosen in that service's own select by the chat service's own id for it as listChatChannels

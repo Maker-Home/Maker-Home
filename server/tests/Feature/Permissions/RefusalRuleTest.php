@@ -28,7 +28,7 @@ use Tests\Support\Roles\GrantsPermissions;
  *   none is a refusal at the records, 403 or 404, or the very answer the record was given (a search result is
  *   judged in the operation's own code after its input, so both are refused for the input alike).
  *
- * Two refusals of the design's section 6 go only to a caller who may know the record is there, and are held to
+ * Two refusals (SEC-10) go only to a caller who may know the record is there, and are held to
  * be 403 for none without being compared: `audienceExcludes`, and the shared record's own words. A secret looked
  * up by its value is asked by a public operation, which is no asker here.
  *
@@ -51,10 +51,10 @@ final class RefusalRuleTest extends HolderWorldTestCase
 {
     use GrantsPermissions;
 
-    /** The refusals at the records given only to a caller who may know the record is there (the design's section 6). */
+    /** The refusals at the records given only to a caller who may know the record is there (SEC-10). */
     private const array KEPT_FOR_A_RECORD = ['audienceExcludes'];
 
-    /** The operations whose shared record refuses its reader with its own words (the design's section 6). */
+    /** The operations whose shared record refuses its reader with its own words (SEC-10). */
     private const array SHARED_RECORD = ['changeSavedView', 'removeSavedView'];
 
     /**

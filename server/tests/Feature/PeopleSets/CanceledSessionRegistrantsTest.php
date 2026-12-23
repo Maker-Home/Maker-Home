@@ -20,8 +20,8 @@ use Database\Fixtures\MailingListFixture;
 use Tests\Feature\Registrations\RegistrationsTestCase;
 
 /**
- * The people registered for a session hold nobody from the moment the session is canceled (docs/design.md
- * MSG-3, MSG-4, EVT-8), by the session's own state, while its registrations still stand because the job that
+ * The people registered for a session hold nobody from the moment the session is canceled
+ * (MSG-3, MSG-4, EVT-8), by the session's own state, while its registrations still stand because the job that
  * cancels them has not run. A look back at a moment before the cancel still answers who was registered.
  */
 final class CanceledSessionRegistrantsTest extends RegistrationsTestCase

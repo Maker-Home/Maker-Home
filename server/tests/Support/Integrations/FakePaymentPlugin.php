@@ -69,7 +69,7 @@ use Illuminate\Support\Facades\DB;
 use Psr\Clock\ClockInterface;
 
 /**
- * A working payment plugin in memory (INT-5, docs/design.md section 8.2), over the company it is given
+ * A working payment plugin in memory (INT-5, `docs/requirements/payments.md`), over the company it is given
  * ({@see FakePaymentGateway}), which keeps what it did between hand-outs. It does what a payment company
  * that keeps the system's reference does, and is held to the same contract as any plugin: a charge, a
  * hold or a refund asked again under a reference it holds is answered as it now stands and never made

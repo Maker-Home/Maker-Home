@@ -17,8 +17,8 @@ use Database\Fixtures\MembershipFixture;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The guardian missing task list reads who is under 18 as the one place that decides it (docs/design.md
- * QUE-3, AGE-8, AGE-9, AGR-8): a member under 18 by the date of birth, by the age saved on them, or by the
+ * The guardian missing task list reads who is under 18 as the one place that decides it
+ * (QUE-3, AGE-8, AGE-9, AGR-8): a member under 18 by the date of birth, by the age saved on them, or by the
  * band a plan added them as, is listed while no guardian is tied to them, and not once one is. A member
  * who is an adult by those, or whose age is not on record at all, is not listed. On 29 February a
  * member born on 1 March eighteen years before is 17, and listed. The full set, since the

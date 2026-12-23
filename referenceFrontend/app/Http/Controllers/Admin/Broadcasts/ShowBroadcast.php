@@ -23,8 +23,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/broadcasts/{broadcastId}`: one broadcast's page, which is its form while it is a draft (docs/design.md
- * MSG-4, MSG-5, MSG-7, MSG-8, ADM-1, readBroadcast), under its head. Opened from the list of broadcasts, whose
+ * `GET /admin/broadcasts/{broadcastId}`: one broadcast's page, which is its form while it is a draft
+ * (MSG-4, MSG-5, MSG-7, MSG-8, ADM-1, readBroadcast), under its head. Opened from the list of broadcasts, whose
  * address its link carries ({@see BroadcastsList}), it steps through that list under its status
  * (readBroadcastNeighbors); opened from another page of the admin screens, as an announcement's or a person's,
  * Back alone leads there ({@see OpenedFrom}); opened any other way, Back alone leads to Broadcasts.

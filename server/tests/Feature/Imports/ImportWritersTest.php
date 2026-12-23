@@ -31,8 +31,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
- * What the import writes through the other parts, and how it answers when they refuse (docs/design.md
- * MIG-3, MIG-25, MIG-29, MEM-6, MEM-17, SEC-10): a refused household or membership is listed with the
+ * What the import writes through the other parts, and how it answers when they refuse
+ * (MIG-3, MIG-25, MIG-29, MEM-6, MEM-17, SEC-10): a refused household or membership is listed with the
  * refusal's words and counted once; a household that a person who signs in here joined in the run that
  * matched them is listed for an admin to look at; a refresh of a household's member brings the payer's
  * days; a source that moves both days of a span earlier corrects every span that reads later; standing

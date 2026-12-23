@@ -22,7 +22,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/jobs/queue`: the background jobs, the work that follows from something that happened
- * (listJobQueueItems, docs/design.md section 5.5, OPS-4, ADM-1), drawn from what the list declares
+ * (listJobQueueItems, `docs/reference/architecture.md`, OPS-4, ADM-1), drawn from what the list declares
  * ({@see JobQueueList}): its address is read by the list's reader, and the API is asked with that, paged
  * by its cursor. Over the jobs stands the list's bar ({@see ListBars}): Views, with the built-in views;
  * then the bar's one form, with Status and Job type, sent by its one Apply; then Clear all. An address

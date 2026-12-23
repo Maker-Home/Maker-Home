@@ -12,8 +12,8 @@ use App\Support\Refusal;
 use App\Support\SecondFactorPages\StepOutcome;
 
 /**
- * Begin the step after the first factor, for the browser whose handle the call states (docs/design.md
- * SEC-2, SEC-59, API-13, D199): what the person can give their second factor with at the frontend's
+ * Begin the step after the first factor, for the browser whose handle the call states
+ * (SEC-2, SEC-59, API-13, D199): what the person can give their second factor with at the frontend's
  * address, and the options of a passkey challenge where a passkey is one of the ways.
  *
  * The step is the one a sign-in waits at once its password was right, or the one a set-up or reset link

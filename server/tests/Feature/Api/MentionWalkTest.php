@@ -12,8 +12,8 @@ use Tests\Support\Permissions\Holders\HolderWorldTestCase;
 use Tests\Support\Roles\GrantsPermissions;
 
 /**
- * Every mention in every answer is the standard reference, given by the record that mentions it (docs/design.md
- * API-1, SEC-10), walked over every read of the contract through the real stack.
+ * Every mention in every answer is the standard reference, given by the record that mentions it
+ * (API-1, SEC-10), walked over every read of the contract through the real stack.
  *
  * A caller signed in: every read whose answer holds a reference is asked by a caller who holds every permission a
  * role can be given, and again, for each type of record it mentions, by a caller who holds all of them but those

@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /admin/keys/people/{personId}/personal-tokens/{personalTokenId}`: revoke a person's personal
- * token from the Personal tokens section of the page of keys (`revokePersonalToken`, docs/design.md
+ * token from the Personal tokens section of the page of keys (`revokePersonalToken`,
  * API-18): it stops working at once, and its person is told. It is behind an "are you sure" on the
  * token's row, and the browser goes back to the page of keys as it was pressed on, its pages included
  * ({@see RefererPage}), where the section is drawn again in place. A refusal is said in the API's words,

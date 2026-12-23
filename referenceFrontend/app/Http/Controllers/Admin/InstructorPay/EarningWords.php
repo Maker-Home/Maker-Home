@@ -15,8 +15,8 @@ use App\Support\Admin\MoneyAmount;
 use App\Support\Admin\Words;
 
 /**
- * What a line of what an instructor earned says on the treasurer's page of instructor pay (docs/design.md
- * INS-4, INS-5): what it was worked from, in words, its amount with its sign, and its type. A pay line is
+ * What a line of what an instructor earned says on the treasurer's page of instructor pay
+ * (INS-4, INS-5): what it was worked from, in words, its amount with its sign, and its type. A pay line is
  * worked from the arrangement, in the words of the Instructor pay card ({@see PayArrangementWords}), and
  * then the facts that arrangement reads: the hours of pay by the hour, the people of pay by the head, the fees of a percent of them, and the instructor's share of
  * what the class earned as a whole where it is not all of it. A correction says its reason instead. A

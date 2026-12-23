@@ -1,8 +1,8 @@
 <?php
 
 /*
- * A piece of hardware is set up by making an integration key tied to it, as any key is made (docs/design.md
- * HW-3, HW-4), so the set-up code and who started a set-up are no longer kept: the hardware's set-up
+ * A piece of hardware is set up by making an integration key tied to it, as any key is made
+ * (HW-3, HW-4), so the set-up code and who started a set-up are no longer kept: the hardware's set-up
  * columns go, with their checks and index.
  */
 

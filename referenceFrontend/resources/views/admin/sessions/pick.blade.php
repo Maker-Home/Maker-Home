@@ -1,5 +1,5 @@
 {{--
-    New session's first step, the pick (App\Http\Controllers\Admin\Sessions\ShowNewSession, docs/design.md
+    New session's first step, the pick (App\Http\Controllers\Admin\Sessions\ShowNewSession,
     EVT-1, W-39 step 1): under the record head (<x-record-head>, the part #eventHead) with Back alone to the
     list ($steps), the title New session, Next where Create stands on the second step, drawn disabled with
     $saveWhyOff where the person may not make a session, and neither More nor Discard. The line under the head

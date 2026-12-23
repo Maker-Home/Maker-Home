@@ -1,5 +1,5 @@
 // The smoke check of a frontend page, shared by the specs that prove the kit meets the project's needs
-// (D168, docs/design.md section 5.4): the page passes openPage()'s checks, the browser holds exactly one
+// (D168, `docs/reference/architecture.md`): the page passes openPage()'s checks, the browser holds exactly one
 // cookie, the frontend's own, nothing at all reaches the console, and, where the test names one, the page
 // is drawn in that theme. A browser signed in through the
 // frontend holds a second cookie of the frontend's, the browser's handle (API-16, D199), set by the first

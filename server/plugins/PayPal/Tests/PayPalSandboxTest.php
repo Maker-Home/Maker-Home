@@ -76,7 +76,7 @@ use Tests\TestCase;
  * nothing; a payment by card is made with one of PayPal's published sandbox cards, typed in the test
  * alone, which is the way PayPal's guide to testing cards completes a payment without a browser.
  *
- * What was to confirm of this plugin (docs/design.md section 8.2, R365), each proven by a case here or
+ * What was to confirm of this plugin (`docs/requirements/payments.md`, R365), each proven by a case here or
  * still to confirm, with why:
  * - Proven: a checkout begins two orders PayPal takes before the button is pressed, the button's
  *   `PAYER_ACTION_REQUIRED` and the card fields' `CREATED`, and a checkout that only saves two setup

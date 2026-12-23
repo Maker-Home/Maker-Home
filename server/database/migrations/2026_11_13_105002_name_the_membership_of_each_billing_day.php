@@ -1,8 +1,8 @@
 <?php
 
 /*
- * Each billing day names the membership whose paid term began it, or whose day it restates (docs/design.md
- * PAY-29, PAY-33, PAY-44, MEM-14). The day alone cannot say whether a membership's day was begun already,
+ * Each billing day names the membership whose paid term began it, or whose day it restates
+ * (PAY-29, PAY-33, PAY-44, MEM-14). The day alone cannot say whether a membership's day was begun already,
  * so a second call for the same term wrote a second day; whether a membership handed over or moved to
  * another account brings its day with it; or which of two merged people's days stands. The membership is a
  * new fact that nothing else records. A row written before the column names none.

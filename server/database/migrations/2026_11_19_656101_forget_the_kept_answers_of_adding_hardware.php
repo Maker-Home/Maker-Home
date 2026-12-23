@@ -1,8 +1,8 @@
 <?php
 
 /*
- * The answer of a piece of hardware says the types of credential it reads, `credentialTypes` (docs/design.md
- * ACC-24), so the answers kept for a repeat of adding a piece, which hold the piece in the shape of before,
+ * The answer of a piece of hardware says the types of credential it reads, `credentialTypes`
+ * (ACC-24), so the answers kept for a repeat of adding a piece, which hold the piece in the shape of before,
  * are forgotten.
  */
 

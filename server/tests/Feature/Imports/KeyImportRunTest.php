@@ -19,8 +19,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key starts an import run and brings a person up to date from their source (docs/design.md
- * MIG-3, MIG-29, API-22): a key given the permission starts each, the run names the key and no person, and
+ * An integration key starts an import run and brings a person up to date from their source
+ * (MIG-3, MIG-29, API-22): a key given the permission starts each, the run names the key and no person, and
  * the key is given in the answer only to a reader who may see integration keys. A run a key started is not
  * one on a schedule. The check holds a run to one starter.
  */

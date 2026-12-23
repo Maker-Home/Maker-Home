@@ -17,8 +17,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/people/{personId}/affiliations`: record an affiliation for a lower price on a person (docs/design.md
- * MEM-23, recordAffiliation): its type and the day it expires. Nothing of the document is sent. The affiliation is
+ * `POST /admin/people/{personId}/affiliations`: record an affiliation for a lower price on a person
+ * (MEM-23, recordAffiliation): its type and the day it expires. Nothing of the document is sent. The affiliation is
  * sent with the idempotency key the form's page drew, so a second press records no second affiliation (API-4). A
  * refusal goes back to the form, in the server's words at the field it names; a save redraws the Affiliations
  * card of the person's page.

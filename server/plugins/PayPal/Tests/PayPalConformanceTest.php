@@ -32,7 +32,7 @@ use Tests\Support\Integrations\Conformance\PaymentInterfaceConformance;
 
 /**
  * The PayPal plugin passes the payment plugin contract's conformance suite (INT-5,
- * section 8.2, PAY-16) against PayPal's sandbox as recorded: the payer types a card into PayPal's card
+ * `docs/requirements/payments.md`, PAY-16) against PayPal's sandbox as recorded: the payer types a card into PayPal's card
  * fields on the checkout page, which approves the card's order or setup token, and the plugin's script
  * hands back the checkout's id and the one PayPal approved; the recorded company chooses how each capture
  * and its refunds end, a decline by the bank's response code, and counts what it took and gave back. It holds nothing without taking and ends no

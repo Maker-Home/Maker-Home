@@ -1,8 +1,8 @@
 <?php
 
 /*
- * An instructor moves or cancels a class themselves while nobody is signed up for it (docs/design.md
- * EVT-11): the request is kept as made and approved in one moment, with nobody who decided it, and may
+ * An instructor moves or cancels a class themselves while nobody is signed up for it
+ * (EVT-11): the request is kept as made and approved in one moment, with nobody who decided it, and may
  * give no reason. Every other request still keeps one, by the database. The answers of a request and of
  * an event gain a field, so the answers kept for a repeat of the operations that give them, which hold the
  * shape of before, are forgotten.

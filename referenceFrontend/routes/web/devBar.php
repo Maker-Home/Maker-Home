@@ -1,8 +1,8 @@
 <?php
 
 /*
- * One call the development bar lists, opened to show its request and its response (docs/design.md section
- * 5.4): served on any site, to the session that made the call (App\Http\Controllers\DevBar\ShowApiCall).
+ * One call the development bar lists, opened to show its request and its response
+ * (`docs/reference/architecture.md`): served on any site, to the session that made the call (App\Http\Controllers\DevBar\ShowApiCall).
  */
 
 declare(strict_types=1);

@@ -29,7 +29,7 @@ use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
 /**
- * The development bar (D236, R571, docs/design.md section 5.4): every page of a signed-in person who has
+ * The development bar (D236, R571, `docs/reference/architecture.md`): every page of a signed-in person who has
  * it on ends with a table of the calls it made to the API, from the one recorder, with the operation, the
  * request, the status and a refusal's code, the time, the call's bar on one timeline and the server's id
  * for the call; a form's post that redirects shows its calls on the next page, under a group of their own

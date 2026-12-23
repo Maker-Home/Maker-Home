@@ -18,8 +18,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Agreements\TestAgreements;
 
 /**
- * The two parts of a person under 18 signed through one signature request at the door (docs/design.md
- * AGR-6, AGR-8): the full set, since it decides who is checked in. The request says who still signs; each
+ * The two parts of a person under 18 signed through one signature request at the door
+ * (AGR-6, AGR-8): the full set, since it decides who is checked in. The request says who still signs; each
  * call says whose part it is. The request stays open after the first part and reads signed once the
  * person is current, in either order, and the person is checked in once. A part left unsaid for a person
  * under 18 is refused, a guardian's part of an adult is refused, and a part that counts already is

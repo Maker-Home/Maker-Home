@@ -1,8 +1,8 @@
 <?php
 
 /*
- * The webhook queue keeps less of what nobody proved, and more of what its provider needs (docs/design.md
- * OPS-13, SEC-26, INT-9).
+ * The webhook queue keeps less of what nobody proved, and more of what its provider needs
+ * (OPS-13, SEC-26, INT-9).
  *
  * body_base64 may be null: the body of a refused call is kept only up to a small size, a setting, so a
  * caller with no proof cannot fill the disk. body_bytes says how large the body was, whether or not it is

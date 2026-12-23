@@ -36,7 +36,7 @@ use Tests\Support\MemoryLogger;
 /**
  * The daily job announces what the dates have made true, each change once however often it runs and
  * however long it did not, at midnight in the organization's time zone, and decides nothing
- * (MEM-6, docs/design.md section 6.3, MIG-23, MIG-25, R66, R67).
+ * (MEM-6, `docs/reference/pluginsAndHooks.md`, MIG-23, MIG-25, R66, R67).
  */
 final class AnnounceStatusChangesTest extends MembershipsTestCase
 {

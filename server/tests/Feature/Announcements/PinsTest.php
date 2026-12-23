@@ -27,8 +27,8 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\TableText;
 
 /**
- * An announcement is kept in the pinned destinations it ticked from its start to its end (docs/design.md
- * MSG-12): posting takes the destinations a plugin lists with the most each holds; the job each minute works out
+ * An announcement is kept in the pinned destinations it ticked from its start to its end
+ * (MSG-12): posting takes the destinations a plugin lists with the most each holds; the job each minute works out
  * what each destination should hold, writes only when that changes and only after a read answers what the plugin
  * last answered, puts back what the destination held before at the last end and closes its holding; a write
  * whose answer was lost is kept, not written again; a person's change leaves the destination alone until every

@@ -1,6 +1,6 @@
 {{--
-    The pricing levels of a program or a session, on the forms that make and change them (docs/design.md
-    EVT-43, App\Support\Admin\Sessions\PricingLevelForm): one row for each level it offers, none for a new
+    The pricing levels of a program or a session, on the forms that make and change them
+    (EVT-43, App\Support\Admin\Sessions\PricingLevelForm): one row for each level it offers, none for a new
     record, each a name, a line of description, a member's price, a nonmember's price, a materials fee and
     the most registrations of it at one session, with Remove, and "+ Add pricing level" under them (<x-repeater>,
     admin.shared.pricingLevelRow), eight at most. The levels are a table, one row each under the columns' head,
@@ -18,8 +18,8 @@
     class of the seat and of the materials fee, since a level has no id until it is made
     (App\Support\Admin\Sessions\LevelTaxClasses); null draws none.
 
-    Seats are limited by one number for the record or by a number on each level, never both (docs/design.md
-    EVT-43, EVT-6), and the table holds both: each row's Seats cell is a switch No limit, on where the level
+    Seats are limited by one number for the record or by a number on each level, never both
+    (EVT-43, EVT-6), and the table holds both: each row's Seats cell is a switch No limit, on where the level
     has no number, with the level's number beside it while it is off (<x-fits>). With several rows a last
     row, Total seats, all levels together, holds the same switch and number for the record's own seats
     ($seats, as the record stands, empty for none); with one row that row is drawn hidden and the row's

@@ -19,7 +19,7 @@ use Tests\Support\Integrations\Conformance\StorageInterfaceConformance;
 use Tests\Support\Integrations\MemoryPluginStore;
 
 /**
- * The local disk store (docs/design.md section 6.2, SEC-17, CNT-3) passes the `storageInterface`
+ * The local disk store (`docs/reference/pluginsAndHooks.md`, SEC-17, CNT-3) passes the `storageInterface`
  * conformance suite with the abilities its manifest declares, keeps each object under its name inside
  * its folder and nowhere else, refuses a folder inside the application's own, never lets a link inside
  * the folder lead out of it, and never leaves a copy cut short standing as an object.

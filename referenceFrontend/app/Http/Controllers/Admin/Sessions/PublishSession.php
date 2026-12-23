@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/sessions/{sessionId}/publication`: publish a session, so it is on the calendar for everyone it
- * is for (publishSession, docs/design.md W-39 step 7; decision 16 of the sessions plan). A session that lacks
+ * is for (publishSession, W-39 step 7; decision 16 of the sessions plan). A session that lacks
  * what publishing needs is refused with what it lacks, which its page then lists in the server's words.
  * A published session is never taken back. The box carries an idempotency key, so a second press publishes
  * once. It goes with the session's version tag the box was drawn with ({@see RecordTags}).

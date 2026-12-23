@@ -13,8 +13,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\MemoryLogger;
 
 /**
- * The new password sent to changeOwnPassword is kept nowhere but as the password's hash (docs/design.md
- * LOG-3, SEC-62, API-13): sent right, sent and refused, and sent while a collaborator throws, with the
+ * The new password sent to changeOwnPassword is kept nowhere but as the password's hash
+ * (LOG-3, SEC-62, API-13): sent right, sent and refused, and sent while a collaborator throws, with the
  * server's debug pages on for that one, it is in no answer, no log line, no exception as reported with its
  * trace, no audit entry, no stored log, no security event, no hook, no kept idempotency answer, no job and
  * no browser's session.

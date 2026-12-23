@@ -11,7 +11,7 @@ use App\Services\JobQueue\JobQueueItems;
 use App\Support\Refusal;
 
 /**
- * List the items of the job queue (docs/design.md section 5.5, OPS-4): the work that follows from
+ * List the items of the job queue (OPS-4): the work that follows from
  * something that happened, such as delivering a hook, sending a message or processing an incoming
  * webhook. The failed items come first, and stay visible until they are tried again, then the items
  * waiting or being worked.

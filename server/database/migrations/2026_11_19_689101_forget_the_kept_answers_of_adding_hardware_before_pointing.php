@@ -1,8 +1,8 @@
 <?php
 
 /*
- * The answer of a piece of hardware says the event a check-in tablet reaches now, `pointedAt` (docs/design.md
- * HW-11, HW-7), so the answers kept for a repeat of adding a piece, which hold the piece in the shape of
+ * The answer of a piece of hardware says the event a check-in tablet reaches now, `pointedAt`
+ * (HW-11, HW-7), so the answers kept for a repeat of adding a piece, which hold the piece in the shape of
  * before, are forgotten.
  */
 

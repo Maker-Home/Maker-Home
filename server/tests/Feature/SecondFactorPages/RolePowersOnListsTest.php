@@ -12,8 +12,8 @@ use Tests\Feature\SecondFactor\SecondFactorTestCase;
 
 /**
  * A caller whose role's powers are not live is told that a second factor is needed, on a list as on one
- * record, and never that the permission is missing, so that a client knows to ask for it (docs/design.md
- * SEC-21, PRM-11): the lists of the roles tag, through the whole kernel, with the real answer to whether a
+ * record, and never that the permission is missing, so that a client knows to ask for it
+ * (SEC-21, PRM-11): the lists of the roles tag, through the whole kernel, with the real answer to whether a
  * role's powers are live.
  */
 final class RolePowersOnListsTest extends SecondFactorTestCase

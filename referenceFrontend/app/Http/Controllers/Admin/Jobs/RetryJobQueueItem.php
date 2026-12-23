@@ -20,7 +20,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/jobs/queue/{jobQueueItemId}/retry`: try a failed item of the job queue again
- * (retryJobQueueItem, docs/design.md section 5.5). An item that has not failed is refused by the API,
+ * (retryJobQueueItem, `docs/reference/architecture.md`). An item that has not failed is refused by the API,
  * in its own words.
  *
  * It goes back to the background jobs as they were shown when it was pressed: the form carries the

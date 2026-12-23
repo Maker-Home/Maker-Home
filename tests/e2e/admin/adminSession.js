@@ -1,6 +1,6 @@
 // What every spec of the admin screens shares: signing a person in at the frontend as a person does, on
-// the frontend's own sign-in form with the password and, for an admin, its second factor step (docs/design.md
-// SEC-2, SEC-59, API-13: a role's powers are live only in a sign-in session where a second factor was
+// the frontend's own sign-in form with the password and, for an admin, its second factor step
+// (SEC-2, SEC-59, API-13: a role's powers are live only in a sign-in session where a second factor was
 // proven); and confirming it is you, in the one dialog the frontend draws over the page the action was
 // pressed on, whose one answer sends the kept form, or, for a page that only reads, opens that page again.
 // The browser never leaves the frontend for either.

@@ -1,8 +1,8 @@
 <?php
 
 /*
- * A checkout records, as it is begun, which column of the payment settings it asked (docs/design.md
- * PAY-4): recurringCharges, singlePayments or adminCharges, so that a retry asks that column again and
+ * A checkout records, as it is begun, which column of the payment settings it asked
+ * (PAY-4): recurringCharges, singlePayments or adminCharges, so that a retry asks that column again and
  * decides nothing afresh. `checkouts` gains `plugin_use`. A checkout that could still be completed or begun
  * again (one never completed, one whose charge or saving has not succeeded or been dropped) is deleted with
  * its lines, and one that has finished keeps no column, which nothing asks of it.

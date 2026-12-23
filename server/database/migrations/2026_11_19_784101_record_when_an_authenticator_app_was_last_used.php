@@ -1,8 +1,8 @@
 <?php
 
 /*
- * An authenticator app's record says when a code of it was last accepted at a check (docs/design.md
- * SEC-2, POR-16), as a passkey's says when it last answered a challenge. Null until the first.
+ * An authenticator app's record says when a code of it was last accepted at a check
+ * (SEC-2, POR-16), as a passkey's says when it last answered a challenge. Null until the first.
  */
 
 declare(strict_types=1);

@@ -23,8 +23,8 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * A cancel or a move of this session, this and following sessions, or all sessions of a run (docs/design.md
- * EVT-15, EVT-8, EVT-25): which sessions each range reaches and which it leaves as they are, the run's
+ * A cancel or a move of this session, this and following sessions, or all sessions of a run
+ * (EVT-15, EVT-8, EVT-25): which sessions each range reaches and which it leaves as they are, the run's
  * recurrence ended by a cancel past the session named and started again by a move of it, so that it gives the
  * days of the sessions from the one named on, a move its patterns cannot say refused, a session of no run, a
  * range too large and a move named from a session the range leaves refused, one check of the area for every

@@ -91,8 +91,8 @@ export function serverVisits(context) {
 /**
  * Give the browser a virtual authenticator that answers as a passkey would, with the person present and
  * verified. It holds discoverable credentials, so what it registers is a passkey that signs in alone, and
- * a sign-in page's request as it loads (conditional mediation) is answered at once (docs/design.md
- * SEC-70). With `discoverable` false it is a plain security key, whose credential is a second factor alone.
+ * a sign-in page's request as it loads (conditional mediation) is answered at once
+ * (SEC-70). With `discoverable` false it is a plain security key, whose credential is a second factor alone.
  *
  * @param {import('@playwright/test').Page} page The page.
  * @param {import('@playwright/test').BrowserContext} context Its context.

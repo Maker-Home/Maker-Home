@@ -27,8 +27,8 @@ use Tests\Support\Api\People\ReadSampleStatus;
 use Tests\TestCase;
 
 /**
- * An operation that only a first-party frontend may call, as the contract writes it (docs/design.md
- * API-10, API-13, SEC-49, SEC-62): marked `x-firstParty`, its security requiring the integration key,
+ * An operation that only a first-party frontend may call, as the contract writes it
+ * (API-10, API-13, SEC-49, SEC-62): marked `x-firstParty`, its security requiring the integration key,
  * the three values a marked key states among its parameters with the caller's address required, its
  * answers marked no-store and able to carry the browser's handle, and the mark's refusal declared
  * whatever its permission.

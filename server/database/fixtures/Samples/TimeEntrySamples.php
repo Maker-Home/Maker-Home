@@ -10,8 +10,8 @@ use App\Models\Sessions\SessionInstructor;
 use App\Models\TimeEntries\TimeEntry;
 
 /**
- * When the sample instructor really started and stopped the one timed session of the set (docs/design.md
- * INS-2, POR-12): the past session whose attendance the attendance chapter took, which the first sample member
+ * When the sample instructor really started and stopped the one timed session of the set
+ * (INS-2, POR-12): the past session whose attendance the attendance chapter took, which the first sample member
  * who signs in teaches ({@see AttendanceSamples}, {@see InstructorSamples}), and whose program the pay
  * arrangements chapter pays by the hours taught ({@see PayArrangementSamples}). No other session is timed, so
  * no other has times. They pressed Start session a few minutes after its scheduled start, and

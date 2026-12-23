@@ -7,8 +7,8 @@ namespace Tests\Feature\FrontendSignIn;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Who the audit trail says acted when a first-party frontend signs a browser in and out (docs/design.md
- * AUD-1, API-13): the system, with no credential of its own, for the cause `frontendSignIn`, with the
+ * Who the audit trail says acted when a first-party frontend signs a browser in and out
+ * (AUD-1, API-13): the system, with no credential of its own, for the cause `frontendSignIn`, with the
  * browser's address as the frontend stated it and the frontend's key as what vouched for it.
  */
 final class ActorsTest extends FrontendSignInTestCase

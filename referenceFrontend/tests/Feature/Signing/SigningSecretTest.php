@@ -13,8 +13,8 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\MemoryLogger;
 
 /**
- * The secrets of a code and a link to sign pass through the frontend's pages (docs/design.md
- * AGR-6, SEC-18, SEC-19, LOG-3): after each outcome (the page, signed, refused, not working) a code's
+ * The secrets of a code and a link to sign pass through the frontend's pages
+ * (AGR-6, SEC-18, SEC-19, LOG-3): after each outcome (the page, signed, refused, not working) a code's
  * secret is in no address a page goes on to, no page's markup or headers, the session's old input, any
  * key of the session but where the codes are kept, and no entry of the log; a link's secret is kept
  * nowhere at all. Both landings send no referrer.

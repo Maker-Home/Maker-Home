@@ -14,8 +14,8 @@ use Database\Fixtures\SessionFixture;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A changed price of the program of a published session, as the people who paid for it meet it (docs/design.md
- * EVT-1, EVT-8): what anyone has paid never changes, nothing more is owed, nothing is given back and nobody is
+ * A changed price of the program of a published session, as the people who paid for it meet it
+ * (EVT-1, EVT-8): what anyone has paid never changes, nothing more is owed, nothing is given back and nobody is
  * told; and so for a changed price and fewer seats on the program of a run, which frees and takes no seat.
  */
 final class SessionPriceChangeTest extends RegistrationsTestCase

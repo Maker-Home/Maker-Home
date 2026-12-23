@@ -18,8 +18,8 @@ use Tests\Support\Registrations\ConcurrentSignatureRequestEmail;
 use Tests\Support\Registrations\ConcurrentSignatureRequestSigning;
 
 /**
- * Two phones signing through one signature request at once, a code's or an emailed link's (docs/design.md
- * AGR-6, SEC-32): each signs in a process of its own, released together from a gate, so they truly meet.
+ * Two phones signing through one signature request at once, a code's or an emailed link's
+ * (AGR-6, SEC-32): each signs in a process of its own, released together from a gate, so they truly meet.
  * Signing locks the request and asks that it is open before it records, so one signature is recorded and
  * the other is refused. A person under 18 whose own part and a parent's or guardian's are sent through one
  * request at once has both recorded, one after the other, and is checked in once. Two presses of Email the link for two people of one class at once, at the last

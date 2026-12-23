@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/demand/suggestions/{sessionRequestId}/messages`: Send, from the messages about a class
- * suggestion on the admin's side ({@see ShowSuggestionMessages}) (`sendSessionRequestMessage`, docs/design.md
+ * suggestion on the admin's side ({@see ShowSuggestionMessages}) (`sendSessionRequestMessage`,
  * EVT-17): a steward's or an admin's message to the person who suggested it. It sends the message as typed, with
  * the key the form carries, so a second press sends once (API-4). Sent, it lands back on the thread; refused, it
  * goes back to the form in the server's words, what was typed kept.

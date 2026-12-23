@@ -29,7 +29,7 @@ use Plugins\PayPal\PayPalSettings;
 
 /**
  * One-time payments approved with PayPal's button and completed from the query of a payer PayPal's
- * script sent the whole page away (docs/design.md section 8.2, R247, PAY-16): the button's order carries
+ * script sent the whole page away (`docs/requirements/payments.md`, R247, PAY-16): the button's order carries
  * the checkout's state on both ways back, and the payer comes back and pays once however often the
  * checkout is completed, can turn back and try again on the same order, and completes only the checkout begun,
  * as it was begun, from that checkout's own return. A payment PayPal turns down is a failed charge; one

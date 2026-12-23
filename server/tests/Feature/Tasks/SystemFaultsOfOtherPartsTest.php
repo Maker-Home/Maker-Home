@@ -20,8 +20,8 @@ use Tests\Feature\Hooks\HooksTestCase;
 use Tests\Support\Hooks\FakeOutboundHttp;
 
 /**
- * The faults of the system faults task list that other parts record in their own tables (docs/design.md
- * QUE-3, LOG-5): a job that failed for good, and a hook's delivery that failed. Each is made as it is in
+ * The faults of the system faults task list that other parts record in their own tables
+ * (QUE-3, LOG-5): a job that failed for good, and a hook's delivery that failed. Each is made as it is in
  * production, by a worker trying a real delivery until it fails, and leaves the task list when it is tried
  * again or replayed; a delivery whose subscription was removed, which nobody can replay, is no fault.
  * The task list's reader is asked directly: these tests stand on the hooks part's own base, whose callers

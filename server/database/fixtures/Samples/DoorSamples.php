@@ -21,7 +21,7 @@ use App\Support\Certifications\CertificationDetails;
 use App\Support\Refusal;
 
 /**
- * The sample doors that take the access card (docs/design.md section 2.1, ACC-7): a door reader at each
+ * The sample doors that take the access card (ACC-7): a door reader at each
  * area {@see SampleSetWords::DOORS} names, the building's main entrance, the wood shop's rear door and the
  * machine shop's own door. Each is added by the sample admin as hardware of the reader's type, located at
  * its area, reading the access card alone, as a card reader does, and not set up: a reader is set up on

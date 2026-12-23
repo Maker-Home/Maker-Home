@@ -21,7 +21,7 @@ use Tests\Support\StaticSettings;
 use Tests\TestCase;
 
 /**
- * The watch on stuck jobs (docs/design.md section 5.5, R86): a job a worker has held longer than the
+ * The watch on stuck jobs (`docs/reference/architecture.md`, R86): a job a worker has held longer than the
  * setting allows, or than its own longer limit and the grace, is reported once, at error, and is left
  * exactly as it is, never restarted or taken back.
  */

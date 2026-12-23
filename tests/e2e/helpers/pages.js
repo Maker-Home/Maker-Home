@@ -1,4 +1,4 @@
-// What every page the frontend serves must do (docs/codingStandards.md, Pages and JavaScript; docs/design.md
+// What every page the frontend serves must do (docs/codingStandards.md, Pages and JavaScript;
 // SEC-18): carry a content security policy that allows no inline script or style and nothing from another
 // host, and work at 360 pixels wide with no sideways scrolling. openPage() is the helper a spec opens a
 // page with: it checks the policy header, runs axe and checks that the page does not scroll sideways, at

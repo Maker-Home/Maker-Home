@@ -24,8 +24,8 @@ use Psr\Log\LoggerInterface;
 use Tests\Feature\Integrations\IntegrationsTestCase;
 
 /**
- * A page of the gateway's transactions read as the core reads it, through the guard (docs/design.md
- * PAY-14, INT-11): a full page that holds a charge taken and then voided, which is two transactions, is no
+ * A page of the gateway's transactions read as the core reads it, through the guard
+ * (PAY-14, INT-11): a full page that holds a charge taken and then voided, which is two transactions, is no
  * fault of the plugin, both are written, and the mark moves. The gateway is recorded, and nothing leaves
  * the process.
  */

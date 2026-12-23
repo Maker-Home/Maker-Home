@@ -1,8 +1,8 @@
 <?php
 
 /*
- * Proving again who you are is reauthentication, the name widely used systems give it (docs/design.md
- * section 4). This renames the database's own names and the stored values that held the build's old
+ * Proving again who you are is reauthentication, the name widely used systems give it
+ * (`docs/reference/glossary.md`). This renames the database's own names and the stored values that held the build's old
  * phrase for it, so the code that reads them by their new names finds them. It names the old names as
  * plain strings and uses no class of the code.
  *

@@ -2,7 +2,7 @@
 
 /*
  * Four facts the memberships records lacked, and the key of the once-only claim on an announcement
- * (MEM-3, MEM-8, MEM-17, MIG-14, MIG-23, R66, docs/design.md section 6.3).
+ * (MEM-3, MEM-8, MEM-17, MIG-14, MIG-23, R66, `docs/reference/pluginsAndHooks.md`).
  *
  * - A plan says whether its memberships may be paused (`allows_pause`, MEM-8). A plan made before this
  *   was kept is marked as allowing it, which is what held for it until now.

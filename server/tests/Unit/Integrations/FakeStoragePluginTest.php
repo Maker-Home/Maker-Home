@@ -10,7 +10,7 @@ use Tests\Support\Integrations\Conformance\StorageInterfaceConformance;
 use Tests\Support\Integrations\FakeStoragePlugin;
 
 /**
- * The fake storage plugin passes its contract's conformance suite (INT-5, docs/design.md section 6.2).
+ * The fake storage plugin passes its contract's conformance suite (INT-5, `docs/reference/pluginsAndHooks.md`).
  */
 final class FakeStoragePluginTest extends StorageInterfaceConformance
 {

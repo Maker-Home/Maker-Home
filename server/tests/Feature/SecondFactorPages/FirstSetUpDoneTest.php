@@ -16,8 +16,8 @@ use Tests\Support\FirstParty\MarkedFrontend;
 use Tests\Support\FirstParty\MarkedFrontends;
 
 /**
- * Where Done leads on the recovery codes of a first set-up that nothing kept leads on from (docs/design.md
- * section 5, OPS-31): to the first-party frontend's home, the earliest registered where there are more,
+ * Where Done leads on the recovery codes of a first set-up that nothing kept leads on from
+ * (`docs/reference/architecture.md`, OPS-31): to the first-party frontend's home, the earliest registered where there are more,
  * and to the factors page where none is registered; a frontend whose key was revoked or whose client
  * was removed is passed over; a sign-in's kept address still wins, and a later set-up or new codes lead
  * to the factors page.

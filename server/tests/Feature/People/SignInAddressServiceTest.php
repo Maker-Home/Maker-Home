@@ -20,8 +20,8 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
 /**
- * One sign-in address per person, and no address shared by two people whatever its case (docs/design.md
- * D124, MEM-20); a change for another person records the ID seen and the old address is told (MEM-21).
+ * One sign-in address per person, and no address shared by two people whatever its case
+ * (D124, MEM-20); a change for another person records the ID seen and the old address is told (MEM-21).
  */
 final class SignInAddressServiceTest extends PeopleTestCase
 {

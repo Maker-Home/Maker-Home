@@ -10,7 +10,7 @@ use App\Support\JobQueue\QueueItem;
 use App\Support\Refusal;
 
 /**
- * Try a failed item of the job queue again (docs/design.md section 5.5): it waits on the job queue from now,
+ * Try a failed item of the job queue again (OPS-4): it waits on the job queue from now,
  * with its attempts set back to none, and keeps its id. An item whose work is no longer in the code, or
  * that no worker takes from the job queue, stays failed and is refused, since it would only fail again or wait for
  * good (R370).

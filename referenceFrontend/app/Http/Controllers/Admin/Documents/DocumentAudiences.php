@@ -13,8 +13,8 @@ use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
 
 /**
- * The plans, roles and certifications a document's audience names, read from the API (docs/design.md
- * CNT-1, CNT-7, listPlans, listRoles, listCertifications): for the forms, every plan, role and
+ * The plans, roles and certifications a document's audience names, read from the API
+ * (CNT-1, CNT-7, listPlans, listRoles, listCertifications): for the forms, every plan, role and
  * certification a document may be for, each list or the refusal of it, a deleted certification left out,
  * the three asked together in one round of the request's pool. A screen that only shows an audience reads
  * none of them: the audience names its plan, role or certification by its id and its name.

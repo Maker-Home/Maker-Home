@@ -19,8 +19,8 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * An admin's hold of a case's sequence, for a hardship or for a promise to pay by a day (docs/design.md
- * PAY-26): while it is in force, no step of the case is sent and the case is not retried by itself. It is
+ * An admin's hold of a case's sequence, for a hardship or for a promise to pay by a day
+ * (PAY-26): while it is in force, no step of the case is sent and the case is not retried by itself. It is
  * in force while it is not released and its day, where it has one, has not passed. Its release is written
  * on it, once, with who released it. Written only through {@see RecoveryHolds}.
  *

@@ -18,8 +18,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/programs/{programId}/instructors/new`, and the same by POST: Add an instructor, from a program's page (docs/design.md
- * CERT-11): the program (readProgram), and a search of the roll by the words of a name or an email address
+ * `GET /admin/programs/{programId}/instructors/new`, and the same by POST: Add an instructor, from a program's page
+ * (CERT-11): the program (readProgram), and a search of the roll by the words of a name or an email address
  * (listPeople), ten at a time by its own cursor, only once enough is typed. Each person found has Add,
  * a form that adds them to the program's instructors ({@see AddProgramInstructor}). Its box is the kit's
  * combobox, which asks this page by POST as a person types and reads its rows; with script off it is a GET

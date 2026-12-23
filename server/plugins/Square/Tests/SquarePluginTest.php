@@ -38,7 +38,7 @@ use Plugins\Square\SquareTerms;
 use Tests\Support\Integrations\Conformance\PaymentInterfaceConformance;
 
 /**
- * The Square plugin (docs/design.md section 8.2, PAY-64) passes the `paymentInterface` conformance suite
+ * The Square plugin (`docs/requirements/payments.md`, PAY-64) passes the `paymentInterface` conformance suite
  * against Square's API as its reference documents it: Square's card fields at a checkout completed only as
  * it was begun, a card saved on file under a customer and charged later, refunds in full and in part and
  * never past what is left, a charge found again by the system's own reference when its answer was lost,

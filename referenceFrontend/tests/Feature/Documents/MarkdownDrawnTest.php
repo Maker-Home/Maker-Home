@@ -12,7 +12,7 @@ use Tests\Support\MarkdownCases;
 use Tests\TestCase;
 
 /**
- * A version's text drawn by the one component that draws every format (<x-feature::documents.version-body>, docs/design.md
+ * A version's text drawn by the one component that draws every format (<x-feature::documents.version-body>,
  * CNT-7, SEC-19): every case of the shared Markdown file drawn with no element, attribute or address but
  * the reader's own; a line drawn with no space the writer did not type; a tight list and a loose one; a
  * link and a file drawn as their text where links are off; and a body of the marks and a plain one drawn

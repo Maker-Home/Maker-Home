@@ -34,7 +34,7 @@ use Plugins\AffiniPay\AffiniPayPlugin;
 use Tests\Support\Integrations\Conformance\PaymentInterfaceConformance;
 
 /**
- * Card payments through the AffiniPay gateway (docs/design.md section 8.2, PAY-1, PAY-2, PAY-16) pass the
+ * Card payments through the AffiniPay gateway (`docs/requirements/payments.md`, PAY-1, PAY-2, PAY-16) pass the
  * `paymentInterface` conformance suite with the abilities its manifest declares, against the gateway as
  * its reference documents it: a checkout completes only as it was begun, from its own entry; a one-time
  * token from the hosted fields is charged, or saved as a card and the card charged; every charge and

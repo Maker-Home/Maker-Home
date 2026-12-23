@@ -22,8 +22,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/people/{personId}/violations/new`: Record violation, a page that is its form (docs/design.md
- * VIO-2, D317, recordViolation), which the Violations tab of a person's page leads to: under the record head
+ * `GET /admin/people/{personId}/violations/new`: Record violation, a page that is its form
+ * (VIO-2, D317, recordViolation), which the Violations tab of a person's page leads to: under the record head
  * with Back to the person and Record where Save stands, drawn disabled with the kit's sentence for a person who
  * may not record violations. Its fields: the type, of those not retired ({@see ViolationTypeChoices}); when it
  * happened, now to start with; what happened; the words for the person; what follows, which starts as the

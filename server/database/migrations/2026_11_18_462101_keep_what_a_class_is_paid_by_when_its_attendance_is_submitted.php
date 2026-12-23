@@ -1,8 +1,8 @@
 <?php
 
 /*
- * What a class keeps of how its instructors are paid when its attendance is submitted (docs/design.md
- * INS-3, INS-4, P7): `event_submitted_pay_arrangements`, one for a class at most, the terms in force at that
+ * What a class keeps of how its instructors are paid when its attendance is submitted
+ * (INS-3, INS-4, P7): `event_submitted_pay_arrangements`, one for a class at most, the terms in force at that
  * moment, its type null where none was set, whether they were its course's and whether the shares were
  * equal parts; and `event_submitted_pay_shares`, each instructor's percent in force then. Both are records
  * kept as written: a merge of two people moves a share to the person kept and changes nothing else, so a

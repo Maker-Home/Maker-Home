@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The site's theme a person chooses, Light, Dark or Auto (docs/design.md section 5.4, API-27), with the
+ * The site's theme a person chooses, Light, Dark or Auto (`docs/reference/architecture.md`, API-27), with the
  * client faked: the control is drawn in Preferences with the present choice pressed, the account menu
  * holds none and offers Preferences, and a page for nobody signed in is light with no control, whatever the cookie says;
  * Frontend components shows a signed-in person's theme and account menu; each

@@ -1,8 +1,8 @@
 <?php
 
 /*
- * The fingerprint of a stored file's plain bytes is empty exactly for a file kept encrypted (docs/design.md
- * SEC-4, AUD-9): a row written before the column could be empty loses its fingerprint through the audit
+ * The fingerprint of a stored file's plain bytes is empty exactly for a file kept encrypted
+ * (SEC-4, AUD-9): a row written before the column could be empty loses its fingerprint through the audit
  * path, as the system's doing, and a check holds every later row to it, so no write can put one back. An
  * audit entry written before keeps what it says, since the trail is never rewritten.
  */

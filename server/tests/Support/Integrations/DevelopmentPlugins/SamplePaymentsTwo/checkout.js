@@ -1,4 +1,4 @@
-// The sample payment company's own checkout script (docs/design.md section 8.2, PAY-1, PAY-2): the
+// The sample payment company's own checkout script (`docs/requirements/payments.md`, PAY-1, PAY-2): the
 // frontend serves it from its own origin, and it sets window.mhCheckoutPlugin. Its fields are plain
 // test fields whose values choose the outcome; it takes no card, and nothing here reaches another host.
 // mount() draws the fields into the element it is given, with the settings the checkout's presentation

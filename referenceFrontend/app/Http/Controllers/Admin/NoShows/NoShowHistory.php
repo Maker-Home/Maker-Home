@@ -13,8 +13,8 @@ use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
 
 /**
- * What the No-shows history of a block's page and of a person's No-shows card draws (docs/design.md
- * EVT-21): a page of the person's no-shows, the newest class first (listPersonNoShows), and the person's
+ * What the No-shows history of a block's page and of a person's No-shows card draws
+ * (EVT-21): a page of the person's no-shows, the newest class first (listPersonNoShows), and the person's
  * blocks (listRegistrationBlocks by the person). Each read is its refusal, as the page shows it, where it
  * was refused, so that the rest of the page is still drawn. A page that reads several things at once asks
  * for both with its other reads ({@see self::ask()}) and draws them from those calls ({@see self::drawn()});

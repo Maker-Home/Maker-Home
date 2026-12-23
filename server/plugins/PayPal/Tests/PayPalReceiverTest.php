@@ -18,8 +18,8 @@ use Plugins\PayPal\PayPalSettings;
 use Tests\Support\Integrations\Conformance\WebhookReceiverConformance;
 
 /**
- * The PayPal plugin's incoming calls pass the webhook receiver's conformance suite (docs/design.md
- * INT-5, INT-9, SEC-26, R205) against PayPal as recorded. Its two types of call each have their place: a
+ * The PayPal plugin's incoming calls pass the webhook receiver's conformance suite
+ * (INT-5, INT-9, SEC-26, R205) against PayPal as recorded. Its two types of call each have their place: a
  * signed notification, about a capture, is the genuine call proven at the door and named by PayPal's own
  * id for it, and forged, replayed late or changed on the way it is refused; a legacy notification, about a
  * subscription, carries no proof and is the call asked back, proven when PayPal confirms it and refused

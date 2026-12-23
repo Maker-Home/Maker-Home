@@ -7,8 +7,8 @@ namespace Tests\Feature\FrontendReauthentication;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Who the audit trail says asked for and gave a reauthentication through a first-party frontend (docs/design.md
- * AUD-1, AUD-4, SEC-54): the person whose token came with the key, by the operation that wrote the entry,
+ * Who the audit trail says asked for and gave a reauthentication through a first-party frontend
+ * (AUD-1, AUD-4, SEC-54): the person whose token came with the key, by the operation that wrote the entry,
  * with the address the frontend stated, vouched for by its key; never the system's doing.
  */
 final class ActorsTest extends FrontendReauthenticationTestCase

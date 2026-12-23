@@ -9,12 +9,12 @@ namespace Tests\Support\Standards;
  * Each old word has its own allowlist.
  *
  * - `provider`: the installable folder that connects an outside system is a plugin, and the word
- *   "provider" alone is used only in code, for a payment company (docs/design.md section 4). What keeps it
+ *   "provider" alone is used only in code, for a payment company (`docs/reference/glossary.md`). What keeps it
  *   is a payment provider's names of code, and the framework's and the libraries' own: Laravel's service
  *   providers and user provider, the sign-on library's column, and classes the framework and the libraries
  *   name so.
  * - `queue`: what needs a person is a task on a task list, and the word "queue" alone is no word of this
- *   project (docs/design.md section 4). What keeps it is the job queue's and the webhook queue's own, in
+ *   project (`docs/reference/glossary.md`). What keeps it is the job queue's and the webhook queue's own, in
  *   full, and the framework's: Laravel's queue, its connections, its workers and its named queues, which
  *   the job queue's parts and the tests that give a queue of their own name. A comment line is not read
  *   for it. In the task lists' own folders only those names allow it, and every line is read.
@@ -47,7 +47,7 @@ final class OldWordAllowlist
     /** @var array<string, list<string>> For each old word, what may hold its letters anywhere: the framework's and the libraries' names. */
     public const array ANYWHERE = [
         'provider' => [
-            // A payment provider's names of code (docs/design.md section 4, payment company).
+            // A payment provider's names of code (`docs/reference/glossary.md`, payment company).
             '/[A-Za-z]*[Pp]rovider(?:IdFields|Reference|RecordId|Status|CustomerReference)[A-Za-z]*/',
             '/[A-Za-z]*[Aa]tProvider[A-Za-z]*/',
             '/[A-Za-z_]*(?:[Pp]rovider|PROVIDER)_?(?:[Rr]eference|REFERENCE|[Ss]tatus|[Tt]ransactions?|TRANSACTIONS?|[Ff]ault|FAULT|Id\b)[A-Za-z_]*/',

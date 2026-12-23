@@ -9,8 +9,8 @@ use App\Support\Contract\QueryBoolean;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * The one filter by which every list of a record that retires keeps its retired records apart (docs/design.md
- * ADM-1, API-5): `retired`, a yes or no that is false where it is left out, so a list gives the records not
+ * The one filter by which every list of a record that retires keeps its retired records apart
+ * (ADM-1, API-5): `retired`, a yes or no that is false where it is left out, so a list gives the records not
  * retired unless `retired=true` is asked, which gives the retired ones alone. A list's form request adds
  * {@see rules()} to its own and declares, beside them, `#[Describes(RetiredFilter::WORDS, field: 'retired')]`,
  * `#[InputDefault('retired', false)]` and the {@see Filter} that reads the row's

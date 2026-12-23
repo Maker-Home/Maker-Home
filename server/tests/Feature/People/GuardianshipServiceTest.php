@@ -13,8 +13,8 @@ use App\Support\People\NewPerson;
 use App\Support\Refusal;
 
 /**
- * A guardian is an adult tied to a young person under 18, both by a recorded date of birth (docs/design.md
- * AGE-8, AGE-7).
+ * A guardian is an adult tied to a young person under 18, both by a recorded date of birth
+ * (AGE-8, AGE-7).
  */
 final class GuardianshipServiceTest extends PeopleTestCase
 {

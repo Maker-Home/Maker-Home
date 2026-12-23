@@ -2,7 +2,7 @@
 
 /*
  * The queue connection of import runs, `imports`, becomes the connection of long jobs, `long`, with its
- * queue of the same name, which mh-long-worker drains (docs/design.md section 5.5, OPS-20, MIG-3). A job
+ * queue of the same name, which mh-long-worker drains (`docs/reference/architecture.md`, OPS-20, MIG-3). A job
  * left under the old name would wait for good, since no worker takes that queue any more, so every job
  * on the queue `imports` moves to `long`: a waiting one, and one a worker held when it was stopped, which
  * the long connection hands on after its time as the old one did. A failed job that names the old

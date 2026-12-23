@@ -13,8 +13,8 @@ use Tests\Support\Api\GuardedWrites;
 use Tests\Support\FakeActorContext;
 
 /**
- * The writes of an application to teach take the tag of its row, since it has no read of one (docs/design.md
- * API-26, EVT-41), the clock stopped: accepting and declining it, and the person's withdrawing it, are each
+ * The writes of an application to teach take the tag of its row, since it has no read of one
+ * (API-26, EVT-41), the clock stopped: accepting and declining it, and the person's withdrawing it, are each
  * refused without the tag, and from a tag a change of what it shows moved past, here the applicant's name, with
  * nothing written and no audit entry, and taken from the current one, answering it with its new tag.
  *

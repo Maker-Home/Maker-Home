@@ -32,8 +32,8 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * A cancel or a move of several sessions of a run, as the people registered on them meet it (docs/design.md
- * EVT-15, EVT-8, PAY-10): each session of the range is canceled or moved by the rules of one session, so each
+ * A cancel or a move of several sessions of a run, as the people registered on them meet it
+ * (EVT-15, EVT-8, PAY-10): each session of the range is canceled or moved by the rules of one session, so each
  * registration of a canceled session is canceled and refunded in full to the method that paid, or waits in the
  * treasurer's list with nothing owed, and each person is told once for each session; a moved session keeps each
  * seat, tells each person, and gives everything back to one who cancels before it starts as moved. A session

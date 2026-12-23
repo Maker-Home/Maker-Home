@@ -16,7 +16,7 @@ use Tests\Feature\Registrations\RegistrationsTestCase;
 
 /**
  * Two of the four adds that name what they add in the body: a guardian put on a person's record and an instructor put
- * on a program's list (docs/design.md section 3, the ruling that each is a POST to its collection with the id in the
+ * on a program's list (the ruling that each is a POST to its collection with the id in the
  * body, and takes an `Idempotency-Key`). A repeat with the same key answers the first and does the thing once; adding
  * what is already there changes nothing and answers as it stands; and the person named in the body is asked of the
  * caller as the path's person was, so one the caller may not see is answered as nobody.

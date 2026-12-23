@@ -29,7 +29,7 @@ use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The charger and its worker (PAY-16, MIG-14, docs/design.md section 8.2): an order is a charge row and a
+ * The charger and its worker (PAY-16, MIG-14, `docs/requirements/payments.md`): an order is a charge row and a
  * job, made in the caller's transaction and gone with it; the job run twice charges once; a line billed
  * elsewhere is refused; an order of no lines is never made; an order made with the payer there is dropped unsent past its life and a
  * renewal's never is; a pending charge is settled by reading it; a charge whose answer was lost stays in

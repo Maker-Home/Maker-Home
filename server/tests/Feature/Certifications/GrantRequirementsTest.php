@@ -30,8 +30,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Agreements\TestAgreements;
 
 /**
- * A certification is granted only to a person who meets every requirement of its joined list (docs/design.md
- * CERT-15, ACC-30, CERT-4, CERT-7): its own, and, where an area marks it as required, what that area lists and
+ * A certification is granted only to a person who meets every requirement of its joined list
+ * (CERT-15, ACC-30, CERT-4, CERT-7): its own, and, where an area marks it as required, what that area lists and
  * what every area above it lists, each requirement once. The full set, since it is permissions and stands in front
  * of access. Unmet is refused `requirementsNotMet`, naming each certification and what is missing in each type's
  * words, and nothing is written; met is granted. A certification attached without the mark, or only to a retired

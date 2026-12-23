@@ -13,8 +13,8 @@ use Tests\ApiTestCase;
 use Tests\Support\IntegrationKeys\CountingSecretCheck;
 
 /**
- * Looking a presented key up does the same work whether or not its short id names a key (docs/design.md
- * API-22, SEC-10): the same queries, and one comparison of the secret against a hash of the same length, for a
+ * Looking a presented key up does the same work whether or not its short id names a key
+ * (API-22, SEC-10): the same queries, and one comparison of the secret against a hash of the same length, for a
  * short id that names no key as for a right key and for a wrong secret behind a right short id. Counted,
  * not timed, so the test holds on any machine. A text not of a key's shape is no key and compares nothing.
  */

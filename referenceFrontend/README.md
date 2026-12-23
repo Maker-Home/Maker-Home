@@ -1,6 +1,6 @@
 # referenceFrontend
 
-The reference frontend: the public pages, the member's pages and the admin pages. It is a Laravel app of its own, with Blade templates and the Tabler kit, which is built on Bootstrap (`docs/design.md` section 5.4). It uses the published API and nothing else (P2), and shares no code with the API server (D161). It has no database.
+The reference frontend: the public pages, the member's pages and the admin pages. It is a Laravel app of its own, with Blade templates and the Tabler kit, which is built on Bootstrap (`docs/reference/architecture.md`). It uses the published API and nothing else (P2), and shares no code with the API server (D161). It has no database.
 
 ## Running it
 
@@ -40,4 +40,4 @@ It runs in the development containers (`dev/README.md`), at <https://frontend.lo
 
 ## Where to look next
 
-What the frontend is for is `docs/design.md` section 5.4, with section 12 for the member's pages and section 13 for the admin pages. How a page is written is `docs/codingStandards.md`, Pages and JavaScript. What the browser tests cover is `tests/e2e/README.md`.
+What the frontend is for is `docs/reference/architecture.md`, with `docs/requirements/portal.md` for the member's pages and `docs/requirements/admin.md` for the admin pages. How a page is written is `docs/codingStandards.md`, Pages and JavaScript. What the browser tests cover is `tests/e2e/README.md`.

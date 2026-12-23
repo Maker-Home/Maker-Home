@@ -7,7 +7,7 @@ namespace Tests\Support\Standards;
 /**
  * Where the word "proof" may still stand, for the standards test's rule `reauthenticationWord`
  * ({@see StandardsChecker}): a person proving again who they are is a reauthentication, in the code, the
- * database, the contract and the screens (docs/design.md section 4). What keeps the word is a proof of
+ * database, the contract and the screens (`docs/reference/glossary.md`). What keeps the word is a proof of
  * something else: a proof of address, which is a type of identity document, a plugin's proof of where an
  * incoming call came from, with the core's code and tests that handle one, a second factor's proof in a
  * token, a write that outlasts a rollback, and the made-up ids of tests that

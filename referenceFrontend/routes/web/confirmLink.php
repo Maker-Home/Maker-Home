@@ -1,8 +1,8 @@
 <?php
 
 /*
- * A reauthentication given by an emailed link, for a person whose only reauthentication is one (docs/design.md
- * SEC-59, R91): the dialog's press that asks for the link, and where the link lands with its secret in the
+ * A reauthentication given by an emailed link, for a person whose only reauthentication is one
+ * (SEC-59, R91): the dialog's press that asks for the link, and where the link lands with its secret in the
  * query, which sends the browser on to the same address with no query, the page with the press that gives the
  * reauthentication. It stands outside the signed-in door: the door would keep the landing's whole address to
  * come back to, and it answers a browser with nobody signed in itself.

@@ -19,8 +19,8 @@ use App\Support\Settings\SettingChecks;
 use Tests\TestCase;
 
 /**
- * Every whole-number setting has a floor its part registered beside its declaration (docs/design.md
- * OPS-16): a size, a limit, a count of days or seconds that the part cannot work with is refused before it
+ * Every whole-number setting has a floor its part registered beside its declaration
+ * (OPS-16): a size, a limit, a count of days or seconds that the part cannot work with is refused before it
  * is stored, so one mistaken setSetting cannot take the server out with no way back through the API.
  */
 final class IntegerSettingFloorsTest extends TestCase
