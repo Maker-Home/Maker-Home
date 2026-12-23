@@ -10,13 +10,9 @@ namespace App\Contracts;
  */
 interface OperatorDetails
 {
-    /**
-     * The host the command was run on: the server's own name, never a container's.
-     */
+    /** The host the command was run on: the server's own name, never a container's. */
     public function host(): string;
 
-    /**
-     * The operating-system account that ran it: its login name, or its numeric id when it has none.
-     */
+    /** The operating-system account that ran it: its login name, or its numeric id when it has none. */
     public function account(): string;
 }

@@ -15,8 +15,6 @@ use App\Support\PeopleSets\PeopleSetChoice;
  */
 interface AudienceRecord
 {
-    /**
-     * The set of people the record is for; null where it is for every person signed in.
-     */
+    /** The set of people the record is for; null where it is for every person signed in. */
     public function audience(): ?PeopleSetChoice;
 }

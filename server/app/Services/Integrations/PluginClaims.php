@@ -20,9 +20,7 @@ final readonly class PluginClaims
     /** The front of each claim's key. */
     private const string PREFIX = 'pluginClaim.';
 
-    /**
-     * @param  LockProvider  $locks  The store whose locks are the claims.
-     */
+    /** @param  LockProvider  $locks  The store whose locks are the claims. */
     public function __construct(private LockProvider $locks) {}
 
     /**
@@ -40,7 +38,6 @@ final readonly class PluginClaims
      * Claim a key for a time: true when it was free and is now the caller's, false while another holds it.
      *
      * @param  string  $key  The key, already the plugin's own.
-     * @param  int  $seconds  How long the claim stands.
      */
     public function claim(string $key, int $seconds): bool
     {

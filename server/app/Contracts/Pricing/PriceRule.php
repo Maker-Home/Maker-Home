@@ -15,9 +15,7 @@ use App\Support\Stubs\RuleCalls;
  */
 interface PriceRule
 {
-    /**
-     * The rule's name, as an adjustment it makes names it and the log says it.
-     */
+    /** The rule's name, as an adjustment it makes names it and the log says it. */
     public function name(): string;
 
     /**

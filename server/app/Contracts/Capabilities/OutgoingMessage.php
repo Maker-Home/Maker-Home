@@ -7,7 +7,7 @@ namespace App\Contracts\Capabilities;
 use App\Enums\Integrations\MessageChannel;
 
 /**
- * One message for a transport to carry (docs/design.md section 14.1, MSG-1, MSG-8, R82). The wording is
+ * One message for a transport to carry (MSG-1, MSG-8). The wording is
  * already filled in by the core; the transport only carries it. The subject and the text are plain
  * text, with nothing escaped for any product: the transport escapes what its product reads as markup or
  * as a mention, so every character shows as written. The HTML form, where there is one, is HTML.

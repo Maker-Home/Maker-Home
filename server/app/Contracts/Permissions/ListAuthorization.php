@@ -17,8 +17,8 @@ interface ListAuthorization
 {
     /**
      * Every row where the caller holds the permission for every record; otherwise what their limited
-     * holdings of it reach, with the roles' powers live, and their own rows where the mine twin is built
-     * in for its holder. Nothing where none of these holds.
+     * holdings of it reach, with the roles' powers live, and their own rows where the mine twin is part of
+     * the answer for its holder. Nothing where none of these holds.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $every  The list's permission for every record.

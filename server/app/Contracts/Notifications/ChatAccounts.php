@@ -13,7 +13,7 @@ use App\Support\Notifications\ChatAccountLink;
 use App\Support\Refusal;
 
 /**
- * People's accounts at chat transports (SLK-2, D149): one of a person's contact points,
+ * People's accounts at chat transports (SLK-2): one of a person's contact points,
  * at most one at each transport. A chat transport finds an account by matching the person's email
  * address and ties it, or an admin ties one by hand where none matches. Every write is one transaction,
  * joined to the caller's when one is open, and needs somebody known to be acting.
@@ -32,7 +32,7 @@ interface ChatAccounts
      * Tie the person to their account at a chat transport, in place of the one tied there before. A match
      * never replaces a tie made by hand or by an import, and an import's tie never replaces one made by
      * hand: that tie is answered as it stands. An import's tie takes the account from another person who
-     * holds it only by a match (R243), and the answer says so.
+     * holds it only by a match (SLK-2), and the answer says so.
      *
      * @param  Person  $person  The person.
      * @param  InstalledPlugin  $plugin  The transport.
@@ -41,10 +41,10 @@ interface ChatAccounts
      * @return ChatAccountLink|Refusal The person's tie there now, and whether it was taken from another
      *                                 person's match. A refusal with code `notFound` for a plugin that is not a chat
      *                                 transport the system can use; `chatAccountTaken` when another person
-     *                                 holds the account there, which does not say who (R78);
+     *                                 holds the account there, which does not say who (SLK-2);
      *                                 `chatTransportOff` for a transport that is off after it was
      *                                 on, which takes no new tie
-     *                                 (INT-15, R212).
+     *                                 (INT-15).
      *
      * @throws RecordGone When the person was merged into another meanwhile.
      */
@@ -71,7 +71,7 @@ interface ChatAccounts
 
     /**
      * Untie the person's ties to an account that an import made, at every transport, as when the link of
-     * the source's record that tied it is undone (MIG-3, R253); a tie by hand or a match stays, and
+     * the source's record that tied it is undone (MIG-3); a tie by hand or a match stays, and
      * nothing is recorded as untied by hand, so the import may tie the account to the right person.
      *
      * @param  Person  $person  The person.

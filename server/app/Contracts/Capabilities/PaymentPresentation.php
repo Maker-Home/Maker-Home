@@ -9,14 +9,14 @@ use App\Support\Integrations\PaymentCardDigits;
 use App\Support\Integrations\PaymentFields;
 
 /**
- * How a checkout shows a payment plugin's way to pay (docs/design.md section 8.2, PAY-2, SEC-18): one
+ * How a checkout shows a payment plugin's way to pay (PAY-2, SEC-18): one
  * of two types. `fields`: the outside scripts the page loads, the hosts it must allow under each
  * directive, and a settings object for the plugin's own small script, which mounts the fields and
  * hands back what the payer's entry gave; the settings are a few named values of text, whole numbers or
  * yes or no, and hold no secret, since the page reads them: the guarded plugin treats as nonsense a
  * presentation that carries the value of any setting its manifest marks secret. A script may carry the
  * integrity value its company publishes for it, which the page writes with it, so that a changed file
- * at the company's host does not run (SEC-18, R360). Where the company's script writes elements of its own
+ * at the company's host does not run (SEC-18). Where the company's script writes elements of its own
  * into the page, which a strict policy blocks, the presentation names the `data-` attribute that script
  * reads the page's nonce from: the page then makes a nonce for that one answer, allows it in its policy
  * and writes it on each outside script, both as `nonce` and under that attribute. A
@@ -100,8 +100,6 @@ final readonly class PaymentPresentation
      * Whether a name is one the page may write as the attribute a script reads the nonce from: `data-`
      * and then lower-case letters, digits and hyphens, short enough, so that it can never close the tag
      * or name an attribute that does anything.
-     *
-     * @param  string  $name  The name given.
      */
     public static function isNonceAttribute(string $name): bool
     {
@@ -163,8 +161,6 @@ final readonly class PaymentPresentation
 
     /**
      * The payment company's own page, which the payer is sent to.
-     *
-     * @param  string  $url  The URL the payer is sent to.
      *
      * @throws PluginNonsense As the constructor.
      */

@@ -23,26 +23,18 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
- * An import source as the core is handed it (INT-11): every call goes through the guard,
- * and a type it does not declare, a read of changes from one that does not read them, or an outline from
- * one that gives none or of a type that has none, is refused before the plugin is asked.
+ * An import source as the core is handed it (INT-11): every call goes through the guard, and what the
+ * plugin does not declare is refused before it is asked.
  *
- * It is the one door to a source's write of its roll (MIG-42, OPS-6): the plugin is never handed to the
- * core as its writer by any other way. A write is refused with `realSystemInDevelopment` before the plugin
- * is asked, so before any request is built, unless this process runs in production by the one switch that
- * decides it, `MH_ENVIRONMENT` as it is set ({@see RuntimeEnvironment::namedProduction()}), being
- * exactly `production`: a developer's machine, a test run, and a host whose name is unset, empty or not
- * one the system knows never write, whatever the plugin's settings hold, and no setting, flag or command
- * changes that. It is refused the same way where the site uses the
- * plugin in its dev mode of reading alone. In production a write is refused with `unavailable`, before
- * the plugin is asked, while the setting that turns writing on ({@see BillingSwitchSettings::WRITES_ENABLED})
- * is off, read again on every write, so turning it off stops a run already at work at its next write
- * and holds every caller. The record a write by an email address would be made to is found first through
- * the same door ({@see findMembership()}), refused the same ways, so its caller can check it before anything
- * is written. A refusal the plugin gives a write is its fault (INT-11) and is
- * recorded against it once, naming the person by their id: an hourly job that meets the same refusal of
- * the same person each hour records it once; one that it cannot be reached or has no key to write is
- * recorded once while the same words hold.
+ * It is the one door to a source's write of its roll (MIG-42, OPS-6). A write, and the finding of the
+ * record it would be made to, is refused with `realSystemInDevelopment` before the plugin is asked unless
+ * this process runs in production by the one switch that decides it, `MH_ENVIRONMENT` set to exactly
+ * `production`, and no setting, flag or command changes that; it is refused the same way where the site
+ * uses the plugin in its dev mode of reading alone. In production it is refused with `unavailable` while
+ * the setting that turns writing on is off, read again on every write, so turning it off stops a run
+ * already at work at its next write. A refusal the plugin gives a write is its fault, recorded against it
+ * once: one about a person names them by their id alone, and one that the source cannot be reached or
+ * has no key to write is recorded once while the same words hold.
  */
 final readonly class GuardedImportSourcePlugin implements ImportSourceInterface
 {
@@ -53,9 +45,6 @@ final readonly class GuardedImportSourcePlugin implements ImportSourceInterface
     public const string FIND_ACTION = 'importSourceInterface.findMembership';
 
     /**
-     * @param  PluginGuard  $guard  The boundary.
-     * @param  InstalledPlugin  $plugin  Which plugin it is.
-     * @param  ImportSourceInterface  $inner  The plugin itself.
      * @param  RuntimeEnvironment  $environment  Which environment this process runs in: a write is made in production alone.
      * @param  PluginFaults  $faults  Records the plugin's refusal of a write as its fault.
      * @param  SettingsReader  $settings  Whether writing is turned on, read on every write.
@@ -69,28 +58,20 @@ final readonly class GuardedImportSourcePlugin implements ImportSourceInterface
         private SettingsReader $settings,
     ) {}
 
-    /**
-     * Which plugin it is, for what it declares and its name.
-     */
+    /** Which plugin it is, for what it declares and its name. */
     public function plugin(): InstalledPlugin
     {
         return $this->plugin;
     }
 
-    /**
-     * The plugin's own test, guarded.
-     */
+    /** The plugin's own test, guarded. */
     #[\Override]
     public function selfTest(): SelfTestResult|Refusal
     {
         return $this->guard->call($this->plugin, 'importSourceInterface.selfTest', fn (): SelfTestResult|Refusal => $this->inner->selfTest(), static fn (mixed $result): bool => $result instanceof SelfTestResult);
     }
 
-    /**
-     * Fetch one page, guarded.
-     *
-     * @param  ImportRequest  $request  What to read.
-     */
+    /** Fetch one page, guarded; `invalidArgument` for a type, a read of changes or an outline the source does not declare. */
     #[\Override]
     public function fetch(ImportRequest $request): ImportPage|Refusal
     {
@@ -216,7 +197,6 @@ final readonly class GuardedImportSourcePlugin implements ImportSourceInterface
      * already; one that the source cannot be reached or has no key to write, which is about no person,
      * only where the plugin's last fault of a write says otherwise.
      *
-     * @param  Refusal  $refusal  The plugin's refusal.
      * @param  string  $personId  The public id of the person the write was about.
      */
     private function recordRefusal(Refusal $refusal, string $personId): void
@@ -241,7 +221,6 @@ final readonly class GuardedImportSourcePlugin implements ImportSourceInterface
      *
      * @template TAbility of object
      *
-     * @param  ImportSourceAbility  $ability  The ability.
      * @param  class-string<TAbility>  $interface  The PHP interface of its calls.
      * @return TAbility
      *

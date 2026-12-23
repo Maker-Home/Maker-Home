@@ -19,29 +19,25 @@ use Illuminate\Contracts\Bus\Dispatcher;
 use Psr\Log\LoggerInterface;
 
 /**
- * Replaying a stored call, and giving up a failed one (OPS-13, INT-9, R213). A replayed
- * call waits again, and the same job as at its arrival is pushed for its record, so a failed call that
- * now succeeds lets the calls it held go on. Processing a call twice has no further effect, so a
- * processed call may be replayed too. A call that was refused is proven again first, by asking its
- * sender back where its plugin can, and is refused again where it cannot. A call of which nothing is
- * kept, refused, cleared by the purge or kept under a key no longer held, cannot be replayed: there is
- * nothing to work. Nor can a call
- * whose plugin is switched off, which nothing would work and the purge would never clear: a replay holds
- * the plugin's lock on storing calls, as the door does, and reads the plugin's state under it
- * ({@see PluginAdministration::storingCallsLock()}), so a replay and a switch-off at one moment never
- * leave a call waiting for a plugin that is off.
+ * Replays a stored call, and gives up a failed one (OPS-13, INT-9, INT-15).
  *
- * A failed call that will never succeed is given up: it is marked refused, so it holds nothing, the
- * count of a plugin's unfinished calls can reach zero and the plugin can be switched off, and the
- * job for its record is pushed so the calls it held go on. So is a waiting call whose plugin has no
- * address now, off or not fitting, which nothing would ever work, and which would otherwise keep its
- * body for good, and a waiting call whose sender could not be asked in its tries, which the worker never
- * refuses for that (PAY-55). Which calls those are is decided once ({@see mayGiveUp()}), on the call read
- * again under its row's lock, and the answer of a call says it. A proven call given up keeps what was kept
- * of it until the purge, and names who gave it up, so it can still be replayed: it is genuine, and
+ * A replayed call waits again, and the same job as at its arrival is pushed for its record, so a failed
+ * call that now succeeds lets the calls it held go on; processing a call twice has no further effect, so
+ * a processed call may be replayed too. A call that was refused is proven again first, by asking its
+ * sender back where its plugin can. A call of which nothing is kept, refused, cleared by the purge or
+ * kept under a key the server does not hold, cannot be replayed, and nor can a call whose plugin is off,
+ * which nothing would work and the purge would never clear: a replay holds the plugin's lock on storing
+ * calls, as the door does, and reads the plugin's state under it
+ * ({@see PluginAdministration::storingCallsLock()}). A call given up is marked refused, so it holds
+ * nothing, the count of a plugin's unfinished calls can reach zero and the plugin can be switched off,
+ * and the job for its record is pushed so the calls it held go on. Which calls can be given up is decided
+ * once ({@see mayGiveUp()}), on the call read again under its row's lock: a failed one; a waiting one
+ * whose plugin has no address now, off or not fitting; and a waiting one whose sender could not be asked
+ * in its tries, which the worker never refuses for that (PAY-55). A proven call given up keeps what was
+ * kept of it until the purge, and names who gave it up, so it can still be replayed: it is genuine, and
  * throwing it away could lose a report of money. Giving up a call nobody proved clears what was kept of
  * it, since nobody vouched for those bytes and a refused call keeps no body, and so does giving up one
- * whose kept body no key reads (INT-9, R350, SEC-64).
+ * whose kept body no key reads (SEC-64).
  */
 final readonly class IncomingWebhookReplays
 {
@@ -49,10 +45,6 @@ final readonly class IncomingWebhookReplays
     private const float LOCK_WAIT_SECONDS = 5.0;
 
     /**
-     * @param  IncomingWebhookRows  $rows  The webhook queue.
-     * @param  PluginRecords  $records  Names the call's plugin.
-     * @param  Dispatcher  $jobs  Pushes the record's job.
-     * @param  LoggerInterface  $log  The log.
      * @param  PluginRegistry  $registry  Whether the call's plugin has an address now.
      * @param  ActorContext  $actors  Who gives a call up.
      * @param  NamedLock  $locks  Holds the plugin's lock on storing calls.
@@ -68,9 +60,8 @@ final readonly class IncomingWebhookReplays
     ) {}
 
     /**
-     * Replay a call. The caller is inside the operation's transaction.
+     * Replay a call, read with what is kept of its body. The caller is inside the operation's transaction.
      *
-     * @param  IncomingWebhookRow  $row  The call, read with what is kept of its body.
      * @return IncomingWebhookRow|Refusal The call as it now is: waiting; a refusal with code `callNotKept`
      *                                    for a call of which nothing is kept, `pluginSwitchedOff` for a call
      *                                    whose plugin is off, `unavailable` when the plugin's state is being
@@ -106,10 +97,9 @@ final readonly class IncomingWebhookReplays
 
     /**
      * Give up a failed call, a waiting one whose plugin has no address now, or a waiting one whose sender
-     * could not be asked in its tries. The caller is inside the
-     * operation's transaction, with its actor set.
+     * could not be asked in its tries. The caller is inside the operation's transaction, with its actor
+     * set.
      *
-     * @param  IncomingWebhookRow  $row  The call, as the path named it.
      * @return IncomingWebhookRow|Refusal The call as it now is: refused; a refusal with code `notFailed`
      *                                    for a call that has not failed, which is still to be worked or is
      *                                    done with.
@@ -144,8 +134,6 @@ final readonly class IncomingWebhookReplays
      * Whether a call can be given up now, the one decider of it: a failed call; a waiting one whose plugin
      * has no address now, off or not fitting, which nothing would work; and a waiting one nobody has
      * proven whose sender could not be asked in {@see IncomingWebhookWorker::ASK_BACK_TRIES} tries.
-     *
-     * @param  IncomingWebhookRow  $row  The call.
      */
     public function mayGiveUp(IncomingWebhookRow $row): bool
     {
@@ -154,11 +142,7 @@ final readonly class IncomingWebhookReplays
                 && (! $this->hasAddress($row->pluginRecordId) || (! $row->proven && $row->askTries >= IncomingWebhookWorker::ASK_BACK_TRIES)));
     }
 
-    /**
-     * Why a call cannot be replayed when nothing of it is kept.
-     *
-     * @param  IncomingWebhookRow  $row  The call, as read.
-     */
+    /** Why a call cannot be replayed when nothing of it is kept. */
     private static function notKept(IncomingWebhookRow $row): Refusal
     {
         return new Refusal(
@@ -172,12 +156,7 @@ final readonly class IncomingWebhookReplays
         );
     }
 
-    /**
-     * Whether the plugin of a call has an address now, and so works its waiting calls: it is installed,
-     * receives calls, fits and is not off.
-     *
-     * @param  int  $pluginRecordId  The plugin's record.
-     */
+    /** Whether a call's plugin, by its record's key, has an address now and so works its waiting calls: it is installed, receives calls, fits and is not off. */
     private function hasAddress(int $pluginRecordId): bool
     {
         foreach ($this->registry->installed() as $plugin) {
@@ -189,9 +168,7 @@ final readonly class IncomingWebhookReplays
         return false;
     }
 
-    /**
-     * Who gives a call up, in words that follow "Given up by".
-     */
+    /** Who gives a call up, in words that follow "Given up by". */
     private function byWhom(): string
     {
         $actor = $this->actors->current();

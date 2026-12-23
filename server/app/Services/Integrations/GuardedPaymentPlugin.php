@@ -45,50 +45,29 @@ use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
 /**
- * A payment plugin as the core is handed it (INT-11, docs/design.md section 8.2): the one wrapper the
- * registry hands out, and every call goes through the guard. It carries every call of the contract and of
- * the abilities that add calls, in the core's own answers: it is not itself a plugin, since it answers
- * what no plugin may.
+ * A payment plugin as the core is handed it (INT-11, PAY-2): the one wrapper the registry hands out, which
+ * carries every call of the contract and of the abilities that add calls through the guard, in the core's
+ * own answers.
  *
  * A call whose answer says the payment company acted (a charge, a completed checkout, a refund, a removed
- * method, and likewise an authorization, a capture, a release and an ended subscription) asks the guard
- * to keep its answer when it comes after the time limit: its fault is recorded and the answer is passed
- * on, so what the company did is recorded and never done twice. When such a call was put to the plugin
- * and no answer the contract allows came back (it threw, it was late with nothing usable, it answered
- * nonsense), the money may have moved, and the call answers {@see PaymentResultUnknown}, never a
- * refusal: a refusal says nothing was done, and comes only from the plugin itself, for a call it did
- * not carry out, or from this wrapper, before the plugin is asked. Beginning a checkout moves nothing,
- * so a late answer to it is not used, a fault there is the core's `unavailable`, and a checkout begun at
- * the payment company runs out there.
- *
- * It refuses before the plugin is asked what its manifest does not let it do: a charge to a
- * saved method without {@see PaymentAbility::ChargesPaymentMethods}, a part refund without
- * {@see PaymentAbility::RefundsInPart}, a refund of a charge made elsewhere without
- * {@see PaymentAbility::RefundsExternalCharges}, a checkout that sends the payer away and gives no way
- * back, a payer's entry that {@see PaymentCheckoutCompletion::refusalOfEntry()} refuses, as one that holds
- * what could be a card's number (PAY-1), which it says at warning with the plugin's name and the
- * checkout's reference and never the entry, a reference that is not the system's own and a token that is
- * not a saved method's (SEC-10). A call of an ability the plugin does not declare is never made: the
- * core asks first. A throw of the guard itself after the plugin was asked is an outcome not known too.
- *
- * An answer is held to what was asked, so one that names another charge, another amount, a method nobody
- * asked to save, a checkout's charge that was only held, or more than its manifest lets a checkout page
- * allow is nonsense, recorded as a fault: a presentation of the type the manifest presents, whose hosts
- * are among the manifest's under each directive, whose redirect goes to a host the manifest names, and
- * which carries the value of none of the plugin's secret settings. The read that settles an outcome
- * not known ({@see settleCharge()}) holds the charge it reads to what was asked in the same way, so the
- * charge a call could not answer is never handed on by the read. A plugin's own words are held on every
- * call, its own test included ({@see PaymentPluginWords}): a refusal keeps its code with fixed words in
- * place of words that are not short plain text, and the message of a contract exception it throws is
- * replaced by fixed words before the fault record and the log see it (LOG-3).
+ * method, an authorization, a capture, a release, an ended subscription) keeps its late answer, so what
+ * the company did is recorded and never done twice; when such a call was put to the plugin and no answer
+ * the contract allows came back, the money may have moved, and the call answers
+ * {@see PaymentResultUnknown}, never a refusal, which says nothing was done and comes only from the plugin
+ * or from here before the plugin is asked; a throw of the guard itself after the plugin was asked is an
+ * outcome not known too. Beginning a checkout moves nothing, so its late answer is not
+ * used. Before the plugin is asked, the wrapper refuses what the manifest does not let it do, a payer's
+ * entry that could hold a card number (PAY-1), a reference that is not the system's own and a token that
+ * is not a saved method's (SEC-10). An answer is held to what was asked: another charge, another amount,
+ * a method nobody asked to save, a checkout's charge only held, a presentation beyond the manifest's type
+ * and hosts, or one carrying a secret setting's value, is nonsense and a fault, and the charge read to
+ * settle an outcome not known is held the same way. The plugin's own words are held on every call: a
+ * refusal keeps its code with fixed words in place of words that are not short plain text, and a contract
+ * exception's message is replaced before the fault record and the log see it (LOG-3).
  */
 final readonly class GuardedPaymentPlugin
 {
     /**
-     * @param  PluginGuard  $guard  The boundary.
-     * @param  InstalledPlugin  $plugin  Which plugin it is.
-     * @param  PaymentInterface  $inner  The plugin itself.
-     * @param  LoggerInterface  $log  The log.
      * @param  PaymentPluginWords  $words  Holds the plugin's own words on every call.
      * @param  list<string>  $secrets  The values of its secret settings, which nothing it hands a payer's browser carries.
      */
@@ -101,28 +80,20 @@ final readonly class GuardedPaymentPlugin
         #[\SensitiveParameter] private array $secrets = [],
     ) {}
 
-    /**
-     * Which plugin it is, for what it declares and its name.
-     */
+    /** Which plugin it is, for what it declares and its name. */
     public function plugin(): InstalledPlugin
     {
         return $this->plugin;
     }
 
-    /**
-     * The plugin's own test, guarded.
-     */
+    /** The plugin's own test, guarded. */
     public function selfTest(): SelfTestResult|Refusal
     {
         /** @var SelfTestResult|Refusal */
         return $this->asked('paymentInterface.selfTest', fn (): SelfTestResult|Refusal => $this->inner->selfTest(), static fn (mixed $result): bool => $result instanceof SelfTestResult);
     }
 
-    /**
-     * Begin a checkout, guarded. Its late answer is not used, and a fault is the core's `unavailable`.
-     *
-     * @param  PaymentCheckoutRequest  $request  What it is for.
-     */
+    /** Begin a checkout, guarded. Its late answer is not used, and a fault is the core's `unavailable`. */
     public function createCheckout(PaymentCheckoutRequest $request): PaymentCheckout|Refusal
     {
         $presents = $this->plugin->manifest->presents;
@@ -138,11 +109,7 @@ final readonly class GuardedPaymentPlugin
         );
     }
 
-    /**
-     * Complete a checkout, guarded. Its late answer is kept.
-     *
-     * @param  PaymentCheckoutCompletion  $completion  The checkout as begun, and the payer's entry.
-     */
+    /** Complete a checkout, guarded. Its late answer is kept. */
     public function completeCheckout(PaymentCheckoutCompletion $completion): PaymentCheckoutResult|PaymentResultUnknown|Refusal
     {
         $entryRefused = PaymentCheckoutCompletion::refusalOfEntry($completion->entry);
@@ -162,11 +129,7 @@ final readonly class GuardedPaymentPlugin
         );
     }
 
-    /**
-     * Charge a saved method, guarded. Its late answer is kept.
-     *
-     * @param  PaymentChargeRequest  $request  The charge.
-     */
+    /** Charge a saved method, guarded. Its late answer is kept. */
     public function chargePaymentMethod(PaymentChargeRequest $request): PaymentCharge|PaymentResultUnknown|Refusal
     {
         if (! $this->plugin->can(PaymentAbility::ChargesPaymentMethods)) {
@@ -187,8 +150,6 @@ final readonly class GuardedPaymentPlugin
     /**
      * Give back all or part of a charge, guarded: one made elsewhere only of a plugin that declares it
      * refunds such a charge. Its late answer is kept.
-     *
-     * @param  PaymentRefundRequest  $request  The refund.
      */
     public function refund(PaymentRefundRequest $request): PaymentRefund|PaymentResultUnknown|Refusal
     {
@@ -207,11 +168,7 @@ final readonly class GuardedPaymentPlugin
         );
     }
 
-    /**
-     * Remove a saved method, guarded. Its late answer is kept.
-     *
-     * @param  string  $token  The saved method's token.
-     */
+    /** Remove a saved method, guarded. Its late answer is kept. */
     public function deletePaymentMethod(#[\SensitiveParameter] string $token): true|PaymentResultUnknown|Refusal
     {
         if (! SavedPaymentMethod::isToken($token)) {
@@ -226,11 +183,7 @@ final readonly class GuardedPaymentPlugin
         );
     }
 
-    /**
-     * Read a charge by the system's own id, guarded.
-     *
-     * @param  string  $referenceId  The system's own id for the charge.
-     */
+    /** Read a charge by the system's own id, guarded; null when the payment company has none under it. */
     public function getCharge(string $referenceId): PaymentCharge|Refusal|null
     {
         if (! PaymentFields::isReference($referenceId)) {
@@ -250,7 +203,6 @@ final readonly class GuardedPaymentPlugin
      * read is held to what was asked as the call's own answer is: one under the same reference for
      * another amount, or a checkout's charge only held, settles nothing, and is answered as not known again, with its fault recorded.
      *
-     * @param  PaymentChargeRequest|PaymentCheckoutCompletion  $asked  The charge or the completion whose outcome is not known.
      * @return PaymentCharge|PaymentResultUnknown|Refusal|null The charge as it stands; null when the payment company
      *                                                         has none under that reference; a refusal
      *                                                         with code `unavailable` when it cannot be asked now.
@@ -274,8 +226,6 @@ final readonly class GuardedPaymentPlugin
     /**
      * Read a page of the saved methods in the account, guarded.
      *
-     * @param  PaymentPageRequest  $request  Which page.
-     *
      * @throws \LogicException When the plugin does not declare that it adopts saved methods.
      */
     public function listSavedMethods(PaymentPageRequest $request): PaymentMethodPage|Refusal
@@ -292,8 +242,6 @@ final readonly class GuardedPaymentPlugin
 
     /**
      * Hold an amount on a saved method, guarded. Its late answer is kept.
-     *
-     * @param  PaymentChargeRequest  $request  The charge to hold.
      *
      * @throws \LogicException When the plugin does not declare that it authorizes without capturing.
      */
@@ -312,8 +260,6 @@ final readonly class GuardedPaymentPlugin
 
     /**
      * Take what was held, guarded. Its late answer is kept.
-     *
-     * @param  PaymentCaptureRequest  $request  What to take.
      *
      * @throws \LogicException When the plugin does not declare that it authorizes without capturing.
      */
@@ -358,8 +304,6 @@ final readonly class GuardedPaymentPlugin
     /**
      * Read a method handed over from another company, guarded.
      *
-     * @param  string  $token  Its token here.
-     *
      * @throws \LogicException When the plugin does not declare that it receives handed-over methods.
      */
     public function getImportedMethod(#[\SensitiveParameter] string $token): SavedPaymentMethod|Refusal|null
@@ -380,8 +324,6 @@ final readonly class GuardedPaymentPlugin
     /**
      * Read a page of payouts, guarded.
      *
-     * @param  PaymentPeriodRequest  $request  The period and the page.
-     *
      * @throws \LogicException When the plugin does not declare that it reports settlements.
      */
     public function listSettlements(PaymentPeriodRequest $request): PaymentSettlementPage|Refusal
@@ -398,8 +340,6 @@ final readonly class GuardedPaymentPlugin
 
     /**
      * Read a page of payments taken outside this system, guarded.
-     *
-     * @param  PaymentPeriodRequest  $request  The period and the page.
      *
      * @throws \LogicException When the plugin does not declare that it reports outside payments.
      */
@@ -419,8 +359,6 @@ final readonly class GuardedPaymentPlugin
      * Read a page of the charges and refunds a payment company made, one by one, guarded. It is handed as
      * every read is, to the plugin that holds the records while it is on.
      *
-     * @param  PaymentPeriodRequest  $request  The period and the page.
-     *
      * @throws \LogicException When the plugin does not declare that it reports its transactions.
      */
     public function listTransactions(PaymentPeriodRequest $request): PaymentTransactionPage|Refusal
@@ -438,8 +376,6 @@ final readonly class GuardedPaymentPlugin
     /**
      * Read a page of the payments a payment company took for the subscriptions it runs itself, guarded. It
      * is handed as every read is, to the plugin that holds the records while it is on.
-     *
-     * @param  PaymentPeriodRequest  $request  The period and the page.
      *
      * @throws \LogicException When the plugin does not declare that it reads subscription payments.
      */
@@ -498,9 +434,7 @@ final readonly class GuardedPaymentPlugin
      * Whether a charge answers the request it was asked for and took the money: the same reference and
      * the same amount, captured.
      *
-     * @param  ?PaymentCharge  $charge  The charge answered.
      * @param  string  $reference  The system's own id it was asked under.
-     * @param  PaymentChargeRequest|PaymentCheckoutCompletion  $request  What was asked.
      */
     private static function takes(?PaymentCharge $charge, string $reference, PaymentChargeRequest|PaymentCheckoutCompletion $request): bool
     {
@@ -510,8 +444,6 @@ final readonly class GuardedPaymentPlugin
     /**
      * Whether a checkout's beginning may be shown as it is: of the type the manifest presents, within the
      * hosts it declares, sending a payer away only to a host it names, and carrying none of its secrets.
-     *
-     * @param  PaymentCheckout  $start  The beginning.
      */
     private function presentable(PaymentCheckout $start): bool
     {
@@ -628,11 +560,7 @@ final readonly class GuardedPaymentPlugin
         return new Refusal(RefusalCode::InvalidArgument, 'That payment cannot be looked up.', 'A charge is named by the system\'s own id for it: '.PaymentFields::REFERENCE_MIN_LENGTH.' to '.PaymentFields::REFERENCE_MAX_LENGTH.' letters, digits and . _ : -, never digits alone and never a card number.');
     }
 
-    /**
-     * The refusal of a call of the contract that the plugin's manifest does not declare it can take.
-     *
-     * @param  PaymentAbility  $ability  The ability it would need.
-     */
+    /** The refusal of a call of the contract that the plugin's manifest does not declare it can take. */
     private function undeclared(PaymentAbility $ability): Refusal
     {
         return new Refusal(
@@ -648,7 +576,6 @@ final readonly class GuardedPaymentPlugin
      *
      * @template TAbility of object
      *
-     * @param  PaymentAbility  $ability  The ability.
      * @param  class-string<TAbility>  $interface  The PHP interface of its calls.
      * @return TAbility
      *

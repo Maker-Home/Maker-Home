@@ -33,17 +33,13 @@ final class ListPluginSettingChoicesRequest extends ApiRequest
         ];
     }
 
-    /**
-     * The list asked for.
-     */
+    /** The list asked for. */
     public function list(): string
     {
         return (string) $this->validated('list');
     }
 
-    /**
-     * The words; null for none.
-     */
+    /** The words; null for none. */
     public function search(): ?string
     {
         $search = $this->validated('search');

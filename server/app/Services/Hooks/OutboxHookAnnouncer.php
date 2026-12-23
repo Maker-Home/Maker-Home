@@ -26,23 +26,14 @@ use Psr\Log\LoggerInterface;
  * the commit, so a change rolled back leaves neither and a change committed has both. Who caused the hook
  * and the request it came from, with the first-party frontend that request came through, are taken from
  * the actor acting, which every way in (a request, a queued job, a scheduled job, the command line) sets
- * with its request id, and never from Laravel's Context: the
- * announcer lives as long as its process, and a worker replaces the Context before every job. Work whose actor
- * is an import announces nothing, so a record brought in is never announced. The fields the part says
- * changed travel on the row to every delivery.
+ * with its request id, and never from Laravel's Context: the announcer lives as long as its process, and
+ * a worker replaces the Context before every job. Work whose actor is an import announces nothing, so a
+ * record brought in is never announced. The fields the part says changed travel on the row to every
+ * delivery.
  */
 final readonly class OutboxHookAnnouncer implements HookAnnouncer
 {
-    /**
-     * @param  ConnectionResolverInterface  $connections  The connection whose transaction the hook joins. Its default connection is asked at each call.
-     * @param  ActorContext  $actors  Who is acting, and the request it came from.
-     * @param  PublicIdGenerator  $ids  Makes the hook's id.
-     * @param  ClockInterface  $clock  When it happened.
-     * @param  HookOutbox  $outbox  The outbox.
-     * @param  Dispatcher  $bus  Pushes the fan-out job.
-     * @param  HookQueue  $queue  The queue it goes on.
-     * @param  LoggerInterface  $log  The log.
-     */
+    /** @param  ConnectionResolverInterface  $connections  The connection whose transaction the hook joins; its default connection is asked at each call. */
     public function __construct(
         private ConnectionResolverInterface $connections,
         private ActorContext $actors,
@@ -57,7 +48,6 @@ final readonly class OutboxHookAnnouncer implements HookAnnouncer
     /**
      * Announce one hook.
      *
-     * @param  HookName  $hook  What happened.
      * @param  array<string, string|int|bool|null>  $about  The public ids and plain facts it is about.
      * @param  list<string>  $changedFields  The API's names of the fields that changed.
      *

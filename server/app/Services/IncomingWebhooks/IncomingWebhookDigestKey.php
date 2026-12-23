@@ -14,15 +14,15 @@ use App\Support\Settings\StoredSecret;
 use Illuminate\Database\Query\Builder;
 
 /**
- * The secret the record an incoming call is about is digested under (INT-9, R352,
- * SEC-64), and the store it is kept in, which is re-encryptable: a key of its own, random to anyone who
- * reads the table or a queued job, kept encrypted under the master key in one row of a working table, so
- * a replacement of the master key encrypts it again and leaves it as it was. The calls about one record
- * keep one digest across the replacement, a failed one still holds the later ones, and no two jobs work
- * one record at once. Its first value, written by the migration that made the table, is the key the
- * digests were made under before ({@see FIRST_KEY_PURPOSE_NAME}), so no stored digest changed.
+ * The secret the record an incoming call is about is digested under (INT-9, SEC-64), and the store it is
+ * kept in, which is re-encryptable.
  *
- * A process reads it once and keeps it: encrypting it again changes how it is stored and never the key.
+ * It is a key of its own, random to anyone who reads the table or a queued job, kept encrypted under the
+ * master key in one row of a working table, so a replacement of the master key encrypts it again and
+ * changes how it is stored and never the key. The calls about one record keep one digest across the
+ * replacement, a failed one still holds the later ones, and no two jobs work one record at once. Its first
+ * value, written by the migration that made the table, is the key derived from the master key for
+ * {@see FIRST_KEY_PURPOSE_NAME}. A process reads it once and keeps it.
  */
 final class IncomingWebhookDigestKey implements ReencryptableStore
 {
@@ -32,24 +32,19 @@ final class IncomingWebhookDigestKey implements ReencryptableStore
     /** The purpose of the key it is encrypted under. */
     public const string PURPOSE_NAME = 'incomingWebhookDigestKey';
 
-    /** The purpose of the key derived from the master key that the digests were first made under, and that became its first value. */
+    /** The purpose of the key derived from the master key that is the store's first value. */
     public const string FIRST_KEY_PURPOSE_NAME = 'incomingWebhookRecordKeys';
 
     /** The key, once this process has read it. */
     private ?string $key = null;
 
-    /**
-     * @param  WorkingStore  $working  The one way a working table is written.
-     * @param  Keyring  $keyring  Opens the key, and encrypts it again.
-     */
+    /** The one way a working table is written, and the keyring that opens the key and encrypts it again. */
     public function __construct(
         private readonly WorkingStore $working,
         private readonly Keyring $keyring,
     ) {}
 
-    /**
-     * The purpose the key is encrypted for.
-     */
+    /** The purpose the key is encrypted for. */
     public static function purpose(): KeyPurpose
     {
         return new KeyPurpose(self::PURPOSE_NAME, 1);
@@ -74,9 +69,7 @@ final class IncomingWebhookDigestKey implements ReencryptableStore
         return $this->key;
     }
 
-    /**
-     * What the store holds.
-     */
+    /** What the store holds. */
     #[\Override]
     public function name(): string
     {
@@ -107,9 +100,7 @@ final class IncomingWebhookDigestKey implements ReencryptableStore
         return [WorkingTable::IncomingWebhookDigestKeys->value.'.encrypted_key'];
     }
 
-    /**
-     * It can.
-     */
+    /** It can. */
     #[\Override]
     public function canReencrypt(): bool
     {

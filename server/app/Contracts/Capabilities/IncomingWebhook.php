@@ -29,11 +29,7 @@ final readonly class IncomingWebhook
         public ?string $idempotencyKey = null,
     ) {}
 
-    /**
-     * A header's value, by any case of its name; null when it was not sent.
-     *
-     * @param  string  $name  The header's name.
-     */
+    /** A header's value, by any case of its name; null when it was not sent. */
     public function header(string $name): ?string
     {
         return $this->headers[strtolower($name)] ?? null;

@@ -12,27 +12,20 @@ use App\Services\Hooks\WebhookDeliveries;
 use App\Support\Hooks\WebhookDeliveryRecord;
 
 /**
- * Read where a delivery stands in the delivery log of outgoing webhooks (ADM-1, INT-8, ADM-5):
- * the deliveries before and after it under the log's own filters and order, the newest first, its place and
- * the total, so that a delivery's page can step through the log it was opened from, whole or kept to one
- * subscription. The log shows every caller who may read it every delivery, so the read asks the log's
- * permission and its recent reauthentication, and nothing more. A delivery the filters no longer keep keeps
- * its place by its own order; a subscription's id that names none lists nothing. Each neighbor is named by
- * its hook, as the log's row gives it; nothing of what was sent is in the answer. The log is worked out
- * afresh and nothing is kept.
+ * Read where a delivery stands in the delivery log of outgoing webhooks (ADM-1, INT-8, ADM-5): the
+ * deliveries before and after it under the log's own filters and order, the newest first, its place and
+ * the total, whole or kept to one subscription. The read asks the log's permission and its recent
+ * reauthentication, and nothing more. A delivery the filters do not keep keeps its place by its own order;
+ * a subscription's id that names none lists nothing. Each neighbor is named by its hook; nothing of what
+ * was sent is in the answer. The log is worked out afresh and nothing is kept.
  */
 final readonly class ReadWebhookDeliveryNeighbors
 {
-    /**
-     * @param  WebhookDeliveries  $deliveries  The log.
-     */
+    /** The log. */
     public function __construct(private WebhookDeliveries $deliveries) {}
 
     /**
      * The delivery's place.
-     *
-     * @param  ReadWebhookDeliveryNeighborsRequest  $request  The log's filters.
-     * @param  WebhookDeliveryRecord  $webhookDeliveryId  The delivery the path named.
      *
      * @throws \LogicException When a stored id is not a public id, which only a broken row can be.
      */

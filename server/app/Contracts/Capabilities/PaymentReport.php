@@ -13,7 +13,7 @@ use App\Support\Memberships\Money;
 
 /**
  * What a payment plugin's incoming call reports, in the system's own terms and never as the call's
- * body (INT-16, docs/design.md section 8.2): a charge, a refund, a dispute or a saved method, by the
+ * body (INT-16, PAY-2): a charge, a refund, a dispute or a saved method, by the
  * payment company's own id and, where the call carries it, the system's own reference, so the core finds the
  * charge by either. A report is a prompt: where the plugin can be asked, the core reads the charge and
  * acts on what it reads; the outcome here is what the call said, for a plugin that cannot be asked. A

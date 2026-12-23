@@ -12,8 +12,8 @@ use App\Enums\SignIn\SignInSessionEnd;
 use App\Support\Hooks\HookAnnouncement;
 
 /**
- * Ends every sign-in session of a person who is suspended, their personal tokens included (docs/design.md
- * MEM-10, SEC-21, API-18): the sign-in part's listener on `membership.suspended`.
+ * Ends every sign-in session of a person who is suspended, their personal tokens included (MEM-10,
+ * SEC-21, API-18): the sign-in part's listener on `membership.suspended`.
  *
  * A suspended person's tokens are refused from the moment of the suspension whether or not this has
  * run, because a session is live only while its person is not suspended, and a session made before the
@@ -27,10 +27,7 @@ final readonly class EndSessionsOnSuspension implements HookListener
     /** The hook it listens on. */
     public const HookName HOOK = HookName::MembershipSuspended;
 
-    /**
-     * @param  PersonRepository  $people  Finds the person.
-     * @param  SignInSessionRepository  $sessions  Ends the sessions.
-     */
+    /** The people, and the sign-in sessions. */
     public function __construct(
         private PersonRepository $people,
         private SignInSessionRepository $sessions,

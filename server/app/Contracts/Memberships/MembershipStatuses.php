@@ -148,9 +148,9 @@ interface MembershipStatuses
     public function getStatusesAtMoments(array $asked): array;
 
     /**
-     * The plan a household's account is on now (MEM-2, D187): the plan of the membership that covers
-     * the household and stands best now, the newest among equals. A membership that has ended covers it
-     * no longer.
+     * The plan a household's account is on now (MEM-2, PRM-15): the plan of the membership that covers
+     * the household and stands best now, the newest among equals. A membership that has ended does not
+     * cover it.
      *
      * @param  Household  $household  The household.
      * @return ?Plan The plan; null where no membership covers the household now.

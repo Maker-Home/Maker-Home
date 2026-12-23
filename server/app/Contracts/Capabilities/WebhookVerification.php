@@ -17,7 +17,7 @@ use App\Enums\Integrations\WebhookVerificationStatus;
  * stored nor worked again. A webhook to be verified with its sender may say that its signature verified
  * though its sender is still to be asked, as a subscription confirmation that is signed does: the door
  * stores such a webhook whatever the count of unverified webhooks from its address, since it has verified
- * itself as far as it can (R204).
+ * itself as far as it can (INT-9).
  */
 final readonly class WebhookVerification
 {

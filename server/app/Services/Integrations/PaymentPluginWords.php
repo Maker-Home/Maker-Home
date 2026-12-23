@@ -28,10 +28,7 @@ final readonly class PaymentPluginWords
     /** What a refusal whose words were held back says to the person who asked. */
     public const string REFUSED = 'The payment company refused this.';
 
-    /**
-     * @param  PluginFaults  $faults  Records a refusal whose words were held back.
-     * @param  InstalledPlugin  $plugin  Which plugin it is.
-     */
+    /** @param  PluginFaults  $faults  Records a refusal whose words were held back. */
     public function __construct(
         private PluginFaults $faults,
         private InstalledPlugin $plugin,
@@ -70,11 +67,7 @@ final readonly class PaymentPluginWords
         return $result;
     }
 
-    /**
-     * Whether every text of a plugin's own refusal is short plain words.
-     *
-     * @param  Refusal  $refusal  The refusal.
-     */
+    /** Whether every text of a plugin's own refusal is short plain words. */
     private static function isPlainRefusal(Refusal $refusal): bool
     {
         foreach ([$refusal->message, $refusal->devMessage, ...array_keys($refusal->fields), ...array_values($refusal->fields)] as $text) {

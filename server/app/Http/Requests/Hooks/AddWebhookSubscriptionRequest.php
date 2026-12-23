@@ -11,17 +11,13 @@ use App\Support\Hooks\HookNames;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of subscribing an outside url (INT-8): the URL and the hooks it
- * chooses. Whether the URL may be called is the operation's to answer.
+ * The input of subscribing an outside URL (INT-8): the URL and the hooks it chooses. Whether the URL may
+ * be called is the operation's to answer.
  */
 #[Example(['url' => 'https://listener.example.org/hooks', 'hooks' => ['person.created', 'membership.lapsed']])]
 final class AddWebhookSubscriptionRequest extends ApiRequest
 {
-    /**
-     * The fields.
-     *
-     * @return array<string, list<mixed>>
-     */
+    /** @return array<string, list<mixed>> */
     #[\Override]
     public function rules(): array
     {
@@ -32,9 +28,7 @@ final class AddWebhookSubscriptionRequest extends ApiRequest
         ];
     }
 
-    /**
-     * The URL, as sent.
-     */
+    /** The URL, as sent. */
     public function webhookUrl(): string
     {
         return (string) $this->validated('url');

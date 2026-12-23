@@ -7,7 +7,7 @@ namespace App\Contracts\Capabilities;
 use App\Support\Refusal;
 
 /**
- * What every plugin is, whatever its capability (docs/design.md section 6.1): a drop-in implementation
+ * What every plugin is, whatever its capability (INT-2): a drop-in implementation
  * of one capability contract, made by the registry with its {@see PluginContext} and handed to the core
  * only inside a guard for its contract (INT-11).
  *

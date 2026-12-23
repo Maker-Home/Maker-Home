@@ -16,18 +16,13 @@ use App\Support\Settings\StoredSecret;
  */
 final readonly class PluginSecrets implements ReencryptableStore
 {
-    /**
-     * @param  PluginSettingValues  $values  The stored settings.
-     * @param  PluginStores  $stores  The plugins' own stores.
-     */
+    /** The two places a plugin's secrets are stored: its settings and its own store. */
     public function __construct(
         private PluginSettingValues $values,
         private PluginStores $stores,
     ) {}
 
-    /**
-     * What the store holds.
-     */
+    /** What the store holds. */
     #[\Override]
     public function name(): string
     {
@@ -65,9 +60,7 @@ final readonly class PluginSecrets implements ReencryptableStore
         return ['plugin_settings.encrypted_value', 'plugin_store_entries.encrypted_value'];
     }
 
-    /**
-     * It can.
-     */
+    /** True: every secret here can be encrypted again. */
     #[\Override]
     public function canReencrypt(): bool
     {

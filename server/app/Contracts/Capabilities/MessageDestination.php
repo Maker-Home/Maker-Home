@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Capabilities;
 
 /**
- * A destination a message transport posts to or manages the members of (MSG-12, SLK-4,
- * D288): a mailing list or a chat channel, by its id, its name and whether it is private, as the outside
+ * A destination a message transport posts to or manages the members of (MSG-12, SLK-4): a mailing list or a chat channel, by its id, its name and whether it is private, as the outside
  * system last gave them. A destination that is a chat channel whose description the transport keeps an
  * announcement in also carries the most characters the description holds ({@see ChatChannelDescription},
  * MSG-12).

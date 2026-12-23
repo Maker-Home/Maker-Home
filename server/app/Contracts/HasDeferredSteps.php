@@ -7,7 +7,7 @@ namespace App\Contracts;
 use App\Support\Database\DeferredStep;
 
 /**
- * A database migration with slow work (OPS-11, D162).
+ * A database migration with slow work (OPS-11).
  *
  * `up()` runs during the upgrade, in the migration's one transaction. The deferred steps run afterwards,
  * in the background, in the order listed, each outside any transaction. Each step is safe to run again,

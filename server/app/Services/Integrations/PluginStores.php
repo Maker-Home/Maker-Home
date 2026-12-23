@@ -11,12 +11,13 @@ use App\Support\Secrets\Keyring;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The plugins' own stores (INT-6): the one place their entries are read and written. A
- * plugin is handed {@see for()} its own record, and reaches no other's. A write is a change to a record,
- * made inside the caller's transaction with its actor set, or in a transaction of its own inside the
- * caller's. Where no transaction is open, as when a payment plugin is called (PAY-16), a write is made in a
- * short transaction of its own under the actor set, so it stands at once. A secret is kept encrypted through the keyring under a purpose of its own, and is read back
- * only by {@see getSecret()} (SEC-4, AUD-9).
+ * The plugins' own stores (INT-6): the one place their entries are read and written.
+ *
+ * A plugin is handed the store of its own record and reaches no other's. A write is made inside the
+ * caller's transaction with its actor set, or, where none is open, as when a payment plugin is called
+ * (PAY-16), in a short transaction of its own under the actor set, so it stands at once. A secret is kept
+ * encrypted through the keyring under a purpose of its own, and is read back only as a secret (SEC-4,
+ * AUD-9).
  */
 final readonly class PluginStores
 {
@@ -32,29 +33,21 @@ final readonly class PluginStores
         private ConnectionResolverInterface $connections,
     ) {}
 
-    /**
-     * The purpose the secrets are encrypted for.
-     */
+    /** The purpose the secrets are encrypted for. */
     public static function purpose(): KeyPurpose
     {
         return new KeyPurpose(self::PURPOSE_NAME, 1);
     }
 
-    /**
-     * The store of one plugin.
-     *
-     * @param  int  $pluginRecordId  Its record's row key.
-     */
+    /** The store of one plugin, by its record's row key. */
     public function for(int $pluginRecordId): PluginStore
     {
         return new OwnPluginStore($this, $pluginRecordId);
     }
 
     /**
-     * The value under a key in one plugin's store.
+     * The value under a key in one plugin's store; null for none.
      *
-     * @param  int  $pluginRecordId  The plugin's record.
-     * @param  string  $key  The key.
      * @return string|int|float|bool|array<array-key, mixed>|null
      */
     public function get(int $pluginRecordId, string $key): string|int|float|bool|array|null
@@ -71,9 +64,7 @@ final readonly class PluginStores
     /**
      * Keep a value under a key in one plugin's store.
      *
-     * @param  int  $pluginRecordId  The plugin's record.
-     * @param  string  $key  The key.
-     * @param  string|int|float|bool|array<array-key, mixed>  $value  The value.
+     * @param  string|int|float|bool|array<array-key, mixed>  $value
      *
      * @throws \InvalidArgumentException When the key is empty or too long.
      */
@@ -94,9 +85,6 @@ final readonly class PluginStores
     /**
      * The secret under a key in one plugin's store; null when the key holds none.
      *
-     * @param  int  $pluginRecordId  The plugin's record.
-     * @param  string  $key  The key.
-     *
      * @throws \RuntimeException When the secret does not decrypt.
      */
     public function getSecret(int $pluginRecordId, string $key): ?string
@@ -108,10 +96,6 @@ final readonly class PluginStores
 
     /**
      * Keep a secret under a key in one plugin's store, encrypted.
-     *
-     * @param  int  $pluginRecordId  The plugin's record.
-     * @param  string  $key  The key.
-     * @param  string  $secret  The secret.
      *
      * @throws \InvalidArgumentException When the key is empty or too long.
      */
@@ -166,12 +150,7 @@ final readonly class PluginStores
         return true;
     }
 
-    /**
-     * Keep nothing under a key in one plugin's store.
-     *
-     * @param  int  $pluginRecordId  The plugin's record.
-     * @param  string  $key  The key.
-     */
+    /** Keep nothing under a key in one plugin's store. */
     public function forget(int $pluginRecordId, string $key): void
     {
         $this->inTransaction(static function () use ($pluginRecordId, $key): void {
@@ -182,7 +161,7 @@ final readonly class PluginStores
     /**
      * Run a write in the caller's transaction, or in one of its own where none is open.
      *
-     * @param  \Closure(): void  $write  The write.
+     * @param  \Closure(): void  $write
      */
     private function inTransaction(\Closure $write): void
     {
@@ -195,10 +174,7 @@ final readonly class PluginStores
     }
 
     /**
-     * The entry under a key, locked for the write, or a new one that is not yet saved.
-     *
-     * @param  int  $pluginRecordId  The plugin's record.
-     * @param  string  $key  The key.
+     * The entry under a key, locked for the write, or a new one that is unsaved.
      *
      * @throws \InvalidArgumentException When the key is empty or too long.
      */

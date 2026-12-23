@@ -9,15 +9,12 @@ use App\Enums\Integrations\Capability;
 use Illuminate\Container\Attributes\Singleton;
 
 /**
- * What each capability's part adds to the pages of its plugins (INT-6, R575). The part
- * that owns a capability adds its source once, under that capability, from its own service provider's
- * `boot()`, and the plugins part changes no line when a part lands.
+ * What each capability's part adds to the pages of its plugins (INT-6): one source for each capability,
+ * added once by the part that owns it, kept for the process.
  *
- * A part adds a closure that makes its source, so nothing a source depends on is built at boot in every
+ * A part adds a closure that makes its source, so nothing a source depends on is made at boot in every
  * process: it is made the first time a plugin of the capability is read, and once. A capability has one
  * source, so two parts that would each give one are refused at boot.
- *
- * One per process, so what the parts added is kept.
  */
 #[Singleton]
 final class PluginPageSources
@@ -31,7 +28,6 @@ final class PluginPageSources
     /**
      * Add the source of one capability.
      *
-     * @param  Capability  $capability  The capability whose part it belongs to.
      * @param  \Closure(): PluginPageSource  $source  What makes the source, called the first time it is asked.
      *
      * @throws \LogicException When a source of that capability is added already.

@@ -11,21 +11,18 @@ use App\Services\Sessions\SessionRepository;
 use App\Support\Hooks\HookAnnouncement;
 
 /**
- * Tells first the people who asked for a program when a session of it is published (EVT-17,
- * D150): the session requests part's listener on `session.published`. Each open request for the program ends
- * as scheduled and its person is sent their notice at once, ahead of every listing. A session of an event, a
- * private one and a session that is not coming end nothing. It runs in a worker, as the system; a request
- * ended already is not ended again, so a hook delivered twice tells each person once.
+ * Tells first the people who asked for a program when a session of it is published (EVT-17): the session
+ * requests part's listener on `session.published`. Each open request for the program ends as scheduled
+ * and its person is sent their notice at once, ahead of every listing. A session of an event, a private
+ * one and a session that is not coming end nothing. It runs in a worker, as the system; a request ended
+ * already is not ended again, so a hook delivered twice tells each person once.
  */
 final readonly class TellSessionRequestsOfPublishedSession implements HookListener
 {
     /** The hook it listens on. */
     public const HookName HOOK = HookName::SessionPublished;
 
-    /**
-     * @param  SessionRepository  $sessions  Finds the class.
-     * @param  SessionRequests  $requests  Ends each request.
-     */
+    /** The sessions, and the requests. */
     public function __construct(
         private SessionRepository $sessions,
         private SessionRequests $requests,

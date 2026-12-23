@@ -9,9 +9,8 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of an incoming webhook's place in the log of incoming webhooks (ADM-1, OPS-13):
- * the log's own filters, each optional, as {@see IncomingWebhookListFields} reads them for the log, and no
- * page.
+ * The input of an incoming webhook's place in the log of incoming webhooks (ADM-1, OPS-13): the log's own
+ * filters, each optional, as {@see IncomingWebhookListFields} reads them for the log, and no page.
  */
 #[Describes('Only calls to this plugin.', field: 'pluginId')]
 #[Describes('Only calls in this state.', field: 'state')]

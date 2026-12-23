@@ -14,7 +14,6 @@ final readonly class AddedWebhookSubscription
     /**
      * The fields, as the contract names them.
      *
-     * @param  WebhookSubscription  $webhookSubscription  The subscription.
      * @param  string  $signingSecret  The secret each delivery is signed with. Shown this once and never again.
      */
     public function __construct(

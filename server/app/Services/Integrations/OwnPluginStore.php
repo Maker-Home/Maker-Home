@@ -11,19 +11,15 @@ use App\Contracts\Capabilities\PluginStore;
  */
 final readonly class OwnPluginStore implements PluginStore
 {
-    /**
-     * @param  PluginStores  $stores  The stores.
-     * @param  int  $pluginRecordId  The plugin's record.
-     */
+    /** @param  int  $pluginRecordId  The plugin's record, which every key is held under. */
     public function __construct(
         private PluginStores $stores,
         private int $pluginRecordId,
     ) {}
 
     /**
-     * The value under a key.
+     * The value under a key; null for none.
      *
-     * @param  string  $key  The key.
      * @return string|int|float|bool|array<array-key, mixed>|null
      */
     #[\Override]
@@ -35,8 +31,7 @@ final readonly class OwnPluginStore implements PluginStore
     /**
      * Keep a value under a key.
      *
-     * @param  string  $key  The key.
-     * @param  string|int|float|bool|array<array-key, mixed>  $value  The value.
+     * @param  string|int|float|bool|array<array-key, mixed>  $value
      */
     #[\Override]
     public function put(string $key, string|int|float|bool|array $value): void
@@ -44,34 +39,21 @@ final readonly class OwnPluginStore implements PluginStore
         $this->stores->put($this->pluginRecordId, $key, $value);
     }
 
-    /**
-     * The secret under a key.
-     *
-     * @param  string  $key  The key.
-     */
+    /** The secret under a key; null for none. */
     #[\Override]
     public function getSecret(string $key): ?string
     {
         return $this->stores->getSecret($this->pluginRecordId, $key);
     }
 
-    /**
-     * Keep a secret under a key.
-     *
-     * @param  string  $key  The key.
-     * @param  string  $secret  The secret.
-     */
+    /** Keep a secret under a key, encrypted. */
     #[\Override]
     public function putSecret(string $key, #[\SensitiveParameter] string $secret): void
     {
         $this->stores->putSecret($this->pluginRecordId, $key, $secret);
     }
 
-    /**
-     * Keep nothing under a key.
-     *
-     * @param  string  $key  The key.
-     */
+    /** Keep nothing under a key. */
     #[\Override]
     public function forget(string $key): void
     {

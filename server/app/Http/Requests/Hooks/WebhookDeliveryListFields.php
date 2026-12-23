@@ -11,9 +11,9 @@ use App\Support\Hooks\WebhookDeliveryFilter;
 use Illuminate\Validation\Rule;
 
 /**
- * The fields that say which deliveries of outgoing webhooks the log keeps (INT-8, ADM-5,
- * ADM-1): only one subscription's, one state's or one hook's deliveries, each if wanted, as the log and a
- * delivery's place in it both read them.
+ * The fields that say which deliveries of outgoing webhooks the log keeps (INT-8, ADM-5, ADM-1): only one
+ * subscription's, one state's or one hook's deliveries, each if wanted, as the log and a delivery's place
+ * in it both read them.
  */
 trait WebhookDeliveryListFields
 {
@@ -31,9 +31,7 @@ trait WebhookDeliveryListFields
         ];
     }
 
-    /**
-     * The deliveries asked for.
-     */
+    /** The deliveries asked for. */
     public function filter(): WebhookDeliveryFilter
     {
         $subscriptionId = $this->validated('webhookSubscriptionId');

@@ -9,21 +9,17 @@ use App\Models\Hooks\WebhookSubscription;
 use App\Support\Settings\StoredSecret;
 
 /**
- * The outgoing webhooks' signing secrets as a re-encryptable store (SEC-64, INT-8): each
- * is named by its subscription's public id, live subscriptions only, since removing one erases its secret
- * (R65), and encrypted again through
- * {@see WebhookSubscriptions} under its row's lock, so a receiver goes on verifying with the same secret.
+ * The outgoing webhooks' signing secrets as a re-encryptable store (SEC-64, INT-8): each is named by its
+ * subscription's public id, live subscriptions only, since removing one erases its secret, and encrypted
+ * again through {@see WebhookSubscriptions} under its row's lock, so a receiver goes on verifying with the
+ * same secret.
  */
 final readonly class WebhookSigningSecrets implements ReencryptableStore
 {
-    /**
-     * @param  WebhookSubscriptions  $subscriptions  The subscriptions.
-     */
+    /** The subscriptions, which hold the secrets. */
     public function __construct(private WebhookSubscriptions $subscriptions) {}
 
-    /**
-     * What the store holds.
-     */
+    /** What the store holds. */
     #[\Override]
     public function name(): string
     {
@@ -55,9 +51,7 @@ final readonly class WebhookSigningSecrets implements ReencryptableStore
         return ['webhook_subscriptions.encrypted_signing_secret'];
     }
 
-    /**
-     * It can.
-     */
+    /** It can. */
     #[\Override]
     public function canReencrypt(): bool
     {

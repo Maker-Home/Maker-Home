@@ -12,7 +12,7 @@ use App\Support\Refusal;
 use App\Support\SecondFactor\PasskeyCeremony;
 
 /**
- * Checking a person's second factor on the sign-in pages (SEC-2, SEC-7, SEC-21, D117):
+ * Checking a person's second factor on the sign-in pages (SEC-2, SEC-7, SEC-21):
  * what the person can prove with, the challenge a passkey answers, and the three checks. A check that
  * succeeds records on the sign-in session which factor was proven, and now; that is what gives a role's
  * powers their two timers (SEC-21) and what a reauthentication is given with (SEC-59).
@@ -22,7 +22,7 @@ use App\Support\SecondFactor\PasskeyCeremony;
  * is checked, and the count is cleared when it is right, so guesses at one account slow down wherever
  * they come from and guesses sent together each take their own place in the count: past a few wrong
  * answers in a day each one makes the next wait, from a minute to an hour, and while a wait runs every
- * answer is refused unchecked (R97, R98). A sign-in session in which the second factor was proven
+ * answer is refused unchecked (SEC-20, SEC-2). A sign-in session in which the second factor was proven
  * already counts for itself. The code, the secret and the recovery codes are never logged and never in
  * an answer.
  *
@@ -37,7 +37,7 @@ use App\Support\SecondFactor\PasskeyCeremony;
  * be acting: the person, on the sign-in pages.
  *
  * A passkey belongs to the address it was made at, a first-party frontend's or the server's own, and a
- * check offers, challenges and accepts only the passkeys of the address of the request in hand (R274).
+ * check offers, challenges and accepts only the passkeys of the address of the request in hand (SEC-2).
  * Whether a person has a second factor still counts every passkey, so a person whose only passkeys
  * belong elsewhere is offered a recovery code and told where their passkey works, and is never let
  * through on one factor.

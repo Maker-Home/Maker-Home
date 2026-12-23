@@ -22,20 +22,17 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The plugins' faults (INT-11, ADM-4): each time one threw, timed out or answered
- * nonsense at the boundary of its contract, in the working table `plugin_faults`.
+ * The plugins' faults (INT-11, ADM-4): each time one threw, timed out or answered nonsense at the
+ * boundary of its contract, in the working table `plugin_faults`.
  *
- * A fault is kept even when the operation or the job it happened in rolls back, through
- * {@see RollbackProofWrites}. Each one is also logged at error, which raises the alert and reaches the
- * system faults list (LOG-5) once, as the fault, since the line names it ({@see LOGGED_FAULT_ID}), with
- * the plugin's name, the action, the type and the summary, and never anything the call carried. The
- * action, what the plugin was asked to do, is a name of code and is kept in a field of its own; the
- * summary holds the words alone (D204). Faults are purged by age, a setting; the recent ones are those
- * of the last day.
- *
- * The registry, which is kept for the life of a process, holds this class, so Laravel's Context is asked
- * for at each fault and never kept: a worker is given a new Context for each job it takes, and a fault
- * names the request of the job it happened in.
+ * A fault is kept even when the operation or the job it happened in rolls back. Each one is also logged
+ * at error, which raises the alert and reaches the system faults list (LOG-5) once, as the fault, since
+ * the line names it, with the plugin's name, the action, the type and the summary, and never anything
+ * the call carried. The action, a name of code, is kept in a field of its own and the summary holds the
+ * words alone (INT-11). Faults are purged by age, a setting; the recent ones are those of the last day.
+ * Laravel's Context is asked for at each fault and never kept, since this class lives as long as the
+ * process and a worker is given a new Context for each job, so a fault names the request of the job it
+ * happened in.
  */
 final readonly class PluginFaults
 {
@@ -55,10 +52,8 @@ final readonly class PluginFaults
      * @param  WorkingStore  $store  Writes the working table.
      * @param  RollbackProofWrites  $outlasting  Keeps a fault through a rollback.
      * @param  PublicIdGenerator  $ids  Each fault's id.
-     * @param  ClockInterface  $clock  The time now.
      * @param  CursorPager  $pager  Pages the list.
      * @param  \Closure(): Repository  $context  Laravel's Context as it stands now, which holds the request id.
-     * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
         private WorkingStore $store,
@@ -73,10 +68,8 @@ final readonly class PluginFaults
     /**
      * Record a fault.
      *
-     * @param  InstalledPlugin  $plugin  The plugin that faulted.
      * @param  string  $action  What it was asked to do, as `<capability>.<call>`: a name of code, kept in a
      *                          field of its own and never written into the summary.
-     * @param  PluginFaultType  $type  How it faulted.
      * @param  string  $summary  What happened, in words that carry no secret and nothing of a call.
      * @return ?string The fault's id, which a line that reports the same fault carries as {@see LOGGED_FAULT_ID}; null for a plugin with no record, whose fault is logged and not kept.
      */
@@ -110,8 +103,6 @@ final readonly class PluginFaults
     /**
      * One page of a plugin's faults, the newest first.
      *
-     * @param  InstalledPlugin  $plugin  The plugin.
-     * @param  PageRequest  $page  The page asked for.
      * @return Page<\stdClass>|Refusal Each row with `public_id`, `type`, `action`, `summary`, `request_id` and
      *                                 `occurred_at`; a refusal with code `invalidArgument` for a cursor this list did not give.
      */
@@ -129,7 +120,6 @@ final readonly class PluginFaults
     /**
      * The summary of a plugin's newest fault of one action, as kept; null where it has none of it.
      *
-     * @param  InstalledPlugin  $plugin  The plugin.
      * @param  string  $action  The action, as `<capability>.<call>`.
      */
     public function latestSummary(InstalledPlugin $plugin, string $action): ?string
@@ -142,9 +132,7 @@ final readonly class PluginFaults
     /**
      * Whether a plugin has a fault of one action with exactly a summary, as kept.
      *
-     * @param  InstalledPlugin  $plugin  The plugin.
      * @param  string  $action  The action, as `<capability>.<call>`.
-     * @param  string  $summary  The summary.
      */
     public function has(InstalledPlugin $plugin, string $action, string $summary): bool
     {
@@ -172,9 +160,6 @@ final readonly class PluginFaults
      * The faults between two moments, both counted, for each plugin and type, in one statement: each with
      * the plugin's name, the type, how many and when the last was, by the plugin's name and then the type.
      *
-     * @param  \DateTimeInterface  $from  The first moment.
-     * @param  \DateTimeInterface  $to  The last moment.
-     * @param  int  $limit  The most rows.
      * @return list<object{plugin: string, type: string, faults: int|string, last_at: string}>
      */
     public function countedBetween(\DateTimeInterface $from, \DateTimeInterface $to, int $limit): array
@@ -208,19 +193,13 @@ final readonly class PluginFaults
         return $this->store->write(WorkingTable::PluginFaults, static fn (Builder $table): int => $table->where('occurred_at', '<', $before)->delete());
     }
 
-    /**
-     * A moment as the database is given it: with its microseconds and its offset.
-     *
-     * @param  CarbonImmutable  $moment  The moment.
-     */
+    /** A moment as the database is given it: with its microseconds and its offset. */
     private static function stamp(CarbonImmutable $moment): string
     {
         return $moment->format('Y-m-d H:i:s.uP');
     }
 
-    /**
-     * The time now.
-     */
+    /** The time now, in UTC. */
     private function now(): CarbonImmutable
     {
         return CarbonImmutable::instance($this->clock->now())->utc();

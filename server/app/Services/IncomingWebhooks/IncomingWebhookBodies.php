@@ -13,8 +13,9 @@ use App\Support\Settings\StoredSecret;
 use Illuminate\Database\Query\Builder;
 
 /**
- * What is kept of incoming calls, as a re-encryptable store (SEC-64, PAY-1, LOG-3): what a
- * receiver keeps of a call can name a payer or a saved method, so it is kept encrypted, and it is
+ * What is kept of incoming calls, as a re-encryptable store (SEC-64, PAY-1, LOG-3).
+ *
+ * What a receiver keeps of a call can name a payer or a saved method, so it is kept encrypted, and it is
  * encrypted again under the current keys so that a retired master key can leave the environment. Each is
  * named by its row's key; the table is working state, written through the working store, so no audit
  * entry is made. What is kept is cleared by the daily purge once its call is done with, so the walk meets
@@ -25,18 +26,13 @@ final readonly class IncomingWebhookBodies implements ReencryptableStore
     /** How many rows are read at a time. */
     private const int CHUNK = 500;
 
-    /**
-     * @param  WorkingStore  $working  The one way a working table is written.
-     * @param  Keyring  $keyring  Says which keys made what is kept, and encrypts it again.
-     */
+    /** The one way a working table is written, and the keyring that says which keys made what is kept. */
     public function __construct(
         private WorkingStore $working,
         private Keyring $keyring,
     ) {}
 
-    /**
-     * What the store holds.
-     */
+    /** What the store holds. */
     #[\Override]
     public function name(): string
     {
@@ -70,9 +66,7 @@ final readonly class IncomingWebhookBodies implements ReencryptableStore
         return [WorkingTable::IncomingWebhooks->value.'.kept_body'];
     }
 
-    /**
-     * It can.
-     */
+    /** It can. */
     #[\Override]
     public function canReencrypt(): bool
     {

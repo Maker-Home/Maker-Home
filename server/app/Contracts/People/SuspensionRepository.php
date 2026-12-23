@@ -22,7 +22,7 @@ interface SuspensionRepository
 {
     /**
      * Suspend a person from now. A person already suspended is not suspended again, whatever the new
-     * reason or end: the suspension that holds stays as it is and nothing is written or announced (R77).
+     * reason or end: the suspension that holds stays as it is and nothing is written or announced (MEM-10).
      *
      * @param  Person  $person  The person.
      * @param  string  $reason  Why, as the admin wrote it.

@@ -23,7 +23,7 @@ use Illuminate\Database\QueryException;
  * part reads none of the certifications' tables and decides neither.
  *
  * Until the migration that lets a certification carry permissions has run, no certification gives
- * anything, and a server whose database is not yet upgraded keeps working.
+ * anything, and a server whose database is still to be upgraded keeps working.
  */
 interface CertificationGrantSources
 {
@@ -79,12 +79,12 @@ interface CertificationGrantSources
      * a certification as a source (PRM-8), in a fixed number of statements however many there are.
      *
      * @param  list<int>  $holdingKeys  The holdings' row keys.
-     * @return array<int, CountingHolding> By the holding's row key; one no longer there is left out.
+     * @return array<int, CountingHolding> By the holding's row key; one gone is left out.
      */
     public function getCountingHoldings(array $holdingKeys): array;
 
     /**
-     * The person's holdings that no longer count, expired, lapsed or revoked (CERT-6, CERT-9), of
+     * The person's holdings that have stopped counting, expired, lapsed or revoked (CERT-6, CERT-9), of
      * certifications in use that would give the permission were they counting, each with what it would
      * give of it, the one that stopped last first: what a refusal for the missing permission names. Read
      * only on that refusal, in a fixed number of statements however many there are.
@@ -121,7 +121,7 @@ interface CertificationGrantSources
 
     /**
      * Whether a statement that read {@see getCountingHoldingsQuery()} failed only because the migration is
-     * pending; once it has, the query is no longer offered.
+     * pending; once it has run, the query is not offered.
      *
      * @param  QueryException  $exception  What the statement threw.
      */

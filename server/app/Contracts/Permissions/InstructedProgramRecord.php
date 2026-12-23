@@ -15,8 +15,6 @@ use App\Contracts\Sessions\ProgramInstructorList;
  */
 interface InstructedProgramRecord
 {
-    /**
-     * The row key of the program the record is.
-     */
+    /** The row key of the program the record is. */
     public function instructedProgramKey(): int;
 }

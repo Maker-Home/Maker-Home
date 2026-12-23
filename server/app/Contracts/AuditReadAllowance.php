@@ -21,7 +21,7 @@ interface AuditReadAllowance
      * Whether the caller may see one visibility class of one person's fields.
      *
      * @param  string  $personId  The person's public id, as the trail names them; a merged record's id
-     *                            stands for the person kept (R73).
+     *                            stands for the person kept (MEM-14).
      * @param  VisibilityClass  $class  The class of the field.
      */
     public function canSee(string $personId, VisibilityClass $class): bool;

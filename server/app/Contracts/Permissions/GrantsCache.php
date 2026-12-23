@@ -11,8 +11,6 @@ namespace App\Contracts\Permissions;
  */
 interface GrantsCache
 {
-    /**
-     * Forget everything kept: a source of permissions has changed.
-     */
+    /** Forget everything kept: a source of permissions has changed. */
     public function forget(): void;
 }

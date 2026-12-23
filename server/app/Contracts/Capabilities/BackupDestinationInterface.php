@@ -8,7 +8,7 @@ use App\Enums\Integrations\BackupDestinationAbility;
 use App\Support\Refusal;
 
 /**
- * The `backupDestinationInterface` capability (docs/design.md section 6.2, OPS-34, D156, D180): where a backup,
+ * The `backupDestinationInterface` capability (INT-1, OPS-34, OPS-3): where a backup,
  * or the copy of the audit trail, is sent, already encrypted. Whether it downloads a backup, lists what it
  * holds and deletes one are its declared abilities ({@see BackupDestinationAbility}). Which backups are
  * kept, and when one is stale, is the core's to decide.
@@ -33,7 +33,7 @@ interface BackupDestinationInterface extends PluginInterface
      *
      * @param  StoredBackup  $backup  The backup, as {@see write()} answered it.
      * @param  string  $toPath  The local file to write.
-     * @return true|Refusal A refusal with code `notFound` when it no longer holds it.
+     * @return true|Refusal A refusal with code `notFound` when it does not hold it.
      */
     public function download(StoredBackup $backup, string $toPath): true|Refusal;
 
@@ -47,8 +47,7 @@ interface BackupDestinationInterface extends PluginInterface
     /**
      * Delete a backup it holds. Only a destination that declares it removes is asked.
      *
-     * @param  StoredBackup  $backup  The backup.
-     * @return true|Refusal A refusal with code `notFound` when it no longer holds it.
+     * @return true|Refusal A refusal with code `notFound` when it does not hold it.
      */
     public function delete(StoredBackup $backup): true|Refusal;
 }

@@ -7,8 +7,7 @@ namespace App\Contracts\Capabilities;
 use App\Support\Refusal;
 
 /**
- * Where a text transport hands the replies of STOP and HELP it hears of (MSG-9, docs/design.md section
- * 14.1). The core implements it and decides what a reply means: a STOP withdraws every consent to texts
+ * Where a text transport hands the replies of STOP and HELP it hears of (MSG-9, MSG-1). The core implements it and decides what a reply means: a STOP withdraws every consent to texts
  * at the number it came from, before the next message is sent, and a HELP is answered. The transport
  * only reports, and sends back the words the core answers with, as its outside system replies. A
  * transport that carries texts takes it by its constructor.

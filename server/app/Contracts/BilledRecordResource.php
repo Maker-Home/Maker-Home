@@ -15,8 +15,6 @@ use App\Support\PublicId;
  */
 interface BilledRecordResource extends PersonRecordResource
 {
-    /**
-     * The person the record is billed to; null where no field names one.
-     */
+    /** The person the record is billed to; null where no field names one. */
     public function payerId(): ?PublicId;
 }

@@ -14,7 +14,6 @@ final readonly class ChangedWebhookSubscription
     /**
      * The fields, as the contract names them.
      *
-     * @param  WebhookSubscription  $webhookSubscription  The subscription.
      * @param  string|null  $signingSecret  The new secret each delivery is signed with, made because the address changed. Present only then, shown this once and never again.
      */
     public function __construct(

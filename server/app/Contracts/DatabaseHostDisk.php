@@ -15,8 +15,6 @@ use App\Support\Database\DiskMeasurement;
  */
 interface DatabaseHostDisk
 {
-    /**
-     * Measure the free space on the filesystem that holds the database's data now.
-     */
+    /** Measure the free space on the filesystem that holds the database's data now. */
     public function measure(): DiskMeasurement;
 }

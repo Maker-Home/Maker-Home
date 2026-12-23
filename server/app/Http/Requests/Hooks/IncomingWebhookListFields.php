@@ -10,9 +10,9 @@ use App\Support\PublicId;
 use Illuminate\Validation\Rule;
 
 /**
- * The fields that say which incoming webhooks the log keeps (OPS-13, INT-9, ADM-1): one
- * plugin's calls, or the calls in one state, each if wanted, as the log and a call's place in it both read
- * them. A plugin id that names no plugin keeps nothing.
+ * The fields that say which incoming webhooks the log keeps (OPS-13, INT-9, ADM-1): one plugin's calls,
+ * or the calls in one state, each if wanted, as the log and a call's place in it both read them. A plugin
+ * id that names no plugin keeps nothing.
  */
 trait IncomingWebhookListFields
 {
@@ -29,9 +29,7 @@ trait IncomingWebhookListFields
         ];
     }
 
-    /**
-     * Only calls to the plugin of this id; null for every plugin's.
-     */
+    /** Only calls to the plugin of this id; null for every plugin's. */
     public function pluginId(): ?string
     {
         $pluginId = $this->validated('pluginId');
@@ -39,9 +37,7 @@ trait IncomingWebhookListFields
         return is_string($pluginId) ? $pluginId : null;
     }
 
-    /**
-     * Only calls in this state; null for every state.
-     */
+    /** Only calls in this state; null for every state. */
     public function state(): ?IncomingWebhookState
     {
         $state = $this->validated('state');

@@ -48,10 +48,7 @@ final readonly class CheckedBuildingHttp implements BuildingHttp
     /** The seconds the question before a key is made may take: whether the piece is there and will take one. */
     public const int PROBE_SECONDS = 5;
 
-    /**
-     * @param  Factory  $http  Laravel's HTTP client.
-     * @param  SettingsReader  $settings  The building's network and the size limit.
-     */
+    /** @param  SettingsReader  $settings  The building's network and the size limit. */
     public function __construct(
         private Factory $http,
         private SettingsReader $settings,
@@ -61,7 +58,6 @@ final readonly class CheckedBuildingHttp implements BuildingHttp
      * The address of a piece's listener: the address its call came from, and the port it reported.
      *
      * @param  string  $url  An IP address, as text.
-     * @param  int  $port  The port.
      */
     public static function urlOf(string $url, int $port): string
     {
@@ -81,7 +77,6 @@ final readonly class CheckedBuildingHttp implements BuildingHttp
     /**
      * Whether an address may be called now.
      *
-     * @param  string  $url  The address.
      * @return true|Refusal A refusal with code `addressRefused`.
      */
     #[\Override]
@@ -95,9 +90,8 @@ final readonly class CheckedBuildingHttp implements BuildingHttp
     /**
      * Send a body by POST to an address that passes the checks.
      *
-     * @param  string  $url  The address.
      * @param  string  $body  The body, which may carry a key.
-     * @param  array<string, string>  $headers  The headers.
+     * @param  array<string, string>  $headers  By name.
      * @param  int  $seconds  How long the whole call may take.
      * @return OutboundResponse|Refusal A refusal with code `addressRefused`.
      */
@@ -110,7 +104,6 @@ final readonly class CheckedBuildingHttp implements BuildingHttp
     /**
      * Ask an address that passes the checks by GET, with no body.
      *
-     * @param  string  $url  The address.
      * @param  int  $seconds  How long the whole call may take.
      * @return OutboundResponse|Refusal A refusal with code `addressRefused`.
      */
@@ -123,10 +116,9 @@ final readonly class CheckedBuildingHttp implements BuildingHttp
     /**
      * Make one call to an address that passes the checks, held to the size limit both ways.
      *
-     * @param  'GET'|'POST'  $method  The method.
-     * @param  string  $url  The address.
-     * @param  string  $body  The body, empty for a GET.
-     * @param  array<string, string>  $headers  The headers.
+     * @param  'GET'|'POST'  $method
+     * @param  string  $body  Empty for a GET.
+     * @param  array<string, string>  $headers  By name.
      * @param  int  $seconds  How long the whole call may take.
      */
     private function call(string $method, string $url, #[\SensitiveParameter] string $body, array $headers, int $seconds): OutboundResponse|Refusal
@@ -168,11 +160,7 @@ final readonly class CheckedBuildingHttp implements BuildingHttp
         return count($tooLarge) > 0 ? new OutboundResponse($response->status(), 'tooLarge') : new OutboundResponse($response->status(), null);
     }
 
-    /**
-     * The IP address an address calls, or why it may not be called.
-     *
-     * @param  string  $url  The address.
-     */
+    /** The IP address an address calls, or why it may not be called. */
     private function target(string $url): string|Refusal
     {
         $parts = parse_url($url);
@@ -209,12 +197,7 @@ final readonly class CheckedBuildingHttp implements BuildingHttp
         return self::refused('The address is outside the building\'s network.');
     }
 
-    /**
-     * Whether an address is one no piece of the building is reached at: loopback, link-local, multicast or
-     * unspecified.
-     *
-     * @param  IpAddress  $ip  The address.
-     */
+    /** Whether an address is one no piece of the building is reached at: loopback, link-local, multicast or unspecified. */
     private static function isLocalOnly(IpAddress $ip): bool
     {
         $bytes = $ip->bytes;
@@ -228,11 +211,7 @@ final readonly class CheckedBuildingHttp implements BuildingHttp
             || (ord($bytes[0]) === 0xFE && (ord($bytes[1]) & 0xC0) === 0x80) || ord($bytes[0]) === 0xFF;
     }
 
-    /**
-     * The refusal of an address.
-     *
-     * @param  string  $why  Why, for the developer.
-     */
+    /** The refusal of an address, with why for the developer. */
     private static function refused(string $why): Refusal
     {
         return new Refusal(RefusalCode::AddressRefused, 'The server may not call this address.', $why.' (SEC-65)', ['hookPort' => 'The server may not call this hardware at the address its call came from.']);

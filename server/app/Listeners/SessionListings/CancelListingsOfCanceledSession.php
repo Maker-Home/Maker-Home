@@ -13,20 +13,18 @@ use App\Support\Hooks\HookAnnouncement;
 use Illuminate\Contracts\Bus\Dispatcher;
 
 /**
- * Posts a session where it is listed (EVT-13, EVT-38, INT-7, P8): the session listings part's listener on `session.canceled`: a job is pushed for each listing of the session's run, which cancels the listing once no session of the run stands, and otherwise changes it. It runs in a worker
- * after the change is committed, as the system, and holds nothing of the session back. A hook delivered twice
- * pushes the jobs twice, and each finds nothing due the second time.
+ * Posts a session where it is listed (EVT-13, EVT-38, INT-7, P8): the session listings part's listener on
+ * `session.canceled`. A job is pushed for each listing of the session's run, which cancels the listing
+ * once no session of the run stands, and otherwise changes it. It runs in a worker after the change is
+ * committed, as the system, and holds nothing of the session back. A hook delivered twice pushes the jobs
+ * twice, and each finds nothing due the second time.
  */
 final readonly class CancelListingsOfCanceledSession implements HookListener
 {
     /** The hook it listens on. */
     public const HookName HOOK = HookName::SessionCanceled;
 
-    /**
-     * @param  SessionRepository  $sessions  Finds the session.
-     * @param  SessionListingRepository  $listings  The run's listings.
-     * @param  Dispatcher  $jobs  Pushes each listing's job.
-     */
+    /** The sessions, the run's listings, and the queue each listing's job is pushed on. */
     public function __construct(
         private SessionRepository $sessions,
         private SessionListingRepository $listings,

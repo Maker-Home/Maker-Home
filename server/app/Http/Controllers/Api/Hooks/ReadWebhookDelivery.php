@@ -8,8 +8,8 @@ use App\Http\Resources\Hooks\WebhookDelivery;
 use App\Support\Hooks\WebhookDeliveryRecord;
 
 /**
- * Read one outgoing webhook delivery (INT-8), with what was sent, behind a recent
- * reauthentication, as the rest of the delivery log is read.
+ * Read one outgoing webhook delivery (INT-8), with what was sent, behind a recent reauthentication, as the
+ * rest of the delivery log is read.
  *
  * A delivery is read whatever it stands at, one on a subscription since removed included. Deliveries are
  * kept for as long as a setting keeps them and are then removed with what they sent: the hook's ids and
@@ -17,11 +17,7 @@ use App\Support\Hooks\WebhookDeliveryRecord;
  */
 final readonly class ReadWebhookDelivery
 {
-    /**
-     * Read it.
-     *
-     * @param  WebhookDeliveryRecord  $webhookDeliveryId  The delivery the path named.
-     */
+    /** Read it. */
     public function __invoke(WebhookDeliveryRecord $webhookDeliveryId): WebhookDelivery
     {
         return WebhookDelivery::of($webhookDeliveryId, true);

@@ -17,9 +17,7 @@ use Closure;
  */
 interface ActorContext
 {
-    /**
-     * The actor now, or null when nobody is set.
-     */
+    /** The actor now, or null when nobody is set. */
     public function current(): ?Actor;
 
     /**
@@ -30,9 +28,7 @@ interface ActorContext
      */
     public function actAs(Actor $actor): void;
 
-    /**
-     * Set nobody, as at the end of a unit of work.
-     */
+    /** Set nobody, as at the end of a unit of work. */
     public function forget(): void;
 
     /**

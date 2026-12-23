@@ -7,7 +7,7 @@ namespace App\Contracts\Notifications;
 use App\Enums\People\SuppressionReason;
 
 /**
- * The do-not-send list (MSG-6, R79): the addresses a transport reported as failing for
+ * The do-not-send list (MSG-6): the addresses a transport reported as failing for
  * good or whose owner complained. It is the one fact for whether the system sends to an address by
  * itself, and a person's record shows the contact point as not working by asking it. An address leaves
  * it in two ways, each of which shows that it receives and that its owner wants what is sent there: its

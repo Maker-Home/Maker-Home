@@ -14,7 +14,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Read one plugin's page (INT-2, INT-4, INT-6, R575, SEC-6): its name and capability, and
+ * Read one plugin's page (INT-2, INT-4, INT-6, SEC-6): its name and capability, and
  * the sections the caller may be shown, in order. Its settings section, with its state, the abilities it
  * declares, the settings it needs and whether each is set and the least authority its key needs, and the
  * lines it says of itself, are shown to a caller who may view plugins; what its capability's part adds,
@@ -24,9 +24,7 @@ use Illuminate\Http\Request;
  */
 final readonly class ReadPlugin
 {
-    /**
-     * @param  PluginResources  $resources  Makes the answer.
-     */
+    /** The maker of the answer. */
     public function __construct(private PluginResources $resources) {}
 
     /**

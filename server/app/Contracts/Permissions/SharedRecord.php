@@ -15,8 +15,6 @@ use App\Enums\Catalogue\Permission;
  */
 interface SharedRecord
 {
-    /**
-     * The permission whose holders it is shared with; null where its maker has not shared it.
-     */
+    /** The permission whose holders it is shared with; null where its maker has not shared it. */
     public function sharedPermission(): ?Permission;
 }

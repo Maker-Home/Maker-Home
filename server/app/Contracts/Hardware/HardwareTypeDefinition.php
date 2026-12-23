@@ -13,7 +13,7 @@ use App\Support\Hardware\HardwareSetting;
 use App\Support\HardwareReleases\ReleaseDetails;
 
 /**
- * The facts one type of hardware states (HW-2, D38): one class for each type, in
+ * The facts one type of hardware states (HW-2): one class for each type, in
  * `app/Support/Hardware/Types/`, which the catalogue's enum, `HardwareType`, names case by case. What
  * follows from these facts, as the permissions a key is given or whether a piece holds a latch, is worked
  * out once, on the enum, for every type alike.
@@ -34,9 +34,7 @@ interface HardwareTypeDefinition
      */
     public function locationTypes(): array;
 
-    /**
-     * Its pace: how often, in seconds, a piece is expected to call at least (HW-7).
-     */
+    /** Its pace: how often, in seconds, a piece is expected to call at least (HW-7). */
     public function pace(): int;
 
     /**
@@ -64,9 +62,7 @@ interface HardwareTypeDefinition
      */
     public function hasLatch(): bool;
 
-    /**
-     * Whether a piece is pointed at one session, and its key holds what an instructor holds only there (HW-11).
-     */
+    /** Whether a piece is pointed at one session, and its key holds what an instructor holds only there (HW-11). */
     public function isPointedAtSession(): bool;
 
     /**
@@ -76,14 +72,10 @@ interface HardwareTypeDefinition
      */
     public function layouts(): ?array;
 
-    /**
-     * What a piece says of the releases it takes from the server (HW-15); null for a type that takes none.
-     */
+    /** What a piece says of the releases it takes from the server (HW-15); null for a type that takes none. */
     public function releases(): ?ReleaseDetails;
 
-    /**
-     * How a piece is given its key at set-up (HW-4).
-     */
+    /** How a piece is given its key at set-up (HW-4). */
     public function keyDelivery(): HardwareKeyDelivery;
 
     /**

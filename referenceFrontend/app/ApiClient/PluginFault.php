@@ -18,7 +18,7 @@ final readonly class PluginFault
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  \DateTimeImmutable  $at  When it happened.
      * @param  PluginFaultType|string  $type  How the plugin failed.
-     * @param  string  $action  What the plugin was asked to do, as `<capability>.<call>`: a name of code, as the plugin's capability is, for a client to put in words of its own. Empty where it was not recorded.
+     * @param  string  $action  What the plugin was asked to do, as `<capability>.<call>`: a name of code, as the plugin's capability is, for a client to put in words of its own. Empty where none was recorded.
      * @param  string  $summary  What happened, as the guard recorded it, in words alone.
      * @param  string|null  $requestId  The request it happened in; null in work no request led to.
      */

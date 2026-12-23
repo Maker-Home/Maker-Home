@@ -23,29 +23,21 @@ use App\Support\Refusal;
  */
 final readonly class GuardedAccountingExporterPlugin implements AccountingExporterInterface
 {
-    /**
-     * @param  PluginGuard  $guard  The boundary.
-     * @param  InstalledPlugin  $plugin  Which plugin it is.
-     * @param  AccountingExporterInterface  $inner  The plugin itself.
-     */
+    /** @param  InstalledPlugin  $plugin  Which plugin it is, for what it declares and its name. */
     public function __construct(
         private PluginGuard $guard,
         private InstalledPlugin $plugin,
         private AccountingExporterInterface $inner,
     ) {}
 
-    /**
-     * The plugin's own test, guarded.
-     */
+    /** The plugin's own test, guarded. */
     #[\Override]
     public function selfTest(): SelfTestResult|Refusal
     {
         return $this->guard->call($this->plugin, 'accountingExporterInterface.selfTest', fn (): SelfTestResult|Refusal => $this->inner->selfTest(), static fn (mixed $answer): bool => $answer instanceof SelfTestResult);
     }
 
-    /**
-     * Whose sales it posts, guarded: none where it faults.
-     */
+    /** Whose sales it posts, guarded: none where it faults. */
     #[\Override]
     public function scope(): AccountingScope
     {
@@ -54,22 +46,14 @@ final readonly class GuardedAccountingExporterPlugin implements AccountingExport
         return $scope instanceof AccountingScope ? $scope : new AccountingScope;
     }
 
-    /**
-     * Post one record, guarded.
-     *
-     * @param  AccountingRecord  $record  The record.
-     */
+    /** Post one record, guarded. Its late answer is kept. */
     #[\Override]
     public function post(AccountingRecord $record): AccountingPosted|Refusal
     {
         return $this->guard->call($this->plugin, 'accountingExporterInterface.post', fn (): AccountingPosted|Refusal => $this->inner->post($record), static fn (mixed $answer): bool => $answer instanceof AccountingPosted, keepLateAnswer: true);
     }
 
-    /**
-     * Whether an object is still in the books, guarded.
-     *
-     * @param  AccountingVoided  $posted  The object.
-     */
+    /** Whether an object is in the books, guarded. */
     #[\Override]
     public function exists(AccountingVoided $posted): bool|Refusal
     {
@@ -111,8 +95,6 @@ final readonly class GuardedAccountingExporterPlugin implements AccountingExport
 
     /**
      * Stop a call to an ability the plugin does not declare: the core asks before it relies on one.
-     *
-     * @param  AccountingExporterAbility  $ability  The ability.
      *
      * @throws \LogicException When it is not declared.
      */

@@ -15,23 +15,18 @@ use App\Support\Refusal;
 use Illuminate\Contracts\Bus\Dispatcher;
 
 /**
- * Send an outgoing webhook delivery again (INT-8, ADM-5): the same body, with the same
- * hook id, is put on the job queue for the same address, with the job queue's tries again.
+ * Send an outgoing webhook delivery again (INT-8, ADM-5): the same body, with the same hook id, is put on
+ * the job queue for the same address, with the job queue's tries again.
  *
  * A delivery that is waiting already is answered as it stands and its job is not pushed again, also when
  * two replays come at once, so a replay sends nothing twice. The answer leaves out what was sent, as a
  * list does: the body is read only by reading one delivery, behind its own permission and a recent
- * reauthentication. A delivery on a subscription that was removed is answered as not found: nothing more is
- * delivered to that address.
+ * reauthentication. A delivery on a subscription that was removed is refused with `notFound`: nothing
+ * more is delivered to that address.
  */
 final readonly class ReplayWebhookDelivery
 {
-    /**
-     * @param  WebhookDeliveries  $deliveries  The delivery log.
-     * @param  WebhookSubscriptions  $subscriptions  Whether its subscription holds.
-     * @param  Dispatcher  $bus  Pushes the delivery's job.
-     * @param  HookQueue  $queue  The queue it goes on.
-     */
+    /** The delivery log, the subscriptions that say whether one holds, and the queue the delivery's job goes on. */
     public function __construct(
         private WebhookDeliveries $deliveries,
         private WebhookSubscriptions $subscriptions,
@@ -42,7 +37,6 @@ final readonly class ReplayWebhookDelivery
     /**
      * Send it again.
      *
-     * @param  WebhookDeliveryRecord  $webhookDeliveryId  The delivery the path named.
      * @return WebhookDelivery|Refusal A refusal with code `notFound` for a delivery on a removed subscription.
      *
      * @throws \LogicException When the delivery is gone, which a waiting one never is.

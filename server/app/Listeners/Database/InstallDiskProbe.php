@@ -14,16 +14,10 @@ use Illuminate\Database\Events\SchemaLoaded;
  */
 final readonly class InstallDiskProbe
 {
-    /**
-     * @param  DiskProbeInstaller  $installer  Installs the probe.
-     */
+    /** The installer of the probe. */
     public function __construct(private DiskProbeInstaller $installer) {}
 
-    /**
-     * Install the probe in the database the base file was loaded into.
-     *
-     * @param  SchemaLoaded  $event  Laravel's event.
-     */
+    /** Install the probe in the database the base file was loaded into. */
     public function handle(SchemaLoaded $event): void
     {
         $this->installer->install();

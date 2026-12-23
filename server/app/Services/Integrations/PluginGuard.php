@@ -21,36 +21,21 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The boundary of every plugin call (INT-11): a throw, a call past its time, or an
- * answer the contract does not allow becomes a recorded fault and a refusal, so a plugin cannot fail
- * the core in any other way.
+ * The boundary of every plugin call (INT-11): a throw, a call past its time, or an answer the contract
+ * does not allow becomes a recorded fault and a refusal, so a plugin cannot fail the core in any other way.
  *
- * A refusal the plugin answers itself is its answer and passes through. Anything else that is not an
- * answer its contract allows is nonsense. A call that takes longer than its limit allows is a fault of
- * the type `timedOut` even when it then answered, and its answer is not used, so the core asks again.
- * The one exception is a call whose answer says the outside system did something that cannot be undone
- * or repeated safely, which the caller names with `$keepLateAnswer`: a message a transport took, and a
- * listing a publisher posted. No transport takes an idempotency key or keeps an answer (R101), so a send
- * asked again would go twice and the outside system's id for the first would be lost; a post asked again
- * would be posted twice at a place that takes no key, and the place's id for the first would be lost. Its
- * late answer is still recorded as a fault, and is passed on, so the message is recorded as sent and the
- * listing as posted. A throw is recorded by its
- * class, and by its message only when it is one of the contracts' own exceptions, whose messages are
- * written to be safe to keep (LOG-3). The limit is the setting `pluginCallSeconds`, unless the call
- * names a setting of its own: storing a backup and giving one back move a whole backup, and are held to
- * `backupTransferSeconds` (OPS-34, R83).
- *
- * A call that answers is one log line at info (LOG-1): which plugin, what for, the outcome (answered,
- * or the code of the refusal it gave), how long it took and, for a message it carried, its own id for it.
- * Making a plugin is not a call out, and is logged only when it faults. A fault is logged where it is
- * recorded ({@see PluginFaults}).
- *
- * Inside a transaction each call runs under a savepoint of its own, and a call that faults is rolled back
- * to it before its fault is recorded: nothing a faulting plugin wrote is kept, and a database error it
- * caused (a deadlock, two first writes of one store key) leaves the caller's transaction usable, so the
- * fault is recorded and the caller is answered. A call inside a transaction, making a plugin aside, marks the
- * try of the API write it is made in as one that is never run again ({@see TransactionTry}): the outside
- * system may have acted, and a second try would ask it twice (API-28).
+ * A refusal the plugin answers itself passes through; anything else its contract does not allow is
+ * nonsense. A call past its limit is a fault of the type `timedOut` even when it then answered, and its
+ * answer is not used, unless the caller says the answer tells of something the outside system did that
+ * asking again would repeat, such as a message a transport took (MSG-8), in which case the late answer is
+ * recorded as a fault and passed on. A throw is recorded by its class, and by its message only when it is
+ * one of the contracts' own exceptions, written to be safe to keep (LOG-3). The limit is the setting
+ * `pluginCallSeconds` unless the call names a setting of its own (OPS-34). A call that answers is one
+ * log line at info (LOG-1), and making a plugin is not a call out, logged only when it faults. Inside a
+ * transaction each call runs under a savepoint of its own, rolled back before a fault is recorded, so
+ * nothing a faulting plugin wrote is kept and the caller's transaction stays usable; such a call, making
+ * a plugin aside, marks the try of the API write it is made in as never run again, since the outside
+ * system may have acted (API-28).
  */
 final readonly class PluginGuard
 {
@@ -62,7 +47,6 @@ final readonly class PluginGuard
      * @param  SettingsReader  $settings  How long a call may take.
      * @param  ClockInterface  $clock  Times each call.
      * @param  ConnectionResolverInterface  $connections  The transaction each call is given a savepoint in. Its default connection is asked at each call.
-     * @param  LoggerInterface  $log  The log.
      * @param  TransactionTry  $tries  The try of an API write open now, marked by a call made in it.
      */
     public function __construct(
@@ -79,7 +63,6 @@ final readonly class PluginGuard
      *
      * @template TAnswer
      *
-     * @param  InstalledPlugin  $plugin  The plugin.
      * @param  string  $action  What it is asked to do, as `<capability>.<method>`.
      * @param  \Closure(): mixed  $call  The call.
      * @param  \Closure(mixed): bool  $allowed  Whether a value is an answer its contract allows; a
@@ -147,7 +130,6 @@ final readonly class PluginGuard
     /**
      * The type of fault a throw is, and its summary.
      *
-     * @param  \Throwable  $thrown  What the plugin threw.
      * @return array{0: PluginFaultType, 1: string}
      */
     private static function faultOf(\Throwable $thrown): array
@@ -165,10 +147,6 @@ final readonly class PluginGuard
     /**
      * Record a fault and answer the core's refusal.
      *
-     * @param  InstalledPlugin  $plugin  The plugin.
-     * @param  string  $action  What it was asked to do.
-     * @param  PluginFaultType  $type  How it faulted.
-     * @param  string  $summary  What happened.
      * @param  ?int  $savepointLevel  The level of the call's savepoint, rolled back first; null for none.
      * @param  ?\Closure(string): void  $faulted  Told the fault's id, where it is kept.
      */

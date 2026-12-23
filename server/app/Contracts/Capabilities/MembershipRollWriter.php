@@ -9,9 +9,8 @@ use App\Support\Refusal;
 
 /**
  * The call of {@see ImportSourceAbility::WritesMemberships} (MIG-42, INT-4): makes one
- * person's record at the import source show what this system says it should, in production alone. The
- * core reaches it only through the guard, which refuses it everywhere else before the plugin is asked
- * (OPS-6).
+ * person's record at the import source show what this system says it should, in production alone: the
+ * core refuses it everywhere else before the plugin is asked (OPS-6).
  *
  * It makes three writes and no others, and deletes nothing: a record in force, a record not in force,
  * and a record added. It finds the record first, by the source's id where one is given and else by the

@@ -29,39 +29,36 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Works the calls about one record of one plugin (OPS-13, INT-9, PAY-54, SEC-26, D164):
- * the work of the queued job.
+ * Works the calls about one record of one plugin, as the queued job's work (OPS-13, INT-9, PAY-54,
+ * SEC-26).
  *
- * It takes the record's work lock, so one worker at a time works a record, and calls about other records
- * do not wait for it. It then takes the record's calls in the order they arrived, one at a time, until
- * none waits: a call that is not yet proven is first proven by asking its sender back, and one that is
- * not genuine is refused and holds nothing, and is counted as a refused credential against the address it
- * came from, a failure of the incoming notification class, as a call refused at the door is (SEC-28); one proven by asking back is named by the sender's id the answer gives, as the door names a call it
- * proves, so a second arrival of the same call is taken as done and not worked again (R205);
- * each proven call is processed in a transaction of its own,
- * with its row marked processed in the same transaction, so a call is processed whole or not at all. A
- * proven call that fails is marked failed and stops the walk, and it holds every later call about its
- * record until it is replayed. A call whose kept body no key this process holds reads is failed so, and
- * the job ends well, so an admin can put back the key and replay it, or give it up (SEC-64, INT-15).
- *
+ * It takes the record's work lock, so one worker at a time works a record and calls about other records
+ * do not wait for it, then takes the record's calls in the order they arrived, one at a time, until none
+ * waits. A call that is unproven is first proven by asking its sender back: one that is not genuine is
+ * refused, holds nothing, and is counted as a refused credential against the address it came from, a
+ * failure of the incoming notification class, as a call refused at the door is (SEC-28); one proven is
+ * named by the sender's id the answer gives, as the door names a call it proves, so a second arrival of
+ * the same call is taken as done and not worked again, and takes back the failure the door counted of it
+ * against its address, within the minute it was counted in (SEC-20). Each proven call is processed in a
+ * transaction of its own, with its row marked processed in the same transaction, so a call is processed
+ * whole or not at all; one that fails is marked failed and stops the walk, holding every later call about
+ * its record until it is replayed, and one whose kept body no key this process holds reads is failed so,
+ * the job ending well, so an admin can put back the key and replay it, or give it up (SEC-64, INT-15).
  * A call is refused only when its sender answered that it is not genuine, or when an admin gives it up
- * (PAY-55). When its sender cannot be asked now (an outage, a setting that is missing, a fault of the
- * plugin's, or a plugin whose manifest no longer says that it asks back), the call goes on waiting with what is kept of it, keeps its place in its record's order,
- * and a job is pushed to ask again once a delay has passed, the delays growing to the longest, which then
- * repeats for as long as it takes; the calls behind it wait, as they do behind any call not yet worked. A
- * try is spent only when its delay has passed: a job that finds the record's first call not yet due ends
- * without asking, and the delayed job comes back for it. When a call of a plugin first passes
- * {@see ASK_BACK_TRIES} tries, one error is logged, which alerts and reaches the system faults list, and
- * no second one while any call of that plugin still waits so. A call proven by asking back takes back
- * the failure the door counted of it against its address, within the minute it was counted in (SEC-20).
- *
- * One job works at most {@see MAX_CALLS_PER_JOB} calls, and starts none after {@see WALK_SECONDS}, then
- * hands the rest of its record to a fresh job, so a backlog never outlasts the job's time limit. Each call
- * a job begins is marked with the job's run, under the work lock, so a job that fails for good settles
- * only a call it began ({@see giveUp()}). A record another worker holds past the wait costs the job no
- * try: a fresh job is pushed for a little later. While the plugin cannot be handed out (its folder
- * changed, or it does not fit) its calls wait, and an admin giving it its state again pushes their jobs;
- * while this worker cannot find the plugin at all, the job is tried again later.
+ * (PAY-55): when its sender cannot be asked now (an outage, a setting that is missing, a fault of the
+ * plugin's, or a plugin whose manifest does not say that it asks back), the call goes on waiting with
+ * what is kept of it, keeps its place in its record's order, and a job is pushed to ask again once a delay
+ * has passed, the delays growing to the longest, which then repeats for as long as it takes; a try is
+ * spent only when its delay has passed, a job that finds the record's first call not due ending without
+ * asking. When a call of a plugin first passes {@see ASK_BACK_TRIES} tries, one error is logged, which
+ * alerts and reaches the system faults list, and no second one while any call of that plugin still waits
+ * so. One job works at most {@see MAX_CALLS_PER_JOB} calls, and starts none after {@see WALK_SECONDS},
+ * then hands the rest of its record to a fresh job, so a backlog never outlasts the job's time limit; each
+ * call a job begins is marked with the job's run, under the work lock, so a job that fails for good
+ * settles only a call it began ({@see giveUp()}); a record another worker holds past the wait costs the
+ * job no try, a fresh job being pushed for a little later. While the plugin cannot be handed out (its
+ * folder changed, or it does not fit) its calls wait, and an admin giving it its state again pushes their
+ * jobs; while this worker cannot find the plugin at all, the job is tried again later.
  */
 final readonly class IncomingWebhookWorker
 {
@@ -87,16 +84,10 @@ final readonly class IncomingWebhookWorker
     public const int MISSING_RETRY_SECONDS = 60;
 
     /**
-     * @param  PluginRegistry  $registry  Finds the plugin and hands over its receiver.
-     * @param  IncomingWebhookRows  $rows  The webhook queue.
-     * @param  NamedLock  $locks  The work lock.
-     * @param  ConnectionResolverInterface  $connections  The transaction each call is processed in. Its default connection is asked at each call.
-     * @param  Dispatcher  $jobs  Pushes the record's next job.
-     * @param  ClockInterface  $clock  Times the walk.
-     * @param  LoggerInterface  $log  The log.
+     * @param  ConnectionResolverInterface  $connections  The transaction each call is processed in; its default connection is asked at each call.
      * @param  FailureLimit  $failures  Counts a call refused unproven against its address, and takes back a count made of one proven since.
      * @param  PaymentReportHandOver  $reports  Gives the core what a payment plugin's processed call reports.
-     * @param  UnfitPluginReports  $unfit  Reports a plugin in a state it is handed in that does not fit.
+     * @param  UnfitPluginReports  $unfit  Reports a plugin that is on and does not fit.
      */
     public function __construct(
         private PluginRegistry $registry,
@@ -116,7 +107,6 @@ final readonly class IncomingWebhookWorker
      * {@see BUSY_RETRY_SECONDS} later, so the job spends none of its own tries on a busy record.
      *
      * @param  string  $pluginId  The plugin's public id.
-     * @param  string  $recordKey  The record.
      * @param  float  $waitSeconds  How long to wait for another worker that is working the record now.
      * @param  string  $run  The job's run, which marks each call it begins.
      * @return ?int Null when the job is done; otherwise the seconds after which the job is to be tried
@@ -164,7 +154,6 @@ final readonly class IncomingWebhookWorker
      * its delay has passed. Nothing is settled while another worker is working the record.
      *
      * @param  string  $pluginId  The plugin's public id.
-     * @param  string  $recordKey  The record.
      * @param  string  $run  The failed job's run.
      * @param  string  $why  What the job failed with, in words that carry nothing of a call.
      */
@@ -196,8 +185,7 @@ final readonly class IncomingWebhookWorker
     /**
      * Walk a record's waiting calls, under its work lock.
      *
-     * @param  InstalledPlugin  $plugin  The plugin, which has an address.
-     * @param  string  $recordKey  The record.
+     * @param  InstalledPlugin  $plugin  One that has an address.
      * @param  string  $run  The job's run.
      *
      * @throws \Throwable What the database threw while a call was processed.
@@ -246,14 +234,13 @@ final readonly class IncomingWebhookWorker
     }
 
     /**
-     * Prove a stored call by asking its sender back, as the job's first step (PAY-54).
+     * Prove a stored call, due to be asked about, by asking its sender back, as the job's first step
+     * (PAY-54).
      *
-     * @param  InstalledPlugin  $plugin  The plugin whose call it is.
      * @param  WebhookReceiver|Refusal  $receiver  The plugin's receiver, or why it could not be made.
-     * @param  IncomingWebhookRow  $row  The call, due to be asked about.
      * @return ?IncomingWebhookState Waiting when it is now proven and is to be processed; processed when it
      *                               is proven and its sender's id names a call that arrived before, which
-     *                               is taken as done and not worked again, as the door takes it (R205);
+     *                               is taken as done and not worked again, as the door takes it (INT-9);
      *                               refused when it is not genuine or cannot be proven; null when its
      *                               sender could not be asked now, and it waits to be asked again.
      */
@@ -303,8 +290,6 @@ final readonly class IncomingWebhookWorker
      * count and the check are made under one lock for the plugin, so two workers log one error. What is
      * logged is logged once the transaction has committed.
      *
-     * @param  InstalledPlugin  $plugin  The plugin whose call it is.
-     * @param  IncomingWebhookRow  $row  The call.
      * @param  string  $why  What the try failed with, in words that carry nothing of it.
      *
      * @throws \Throwable What the database or the queue threw; nothing of the try is then written.
@@ -334,11 +319,7 @@ final readonly class IncomingWebhookWorker
         }
     }
 
-    /**
-     * Whether an unproven call is due to be asked about: never asked, or its delay has passed.
-     *
-     * @param  IncomingWebhookRow  $row  The call.
-     */
+    /** Whether an unproven call is due to be asked about: never asked, or its delay has passed. */
     private function isDue(IncomingWebhookRow $row): bool
     {
         return $row->askedAt === null || $this->clock->now()->getTimestamp() >= self::dueAt($row)->getTimestamp();
@@ -348,7 +329,7 @@ final readonly class IncomingWebhookWorker
      * When an unproven call that was asked about is next to be asked: the whole second after it was last
      * asked, and the delay its tries give, the last delay repeating. A job pushed for that moment finds it due.
      *
-     * @param  IncomingWebhookRow  $row  The call, asked at least once.
+     * @param  IncomingWebhookRow  $row  Asked at least once.
      */
     private static function dueAt(IncomingWebhookRow $row): \DateTimeImmutable
     {
@@ -365,8 +346,6 @@ final readonly class IncomingWebhookWorker
      * whenever, and the count itself is taken back only while it still stands, in the minute of the
      * failure window the call arrived in. Past it the count has ended with its minute, and taking one off
      * what the address counts now would take another call's (SEC-20).
-     *
-     * @param  IncomingWebhookRow  $row  The call.
      */
     private function takeBackCount(IncomingWebhookRow $row): void
     {
@@ -378,10 +357,9 @@ final readonly class IncomingWebhookWorker
 
     /**
      * Count a call refused unproven against the address it came from, as a refused credential with its
-     * security event, a failure of the incoming notification class; where the door counted it as it was stored, that count is taken back first, so the
-     * call is counted once. One stored before the address was kept is counted against nothing.
-     *
-     * @param  IncomingWebhookRow  $row  The call.
+     * security event, a failure of the incoming notification class; where the door counted it as it was
+     * stored, that count is taken back first, so the call is counted once. One whose row holds no address
+     * is counted against nothing.
      */
     private function countRefused(IncomingWebhookRow $row): void
     {
@@ -397,9 +375,6 @@ final readonly class IncomingWebhookWorker
      * what the call reports is given to the core with the plugin's name, outside the plugin's guarded
      * call.
      *
-     * @param  InstalledPlugin  $plugin  The plugin whose call it is.
-     * @param  WebhookReceiver  $receiver  The plugin's receiver.
-     * @param  IncomingWebhookRow  $row  The call.
      * @return WebhookResult|Refusal The refusal it failed with; nothing it did is kept then.
      *
      * @throws \Throwable What the database threw.

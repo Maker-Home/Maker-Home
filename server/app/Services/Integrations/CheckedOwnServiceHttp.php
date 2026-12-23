@@ -18,18 +18,16 @@ use Psr\Http\Message\ResponseInterface;
 
 /**
  * Calls a service of the system's own over Laravel's HTTP client, with the checks of {@see OwnServiceHttp}
- * at every call (SEC-65). The services are the hosts the environment names (the search
- * engine's host and port, from `MH_SEARCH_HOSTNAME` and `MH_SEARCH_PORT`, read in `config/app.php` and
- * handed here), each a host name in lower case, with a port after a colon where only that port is the
- * service's.
+ * at every call (SEC-65).
  *
- * The host of an address must be one of them by name. It is resolved now, every address it resolves to
- * must be one no global address is, and the call goes to the first of them and to no other, pinned in the
- * client, so a name pointed elsewhere between the check and the call is not followed. A redirect is never
- * followed: it is refused. The certificate of an https address is verified, and nothing here turns that
- * off. Connecting is held to {@see CONNECT_SECONDS}, well under any call's limit: a service of the
- * system's own is on the host's own network, where a connection is made in milliseconds, so one that
- * takes longer is a service that is not there, and the caller is told at once.
+ * The services are the hosts the environment names, each a host name in lower case with a port after a
+ * colon where only that port is the service's. The host of an address must be one of them by name; it is
+ * resolved now, every address it resolves to must be one no global address is, and the call goes to the
+ * first of them and to no other, pinned in the client, so a name pointed elsewhere between the check and
+ * the call is not followed. A redirect is refused, never followed, and the certificate of an https
+ * address is verified. Connecting is held to {@see CONNECT_SECONDS}, well under any call's limit, since a
+ * service of the system's own is on the host's own network, where a connection is made in milliseconds,
+ * so one that takes longer is a service that is not there.
  */
 final readonly class CheckedOwnServiceHttp implements OwnServiceHttp
 {
@@ -40,7 +38,6 @@ final readonly class CheckedOwnServiceHttp implements OwnServiceHttp
     private array $services;
 
     /**
-     * @param  Factory  $http  Laravel's HTTP client.
      * @param  HostResolver  $resolver  Resolves a host name now.
      * @param  list<string>  $ownServices  The services the environment names: `host` or `host:port`.
      */
@@ -63,7 +60,6 @@ final readonly class CheckedOwnServiceHttp implements OwnServiceHttp
     /**
      * Whether an address may be called now.
      *
-     * @param  string  $url  The address.
      * @return true|Refusal A refusal with code `addressRefused`.
      */
     #[\Override]
@@ -77,9 +73,7 @@ final readonly class CheckedOwnServiceHttp implements OwnServiceHttp
     /**
      * Make one call to an address that passes the checks, pinned to the address checked.
      *
-     * @param  HttpMethod  $method  The method.
-     * @param  string  $url  The address.
-     * @param  array<string, string>  $headers  The headers.
+     * @param  array<string, string>  $headers
      * @param  ?string  $body  The body; null for none.
      * @param  int  $timeoutSeconds  The time limit, from 1.
      * @return OwnServiceResponse|Refusal A refusal with code `addressRefused`.
@@ -154,7 +148,6 @@ final readonly class CheckedOwnServiceHttp implements OwnServiceHttp
     /**
      * Where a call to an address goes, or why it may not.
      *
-     * @param  string  $url  The address.
      * @return array{host: string, port: int, address: string, scheme: string}|Refusal A refusal with code `addressRefused`.
      */
     private function target(string $url): array|Refusal

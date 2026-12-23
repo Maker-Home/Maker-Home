@@ -47,7 +47,7 @@ interface PersonRepository
 
     /**
      * The public ids of every record merged into the person with a public id, through any number of
-     * merges (MEM-14, R73): the merged records name the person kept and are never removed, so the kept
+     * merges (MEM-14): the merged records name the person kept and are never removed, so the kept
      * person's history is read under all of them. None for an id that names nobody.
      *
      * @param  string  $publicId  The kept person's id.
@@ -57,7 +57,7 @@ interface PersonRepository
 
     /**
      * For each of some people's public ids that names a record merged into another, the public id of the
-     * person it now leads to (R73). An id of a person who stands, or of nobody, is not in the answer.
+     * person it now leads to (MEM-14). An id of a person who stands, or of nobody, is not in the answer.
      *
      * @param  list<string>  $publicIds  The ids, as an answer would name them.
      * @return array<string, string> Merged id to the kept person's id.
@@ -117,7 +117,7 @@ interface PersonRepository
 
     /**
      * Mark the address a person's messages go to as confirmed, once its owner has shown they receive at
-     * it: by pressing the link sent there (SEC-14, R80).
+     * it: by pressing the link sent there (SEC-14, NTF-7).
      *
      * @param  Person  $person  The person.
      * @param  string  $address  The address the link was sent to, ignoring case.

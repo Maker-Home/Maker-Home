@@ -12,8 +12,6 @@ namespace App\Contracts\Permissions;
  */
 interface RecordOfPerson
 {
-    /**
-     * The row key of the person the record belongs to: a key the server keeps, never one that leaves it.
-     */
+    /** The row key of the person the record belongs to: a key the server keeps, never one that leaves it. */
     public function personKey(): int;
 }

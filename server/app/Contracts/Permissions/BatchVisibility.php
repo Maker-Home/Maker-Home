@@ -9,7 +9,7 @@ use App\Models\People\Person;
 use App\Support\Api\Caller;
 
 /**
- * Which classes of the fields of many people a caller may see (SEC-10, R106), answered
+ * Which classes of the fields of many people a caller may see (SEC-10, QUE-2), answered
  * by the permission function exactly as it answers for one person, and read for them all at once: the
  * caller's holdings once, and the relationships to every person in a few reads however many there are.
  * For a list that shows or filters many people, so that what one call costs does not grow with them.

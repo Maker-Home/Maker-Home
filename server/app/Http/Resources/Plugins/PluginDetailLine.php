@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\PluginDetail;
 use App\Enums\Integrations\DetailTone;
 
 /**
- * One line about a plugin on its page (R575): a plain label and a value, the moment it is
+ * One line about a plugin on its page (INT-6): a plain label and a value, the moment it is
  * about where it is about one, and a tone where one helps. It never carries a secret.
  */
 final readonly class PluginDetailLine
@@ -26,11 +26,7 @@ final readonly class PluginDetailLine
         public ?DetailTone $tone,
     ) {}
 
-    /**
-     * The line of a fact.
-     *
-     * @param  PluginDetail  $fact  The fact.
-     */
+    /** The line of a fact. */
     public static function of(PluginDetail $fact): self
     {
         return new self($fact->label, $fact->value, $fact->at, $fact->tone);

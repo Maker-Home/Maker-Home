@@ -17,9 +17,7 @@ final class SenderCallIdColumn implements WebhookEventIds
     /** Whether the column was found. */
     private bool $found = false;
 
-    /**
-     * @param  ConnectionResolverInterface  $connections  The database asked. Its default connection is asked at each call.
-     */
+    /** @param  ConnectionResolverInterface  $connections  The database asked; its default connection is asked at each call. */
     public function __construct(private readonly ConnectionResolverInterface $connections) {}
 
     /**

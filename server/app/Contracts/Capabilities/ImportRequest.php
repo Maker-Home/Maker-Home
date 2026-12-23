@@ -21,7 +21,7 @@ use App\Support\Imports\ImportFields;
  * session but its description and its start and end ({@see ImportFields}). Every record of the type is given, so
  * the list is whole.
  *
- * The import may ask for some records alone, by the source's own ids for them: for now only sessions, which
+ * The import may ask for some records alone, by the source's own ids for them: only sessions, which
  * it then reads in full a few at a time. A source gives those and no other; one that gives every record
  * is still right, since the import keeps only what it asked for.
  *

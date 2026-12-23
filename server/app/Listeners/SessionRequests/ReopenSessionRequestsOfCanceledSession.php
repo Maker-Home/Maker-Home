@@ -11,20 +11,17 @@ use App\Services\Sessions\SessionRepository;
 use App\Support\Hooks\HookAnnouncement;
 
 /**
- * Opens again the session requests a class's publishing ended, when that session is canceled (docs/design.md
- * EVT-17): the session requests part's listener on `session.canceled`. A request whose person has asked for
- * the program again since is left as it is. It runs in a worker, as the system; a request open already is
- * not touched, so a hook delivered twice opens each once.
+ * Opens again the session requests a class's publishing ended, when that session is canceled (EVT-17):
+ * the session requests part's listener on `session.canceled`. A request whose person has asked for the
+ * program again since is left as it is. It runs in a worker, as the system; a request open already is not
+ * touched, so a hook delivered twice opens each once.
  */
 final readonly class ReopenSessionRequestsOfCanceledSession implements HookListener
 {
     /** The hook it listens on. */
     public const HookName HOOK = HookName::SessionCanceled;
 
-    /**
-     * @param  SessionRepository  $sessions  Finds the class.
-     * @param  SessionRequests  $requests  Opens each request again.
-     */
+    /** The sessions, and the requests. */
     public function __construct(
         private SessionRepository $sessions,
         private SessionRequests $requests,

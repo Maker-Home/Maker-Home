@@ -57,7 +57,7 @@ interface PurchaseType
     /**
      * Make what it bought, in the transaction that completes it and under a savepoint: the buyer where
      * none is on record, each other person, and its own records, announcing their hooks. It never calls a
-     * plugin or the notifier. What should no longer stand is made all the same and undone by
+     * plugin or the notifier. What should not stand any more is made all the same and undone by
      * {@see afterPlaced()}.
      *
      * @param  PurchaseContext  $purchase  The purchase, with what was typed.
@@ -67,7 +67,7 @@ interface PurchaseType
 
     /**
      * Told once the payment is recorded, or at once where nothing was paid, in that transaction: it pushes
-     * jobs, and cancels by its own path what should no longer stand, which gives the money back.
+     * jobs, and cancels by its own path what should not stand any more, which gives the money back.
      *
      * @param  PurchaseContext  $purchase  The purchase, completed, with what it made.
      */

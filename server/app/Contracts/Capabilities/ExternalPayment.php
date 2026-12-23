@@ -21,7 +21,7 @@ use App\Support\Memberships\Money;
  * core decides nothing from a name the payment company gives a sale: it takes the donation as the plugin
  * reports it.
  *
- * Where it was taken, at the payment company's register or on one of its own invoices, is the channel the
+ * The place of the sale, the payment company's register or one of its own invoices, is the channel the
  * plugin reads from the payment company's records (PAY-64): a plugin that does not tell
  * them apart reports none, and the payment is read as one taken at a register.
  */
@@ -33,7 +33,7 @@ final readonly class ExternalPayment
      * @param  Money  $amount  What was taken.
      * @param  ?Money  $tax  The tax the payment company collected, of the same currency; null where it does not report it.
      * @param  \DateTimeImmutable  $at  When it was taken.
-     * @param  ?string  $location  The payment company's name for where it was taken, such as a register's location.
+     * @param  ?string  $location  The payment company's name for the place it was taken at, such as a register's location.
      * @param  ?string  $payerAddress  The customer's email address, where the payment company knows the customer.
      * @param  ?string  $providerCustomerReference  The payment company's own id for the customer, where it knows one.
      * @param  ?Money  $givenBack  What has been given back of it, of the same currency and no more than was
@@ -47,7 +47,7 @@ final readonly class ExternalPayment
      *                                     was, and always where there is no donation.
      * @param  ?\DateTimeImmutable  $changedAt  When the payment company last changed it, not before it was
      *                                          taken; null where the payment company does not say.
-     * @param  ExternalSaleChannel  $channel  Where it was taken: at a register, unless the plugin reads it as
+     * @param  ExternalSaleChannel  $channel  The place of the sale: a register, unless the plugin reads it as
      *                                        paid on one of the payment company's own invoices.
      *
      * @throws PluginNonsense When a value is not of its shape.

@@ -10,7 +10,7 @@ use App\Support\Memberships\Money;
 
 /**
  * A charge the payment company holds by its own id, as {@see ExternalCharges} reads it
- * (PAY-10, D217): what the system holds a payment that an import brought to before it gives
+ * (PAY-10): what the system holds a payment that an import brought to before it gives
  * any of it back. It says what it took, whether it was taken and since voided, when, the card's last four
  * digits where the company gives them, and whether it carries one of the system's own ids, as a charge the
  * system made does.

@@ -19,31 +19,21 @@ use App\Support\Refusal;
  */
 final readonly class GuardedSessionPublisherPlugin implements SessionPublisherInterface
 {
-    /**
-     * @param  PluginGuard  $guard  The boundary.
-     * @param  InstalledPlugin  $plugin  Which plugin it is.
-     * @param  SessionPublisherInterface  $inner  The plugin itself.
-     */
+    /** @param  InstalledPlugin  $plugin  Which plugin it is, for what it declares and its name. */
     public function __construct(
         private PluginGuard $guard,
         private InstalledPlugin $plugin,
         private SessionPublisherInterface $inner,
     ) {}
 
-    /**
-     * The plugin's own test, guarded.
-     */
+    /** The plugin's own test, guarded. */
     #[\Override]
     public function selfTest(): SelfTestResult|Refusal
     {
         return $this->guard->call($this->plugin, 'sessionPublisherInterface.selfTest', fn (): SelfTestResult|Refusal => $this->inner->selfTest(), static fn (mixed $answer): bool => $answer instanceof SelfTestResult);
     }
 
-    /**
-     * Publish a listing, guarded.
-     *
-     * @param  SessionListingRequest  $listing  What the listing says.
-     */
+    /** Publish a listing, guarded. Its late answer is kept. */
     #[\Override]
     public function publish(SessionListingRequest $listing): PublishedSessionListing|Refusal
     {
@@ -54,7 +44,6 @@ final readonly class GuardedSessionPublisherPlugin implements SessionPublisherIn
      * Update a listing, guarded.
      *
      * @param  string  $externalId  The place's id for the listing.
-     * @param  SessionListingRequest  $listing  What the listing now says.
      */
     #[\Override]
     public function update(string $externalId, SessionListingRequest $listing): true|Refusal
@@ -66,7 +55,6 @@ final readonly class GuardedSessionPublisherPlugin implements SessionPublisherIn
      * Unpublish a listing, guarded.
      *
      * @param  string  $externalId  The place's id for the listing.
-     * @param  SessionListingRequest  $listing  What the listing says.
      */
     #[\Override]
     public function unpublish(string $externalId, SessionListingRequest $listing): true|Refusal

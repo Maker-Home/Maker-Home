@@ -12,7 +12,7 @@ use App\Support\Database\BulkEndResult;
 use Carbon\CarbonImmutable;
 
 /**
- * Sign-in sessions (SEC-21, API-15, SSO-13, D177): the one place a session is made,
+ * Sign-in sessions (SEC-21, API-15, SSO-13, API-18): the one place a session is made,
  * proven, used, ended and judged live. The sign-in pages call it once they have proven the person; the
  * caller identifier and Passport's guards call it to find a live session; the command that signs
  * everyone out calls it once.
@@ -67,7 +67,7 @@ interface SignInSessionRepository
 
     /**
      * Which of some people have signed in at least once at the sign-in pages: their row keys, each once. A
-     * link's session, a hand-over and a personal token are no sign-in of their own (MEM-2, D273).
+     * link's session, a hand-over and a personal token are no sign-in of their own (MEM-2, AGE-3).
      *
      * @param  list<int>  $personKeys  The people's row keys.
      * @return list<int>
@@ -128,7 +128,7 @@ interface SignInSessionRepository
 
     /**
      * End every browser's session of a person, but for one kept, and none of their personal tokens
-     * (SEC-21, D177).
+     * (SEC-21, API-18).
      *
      * @param  Person  $person  The person.
      * @param  SignInSessionEnd  $reason  Why.
@@ -151,7 +151,7 @@ interface SignInSessionRepository
     public function endPersonSessions(Person $person, SignInSessionEnd $reason, ?\DateTimeInterface $madeBy = null): int;
 
     /**
-     * Revoke every token, renewal value and one-time code there is (SEC-29, D177): the step of the command
+     * Revoke every token, renewal value and one-time code there is (SEC-29, API-18): the step of the command
      * that signs everyone out that follows ending the sessions.
      *
      * @return int How many were revoked.
@@ -160,7 +160,7 @@ interface SignInSessionRepository
 
     /**
      * One pass of the command that signs everyone out over every session not ended, run out or not,
-     * personal tokens included (SEC-29, D177): each is ended a chunk at a time, with the tokens, renewal
+     * personal tokens included (SEC-29, API-18): each is ended a chunk at a time, with the tokens, renewal
      * values and codes issued under it. A session the database refuses does not stop the rest, and is
      * named in the result.
      *

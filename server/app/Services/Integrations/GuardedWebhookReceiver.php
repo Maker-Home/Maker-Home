@@ -19,26 +19,22 @@ use App\Support\Refusal;
 use Illuminate\Database\QueryException;
 
 /**
- * A webhook receiver as the core is handed it (INT-11, SEC-26, R103): every call goes
- * through the guard. Asking back is never asked of a receiver that does not declare it, and a receiver
- * that answers "ask back" without declaring it, or answers it to an ask-back, is answering nonsense; so is
- * one that gives a text to answer a call with without declaring that it answers so, and one that proves a
- * call by asking back and names no sender's id for it: with no age rule on that path, the sender's id is
- * what stops a call captured and posted again from being worked twice (R205, PAY-54). Of a payment
- * plugin, its own words are held on every call as its payment calls hold them
- * ({@see PaymentPluginWords}), so a refusal or a thrown message of its keeps nothing of a card on the
- * call's row, in the fault record or in the log; and a proof of its whose reason is not plain words, or
- * whose sender's id holds what could be a card's number, is nonsense, since both are written to the
- * call's row unencrypted.
+ * A webhook receiver as the core is handed it (INT-11, INT-4, SEC-26): every call goes through the guard,
+ * and an answer beyond what the receiver declares is nonsense.
+ *
+ * Asking back is never asked of a receiver that does not declare it, and a receiver that answers "ask
+ * back" without declaring it, or answers it to an ask-back, is answering nonsense; so is one that gives a
+ * text to answer a call with without declaring that it answers so, and one that proves a call by asking
+ * back and names no sender's id for it, since with no age rule on that path the sender's id is what stops
+ * a call captured and posted again from being worked twice (PAY-54). Of a payment plugin, its own words
+ * are held on every call as its payment calls hold them, so a refusal or a thrown message of its keeps
+ * nothing of a card on the call's row, in the fault record or in the log; and a proof of its whose reason
+ * is not plain words, or whose sender's id holds what could be a card's number, is nonsense, since both
+ * are written to the call's row unencrypted.
  */
 final readonly class GuardedWebhookReceiver implements WebhookReceiver
 {
-    /**
-     * @param  PluginGuard  $guard  The boundary.
-     * @param  InstalledPlugin  $plugin  Which plugin it is.
-     * @param  WebhookReceiver  $inner  The plugin itself.
-     * @param  ?PaymentPluginWords  $words  Holds its own words, for a payment plugin; none for any other.
-     */
+    /** @param  ?PaymentPluginWords  $words  Holds its own words, for a payment plugin; null for any other. */
     public function __construct(
         private PluginGuard $guard,
         private InstalledPlugin $plugin,
@@ -46,11 +42,7 @@ final readonly class GuardedWebhookReceiver implements WebhookReceiver
         private ?PaymentPluginWords $words = null,
     ) {}
 
-    /**
-     * Verify a call at the door, guarded.
-     *
-     * @param  IncomingWebhook  $call  The call.
-     */
+    /** Verify a call at the door, guarded. */
     #[\Override]
     public function verify(IncomingWebhook $call): WebhookVerification|Refusal
     {
@@ -69,17 +61,13 @@ final readonly class GuardedWebhookReceiver implements WebhookReceiver
 
     /**
      * What of a call is kept, guarded. Of a payment plugin, what it keeps is held to the card check a
-     * plugin's own text is held to, so an answer that could hold a card's number is nonsense and
-     * nothing of the call is stored.
+     * plugin's own text is held to, so an answer that could hold a card's number is nonsense and nothing
+     * of the call is stored. Of a call nobody has verified, the bytes are a stranger's: what its plugin
+     * keeps of them that fails the card check, or a keep that throws on them, is the caller's doing and
+     * not the plugin's (SEC-26, INT-11), answered as a refusal with code `noCredential` with no fault
+     * recorded; a throw of the database is the plugin's fault whatever the call, since it leaves the
+     * transaction unusable.
      *
-     * Of a call nobody has verified, one the door is to store for its sender to be asked back, the bytes
-     * are a stranger's: what its plugin keeps of them that fails the card check, or a keep that throws
-     * on them, is the caller's doing and not the plugin's (SEC-26, INT-11). It is answered as a refusal
-     * with code `noCredential`, no fault is recorded, and the door stores the call refused and counts it
-     * against its address. A throw of the database is the plugin's fault whatever the call, since it
-     * leaves the transaction unusable.
-     *
-     * @param  IncomingWebhook  $call  The call as it arrived.
      * @param  bool  $verified  Whether it was verified at the door; false for one to be verified with its sender.
      */
     #[\Override]
@@ -99,8 +87,6 @@ final readonly class GuardedWebhookReceiver implements WebhookReceiver
 
     /**
      * Verify a stored call by asking its sender, guarded.
-     *
-     * @param  IncomingWebhook  $call  The call as stored.
      *
      * @throws \LogicException When the plugin does not declare that it asks back.
      */
@@ -122,11 +108,7 @@ final readonly class GuardedWebhookReceiver implements WebhookReceiver
         );
     }
 
-    /**
-     * Handle a verified call, guarded.
-     *
-     * @param  IncomingWebhook  $call  The call as stored.
-     */
+    /** Handle a verified call, guarded. */
     #[\Override]
     public function handle(IncomingWebhook $call): WebhookResult|Refusal
     {
@@ -137,9 +119,7 @@ final readonly class GuardedWebhookReceiver implements WebhookReceiver
      * Whether a payment plugin's proof keeps nothing of a card where it is written down: its reason, which
      * a refused call's row keeps as its last error and the log page lists, is short plain words, and the
      * sender's id, which outlives the call's body, holds nothing the card check reads as a card's number
-     * (PAY-1, R313, R317). A proof that fails either is nonsense.
-     *
-     * @param  WebhookVerification  $proof  The proof.
+     * (PAY-1). A proof that fails either is nonsense.
      */
     private static function holdsNoCard(WebhookVerification $proof): bool
     {
@@ -170,9 +150,7 @@ final readonly class GuardedWebhookReceiver implements WebhookReceiver
         };
     }
 
-    /**
-     * The answer for a call nobody has proven of which what its plugin keeps cannot be kept.
-     */
+    /** The answer for a call nobody has proven of which what its plugin keeps cannot be kept. */
     private static function notKept(): Refusal
     {
         return new Refusal(RefusalCode::NoCredential, 'The call could not be proven.', 'What its plugin keeps of a call nobody has proven could not be kept.');

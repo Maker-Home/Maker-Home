@@ -54,37 +54,25 @@ final readonly class AccountingRecord
         public ?string $requestId = null,
     ) {}
 
-    /**
-     * The request id of this attempt, at most 30 characters, from which the plugin makes each call's own.
-     */
+    /** The request id of this attempt, at most 30 characters, from which the plugin makes each call's own. */
     public function requestKey(): string
     {
         return $this->requestId ?? $this->postingId;
     }
 
-    /**
-     * The same record, of a party with the ids the books gave them.
-     *
-     * @param  ?AccountingParty  $party  The party.
-     */
+    /** The same record, of a party with the ids the books gave them. */
     public function withParty(?AccountingParty $party): self
     {
         return new self($this->type, $this->referenceId, $this->postingId, $this->day, $this->currency, $this->lines, $this->memo, $this->method, $this->paymentPlugin, $this->providerReference, $this->methodReference, $party, $this->voids, $this->receipts, $this->payoutItems, $this->payoutNet, $this->requestId);
     }
 
-    /**
-     * The same record, for an attempt with its own request id.
-     *
-     * @param  string  $requestId  The attempt's request id.
-     */
+    /** The same record, for an attempt with its own request id. */
     public function withRequestId(string $requestId): self
     {
         return new self($this->type, $this->referenceId, $this->postingId, $this->day, $this->currency, $this->lines, $this->memo, $this->method, $this->paymentPlugin, $this->providerReference, $this->methodReference, $this->party, $this->voids, $this->receipts, $this->payoutItems, $this->payoutNet, $requestId);
     }
 
-    /**
-     * What its lines add up to, in minor units.
-     */
+    /** What its lines add up to, in minor units. */
     public function total(): int
     {
         return array_sum(array_map(static fn (AccountingLine $line): int => $line->amount, $this->lines));

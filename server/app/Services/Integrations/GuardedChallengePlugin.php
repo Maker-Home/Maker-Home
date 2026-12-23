@@ -19,42 +19,28 @@ use App\Support\Refusal;
  */
 final readonly class GuardedChallengePlugin implements ChallengeInterface
 {
-    /**
-     * @param  PluginGuard  $guard  The boundary.
-     * @param  InstalledPlugin  $plugin  Which plugin it is.
-     * @param  ChallengeInterface  $inner  The plugin itself.
-     */
+    /** @param  InstalledPlugin  $plugin  Which plugin it is, for what it declares and its name. */
     public function __construct(
         private PluginGuard $guard,
         private InstalledPlugin $plugin,
         private ChallengeInterface $inner,
     ) {}
 
-    /**
-     * The plugin's own test, guarded.
-     */
+    /** The plugin's own test, guarded. */
     #[\Override]
     public function selfTest(): SelfTestResult|Refusal
     {
         return $this->guard->call($this->plugin, 'challengeInterface.selfTest', fn (): SelfTestResult|Refusal => $this->inner->selfTest(), static fn (mixed $answer): bool => $answer instanceof SelfTestResult);
     }
 
-    /**
-     * Issue a challenge, guarded.
-     *
-     * @param  ChallengeRequest  $request  The form and the caller.
-     */
+    /** Issue a challenge, guarded. */
     #[\Override]
     public function issue(ChallengeRequest $request): Challenge|Refusal
     {
         return $this->guard->call($this->plugin, 'challengeInterface.issue', fn (): Challenge|Refusal => $this->inner->issue($request), static fn (mixed $answer): bool => $answer instanceof Challenge);
     }
 
-    /**
-     * Judge an answer, guarded.
-     *
-     * @param  ChallengeAnswer  $answer  The answer.
-     */
+    /** Judge an answer, guarded. */
     #[\Override]
     public function verify(ChallengeAnswer $answer): ChallengeVerdict|Refusal
     {

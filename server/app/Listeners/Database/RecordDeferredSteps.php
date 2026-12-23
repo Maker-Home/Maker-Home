@@ -18,20 +18,13 @@ use Illuminate\Database\Events\MigrationEnded;
  */
 final readonly class RecordDeferredSteps
 {
-    /**
-     * @param  DeferredStepStore  $store  Where the steps are recorded.
-     * @param  RecordedSteps  $recorded  What this process recorded.
-     */
+    /** @param  RecordedSteps  $recorded  What this process recorded. */
     public function __construct(
         private DeferredStepStore $store,
         private RecordedSteps $recorded,
     ) {}
 
-    /**
-     * Record the steps of a migration that has just applied.
-     *
-     * @param  MigrationEnded  $event  Laravel's event.
-     */
+    /** Record the steps of a migration that has just applied. */
     public function handle(MigrationEnded $event): void
     {
         if ($event->method !== 'up' || $event->name === null || ! $event->migration instanceof HasDeferredSteps) {

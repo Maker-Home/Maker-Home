@@ -34,7 +34,7 @@ interface GraceExtensions
      * newest row made by that moment names, where it is an extension.
      *
      * @param  list<Membership>  $memberships  The memberships.
-     * @param  \DateTimeImmutable  $at  The moment: an extension recorded after it is not yet in force.
+     * @param  \DateTimeImmutable  $at  The moment: an extension recorded after it is not in force then.
      * @return array<int, string> The last day of grace, `Y-m-d`, by the membership's row key; a membership
      *                            whose grace was not moved at that moment, so that it ends when its plan
      *                            says, is left out.

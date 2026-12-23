@@ -15,7 +15,6 @@ final readonly class SystemHostResolver implements HostResolver
     /**
      * Every address the name resolves to now.
      *
-     * @param  string  $host  A host name.
      * @return list<string>
      */
     #[\Override]

@@ -15,11 +15,7 @@ use App\Support\Refusal;
  */
 final readonly class GuardedOAuthConnector implements OAuthConnector
 {
-    /**
-     * @param  PluginGuard  $guard  The boundary.
-     * @param  InstalledPlugin  $plugin  Which plugin it is.
-     * @param  OAuthConnector  $inner  The plugin itself.
-     */
+    /** @param  InstalledPlugin  $plugin  Which plugin it is, for what it declares and its name. */
     public function __construct(
         private PluginGuard $guard,
         private InstalledPlugin $plugin,
@@ -29,7 +25,6 @@ final readonly class GuardedOAuthConnector implements OAuthConnector
     /**
      * The address where the admin grants access, guarded: an https address.
      *
-     * @param  string  $state  The state.
      * @param  string  $redirectUrl  Where the admin is sent back.
      */
     #[\Override]
@@ -38,49 +33,35 @@ final readonly class GuardedOAuthConnector implements OAuthConnector
         return $this->guard->call($this->plugin, $this->action('authorizationUrl'), fn (): string|Refusal => $this->inner->authorizationUrl($state, $redirectUrl), static fn (mixed $answer): bool => is_string($answer) && str_starts_with($answer, 'https://'));
     }
 
-    /**
-     * Exchange what came back, guarded.
-     *
-     * @param  OAuthCallback  $callback  What came back.
-     */
+    /** Exchange what came back, guarded. */
     #[\Override]
     public function handleCallback(OAuthCallback $callback): true|Refusal
     {
         return $this->guard->call($this->plugin, $this->action('handleCallback'), fn (): true|Refusal => $this->inner->handleCallback($callback), static fn (mixed $answer): bool => $answer === true);
     }
 
-    /**
-     * Renew the tokens, guarded.
-     */
+    /** Renew the tokens, guarded. */
     #[\Override]
     public function refreshToken(): true|Refusal
     {
         return $this->guard->call($this->plugin, $this->action('refreshToken'), fn (): true|Refusal => $this->inner->refreshToken(), static fn (mixed $answer): bool => $answer === true);
     }
 
-    /**
-     * Revoke and forget the tokens, guarded.
-     */
+    /** Revoke and forget the tokens, guarded. */
     #[\Override]
     public function disconnect(): true|Refusal
     {
         return $this->guard->call($this->plugin, $this->action('disconnect'), fn (): true|Refusal => $this->inner->disconnect(), static fn (mixed $answer): bool => $answer === true);
     }
 
-    /**
-     * Whether it holds tokens; false where the plugin faults.
-     */
+    /** Whether it holds tokens; false where the plugin faults. */
     #[\Override]
     public function isConnected(): bool
     {
         return $this->guard->call($this->plugin, $this->action('isConnected'), fn (): bool => $this->inner->isConnected(), static fn (mixed $answer): bool => is_bool($answer)) === true;
     }
 
-    /**
-     * The action a fault keeps for one call.
-     *
-     * @param  string  $method  The method.
-     */
+    /** The action a fault keeps for one call. */
     private function action(string $method): string
     {
         return $this->plugin->manifest->actionPrefix().'.oauth.'.$method;

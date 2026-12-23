@@ -120787,7 +120787,7 @@
                     "plugins"
                 ],
                 "summary": "List the installed plugins",
-                "description": "Every plugin whose folder is in place and of which the caller may be shown something, and, to a caller who may see plugins' settings, each plugin that is on whose files are missing, from its record alone and marked so, which leaves the list once it is disabled; a list of one capability holds none of these, each with the sections of its page the caller may be shown but its lines, in name order, one capability's or one state's when asked. A plugin's state is a part of its settings, so a list asked for one state holds only plugins whose settings the caller may see. The list is the folders, so it is held whole and paged by the shared pager.",
+                "description": "Every plugin whose folder is in place and of which the caller may be shown something, and, to a caller who may see plugins' settings, each plugin that is on whose files are missing, from its record alone and marked so, which leaves the list once it is disabled; a list of one capability holds none of these. Each plugin comes with the sections of its page the caller may be shown but its lines, in name order, one capability's or one state's when asked. A plugin's state is a part of its settings, so a list asked for one state holds only plugins whose settings the caller may see. The list is the folders, so it is held whole and paged.",
                 "operationId": "listPlugins",
                 "x-permission": "system.plugin.view",
                 "x-alsoAsks": [
@@ -121035,7 +121035,7 @@
                     "plugins"
                 ],
                 "summary": "Connect a plugin to its company by OAuth",
-                "description": "For a plugin that declares `connectsWithOAuth`, in any state. It answers the company's address where the admin grants access, which carries a state of one use, tied to the plugin and the caller for ten minutes. The admin is sent back to the return address, and the frontend there finishes with finishPluginConnection. The operation asks for a recent reauthentication, since the tokens it leads to write at the company.",
+                "description": "For a plugin that declares `connectsWithOAuth`, in any state. It answers the company's address where the admin grants access, which carries a state of one use, tied to the plugin and the caller for ten minutes. The company sends the admin back to the return address with a code and the state, which finishPluginConnection takes. The operation asks for a recent reauthentication, since the tokens it leads to write at the company.",
                 "operationId": "connectPlugin",
                 "x-permission": "system.plugin.connect",
                 "x-rateLimitClass": "admin",
@@ -121178,7 +121178,7 @@
                     "plugins"
                 ],
                 "summary": "Disable a plugin",
-                "description": "A plugin is on or off, and nothing else is its state. Disabling is refused with `stillDependedOn` while anything still depends on the plugin: a setting or a record that sends it work, something under way or not settled, or something it keeps that would be lost; the message names each and what to change first. A plugin that does not fit is handed to nothing, so disabling asks none of these of it. Nor does a plugin that is on whose folder is gone, or whose manifest no longer reads: this operation alone is given it, by its record, switches the record off and runs none of its code, and answers its id and name alone, since it has no page to read. Two changes of state go one after the other, and one that waits past its time is refused with `unavailable`. The operation asks for a standing reauthentication.",
+                "description": "A plugin is on or off, and nothing else is its state. Disabling is refused with `stillDependedOn` while anything still depends on the plugin: a setting or a record that sends it work, something under way or not settled, or something it keeps that would be lost; the message names each and what to change first. A plugin that does not fit is handed to nothing, so disabling asks none of these of it. Nor does a plugin that is on whose folder is gone, or whose manifest does not read: this operation alone is given it, by its record, switches the record off and runs none of its code, and answers its id and name alone, since it has no page to read. Two changes of state go one after the other, and one that waits past its time is refused with `unavailable`. The operation asks for a standing reauthentication.",
                 "operationId": "disablePlugin",
                 "x-permission": "system.plugin.disable",
                 "x-rateLimitClass": "admin",
@@ -121975,7 +121975,7 @@
                     "plugins"
                 ],
                 "summary": "Read where a plugin stands in the list of installed plugins",
-                "description": "The plugins before and after it under the list's own filters and name order, its place and the total, so that a plugin's page can step through the list. The list is the one the caller is given, so a plugin the caller may be shown nothing of is never a neighbor; a plugin that is on whose files are missing is in the list but has no page, so it is never a neighbor either and is not counted. A plugin whose files are missing is not found, and a plugin of which the caller may be shown nothing is refused naming the permission to view plugins' settings, each as reading the plugin answers it. Each neighbor is named by its name, as the list's row gives it. The list is worked out afresh and nothing is kept.",
+                "description": "The plugins before and after it under the list's own filters and name order, its place and the total, so that a client can step through the list from one plugin. The list is the one the caller is given, so a plugin the caller may be shown nothing of is never a neighbor; a plugin that is on whose files are missing is in the list but has no page, so it is never a neighbor either and is not counted. A plugin whose files are missing is not found, and a plugin of which the caller may be shown nothing is refused naming the permission to view plugins' settings, each as reading the plugin answers it. Each neighbor is named by its name, as the list's row gives it. The list is worked out afresh and nothing is kept.",
                 "operationId": "readPluginNeighbors",
                 "x-permission": "system.plugin.view",
                 "x-alsoAsks": [
@@ -122105,7 +122105,7 @@
                     "plugins"
                 ],
                 "summary": "List what a plugin's setting may be picked as",
-                "description": "One of the plugin's lists, which it reads from its company when asked, such as the accounts of the books, filtered by words in the name. The page that draws a setting of type choice, or a field of a choice map, calls it with the list the setting names. Read whole from the company, in its order, and paged by the shared pager. A list the plugin's manifest names on no setting is refused.",
+                "description": "One of the plugin's lists, which it reads from its company when asked, such as the accounts of the books, filtered by words in the name. The list is the one a setting of type choice, or a field of a choice map, names in the plugin's manifest. It is read whole from the company, in its order, and paged. A list the plugin's manifest names on no setting is refused.",
                 "operationId": "listPluginSettingChoices",
                 "x-permission": "system.plugin.connect",
                 "x-rateLimitClass": "admin",
@@ -122728,7 +122728,7 @@
                     "hooks"
                 ],
                 "summary": "Read one stored incoming webhook",
-                "description": "With the stored message, which can hold a payer's address or a reference to a payment method, so the operation asks for a recent reauthentication. A call whose kept message cannot be read with the keys the server holds now is answered too, and says so.",
+                "description": "With the stored message, which can hold a payer's address or a reference to a payment method, so the operation asks for a recent reauthentication. A call whose kept message cannot be read with the keys the server holds now is answered too, and says so. A call whose plugin's record is gone is refused with `notFound`.",
                 "operationId": "readIncomingWebhook",
                 "x-permission": "system.incomingWebhook.view",
                 "x-rateLimitClass": "admin",
@@ -122838,7 +122838,7 @@
                     "hooks"
                 ],
                 "summary": "Read where an incoming webhook stands in the log of incoming webhooks",
-                "description": "The calls before and after it under the log's own filters and order, the newest first, its place and the total, so that a call's page can step through the log it was opened from. The log shows every caller who may read it every call to a plugin on record, so the read asks the log's permission and its recent reauthentication, and nothing more; a call whose plugin's record is gone is not found, as reading it is not. A call the filters no longer keep keeps its place by its own order; a plugin id that names no plugin lists nothing. Each neighbor is named by when it arrived, as the log's row gives it; nothing of a call's body or its headers is answered. The log is worked out afresh and nothing is kept.",
+                "description": "The calls before and after it under the log's own filters and order, the newest first, its place and the total. The read asks the log's permission and its recent reauthentication, and nothing more; a call whose plugin's record is gone is refused with `notFound`, as reading it is. A call the filters do not keep keeps its place by its own order; a plugin id that names no plugin lists nothing. Each neighbor is named by when it arrived; nothing of a call's body or its headers is answered. The log is worked out afresh and nothing is kept.",
                 "operationId": "readIncomingWebhookNeighbors",
                 "x-permission": "system.incomingWebhook.view",
                 "x-rateLimitClass": "admin",
@@ -122968,7 +122968,7 @@
                     "hooks"
                 ],
                 "summary": "Give up a stored incoming webhook that failed, one that waits for a plugin that is off or does not fit, which nothing would work, or one that waits, unproven, for a sender that could not be asked in its tries",
-                "description": "It is marked refused, so it holds the later calls about its record no more and they go on, and a plugin whose failed calls will never succeed can be switched off. Its last error names who gave it up, and it is kept for the days of the setting from the moment it was given up. A proven call keeps what was kept of it, so it can still be replayed; what was kept of a call never proven, or of one whose kept body cannot be read, is cleared. The answer is the call as it now is, without its body.",
+                "description": "It is marked refused, so it holds the later calls about its record no more and they go on, and a plugin whose failed calls will never succeed can be switched off. Its last error names who gave it up, and it is kept for the days of the setting from the moment it was given up. A proven call keeps what was kept of it, so it can still be replayed; what was kept of a call never proven, or of one whose kept body cannot be read, is cleared. The answer is the call as it now is, without its body. Any other call is refused with `notFailed`, and one whose plugin's record is gone with `notFound`.",
                 "operationId": "refuseIncomingWebhook",
                 "x-permission": "system.incomingWebhook.replay",
                 "x-rateLimitClass": "admin",
@@ -123100,7 +123100,7 @@
                     "hooks"
                 ],
                 "summary": "Process a stored incoming webhook again",
-                "description": "It waits on the webhook queue again and the job for its record is pushed, so a failed call that now succeeds lets the calls it held go on. A call whose plugin is switched off is not played again, since nothing would work it. The answer is the call as it now is, without its body.",
+                "description": "It waits on the webhook queue again and the job for its record is pushed, so a failed call that now succeeds lets the calls it held go on. The answer is the call as it now is, without its body. A call of which nothing is kept is refused with `callNotKept`; one whose plugin is off, which nothing would work, with `pluginSwitchedOff`; one whose plugin's record is gone with `notFound`; and one whose plugin's state is being changed past the wait with `unavailable`.",
                 "operationId": "replayIncomingWebhook",
                 "x-permission": "system.incomingWebhook.replay",
                 "x-rateLimitClass": "admin",
@@ -123238,7 +123238,7 @@
                     "hooks"
                 ],
                 "summary": "Take a call from a plugin's outside system",
-                "description": "The one address it calls, which only a plugin that receives calls, fits and is not off has. The plugin proves the call; the server stores it, answers at once, and processes it from the webhook queue. The answer has no body, but for a proven call whose plugin declares that it answers so and gave a short text for its sender to read, such as the answer to an address check, which is sent as plain text, or a short XML document where its sender reads one, a few printable characters at most. It is public: the call carries no credential of this API, only the plugin's own proof.\n\nThe door proves every call first, and stores a proven call whatever its address's count, since a sender's address is shared by all its customers. A call that cannot be proven is counted as a refused credential is, a failure of the incoming notification class against the caller's address; one from an address past the class's failure number in the minute is answered `overLimit` with `Retry-After`, and no row is stored for it.\n\nA proven call that arrived before under the sender's own id for it, a sender's retry or a call played again, is answered as taken and is neither stored nor worked again. The body's shape belongs to the plugin, so the contract does not describe it.",
+                "description": "The one address it calls, which only a plugin that receives calls, fits and is not off has. The plugin proves the call; the server stores it, answers at once, and processes it from the webhook queue.\n\nThe call is public: it carries no credential of this API, only the plugin's own proof, and the body's shape belongs to the plugin, so the contract does not describe it. The answer has no body, but for a proven call whose plugin declares that it answers so and gave a short text for its sender to read, such as the answer to an address check, sent as plain text, or a short XML document where its sender reads one, a few printable characters at most. A proven call is stored whatever its address's count, since a sender's address is shared by all its customers; one that arrived before under the sender's own id for it, a sender's retry or a call played again, is answered as taken and is neither stored nor worked again. A call that cannot be proven is refused with `noCredential` and counted as a refused credential is, a failure of the incoming notification class against the caller's address; one from an address past the class's failure number in the minute is answered `overLimit` with `Retry-After`, and no row is stored for it. A plugin with no address is refused with `notFound`, and a call that cannot be told now with `unavailable`.",
                 "operationId": "receiveIncomingWebhook",
                 "x-permission": "public",
                 "x-rateLimitClass": "incomingNotification",
@@ -123605,7 +123605,7 @@
                     "hooks"
                 ],
                 "summary": "Read where a delivery stands in the delivery log of outgoing webhooks",
-                "description": "The deliveries before and after it under the log's own filters and order, the newest first, its place and the total, so that a delivery's page can step through the log it was opened from, whole or kept to one subscription. The log shows every caller who may read it every delivery, so the read asks the log's permission and its recent reauthentication, and nothing more. A delivery the filters no longer keep keeps its place by its own order; a subscription's id that names none lists nothing. Each neighbor is named by its hook, as the log's row gives it; nothing of what was sent is in the answer. The log is worked out afresh and nothing is kept.",
+                "description": "The deliveries before and after it under the log's own filters and order, the newest first, its place and the total, whole or kept to one subscription. The read asks the log's permission and its recent reauthentication, and nothing more. A delivery the filters do not keep keeps its place by its own order; a subscription's id that names none lists nothing. Each neighbor is named by its hook; nothing of what was sent is in the answer. The log is worked out afresh and nothing is kept.",
                 "operationId": "readWebhookDeliveryNeighbors",
                 "x-permission": "system.webhookDelivery.view",
                 "x-rateLimitClass": "admin",
@@ -123744,7 +123744,7 @@
                     "hooks"
                 ],
                 "summary": "Send an outgoing webhook delivery again",
-                "description": "The same body, with the same hook id, is put on the job queue for the same address, with the job queue's tries again.\n\nA delivery that is waiting already is answered as it stands and its job is not pushed again, also when two replays come at once, so a replay sends nothing twice. The answer leaves out what was sent, as a list does: the body is read only by reading one delivery, behind its own permission and a recent reauthentication. A delivery on a subscription that was removed is answered as not found: nothing more is delivered to that address.",
+                "description": "The same body, with the same hook id, is put on the job queue for the same address, with the job queue's tries again.\n\nA delivery that is waiting already is answered as it stands and its job is not pushed again, also when two replays come at once, so a replay sends nothing twice. The answer leaves out what was sent, as a list does: the body is read only by reading one delivery, behind its own permission and a recent reauthentication. A delivery on a subscription that was removed is refused with `notFound`: nothing more is delivered to that address.",
                 "operationId": "replayWebhookDelivery",
                 "x-permission": "system.webhookDelivery.replay",
                 "x-rateLimitClass": "admin",
@@ -124569,7 +124569,7 @@
                     "hooks"
                 ],
                 "summary": "Read where an outgoing webhook subscription stands in the list of subscriptions",
-                "description": "The subscriptions before and after it in the list's own order, the newest first, its place and the total, so that a subscription's page can step through the list it was opened from. The list takes no filter and shows every caller who may read it every subscription that holds, so the read takes no field and asks the list's permission and nothing more; a removed subscription, and a piece of hardware's own, are not found, as reading them is not. Each neighbor is named by its URL, as the list's row gives it; nothing of a signing secret is in the answer. The list is worked out afresh and nothing is kept.",
+                "description": "The subscriptions before and after it in the list's own order, the newest first, its place and the total. The list takes no filter, so the read takes no field and asks the list's permission and nothing more; a removed subscription, and a piece of hardware's own, are not found, as reading them is not. Each neighbor is named by its URL; nothing of a signing secret is in the answer. The list is worked out afresh and nothing is kept.",
                 "operationId": "readWebhookSubscriptionNeighbors",
                 "x-permission": "system.webhookSubscription.view",
                 "x-rateLimitClass": "admin",
@@ -135693,8 +135693,7 @@
                 "description": "A subscription just made, with its signing secret: the one answer that ever carries the secret.",
                 "properties": {
                     "webhookSubscription": {
-                        "$ref": "#/components/schemas/webhookSubscription",
-                        "description": "The subscription."
+                        "$ref": "#/components/schemas/webhookSubscription"
                     },
                     "signingSecret": {
                         "type": "string",
@@ -142926,8 +142925,7 @@
                 "description": "A subscription just changed, with the new signing secret where its address changed: the one answer, beside the one that adds a subscription, that ever carries a secret.",
                 "properties": {
                     "webhookSubscription": {
-                        "$ref": "#/components/schemas/webhookSubscription",
-                        "description": "The subscription."
+                        "$ref": "#/components/schemas/webhookSubscription"
                     },
                     "signingSecret": {
                         "type": "string",
@@ -151286,8 +151284,7 @@
                         "description": "The hook's own id. The same on every delivery of it."
                     },
                     "name": {
-                        "$ref": "#/components/schemas/hookName",
-                        "description": "The hook."
+                        "$ref": "#/components/schemas/hookName"
                     },
                     "version": {
                         "type": "integer",
@@ -152050,8 +152047,7 @@
                 "description": "One call a plugin's outside system made, as it was stored, as the API gives it.",
                 "properties": {
                     "id": {
-                        "$ref": "#/components/schemas/id",
-                        "description": "The call's id."
+                        "$ref": "#/components/schemas/id"
                     },
                     "etag": {
                         "type": "string",
@@ -163929,7 +163925,7 @@
                     },
                     "filesMissing": {
                         "type": "boolean",
-                        "description": "Whether its files are missing: it is on, but its folder is gone or its manifest no longer reads, so it is known by its record alone and has no section. It can only be disabled, and leaves the list once it is."
+                        "description": "Whether its files are missing: it is on, but its folder is gone or its manifest does not read, so it is known by its record alone and has no section. It can only be disabled, and leaves the list once it is."
                     }
                 }
             },
@@ -164038,7 +164034,7 @@
                     },
                     "action": {
                         "type": "string",
-                        "description": "What the plugin was asked to do, as `<capability>.<call>`: a name of code, as the plugin's capability is, for a client to put in words of its own. Empty where it was not recorded."
+                        "description": "What the plugin was asked to do, as `<capability>.<call>`: a name of code, as the plugin's capability is, for a client to put in words of its own. Empty where none was recorded."
                     },
                     "summary": {
                         "type": "string",
@@ -185166,8 +185162,7 @@
                 "description": "One delivery of a hook to an outgoing webhook's address, with its retries: what was sent where one delivery is read, and without it in a list.",
                 "properties": {
                     "id": {
-                        "$ref": "#/components/schemas/id",
-                        "description": "The delivery's id."
+                        "$ref": "#/components/schemas/id"
                     },
                     "etag": {
                         "type": "string",
@@ -185179,15 +185174,13 @@
                     },
                     "hookId": {
                         "$ref": "#/components/schemas/id",
-                        "description": "The hook's id."
+                        "description": "The hook's id, the same on every delivery of it."
                     },
                     "hookName": {
-                        "$ref": "#/components/schemas/hookName",
-                        "description": "The hook."
+                        "$ref": "#/components/schemas/hookName"
                     },
                     "state": {
-                        "$ref": "#/components/schemas/webhookDeliveryState",
-                        "description": "Where it stands."
+                        "$ref": "#/components/schemas/webhookDeliveryState"
                     },
                     "attempts": {
                         "type": "integer",
@@ -185199,7 +185192,7 @@
                             "null"
                         ],
                         "format": "date-time",
-                        "description": "When it was last sent."
+                        "description": "When it was last sent; null before the first try."
                     },
                     "nextAttemptAt": {
                         "type": [
@@ -185207,18 +185200,18 @@
                             "null"
                         ],
                         "format": "date-time",
-                        "description": "When it is next to be sent."
+                        "description": "When it is next to be sent; null when it is not."
                     },
                     "lastStatus": {
                         "type": [
                             "integer",
                             "null"
                         ],
-                        "description": "The HTTP status the address last answered with."
+                        "description": "The HTTP status the address last answered with; null for no answer."
                     },
                     "body": {
                         "$ref": "#/components/schemas/hookDelivery",
-                        "description": "What was sent. Present where one delivery is read, absent in a list and where what was kept no longer reads as a hook's body, as one kept from before its hook was renamed may not; such a delivery is never sent."
+                        "description": "What was sent. Present where one delivery is read, absent in a list and where what was kept does not read as a hook's body, as one kept under a hook's earlier name may not; such a delivery is never sent."
                     }
                 }
             },
@@ -185284,11 +185277,10 @@
                     "updatedAt",
                     "lastDeliveredAt"
                 ],
-                "description": "An outgoing webhook subscription, as the API gives it: never with its signing secret, which is shown once, when it is made.",
+                "description": "An outgoing webhook subscription, as the API gives it: never with its signing secret, which is shown once, when it is made or its address changed.",
                 "properties": {
                     "id": {
-                        "$ref": "#/components/schemas/id",
-                        "description": "The subscription's id."
+                        "$ref": "#/components/schemas/id"
                     },
                     "etag": {
                         "type": "string",
@@ -185297,7 +185289,7 @@
                     "url": {
                         "type": "string",
                         "format": "uri",
-                        "description": "The outside URL."
+                        "description": "The outside URL every delivery is sent to."
                     },
                     "hooks": {
                         "type": "array",

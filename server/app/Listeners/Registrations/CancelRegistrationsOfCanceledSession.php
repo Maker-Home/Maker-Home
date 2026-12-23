@@ -17,15 +17,16 @@ use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
 /**
- * Cancels every registration of a session the organization canceled (EVT-8; proposal N8 of the
- * plan): the registrations part's listener on `session.canceled`. Each is canceled with everything paid given
- * back, whatever the deadline, ordered by the admin who canceled the session, or by the integration key that
- * did (API-22), one refund for each registration as for an admin's cancel, and its person is told. A key
- * revoked before this runs is named all the same, since revoking undoes nothing. Where neither a person nor
- * a key canceled the session, nobody is named: the cancel, the void of what was owed and the refund are the
- * system's own acts (PAY-10). Each is canceled whatever becomes of its refund: one the refunds part refuses
- * leaves the money on the paid line, for the treasurer's list. It runs in a worker, as the system. A
- * registration its person or an admin
+ * Cancels every registration of a session the organization canceled (EVT-8): the registrations part's
+ * listener on `session.canceled`.
+ *
+ * Each is canceled with everything paid given back, whatever the deadline, ordered by the admin who
+ * canceled the session, or by the integration key that did (API-22), one refund for each registration as
+ * for an admin's cancel, and its person is told. A key revoked before this runs is named all the same,
+ * since revoking undoes nothing. Where neither a person nor a key canceled the session, nobody is named:
+ * the cancel, the void of what was owed and the refund are the system's own acts (PAY-10). Each is
+ * canceled whatever becomes of its refund: one the refunds part refuses leaves the money on the paid line,
+ * for the treasurer's list. It runs in a worker, as the system. A registration its person or an admin
  * canceled already, before the session was or since, is given back what is left of what was paid, and its
  * person is told where anything is; what is left is nothing where everything went back already, so a hook
  * delivered twice refunds and tells each registration once. A registration whose payment is still going
@@ -37,10 +38,7 @@ final readonly class CancelRegistrationsOfCanceledSession implements HookListene
     public const HookName HOOK = HookName::SessionCanceled;
 
     /**
-     * @param  SessionRepository  $sessions  Finds the session.
-     * @param  Registrations  $registrations  Cancels each registration.
      * @param  PersonRepository  $people  The admin who canceled the session.
-     * @param  LoggerInterface  $log  The log.
      * @param  IntegrationKeyService  $keys  The integration key that canceled the session.
      */
     public function __construct(
@@ -85,10 +83,8 @@ final readonly class CancelRegistrationsOfCanceledSession implements HookListene
 
     /**
      * Who canceled the session, as the hook names them: the person, where one did, alone or beside a key;
-     * otherwise the integration key that called alone; otherwise the system. One no longer on file is
-     * the system.
-     *
-     * @param  HookAnnouncement  $hook  The hook.
+     * otherwise the integration key that called alone; otherwise the system. One not on file is the
+     * system.
      */
     private function causedBy(HookAnnouncement $hook): ActedBy
     {

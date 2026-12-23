@@ -7,7 +7,7 @@ namespace App\Contracts\Capabilities;
 use App\Support\Refusal;
 
 /**
- * The `sessionPublisherInterface` capability (docs/design.md section 6.2, EVT-13, EVT-38): publishes a session
+ * The `sessionPublisherInterface` capability (INT-1, EVT-13, EVT-38): publishes a session
  * to one outside place, a calendar or a site of listings, updates what it published when the session changes,
  * and unpublishes it when the session is canceled. Each listing links back to the session's page here, where a
  * person registers and pays.
@@ -34,7 +34,6 @@ interface SessionPublisherInterface extends PluginInterface
     /**
      * Publish a session to the place, as a new listing.
      *
-     * @param  SessionListingRequest  $listing  What the listing says.
      * @return PublishedSessionListing|Refusal The place's id for the listing and its url there; a refusal
      *                                         with code `unavailable` when the place cannot take it now, and
      *                                         of any other code when it will not take it by program.
@@ -45,7 +44,6 @@ interface SessionPublisherInterface extends PluginInterface
      * Update a listing it published to say what the session now says.
      *
      * @param  string  $externalId  The place's id for the listing, as {@see publish()} answered it.
-     * @param  SessionListingRequest  $listing  What the listing now says.
      * @return true|Refusal True once the place has the update; a refusal as {@see publish()}.
      */
     public function update(string $externalId, SessionListingRequest $listing): true|Refusal;
@@ -55,7 +53,6 @@ interface SessionPublisherInterface extends PluginInterface
      * for a place that keeps a canceled listing in view.
      *
      * @param  string  $externalId  The place's id for the listing, as {@see publish()} answered it.
-     * @param  SessionListingRequest  $listing  What the listing says.
      * @return true|Refusal True once the place has the cancellation; a refusal as {@see publish()}.
      */
     public function unpublish(string $externalId, SessionListingRequest $listing): true|Refusal;

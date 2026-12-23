@@ -12,8 +12,6 @@ namespace App\Contracts\Permissions;
  */
 interface AgreementManagedRecord
 {
-    /**
-     * Whether the record must be signed now.
-     */
+    /** Whether the record must be signed now. */
     public function mustBeSigned(): bool;
 }

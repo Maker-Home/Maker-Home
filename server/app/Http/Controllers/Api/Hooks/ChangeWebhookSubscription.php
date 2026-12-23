@@ -14,18 +14,13 @@ use App\Services\Hooks\WebhookSubscriptions;
 use App\Support\Refusal;
 
 /**
- * Change an outgoing webhook subscription (INT-8, SEC-65, R70), behind a reauthentication each
- * time: only the fields sent are changed. A new address gets a new signing secret, answered this once;
- * otherwise the secret stays as it is. A new address the server may not call now is refused with
- * `addressRefused`.
+ * Change an outgoing webhook subscription (INT-8, SEC-65), behind a reauthentication each time: only the
+ * fields sent are changed. A new address gets a new signing secret, answered this once; otherwise the
+ * secret stays as it is. A new address the server may not call now is refused with `addressRefused`.
  */
 final readonly class ChangeWebhookSubscription
 {
-    /**
-     * @param  WebhookSubscriptions  $subscriptions  The subscriptions.
-     * @param  WebhookDeliveries  $deliveries  When it last had a delivery taken.
-     * @param  OutboundHttp  $http  Says whether the address may be called.
-     */
+    /** The subscriptions, the delivery log that says when one last had a delivery taken, and the check of whether an address may be called. */
     public function __construct(
         private WebhookSubscriptions $subscriptions,
         private WebhookDeliveries $deliveries,
@@ -35,8 +30,7 @@ final readonly class ChangeWebhookSubscription
     /**
      * Change it.
      *
-     * @param  ChangeWebhookSubscriptionRequest  $request  What to change.
-     * @param  WebhookSubscriptionRecord  $webhookSubscriptionId  The subscription the path named, one that holds.
+     * @param  WebhookSubscriptionRecord  $webhookSubscriptionId  One that holds.
      * @return ChangedWebhookSubscription|Refusal A refusal with code `addressRefused`.
      */
     public function __invoke(ChangeWebhookSubscriptionRequest $request, WebhookSubscriptionRecord $webhookSubscriptionId): ChangedWebhookSubscription|Refusal

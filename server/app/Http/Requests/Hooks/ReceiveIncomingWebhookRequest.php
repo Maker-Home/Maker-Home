@@ -12,9 +12,9 @@ use Illuminate\Contracts\Validation\Validator;
 use Psr\Clock\ClockInterface;
 
 /**
- * The input of a call from a plugin's outside system (INT-9): a body whose shape belongs
- * to the plugin, taken as it arrived, with its type and its headers. It declares no field: the body is
- * not read as fields at all, and any query field is refused.
+ * The input of a call from a plugin's outside system (INT-9): a body whose shape belongs to the plugin,
+ * taken as it arrived, with its type and its headers. It declares no field: the body is not read as
+ * fields at all, and any query field is refused.
  */
 final class ReceiveIncomingWebhookRequest extends ApiRequest implements OpaqueBodyRequest
 {
@@ -29,11 +29,7 @@ final class ReceiveIncomingWebhookRequest extends ApiRequest implements OpaqueBo
         return [];
     }
 
-    /**
-     * The call, as it arrived now.
-     *
-     * @param  ClockInterface  $clock  The time now.
-     */
+    /** The call, as it arrived now. */
     public function call(ClockInterface $clock): IncomingWebhook
     {
         $headers = [];

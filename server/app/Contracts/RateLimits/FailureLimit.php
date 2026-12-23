@@ -35,7 +35,7 @@ use Illuminate\Http\Request;
  * answering such a call `overLimit` with no row; below it, it counts each call it refuses
  * ({@see countRefusedCredential()}), and each call to be asked back that carries no signature that verified
  * as it is stored, before anything checks it ({@see countUnproven()}), a count the webhook queue's job
- * takes back once the call's sender proves it ({@see decrementUnproven()}) (SEC-20, SEC-26, R204).
+ * takes back once the call's sender proves it ({@see decrementUnproven()}) (SEC-20, SEC-26, INT-9).
  */
 interface FailureLimit
 {

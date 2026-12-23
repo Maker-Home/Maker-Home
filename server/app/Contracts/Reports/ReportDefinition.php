@@ -37,19 +37,13 @@ use App\Support\Reports\ReportRowValues;
  */
 interface ReportDefinition
 {
-    /**
-     * The report's key, lowerCamelCase and unique across the catalogue: `peopleList`.
-     */
+    /** The report's key, lowerCamelCase and unique across the catalogue: `peopleList`. */
     public function key(): string;
 
-    /**
-     * Its name, for a person.
-     */
+    /** Its name, for a person. */
     public function name(): string;
 
-    /**
-     * What it shows, in a sentence or two.
-     */
+    /** What it shows, in a sentence or two. */
     public function description(): string;
 
     /**
@@ -73,9 +67,7 @@ interface ReportDefinition
      */
     public function columns(): array;
 
-    /**
-     * Whether it is run for one day or over a period.
-     */
+    /** Whether it is run for one day or over a period. */
     public function period(): ReportPeriodType;
 
     /**
@@ -99,9 +91,7 @@ interface ReportDefinition
      */
     public function holdsPersonalData(): bool;
 
-    /**
-     * Whether it is heavy, so is worked by the worker and read once it is done (REP-8).
-     */
+    /** Whether it is heavy, so is worked by the worker and read once it is done (REP-8). */
     public function isHeavy(): bool;
 
     /**

@@ -70,8 +70,6 @@ interface AuditedRecord
      */
     public static function auditParent(): ?string;
 
-    /**
-     * The type of record, as the trail names it: `person`, `membership`.
-     */
+    /** The type of record, as the trail names it: `person`, `membership`. */
     public function getAuditRecordType(): string;
 }

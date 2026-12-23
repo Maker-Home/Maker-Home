@@ -13,8 +13,8 @@ namespace App\Contracts\Capabilities;
  *
  * A write stands whatever becomes of the call it was made in: it is made at once when no transaction is
  * open, and otherwise once the outermost transaction has ended, committed or rolled back. So a value put
- * is read back by a later call, and may not yet be by the same one: a plugin keeps what it needs within
- * one call itself.
+ * is read back by a later call, and may not be by the same one: a plugin keeps what it needs within one
+ * call itself.
  *
  * A claim is the one exception, for what must stand at once: claiming a key takes it for a time, at the
  * moment it is asked and whatever transaction is open, so that only one call of all the processes makes a

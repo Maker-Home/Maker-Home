@@ -17,9 +17,9 @@ final readonly class PriceRequest
     /**
      * @param  list<DueItem>  $items  The things to bill, in the order they are to be invoiced.
      * @param  string  $date  The day the price is for, `Y-m-d` in the organization's time zone: a rate
-     *                        that starts later is not yet in force.
-     * @param  ?string  $payerPersonId  The public id of the person who would pay; null for a payer not yet on
-     *                                  record, as at a public checkout.
+     *                        that starts later is not in force.
+     * @param  ?string  $payerPersonId  The public id of the person who would pay; null for a payer not on
+     *                                  record yet, as at a public checkout.
      * @param  ?string  $code  The discount code the payer gave, as typed.
      * @param  ?ClaimingOrder  $order  The order that asks, where it may have claimed the code already: its
      *                                 own claim is not counted against the code's limits, so an order

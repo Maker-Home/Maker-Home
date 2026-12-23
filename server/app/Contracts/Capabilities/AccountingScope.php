@@ -18,11 +18,7 @@ final readonly class AccountingScope
      */
     public function __construct(public array $postsSalesFrom = [], public string $company = '') {}
 
-    /**
-     * From when a payment plugin's sales are posted; null where they are not.
-     *
-     * @param  string  $paymentPlugin  The payment plugin's name.
-     */
+    /** From when a payment plugin's sales are posted, by the plugin's name; null where they are not. */
     public function salesFrom(string $paymentPlugin): ?\DateTimeImmutable
     {
         return $this->postsSalesFrom[$paymentPlugin] ?? null;

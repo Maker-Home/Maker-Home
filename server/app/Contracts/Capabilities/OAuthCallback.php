@@ -22,11 +22,7 @@ final readonly class OAuthCallback
         public array $fields = [],
     ) {}
 
-    /**
-     * One of its other fields; null when it was not sent.
-     *
-     * @param  string  $name  The field's name.
-     */
+    /** One of its other fields, by name; null when it was not sent. */
     public function field(string $name): ?string
     {
         return $this->fields[$name] ?? null;

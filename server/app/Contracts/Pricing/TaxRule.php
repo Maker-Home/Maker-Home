@@ -9,16 +9,14 @@ use App\Support\Memberships\Money;
 use App\Support\Stubs\RuleCalls;
 
 /**
- * A rule inside the price quote that puts taxes on a line, after every price rule has run (docs/design.md
- * INT-10, PAY-65 to PAY-68): each tax rounded on its own to the minor unit. It reads and answers and never
+ * A rule inside the price quote that puts taxes on a line, after every price rule has run (INT-10,
+ * PAY-65 to PAY-68): each tax rounded on its own to the minor unit. It reads and answers and never
  * writes. A rule that throws is a denial, and a denial stops the charge
  * ({@see RuleCalls}).
  */
 interface TaxRule
 {
-    /**
-     * The rule's name, as the log says it.
-     */
+    /** The rule's name, as the log says it. */
     public function name(): string;
 
     /**

@@ -7,8 +7,8 @@ namespace App\Contracts\SignInPages;
 use App\Services\SignInPages\KnownBrowsers;
 
 /**
- * What taking an account back changes, for the person who signs in with an address (docs/design.md
- * SEC-20, SEC-29, SEC-63, R240): when their password was last set and their latest change of sign-in
+ * What taking an account back changes, for the person who signs in with an address (SEC-20,
+ * SEC-29, SEC-63): when their password was last set and their latest change of sign-in
  * address, an undo among them. A browser is known to an address by a fingerprint that carries this
  * ({@see KnownBrowsers}), so a new password or an undo makes a stranger of every
  * browser that signed in before it, but the one that made it, which is noted again.

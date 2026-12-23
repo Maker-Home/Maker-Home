@@ -10,8 +10,8 @@ use App\Support\Notifications\NotificationPage;
 use App\Support\Notifications\NotificationTarget;
 
 /**
- * Who a hook's notification tells where that can be many people, such as every member (docs/design.md
- * NTF-1): the notifications part's listener hands its recipients out a page at a time, each page a queued
+ * Who a hook's notification tells where that can be many people, such as every member (NTF-1):
+ * the notifications part's listener hands its recipients out a page at a time, each page a queued
  * job of its own, so no one job runs past the worker's time however many there are. Each page is read
  * again when its job runs, so it tells whoever is on it then, and a page run twice tells nobody twice,
  * since every message names the hook as its cause.

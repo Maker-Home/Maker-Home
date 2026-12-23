@@ -45,7 +45,7 @@ interface ReauthenticationRepository
     public function request(CurrentAccessToken $token, string $operationId, array $pathParameters, ?string $returnUrl = null, ?string $state = null): Reauthentication|Refusal;
 
     /**
-     * A reauthentication asked for and not yet given, still within its time, on a live session that is the one the
+     * A reauthentication asked for and still to be given, within its time, on a live session that is the one the
      * browser is signed in to: what the sign-in page that gives it opens. Null otherwise, for a reauthentication of
      * another session alike.
      *
@@ -55,9 +55,9 @@ interface ReauthenticationRepository
     public function findPendingForBrowser(string $publicId, SignInSession $browser): ?Reauthentication;
 
     /**
-     * A reauthentication asked for and not yet given, still within its time, on a live session, whatever session
+     * A reauthentication asked for and still to be given, within its time, on a live session, whatever session
      * the browser is signed in to: so the page can send a browser that is not signed in to that session
-     * back to the client to sign in again (SEC-59, R91). It gives nothing: only {@see findPendingForBrowser()} and
+     * back to the client to sign in again (SEC-59). It gives nothing: only {@see findPendingForBrowser()} and
      * {@see grant()} name the browser's session, and only they lead to a reauthentication.
      *
      * @param  string  $publicId  The reauthentication's id, as the page's address carries it.
@@ -71,7 +71,7 @@ interface ReauthenticationRepository
      * @param  SignInSession  $browser  The session the browser is signed in to at the sign-in pages.
      * @param  SignInFactor  $factor  What they proved with.
      * @return Reauthentication|Refusal The reauthentication, given; a refusal with code `notFound` when, read again under
-     *                                  its lock, it no longer waits on that browser's session, and
+     *                                  its lock, it does not wait on that browser's session any more, and
      *                                  `secondFactorNeeded` when the person has a second factor set up and
      *                                  proved with something else, but on a development machine, where the
      *                                  second factor is stood in for (OPS-37).

@@ -27,9 +27,7 @@ interface TaskListReader
      */
     public function list(): array;
 
-    /**
-     * How many tasks the task list has now.
-     */
+    /** How many tasks the task list has now. */
     public function count(): int;
 
     /**

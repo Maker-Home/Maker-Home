@@ -21,7 +21,7 @@ use App\Support\Integrations\PlainSettingValue;
 final class ChangePluginSettingsRequest extends ApiRequest
 {
     /**
-     * The field.
+     * The rules of the fields.
      *
      * @return array<string, mixed>
      */

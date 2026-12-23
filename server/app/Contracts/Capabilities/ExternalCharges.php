@@ -8,7 +8,7 @@ use App\Enums\Integrations\PaymentAbility;
 use App\Support\Refusal;
 
 /**
- * The read of {@see PaymentAbility::RefundsExternalCharges} (PAY-10, D217): a charge
+ * The read of {@see PaymentAbility::RefundsExternalCharges} (PAY-10): a charge
  * the payment company made before this system, read by the company's own id, so an admin's id for it is
  * held to the payment an import brought before any money goes back. It reads and changes nothing.
  */

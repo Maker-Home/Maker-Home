@@ -9,10 +9,10 @@ use App\Support\Integrations\MissingPlugin;
 use App\Support\Integrations\WaitingPlugin;
 
 /**
- * What waits on an admin among the plugins (INT-12, INT-15, R220): each plugin an admin
- * gave a state it is handed in that the registry hands to nothing, because it does not fit or its folder
- * is missing, and each setting that sends work to a plugin that cannot take it. `mh plugins waiting` and
- * `readSystemStatus` both count with it, so the two never disagree. It changes nothing.
+ * What waits on an admin among the plugins (INT-12, INT-15): each plugin that is on that the registry
+ * hands to nothing, because it does not fit or its folder is missing, and each setting that sends work
+ * to a plugin that cannot take it. It is the one count, so no two places that show it disagree, and it
+ * changes nothing.
  */
 final readonly class PluginsWaiting
 {

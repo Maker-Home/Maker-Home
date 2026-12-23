@@ -17,35 +17,25 @@ use App\Support\Refusal;
  * A backup destination as the core is handed it (INT-11): every call goes through the
  * guard, and an optional call the plugin does not declare is never made. Storing a backup and giving
  * one back move a whole backup, so they are held to the backups' own limit, `backupTransferSeconds`, and
- * not to the limit of an ordinary call (OPS-34, R83).
+ * not to the limit of an ordinary call (OPS-34).
  */
 final readonly class GuardedBackupDestinationPlugin implements BackupDestinationInterface
 {
-    /**
-     * @param  PluginGuard  $guard  The boundary.
-     * @param  InstalledPlugin  $plugin  Which plugin it is.
-     * @param  BackupDestinationInterface  $inner  The plugin itself.
-     */
+    /** @param  InstalledPlugin  $plugin  Which plugin it is, for what it declares and its name. */
     public function __construct(
         private PluginGuard $guard,
         private InstalledPlugin $plugin,
         private BackupDestinationInterface $inner,
     ) {}
 
-    /**
-     * The plugin's own test, guarded.
-     */
+    /** The plugin's own test, guarded. */
     #[\Override]
     public function selfTest(): SelfTestResult|Refusal
     {
         return $this->guard->call($this->plugin, 'backupDestinationInterface.selfTest', fn (): SelfTestResult|Refusal => $this->inner->selfTest(), static fn (mixed $answer): bool => $answer instanceof SelfTestResult);
     }
 
-    /**
-     * Write one backup, guarded.
-     *
-     * @param  BackupObject  $backup  The backup.
-     */
+    /** Write one backup, guarded. */
     #[\Override]
     public function write(BackupObject $backup): StoredBackup|Refusal
     {
@@ -55,7 +45,6 @@ final readonly class GuardedBackupDestinationPlugin implements BackupDestination
     /**
      * Download a backup, guarded.
      *
-     * @param  StoredBackup  $backup  The backup.
      * @param  string  $toPath  The local file to write.
      *
      * @throws \LogicException When the plugin does not declare that it gives back.
@@ -91,8 +80,6 @@ final readonly class GuardedBackupDestinationPlugin implements BackupDestination
     /**
      * Delete a backup, guarded.
      *
-     * @param  StoredBackup  $backup  The backup.
-     *
      * @throws \LogicException When the plugin does not declare that it removes.
      */
     #[\Override]
@@ -105,8 +92,6 @@ final readonly class GuardedBackupDestinationPlugin implements BackupDestination
 
     /**
      * Stop a call to an ability the plugin does not declare: the core asks before it relies on one.
-     *
-     * @param  BackupDestinationAbility  $ability  The ability.
      *
      * @throws \LogicException When it is not declared.
      */

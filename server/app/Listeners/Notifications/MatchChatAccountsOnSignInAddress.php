@@ -12,9 +12,10 @@ use App\Services\Notifications\ChatAccountMatches;
 use App\Support\Hooks\HookAnnouncement;
 
 /**
- * Finds a person's chat accounts by their sign-in address when they gain or change one (docs/design.md
- * SLK-2, D149, R206, MEM-21): the notifications part's listener for `signInAddress.changed`. It runs in a
- * worker, as the system, and running it twice ties nothing the first did not. Where the change undoes an
+ * Finds a person's chat accounts by their sign-in address when they gain or change one (SLK-2, MEM-21):
+ * the notifications part's listener for `signInAddress.changed`.
+ *
+ * It runs in a worker, as the system, and running it twice ties nothing the first did not. Where the change undoes an
  * earlier one, or an admin made it for the person on an ID check, the person's matches are untied first,
  * since the address that found them is taken back or put right, and the account may be that of whoever
  * moved the address; the new address is then asked about. Otherwise a match is replaced by what the new
@@ -27,11 +28,7 @@ final readonly class MatchChatAccountsOnSignInAddress implements HookListener
     /** The hook it listens on. */
     public const HookName HOOK = HookName::SignInAddressChanged;
 
-    /**
-     * @param  PersonRepository  $people  Finds the person.
-     * @param  ChatAccountMatches  $matches  Asks the transports.
-     * @param  SignInAddressRepository  $addresses  Finds the change the hook names.
-     */
+    /** The people, the matches that ask the transports, and the addresses that hold the change the hook names. */
     public function __construct(
         private PersonRepository $people,
         private ChatAccountMatches $matches,

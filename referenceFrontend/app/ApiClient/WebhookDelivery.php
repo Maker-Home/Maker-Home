@@ -14,17 +14,14 @@ final readonly class WebhookDelivery
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $id  The delivery's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $webhookSubscriptionId  The subscription it was made for.
-     * @param  string  $hookId  The hook's id.
-     * @param  HookName|string  $hookName  The hook.
-     * @param  WebhookDeliveryState|string  $state  Where it stands.
+     * @param  string  $hookId  The hook's id, the same on every delivery of it.
      * @param  int  $attempts  How many times it has been sent.
-     * @param  \DateTimeImmutable|null  $lastAttemptAt  When it was last sent.
-     * @param  \DateTimeImmutable|null  $nextAttemptAt  When it is next to be sent.
-     * @param  int|null  $lastStatus  The HTTP status the address last answered with.
-     * @param  HookDelivery|null  $body  What was sent. Present where one delivery is read, absent in a list and where what was kept no longer reads as a hook's body, as one kept from before its hook was renamed may not; such a delivery is never sent.
+     * @param  \DateTimeImmutable|null  $lastAttemptAt  When it was last sent; null before the first try.
+     * @param  \DateTimeImmutable|null  $nextAttemptAt  When it is next to be sent; null when it is not.
+     * @param  int|null  $lastStatus  The HTTP status the address last answered with; null for no answer.
+     * @param  HookDelivery|null  $body  What was sent. Present where one delivery is read, absent in a list and where what was kept does not read as a hook's body, as one kept under a hook's earlier name may not; such a delivery is never sent.
      */
     public function __construct(
         public string $id,

@@ -30,7 +30,6 @@ interface OAuthConnector
     /**
      * Exchange what came back for tokens, and keep them.
      *
-     * @param  OAuthCallback  $callback  What came back.
      * @return true|Refusal A refusal with code `unavailable` when the outside system refused the code or
      *                      cannot be asked now, in its own words.
      */
@@ -53,8 +52,6 @@ interface OAuthConnector
      */
     public function disconnect(): true|Refusal;
 
-    /**
-     * Whether it holds tokens, from its own store alone, with no call out.
-     */
+    /** Whether it holds tokens, from its own store alone, with no call out. */
     public function isConnected(): bool;
 }

@@ -10,7 +10,7 @@ use App\Support\Memberships\Money;
 
 /**
  * What a payment plugin reports about a subscription its payment company runs itself, in the system's own terms and
- * never as the call's body (docs/design.md section 8.8, PAY-53 to PAY-56, INT-16). The subscription's id
+ * never as the call's body (PAY-52, PAY-53 to PAY-56, INT-16). The subscription's id
  * at the payment company is the key. The payment company's own time orders one report against another, so an older one
  * never undoes a newer; a payment is named by its id together with its status, since the id alone may
  * come more than once, and a refund also by its own id, since two refunds of one payment carry the same

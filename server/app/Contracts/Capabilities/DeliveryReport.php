@@ -7,8 +7,7 @@ namespace App\Contracts\Capabilities;
 use App\Enums\Integrations\DeliveryReportType;
 
 /**
- * A bounce or a complaint a transport reports back about a message it carried (docs/design.md section
- * 14.1, MSG-6, R104). The core lists the address on its own record of the message where it finds the
+ * A bounce or a complaint a transport reports back about a message it carried (MSG-1, MSG-6). The core lists the address on its own record of the message where it finds the
  * message, so the address here counts only for a message it does not know.
  */
 final readonly class DeliveryReport

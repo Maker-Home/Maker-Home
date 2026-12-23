@@ -37,10 +37,9 @@ final readonly class PluginRecordResource implements PathRecordResource
     ) {}
 
     /**
-     * Lock the plugin's record, and answer its page as the read would; nothing where the read would refuse.
+     * Lock the plugin's record, and answer its page as the read would; null where the read would refuse.
      *
      * @param  ResolvedPath  $path  The path's records, the plugin among them.
-     * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
     public function lockAndGet(ResolvedPath $path, Caller $caller): ?Plugin

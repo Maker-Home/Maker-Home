@@ -16,7 +16,7 @@ use App\Support\Search\SearchResult;
 use App\Support\Search\SearchSources;
 
 /**
- * What one part offers search of one type of record (ADM-13, D212): added in its own
+ * What one part offers search of one type of record (ADM-13): added in its own
  * service provider through {@see SearchSources::add()}, one source for each group. The search part names
  * no part, and the engine names no type: a source says everything about its type.
  *
@@ -29,9 +29,7 @@ use App\Support\Search\SearchSources;
  */
 interface SearchSource
 {
-    /**
-     * The group its records are found under.
-     */
+    /** The group its records are found under. */
     public function group(): SearchGroup;
 
     /**
@@ -43,9 +41,7 @@ interface SearchSource
      */
     public function permissions(): array;
 
-    /**
-     * The collection its documents are kept in, with its fields.
-     */
+    /** The collection its documents are kept in, with its fields. */
     public function collection(): SearchCollection;
 
     /**

@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Capabilities;
 
 /**
- * One entry a payment company's own connection wrote in its clearing account in the books (docs/design.md
- * QBO-9): a sale or a refund, with its day, its amount and the company's reference where the entry carries it.
+ * One entry a payment company's own connection wrote in its clearing account in the books (QBO-9): a sale or a refund, with its day, its amount and the company's reference where the entry carries it.
  */
 final readonly class AccountingFeedEntry
 {

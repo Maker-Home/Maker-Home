@@ -12,15 +12,14 @@ use App\Support\Contract\Format;
 use App\Support\PublicId;
 
 /**
- * An outgoing webhook subscription, as the API gives it (INT-8): never with its signing
- * secret, which is shown once, when it is made. Every delivery on it carries a hook's ids and the names of
- * the fields that changed, and never a fact of the hook.
+ * An outgoing webhook subscription, as the API gives it (INT-8): never with its signing secret, which is
+ * shown once, when it is made or its address changed. Every delivery on it carries a hook's ids and the
+ * names of the fields that changed, and never a fact of the hook.
  */
 final readonly class WebhookSubscription
 {
     /**
-     * @param  PublicId  $id  The subscription's id.
-     * @param  string  $url  The outside URL.
+     * @param  string  $url  The outside URL every delivery is sent to.
      * @param  list<HookName>  $hooks  The hooks it chose.
      * @param  \DateTimeInterface  $createdAt  When it was made.
      * @param  \DateTimeInterface  $updatedAt  When it last changed.
@@ -36,10 +35,9 @@ final readonly class WebhookSubscription
     ) {}
 
     /**
-     * The answer for a subscription.
+     * The answer for a saved subscription.
      *
-     * @param  WebhookSubscriptionRecord  $subscription  The subscription, saved.
-     * @param  ?\DateTimeInterface  $lastDeliveredAt  When a delivery on it was last taken.
+     * @param  ?\DateTimeInterface  $lastDeliveredAt  When a delivery on it was last taken; null before the first.
      *
      * @throws \LogicException When it is a hardware's own, which has none and is never answered here.
      */

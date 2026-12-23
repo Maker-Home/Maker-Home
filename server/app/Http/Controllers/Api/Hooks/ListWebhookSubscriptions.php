@@ -13,15 +13,12 @@ use App\Services\Hooks\WebhookSubscriptions;
 use App\Support\Refusal;
 
 /**
- * List the outgoing webhook subscriptions (INT-8, ADM-5): those that hold, the newest
- * first, each with when a delivery on it was last taken. A piece of hardware's own is not among them.
+ * List the outgoing webhook subscriptions (INT-8, ADM-5): those that hold, the newest first, each with
+ * when a delivery on it was last taken. A piece of hardware's own is not among them.
  */
 final readonly class ListWebhookSubscriptions
 {
-    /**
-     * @param  WebhookSubscriptions  $subscriptions  The subscriptions.
-     * @param  WebhookDeliveries  $deliveries  When each last had a delivery taken.
-     */
+    /** The subscriptions, and the delivery log that says when each last had a delivery taken. */
     public function __construct(
         private WebhookSubscriptions $subscriptions,
         private WebhookDeliveries $deliveries,
@@ -30,7 +27,6 @@ final readonly class ListWebhookSubscriptions
     /**
      * One page of the subscriptions.
      *
-     * @param  PagedListRequest  $request  The page.
      * @return WebhookSubscriptionList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(PagedListRequest $request): WebhookSubscriptionList|Refusal

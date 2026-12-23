@@ -8,7 +8,7 @@ use App\Support\Integrations\PaymentFields;
 use App\Support\Memberships\Money;
 
 /**
- * What the core asks a payment plugin to take of an amount its payment company holds (docs/design.md section 8.2): what
+ * What the core asks a payment plugin to take of an amount its payment company holds (PAY-2): what
  * was held, as the hold was answered, and what to take of it, which is never more and never in another
  * currency. A plugin takes no more than its payment company holds, whatever the request says was held.
  */

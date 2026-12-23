@@ -15,16 +15,14 @@ use App\Support\Settings\StoredSecret;
  * {@see ReencryptableStores}, and `mh oneoff reencrypt-secrets` walks them all, so
  * a replaced key is not retired while anything is still encrypted under it.
  *
- * A store that can only be counted, not yet encrypted again, says so with {@see canReencrypt()}; the
+ * A store that can only be counted, and not encrypted again, says so with {@see canReencrypt()}; the
  * command then reports what it holds under old keys and refuses to call the job done. Every column a
  * store keeps its values in is named by {@see listColumns()}, and a test reads every text column of the
  * migrated database for an encrypted value in a column no registered store names.
  */
 interface ReencryptableStore
 {
-    /**
-     * What the store holds, for the operator: "Settings", "Audit trail kept-apart values".
-     */
+    /** What the store holds, for the operator: "Settings", "Audit trail kept-apart values". */
     public function name(): string;
 
     /**
@@ -44,9 +42,7 @@ interface ReencryptableStore
      */
     public function listColumns(): array;
 
-    /**
-     * Whether {@see reencrypt()} can encrypt this store's values again.
-     */
+    /** Whether {@see reencrypt()} can encrypt this store's values again. */
     public function canReencrypt(): bool;
 
     /**

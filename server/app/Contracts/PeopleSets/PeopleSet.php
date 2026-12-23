@@ -13,9 +13,7 @@ use App\Models\People\Person;
  */
 interface PeopleSet
 {
-    /**
-     * Which set it is.
-     */
+    /** Which set it is. */
     public function key(): PeopleSetKey;
 
     /**

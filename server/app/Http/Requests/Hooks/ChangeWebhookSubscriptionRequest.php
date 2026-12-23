@@ -12,18 +12,14 @@ use App\Support\Hooks\HookNames;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of changing an outgoing webhook subscription (INT-8): only the fields sent
- * are changed, and at least one is sent.
+ * The input of changing an outgoing webhook subscription (INT-8): only the fields sent are changed, and
+ * at least one is sent.
  */
 #[MinimumFields(1)]
 #[Describes('Only the properties sent are changed.')]
 final class ChangeWebhookSubscriptionRequest extends ApiRequest
 {
-    /**
-     * The fields.
-     *
-     * @return array<string, list<mixed>>
-     */
+    /** @return array<string, list<mixed>> */
     #[\Override]
     public function rules(): array
     {
@@ -34,9 +30,7 @@ final class ChangeWebhookSubscriptionRequest extends ApiRequest
         ];
     }
 
-    /**
-     * The new URL; null when not sent.
-     */
+    /** The new URL; null when not sent. */
     public function webhookUrl(): ?string
     {
         $url = $this->validated('url');

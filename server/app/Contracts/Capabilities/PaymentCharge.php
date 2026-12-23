@@ -10,10 +10,10 @@ use App\Support\Integrations\PaymentFields;
 use App\Support\Memberships\Money;
 
 /**
- * A charge as a payment plugin gives it (docs/design.md section 8.2), in the system's own terms: it
+ * A charge as a payment plugin gives it (PAY-2), in the system's own terms: it
  * succeeded, is pending, or failed with one of the four reasons. It names the system's own id for the
  * charge, which the payment company kept as its reference, so a charge whose answer was lost is found again by
- * that id (PAY-16). One that is authorized and not yet taken has succeeded and is not captured; a hold
+ * that id (PAY-16). One that is authorized and not taken has succeeded and is not captured; a hold
  * that was voided stays so, and is never captured.
  */
 final readonly class PaymentCharge
@@ -25,7 +25,7 @@ final readonly class PaymentCharge
      * @param  ?PaymentFailureReason  $failureReason  Why it failed; given when it failed and only then.
      * @param  Money  $amount  What it charged, or asked for.
      * @param  \DateTimeImmutable  $at  When it came to stand where it does, by the payment company's time.
-     * @param  bool  $captured  Whether the money was taken; false for an authorization not yet captured.
+     * @param  bool  $captured  Whether the money was taken; false for an authorization not captured.
      * @param  ?string  $detail  The payment company's own code or words for its outcome, for an admin; never the payer's details.
      * @param  bool  $voided  Whether it is a hold that was voided, taking nothing; only of one held and not captured.
      *

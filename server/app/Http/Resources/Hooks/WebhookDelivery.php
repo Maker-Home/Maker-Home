@@ -12,25 +12,21 @@ use App\Support\PublicId;
 use App\Support\Refusal;
 
 /**
- * One delivery of a hook to an outgoing webhook's address, with its retries (INT-8): what
- * was sent where one delivery is read, and without it in a list.
+ * One delivery of a hook to an outgoing webhook's address, with its retries (INT-8): what was sent where
+ * one delivery is read, and without it in a list.
  */
 final readonly class WebhookDelivery
 {
     /**
-     * @param  PublicId  $id  The delivery's id.
      * @param  PublicId  $webhookSubscriptionId  The subscription it was made for.
-     * @param  PublicId  $hookId  The hook's id.
-     * @param  HookName  $hookName  The hook.
-     * @param  WebhookDeliveryState  $state  Where it stands.
+     * @param  PublicId  $hookId  The hook's id, the same on every delivery of it.
      * @param  int  $attempts  How many times it has been sent.
-     * @param  ?\DateTimeInterface  $lastAttemptAt  When it was last sent.
-     * @param  ?\DateTimeInterface  $nextAttemptAt  When it is next to be sent.
-     * @param  ?int  $lastStatus  The HTTP status the address last answered with.
+     * @param  ?\DateTimeInterface  $lastAttemptAt  When it was last sent; null before the first try.
+     * @param  ?\DateTimeInterface  $nextAttemptAt  When it is next to be sent; null when it is not.
+     * @param  ?int  $lastStatus  The HTTP status the address last answered with; null for no answer.
      * @param  ?HookDelivery  $body  What was sent. Present where one delivery is read, absent in a list
-     *                               and where what was kept no longer reads as a hook's body, as one kept
-     *                               from before its hook was renamed may not; such a delivery is never
-     *                               sent.
+     *                               and where what was kept does not read as a hook's body, as one kept
+     *                               under a hook's earlier name may not; such a delivery is never sent.
      */
     public function __construct(
         public PublicId $id,
@@ -48,7 +44,6 @@ final readonly class WebhookDelivery
     /**
      * The answer for a delivery.
      *
-     * @param  WebhookDeliveryRecord  $delivery  The delivery.
      * @param  bool  $withBody  Whether to carry what was sent, where it still reads.
      *
      * @throws \LogicException When a stored id is not a public id, which only a broken row can be.
@@ -72,8 +67,6 @@ final readonly class WebhookDelivery
     /**
      * A list's answer for a delivery: without what was sent.
      *
-     * @param  WebhookDeliveryRecord  $delivery  The delivery.
-     *
      * @throws \LogicException When a stored id is not a public id.
      */
     public static function inList(WebhookDeliveryRecord $delivery): self
@@ -83,8 +76,6 @@ final readonly class WebhookDelivery
 
     /**
      * A public id from its stored text.
-     *
-     * @param  string  $text  The id.
      *
      * @throws \LogicException When it is not one.
      */

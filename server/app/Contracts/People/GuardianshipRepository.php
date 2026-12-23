@@ -12,7 +12,7 @@ use App\Support\Refusal;
  * Guardians on record (AGE-8): an adult tied to each child they answer for. A guardian
  * is an adult by a recorded date of birth, never assumed. A child is under 18 as {@see Minors} decides it:
  * by the date of birth, else the age saved on them, else the band a plan added them as. Neither side of a
- * tie is answered once {@see Minors} no longer says the child is under 18 (AGE-7). What a guardian may reach is PRM-15's, through {@see PersonRelationships}. A change about a
+ * tie is answered once {@see Minors} stops saying the child is under 18 (AGE-7). What a guardian may reach is PRM-15's, through {@see PersonRelationships}. A change about a
  * person merged into another writes nothing and throws {@see RecordGone}, which the
  * operation answers as not found.
  */
@@ -30,7 +30,7 @@ interface GuardianshipRepository
     public function add(Person $guardian, Person $person): true|Refusal;
 
     /**
-     * Tie the payer of a plan to a child they add to it (MEM-2, AGE-8, D271): the child's date of birth is not
+     * Tie the payer of a plan to a child they add to it (MEM-2, AGE-8): the child's date of birth is not
      * asked of the payer, and is recorded by an admin at orientation, so the child is tied while no age is on
      * record, as one under 18 by one on record is. Tying them again changes nothing.
      *

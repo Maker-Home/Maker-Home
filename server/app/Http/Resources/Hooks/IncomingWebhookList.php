@@ -7,9 +7,9 @@ namespace App\Http\Resources\Hooks;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One page of the log of incoming webhooks (OPS-13, API-5, PAY-55), with how many of the
- * calls the list is filtered to by plugin wait for a sender that could not be asked in its tries, and
- * since when: such a call is never refused for that, and waits to be asked again.
+ * One page of the log of incoming webhooks (OPS-13, API-5, PAY-55), with how many of the calls the list
+ * is filtered to by plugin wait for a sender that could not be asked in its tries, and since when: such a
+ * call is never refused for that, and waits to be asked again.
  */
 final readonly class IncomingWebhookList
 {

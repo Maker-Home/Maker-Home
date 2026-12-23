@@ -16,7 +16,7 @@ use App\Services\Ledger\Ledger;
 interface ChargesUnderWay
 {
     /**
-     * Whether a charge not yet settled pays any of the lines.
+     * Whether a charge still unsettled pays any of the lines.
      *
      * @param  list<InvoiceLine>  $lines  The lines.
      */

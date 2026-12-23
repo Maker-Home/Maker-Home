@@ -7,7 +7,7 @@ namespace App\Contracts\Capabilities;
 use App\Support\Integrations\PaymentFields;
 
 /**
- * What a payment plugin answers when it creates a checkout (docs/design.md section 8.2): how the
+ * What a payment plugin answers when it creates a checkout (PAY-2): how the
  * checkout is shown, and the payment company's own id for it where it gives one. Nothing has been charged.
  */
 final readonly class PaymentCheckout

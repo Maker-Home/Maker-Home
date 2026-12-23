@@ -18,7 +18,7 @@ use App\Support\Memberships\NewMembership;
 use App\Support\Refusal;
 
 /**
- * Writing memberships (MEM-6, MEM-9, MEM-11, MIG-14, MIG-25, R66): the one way a membership
+ * Writing memberships (MEM-6, MEM-9, MEM-11, MIG-14, MIG-25): the one way a membership
  * is opened, given a paid span, a paid span corrected, ended early, canceled and kept, ended by the import or
  * handed to another biller. Each write is audited and runs in a transaction of its own, or in the caller's. A paid
  * span is never changed once recorded: a span that ends earlier than recorded is given a correction, and is
@@ -48,7 +48,7 @@ interface MembershipRepository
     public function create(NewMembership $details): Membership|Refusal;
 
     /**
-     * Assign a sponsored membership (MEM-11, D309): without charge, opened and given one span from today,
+     * Assign a sponsored membership (MEM-11): without charge, opened and given one span from today,
      * to its end where one is set, with the reason and who assigned it. It is never invoiced and does not
      * renew. `membership.started` is announced. On a plan that needs approval the admin's assignment is
      * that approval. On a family plan it covers the holder's household, and is refused where the household
@@ -71,7 +71,7 @@ interface MembershipRepository
     public function assign(Person $holder, Plan $plan, string $reason, ?string $endsOn, ActedBy $by): Membership|Refusal;
 
     /**
-     * Assign a membership to be paid (MEM-11, D309): opened with no paid span, so pending, and its first
+     * Assign a membership to be paid (MEM-11): opened with no paid span, so pending, and its first
      * term invoiced to whoever pays for the holder, from today at the plan's price and due today, with the
      * payer's credit spent on it and nothing charged. The payer is told of the invoice. Once the term is
      * paid in full its span is recorded and its first day becomes the billing day, as for every term;
@@ -93,7 +93,7 @@ interface MembershipRepository
     public function assignToPay(Person $holder, Plan $plan, ActedBy $by): Membership|Refusal;
 
     /**
-     * End a membership before the end it has (MEM-9, MEM-11, R197), one an admin assigned or one paid
+     * End a membership before the end it has (MEM-9, MEM-11), one an admin assigned or one paid
      * for and billed here: its last day moves to the day given, and the admin's reason is kept beside
      * it, for admins only. A wrong assignment is ended so and assigned again. No money moves: a refund
      * is an act of its own (PAY-10). A term the end falls inside is billed up to it, nothing renews after
@@ -119,8 +119,8 @@ interface MembershipRepository
 
     /**
      * Cancel a membership (MEM-9): it runs to the later of its last paid day and today, and then ends. Nothing
-     * more is charged for it: a term not paid in full is no longer collected, and the ledger's own part voids
-     * what is left of it once the cancellation can no longer be taken back (D269). No money moves here, and a
+     * more is charged for it: a term not paid in full stops being collected, and the ledger's own part voids
+     * what is left of it once the cancellation cannot be taken back any more (MEM-6). No money moves here, and a
      * refund is an act of its own. Who canceled it is kept beside the moment. `membership.canceled` is
      * announced with its last day, and every adult on the plan is told. One canceled already is answered as
      * it stands, and nothing is written or told again.
@@ -235,7 +235,7 @@ interface MembershipRepository
 
     /**
      * Hand a membership to another biller (MIG-14): the one place who bills a membership changes, with
-     * today as the day the new biller took charge (R66). The step that hands a membership over calls
+     * today as the day the new biller took charge (MIG-14). The step that hands a membership over calls
      * it, and stopping the renewal at the other system is that step's. The reason an admin gives is kept
      * with the biller, and a change with none keeps none. Handing it to the biller it has already changes
      * nothing, its reason included.

@@ -11,7 +11,7 @@ use App\Support\Memberships\Money;
 use App\Support\Refusal;
 
 /**
- * What the core asks a payment plugin to complete a checkout with (docs/design.md section 8.2): the
+ * What the core asks a payment plugin to complete a checkout with (PAY-2): the
  * checkout as it was begun, the payment company's own id for it as the beginning answered it, which the core
  * kept from the start, and what the payer's entry gave, passed on unread. For fields, that is the object
  * the plugin's own script handed back; for a redirect, the query the payer came back with. A plugin
@@ -19,9 +19,9 @@ use App\Support\Refusal;
  * brings back from another checkout completes nothing here. The core holds no card, so an entry that
  * holds what could be a card's number is refused before any plugin is asked (PAY-1).
  *
- * Whether a payer's entry may be taken at all is decided once, by {@see refusalOfEntry()}: the operation
- * that orders a completion asks it before it records anything, and the guarded wrapper asks it again
- * before the plugin is asked, so an entry with a card's number in it is never at rest here. The entry
+ * Whether a payer's entry may be taken at all is decided once, by {@see refusalOfEntry()}, asked before
+ * anything is recorded and again before the plugin is asked, so an entry with a card's number in it is
+ * never at rest here. The entry
  * carries the payment company's single-use token for the payer's card, so no dump, log or JSON of a
  * completion shows it.
  */

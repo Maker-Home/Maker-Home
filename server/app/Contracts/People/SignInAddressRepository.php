@@ -15,7 +15,7 @@ use App\Support\PublicId;
 use App\Support\Refusal;
 
 /**
- * The sign-in address rule (D124, MEM-20, MEM-21): a person signs in with at most one
+ * The sign-in address rule (MEM-20, MEM-21): a person signs in with at most one
  * email address, and no two people sign in with the same one, ignoring case.
  *
  * A change is made here only once it is confirmed from the new address; asking for that confirmation,
@@ -80,7 +80,7 @@ interface SignInAddressRepository
      * @param  string  $address  The new address, confirmed.
      * @param  ?PublicId  $signInSessionId  The sign-in session the person made the change in, which the
      *                                      change records, so that one session is kept when every other
-     *                                      of theirs is ended (SEC-21, R89); null where none made it, such
+     *                                      of theirs is ended (SEC-21, INT-7); null where none made it, such
      *                                      as a fixture.
      *
      * @throws RecordGone When the person was merged into another.
@@ -88,7 +88,7 @@ interface SignInAddressRepository
     public function changeOwnAddress(Person $person, string $address, ?PublicId $signInSessionId = null): SignInAddressResult;
 
     /**
-     * Give a person who has no sign-in yet their first sign-in address, not yet confirmed, inside the
+     * Give a person who has no sign-in yet their first sign-in address, unconfirmed, inside the
      * caller's transaction: what joining online gives the new person it makes, whose set-up link goes to
      * that address (MEM-4). It is recorded and announced as any change of the address is. An address
      * another person signs in with is answered {@see SignInAddressResult::Taken}: it is kept as an ordinary
@@ -106,7 +106,7 @@ interface SignInAddressRepository
     /**
      * Give or replace the sign-in address of a person whose address nobody has confirmed, inside the caller's
      * transaction: what the payer of a plan does for a child they added, who has not set up their sign-in
-     * (MEM-2, D271). It is recorded and announced as any change of the address is, and counts as unconfirmed
+     * (MEM-2). It is recorded and announced as any change of the address is, and counts as unconfirmed
      * until the link sent to it is pressed. An address another person signs in with is answered
      * {@see SignInAddressResult::Taken}, and kept as {@see setFirstAddress()} keeps one; their sign-in address is
      * left as it was.
@@ -133,7 +133,7 @@ interface SignInAddressRepository
     public function confirm(Person $person, string $address): bool;
 
     /**
-     * Undo a person's own change of their sign-in address from the old address (MEM-21, R95): the
+     * Undo a person's own change of their sign-in address from the old address (MEM-21): the
      * address it replaced is put back, as a change of its own recorded as the undo of that one, made in
      * no session, so every other session of theirs ends.
      *
@@ -161,7 +161,7 @@ interface SignInAddressRepository
     public function checkChangeForAnother(Person $person, bool $bySystemAdmin): ?Refusal;
 
     /**
-     * Record that an admin checked a photo ID against the person in front of them (MEM-21, D119), for
+     * Record that an admin checked a photo ID against the person in front of them (MEM-21), for
      * a change to one address.
      *
      * @param  Person  $person  The person whose ID was seen.

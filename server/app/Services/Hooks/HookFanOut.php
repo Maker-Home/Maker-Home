@@ -23,16 +23,7 @@ use Psr\Log\LoggerInterface;
  */
 final readonly class HookFanOut
 {
-    /**
-     * @param  ConnectionResolverInterface  $connections  The transaction it runs in. Its default connection is asked at each call.
-     * @param  HookOutbox  $outbox  The hooks.
-     * @param  HookListeners  $listeners  Who listens for each hook.
-     * @param  WebhookSubscriptions  $subscriptions  The outgoing subscriptions.
-     * @param  WebhookDeliveries  $deliveries  The delivery log.
-     * @param  Dispatcher  $bus  Pushes each job.
-     * @param  HookQueue  $queue  The queue they go on.
-     * @param  LoggerInterface  $log  The log.
-     */
+    /** @param  ConnectionResolverInterface  $connections  The transaction it runs in; its default connection is asked at each call. */
     public function __construct(
         private ConnectionResolverInterface $connections,
         private HookOutbox $outbox,
@@ -45,9 +36,7 @@ final readonly class HookFanOut
     ) {}
 
     /**
-     * Fan one hook out, unless it has been.
-     *
-     * @param  string  $hookId  The hook's public id.
+     * Fan one hook out, by its public id, unless it has been.
      *
      * @throws \JsonException When a stored payload or a body is not JSON.
      */

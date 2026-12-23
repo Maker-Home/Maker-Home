@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Contracts\Capabilities;
 
 /**
- * Which page of what happened over a period the core asks a payment plugin for (docs/design.md
- * PAY-51, PAY-61, SEC-45): from a moment, up to but not including another.
+ * Which page of what happened over a period the core asks a payment plugin for (PAY-51, PAY-61,
+ * SEC-45): from a moment, up to but not including another.
  */
 final readonly class PaymentPeriodRequest
 {

@@ -7,7 +7,7 @@ namespace App\Contracts\People;
 use App\Models\People\Person;
 
 /**
- * The one answer to whether an email address is on file (D224, MEM-4, MIG-4, SEC-16): the
+ * The one answer to whether an email address is on file (MEM-4, MIG-4, SEC-16): the
  * record that signs in with it, or else each record the move brought from the old system that signs in
  * with no address yet and holds it confirmed, since that record is still the person's. An address typed
  * elsewhere that nobody proved is on file for nobody.
@@ -16,7 +16,7 @@ use App\Models\People\Person;
  * address asks it for the record the registrations move to, and registering without signing in asks it
  * of the address typed, for a block from registering (EVT-4, EVT-21). No other code decides it. What it
  * answers is never told to a caller who could not already show the address is theirs, but where joining
- * accepts that (D224), and but for the one fact a blocked address is refused by, in words that give no
+ * accepts that (MEM-4), and but for the one fact a blocked address is refused by, in words that give no
  * reason and name nobody (EVT-4).
  */
 interface AddressOnFile

@@ -8,7 +8,7 @@ use App\Enums\Integrations\AccountingExporterAbility;
 use App\Support\Refusal;
 
 /**
- * The `accountingExporterInterface` capability (docs/design.md section 6.2, PAY-15): posts each record of
+ * The `accountingExporterInterface` capability (INT-1, PAY-15): posts each record of
  * money to an accounting package, once it is recorded. What is posted, when, and whether it waits is the
  * core's: it works out what waits from the records, keeps a posting for each, and retries. The plugin posts
  * one record when told, and first looks for an earlier try's object by the record's reference, so nothing is
@@ -24,16 +24,13 @@ interface AccountingExporterInterface extends PluginInterface
     /** The contract's version (INT-12). */
     public const string VERSION = '3';
 
-    /**
-     * Whose sales and refunds it posts, and from when (QBO-8), from its settings and its store alone.
-     */
+    /** Whose sales and refunds it posts, and from when (QBO-8), from its settings and its store alone. */
     public function scope(): AccountingScope;
 
     /**
      * Post one record: find an earlier try's object by the record's reference and answer it, or make it.
      * A void takes back the object its record's posting made, and answers done where that is already gone.
      *
-     * @param  AccountingRecord  $record  The record.
      * @return AccountingPosted|Refusal A refusal with code `needsPerson`, `goneThere` or `unavailable`.
      */
     public function post(AccountingRecord $record): AccountingPosted|Refusal;
@@ -41,7 +38,6 @@ interface AccountingExporterInterface extends PluginInterface
     /**
      * Whether an object a posting made is still in the books, asked before it is posted again (QBO-5).
      *
-     * @param  AccountingVoided  $posted  The object.
      * @return bool|Refusal A refusal with code `unavailable` when the books cannot be asked now.
      */
     public function exists(AccountingVoided $posted): bool|Refusal;

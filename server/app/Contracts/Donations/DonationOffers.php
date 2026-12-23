@@ -22,7 +22,7 @@ interface DonationOffers
      *
      * @param  string  $itemPriceId  The public id of the price, as it arrived.
      * @param  ?Money  $amount  The amount given, where the price has none; null where it has its own.
-     * @param  ?string  $payerPersonId  The public id of the person giving; null for one not yet on record.
+     * @param  ?string  $payerPersonId  The public id of the person giving; null for one not on record yet.
      * @return DueItem|Refusal Refused with `unavailable` where donations are not taken; with
      *                         `unknownReference` naming `itemPriceId` for a price that is not a donation's
      *                         paid once, offered, of an item offered that anyone may give; with `invalidArgument`

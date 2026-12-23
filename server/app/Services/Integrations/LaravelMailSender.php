@@ -14,9 +14,7 @@ use Symfony\Component\Mime\Email;
  */
 final readonly class LaravelMailSender implements MailSender
 {
-    /**
-     * @param  Mailer  $mailer  Laravel's mailer.
-     */
+    /** @param  Mailer  $mailer  Laravel's mailer, whose view factory reaches the container. */
     public function __construct(private Mailer $mailer) {}
 
     /**

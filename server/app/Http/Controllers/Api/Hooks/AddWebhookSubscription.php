@@ -12,8 +12,8 @@ use App\Services\Hooks\WebhookSubscriptions;
 use App\Support\Refusal;
 
 /**
- * Subscribe an outside address to chosen hooks (INT-8, SEC-65), behind a standing
- * reauthentication. The answer carries the signing secret, this once and never again.
+ * Subscribe an outside address to chosen hooks (INT-8, SEC-65), behind a standing reauthentication. The
+ * answer carries the signing secret, this once and never again.
  *
  * An address the server may not call now is refused with `addressRefused`; where it points is checked
  * again at every delivery. A delivery carries the hook's ids and the names of the fields that changed, and
@@ -21,10 +21,7 @@ use App\Support\Refusal;
  */
 final readonly class AddWebhookSubscription
 {
-    /**
-     * @param  WebhookSubscriptions  $subscriptions  The subscriptions.
-     * @param  OutboundHttp  $http  Says whether the address may be called.
-     */
+    /** The subscriptions, and the check of whether an address may be called. */
     public function __construct(
         private WebhookSubscriptions $subscriptions,
         private OutboundHttp $http,
@@ -33,7 +30,6 @@ final readonly class AddWebhookSubscription
     /**
      * Subscribe it.
      *
-     * @param  AddWebhookSubscriptionRequest  $request  The address and the hooks.
      * @return AddedWebhookSubscription|Refusal A refusal with code `addressRefused`.
      */
     public function __invoke(AddWebhookSubscriptionRequest $request): AddedWebhookSubscription|Refusal

@@ -15,31 +15,24 @@ use App\Support\Secrets\KeyPurpose;
 use App\Support\Secrets\Keyring;
 
 /**
- * The values of the plugins' settings (INT-6, SEC-4, SEC-64): the one place they are
- * read and written.
+ * The values of the plugins' settings (INT-6, SEC-4, SEC-64): the one place they are read and written.
  *
- * Only a key the plugin's manifest declares has a value. A secret is stored encrypted through the
- * keyring under its own purpose, and a value once stored encrypted is encrypted on every later write,
- * even when a newer manifest no longer calls it a secret. The views an admin reads never carry a secret's
- * value; only the plugin is handed it, decrypted, in its {@see PluginSettings}.
- *
- * Where a development site forces a plugin's dev mode setting on ({@see InstalledPlugin::$devModeValue}), that setting
- * reads as the site decides, for the plugin and for an admin alike, whatever is stored, and an admin's view
- * of it marks it as one that cannot be changed here (D278).
+ * Only a key the plugin's manifest declares has a value. A secret is stored encrypted through the keyring
+ * under its own purpose, and a value once stored encrypted is encrypted on every later write, even when a
+ * later manifest does not call it a secret. The views an admin reads never carry a secret's value; only
+ * the plugin is handed it, decrypted, in its {@see PluginSettings}. Where a development site forces a
+ * plugin's dev mode setting on (OPS-6), that setting reads as the site decides, for the plugin and for an
+ * admin alike, whatever is stored, and an admin's view marks it as one that cannot be changed here.
  */
 final readonly class PluginSettingValues
 {
     /** The purpose of the key the secrets are encrypted under. */
     public const string PURPOSE_NAME = 'pluginSettings';
 
-    /**
-     * @param  Keyring  $keyring  Encrypts and decrypts the secrets.
-     */
+    /** @param  Keyring  $keyring  Encrypts and decrypts the secrets. */
     public function __construct(private Keyring $keyring) {}
 
-    /**
-     * The purpose the secrets are encrypted for.
-     */
+    /** The purpose the secrets are encrypted for. */
     public static function purpose(): KeyPurpose
     {
         return new KeyPurpose(self::PURPOSE_NAME, 1);
@@ -47,8 +40,6 @@ final readonly class PluginSettingValues
 
     /**
      * A plugin's settings as saved, secrets decrypted, for the plugin alone.
-     *
-     * @param  InstalledPlugin  $plugin  The plugin.
      *
      * @throws \RuntimeException When a secret does not decrypt.
      */
@@ -70,7 +61,6 @@ final readonly class PluginSettingValues
     /**
      * A plugin's settings as an admin may see them, one for each its manifest declares, in its order.
      *
-     * @param  InstalledPlugin  $plugin  The plugin.
      * @return list<PluginSettingView>
      */
     public function views(InstalledPlugin $plugin): array
@@ -104,8 +94,6 @@ final readonly class PluginSettingValues
      * against the manifest by the caller. The caller is inside the operation's transaction, with its
      * actor set.
      *
-     * @param  PluginRecord  $record  The plugin's record.
-     * @param  PluginManifest  $manifest  Its manifest.
      * @param  array<string, string|int|float|bool|array<array-key, mixed>|null>  $values  The values, by key; a pick or a map of picks as
      *                                                                                     {@see SettingPicks} made it.
      * @return list<string> The keys whose stored value this wrote or took away, in the order given; a
@@ -194,7 +182,6 @@ final readonly class PluginSettingValues
     /**
      * A plugin's stored rows, by key.
      *
-     * @param  InstalledPlugin  $plugin  The plugin.
      * @return array<string, PluginSetting>
      */
     private function stored(InstalledPlugin $plugin): array
@@ -213,7 +200,6 @@ final readonly class PluginSettingValues
     /**
      * A stored row's value, decrypted when it is a secret.
      *
-     * @param  PluginSetting  $row  The row.
      * @return string|int|float|bool|array<array-key, mixed> A pick or a map of picks is an array (INT-17).
      *
      * @throws \RuntimeException When a secret does not decrypt, or the value is not a JSON value a setting holds.

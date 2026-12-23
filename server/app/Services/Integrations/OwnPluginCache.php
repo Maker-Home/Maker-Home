@@ -19,9 +19,8 @@ use Illuminate\Contracts\Cache\Repository;
 final readonly class OwnPluginCache implements PluginCache
 {
     /**
-     * @param  Repository  $cache  Laravel's cache.
      * @param  AfterTransactions  $after  Writes outside any transaction.
-     * @param  int  $pluginRecordId  The plugin's record.
+     * @param  int  $pluginRecordId  The plugin's record, which every key is held under.
      * @param  PluginClaims  $claims  Where a claim is taken.
      */
     public function __construct(
@@ -31,11 +30,7 @@ final readonly class OwnPluginCache implements PluginCache
         private PluginClaims $claims,
     ) {}
 
-    /**
-     * The value under a key, while it has not run out.
-     *
-     * @param  string  $key  The key.
-     */
+    /** The value under a key, while it has not run out; null for none. */
     #[\Override]
     public function get(string $key): ?string
     {
@@ -46,10 +41,6 @@ final readonly class OwnPluginCache implements PluginCache
 
     /**
      * Keep a value under a key for a time, once no transaction is open.
-     *
-     * @param  string  $key  The key.
-     * @param  string  $value  The value.
-     * @param  int  $seconds  How long it is kept.
      *
      * @throws PluginNonsense When the time is out of range.
      */
@@ -66,10 +57,8 @@ final readonly class OwnPluginCache implements PluginCache
     }
 
     /**
-     * Claim a key for a time, at once.
-     *
-     * @param  string  $key  The key.
-     * @param  int  $seconds  How long the claim stands.
+     * Claim a key for a time, at once: true when it was free and is now the caller's, false while another
+     * holds it.
      *
      * @throws PluginNonsense When the time is out of range.
      */
@@ -83,12 +72,7 @@ final readonly class OwnPluginCache implements PluginCache
         return $this->claims->claim($this->keyOf($key), $seconds);
     }
 
-    /**
-     * The cache's key for one of the plugin's: its record and a fingerprint of the key, so any key a
-     * plugin chooses fits.
-     *
-     * @param  string  $key  The plugin's key.
-     */
+    /** The cache's key for one of the plugin's: its record and a fingerprint of the key, so any key a plugin chooses fits. */
     private function keyOf(string $key): string
     {
         return 'plugin.'.$this->pluginRecordId.'.'.hash('sha256', $key);

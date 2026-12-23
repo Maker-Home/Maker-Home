@@ -14,16 +14,14 @@ use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
 
 /**
- * What still depends on a plugin (INT-15, INT-13, R213): a plugin is switched off only
- * when nothing still depends on it. Each part says what depends on a plugin, and every check is asked
- * when a plugin is switched off, and only then: a setting or a record that sends it work, something
- * under way or not settled, and something it keeps that would be lost. A part declares a check with
- * {@see add()}, or, for a text setting that holds a plugin's id, with {@see namedBySetting()}, whose check
- * is this class's.
+ * What still depends on a plugin (INT-15, INT-13): a plugin is switched off only when nothing still
+ * depends on it.
  *
- * A plugin that does not fit is handed to nothing, so nothing depends on it: no check is asked, and an
- * admin always has a way out of a broken plugin, its waiting calls included, which nothing would work.
- * Each check names what still depends, in words for an admin, or answers null.
+ * Each part declares what depends on a plugin, and every check is asked when a plugin is switched off,
+ * and only then: a setting or a record that sends it work, something under way or not settled, and
+ * something it keeps that would be lost. Each check names what still depends, in words for an admin, or
+ * answers null. A plugin that does not fit is handed to nothing, so nothing depends on it: no check is
+ * asked, and an admin always has a way out of a broken plugin, its waiting calls included.
  */
 final class PluginDependents
 {
@@ -66,7 +64,6 @@ final class PluginDependents
      * registry finds: while it names a plugin, or is empty and the plugin is the only one that is on and
      * does the work, that plugin is not switched off.
      *
-     * @param  string  $setting  The setting's name.
      * @param  \Closure(InstalledPlugin): bool  $serves  Whether a plugin can do the work.
      * @param  string  $work  The work, in words for an admin that follow "the plugin": "that email, sign-in
      *                        links and notices among it, is sent by".
@@ -102,7 +99,6 @@ final class PluginDependents
      * as stored, not as the process first read it, so naming a plugin and switching it off at one moment
      * cannot both pass.
      *
-     * @param  string  $setting  The setting's name.
      * @param  \Closure(string|int|bool|array<array-key, mixed>): ?string  $problem  What is wrong with a value of the declared type, in words for an admin; null when the work it names a plugin for still goes.
      */
     public function choosingSetting(string $setting, \Closure $problem): void
@@ -125,7 +121,7 @@ final class PluginDependents
 
     /**
      * Each declared setting whose stored value sends its work to a plugin that cannot take it now,
-     * with why, so the work stops with nothing else saying so (`mh plugins waiting`, R220).
+     * with why, so the work stops with nothing else saying so (`mh plugins waiting`, INT-12).
      *
      * @return array<string, string> Why, by the setting's name, in name order.
      *
@@ -148,7 +144,6 @@ final class PluginDependents
     /**
      * A setting's value, read by the type it is declared with.
      *
-     * @param  string  $setting  The setting's name.
      * @return string|int|bool|array<array-key, mixed>
      *
      * @throws \LogicException For a setting that is not declared.
@@ -170,7 +165,6 @@ final class PluginDependents
      * Whether nothing still depends on a plugin that is to be switched off. A plugin that does not fit
      * is asked nothing.
      *
-     * @param  InstalledPlugin  $plugin  The plugin, as it is now.
      * @return true|Refusal A refusal with code `stillDependedOn` that names what does.
      */
     public function nothingDependsOn(InstalledPlugin $plugin): true|Refusal

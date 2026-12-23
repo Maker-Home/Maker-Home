@@ -26,7 +26,7 @@ interface RegistrationDetails
      *
      * @param  Person  $person  The person, the caller of the calendar.
      * @param  list<Session>  $sessions  The sessions.
-     * @param  Caller  $caller  The call, for which each registration held is built as its read builds it.
+     * @param  Caller  $caller  The call, for which each registration held is given as its read gives it.
      * @return array<int, RegistrationDetail> By the sessions' row keys, every session given among them.
      */
     public function listForPerson(Person $person, array $sessions, Caller $caller): array;

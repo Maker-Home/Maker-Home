@@ -8,11 +8,10 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
- * Where a payment plugin hands what it reports about the subscriptions its payment company runs itself (docs/design.md
- * section 8.8, PAY-52, PAY-56): the core records what the plugin reports and never runs such a
+ * Where a payment plugin hands what it reports about the subscriptions its payment company runs itself (PAY-52, PAY-56): the core records what the plugin reports and never runs such a
  * subscription. The core implements it and decides what each report means. As with {@see PaymentReports},
- * no plugin is handed this: a plugin answers its reports in what processing a call answers, and the
- * worker gives each to it with the plugin whose proven call it was.
+ * no plugin is handed this: a plugin answers its reports in what processing a call answers, and each
+ * is given to it with the plugin whose proven call it was.
  */
 interface SubscriptionReports
 {
@@ -21,7 +20,6 @@ interface SubscriptionReports
      * a newer.
      *
      * @param  InstalledPlugin  $plugin  The plugin whose proven call carried it.
-     * @param  SubscriptionReport  $report  The report.
      * @return true|Refusal A refusal with code `unavailable` when the core cannot take it now; the call then
      *                      holds its record until it is replayed.
      */

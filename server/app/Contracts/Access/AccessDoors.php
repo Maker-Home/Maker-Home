@@ -8,7 +8,7 @@ use App\Models\Areas\Area;
 use App\Services\Access\AccessDecision;
 
 /**
- * What the access part reads of where its readers are (D122, D285, EVT-34): whether an
+ * What the access part reads of where its readers are (ACC-29, EVT-34): whether an
  * area's door is an outside door, the way into the outermost area that has a reader that can ask, and
  * which of the areas around a place is the nearest a person can badge into. It
  * answers a fact as it stands and decides nothing: whether a pass waits there is {@see AccessDecision}'s

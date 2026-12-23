@@ -9,7 +9,7 @@ use App\Enums\Catalogue\Permission;
 use App\Support\Api\Caller;
 
 /**
- * Which records of one type a caller's limited holdings reach (PRM-5, D109, D126): the
+ * Which records of one type a caller's limited holdings reach (PRM-5, ACC-7): the
  * permission function's own answer, for a list that keeps to a caller's limits, as an area's steward's
  * list of tools keeps to their area.
  */

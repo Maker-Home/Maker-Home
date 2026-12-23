@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Contracts\Capabilities;
 
 /**
- * A plugin's own store for its state (INT-6, codingStandards Dependencies, plugins
- * and hooks): values it keeps between calls, such as where an import got to, by keys of its own. The
+ * A plugin's own store for its state (INT-6; `docs/codingStandards.md`, Dependencies,
+ * plugins and hooks): values it keeps between calls, such as where an import got to, by keys of its own. The
  * core gives each plugin one, and no plugin reaches another's. A value is any JSON value. A write is
  * a change to a record, so it is made inside the caller's transaction, or in a short one of its own where
  * none is open, and audited as the caller's doing.
@@ -26,7 +26,6 @@ interface PluginStore
     /**
      * The value kept under a key; null when none is.
      *
-     * @param  string  $key  The plugin's own key.
      * @return string|int|float|bool|array<array-key, mixed>|null
      */
     public function get(string $key): string|int|float|bool|array|null;
@@ -41,11 +40,7 @@ interface PluginStore
      */
     public function put(string $key, string|int|float|bool|array $value): void;
 
-    /**
-     * The secret kept under a key; null when none is.
-     *
-     * @param  string  $key  The plugin's own key.
-     */
+    /** The secret kept under a key; null when none is. */
     public function getSecret(string $key): ?string;
 
     /**
@@ -58,10 +53,6 @@ interface PluginStore
      */
     public function putSecret(string $key, #[\SensitiveParameter] string $secret): void;
 
-    /**
-     * Keep nothing under a key any more.
-     *
-     * @param  string  $key  The plugin's own key.
-     */
+    /** Keep nothing under a key any more. */
     public function forget(string $key): void;
 }

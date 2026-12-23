@@ -26,19 +26,17 @@ use Illuminate\Database\Query\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
- * The delivery log of outgoing webhooks (INT-8, ADM-5, D154): each delivery of one hook to
- * one subscription, in its working table, with the body exactly as it is sent, where it stands, its tries
- * and the status the address last answered. The one place the table is written and read.
+ * The one place the delivery log of outgoing webhooks is written and read (INT-8, ADM-5, AUD-1): each
+ * delivery of one hook to one subscription, in its working table, with the body exactly as it is sent,
+ * where it stands, its tries and the status the address last answered.
  *
  * The body is written when the hook is fanned out, from {@see HookDelivery} by the answer writer, so it
  * is what the contract declares: the hook's ids and the names of the fields that changed, never a fact
  * of it. Every try and every replay sends the same bytes. When a subscription last had a delivery taken
- * is read from here, never stored on the subscription.
- *
- * The log is kept for the days a setting gives: a delivery that is not waiting and has not changed for
- * longer is purged, but for each subscription's newest delivery taken, so when a subscription last had
- * one still reads true after the purge. A waiting one is never purged, since its job will still send
- * it.
+ * is read from here, never stored on the subscription (P6). The log is kept for the days a setting gives:
+ * a delivery that is not waiting and has not changed for longer is purged, but for each subscription's
+ * newest delivery taken, so when a subscription last had one still reads true after the purge. A waiting
+ * one is never purged, since its job will still send it.
  */
 final readonly class WebhookDeliveries
 {
@@ -48,13 +46,7 @@ final readonly class WebhookDeliveries
     /** The columns a delivery is read with. */
     private const array COLUMNS = ['id', 'public_id', 'webhook_subscription_id', 'hook_name', 'state', 'attempts', 'last_attempt_at', 'next_attempt_at', 'last_status', 'body'];
 
-    /**
-     * @param  WorkingStore  $store  Writes and reads the table.
-     * @param  PublicIdGenerator  $ids  Makes each delivery's id.
-     * @param  ClockInterface  $clock  The time now.
-     * @param  CursorPager  $pager  Pages the log.
-     * @param  ResponseWriter  $writer  Writes each body from its declaration.
-     */
+    /** @param  ResponseWriter  $writer  Writes each body from its declaration. */
     public function __construct(
         private WorkingStore $store,
         private PublicIdGenerator $ids,
@@ -66,9 +58,7 @@ final readonly class WebhookDeliveries
     /**
      * Make the delivery of one hook to one subscription, waiting to be sent, in the caller's transaction.
      *
-     * @param  WebhookSubscription  $subscription  The subscription.
      * @param  int  $hookRowId  The hook's row key in the outbox.
-     * @param  HookAnnouncement  $hook  The hook.
      * @return string The delivery's public id.
      *
      * @throws \JsonException When the body cannot be written as JSON.
@@ -97,11 +87,7 @@ final readonly class WebhookDeliveries
         return $publicId;
     }
 
-    /**
-     * A delivery by its public id, whatever it stands at.
-     *
-     * @param  string  $publicId  The id as a path gave it.
-     */
+    /** A delivery by its public id, whatever it stands at; null for none. */
     public function find(string $publicId): ?WebhookDeliveryRecord
     {
         $row = $this->read()->where('public_id', $publicId)->first();
@@ -112,8 +98,6 @@ final readonly class WebhookDeliveries
     /**
      * One page of the deliveries a filter asks for, the newest first.
      *
-     * @param  WebhookDeliveryFilter  $filter  Which deliveries.
-     * @param  PageRequest  $page  The page asked for.
      * @return Page<WebhookDeliveryRecord>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(WebhookDeliveryFilter $filter, PageRequest $page): Page|Refusal
@@ -131,8 +115,6 @@ final readonly class WebhookDeliveries
      * ({@see self::page()}): the deliveries on either side of it, its place and the total. A delivery the
      * filter does not keep keeps its place by its row key and is answered as not in the list.
      *
-     * @param  WebhookDeliveryRecord  $delivery  The delivery.
-     * @param  WebhookDeliveryFilter  $filter  Which deliveries the list keeps.
      * @return Neighbors<WebhookDeliveryRecord>
      */
     public function neighbors(WebhookDeliveryRecord $delivery, WebhookDeliveryFilter $filter): Neighbors
@@ -147,7 +129,6 @@ final readonly class WebhookDeliveries
      * Record one try. A delivery taken once keeps the time it was taken, whatever a later try answers, so
      * a replay that fails never erases that it was delivered.
      *
-     * @param  WebhookDeliveryRecord  $delivery  The delivery.
      * @param  ?int  $status  The HTTP status the address answered; null for no answer.
      * @param  WebhookDeliveryState  $state  Where it stands after the try.
      * @param  ?\DateTimeImmutable  $nextAttemptAt  When it is tried next; null when it is not.
@@ -197,12 +178,7 @@ final readonly class WebhookDeliveries
         ])->all();
     }
 
-    /**
-     * Mark a delivery failed without sending it: its subscription was removed, or what was kept of it no
-     * longer reads as a hook's body.
-     *
-     * @param  WebhookDeliveryRecord  $delivery  The delivery.
-     */
+    /** Mark a delivery failed without sending it: its subscription was removed, or what was kept of it does not read as a hook's body. */
     public function failUnsent(WebhookDeliveryRecord $delivery): void
     {
         $now = $this->now();
@@ -218,7 +194,6 @@ final readonly class WebhookDeliveries
      * already. The change is made only where the row is not waiting when it is written, so of two replays
      * at once only one puts it back.
      *
-     * @param  WebhookDeliveryRecord  $delivery  The delivery.
      * @return bool Whether this call put it back; false when it was waiting already.
      */
     public function replay(WebhookDeliveryRecord $delivery): bool
@@ -234,10 +209,8 @@ final readonly class WebhookDeliveries
     }
 
     /**
-     * Mark a delivery failed because its job failed for good without recording its last try: it threw,
-     * or its worker was ended. One already delivered or failed is left as it is.
-     *
-     * @param  string  $publicId  The delivery's public id.
+     * Mark a delivery, by its public id, failed because its job failed for good without recording its last
+     * try: it threw, or its worker was ended. One already delivered or failed is left as it is.
      */
     public function failAfterError(string $publicId): void
     {
@@ -301,12 +274,7 @@ final readonly class WebhookDeliveries
         return $last;
     }
 
-    /**
-     * The query of every delivery a filter keeps, the newest first: the list pages it, and a delivery's place
-     * is read from it.
-     *
-     * @param  WebhookDeliveryFilter  $filter  Which deliveries.
-     */
+    /** The query of every delivery a filter keeps, the newest first: the list pages it, and a delivery's place is read from it. */
     private function listQuery(WebhookDeliveryFilter $filter): Builder
     {
         $query = $this->read();
@@ -324,9 +292,7 @@ final readonly class WebhookDeliveries
         return $query->orderByDesc('id');
     }
 
-    /**
-     * The table, read with each delivery's public ids beside it.
-     */
+    /** The table, read with each delivery's public ids beside it. */
     private function read(): Builder
     {
         return $this->store->table(WorkingTable::HookDeliveries)->select(self::COLUMNS)
@@ -334,11 +300,7 @@ final readonly class WebhookDeliveries
             ->selectSub(static fn (Builder $outbox): Builder => $outbox->from('hook_outbox')->select('public_id')->whereColumn('hook_outbox.id', 'hook_deliveries.hook_outbox_id'), 'hook_public_id');
     }
 
-    /**
-     * A delivery from its row.
-     *
-     * @param  object  $row  The row, as {@see read()} reads it.
-     */
+    /** A delivery from its row, as {@see read()} reads it. */
     private static function record(object $row): WebhookDeliveryRecord
     {
         return new WebhookDeliveryRecord(
@@ -357,12 +319,7 @@ final readonly class WebhookDeliveries
         );
     }
 
-    /**
-     * A nullable moment column's value.
-     *
-     * @param  object  $row  The row, as the query builder reads it.
-     * @param  string  $column  The column.
-     */
+    /** A nullable moment column's value. */
     private static function moment(object $row, string $column): ?\DateTimeImmutable
     {
         $value = $row->{$column} ?? null;
@@ -370,9 +327,7 @@ final readonly class WebhookDeliveries
         return is_string($value) ? CarbonImmutable::parse($value)->utc()->toDateTimeImmutable() : null;
     }
 
-    /**
-     * The time now, as the database is given it.
-     */
+    /** The time now, as the database is given it. */
     private function now(): string
     {
         return CarbonImmutable::instance($this->clock->now())->utc()->format(self::MOMENT_FORMAT);

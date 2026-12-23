@@ -13,9 +13,10 @@ use App\Support\FirstParty\FirstPartyLanding;
 use App\Support\Hooks\HookAnnouncement;
 
 /**
- * Sends the link that confirms an address a person's messages go to, once it is typed here (docs/design.md
- * SEC-14, NTF-7, R80): the sign-in pages' listener on `person.created` and `person.updated` where the
- * email changed. Until it is confirmed, a notice to that address is held to the day's cap and leaves out
+ * Sends the link that confirms an address a person's messages go to, once it is typed here (SEC-14,
+ * NTF-7): the sign-in pages' listener on `person.created` and `person.updated` where the email changed.
+ *
+ * Until it is confirmed, a notice to that address is held to the day's cap and leaves out
  * what the person typed. A sign-in address is the person's already, and an address an import brought
  * counts as confirmed and is announced by no hook (MIG-22), so neither is sent a link. The address is read
  * from the record when the listener runs, never from the hook, and one confirmed or changed meanwhile
@@ -34,9 +35,7 @@ final readonly class ConfirmTypedMessageAddress implements HookListener
     private const string EMAIL = 'email';
 
     /**
-     * @param  PersonRepository  $people  Finds the person.
-     * @param  LinkMessages  $messages  Makes and sends the link.
-     * @param  LinkLandings  $landings  Where it lands.
+     * @param  LinkLandings  $landings  Where the link lands.
      * @param  FirstPartyLanding  $landing  The frontend the hook's call came through.
      */
     public function __construct(
@@ -47,7 +46,7 @@ final readonly class ConfirmTypedMessageAddress implements HookListener
     ) {}
 
     /**
-     * Send the link, where the email changed to an address not yet confirmed.
+     * Send the link, where the email changed to an unconfirmed address.
      *
      * @param  HookAnnouncement  $hook  The hook: its `personId` and the fields that changed.
      */

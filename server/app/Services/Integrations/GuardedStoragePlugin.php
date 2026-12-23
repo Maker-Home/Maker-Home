@@ -21,31 +21,21 @@ use App\Support\Refusal;
  */
 final readonly class GuardedStoragePlugin implements StorageInterface
 {
-    /**
-     * @param  PluginGuard  $guard  The boundary.
-     * @param  InstalledPlugin  $plugin  Which plugin it is.
-     * @param  StorageInterface  $inner  The plugin itself.
-     */
+    /** @param  InstalledPlugin  $plugin  Which plugin it is, for what it declares and its name. */
     public function __construct(
         private PluginGuard $guard,
         private InstalledPlugin $plugin,
         private StorageInterface $inner,
     ) {}
 
-    /**
-     * The plugin's own test, guarded.
-     */
+    /** The plugin's own test, guarded. */
     #[\Override]
     public function selfTest(): SelfTestResult|Refusal
     {
         return $this->guard->call($this->plugin, 'storageInterface.selfTest', fn (): SelfTestResult|Refusal => $this->inner->selfTest(), static fn (mixed $answer): bool => $answer instanceof SelfTestResult);
     }
 
-    /**
-     * Keep one object, guarded. An answer whose size or checksum is not what was put is nonsense.
-     *
-     * @param  StorageObject  $object  The object.
-     */
+    /** Keep one object, guarded. An answer whose size or checksum is not what was put is nonsense. */
     #[\Override]
     public function put(StorageObject $object): StoredObject|Refusal
     {
@@ -61,8 +51,6 @@ final readonly class GuardedStoragePlugin implements StorageInterface
     /**
      * Put back an object the plugin already kept, under the location its record names, for a restore,
      * guarded as a put is.
-     *
-     * @param  StorageObject  $object  The object, as a backup holds it.
      */
     public function putBack(StorageObject $object): StoredObject|Refusal
     {
@@ -75,33 +63,21 @@ final readonly class GuardedStoragePlugin implements StorageInterface
         );
     }
 
-    /**
-     * Read a kept object back as a stream, guarded.
-     *
-     * @param  StoredObject  $entry  The object.
-     */
+    /** Read a kept object back as a stream, guarded. */
     #[\Override]
     public function readStream(StoredObject $entry): \SplFileObject|Refusal
     {
         return $this->guard->call($this->plugin, 'storageInterface.readStream', fn (): \SplFileObject|Refusal => $this->inner->readStream($entry), static fn (mixed $answer): bool => $answer instanceof \SplFileObject, FilesSettings::TRANSFER_SECONDS);
     }
 
-    /**
-     * Whether it holds an object, guarded.
-     *
-     * @param  StoredObject  $entry  The object.
-     */
+    /** Whether it holds an object, guarded. */
     #[\Override]
     public function exists(StoredObject $entry): bool|Refusal
     {
         return $this->guard->call($this->plugin, 'storageInterface.exists', fn (): bool|Refusal => $this->inner->exists($entry), static fn (mixed $answer): bool => is_bool($answer));
     }
 
-    /**
-     * Delete a kept object, guarded.
-     *
-     * @param  StoredObject  $entry  The object.
-     */
+    /** Delete a kept object, guarded. */
     #[\Override]
     public function delete(StoredObject $entry): true|Refusal
     {
@@ -111,8 +87,7 @@ final readonly class GuardedStoragePlugin implements StorageInterface
     /**
      * The paths it holds, guarded.
      *
-     * @param  ?string  $after  The last location of the page before.
-     * @param  int  $limit  The most to answer.
+     * @param  ?string  $after  The last location of the page before; null for the first page.
      * @return list<string>|Refusal
      *
      * @throws \LogicException When the plugin does not declare that it lists.

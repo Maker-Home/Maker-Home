@@ -22,7 +22,7 @@ final class ListPluginsRequest extends ApiRequest
     use PluginListFields;
 
     /**
-     * The fields.
+     * The rules of the filters and the page.
      *
      * @return array<string, list<mixed>>
      */

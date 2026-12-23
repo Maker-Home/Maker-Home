@@ -7,7 +7,7 @@ namespace App\Contracts\Capabilities;
 use App\Enums\Integrations\PluginOwnAbility;
 
 /**
- * The calls of {@see PluginOwnAbility::ReportsStatus} (INT-4, INT-6, R575): a plugin of any
+ * The calls of {@see PluginOwnAbility::ReportsStatus} (INT-4, INT-6): a plugin of any
  * capability that declares it implements this beside its capability's contract, and gives a few short
  * details of itself for its page, such as which account it reads, and any problem with its settings that
  * stops it doing part of its work, such as a setting at its outside company that is off.

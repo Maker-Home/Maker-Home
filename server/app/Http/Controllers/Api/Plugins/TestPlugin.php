@@ -17,9 +17,7 @@ use App\Support\Refusal;
  */
 final readonly class TestPlugin
 {
-    /**
-     * @param  PluginAdministration  $administration  Runs the test.
-     */
+    /** The service that runs the test. */
     public function __construct(private PluginAdministration $administration) {}
 
     /**

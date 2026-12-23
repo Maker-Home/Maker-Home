@@ -25,26 +25,21 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Clock\ClockInterface;
 
 /**
- * The outgoing webhook subscriptions (INT-8, SEC-4): the one place they are made, found,
- * listed, changed and removed, and where a subscription's signing secret is made and read.
+ * The one place outgoing webhook subscriptions are written and read, and where a subscription's signing
+ * secret is made and read (INT-8, SEC-4).
  *
  * A secret is 32 bytes from the system's random source, written as hexadecimal, shown once when the
  * subscription is made or its address changed, which makes a new one, kept only encrypted through the
- * keyring, for its own purpose, and erased when the subscription is removed. Only a
- * subscription that holds is found, listed or changed: one that was removed is history, read in the audit
- * trail and its delivery log. Whether its address may be called is asked before these are; they only
- * write.
- *
- * Making a subscription, each change that changes something, and removing one are announced as
- * `webhookSubscription.changed` in the same transaction (INT-8): the subscription's id, whether it was
- * just made and whether it was removed. The fields that changed are named as the API names them. A change reads the row again
- * under its lock before it works out what changed, so two changes at once each see the other's.
- *
- * A piece of hardware's own subscription (HW-7) is kept here too, by its own three writes
- * ({@see keyHardware()}, {@see placeHardware()}, {@see removeHardware()}), none of which is announced. It
- * chooses `hardware.changed` alone and is delivered only the hooks that name its piece
- * ({@see listeningTo()}). It is not among the subscriptions admins make: finding one by its id, the list and
- * its neighbors leave it out, and its secret is re-encrypted with the rest.
+ * keyring, for its own purpose, and erased when the subscription is removed. Only a subscription that
+ * holds is found, listed or changed: one that was removed is history, read in the audit trail and its
+ * delivery log. Whether an address may be called is asked before these are; they only write. Making a
+ * subscription, each change that changes something, and removing one are announced as
+ * `webhookSubscription.changed` in the same transaction, with the fields that changed named as the API
+ * names them; a change reads the row again under its lock before it works out what changed, so two
+ * changes at once each see the other's. A piece of hardware's own subscription (HW-7) is kept here too,
+ * by three writes of its own that announce nothing; it chooses `hardware.changed` alone, is delivered
+ * only the hooks that name its piece, is left out of what an admin finds, lists or reads neighbors of,
+ * and has its secret re-encrypted with the rest.
  */
 final readonly class WebhookSubscriptions
 {
@@ -54,13 +49,7 @@ final readonly class WebhookSubscriptions
     /** The API's name of each column a change can change, as a hook names the fields that changed. */
     private const array CHANGED_FIELDS = ['url' => 'url', 'hooks' => 'hooks'];
 
-    /**
-     * @param  Keyring  $keyring  Encrypts and decrypts each signing secret.
-     * @param  RandomSource  $random  Makes each signing secret.
-     * @param  ClockInterface  $clock  The time now.
-     * @param  CursorPager  $pager  Pages the list.
-     * @param  HookAnnouncer  $hooks  Announces a subscription made or changed.
-     */
+    /** The keyring and the random source that make and keep each signing secret, the clock, the pager and the announcer. */
     public function __construct(
         private Keyring $keyring,
         private RandomSource $random,
@@ -69,9 +58,7 @@ final readonly class WebhookSubscriptions
         private HookAnnouncer $hooks,
     ) {}
 
-    /**
-     * The purpose signing secrets are encrypted for (SEC-64).
-     */
+    /** The purpose signing secrets are encrypted for (SEC-64). */
     public static function purpose(): KeyPurpose
     {
         return new KeyPurpose('webhookSigning', 1);
@@ -100,7 +87,7 @@ final readonly class WebhookSubscriptions
 
     /**
      * Change what was sent of a subscription. A new address gets a new signing secret in the same change
-     * (R70), so whoever received at the old address cannot sign for the new one. The row is read again
+     * (INT-8), so whoever received at the old address cannot sign for the new one. The row is read again
      * under its lock first, and what changed is worked out from that; one removed meanwhile is answered as
      * it stands, unchanged. The caller is inside the operation's transaction, with its actor set.
      *
@@ -133,10 +120,9 @@ final readonly class WebhookSubscriptions
     }
 
     /**
-     * Remove a subscription now: nothing more is delivered to its address, and its signing secret is
-     * erased in the same change (R65), which is announced. The caller is inside the operation's transaction, with its actor set.
-     *
-     * @param  WebhookSubscription  $subscription  A subscription that holds.
+     * Remove a subscription that holds, now: nothing more is delivered to its address, and its signing
+     * secret is erased in the same change (INT-8), which is announced. The caller is inside the operation's
+     * transaction, with its actor set.
      */
     public function remove(WebhookSubscription $subscription): void
     {
@@ -146,11 +132,7 @@ final readonly class WebhookSubscriptions
         $this->announce($subscription, false, [], removed: true);
     }
 
-    /**
-     * A subscription an admin made that holds, by its public id; a hardware's own is not one.
-     *
-     * @param  string  $publicId  The id as a path gave it.
-     */
+    /** A subscription an admin made that holds, by its public id, or null; a hardware's own is not one. */
     public function find(string $publicId): ?WebhookSubscription
     {
         return $this->made()->where('public_id', $publicId)->first();
@@ -159,11 +141,11 @@ final readonly class WebhookSubscriptions
     /**
      * Give a piece of hardware's own subscription the secret worked out from its key, making the
      * subscription where the piece holds none: it chooses `hardware.changed` alone and has no address
-     * until the piece reports one. Nothing of it is announced. The caller is inside the
-     * transaction that makes or replaces the key, with its actor set.
+     * until the piece reports one. Nothing of it is announced. The caller is inside the transaction that
+     * makes or replaces the key, with its actor set.
      *
      * @param  int  $hardwareKey  The piece's row key.
-     * @param  string  $secret  The secret, as {@see HookSecretOfKey} works it out.
+     * @param  string  $secret  As {@see HookSecretOfKey} works it out.
      */
     public function keyHardware(int $hardwareKey, #[\SensitiveParameter] string $secret): WebhookSubscription
     {
@@ -185,7 +167,7 @@ final readonly class WebhookSubscriptions
      * belongs to the key. The caller is inside a transaction, with its actor set.
      *
      * @param  int  $hardwareKey  The piece's row key.
-     * @param  ?string  $url  The address, already checked; null where the piece reports no port.
+     * @param  ?string  $url  Already checked; null where the piece reports no port.
      * @return bool Whether the piece holds a subscription.
      */
     public function placeHardware(int $hardwareKey, ?string $url): bool
@@ -203,11 +185,9 @@ final readonly class WebhookSubscriptions
     }
 
     /**
-     * Remove a piece of hardware's own subscription, erasing its secret, as its key is revoked; a piece
-     * that holds none is left as it is. Nothing of it is announced. The caller is inside a transaction,
-     * with its actor set.
-     *
-     * @param  int  $hardwareKey  The piece's row key.
+     * Remove a piece of hardware's own subscription, by the piece's row key, erasing its secret, as its
+     * key is revoked; a piece that holds none is left as it is. Nothing of it is announced. The caller is
+     * inside a transaction, with its actor set.
      */
     public function removeHardware(int $hardwareKey): void
     {
@@ -239,11 +219,7 @@ final readonly class WebhookSubscriptions
         return $found;
     }
 
-    /**
-     * A subscription by its row key, whether it holds or was removed: what a delivery names.
-     *
-     * @param  int  $rowId  The row key.
-     */
+    /** A subscription by its row key, whether it holds or was removed, or null: what a delivery names. */
     public function byRowId(int $rowId): ?WebhookSubscription
     {
         return WebhookSubscription::query()->whereKey($rowId)->first();
@@ -253,7 +229,6 @@ final readonly class WebhookSubscriptions
      * The subscriptions that hold and chose a hook, in the order they were made. A piece of hardware's own
      * is among them only for a hook that names that piece, as `ids.hardwareId`.
      *
-     * @param  HookName  $hook  The hook.
      * @param  ?string  $hardwareId  The public id of the piece of hardware the hook names; null for none.
      * @return list<WebhookSubscription>
      */
@@ -272,7 +247,6 @@ final readonly class WebhookSubscriptions
     /**
      * One page of the subscriptions that hold, the newest first.
      *
-     * @param  PageRequest  $page  The page asked for.
      * @return Page<WebhookSubscription>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(PageRequest $page): Page|Refusal
@@ -288,7 +262,7 @@ final readonly class WebhookSubscriptions
      * A subscription's neighbors in the list, read from the same query as a page of it
      * ({@see self::page()}): the subscriptions on either side of it, its place and the total.
      *
-     * @param  WebhookSubscription  $subscription  The subscription, one that holds.
+     * @param  WebhookSubscription  $subscription  One that holds.
      * @return Neighbors<WebhookSubscription>
      */
     public function neighbors(WebhookSubscription $subscription): Neighbors
@@ -302,8 +276,6 @@ final readonly class WebhookSubscriptions
 
     /**
      * A subscription's signing secret, in plain text, for signing a delivery and nothing else.
-     *
-     * @param  WebhookSubscription  $subscription  The subscription.
      *
      * @throws \RuntimeException When it does not decrypt with the keys this process holds, or the
      *                           subscription was removed and holds none.
@@ -337,7 +309,6 @@ final readonly class WebhookSubscriptions
      * Encrypt one live subscription's signing secret again under the current keys, read under its row's lock.
      * The caller is inside a transaction, with its actor set; the secret itself does not change.
      *
-     * @param  string  $publicId  The subscription's public id.
      * @return bool Whether it was under old keys and is now under the current ones.
      *
      * @throws \RuntimeException When it does not decrypt with the keys this process holds.
@@ -356,12 +327,9 @@ final readonly class WebhookSubscriptions
     }
 
     /**
-     * Announce a subscription made, changed or removed.
+     * Announce a saved subscription made, changed or removed.
      *
-     * @param  WebhookSubscription  $subscription  The subscription, saved.
-     * @param  bool  $added  Whether it was just made.
      * @param  list<string>  $changedFields  The API's names of the fields that changed.
-     * @param  bool  $removed  Whether it was just removed.
      */
     private function announce(WebhookSubscription $subscription, bool $added, array $changedFields, bool $removed = false): void
     {
@@ -406,7 +374,7 @@ final readonly class WebhookSubscriptions
     /**
      * The hooks' names, each once, in the order given.
      *
-     * @param  list<HookName>  $hooks  The hooks.
+     * @param  list<HookName>  $hooks
      * @return list<string>
      */
     private static function names(array $hooks): array

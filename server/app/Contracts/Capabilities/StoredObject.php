@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Capabilities;
 
 /**
- * An object a storage plugin keeps (docs/design.md section 6.2): its path in the plugin's own terms, and
+ * An object a storage plugin keeps (INT-1): its path in the plugin's own terms, and
  * the size and SHA-256 of what it keeps. The core records all three, and gives them back to read, test or
  * delete the object.
  */

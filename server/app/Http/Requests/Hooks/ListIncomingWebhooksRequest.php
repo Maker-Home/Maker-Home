@@ -10,8 +10,8 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of reading the log of incoming webhooks (OPS-13, INT-9): one plugin's calls,
- * or the calls in one state, as {@see IncomingWebhookListFields} reads them, a page at a time.
+ * The input of reading the log of incoming webhooks (OPS-13, INT-9): one plugin's calls, or the calls in
+ * one state, as {@see IncomingWebhookListFields} reads them, a page at a time.
  */
 #[Describes('Only calls to this plugin.', field: 'pluginId')]
 #[Describes('Only calls in this state.', field: 'state')]

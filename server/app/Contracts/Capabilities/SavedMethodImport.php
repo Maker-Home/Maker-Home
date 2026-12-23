@@ -18,7 +18,6 @@ interface SavedMethodImport
     /**
      * Read a method that was handed over, by its new token here.
      *
-     * @param  string  $token  Its token here.
      * @return SavedPaymentMethod|Refusal|null Null when no method here has that token; a refusal with code
      *                                         `unavailable` when it cannot be asked now.
      */

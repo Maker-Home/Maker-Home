@@ -28,28 +28,20 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The plugin folders (INT-2, INT-12, SEC-25): every folder under the plugin roots that
- * holds a `manifest.json`, read once a process and again when asked, in name order.
+ * The plugin folders (INT-2, INT-12, SEC-25): every folder under the plugin roots that holds a
+ * `manifest.json`, read once a process and again when asked, in name order.
  *
- * A folder whose manifest cannot be read is not listed, and the log says why at warning. One whose
- * manifest reads but does not fit (a capability with no contract here, another version of its contract or
- * of the webhook receiver's, a class that is missing or does not implement them or the calls of an
- * ability it declares, or a constructor that takes more than its manifest declares) is listed with the reason, so the registry can refuse it with a
- * clear message. A name found under two roots is listed once, from the first root.
- *
- * A plugin is made by the container, which would give it whatever its constructor names. So each of
- * its constructors, and those of the classes of its own namespace that they take, may take only its
- * context, a class of that namespace, a value with a default, and a core service its manifest names that
- * is on {@see SERVICES}, the fixed list of what a plugin may be given. Its settings, its secrets, other
- * plugins' stores and the database are reached through its context, or not at all (SEC-25, INT-6). The
- * taker of text replies, which can end anyone's consent to texts, is given only to a message transport
- * that declares it carries text, the one type of plugin that hears replies to texts; the handler of replies to
- * a message, which writes as the person it was sent to, only to a message transport that declares it
- * receives replies (EVT-46). No
- * service on the list offers a way to the container, and nor does what its public getters hand out: one
- * that would, such as Laravel's mail manager and the mailer it builds, is given only through a narrow
- * contract of the core's own ({@see MailerFactory}), and Laravel's HTTP client is given as one made with no
- * event dispatcher ({@see PluginRegistry}).
+ * A folder whose manifest cannot be read is not listed, and the log says why at warning; one whose
+ * manifest reads but does not fit the contracts this server has is listed with the reason, in words an
+ * admin reads. A name found under two roots is listed once, from the first root. The container makes a
+ * plugin, so each of its constructors, and those of the classes of its own namespace they take, may take
+ * only its context, a class of that namespace, a value with a default, or a core service its manifest
+ * names that is on {@see SERVICES}: its settings, its secrets, other plugins' stores and the database are
+ * reached through its context, or not at all (SEC-25, INT-6). The taker of text replies and the handler
+ * of replies to a message, which write as the person who replied, are given only to a message transport
+ * that declares it hears them (EVT-46). No service on the list offers a way to the container, nor does
+ * what its public getters hand out: a mailer is given only through {@see MailerFactory}, and the HTTP
+ * client as one made with no event dispatcher.
  */
 final class PluginFolders
 {
@@ -90,7 +82,6 @@ final class PluginFolders
      * @param  list<string>  $roots  The folders that hold plugin folders: `server/plugins`, on a
      *                               developer's machine the development plugins' folder after it, and
      *                               in a test the test's own.
-     * @param  LoggerInterface  $log  The log.
      * @param  list<string>  $developmentRoots  Those of the roots that hold the development plugins.
      */
     public function __construct(
@@ -144,8 +135,7 @@ final class PluginFolders
 
     /**
      * The text of a file in a plugin's own folder, from the first root that holds the plugin, as a
-     * payment plugin's checkout script is served (SEC-18, decision 23 of the plan); null
-     * where there is no such file. The name is a bare file name, so nothing outside the folder is read.
+     * payment plugin's checkout script is served (SEC-18); null where there is no such file. The name is a bare file name, so nothing outside the folder is read.
      *
      * @param  string  $plugin  The plugin's folder name, as its manifest names it.
      * @param  string  $file  The file's name, with no folder.
@@ -194,11 +184,7 @@ final class PluginFolders
         $this->found = null;
     }
 
-    /**
-     * Whether a plugin's manifest names a way out: a service of {@see EXTERNAL_SERVICES}.
-     *
-     * @param  PluginManifest  $manifest  Its manifest.
-     */
+    /** Whether a plugin's manifest names a way out: a service of {@see EXTERNAL_SERVICES}. */
     public static function hasExternalServices(PluginManifest $manifest): bool
     {
         return array_intersect($manifest->services, self::EXTERNAL_SERVICES) !== [];
@@ -208,8 +194,6 @@ final class PluginFolders
      * Whether a plugin may run on a developer's machine (OPS-6, INT-5): it is one of the development
      * plugins, or its manifest declares it local and names no way out. Any other may reach an outside
      * system by a way its manifest does not name, such as a library of its own, so it is held there.
-     *
-     * @param  FoundPlugin  $found  The plugin's folder as read.
      */
     public static function runsOnDevelopment(FoundPlugin $found): bool
     {
@@ -222,8 +206,6 @@ final class PluginFolders
      * brings only an access rule names no capability, and its class is a plugin all the same. A plugin
      * fits an access rule only where it declares {@see PluginOwnAbility::AddsAccessRule} exactly when its
      * class implements {@see AccessRule}, built for the version this server takes (INT-10, INT-12).
-     *
-     * @param  PluginManifest  $manifest  The manifest.
      */
     public static function unfit(PluginManifest $manifest): ?string
     {
@@ -292,8 +274,8 @@ final class PluginFolders
 
     /**
      * Why a plugin does not fit the access rule contract, or null when it fits it or brings no rule: it
-     * declares a rule its class does not implement, its class implements one it does not declare, or it
-     * was built for another version of the contract. The words say "its contract", and the contract's key
+     * declares a rule its class does not implement, its class implements one it does not declare, or its
+     * version of the contract is not this server's. The words say "its contract", and the contract's key
      * is left to the log.
      *
      * @param  PluginManifest  $manifest  The manifest, whose class exists.

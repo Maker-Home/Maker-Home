@@ -10,17 +10,16 @@ use App\Support\Hooks\HookSecretOfKey;
 use App\Support\IntegrationKeys\KeyText;
 
 /**
- * A piece of hardware's own subscription, by which the server tells it of a change (HW-7,
- * INT-8): made, or given a new secret, when its key is made or replaced, which is when the key's text is
- * held, the secret worked out from that text ({@see HookSecretOfKey}); removed, its secret erased, when its
- * key is revoked. A key made before this has none until it is replaced once. It writes only through
- * {@see WebhookSubscriptions}, the one place a subscription is written, and announces none of it.
+ * A piece of hardware's own subscription, by which the server tells it of a change (HW-7, INT-8).
+ *
+ * It is made, or given a new secret, when the piece's key is made or replaced, which is when the key's
+ * text is held, the secret worked out from that text ({@see HookSecretOfKey}); it is removed, its secret
+ * erased, when the key is revoked. A piece whose key was made with no subscription has none until the key
+ * is replaced. It writes only through {@see WebhookSubscriptions}, and announces none of it.
  */
 final readonly class HardwareSubscriptions
 {
-    /**
-     * @param  WebhookSubscriptions  $subscriptions  Where a subscription is written.
-     */
+    /** The one place a subscription is written. */
     public function __construct(private WebhookSubscriptions $subscriptions) {}
 
     /**
@@ -28,18 +27,14 @@ final readonly class HardwareSubscriptions
      * caller is inside the transaction that makes or replaces the key, with its actor set.
      *
      * @param  int  $hardwareKey  The piece's row key.
-     * @param  KeyText  $key  The key's text, whole, which is never kept.
+     * @param  KeyText  $key  Whole, and never kept.
      */
     public function keyed(int $hardwareKey, #[\SensitiveParameter] KeyText $key): void
     {
         $this->subscriptions->keyHardware($hardwareKey, HookSecretOfKey::of($key));
     }
 
-    /**
-     * Remove a piece's subscription, as its key is revoked. The caller is inside the revoke's transaction.
-     *
-     * @param  int  $hardwareKey  The piece's row key.
-     */
+    /** Remove a piece's subscription, by the piece's row key, as its key is revoked; the caller is inside the revoke's transaction. */
     public function ended(int $hardwareKey): void
     {
         $this->subscriptions->removeHardware($hardwareKey);
@@ -48,7 +43,6 @@ final readonly class HardwareSubscriptions
     /**
      * Set where a piece's subscription is delivered.
      *
-     * @param  Hardware  $hardware  The piece.
      * @param  ?string  $url  `http://{address}:{port}/hook`, already checked; null for none.
      * @return bool Whether the piece holds a subscription.
      */
@@ -60,7 +54,7 @@ final readonly class HardwareSubscriptions
     /**
      * The subscription each of some pieces holds.
      *
-     * @param  list<Hardware>  $hardware  The pieces.
+     * @param  list<Hardware>  $hardware
      * @return array<int, WebhookSubscription> By the piece's row key; one that holds none is left out.
      */
     public function of(array $hardware): array

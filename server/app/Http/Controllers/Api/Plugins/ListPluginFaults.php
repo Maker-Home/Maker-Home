@@ -17,9 +17,7 @@ use App\Support\Refusal;
  */
 final readonly class ListPluginFaults
 {
-    /**
-     * @param  PluginFaults  $faults  The faults.
-     */
+    /** The store of the faults. */
     public function __construct(private PluginFaults $faults) {}
 
     /**

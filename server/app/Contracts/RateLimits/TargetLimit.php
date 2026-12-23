@@ -9,7 +9,7 @@ use App\Support\Api\RefusalResponse;
 use App\Support\RateLimits\RateLimitTarget;
 
 /**
- * The limit by target of an operation (SEC-7, SEC-10, SEC-63, API-10, R47): the count of
+ * The limit by target of an operation (SEC-7, SEC-10, SEC-63, API-10): the count of
  * what a call is aimed at, kept apart from the count of its source.
  *
  * The API layer asks it in a step of its own, once the caller is known to be allowed and the records the

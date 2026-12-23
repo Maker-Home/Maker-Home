@@ -8,7 +8,7 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Support\PublicId;
 
 /**
- * A record that tells something of one person (SEC-10, R106): a task of a task list about a
+ * A record that tells something of one person (SEC-10, QUE-2): a task of a task list about a
  * person tells of them the classes its task list declares. The permission function reaches such a record
  * only for a caller who may see every one of those classes on that person, and refuses any other caller
  * at the records, naming the key that shows the first session they do not see of every person, so nobody

@@ -26,11 +26,7 @@ final readonly class AccountingParty
         public array $references = [],
     ) {}
 
-    /**
-     * The books' id for the person as a customer or a vendor; null where none is kept.
-     *
-     * @param  AccountingPayeeType  $type  Which.
-     */
+    /** The books' id for the person as a customer or a vendor; null where none is kept. */
     public function reference(AccountingPayeeType $type): ?string
     {
         return $this->references[$type->value] ?? null;

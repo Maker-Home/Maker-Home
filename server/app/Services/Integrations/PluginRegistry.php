@@ -46,48 +46,28 @@ use Illuminate\Http\Client\Factory;
 use Psr\Log\LoggerInterface;
 
 /**
- * The plugin registry (docs/design.md section 6.1, INT-2, INT-11, INT-12, INT-13, INT-15): the one
- * place the core finds plugins and is handed one. The core never names a plugin (P3): it asks for
- * the plugins of a capability, reads what each declares, and is handed one by what it found.
+ * The one place the core finds plugins and is handed one (INT-2, INT-11, INT-12, INT-13, INT-15): it asks
+ * for the plugins of a capability, reads what each declares, and is handed one by what it found, never by
+ * name (P3).
  *
- * Installed plugins are the folders {@see PluginFolders} reads, each with its record if it has one.
- * A plugin is on or off, and nothing else is its state (INT-15). The core is handed a plugin only when it
- * is on, only when it fits the contracts this server has, and only inside the guard for its contract,
- * which turns any failure into a recorded fault and a refusal. A plugin that is off is handed to nothing
- * and has no address for incoming calls. Which of several plugins that are on takes new work is its
- * area's setting or a record (INT-13), never the registry's to say. The plugin is made afresh for each
- * hand-out, by the container, with its context: its settings as saved, secrets decrypted, and its own
- * store; the log and Laravel's HTTP client it is given are its own, with no way to the container. Its own
- * test and what it says of itself can be asked in any state, so an admin can test it before enabling it.
- *
- * An update that changes a plugin's folder waits for nobody: the plugin is handed out as before, in its
- * state and with its settings. The first time the registry meets a manifest other
- * than the one the plugin's record keeps, the record keeps the new one, by the system, so the change is in
- * the audit trail once (SEC-25, {@see PluginRecords::keepManifest()}).
- *
- * On a developer's machine the guard fails closed: a plugin fits there only when it is a development
- * plugin or its manifest declares it local and names no way out ({@see PluginFolders::runsOnDevelopment()}).
- * Any other does not fit, whatever an admin gave it: it is listed with the reason, cannot be given in
- * use, and is handed to nothing, so no worker there sends through it (OPS-6). The machine
- * runs on the development plugins instead. A plugin that has a dev mode runs there in it (D278, D289),
- * of one of three sorts. One whose manifest names a dev mode setting fits, and that setting reads as on for
- * every call it makes, whatever is stored: it reaches only its company's test account. A production site
- * reads the same setting as off, whatever is stored, so it never runs a plugin in that mode; where the
- * site decides it, an admin cannot save it the other way ({@see PluginAdministration}), and a test run
- * leaves it to the test. One whose manifest says its dev mode is reading alone, which only a plugin whose
- * type of work cannot write may say ({@see PluginFolders::unfit()}), fits there and is used as it is,
- * as on any site. One whose manifest says in words which credentials a development site is to give it,
- * where its company marks no account as a test one, fits there too and is used by what is given: nothing
- * is forced and nothing checks them (D292). Elsewhere those words change nothing.
+ * A plugin is on or off, and nothing else is its state. The core is handed a plugin only when it is on,
+ * only when it fits the contracts this server has, and only inside the guard for its contract, which turns
+ * any failure into a recorded fault and a refusal; one that is off has no address for incoming calls, and
+ * which of several that are on takes new work is its area's setting or a record, never the registry's to
+ * say. Each hand-out makes the plugin afresh, by the container, with its context: its settings as saved,
+ * secrets decrypted, its own store, and a log and HTTP client of its own with no way to the container. Its
+ * own test and what it says of itself can be asked in any state. The first manifest met that differs from
+ * the one a plugin's record keeps is kept on the record by the system, so a changed folder is in the audit
+ * trail once (SEC-25). On a developer's machine the guard fails closed (OPS-6): a plugin fits there only as
+ * a development plugin, as one whose manifest declares it local with no way out, or in the dev mode its
+ * manifest names, which is a setting read as on there and as off on a production site whatever is stored,
+ * reading alone, or credentials the manifest asks for in words that nothing checks; any other is listed
+ * with the reason and handed to nothing.
  */
 final readonly class PluginRegistry
 {
     /**
-     * @param  PluginFolders  $folders  The plugin folders.
-     * @param  PluginRecords  $records  Their records.
      * @param  PluginIds  $ids  The ids of those with no record yet.
-     * @param  PluginSettingValues  $settings  Their settings.
-     * @param  PluginStores  $stores  Their own stores.
      * @param  PluginGuard  $guard  The boundary of every call.
      * @param  Container  $container  Makes a plugin of the class its manifest names.
      * @param  RuntimeEnvironment  $environment  Whether this is a developer's machine.
@@ -135,9 +115,9 @@ final readonly class PluginRegistry
         $installed = [];
         foreach ($this->foundFor($records) as $found) {
             $readsOnly = $development && $found->unfit === null && $found->manifest->devModeReadsOnly;
-            // D292: a plugin whose company marks no test account is used by the credentials its manifest says to give it; nothing checks them.
+            // OPS-6: a plugin whose company marks no test account is used by the credentials its manifest says to give it; nothing checks them.
             $credentials = $development && $found->unfit === null ? $found->manifest->devModeCredentials : null;
-            // D278: a development site forces the sandbox on; elsewhere it is an ordinary setting an admin switches.
+            // OPS-6: a development site forces the sandbox on; elsewhere it is an ordinary setting an admin switches.
             $devModeValue = $development && $found->unfit === null && $found->manifest->devModeSetting !== null ? true : null;
             $held = $development && $found->unfit === null && ! $readsOnly && $credentials === null && $devModeValue === null && ! PluginFolders::runsOnDevelopment($found);
             // OPS-6: a development site runs on fake plugins, so one that may reach an outside system is held back here.
@@ -148,8 +128,7 @@ final readonly class PluginRegistry
 
                 continue;
             }
-            // A plugin an update changed is handed out as before, since every plugin ships with the server and is updated with it. Were
-            // plugins ever to come from a marketplace and update by themselves, this is where such an update would wait for an admin; nothing does.
+            // A plugin an update changed is handed out as before: every plugin ships with the server and is updated with it, so no admin need accept the change.
             if ($record->manifest_hash !== null && $record->manifest_hash !== $found->manifestHash) {
                 $this->records->keepManifest($record, $found);
             }
@@ -160,15 +139,12 @@ final readonly class PluginRegistry
     }
 
     /**
-     * The plugin folders as this process read them, read again first where the records say what they
-     * do not: a plugin an admin switched on whose folder was not read, or whose folder
-     * was read with another manifest than the one its record keeps. So a long-running process, a worker
-     * above all, that read the folders before an admin placed a plugin or switched it on, or before an
-     * update placed in its folder was met in another process, goes by the folders as they are now, at its
-     * next question, with no restart (INT-2). The folders are read again once for each change of the
-     * records ({@see PluginFolders::readAgainFor()}): where they still disagree, the plugin is missing, or
-     * its manifest changed, as {@see missing()} and {@see installed()} say, and they are not read again for
-     * it until a record changes.
+     * The plugin folders as this process read them, read again first where the records say what they do
+     * not: a plugin that is on whose folder was not read, or was read with another manifest than its
+     * record keeps. A long-running process goes by the folders as they are now at its next question, with
+     * no restart (INT-2). The folders are read again once for each change of the records; where they
+     * still disagree the plugin is missing or its manifest changed, and they are not read again for it
+     * until a record changes.
      *
      * @param  array<string, PluginRecord>  $records  Every record, by plugin name, as read now.
      * @return list<FoundPlugin>
@@ -196,10 +172,9 @@ final readonly class PluginRegistry
     }
 
     /**
-     * Each plugin an admin switched on whose folder is not found, because an update
-     * removed it or its manifest no longer reads (INT-12, R220). Each is reported, once while it holds,
-     * as a plugin that does not fit is ({@see UnfitPluginReports::reportMissing()}), since what it was
-     * given has stopped with nothing else to say so.
+     * Each plugin that is on whose folder is not found, because an update removed it or its manifest does
+     * not read (INT-12). Each is reported, once while it holds, as a plugin that does not fit is, since
+     * what it was given has stopped with nothing else to say so.
      *
      * @return list<MissingPlugin> In name order.
      */
@@ -225,10 +200,8 @@ final readonly class PluginRegistry
     }
 
     /**
-     * An installed plugin, by its id. One that is not found sends the folders to be read again, once,
-     * so a plugin placed while this process runs is found too.
-     *
-     * @param  string  $publicId  The id.
+     * An installed plugin, by its id, or null for none. One that is not found sends the folders to be read
+     * again, once, so a plugin placed while this process runs is found too.
      */
     public function find(string $publicId): ?InstalledPlugin
     {
@@ -250,7 +223,6 @@ final readonly class PluginRegistry
      * The plugins of a capability the core may be handed now: those that are on and fit. One that is on
      * and does not fit is left out and reported, once while it holds ({@see UnfitPluginReports}).
      *
-     * @param  Capability  $capability  The capability.
      * @return list<InstalledPlugin>
      */
     public function ofCapability(Capability $capability): array
@@ -303,7 +275,6 @@ final readonly class PluginRegistry
     /**
      * A message transport, guarded.
      *
-     * @param  InstalledPlugin  $plugin  The plugin.
      * @return GuardedMessageTransportPlugin|Refusal A refusal with code `interfaceVersionMismatch` for one that
      *                                               does not fit, `unavailable` for one that is off or that
      *                                               could not be made.
@@ -318,7 +289,6 @@ final readonly class PluginRegistry
     /**
      * A session publisher, guarded.
      *
-     * @param  InstalledPlugin  $plugin  The plugin.
      * @return SessionPublisherInterface|Refusal As {@see messageTransport()}.
      */
     public function sessionPublisher(InstalledPlugin $plugin): SessionPublisherInterface|Refusal
@@ -331,7 +301,6 @@ final readonly class PluginRegistry
     /**
      * An import source, guarded.
      *
-     * @param  InstalledPlugin  $plugin  The plugin.
      * @return GuardedImportSourcePlugin|Refusal As {@see messageTransport()}.
      */
     public function importSource(InstalledPlugin $plugin): GuardedImportSourcePlugin|Refusal
@@ -344,7 +313,6 @@ final readonly class PluginRegistry
     /**
      * A challenge plugin, guarded.
      *
-     * @param  InstalledPlugin  $plugin  The plugin.
      * @return ChallengeInterface|Refusal As {@see messageTransport()}.
      */
     public function challengePlugin(InstalledPlugin $plugin): ChallengeInterface|Refusal
@@ -357,7 +325,6 @@ final readonly class PluginRegistry
     /**
      * A backup destination, guarded.
      *
-     * @param  InstalledPlugin  $plugin  The plugin.
      * @return BackupDestinationInterface|Refusal As {@see messageTransport()}.
      */
     public function backupDestination(InstalledPlugin $plugin): BackupDestinationInterface|Refusal
@@ -370,7 +337,6 @@ final readonly class PluginRegistry
     /**
      * A storage plugin, guarded.
      *
-     * @param  InstalledPlugin  $plugin  The plugin.
      * @return GuardedStoragePlugin|Refusal As {@see messageTransport()}.
      */
     public function storagePlugin(InstalledPlugin $plugin): GuardedStoragePlugin|Refusal
@@ -387,7 +353,6 @@ final readonly class PluginRegistry
      * the plugin's own class. A plugin that declares such an ability and does not implement its
      * PHP interface does not fit what it declares.
      *
-     * @param  InstalledPlugin  $plugin  The plugin.
      * @return GuardedPaymentPlugin|Refusal As {@see messageTransport()}: one that does not implement
      *                                      an ability it declares does not fit, and is refused with
      *                                      code `interfaceVersionMismatch`.
@@ -406,7 +371,6 @@ final readonly class PluginRegistry
      * The receiver of a plugin that receives calls, guarded: only of one that is on, since one that is
      * off has no address for incoming calls (INT-15).
      *
-     * @param  InstalledPlugin  $plugin  The plugin.
      * @return GuardedWebhookReceiver|Refusal A refusal with code `notFound` for one that receives no calls;
      *                                        otherwise as {@see messageTransport()}.
      */
@@ -423,10 +387,9 @@ final readonly class PluginRegistry
     }
 
     /**
-     * Run a plugin's own test, in any state, guarded. It has a record by now: running its test is a
+     * Run a plugin's own test, in any state, guarded. It has a record by now, since running its test is a
      * change an admin makes.
      *
-     * @param  InstalledPlugin  $plugin  The plugin.
      * @return SelfTestResult|Refusal A refusal with code `interfaceVersionMismatch` for one that does not
      *                                fit; `unavailable` for a fault; `addressRefused` from the plugin.
      */
@@ -457,12 +420,11 @@ final readonly class PluginRegistry
     }
 
     /**
-     * What a plugin says of itself for its page, in any state, guarded (R575): nothing from one that does
+     * What a plugin says of itself for its page, in any state, guarded (INT-6): nothing from one that does
      * not declare {@see PluginOwnAbility::ReportsStatus}, that has no record yet, or that does not fit. An
      * answer of more than {@see PluginDetail::MOST_OWN} lines, or one that holds the value of a secret
      * setting, is nonsense: a fault, and no line of it is shown.
      *
-     * @param  InstalledPlugin  $plugin  The plugin.
      * @return list<PluginDetail>|Refusal A refusal with code `unavailable` for a fault.
      */
     public function getOwnDetails(InstalledPlugin $plugin): array|Refusal
@@ -491,7 +453,6 @@ final readonly class PluginRegistry
      * An accounting exporter (PAY-15), as {@see messageTransport()} hands out a transport: only while it is on
      * and fits, in its guard.
      *
-     * @param  InstalledPlugin  $plugin  The plugin.
      * @return GuardedAccountingExporterPlugin|Refusal As {@see messageTransport()}.
      */
     public function accountingExporter(InstalledPlugin $plugin): GuardedAccountingExporterPlugin|Refusal
@@ -506,7 +467,6 @@ final readonly class PluginRegistry
      * {@see PluginOwnAbility::ConnectsWithOAuth}, has a record and fits. The caller holds the plugin's
      * connection lock ({@see PluginConnections}).
      *
-     * @param  InstalledPlugin  $plugin  The plugin.
      * @return GuardedOAuthConnector|Refusal A refusal with code `notFound` for one that does not connect so,
      *                                       `unavailable` when it cannot be made.
      */
@@ -531,7 +491,6 @@ final readonly class PluginRegistry
      * A plugin's lists of choices for its settings (INT-17), in any state, guarded: one whose class
      * implements {@see SettingOptions}, has a record and fits.
      *
-     * @param  InstalledPlugin  $plugin  The plugin.
      * @return GuardedSettingOptions|Refusal A refusal with code `notFound` for one with no record or no lists,
      *                                       `unavailable` when it cannot be made.
      */
@@ -558,7 +517,6 @@ final readonly class PluginRegistry
      * record yet, or that does not fit. An answer of more than {@see PluginProblem::MOST}, or one that
      * holds the value of a secret setting, is nonsense: a fault, and none of it is shown.
      *
-     * @param  InstalledPlugin  $plugin  The plugin.
      * @return list<PluginProblem>|Refusal A refusal with code `unavailable` for a fault.
      */
     public function ownProblems(InstalledPlugin $plugin): array|Refusal
@@ -635,12 +593,7 @@ final readonly class PluginRegistry
         return true;
     }
 
-    /**
-     * A payment plugin in its guarded wrapper, the one way the core is handed one.
-     *
-     * @param  InstalledPlugin  $plugin  Which plugin it is.
-     * @param  PaymentInterface  $made  The plugin itself.
-     */
+    /** A payment plugin in its guarded wrapper, the one way the core is handed one. */
     private function guardedPayments(InstalledPlugin $plugin, PaymentInterface $made): GuardedPaymentPlugin
     {
         return new GuardedPaymentPlugin($this->guard, $plugin, $made, $this->log, new PaymentPluginWords($this->faults, $plugin), $this->secretsOf($plugin));
@@ -649,7 +602,6 @@ final readonly class PluginRegistry
     /**
      * Make a plugin, inside the guard.
      *
-     * @param  InstalledPlugin  $plugin  The plugin.
      * @param  ?Capability  $capability  The capability the core asks for; null when any will do.
      * @param  bool  $handed  Whether the core is handed it for work, which only a plugin that is on is;
      *                        false for its own test and what it says of itself, in any state.
@@ -705,7 +657,6 @@ final readonly class PluginRegistry
      * The values of a plugin's secret settings that are set, which nothing it hands a payer's browser
      * may carry (SEC-4).
      *
-     * @param  InstalledPlugin  $plugin  The plugin.
      * @return list<string>
      */
     private function secretsOf(InstalledPlugin $plugin): array
@@ -723,22 +674,16 @@ final readonly class PluginRegistry
     }
 
     /**
-     * Report that a plugin that is on is handed to nothing because it does not fit: what an
-     * admin enabled has stopped, and an admin should look (INT-12, SEC-25, OPS-6). It is one fault while
-     * it holds, however often the plugin is looked for.
-     *
-     * @param  InstalledPlugin  $plugin  The plugin, which does not fit.
+     * Report that a plugin that is on is handed to nothing because it does not fit: what an admin enabled
+     * has stopped, and an admin should look (INT-12, SEC-25, OPS-6). It is one fault while it holds,
+     * however often the plugin is looked for.
      */
     private function unhanded(InstalledPlugin $plugin): void
     {
         $this->unfit->report($plugin);
     }
 
-    /**
-     * The refusal of a plugin that was not made as asked.
-     *
-     * @param  PluginInterface|Refusal  $made  What making it gave.
-     */
+    /** The refusal of a plugin that was not made as asked: its own, or `interfaceVersionMismatch` for a class that does not implement the contract. */
     private function refusalOf(PluginInterface|Refusal $made): Refusal
     {
         return $made instanceof Refusal

@@ -49,11 +49,7 @@ final readonly class PaymentCheckoutHosts
         }
     }
 
-    /**
-     * Whether a text is a host as a checkout names one.
-     *
-     * @param  string  $host  The text.
-     */
+    /** Whether a text is a host as a checkout names one. */
     public static function isHost(string $host): bool
     {
         return strlen($host) <= 253

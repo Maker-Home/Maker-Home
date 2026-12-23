@@ -12,17 +12,14 @@ use App\Support\IncomingWebhooks\IncomingWebhookRow;
 use App\Support\Refusal;
 
 /**
- * Read one stored incoming webhook (INT-9): with the stored message, which can hold a
- * payer's address or a reference to a payment method, so the operation asks for a recent reauthentication.
- * A call whose kept message cannot be read with the keys the server holds now is answered too, and says
- * so.
+ * Read one stored incoming webhook (INT-9): with the stored message, which can hold a payer's address or
+ * a reference to a payment method, so the operation asks for a recent reauthentication. A call whose kept
+ * message cannot be read with the keys the server holds now is answered too, and says so. A call whose
+ * plugin's record is gone is refused with `notFound`.
  */
 final readonly class ReadIncomingWebhook
 {
-    /**
-     * @param  PluginRecords  $records  The plugins' ids.
-     * @param  IncomingWebhookReplays  $replays  Whether it can be given up now.
-     */
+    /** The plugins' ids, and whether a call can be given up now. */
     public function __construct(
         private PluginRecords $records,
         private IncomingWebhookReplays $replays,
@@ -31,7 +28,6 @@ final readonly class ReadIncomingWebhook
     /**
      * Read it.
      *
-     * @param  IncomingWebhookRow  $incomingWebhookId  The call the path named.
      * @return IncomingWebhook|Refusal A refusal with code `notFound` when its plugin's record is gone.
      */
     public function __invoke(IncomingWebhookRow $incomingWebhookId): IncomingWebhook|Refusal

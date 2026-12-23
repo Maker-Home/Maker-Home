@@ -9,20 +9,17 @@ use App\Support\Hooks\WebhookDeliveryRecord;
 use App\Support\PublicId;
 
 /**
- * Resolves `webhookDeliveryId` in a path (SEC-10): a delivery of the log, whatever it
- * stands at, by its public id.
+ * Resolves `webhookDeliveryId` in a path (SEC-10): a delivery of the log, whatever it stands at, by its
+ * public id.
  */
 final readonly class WebhookDeliveryPathResolver implements PathRecordResolver
 {
-    /**
-     * @param  WebhookDeliveries  $deliveries  The delivery log.
-     */
+    /** The delivery log. */
     public function __construct(private WebhookDeliveries $deliveries) {}
 
     /**
-     * The delivery an id names.
+     * The delivery an id names; null for none.
      *
-     * @param  string  $value  The path segment.
      * @param  array<string, object>  $resolvedBefore  Nothing comes before it in a path.
      */
     #[\Override]
@@ -35,9 +32,7 @@ final readonly class WebhookDeliveryPathResolver implements PathRecordResolver
         return $this->deliveries->find($value);
     }
 
-    /**
-     * None: its id is judged as a first record.
-     */
+    /** None: its id is judged as a first record. */
     #[\Override]
     public function parentParameter(): ?string
     {

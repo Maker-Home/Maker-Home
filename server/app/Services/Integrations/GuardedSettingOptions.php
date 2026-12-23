@@ -15,11 +15,7 @@ use App\Support\Refusal;
  */
 final readonly class GuardedSettingOptions implements SettingOptions
 {
-    /**
-     * @param  PluginGuard  $guard  The boundary.
-     * @param  InstalledPlugin  $plugin  Which plugin it is.
-     * @param  SettingOptions  $inner  The plugin itself.
-     */
+    /** @param  InstalledPlugin  $plugin  Which plugin it is, for what it declares and its name. */
     public function __construct(
         private PluginGuard $guard,
         private InstalledPlugin $plugin,
@@ -29,8 +25,7 @@ final readonly class GuardedSettingOptions implements SettingOptions
     /**
      * One list's options, guarded.
      *
-     * @param  string  $list  The list.
-     * @param  ?string  $search  The words, or null.
+     * @param  ?string  $search  The words to narrow by; null for the whole list.
      * @return list<SettingChoice>|Refusal
      */
     #[\Override]

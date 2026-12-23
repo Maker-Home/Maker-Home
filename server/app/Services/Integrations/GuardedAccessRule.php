@@ -21,7 +21,6 @@ final readonly class GuardedAccessRule
 {
     /**
      * @param  RuleCalls  $calls  The one way a rule is asked.
-     * @param  InstalledPlugin  $plugin  Which plugin it is.
      * @param  \Closure(\Closure(\Closure(): mixed): mixed, \Closure(string): void): (AccessRule|Refusal)  $make  Makes the plugin itself, as {@see RuleCalls::access()} asks.
      */
     public function __construct(
@@ -30,9 +29,7 @@ final readonly class GuardedAccessRule
         private \Closure $make,
     ) {}
 
-    /**
-     * The plugin the rule is of.
-     */
+    /** The plugin the rule is of. */
     public function plugin(): InstalledPlugin
     {
         return $this->plugin;

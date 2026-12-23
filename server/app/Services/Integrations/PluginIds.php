@@ -27,16 +27,10 @@ final readonly class PluginIds
     /** The purpose of the key the ids are made under. */
     public const string PURPOSE_NAME = 'pluginIds';
 
-    /**
-     * @param  Keyring  $keyring  Gives the key.
-     */
+    /** @param  Keyring  $keyring  Gives the key the ids are made under. */
     public function __construct(private Keyring $keyring) {}
 
-    /**
-     * The id of the plugin of a name, before it has a record.
-     *
-     * @param  string  $name  The plugin's name.
-     */
+    /** The id of the plugin of a name, before it has a record. */
     public function forName(string $name): PublicId
     {
         $key = $this->keyring->derivedKey(new KeyPurpose(self::PURPOSE_NAME, 1));

@@ -15,23 +15,19 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Disable a plugin (INT-12, INT-15, SEC-25, R213). A
- * plugin is on or off, and nothing else is its state. Disabling is refused with `stillDependedOn` while
- * anything still depends on the plugin: a setting or a record that sends it work, something under way or not
- * settled, or something it keeps that would be lost; the message names each and what to change first. A
- * plugin that does not fit is handed to nothing, so disabling asks none of these of it. Nor does a plugin
- * that is on whose folder is gone, or whose manifest no longer reads: this operation alone is given it, by
- * its record, switches the record off and runs none of its code, and answers its id and name alone, since
- * it has no page to read. Two changes of state
- * go one after the other, and one that waits past its time is refused with `unavailable`. The operation asks
- * for a standing reauthentication.
+ * Disable a plugin (INT-12, INT-15, SEC-25). A plugin is on or off, and nothing else is its state. Disabling
+ * is refused with `stillDependedOn` while anything still depends on the plugin: a setting or a record that
+ * sends it work, something under way or not settled, or something it keeps that would be lost; the message
+ * names each and what to change first. A plugin that does not fit is handed to nothing, so disabling asks
+ * none of these of it. Nor does a plugin that is on whose folder is gone, or whose manifest does not read:
+ * this operation alone is given it, by its record, switches the record off and runs none of its code, and
+ * answers its id and name alone, since it has no page to read. Two changes of state go one after the other,
+ * and one that waits past its time is refused with `unavailable`. The operation asks for a standing
+ * reauthentication.
  */
 final readonly class DisablePlugin
 {
-    /**
-     * @param  PluginAdministration  $administration  Makes the change.
-     * @param  PluginResources  $resources  Makes the answer.
-     */
+    /** The service that makes the change, and the maker of the answer. */
     public function __construct(
         private PluginAdministration $administration,
         private PluginResources $resources,

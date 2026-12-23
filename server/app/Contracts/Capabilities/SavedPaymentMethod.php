@@ -61,8 +61,6 @@ final readonly class SavedPaymentMethod implements \JsonSerializable
      * Whether a text can be a saved method's token: 1 to {@see TOKEN_MAX_LENGTH} printable characters, no
      * space, and no card number. The core holds a token it sends to one, so a card number is never sent
      * as a token.
-     *
-     * @param  string  $token  The text.
      */
     public static function isToken(#[\SensitiveParameter] string $token): bool
     {

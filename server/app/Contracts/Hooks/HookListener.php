@@ -21,8 +21,6 @@ interface HookListener
     /**
      * Act on one hook.
      *
-     * @param  HookAnnouncement  $hook  The hook: its name, id, payload, request and who caused it.
-     *
      * @throws \Throwable Anything it throws makes the job try again later, then fail for good.
      */
     public function handle(HookAnnouncement $hook): void;

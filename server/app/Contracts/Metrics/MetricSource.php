@@ -26,9 +26,7 @@ interface MetricSource
      */
     public function metrics(): array;
 
-    /**
-     * The most statements one reading runs.
-     */
+    /** The most statements one reading runs. */
     public function statements(): int;
 
     /**

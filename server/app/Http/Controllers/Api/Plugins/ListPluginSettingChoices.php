@@ -18,16 +18,16 @@ use App\Support\Refusal;
 /**
  * List what a plugin's setting may be picked as (INT-17): one of the plugin's lists, which
  * it reads from its company when asked, such as the accounts of the books, filtered by words in the name.
- * The page that draws a setting of type choice, or a field of a choice map, calls it with the list the
- * setting names. Read whole from the company, in its order, and paged by the shared pager. A list the
- * plugin's manifest names on no setting is refused.
+ * The list is the one a setting of type choice, or a field of a choice map, names in the plugin's manifest.
+ * It is read whole from the company, in its order, and paged. A list the plugin's manifest names on no
+ * setting is refused.
  */
 final readonly class ListPluginSettingChoices
 {
     /**
      * @param  PluginRegistry  $registry  Hands out the plugin's lists.
      * @param  PluginConnections  $connections  Holds the connection lock while the company is asked.
-     * @param  CursorPager  $pager  Pages the list.
+     * @param  CursorPager  $pager  Slices the whole list into pages.
      */
     public function __construct(
         private PluginRegistry $registry,

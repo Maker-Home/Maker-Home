@@ -20,30 +20,20 @@ use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
 /**
- * What an admin changes about a plugin (ADM-4, INT-6, INT-12, INT-15, SEC-25): its
- * settings, its state and running its test. Each is made inside the operation's transaction, with the
- * admin as the actor, and the first of them makes the plugin's record, so installing a plugin is in
- * the audit trail. Enabling a plugin lets the work that waited for it go on
- * ({@see PluginResumption}). An update placed in its folder waits for nobody: the registry keeps it in
- * the audit trail by itself ({@see PluginRecords::keepManifest()}).
+ * What an admin changes about a plugin (ADM-4, INT-6, INT-12, INT-15, SEC-25): its settings, its state
+ * and running its test, each inside the operation's transaction with the admin as the actor.
  *
- * Changes of state go one after another, under one named lock released with the transaction: each reads
- * what depends on the other plugins after the change before it has committed, so two admins disabling
- * the two transports that carry email at one moment cannot each see the other on. A change of
- * a plugin that has a record also holds that plugin's lock on storing calls, which the door takes
- * before it stores one ({@see storingCallsLock()}), so a call is never stored waiting for a plugin
- * that was switched off around it. It then locks the plugin's record for update before its checks, and
- * a write that starts to depend on the plugin reads that row under a shared lock first
- * ({@see PluginRecords::isOnForTransaction()}), so a refund, a charge, a stored file or a saved method
- * never comes to stand on a plugin switched off between the write's check and its commit.
- *
- * Each change is announced as `plugin.changed` in the same transaction (SEC-59, D127, NTF-5): the
- * plugin's id, its capability and state now, whether this change made its record (it was installed),
- * and whether a secret setting, its keys at the outside system, was given, changed or taken away. A
- * save or a state that writes nothing, compared by what the writers wrote, is announced only where it
- * made the record. The
- * board's notice reads that last fact. The hook names the fields that changed (`settings`, `state`), never
- * a value: a setting's value can be a secret, and the hook goes to outside subscribers too.
+ * The first change makes the plugin's record, so installing a plugin is in the audit trail, and enabling
+ * one lets the work that waited for it go on. Changes of state go one after another under one named
+ * lock released with the transaction, so two admins disabling the two transports that carry email at one
+ * moment cannot each see the other on; a change of a plugin that has a record also holds that plugin's
+ * lock on storing calls, so a call is never stored waiting for a plugin switched off around it, and locks
+ * the plugin's record for update before its checks, which a write that starts to depend on the plugin
+ * reads under a shared lock first, so no refund, charge, stored file or saved method comes to stand on a
+ * plugin switched off between the write's check and its commit. Each change that writes, and each that
+ * makes the record, is announced as `plugin.changed` in the same transaction (SEC-59, NTF-5), naming the
+ * fields that changed and never a value, since a setting's value can be a secret and the hook goes to
+ * outside subscribers too.
  */
 final readonly class PluginAdministration
 {
@@ -57,15 +47,8 @@ final readonly class PluginAdministration
     private const float LOCK_WAIT_SECONDS = 10.0;
 
     /**
-     * @param  PluginRegistry  $registry  The installed plugins.
-     * @param  PluginRecords  $records  Their records.
-     * @param  PluginSettingValues  $settings  Their settings.
-     * @param  PluginDependents  $dependents  What still depends on each.
-     * @param  SettingUrlCheck  $addresses  Checks an address as it is saved.
      * @param  ChoiceMapEntryLists  $entryLists  The core's lists a map of picks is keyed by (INT-17).
      * @param  PluginResumption  $resumption  What goes on once a plugin is handed out again.
-     * @param  HookAnnouncer  $hooks  Announces each change.
-     * @param  LoggerInterface  $log  The log.
      * @param  NamedLock  $locks  Puts changes of state one after another.
      */
     public function __construct(
@@ -81,11 +64,7 @@ final readonly class PluginAdministration
         private NamedLock $locks,
     ) {}
 
-    /**
-     * The lock held while a call to a plugin is stored, and while the plugin's state changes.
-     *
-     * @param  int  $pluginRecordId  The plugin's record.
-     */
+    /** The lock held while a call to a plugin is stored, and while the plugin's state changes. */
     public static function storingCallsLock(int $pluginRecordId): string
     {
         return 'plugins.storingCalls:'.$pluginRecordId;
@@ -94,7 +73,6 @@ final readonly class PluginAdministration
     /**
      * Give some of a plugin's settings new values; a null takes a value away.
      *
-     * @param  InstalledPlugin  $plugin  The plugin.
      * @param  array<string, string|int|float|bool|array<array-key, mixed>|null>  $values  The values, by key; a pick or a map of picks as an object (INT-17).
      * @return InstalledPlugin|Refusal The plugin as it now is; a refusal with code `invalidArgument` for a
      *                                 key its manifest does not declare, a value of another type or shape, or
@@ -120,7 +98,7 @@ final readonly class PluginAdministration
                     $values[$key] = $kept === [] ? null : $kept;
                 }
             } elseif ($value !== null && $plugin->devModeValue !== null && $key === $plugin->manifest->devModeSetting && $value !== $plugin->devModeValue) {
-                // D278: a development site forces the dev mode on, and an admin does not switch it off there.
+                // OPS-6: a development site forces the dev mode on, and an admin does not switch it off there.
                 $problems['settings.'.$key] = 'On this development site the plugin always uses its company\'s test account, so this stays on.';
             }
         }
@@ -153,14 +131,12 @@ final readonly class PluginAdministration
     }
 
     /**
-     * Enable or disable a plugin (R213, INT-15). Enable asks that the plugin fits and that every setting
+     * Enable or disable a plugin (INT-15). Enable asks that the plugin fits and that every setting
      * its manifest marks as needed is set, and lets what waited for it go on. Disable asks what still
      * depends on it, as {@see PluginDependents} says, and nothing of a plugin that does not fit, so an
      * admin always has a way out of a broken one. The same holds for every plugin alike, whatever its
      * manifest marks.
      *
-     * @param  InstalledPlugin  $plugin  The plugin.
-     * @param  PluginState  $state  On or off.
      * @return InstalledPlugin|Refusal The plugin as it now is; a refusal with code
      *                                 `interfaceVersionMismatch` or `realSystemInDevelopment` for one
      *                                 that does not fit and is enabled, `settingsNeeded`, naming each,
@@ -217,7 +193,7 @@ final readonly class PluginAdministration
     }
 
     /**
-     * Disable a plugin that is on whose folder is gone, or whose manifest no longer reads (INT-15): its
+     * Disable a plugin that is on whose folder is gone, or whose manifest does not read (INT-15): its
      * record is switched off under the same locks as any change of state, and none of the plugin's code is
      * run, since there is none to run. Like a plugin that does not fit, it is handed to nothing, so nothing
      * is asked of what depends on it, and an admin always has a way to switch it off.
@@ -248,7 +224,6 @@ final readonly class PluginAdministration
      * Run a plugin's own test, with its settings as saved. A plugin that does not fit, or that
      * throws, times out or answers nonsense, has not passed.
      *
-     * @param  InstalledPlugin  $plugin  The plugin.
      * @return SelfTestResult|Refusal A refusal with code `addressRefused` when an address in its settings
      *                                may not be called, `unavailable` when another first change of it is
      *                                being made.
@@ -274,7 +249,6 @@ final readonly class PluginAdministration
      * The keys of the settings a plugin's manifest marks as needed that hold no value, or an empty text,
      * in the manifest's order.
      *
-     * @param  InstalledPlugin  $plugin  The plugin.
      * @return list<string>
      */
     private function neededUnset(InstalledPlugin $plugin): array
@@ -290,11 +264,9 @@ final readonly class PluginAdministration
     }
 
     /**
-     * Tell of a plugin connected or disconnected by OAuth (INT-17): a change of its keys, told to the board
-     * as a change of a secret setting is (D127). The caller is inside the operation's transaction.
-     *
-     * @param  InstalledPlugin  $plugin  The plugin, which has a record.
-     * @param  bool  $connected  Whether it was connected, rather than disconnected.
+     * Tell of a plugin connected or disconnected by OAuth (INT-17): a change of its keys, announced as a
+     * change of a secret setting is (SEC-59). The caller is inside the operation's transaction, and the
+     * plugin has a record.
      */
     public function connectionChanged(InstalledPlugin $plugin, bool $connected): void
     {
@@ -309,7 +281,6 @@ final readonly class PluginAdministration
     /**
      * Announce a change of a plugin, in the caller's transaction.
      *
-     * @param  PluginRecord  $record  Its record, as the change left it.
      * @param  ?string  $capability  The capability its manifest names; null for none, or for a plugin whose folder is gone.
      * @param  list<string>  $changedFields  The API's names of what changed: `settings`, `state`, or none
      *                                       when the change only made its record.

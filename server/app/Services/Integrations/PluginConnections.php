@@ -19,17 +19,15 @@ use Illuminate\Database\Query\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
- * Connecting a plugin to its outside system by OAuth (INT-17): one mechanism for every
- * plugin that declares {@see PluginOwnAbility::ConnectsWithOAuth}, naming none.
+ * Connecting a plugin to its outside system by OAuth (INT-17): one mechanism for every plugin that
+ * declares {@see PluginOwnAbility::ConnectsWithOAuth}, naming none.
  *
- * Connect makes a state of one use, keeps its hash for ten minutes tied to the plugin, the caller and the
- * address the caller is sent back to, and asks the plugin where to send the caller. Finishing takes the state
- * back once, by the same caller for the same plugin, and only then hands the plugin what came back, which
- * it exchanges for tokens and keeps as secrets of its own store. The state is never skipped.
- *
- * Every call that may renew the plugin's tokens is made under its connection lock ({@see underLock()}),
- * so two renewals never race: a renewal replaces the refresh token, and the loser of a race would keep one
- * already spent.
+ * Connecting makes a state of one use, keeps its hash for ten minutes tied to the plugin, the caller and
+ * the address the caller is sent back to, and asks the plugin where to send the caller. Finishing takes
+ * the state back once, by the same caller for the same plugin, and only then hands the plugin what came
+ * back, which it exchanges for tokens and keeps as secrets of its own store; the state is never skipped.
+ * Every call that may renew the plugin's tokens is made under its connection lock, so two renewals never
+ * race: a renewal replaces the refresh token, and the loser of a race would keep one already spent.
  */
 final readonly class PluginConnections
 {
@@ -43,7 +41,6 @@ final readonly class PluginConnections
      * @param  PluginRegistry  $registry  Hands out the plugin's connection.
      * @param  WorkingStore  $working  Where the states are kept.
      * @param  RandomSource  $random  Makes a state.
-     * @param  ClockInterface  $clock  The time.
      * @param  NamedLock  $locks  The connection lock.
      * @param  PluginAdministration  $administration  Tells of a change of the plugin's keys.
      * @param  AfterTransactions  $after  Takes a state back once the transaction ends, however it ends.
@@ -58,11 +55,7 @@ final readonly class PluginConnections
         private AfterTransactions $after,
     ) {}
 
-    /**
-     * The name of a plugin's connection lock.
-     *
-     * @param  int  $pluginRecordId  The plugin's record.
-     */
+    /** The name of a plugin's connection lock. */
     public static function lockName(int $pluginRecordId): string
     {
         return 'plugins.connection:'.$pluginRecordId;
@@ -74,8 +67,7 @@ final readonly class PluginConnections
      *
      * @template TAnswer
      *
-     * @param  InstalledPlugin  $plugin  The plugin.
-     * @param  \Closure(): (TAnswer|Refusal)  $work  The work.
+     * @param  \Closure(): (TAnswer|Refusal)  $work
      * @return TAnswer|Refusal A refusal with code `unavailable` when the lock is held past the wait.
      */
     public function underLock(InstalledPlugin $plugin, \Closure $work): mixed
@@ -97,7 +89,6 @@ final readonly class PluginConnections
     /**
      * Start connecting: the address the caller is sent to, to grant access.
      *
-     * @param  InstalledPlugin  $plugin  The plugin.
      * @param  string  $caller  Who connects it: the caller's person id.
      * @param  string  $returnUrl  Where the outside system sends the caller back: an https address
      *                             its own settings at the company list.
@@ -130,10 +121,7 @@ final readonly class PluginConnections
      * this plugin's, this caller's and within its time; the plugin then exchanges the code and keeps its
      * tokens, and the change of its keys is told.
      *
-     * @param  InstalledPlugin  $plugin  The plugin.
      * @param  string  $caller  Who is finishing: the caller's person id.
-     * @param  string  $state  The state sent back.
-     * @param  string  $code  The code sent back.
      * @param  array<string, string>  $fields  The other fields sent back, by name.
      * @return true|Refusal A refusal with code `connectionStateRefused` for a state that is unknown, used,
      *                      late, or another plugin's or caller's; `unavailable` when the company refused the code.
@@ -168,7 +156,6 @@ final readonly class PluginConnections
     /**
      * Disconnect: the plugin revokes its tokens and forgets them, and the change of its keys is told.
      *
-     * @param  InstalledPlugin  $plugin  The plugin.
      * @return true|Refusal A refusal with code `notFound` for a plugin that does not connect so; a refusal
      *                      the company gave, after the tokens were forgotten all the same.
      */
@@ -187,7 +174,6 @@ final readonly class PluginConnections
     /**
      * Renew a plugin's tokens now, so a renewal value that ends when unused stays alive (QBO-1).
      *
-     * @param  InstalledPlugin  $plugin  The plugin.
      * @return true|Refusal A refusal the plugin gave: it must be connected again.
      */
     public function renew(InstalledPlugin $plugin): true|Refusal
@@ -203,8 +189,6 @@ final readonly class PluginConnections
     /**
      * Whether a plugin that connects by OAuth holds its tokens, from its own store; null for one that does
      * not connect so, or cannot be asked.
-     *
-     * @param  InstalledPlugin  $plugin  The plugin.
      */
     public function connected(InstalledPlugin $plugin): ?bool
     {

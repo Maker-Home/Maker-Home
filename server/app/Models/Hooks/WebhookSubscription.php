@@ -17,9 +17,8 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * An outgoing webhook subscription (INT-8): an outside URL, the hooks it chose and
- * the secret each delivery is signed with. Made, changed,
- * listed and removed only through {@see WebhookSubscriptions}.
+ * An outgoing webhook subscription (INT-8): an outside URL, the hooks it chose and the secret each
+ * delivery is signed with. Written only through {@see WebhookSubscriptions}.
  *
  * The signing secret is kept encrypted through the keyring and is a secret to the audit trail, which
  * says only that it changed. Removing a subscription ends it now and erases its secret; the row stays,
@@ -51,9 +50,7 @@ final class WebhookSubscription extends Model implements AuditedRecord
      */
     public const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
 
-    /**
-     * The format the model writes its moments in.
-     */
+    /** The format the model writes its moments in. */
     #[\Override]
     public function getDateFormat(): string
     {
@@ -78,22 +75,14 @@ final class WebhookSubscription extends Model implements AuditedRecord
         ];
     }
 
-    /**
-     * What each reference column refers to.
-     *
-     * @return array<string, AuditReference>
-     */
+    /** @return array<string, AuditReference> */
     #[\Override]
     public static function auditReferences(): array
     {
         return ['hardware_id' => AuditReference::toRecord(Hardware::class)];
     }
 
-    /**
-     * The columns' PHP types.
-     *
-     * @return array<string, string>
-     */
+    /** @return array<string, string> */
     #[\Override]
     protected function casts(): array
     {

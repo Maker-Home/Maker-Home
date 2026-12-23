@@ -9,8 +9,8 @@ use App\Models\People\Person;
 use App\Support\PublicId;
 
 /**
- * Which relationships of PRM-15 hold between a caller's person and a record's person (docs/design.md
- * PRM-15, SEC-10, D124), answered from the records at the moment asked. The permission function asks
+ * Which relationships of PRM-15 hold between a caller's person and a record's person (PRM-15,
+ * SEC-10, MEM-21), answered from the records at the moment asked. The permission function asks
  * it; it decides no permission itself.
  *
  * `own` holds for the person themselves; `guardian` for a guardian on record of a person under 18 by a
@@ -18,7 +18,7 @@ use App\Support\PublicId;
  * way, for that person to their guardian, ending on the same day; `payer` for the payer of the
  * household the record's person is in; `householdAdult` for another person of 18 or more in that
  * household who is not its payer; `householdUnder18` for any other person in it who is not its payer,
- * under 18 or with no date of birth on record (D187, R75). A person merged into another holds none.
+ * under 18 or with no date of birth on record (PRM-15). A person merged into another holds none.
  * `taskListRole` is a task list's, not a person's, and is never answered here.
  */
 interface PersonRelationships

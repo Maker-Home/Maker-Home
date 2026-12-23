@@ -16,16 +16,10 @@ use App\Services\Hooks\WebhookDeliveries;
  */
 final readonly class ReadWebhookSubscription
 {
-    /**
-     * @param  WebhookDeliveries  $deliveries  When it last had a delivery taken.
-     */
+    /** The delivery log that says when it last had a delivery taken. */
     public function __construct(private WebhookDeliveries $deliveries) {}
 
-    /**
-     * Read it.
-     *
-     * @param  WebhookSubscriptionRecord  $webhookSubscriptionId  The subscription the path named, one that holds.
-     */
+    /** Read it, one that holds. */
     public function __invoke(WebhookSubscriptionRecord $webhookSubscriptionId): WebhookSubscription
     {
         return WebhookSubscription::of($webhookSubscriptionId, $this->deliveries->lastDeliveredAt([$webhookSubscriptionId->id])[$webhookSubscriptionId->id] ?? null);

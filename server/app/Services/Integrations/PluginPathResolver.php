@@ -12,7 +12,7 @@ use Illuminate\Routing\Router;
 
 /**
  * Resolves `pluginId` in a path (SEC-10, INT-15): an installed plugin, by its id. A plugin
- * whose folder is gone, or whose manifest no longer reads, is not found, like one that never was, except
+ * whose folder is gone, or whose manifest does not read, is not found, like one that never was, except
  * to an operation that takes one: an operation says so by the type of its parameter, which accepts a
  * {@see MissingPlugin}, and is then given the plugin as its record knows it. Only Disable takes one, so an
  * admin can always switch off a plugin that is on.
@@ -54,19 +54,14 @@ final readonly class PluginPathResolver implements PathRecordResolver
         return null;
     }
 
-    /**
-     * None: its id is judged as a first record.
-     */
+    /** None: its id is judged as a first record. */
     #[\Override]
     public function parentParameter(): ?string
     {
         return null;
     }
 
-    /**
-     * Whether the operation being answered takes a missing plugin: a parameter of its controller accepts
-     * one.
-     */
+    /** Whether the operation being answered takes a missing plugin: a parameter of its controller accepts one. */
     private function operationTakesMissing(): bool
     {
         $controller = $this->router->current()?->getControllerClass();

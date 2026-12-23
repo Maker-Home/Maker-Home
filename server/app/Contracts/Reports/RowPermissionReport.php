@@ -9,8 +9,8 @@ use App\Support\Reports\ReportRowValues;
 
 /**
  * A report some of whose rows ask a permission besides the report's own ({@see ReportRowValues::$shownWith}),
- * as a row of money read in from a payment company's register asks to see those sales (docs/design.md
- * REP-7). It declares every permission a row may ask, so that a run that was cut, which keeps only some
+ * as a row of money read in from a payment company's register asks to see those sales (REP-7).
+ * It declares every permission a row may ask, so that a run that was cut, which keeps only some
  * rows, gives no total that may hold a row the reader may not be given. A report that is not one gives no
  * row that asks a permission.
  */

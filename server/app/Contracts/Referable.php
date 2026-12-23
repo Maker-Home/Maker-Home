@@ -13,13 +13,9 @@ use App\Support\PublicId;
  */
 interface Referable
 {
-    /**
-     * The record's public id, as a reference names it.
-     */
+    /** The record's public id, as a reference names it. */
     public function referenceId(): PublicId;
 
-    /**
-     * The name the record is mentioned by: a person's display name, a session's title, a pricing level's name.
-     */
+    /** The name the record is mentioned by: a person's display name, a session's title, a pricing level's name. */
     public function referenceName(): string;
 }

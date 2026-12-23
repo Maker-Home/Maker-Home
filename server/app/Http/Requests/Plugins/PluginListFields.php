@@ -28,9 +28,7 @@ trait PluginListFields
         ];
     }
 
-    /**
-     * Only plugins of this capability; null for every one.
-     */
+    /** Only plugins of this capability; null for every one. */
     public function capability(): ?ListedCapability
     {
         $capability = $this->validated('capability');
@@ -38,9 +36,7 @@ trait PluginListFields
         return is_string($capability) ? ListedCapability::from($capability) : null;
     }
 
-    /**
-     * Only plugins in this state; null for every one.
-     */
+    /** Only plugins in this state; null for every one. */
     public function state(): ?PluginState
     {
         $state = $this->validated('state');

@@ -9,8 +9,7 @@ use App\Support\Integrations\PaymentFields;
 use App\Support\Memberships\Money;
 
 /**
- * What the core asks a payment plugin to give back of a charge it took (docs/design.md section 8.2,
- * PAY-50): an amount, under the system's own id for the refund, which the payment company keeps as its
+ * What the core asks a payment plugin to give back of a charge it took (PAY-50): an amount, under the system's own id for the refund, which the payment company keeps as its
  * reference, and an idempotency key made from the row the refund serves. A repeat of the same request
  * refunds once. It carries what was charged, so a part refund is told from a whole one before any
  * plugin is asked. A charge its payment company made before this system, which an import brought, is
@@ -54,9 +53,7 @@ final readonly class PaymentRefundRequest
         }
     }
 
-    /**
-     * Whether it gives back less than the charge took.
-     */
+    /** Whether it gives back less than the charge took. */
     public function isPartial(): bool
     {
         return $this->amount->amount < $this->charged->amount;

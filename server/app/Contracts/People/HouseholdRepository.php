@@ -42,7 +42,7 @@ interface HouseholdRepository
     public function add(Household $household, Person $person, ?string $startDate = null): true|Refusal;
 
     /**
-     * Give a person a place on a plan's household from today, as its payer added them (MEM-2, D271): the
+     * Give a person a place on a plan's household from today, as its payer added them (MEM-2): the
      * place keeps the age band they were added as, which is never their age (AGE-1) and says whether they are
      * under 18 for an agreement only where no date of birth and no stated age is on record (AGR-8), and who
      * added them.
@@ -56,7 +56,7 @@ interface HouseholdRepository
     public function addToPlan(Household $household, Person $person, int $ageBand, ActedBy $by): true|Refusal;
 
     /**
-     * Note that a link to set up a person's own sign-in was asked for, the first time it is (D273); a
+     * Note that a link to set up a person's own sign-in was asked for, the first time it is (AGE-3); a
      * place that has it noted already is left as it is.
      *
      * @param  Household  $household  The household.

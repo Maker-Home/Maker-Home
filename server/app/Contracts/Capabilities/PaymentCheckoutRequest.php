@@ -8,12 +8,12 @@ use App\Support\Integrations\PaymentFields;
 use App\Support\Memberships\Money;
 
 /**
- * What the core asks a payment plugin to create a checkout for (docs/design.md section 8.2): an amount
+ * What the core asks a payment plugin to create a checkout for (PAY-2): an amount
  * to charge, a method to save, or both, under the system's own id for the checkout, which the payment company
  * keeps as its reference for the charge the checkout makes. It may also carry the two addresses a payer
  * sent away comes back to, exactly as a registered frontend holds them, and the `state` value that names
  * the checkout on the way back; the core finds the checkout by that value and never by anything in the
- * address (R247). A plugin that sends the payer to its company's own page is always given them. A plugin
+ * address (API-17). A plugin that sends the payer to its company's own page is always given them. A plugin
  * that shows its fields on the checkout page is given them where the client gave them, since its
  * company's script may send the whole page away and bring the payer back.
  */

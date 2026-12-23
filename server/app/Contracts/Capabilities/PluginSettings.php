@@ -18,21 +18,13 @@ final readonly class PluginSettings
      */
     public function __construct(#[\SensitiveParameter] private array $values) {}
 
-    /**
-     * Whether the key has a value.
-     *
-     * @param  string  $key  The setting's key.
-     */
+    /** Whether the key has a value. */
     public function has(string $key): bool
     {
         return array_key_exists($key, $this->values);
     }
 
-    /**
-     * A text value, or an address; null when it is not set or not text.
-     *
-     * @param  string  $key  The setting's key.
-     */
+    /** A text value, or an address; null when it is not set or not text. */
     public function text(string $key): ?string
     {
         $value = $this->values[$key] ?? null;
@@ -40,11 +32,7 @@ final readonly class PluginSettings
         return is_string($value) ? $value : null;
     }
 
-    /**
-     * A whole number; null when it is not set or not one.
-     *
-     * @param  string  $key  The setting's key.
-     */
+    /** A whole number; null when it is not set or not one. */
     public function integer(string $key): ?int
     {
         $value = $this->values[$key] ?? null;
@@ -52,11 +40,7 @@ final readonly class PluginSettings
         return is_int($value) ? $value : null;
     }
 
-    /**
-     * A number; null when it is not set or not one.
-     *
-     * @param  string  $key  The setting's key.
-     */
+    /** A number; null when it is not set or not one. */
     public function number(string $key): int|float|null
     {
         $value = $this->values[$key] ?? null;
@@ -64,11 +48,7 @@ final readonly class PluginSettings
         return is_int($value) || is_float($value) ? $value : null;
     }
 
-    /**
-     * Yes or no; null when it is not set or not one.
-     *
-     * @param  string  $key  The setting's key.
-     */
+    /** Yes or no; null when it is not set or not one. */
     public function boolean(string $key): ?bool
     {
         $value = $this->values[$key] ?? null;
@@ -76,11 +56,7 @@ final readonly class PluginSettings
         return is_bool($value) ? $value : null;
     }
 
-    /**
-     * A pick (INT-17); null when it is not set or not one.
-     *
-     * @param  string  $key  The setting's key.
-     */
+    /** A pick (INT-17); null when it is not set or not one. */
     public function choice(string $key): ?SettingChoice
     {
         return SettingChoice::fromKept($this->values[$key] ?? null);
@@ -90,7 +66,6 @@ final readonly class PluginSettings
      * A map of picks (INT-17): by the core's entry, the fields set, each a pick or yes or no. Empty when it
      * is not set.
      *
-     * @param  string  $key  The setting's key.
      * @return array<string, array<string, SettingChoice|bool>>
      */
     public function choiceMap(string $key): array

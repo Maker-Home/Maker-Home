@@ -22,27 +22,25 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Sends one delivery of a hook to its subscription's address, once (INT-8, SEC-65): signed
- * over the time and the body with the subscription's secret, through {@see OutboundHttp}, which checks
- * where the address points at this call.
+ * Sends one delivery of a hook to its subscription's address, once (INT-8, SEC-65): signed over the time
+ * and the body with the subscription's secret, through {@see OutboundHttp}, which checks where the address
+ * points at this call.
  *
- * An answer in the 200s delivers it. Anything else (another status, no answer in time, an address that
- * may not be called, a secret that does not decrypt) is a failed try: the delivery waits again after the queue's next delay, and after
- * the queue's last try it is failed for good, where a person sees it and can replay it. A delivery whose
- * subscription was removed is failed without being sent, and one already delivered is left as it is, so
- * a try run twice sends nothing more. A delivery whose kept body no longer reads as a hook's body
- * ({@see HookDelivery::readBody()}) is never sent: it is failed for good with one line at error, and a
- * replay of it fails the same way, so a kept body that holds anything beyond the hook's ids and the
- * names of its changed fields is never posted (INT-8). A try whose job fails for good without recording
- * itself is failed by {@see FailDeliveryOfFailedJob}. The log names the delivery, never the address, the
- * body or the secret.
- *
- * A piece of hardware's own subscription (HW-7, INT-8) is called through {@see BuildingHttp}, plain HTTP
- * inside the building, and has three settings of its own, since a piece switched off is no fault of the
- * system and its own heartbeat brings what it missed: it is tried twice at most, at once and ten seconds
- * later; a try is failed unsent where the subscription has no address yet or the piece is not online then;
- * and its failure is no item of the system faults list. Each line of a try that was sent gives
- * `waitedMs`, how long after the hook happened the try was made.
+ * An answer in the 200s delivers it. Anything else (another status, no answer in time, an address that may
+ * not be called, a secret that does not decrypt) is a failed try: the delivery waits again after the
+ * queue's next delay, and after the queue's last try it is failed for good, where a person sees it and
+ * can replay it. A delivery whose subscription was removed is failed without being sent, and one already
+ * delivered is left as it is, so a try run twice sends nothing more. A delivery whose kept body does not
+ * read as a hook's body ({@see HookDelivery::readBody()}) is never sent: it is failed for good with one
+ * line at error, and a replay of it fails the same way, so a kept body that holds anything beyond the
+ * hook's ids and the names of its changed fields is never posted. A try whose job fails for good without
+ * recording itself is failed by {@see FailDeliveryOfFailedJob}. The log names the delivery, never the
+ * address, the body or the secret, and each line of a try that was sent gives `waitedMs`, how long after
+ * the hook happened the try was made. A piece of hardware's own subscription (HW-7) is called through
+ * {@see BuildingHttp}, plain HTTP inside the building, and since a piece switched off is no fault of the
+ * system and its own heartbeat brings what it missed, it is tried twice at most, at once and ten seconds
+ * later; a try is failed unsent where the subscription has no address or the piece is not online then;
+ * and its failure is no item of the system faults list.
  */
 final readonly class WebhookSender
 {
@@ -50,11 +48,7 @@ final readonly class WebhookSender
     public const int HARDWARE_TRIES = 2;
 
     /**
-     * @param  WebhookDeliveries  $deliveries  The delivery log.
-     * @param  WebhookSubscriptions  $subscriptions  The subscriptions and their secrets.
-     * @param  OutboundHttp  $http  Calls the address.
-     * @param  ClockInterface  $clock  The time now.
-     * @param  LoggerInterface  $log  The log.
+     * @param  OutboundHttp  $http  Calls an outside address.
      * @param  BuildingHttp  $building  Calls a piece of hardware inside the building.
      * @param  HardwareService  $hardware  Whether a piece is online.
      */
@@ -69,9 +63,8 @@ final readonly class WebhookSender
     ) {}
 
     /**
-     * Try a delivery once.
+     * Try a delivery, by its public id, once.
      *
-     * @param  string  $deliveryId  The delivery's public id.
      * @param  int  $attempt  Which try of its job this is, from 1.
      * @return ?\DateTimeImmutable When the next try is made, as the log records it, so the job waits for
      *                             that same moment; null when there is none to make.
@@ -102,7 +95,7 @@ final readonly class WebhookSender
         $url = $subscription->url ?? throw new \LogicException('A subscription an admin made has an address.');
         $sent = HookDelivery::readBody($delivery->body);
         if ($sent === null) {
-            // Kept in a form the code no longer reads, as a body from before its hook was renamed is: posted, it
+            // A body kept in a form the code does not read, as one whose hook has since been renamed is: posted, it
             // could never be recorded as taken, and would be posted again on every try with whatever it carries.
             $this->deliveries->failUnsent($delivery);
             $this->log->error('Webhook delivery not sent: what was kept of it no longer reads', [...$context, AlertHandler::ABOUT => 'webhook subscription '.$delivery->subscriptionId]);
@@ -145,11 +138,7 @@ final readonly class WebhookSender
         return $next;
     }
 
-    /**
-     * Whether a piece of hardware is online now, as its record and its key say (HW-1).
-     *
-     * @param  int  $hardwareKey  The piece's row key.
-     */
+    /** Whether a piece of hardware, by its row key, is online now, as its record and its key say (HW-1). */
     private function isOnline(int $hardwareKey): bool
     {
         $piece = Hardware::query()->whereKey($hardwareKey)->first();
@@ -157,12 +146,7 @@ final readonly class WebhookSender
         return $piece !== null && ($this->hardware->getDetails([$piece])[$piece->id] ?? null)?->state === HardwareState::Online;
     }
 
-    /**
-     * How long after a hook happened a try of its delivery was made, in milliseconds.
-     *
-     * @param  HookDelivery  $sent  The delivery.
-     * @param  CarbonImmutable  $now  The moment of the try.
-     */
+    /** How long after a hook happened a try of its delivery was made at a moment, in milliseconds. */
     private static function waitedMs(HookDelivery $sent, CarbonImmutable $now): int
     {
         return (int) round(($now->getPreciseTimestamp(3) - CarbonImmutable::instance($sent->happenedAt)->getPreciseTimestamp(3)));

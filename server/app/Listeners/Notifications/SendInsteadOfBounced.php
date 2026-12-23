@@ -14,25 +14,20 @@ use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
 
 /**
- * Sends a bounced notice on the person's next channel (NTF-6, MSG-6): the notifications
- * part's listener for `message.bounced`. A message that came back did not arrive, so the notification it
- * was is sent again on the channel after the one it bounced on, filled with the plain values its record
- * kept, and named after the bounced message, so a second report of the same bounce, or the hook
- * delivered twice, sends it once.
+ * Sends a bounced notice on the person's next channel (NTF-6, MSG-6): the notifications part's listener
+ * for `message.bounced`.
  *
- * Only what can be made again is sent: a notification with no secret value (a link's secret is kept
- * nowhere, so a bounced link is asked for again), sent to the person at their own addresses. A message
- * to one address of theirs, such as the old address of a changed sign-in, has no next channel, and a
- * test send is not sent again. Nothing is sent about a person who no longer stands.
+ * A message that came back did not arrive, so the notification it was is sent again on the channel after
+ * the one it bounced on, filled with the plain values its record kept, and named after the bounced
+ * message, so a second report of the same bounce, or the hook delivered twice, sends it once. Only what
+ * can be made again is sent: a notification with no secret value (a link's secret is kept nowhere, so a
+ * bounced link is asked for again), sent to the person at their own addresses. A message to one address
+ * of theirs, such as the old address of a changed sign-in, has no next channel, and a test send is not
+ * sent again. Nothing is sent about a person who does not stand.
  */
 final readonly class SendInsteadOfBounced implements HookListener
 {
-    /**
-     * @param  MessageRecords  $records  The bounced message.
-     * @param  NotificationCatalogue  $catalogue  The notification it was.
-     * @param  PersonRepository  $people  The person it was for and their address.
-     * @param  CatalogueNotifier  $notifier  Sends it on the next channel.
-     */
+    /** The message records, the catalogue, the people and the notifier that sends on the next channel. */
     public function __construct(
         private MessageRecords $records,
         private NotificationCatalogue $catalogue,

@@ -14,15 +14,13 @@ use App\Support\Refusal;
 /**
  * Connect a plugin to its company by OAuth (INT-17): for a plugin that declares
  * `connectsWithOAuth`, in any state. It answers the company's address where the admin grants access, which
- * carries a state of one use, tied to the plugin and the caller for ten minutes. The admin is sent back
- * to the return address, and the frontend there finishes with finishPluginConnection. The operation asks
- * for a recent reauthentication, since the tokens it leads to write at the company.
+ * carries a state of one use, tied to the plugin and the caller for ten minutes. The company sends the
+ * admin back to the return address with a code and the state, which finishPluginConnection takes. The
+ * operation asks for a recent reauthentication, since the tokens it leads to write at the company.
  */
 final readonly class ConnectPlugin
 {
-    /**
-     * @param  PluginConnections  $connections  Starts the connection.
-     */
+    /** The service that starts the connection. */
     public function __construct(private PluginConnections $connections) {}
 
     /**
@@ -40,11 +38,7 @@ final readonly class ConnectPlugin
         return $address instanceof Refusal ? $address : new PluginConnectionStart($address);
     }
 
-    /**
-     * Who a state is tied to: the person, or the key.
-     *
-     * @param  Caller  $caller  Who is calling.
-     */
+    /** Who a state is tied to: the person, or the key. */
     public static function callerKey(Caller $caller): string
     {
         return $caller->personId !== null ? 'person:'.$caller->personId->value : 'key:'.($caller->integrationKeyId === null ? '' : $caller->integrationKeyId->value);

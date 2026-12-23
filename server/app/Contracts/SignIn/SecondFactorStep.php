@@ -13,7 +13,7 @@ use App\Support\Refusal;
 use App\Support\SignInPages\SignInInProgress;
 
 /**
- * The step after the first factor (SEC-2, SEC-59, API-13, D117): a person who has a
+ * The step after the first factor (SEC-2, SEC-59, API-13): a person who has a
  * second factor gives it before their sign-in counts as signed in, and gives it for a reauthentication.
  *
  * The sign-in pages ask it once a password or an emailed link has proven the person. It answers either
@@ -26,7 +26,7 @@ use App\Support\SignInPages\SignInInProgress;
  *
  * No session is started for a sign-in until both factors are given: the second factor is checked for
  * the person, and {@see finishSignIn()} starts the browser's sign-in session with both. A reauthentication is
- * given only by the browser signed in to the session that asked for it (SEC-59, R91): the session the
+ * given only by the browser signed in to the session that asked for it (SEC-59): the session the
  * pages' guard holds is passed to {@see finishReauthentication()}, never the reauthentication's own. A binding never lets a
  * person who has a second factor through on one factor: where it cannot check one, it sends the browser
  * to a page that says so and finishes nothing. The one exception is a development machine, where no one
@@ -112,7 +112,7 @@ interface SecondFactorStep
      * @param  string  $device  A few words naming the device and browser.
      * @param  string  $url  The caller's address, as the caller-address function gave it.
      * @return SignInSession|Refusal A refusal with code `noCredential` when the sign-in has waited past
-     *                               its time or its person may no longer sign in (suspended, merged), so
+     *                               its time or its person may not sign in any more (suspended, merged), so
      *                               nothing is started. A page that finishes inside its own transaction
      *                               rolls that transaction back on it.
      */
@@ -126,7 +126,7 @@ interface SecondFactorStep
      * @param  SignInSession  $browser  The sign-in session the pages' guard holds for the browser, never
      *                                  the reauthentication's own: a reauthentication is given only where the two are one.
      * @param  SignInFactor  $secondFactor  The second factor proven.
-     * @return Reauthentication|Refusal A refusal with code `notFound` when the reauthentication no longer waits or the
+     * @return Reauthentication|Refusal A refusal with code `notFound` when the reauthentication waits no more or the
      *                                  browser is not signed in to its session; no reauthentication is recorded.
      */
     public function finishReauthentication(Reauthentication $reauthentication, SignInSession $browser, SignInFactor $secondFactor): Reauthentication|Refusal;

@@ -25,15 +25,14 @@ use Illuminate\Database\QueryException;
 
 /**
  * The plugins' records (INT-15, SEC-25): the one place they are made, read and changed.
- * A record is made the first time an admin changes its plugin, inside that operation's transaction,
- * under the id the plugin was listed under. While the table's migration is pending no plugin has a
- * record, so the folders are still listed.
  *
- * A record keeps the manifest its plugin runs with (SEC-25): its version, its fingerprint, and the keys of
- * the abilities and the services it names. It keeps them from the first time an admin gives the plugin a
- * state it is handed in, and from then on, each time the registry meets another manifest in the folder, it
- * keeps that one, by the system ({@see keepManifest()}), so the audit trail holds each change once, with
- * the version and the keys before and after. Nothing waits for an admin to accept it.
+ * A record is made the first time an admin changes its plugin, inside that operation's transaction, under
+ * the id the plugin was listed under; while the table's migration is pending no plugin has a record, and
+ * the folders are still listed. A record keeps the manifest its plugin runs with, its version, its
+ * fingerprint and the keys of the abilities and the services it names, from the first time the plugin is
+ * given a state it is handed in, and each other manifest met in the folder after that is kept by the
+ * system, so the audit trail holds each change once, with the version and the keys before and after, and
+ * nothing waits for an admin to accept it.
  */
 final readonly class PluginRecords
 {
@@ -121,7 +120,7 @@ final readonly class PluginRecords
      * The state a plugin's record holds now, read from the table, not from what a caller read before.
      *
      * @param  int  $recordId  The record's row key.
-     * @return ?PluginState Null when there is no such record.
+     * @return ?PluginState Null for no such record.
      */
     public function stateNow(int $recordId): ?PluginState
     {
@@ -182,7 +181,6 @@ final readonly class PluginRecords
      * The plugin's record, made off if it has none. The caller is inside the operation's transaction,
      * with its actor set.
      *
-     * @param  InstalledPlugin  $plugin  The plugin.
      * @return PluginRecord|Refusal A refusal with code `unavailable` when another first change of it
      *                              holds it past the wait.
      */
@@ -208,8 +206,6 @@ final readonly class PluginRecords
      * Give a plugin's record a state, and, the first time it is given one it is handed in, the manifest
      * in its folder now to keep. The caller is inside the operation's transaction, with its actor set.
      *
-     * @param  PluginRecord  $record  The record.
-     * @param  PluginState  $state  The state.
      * @param  InstalledPlugin  $plugin  The plugin, with its folder as it is now.
      * @return bool Whether the record changed: false for the state it had.
      */
@@ -257,8 +253,6 @@ final readonly class PluginRecords
     /**
      * Set the manifest a record keeps: its version, its fingerprint and the keys of what it names.
      *
-     * @param  PluginRecord  $record  The record.
-     * @param  PluginManifest  $manifest  The manifest.
      * @param  string  $hash  The SHA-256 of its text, in hex.
      */
     private static function keep(PluginRecord $record, PluginManifest $manifest, string $hash): void
@@ -273,7 +267,7 @@ final readonly class PluginRecords
      * Keys as a record keeps them: in order, each once, apart by a comma and a space, so a change is read
      * by its keys before and after. None is the empty text.
      *
-     * @param  list<string>  $keys  The keys.
+     * @param  list<string>  $keys
      */
     private static function keys(array $keys): string
     {

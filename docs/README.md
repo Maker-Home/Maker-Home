@@ -29,7 +29,9 @@ This folder holds the project's documents: the plan in brief, the specification,
 | `reference/permissions.md` | How permissions work: the endpoint declares and the catalogue follows, roles, certifications, keys and relationships, one request's check, and how a screen draws what a person may not do. Read to learn the mechanism |
 | `requirements/certifications.md` | The requirements of certifications: what one is, what tools and areas require, how one is granted, expires, is renewed and revoked, who may teach, and a certification's requirements, one row an id. Read to check a rule by its id |
 | `workflows/certifications.md` | The Certifications workflows step by step. Read to check that a requirement is complete |
-| `workflows/README.md`, `workflows/access.md`, `workflows/store.md`, `workflows/portal.md`, `workflows/admin.md`, `workflows/certifications.md` | The index of every workflow, and the Access, Store, Sign-in, website directory and pages, Admins and Certifications workflows step by step. Read to check that a requirement is complete |
+| `requirements/integrations.md` | The requirements of integrations: plugins, hooks, outgoing and incoming webhooks and rules, one row an id. Read to check a rule by its id |
+| `reference/pluginsAndHooks.md` | How plugins, hooks and rules work: a plugin is on or off and the using area's setting says which does what, the capabilities, the guard, a hook's path through the outbox, webhooks in and out, rules, and what adding a plugin looks like. Read to learn the mechanism |
+| `workflows/README.md`, `workflows/certifications.md`, `workflows/access.md`, `workflows/store.md`, `workflows/portal.md`, `workflows/admin.md` | The index of every workflow, and the moved areas' workflows step by step. Read to check that a requirement is complete |
 
 ## Where each id lives
 
@@ -40,7 +42,7 @@ This folder holds the project's documents: the plan in brief, the specification,
 | `SSO-1` to `SSO-11` | Sign-in for the hackerspace's other services (Future) | `futureIdeas.md` |
 | `SSO-12` to `SSO-20` | What is prepared for sign-in for the hackerspace's other services | `requirements/api.md` |
 | `APP-` | Building on the API | `requirements/api.md` |
-| `INT-` | Plugins, hooks and rules | `design.md` section 6 |
+| `INT-` | Plugins, hooks and rules | `requirements/integrations.md` |
 | `MEM-` | People and memberships | `design.md` section 7 |
 | `AGR-` | Agreements and the liability waiver | `design.md` section 7.1 |
 | `SVC-` | The Store's items | `requirements/store.md` |

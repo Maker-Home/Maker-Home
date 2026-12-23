@@ -13,7 +13,7 @@ use App\Support\Api\CursorPager;
 use App\Support\Api\MergedBound;
 
 /**
- * One type of line in a person's activity (ADM-2, R525, P6): the part that keeps the
+ * One type of line in a person's activity (ADM-2, P6): the part that keeps the
  * records implements one and adds it to {@see ActivitySources} under its type, from its own
  * service provider, so the activity part names no other part.
  *
@@ -27,9 +27,7 @@ use App\Support\Api\MergedBound;
  */
 interface ActivitySource
 {
-    /**
-     * The type of line it gives.
-     */
+    /** The type of line it gives. */
     public function type(): ActivityType;
 
     /**

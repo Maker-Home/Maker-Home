@@ -11,13 +11,9 @@ namespace App\Contracts;
  */
 interface TextResource
 {
-    /**
-     * The media type of every answer of the class, such as `text/calendar`, with no parameters.
-     */
+    /** The media type of every answer of the class, such as `text/calendar`, with no parameters. */
     public static function mediaType(): string;
 
-    /**
-     * The whole document, in UTF-8.
-     */
+    /** The whole document, in UTF-8. */
     public function text(): string;
 }

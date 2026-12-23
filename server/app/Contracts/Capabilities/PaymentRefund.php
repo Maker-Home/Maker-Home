@@ -10,7 +10,7 @@ use App\Support\Integrations\PaymentFields;
 use App\Support\Memberships\Money;
 
 /**
- * A refund as a payment plugin gives it (docs/design.md section 8.2), in the system's own terms: it
+ * A refund as a payment plugin gives it (PAY-2), in the system's own terms: it
  * succeeded, is pending, or failed with one of the four reasons, under the system's own id for it.
  */
 final readonly class PaymentRefund

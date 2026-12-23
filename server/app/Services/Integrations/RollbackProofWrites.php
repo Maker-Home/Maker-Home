@@ -9,21 +9,19 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Writes working state that must outlast the transaction it is written in (INT-11,
- * SEC-26): a plugin's fault, and an incoming call refused at the door. Each is a fact about something
- * that happened, so it is kept when the operation or the job around it rolls back, which a refused call
- * and a plugin that failed usually make it do.
+ * Writes working state that must outlast the transaction it is written in (INT-11, SEC-26): a fact about
+ * something that happened, such as a plugin's fault or an incoming call refused at the door, kept when
+ * the operation or the job around it rolls back.
  *
  * A write runs at once, and again just after each transaction around it rolls back, until it stands
- * outside every transaction that was undone. A transaction that commits keeps the first write, so a write
- * is never kept twice. Only working tables are written so: a record's change rolls back with its
- * operation. A write inside a transaction marks the try of the API write it is made in as one that is never
- * run again ({@see TransactionTry}), since a second try would write the fact a second time (API-28).
+ * outside every transaction that was undone; a transaction that commits keeps the first write, so a
+ * write is never kept twice. Only working tables are written so, since a record's change rolls back with
+ * its operation. A write inside a transaction marks the try of the API write it is made in as one that is
+ * never run again, since a second try would write the fact a second time (API-28).
  */
 final readonly class RollbackProofWrites
 {
     /**
-     * @param  ConnectionResolverInterface  $connections  The database.
      * @param  TransactionTry  $tries  The try of an API write open now, marked by a write made in it.
      */
     public function __construct(private ConnectionResolverInterface $connections, private TransactionTry $tries) {}

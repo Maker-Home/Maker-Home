@@ -18,8 +18,6 @@ use App\Support\PublicId;
  */
 interface PersonRecordResource
 {
-    /**
-     * The person whose fields these are; null for a record that belongs to nobody yet.
-     */
+    /** The person whose fields these are; null for a record that belongs to nobody yet. */
     public function personId(): ?PublicId;
 }

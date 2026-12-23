@@ -23,11 +23,7 @@ final readonly class PluginSettingChoice
         public string $name,
     ) {}
 
-    /**
-     * The answer for a pick.
-     *
-     * @param  SettingChoice  $choice  The pick.
-     */
+    /** The answer for a pick. */
     public static function of(SettingChoice $choice): self
     {
         return new self($choice->id, $choice->name);

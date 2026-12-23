@@ -13,19 +13,19 @@ use App\Support\Api\CursorPager;
 use App\Support\Refusal;
 
 /**
- * List the installed plugins (INT-2, ADM-4, INT-15, R575, SEC-6): every plugin whose folder is in
- * place and of which the caller may be shown something, and, to a caller who may see plugins' settings, each
- * plugin that is on whose files are missing, from its record alone and marked so, which leaves the list once
- * it is disabled; a list of one capability holds none of these, each with the sections of its page the caller
- * may be shown but its lines, in name order, one capability's or one state's when asked. A plugin's
- * state is a part of its settings, so a list asked for one state holds only plugins whose settings the
- * caller may see. The list is the folders, so it is held whole and paged by the shared pager.
+ * List the installed plugins (INT-2, INT-6, ADM-4, INT-15, SEC-6): every plugin whose folder is in place and
+ * of which the caller may be shown something, and, to a caller who may see plugins' settings, each plugin
+ * that is on whose files are missing, from its record alone and marked so, which leaves the list once it is
+ * disabled; a list of one capability holds none of these. Each plugin comes with the sections of its page
+ * the caller may be shown but its lines, in name order, one capability's or one state's when asked. A
+ * plugin's state is a part of its settings, so a list asked for one state holds only plugins whose settings
+ * the caller may see. The list is the folders, so it is held whole and paged.
  */
 final readonly class ListPlugins
 {
     /**
      * @param  PluginListing  $listing  The list as the caller is given it.
-     * @param  CursorPager  $pager  Pages the list.
+     * @param  CursorPager  $pager  Slices the whole list into pages.
      */
     public function __construct(
         private PluginListing $listing,

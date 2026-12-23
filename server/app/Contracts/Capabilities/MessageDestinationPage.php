@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Capabilities;
 
 /**
- * One page of the chat channels a message transport can manage the members of (SLK-4, D288).
+ * One page of the chat channels a message transport can manage the members of (SLK-4).
  */
 final readonly class MessageDestinationPage
 {

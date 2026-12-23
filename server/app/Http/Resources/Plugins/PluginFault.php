@@ -20,7 +20,7 @@ final readonly class PluginFault
      * @param  PluginFaultType  $type  How the plugin failed.
      * @param  string  $action  What the plugin was asked to do, as `<capability>.<call>`: a name of code, as
      *                          the plugin's capability is, for a client to put in words of its own. Empty
-     *                          where it was not recorded.
+     *                          where none was recorded.
      * @param  string  $summary  What happened, as the guard recorded it, in words alone.
      * @param  ?PublicId  $requestId  The request it happened in; null in work no request led to.
      */

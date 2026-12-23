@@ -23,11 +23,7 @@ final readonly class PluginProblemLine
         public ?\DateTimeInterface $since,
     ) {}
 
-    /**
-     * The line of a problem.
-     *
-     * @param  PluginProblem  $problem  The problem.
-     */
+    /** The line of a problem. */
     public static function of(PluginProblem $problem): self
     {
         return new self($problem->title, $problem->detail, $problem->since);

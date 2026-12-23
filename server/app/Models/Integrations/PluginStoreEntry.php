@@ -16,9 +16,11 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One value a plugin keeps in its own store (INT-6, SEC-4), as JSON text, or, for a
- * secret, as text encrypted through the keyring. Exactly one of the two columns holds it. Its shape is the
- * plugin's own. Written only through {@see PluginStores}.
+ * One value a plugin keeps in its own store (INT-6, SEC-4), as JSON text, or, for a secret, as text
+ * encrypted through the keyring.
+ *
+ * Exactly one of the two columns holds it. Its shape is the plugin's own. Written only through
+ * {@see PluginStores}.
  *
  * @property int $id
  * @property string $public_id
@@ -39,9 +41,7 @@ final class PluginStoreEntry extends Model implements AuditedRecord
     /** How a moment is given to the database: with its microseconds and its offset. */
     public const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
 
-    /**
-     * The format the model writes its moments in.
-     */
+    /** The format the model writes its moments in. */
     #[\Override]
     public function getDateFormat(): string
     {
@@ -66,11 +66,7 @@ final class PluginStoreEntry extends Model implements AuditedRecord
         ];
     }
 
-    /**
-     * The plugin is named by its record's public id in the trail.
-     *
-     * @return array<string, AuditReference>
-     */
+    /** @return array<string, AuditReference> */
     #[\Override]
     public static function auditReferences(): array
     {
@@ -90,11 +86,7 @@ final class PluginStoreEntry extends Model implements AuditedRecord
         return ['key'];
     }
 
-    /**
-     * The columns' PHP types.
-     *
-     * @return array<string, string>
-     */
+    /** @return array<string, string> */
     #[\Override]
     protected function casts(): array
     {

@@ -13,20 +13,16 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
- * Change a plugin's keys and settings (INT-6, SEC-4, SEC-65): only the settings its
- * manifest declares, each of its declared type; a null takes a value away. A secret is stored encrypted
- * and never shown again. An address is checked as it is saved, and again at every call. A change that
- * gives, changes or takes away a secret is told to the board afterwards. The setting of a plugin's dev mode
- * stays on and is not saved off on a development site; on a production site it is saved as any other
- * setting (D278). The operation asks for a standing
- * reauthentication.
+ * Change a plugin's keys and settings (INT-6, SEC-4, SEC-65): only the settings its manifest declares, each
+ * of its declared type; a null takes a value away. A secret is stored encrypted and never shown again. An
+ * address is checked as it is saved, and again at every call. A change that gives, changes or takes away a
+ * secret is told to the board afterwards. The setting of a plugin's dev mode stays on and is not saved off
+ * on a development site; on a production site it is saved as any other setting (OPS-6). The operation asks
+ * for a standing reauthentication.
  */
 final readonly class ChangePluginSettings
 {
-    /**
-     * @param  PluginAdministration  $administration  Makes the change.
-     * @param  PluginResources  $resources  Makes the answer.
-     */
+    /** The service that makes the change, and the maker of the answer. */
     public function __construct(
         private PluginAdministration $administration,
         private PluginResources $resources,

@@ -29,9 +29,9 @@ interface IntegrationKeyVerifier
     public function verify(#[\SensitiveParameter] string $presentedKey, string $calledFrom, ?string $userAgent): ?VerifiedIntegrationKey;
 
     /**
-     * The key a frontend carries for a browser (HW-13), when it is a live key. It is
-     * checked as {@see verify()} checks a key, and its call is stamped, but what its own program last said
-     * of itself is left as it was: the call is the frontend's, and so is its `User-Agent`.
+     * The key a frontend carries for a browser (HW-13), when it is a live key. It is checked as
+     * {@see verify()} checks a key, and its call is stamped, but what its own program last said of itself
+     * is not changed: the call is the frontend's, and so is its `User-Agent`.
      *
      * @param  string  $presentedKey  The header's value, exactly as sent.
      * @param  string  $calledFrom  The address the frontend states for the browser.

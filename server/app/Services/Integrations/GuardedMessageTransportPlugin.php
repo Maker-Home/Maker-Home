@@ -24,56 +24,36 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
- * A message transport as the core is handed it (INT-11): every call goes through the
- * guard, and a message on a channel or to a type of recipient the plugin does not declare is refused
- * before the plugin is asked. A message the plugin took is answered as sent even when the call ran
- * past its time, since it would go twice if it were sent again (R101). An account is looked up only of a
- * transport that declares it finds one.
+ * A message transport as the core is handed it (INT-11): every call of the contract and of the abilities
+ * that add calls (SLK-4, MSG-12) goes through the guard.
  *
- * The calls of the ability to manage a chat channel's members ({@see ChatChannelMembership}, SLK-4) go
- * through the guard too, and only to a transport that declares the ability and implements its calls: the
- * core asks before it relies on one, and a call to one that does not is a fault of the core's, which
- * throws. A chat channel created is kept when the call ran past its time, since creating it again would
- * fail on its name; an addition answers exactly the accounts asked for, or is nonsense.
- *
- * The call of the ability to post to destinations ({@see MessageDestinations}, MSG-12) goes through the
- * guard the same way, and only to a transport that declares it: a list that is not of destinations, holds
- * one twice or holds more than the most is nonsense, and so is a destination with a `descriptionMaxLength`
- * from a transport that does not declare it manages chat channel descriptions.
- *
- * The calls of the ability to keep an announcement in a chat channel's description
- * ({@see ChatChannelDescription}, MSG-12) go through the guard the same way, and only to a transport that
- * declares the ability and implements its calls; a call to one that does not throws. An answer is allowed
- * where it is a string of valid UTF-8, and anything else is nonsense. An answer that ran past its time is
- * not kept: it is a fault, answered `unavailable`, and the core gets the description again on its next run.
+ * A message on a channel or to a type of recipient the plugin does not declare is refused before the
+ * plugin is asked, and a call of an ability it does not declare throws, since the core asks before it
+ * relies on one. A message the plugin took is answered as sent even when the call ran past its time,
+ * since it would go twice if sent again (MSG-8), and a chat channel created is kept the same way, since
+ * creating it again would fail on its name; a description read or set late is a fault, answered
+ * `unavailable`. An answer is held to what was asked: an addition names exactly the accounts asked for, a
+ * list of destinations holds each once and no more than the most, with a `descriptionMaxLength` only from
+ * a transport that manages descriptions, and a description is a string of valid UTF-8; anything else is
+ * nonsense.
  */
 final readonly class GuardedMessageTransportPlugin implements MessageTransportInterface
 {
-    /**
-     * @param  PluginGuard  $guard  The boundary.
-     * @param  InstalledPlugin  $plugin  Which plugin it is.
-     * @param  MessageTransportInterface  $inner  The plugin itself.
-     */
+    /** @param  InstalledPlugin  $plugin  Which plugin it is, for what it declares and its name. */
     public function __construct(
         private PluginGuard $guard,
         private InstalledPlugin $plugin,
         private MessageTransportInterface $inner,
     ) {}
 
-    /**
-     * The plugin's own test, guarded.
-     */
+    /** The plugin's own test, guarded. */
     #[\Override]
     public function selfTest(): SelfTestResult|Refusal
     {
         return $this->guard->call($this->plugin, 'messageTransportInterface.selfTest', fn (): SelfTestResult|Refusal => $this->inner->selfTest(), static fn (mixed $answer): bool => $answer instanceof SelfTestResult);
     }
 
-    /**
-     * Carry one message, guarded.
-     *
-     * @param  OutgoingMessage  $message  The message.
-     */
+    /** Carry one message, guarded; `channelUnsupported` for a channel or a type of recipient the plugin does not declare. */
     #[\Override]
     public function send(OutgoingMessage $message): SentMessage|Refusal
     {
@@ -89,9 +69,7 @@ final readonly class GuardedMessageTransportPlugin implements MessageTransportIn
     }
 
     /**
-     * Find the account of a person by their email address, guarded.
-     *
-     * @param  string  $email  The person's email address.
+     * Find the account of a person by their email address, guarded; null for none.
      *
      * @throws \LogicException When the plugin does not declare that it finds an account.
      */
@@ -143,8 +121,6 @@ final readonly class GuardedMessageTransportPlugin implements MessageTransportIn
     /**
      * Make the transport's own account a member of a chat channel, guarded.
      *
-     * @param  string  $channelId  The chat channel's id.
-     *
      * @throws \LogicException When the plugin does not declare that it manages chat channels' members.
      */
     public function joinChatChannel(string $channelId): ChatChannelMemberChange|Refusal
@@ -157,7 +133,6 @@ final readonly class GuardedMessageTransportPlugin implements MessageTransportIn
     /**
      * List one page of a chat channel's members, guarded.
      *
-     * @param  string  $channelId  The chat channel's id.
      * @param  ?string  $cursor  The `nextCursor` of the page before; null for the first page.
      *
      * @throws \LogicException When the plugin does not declare that it manages chat channels' members.
@@ -172,7 +147,6 @@ final readonly class GuardedMessageTransportPlugin implements MessageTransportIn
     /**
      * Add accounts to a chat channel, guarded. An answer that does not name exactly the accounts asked for is nonsense.
      *
-     * @param  string  $channelId  The chat channel's id.
      * @param  list<string>  $accounts  The accounts' addresses, each once, at most {@see ChatChannelMembersAdded::MOST}.
      *
      * @throws \LogicException When the plugin does not declare that it manages chat channels' members, or no
@@ -195,9 +169,6 @@ final readonly class GuardedMessageTransportPlugin implements MessageTransportIn
 
     /**
      * Remove one account from a chat channel, guarded.
-     *
-     * @param  string  $channelId  The chat channel's id.
-     * @param  string  $account  The account's address.
      *
      * @throws \LogicException When the plugin does not declare that it manages chat channels' members.
      */
@@ -228,8 +199,6 @@ final readonly class GuardedMessageTransportPlugin implements MessageTransportIn
     /**
      * Get the text a chat channel's description holds, guarded.
      *
-     * @param  string  $channelId  The chat channel's id.
-     *
      * @throws \LogicException When the plugin does not declare that it manages chat channel descriptions.
      */
     public function getDescription(string $channelId): string|Refusal
@@ -242,7 +211,6 @@ final readonly class GuardedMessageTransportPlugin implements MessageTransportIn
     /**
      * Set the text a chat channel's description holds, guarded.
      *
-     * @param  string  $channelId  The chat channel's id.
      * @param  string  $text  The whole text the description is to hold.
      *
      * @throws \LogicException When the plugin does not declare that it manages chat channel descriptions.
@@ -254,17 +222,13 @@ final readonly class GuardedMessageTransportPlugin implements MessageTransportIn
         return $this->guard->call($this->plugin, 'messageTransportInterface.setDescription', static fn (): string|Refusal => $description->setDescription($channelId, $text), static fn (mixed $answer): bool => self::isText($answer));
     }
 
-    /**
-     * Whether the plugin keeps an announcement in a chat channel's description: it declares the ability.
-     */
+    /** Whether the plugin keeps an announcement in a chat channel's description: it declares the ability and implements its calls. */
     public function managesChatChannelDescriptions(): bool
     {
         return $this->plugin->can(MessageTransportAbility::ManagesChatChannelDescriptions) && $this->inner instanceof ChatChannelDescription;
     }
 
-    /**
-     * Whether the plugin manages the members of its chat channels: it declares the ability.
-     */
+    /** Whether the plugin manages the members of its chat channels: it declares the ability and implements its calls. */
     public function managesChatChannelMembers(): bool
     {
         return $this->plugin->can(MessageTransportAbility::ManagesChatChannelMembers) && $this->inner instanceof ChatChannelMembership;

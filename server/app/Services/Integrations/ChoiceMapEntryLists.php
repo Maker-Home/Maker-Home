@@ -17,15 +17,12 @@ use App\Services\Reports\Money\MoneyReportWords;
  */
 final readonly class ChoiceMapEntryLists
 {
-    /**
-     * @param  PluginRegistry  $registry  The payment plugins that are on.
-     */
+    /** @param  PluginRegistry  $registry  The payment plugins that are on. */
     public function __construct(private PluginRegistry $registry) {}
 
     /**
      * The entries of a list, by key, in the order a page shows them.
      *
-     * @param  ChoiceMapEntries  $list  The list.
      * @return array<string, string> Each entry's name, by its key.
      */
     public function entries(ChoiceMapEntries $list): array

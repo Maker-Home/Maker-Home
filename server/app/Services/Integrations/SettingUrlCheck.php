@@ -18,7 +18,6 @@ final readonly class SettingUrlCheck
     /**
      * Whether an address may be saved.
      *
-     * @param  string  $url  The address.
      * @param  string  $key  The setting's key, for the refusal.
      * @return true|Refusal A refusal with code `addressRefused`.
      */

@@ -15,7 +15,6 @@ final readonly class HookDelivery
      * The fields, as the contract names them.
      *
      * @param  string  $id  The hook's own id. The same on every delivery of it.
-     * @param  HookName|string  $name  The hook.
      * @param  int  $version  The version of this hook's payload.
      * @param  \DateTimeImmutable  $happenedAt  When it happened.
      * @param  array<string, string>  $ids  The ids of the records the hook is about, by name.

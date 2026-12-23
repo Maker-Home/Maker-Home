@@ -8,7 +8,7 @@ use App\Enums\Integrations\StorageAbility;
 use App\Support\Refusal;
 
 /**
- * The `storageInterface` capability (docs/design.md section 6.2, SEC-17, CNT-3): where the system keeps
+ * The `storageInterface` capability (INT-1, SEC-17, CNT-3): where the system keeps
  * the files it stores, a photo, a page's file, an export, already in the form the core keeps them in,
  * encrypted where their purpose asks. It puts a stream at a path, reads one back as a stream, deletes one
  * and says whether one exists. Whether it lists every path it holds is its declared ability
@@ -39,7 +39,7 @@ interface StorageInterface extends PluginInterface
      * Read a kept object back, as a stream read from its start.
      *
      * @param  StoredObject  $object  The object, as {@see put()} answered it.
-     * @return \SplFileObject|Refusal A refusal with code `notFound` when it no longer holds it, `invalidArgument`
+     * @return \SplFileObject|Refusal A refusal with code `notFound` when it does not hold it, `invalidArgument`
      *                                for a path outside its store, `unavailable` when it cannot now.
      */
     public function readStream(StoredObject $object): \SplFileObject|Refusal;
@@ -47,7 +47,6 @@ interface StorageInterface extends PluginInterface
     /**
      * Whether an object exists in its store.
      *
-     * @param  StoredObject  $object  The object.
      * @return bool|Refusal A refusal with code `invalidArgument` for a path outside its store, `unavailable` when
      *                      it cannot say now.
      */
@@ -56,8 +55,7 @@ interface StorageInterface extends PluginInterface
     /**
      * Delete a kept object.
      *
-     * @param  StoredObject  $object  The object.
-     * @return true|Refusal A refusal with code `notFound` when it no longer holds it, `invalidArgument` for a
+     * @return true|Refusal A refusal with code `notFound` when it does not hold it, `invalidArgument` for a
      *                      path outside its store, `unavailable` when it cannot now.
      */
     public function delete(StoredObject $object): true|Refusal;

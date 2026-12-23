@@ -6,7 +6,7 @@ namespace App\Http\Resources\Plugins;
 
 /**
  * One entry of the core's list a map of picks is keyed by (INT-17), with what its fields are
- * set to. An entry kept that the list no longer holds, such as a payment plugin turned off, is given too.
+ * set to. An entry kept that is not in the list now, such as a payment plugin turned off, is given too.
  */
 final readonly class PluginSettingEntry
 {

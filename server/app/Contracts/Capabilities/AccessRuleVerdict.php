@@ -34,17 +34,13 @@ final readonly class AccessRuleVerdict
         public ?string $words,
     ) {}
 
-    /**
-     * The rule lets the person in, as far as it is concerned.
-     */
+    /** The rule lets the person in, as far as it is concerned. */
     public static function allow(): self
     {
         return new self(AccessRuleDecision::Allow, null, null);
     }
 
-    /**
-     * The rule has nothing to say about this request.
-     */
+    /** The rule has nothing to say about this request. */
     public static function noOpinion(): self
     {
         return new self(AccessRuleDecision::NoOpinion, null, null);
@@ -74,7 +70,7 @@ final readonly class AccessRuleVerdict
     }
 
     /**
-     * The rule failed, which counts as a denial. Given only by the rules' caller, for a rule that threw,
+     * The rule failed, which counts as a denial. Answered by the core alone, never by a rule, for one that threw,
      * took too long, answered nonsense, changed the level of transactions or answered this itself.
      *
      * @param  string  $words  What failed, in words for the log: the plugin's name, never what it threw.
@@ -84,19 +80,13 @@ final readonly class AccessRuleVerdict
         return new self(AccessRuleDecision::Failed, null, $words);
     }
 
-    /**
-     * Whether a reason code is of the form a denial's must be.
-     *
-     * @param  string  $code  The code.
-     */
+    /** Whether a reason code is of the form a denial's must be. */
     public static function isCode(string $code): bool
     {
         return preg_match('/^[A-Za-z][A-Za-z0-9]{0,'.(self::CODE_MAX_LENGTH - 1).'}\z/', $code) === 1;
     }
 
-    /**
-     * Whether the rule failed.
-     */
+    /** Whether the rule failed. */
     public function isFailed(): bool
     {
         return $this->outcome === AccessRuleDecision::Failed;

@@ -24,7 +24,7 @@ final readonly class SessionListingRequest
      * @param  string  $url  The url of the session's page here, where a person registers and pays.
      * @param  list<SessionListingDate>  $dates  Each date the listing names, in time order: one session's
      *                                           start and end, or those of a run of repeats' sessions to
-     *                                           come (R421).
+     *                                           come (EVT-38).
      * @param  string  $location  Where it is, in words, as the session's page names it (EVT-29).
      * @param  SessionRegistration  $registration  How a person comes, in the session's own terms (EVT-28).
      * @param  ?SessionListingPicture  $picture  The session's picture, by a URL anyone can read; null where

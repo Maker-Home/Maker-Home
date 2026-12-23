@@ -16,7 +16,7 @@ use App\Services\Database\ForegroundStepScheduler;
 interface DeferredStepScheduler
 {
     /**
-     * Schedule the steps of one migration that are not yet done, or every one of them again.
+     * Schedule the steps of one migration that are still to run, or every one of them again.
      *
      * @param  string  $migration  The migration's name, its file name without `.php`.
      * @param  bool  $everyStepAgain  Run every step and the cleanup again, those that had succeeded too:

@@ -8,21 +8,15 @@ use App\Models\Hooks\WebhookSubscription;
 use App\Services\Hooks\WebhookSubscriptions;
 
 /**
- * Remove an outgoing webhook subscription (INT-8): nothing more is delivered to its
- * address, a delivery still waiting among them. Its delivery log stays.
+ * Remove an outgoing webhook subscription (INT-8): nothing more is delivered to its address, a delivery
+ * still waiting among them. Its delivery log stays.
  */
 final readonly class RemoveWebhookSubscription
 {
-    /**
-     * @param  WebhookSubscriptions  $subscriptions  The subscriptions.
-     */
+    /** The subscriptions. */
     public function __construct(private WebhookSubscriptions $subscriptions) {}
 
-    /**
-     * Remove it.
-     *
-     * @param  WebhookSubscription  $webhookSubscriptionId  The subscription the path named, one that holds.
-     */
+    /** Remove it, one that holds. */
     public function __invoke(WebhookSubscription $webhookSubscriptionId): null
     {
         $this->subscriptions->remove($webhookSubscriptionId);

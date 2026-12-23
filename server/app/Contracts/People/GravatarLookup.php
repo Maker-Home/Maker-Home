@@ -16,7 +16,7 @@ interface GravatarLookup
      * Ask the service for the picture of an address.
      *
      * @param  string  $addressHash  The SHA-256, in hex, of the trimmed, lower-cased address.
-     * @return string|Refusal|null The picture's bytes as the service sent them, not yet checked; null where
+     * @return string|Refusal|null The picture's bytes as the service sent them, unchecked; null where
      *                             the service has none; a refusal with code `unavailable` or
      *                             `addressRefused` for any other answer, or none.
      */

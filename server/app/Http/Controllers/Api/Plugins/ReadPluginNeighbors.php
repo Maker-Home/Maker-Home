@@ -16,20 +16,18 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
- * Read where a plugin stands in the list of installed plugins (ADM-1, INT-2, R575, SEC-6): the
- * plugins before and after it under the list's own filters and name order, its place and the total, so that a
- * plugin's page can step through the list. The list is the one the caller is given, so a plugin the caller may
- * be shown nothing of is never a neighbor; a plugin that is on whose files are missing is in the list but has no
- * page, so it is never a neighbor either and is not counted. A plugin whose files are missing is not found, and a
- * plugin of which the caller may be shown nothing is refused naming the permission to view plugins' settings,
- * each as reading the plugin answers it. Each neighbor is named by its name, as the list's row gives it. The
- * list is worked out afresh and nothing is kept.
+ * Read where a plugin stands in the list of installed plugins (ADM-1, INT-2, INT-6, SEC-6): the plugins before
+ * and after it under the list's own filters and name order, its place and the total, so that a client can
+ * step through the list from one plugin. The list is the one the caller is given, so a plugin the caller may
+ * be shown nothing of is never a neighbor; a plugin that is on whose files are missing is in the list but
+ * has no page, so it is never a neighbor either and is not counted. A plugin whose files are missing is not
+ * found, and a plugin of which the caller may be shown nothing is refused naming the permission to view
+ * plugins' settings, each as reading the plugin answers it. Each neighbor is named by its name, as the list's
+ * row gives it. The list is worked out afresh and nothing is kept.
  */
 final readonly class ReadPluginNeighbors
 {
-    /**
-     * @param  PluginListing  $listing  The list as the caller is given it.
-     */
+    /** The list as the caller is given it. */
     public function __construct(private PluginListing $listing) {}
 
     /**

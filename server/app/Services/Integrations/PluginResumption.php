@@ -7,10 +7,10 @@ namespace App\Services\Integrations;
 use App\Support\Integrations\InstalledPlugin;
 
 /**
- * What each part does when an admin gives a plugin a state it is handed in (INT-15,
- * OPS-13): work that waited for it while it could not be handed out goes on. The incoming webhooks part
- * adds the pushing of the jobs for its waiting calls, in its own service provider. Each step runs inside
- * the admin's change, so what it pushes commits with it.
+ * What each part does when an admin gives a plugin a state it is handed in (INT-15, OPS-13): work that
+ * waited for it while it could not be handed out goes on.
+ *
+ * Each step runs inside the admin's change, so what it pushes commits with it.
  */
 final class PluginResumption
 {
@@ -27,11 +27,7 @@ final class PluginResumption
         $this->steps[] = $step;
     }
 
-    /**
-     * Take every step for a plugin that is handed out again.
-     *
-     * @param  InstalledPlugin  $plugin  The plugin, as it now is.
-     */
+    /** Take every step for a plugin that is handed out again, as it now is. */
     public function resume(InstalledPlugin $plugin): void
     {
         foreach ($this->steps as $step) {

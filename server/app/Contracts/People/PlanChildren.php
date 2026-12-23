@@ -7,7 +7,7 @@ namespace App\Contracts\People;
 use App\Models\People\Person;
 
 /**
- * The children a payer added to a plan (MEM-2, D273, ACC-18): a person added in an age band
+ * The children a payer added to a plan (MEM-2, AGE-3, ACC-18): a person added in an age band
  * that ends by 18 is a child on the plan, and until they have signed in once they are given no access card
  * and come in with their parent. What binding a card refuses for them is asked here. The rule is for nobody
  * else without a sign-in, a person the move from the old system brought included. It is the answer the

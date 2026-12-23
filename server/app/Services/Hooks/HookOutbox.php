@@ -15,11 +15,11 @@ use Illuminate\Database\Query\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
- * The hook outbox (INT-7, D154): one row for each hook announced, written in the
- * transaction of the change behind it, and read back, locked, by the job that fans it out once.
+ * The hook outbox (INT-7, AUD-1): one row for each hook announced, written in the transaction of the
+ * change behind it, and read back, locked, by the job that fans it out once.
  *
  * Once a hook is fanned out its row is needed only by the deliveries made from it, which name it, so a
- * row fanned out that no delivery names any more is purged. A row not yet fanned out never is.
+ * row fanned out that no delivery names is purged. A row that is not fanned out never is.
  */
 final readonly class HookOutbox
 {
@@ -29,10 +29,7 @@ final readonly class HookOutbox
     /** How the payload's parts are written as JSON. */
     private const int JSON_FLAGS = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR;
 
-    /**
-     * @param  WorkingStore  $store  Writes and reads the table.
-     * @param  ClockInterface  $clock  The time now.
-     */
+    /** The store that writes and reads the table, and the clock. */
     public function __construct(
         private WorkingStore $store,
         private ClockInterface $clock,
@@ -40,8 +37,6 @@ final readonly class HookOutbox
 
     /**
      * Keep one hook, in the caller's transaction.
-     *
-     * @param  HookAnnouncement  $hook  The hook.
      *
      * @throws \JsonException When the payload cannot be written as JSON.
      */
@@ -70,7 +65,6 @@ final readonly class HookOutbox
      * A hook still to be fanned out, locked until the caller's transaction ends, so that two runs of its
      * job cannot both fan it out.
      *
-     * @param  string  $hookId  The hook's public id.
      * @return ?array{rowId: int, hook: HookAnnouncement} Null when there is no such hook, or it has been fanned out.
      *
      * @throws \JsonException When a stored part is not JSON.
@@ -86,11 +80,7 @@ final readonly class HookOutbox
         return ['rowId' => (int) $row->id, 'hook' => $this->announcement($row)];
     }
 
-    /**
-     * Mark a hook fanned out, in the transaction that fanned it out.
-     *
-     * @param  int  $rowId  The hook's row key.
-     */
+    /** Mark a hook, by its row key, fanned out, in the transaction that fanned it out. */
     public function markFannedOut(int $rowId): void
     {
         $now = CarbonImmutable::instance($this->clock->now())->utc()->format(self::MOMENT_FORMAT);
@@ -111,8 +101,6 @@ final readonly class HookOutbox
 
     /**
      * The hook a row holds.
-     *
-     * @param  object  $row  The row, as the query builder reads it.
      *
      * @throws \JsonException When a stored part is not JSON.
      * @throws \LogicException When the row holds what this class never writes.
@@ -148,12 +136,7 @@ final readonly class HookOutbox
         );
     }
 
-    /**
-     * A nullable text column's value.
-     *
-     * @param  object  $row  The row, as the query builder reads it.
-     * @param  string  $column  The column.
-     */
+    /** A nullable text column's value. */
     private static function text(object $row, string $column): ?string
     {
         $value = $row->{$column} ?? null;

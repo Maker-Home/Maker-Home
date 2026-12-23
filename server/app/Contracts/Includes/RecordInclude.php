@@ -13,7 +13,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * One include of a record's read (API-25, R577, R578, P12): a part of the record that a
+ * One include of a record's read (API-25, P12): a part of the record that a
  * client asks for by name and that is answered beside the record. It declares itself as an operation
  * does, and the part that keeps its records adds it to {@see RecordIncludes} from its own
  * service provider, so the read names no other part.
@@ -24,9 +24,7 @@ use App\Support\Refusal;
  */
 interface RecordInclude
 {
-    /**
-     * Its name, which a caller sends in `include`.
-     */
+    /** Its name, which a caller sends in `include`. */
     public function name(): RecordIncludeName;
 
     /**
@@ -67,14 +65,10 @@ interface RecordInclude
      */
     public function statements(): int;
 
-    /**
-     * For a list, the operation id of the list that continues it; null for an object.
-     */
+    /** For a list, the operation id of the list that continues it; null for an object. */
     public function getListOperationId(): ?string;
 
-    /**
-     * For a list, how many items its first page holds, from 1 to 200; null for an object.
-     */
+    /** For a list, how many items its first page holds, from 1 to 200; null for an object. */
     public function size(): ?int;
 
     /**

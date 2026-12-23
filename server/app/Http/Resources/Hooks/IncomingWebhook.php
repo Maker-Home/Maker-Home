@@ -11,18 +11,16 @@ use App\Support\IncomingWebhooks\IncomingWebhookRow;
 use App\Support\PublicId;
 
 /**
- * One call a plugin's outside system made, as it was stored, as the API gives it (INT-9,
- * OPS-13). What its receiver kept of its body is given only where one call is read: it can hold a payer's
- * address or a reference to a payment method, and of a card never more than a saved method's display
- * hints. A refused call nobody proved keeps nothing of its body, and the purge clears what was kept of a
- * call once it is done with, which the answer says, since such a call cannot be replayed. A call whose
- * kept body cannot be read with the keys the server holds now is answered too, and says so where it is
- * read.
+ * One call a plugin's outside system made, as it was stored, as the API gives it (INT-9, OPS-13). What
+ * its receiver kept of its body is given only where one call is read: it can hold a payer's address or a
+ * reference to a payment method, and of a card never more than a saved method's display hints. A refused
+ * call nobody proved keeps nothing of its body, and the purge clears what was kept of a call once it is
+ * done with, which the answer says, since such a call cannot be replayed. A call whose kept body cannot be
+ * read with the keys the server holds now is answered too, and says so where it is read.
  */
 final readonly class IncomingWebhook
 {
     /**
-     * @param  PublicId  $id  The call's id.
      * @param  PublicId  $pluginId  The plugin it was made to.
      * @param  \DateTimeInterface  $receivedAt  When it arrived.
      * @param  IncomingWebhookState  $state  Where its processing stands; a call that was not proven is refused.
@@ -62,8 +60,6 @@ final readonly class IncomingWebhook
     /**
      * The answer for a stored call.
      *
-     * @param  IncomingWebhookRow  $row  The call.
-     * @param  PublicId  $pluginId  Its plugin's id.
      * @param  bool  $withBody  Whether the body is given: where one call is read.
      * @param  bool  $mayRefuse  Whether it can be given up now, as giving up decides it.
      */

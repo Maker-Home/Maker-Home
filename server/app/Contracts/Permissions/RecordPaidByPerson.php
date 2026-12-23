@@ -13,8 +13,6 @@ namespace App\Contracts\Permissions;
  */
 interface RecordPaidByPerson extends RecordOfPerson
 {
-    /**
-     * The row key of the person the record is billed to: a key the server keeps, never one that leaves it.
-     */
+    /** The row key of the person the record is billed to: a key the server keeps, never one that leaves it. */
     public function payerKey(): int;
 }

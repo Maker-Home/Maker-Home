@@ -8,9 +8,9 @@ use App\Support\Integrations\PaymentFields;
 
 /**
  * What a receiver did with a webhook (INT-9), and, for a payment plugin, what the webhook
- * reports (INT-16, section 8.2): the reports are answered here and never handed to the core by the
- * plugin itself. The worker that handled the webhook gives them to the core's {@see PaymentReports} and
- * {@see SubscriptionReports} after the plugin's guarded call has returned, in the same transaction and
+ * reports (INT-16, PAY-2): the reports are answered here and never handed to the core by the
+ * plugin itself. They are given to the core's {@see PaymentReports} and {@see SubscriptionReports}
+ * after the plugin's guarded call has returned, in the same transaction and
  * with the plugin's name, so a report is always of the plugin whose webhook was verified, and the core's
  * own work on it is neither timed nor faulted as the plugin's.
  */

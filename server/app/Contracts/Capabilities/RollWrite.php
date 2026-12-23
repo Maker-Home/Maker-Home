@@ -93,10 +93,7 @@ final readonly class RollWrite
         return self::found(new self(SourceRollWanted::Added, null, $email, $firstName, $lastName, $sourcePlanId));
     }
 
-    /**
-     * Whether the record is found by its id, from the person's link; where not, it is found by the email
-     * address alone.
-     */
+    /** Whether the record is found by its id, from the person's link; where not, it is found by the email address alone. */
     public function byLink(): bool
     {
         return $this->sourcePersonId !== null;
@@ -119,8 +116,6 @@ final readonly class RollWrite
      * A write that gives a way to find the record: the link's id, or with no link the email address and
      * the names to hold a record found by it to.
      *
-     * @param  self  $write  The write.
-     *
      * @throws \InvalidArgumentException When it gives none.
      */
     private static function found(self $write): self
@@ -135,11 +130,7 @@ final readonly class RollWrite
         return $write;
     }
 
-    /**
-     * A name as it is compared: case folded, trimmed, and each run of space one space.
-     *
-     * @param  string  $name  The name.
-     */
+    /** A name as it is compared: case folded, trimmed, and each run of space one space. */
     private static function folded(string $name): string
     {
         return mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', $name)));

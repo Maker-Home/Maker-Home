@@ -16,7 +16,7 @@ interface Teaching
 {
     /**
      * Whether the person is an instructor of a session that counts now: published or private, not
-     * canceled, taking registrations here, and not yet ended or with its attendance not submitted.
+     * canceled, taking registrations here, and not ended yet or with its attendance not submitted.
      *
      * @param  Person  $person  The person.
      */
@@ -49,7 +49,7 @@ interface Teaching
      * for them as the person's students (EVT-1). Only those of a program, or of one program, where asked.
      *
      * @param  int  $personKey  The person's row key.
-     * @param  ?int  $programKey  Only the sessiones of this program; null for the classes of any program.
+     * @param  ?int  $programKey  Only the sessions of this program; null for the classes of any program.
      */
     public function queryClassesTaughtNow(int $personKey, ?int $programKey = null): QueryBuilder;
 

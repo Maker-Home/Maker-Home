@@ -14,7 +14,7 @@ use App\Support\Stubs\SinglePurposeLinkTypes;
  * Single-purpose links (SEC-32, API-19, API-20): a link of one type for one record, whose
  * secret is exchanged for a token of the type's scope. A part asks for one where its message carries it,
  * in the worker that sends the message, in a short transaction of its own before the send, and puts the
- * secret into the notification's secret parameter (R42): never into a job's payload or a hook's facts.
+ * secret into the notification's secret parameter (MSG-8): never into a job's payload or a hook's facts.
  * Whether the link still works is derived from its record, which the type's owner answers in
  * {@see SinglePurposeLinkTypes}.
  *

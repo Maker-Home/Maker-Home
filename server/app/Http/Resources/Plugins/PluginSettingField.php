@@ -25,11 +25,7 @@ final readonly class PluginSettingField
         public ?string $list,
     ) {}
 
-    /**
-     * The answer for a field.
-     *
-     * @param  ManifestSetting  $field  The field.
-     */
+    /** The answer for a field, as the manifest declares it. */
     public static function of(ManifestSetting $field): self
     {
         return new self($field->key, $field->type, $field->description, $field->list);

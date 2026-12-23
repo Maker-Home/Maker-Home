@@ -7,7 +7,7 @@ namespace App\Contracts\Capabilities;
 use App\Enums\Integrations\PaymentFailureReason;
 
 /**
- * What a payment plugin answers when it completes a checkout (docs/design.md section 8.2): the charge
+ * What a payment plugin answers when it completes a checkout (PAY-2): the charge
  * it made, the method it saved, or both. A checkout that charges nothing and could not save its method
  * says why, in the system's own terms.
  */

@@ -10,7 +10,7 @@ use Symfony\Component\Mime\Email;
 
 /**
  * One mailer, built from one mailer's configuration, as a plugin is given it (SEC-25,
- * INT-6, R92): it sends a message and offers nothing else. Laravel's mailer holds the view factory, and
+ * INT-6): it sends a message and offers nothing else. Laravel's mailer holds the view factory, and
  * through it the container, so a plugin is never handed the mailer itself.
  */
 interface MailSender

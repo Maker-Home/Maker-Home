@@ -20,11 +20,7 @@ final readonly class PluginTestResult
         public string $detail,
     ) {}
 
-    /**
-     * The answer for a test's outcome.
-     *
-     * @param  SelfTestResult  $outcome  The outcome.
-     */
+    /** The answer for a test's outcome. */
     public static function of(SelfTestResult $outcome): self
     {
         return new self($outcome->passed, $outcome->detail);

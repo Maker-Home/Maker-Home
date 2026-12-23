@@ -10,8 +10,8 @@ use App\Support\Api\Caller;
 use App\Support\PublicId;
 
 /**
- * What the step for records asks of the permissions part about the person a path names (docs/design.md
- * R129, SEC-10, SEC-21): whose a record is, and what the caller would see of them were their role's
+ * What the step for records asks of the permissions part about the person a path names (SEC-10,
+ * SEC-21): whose a record is, and what the caller would see of them were their role's
  * powers live. So an operation about one person answers a caller who could never be given that person's
  * record exactly as it answers an id that names nobody, whether their powers are live or not, and only a
  * caller whose roles would show it is told that the second factor is needed. A record of a class is given

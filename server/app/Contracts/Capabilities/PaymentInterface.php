@@ -9,7 +9,7 @@ use App\Enums\Integrations\PaymentFailureReason;
 use App\Support\Refusal;
 
 /**
- * The `paymentInterface` capability (docs/design.md section 8.2, PAY-1 to PAY-4): takes payments, gives
+ * The `paymentInterface` capability (PAY-1 to PAY-4): takes payments, gives
  * them back and keeps saved methods at a payment company, and says where each stands in the system's own
  * terms. A plugin acts when told and decides nothing (P14): what is owed, when and by whom is the
  * core's, and none of it is read back from a plugin.
@@ -19,7 +19,7 @@ use App\Support\Refusal;
  * payment company's token with its hints (PAY-3). A charge and a refund each carry the system's own id, which the
  * payment company keeps as its reference, and an idempotency key made from the row they serve, so a repeat moves
  * money once and a charge whose answer was lost is found by {@see getCharge()} with no id of the
- * payment company's (PAY-16, R162). A repeat with the same key, after an answer that was lost, answers what the
+ * payment company's (PAY-16). A repeat with the same key, after an answer that was lost, answers what the
  * first call did and never charges again, even where the payment company takes no key of its own: such a
  * plugin reads by the reference first and acts only when it finds nothing.
  *
@@ -51,7 +51,6 @@ interface PaymentInterface extends PluginInterface
      * send the payer to. Nothing is charged. A checkout created and never completed runs out at the
      * payment company by itself.
      *
-     * @param  PaymentCheckoutRequest  $request  What it is for.
      * @return PaymentCheckout|Refusal A refusal with code `invalidArgument` for a redirect that was given
      *                                 no addresses; `unavailable` when the plugin cannot create it now.
      */
@@ -63,7 +62,6 @@ interface PaymentInterface extends PluginInterface
      * checkout it began under the completion's reference and its own id, for the amount and the saving it
      * was begun with; a charge it makes is taken, never only held.
      *
-     * @param  PaymentCheckoutCompletion  $completion  The checkout as begun, and the payer's entry.
      * @return PaymentCheckoutResult|Refusal A refusal with code `invalidArgument` for an entry it cannot read,
      *                                       for a checkout it never began or began otherwise, and for
      *                                       an entry of another checkout, which completes nothing;
@@ -74,11 +72,10 @@ interface PaymentInterface extends PluginInterface
 
     /**
      * Charge a saved payment method with the payer away, taking the money. A repeat with the same key answers
-     * what the first did and charges once. A method it no longer holds (deleted, never saved there, or
+     * what the first did and charges once. A method it does not hold (deleted, never saved there, or
      * gone at the company) is a failed charge with {@see PaymentFailureReason::NeverWorks}, kept under
      * the reference like any other.
      *
-     * @param  PaymentChargeRequest  $request  The charge.
      * @return PaymentCharge|Refusal A refusal with code `invalidArgument` from a plugin that does not declare
      *                               {@see PaymentAbility::ChargesPaymentMethods}; `unavailable` when
      *                               nothing was done. A decline is a failed charge, never a refusal.
@@ -93,7 +90,6 @@ interface PaymentInterface extends PluginInterface
      * charge ({@see PaymentRefundRequest::$externalCharge}) is found by the company's own id alone,
      * and only by a plugin that declares {@see PaymentAbility::RefundsExternalCharges}.
      *
-     * @param  PaymentRefundRequest  $request  The refund.
      * @return PaymentRefund|Refusal A refusal with code `invalidArgument` for a part refund from a plugin that
      *                               does not declare {@see PaymentAbility::RefundsInPart};
      *                               `notFound` for a charge it did not take, a hold not captured
@@ -103,10 +99,9 @@ interface PaymentInterface extends PluginInterface
     public function refund(PaymentRefundRequest $request): PaymentRefund|Refusal;
 
     /**
-     * Delete a saved method's token at the payment company. Deleting one it no longer has is done already, and
+     * Delete a saved method's token at the payment company. Deleting one it does not have is done already, and
      * answers the same.
      *
-     * @param  string  $token  The saved method's token.
      * @return true|Refusal A refusal with code `unavailable` when nothing was done.
      */
     public function deletePaymentMethod(#[\SensitiveParameter] string $token): true|Refusal;
@@ -115,7 +110,6 @@ interface PaymentInterface extends PluginInterface
      * Read a charge's state now, by the system's own id for it, for reconciliation and to find a charge
      * whose answer was lost (PAY-16).
      *
-     * @param  string  $referenceId  The system's own id for the charge.
      * @return PaymentCharge|Refusal|null Null when the payment company has no charge under that reference; a
      *                                    refusal with code `unavailable` when it cannot be asked now.
      */

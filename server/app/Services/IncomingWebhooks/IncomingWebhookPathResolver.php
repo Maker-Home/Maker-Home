@@ -8,20 +8,15 @@ use App\Contracts\PathRecordResolver;
 use App\Support\IncomingWebhooks\IncomingWebhookRow;
 use App\Support\PublicId;
 
-/**
- * Resolves `incomingWebhookId` in a path (SEC-10): a stored incoming call, by its id.
- */
+/** Resolves `incomingWebhookId` in a path (SEC-10): a stored incoming call, by its id. */
 final readonly class IncomingWebhookPathResolver implements PathRecordResolver
 {
-    /**
-     * @param  IncomingWebhookRows  $rows  The webhook queue.
-     */
+    /** The webhook queue. */
     public function __construct(private IncomingWebhookRows $rows) {}
 
     /**
-     * The call an id names.
+     * The call an id names; null for none.
      *
-     * @param  string  $value  The path segment.
      * @param  array<string, object>  $resolvedBefore  Nothing comes before it in a path.
      */
     #[\Override]
@@ -34,9 +29,7 @@ final readonly class IncomingWebhookPathResolver implements PathRecordResolver
         return $this->rows->find($value);
     }
 
-    /**
-     * None: its id is judged as a first record.
-     */
+    /** None: its id is judged as a first record. */
     #[\Override]
     public function parentParameter(): ?string
     {

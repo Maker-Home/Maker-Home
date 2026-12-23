@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Capabilities;
 
 /**
- * One object to keep at a storage plugin (docs/design.md section 6.2, SEC-17): its path, the stream of
+ * One object to keep at a storage plugin (INT-1, SEC-17): its path, the stream of
  * its bytes, already in the form the core keeps them in, and their size and SHA-256, so the plugin can
  * prove it kept them whole.
  */

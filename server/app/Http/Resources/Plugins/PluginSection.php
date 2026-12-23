@@ -10,7 +10,7 @@ use App\Http\Resources\Messages\DestinationsSection;
 use App\Support\Contract\Derived;
 
 /**
- * One section of a plugin's page (INT-6, R575): its type, and the one field of that type
+ * One section of a plugin's page (INT-6): its type, and the one field of that type
  * filled, the others null. A screen draws the sections in the order given and draws nothing else; a type
  * it does not know it passes over.
  */
@@ -33,51 +33,31 @@ final readonly class PluginSection
         public ?DestinationsSection $destinations = null,
     ) {}
 
-    /**
-     * The problems section.
-     *
-     * @param  PluginProblems  $problems  What it holds.
-     */
+    /** The problems section. */
     public static function ofProblems(PluginProblems $problems): self
     {
         return new self(PluginSectionType::Problems, problems: $problems);
     }
 
-    /**
-     * The settings section.
-     *
-     * @param  PluginSettings  $settings  What it holds.
-     */
+    /** The settings section. */
     public static function ofSettings(PluginSettings $settings): self
     {
         return new self(PluginSectionType::Settings, settings: $settings);
     }
 
-    /**
-     * The details section.
-     *
-     * @param  PluginDetails  $details  What it holds.
-     */
+    /** The details section. */
     public static function ofFacts(PluginDetails $details): self
     {
         return new self(PluginSectionType::Details, details: $details);
     }
 
-    /**
-     * An import source's section of its runs.
-     *
-     * @param  ImportRunsSection  $importRuns  What it holds.
-     */
+    /** An import source's section of its runs. */
     public static function ofImportRuns(ImportRunsSection $importRuns): self
     {
         return new self(PluginSectionType::ImportRuns, importRuns: $importRuns);
     }
 
-    /**
-     * A message transport's section of the destinations a post may go to.
-     *
-     * @param  DestinationsSection  $destinations  What it holds.
-     */
+    /** A message transport's section of the destinations a post may go to. */
     public static function ofDestinations(DestinationsSection $destinations): self
     {
         return new self(PluginSectionType::Destinations, destinations: $destinations);

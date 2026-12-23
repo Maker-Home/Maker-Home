@@ -32,18 +32,13 @@ use App\Support\Search\SearchWeight;
  */
 final readonly class PluginSearchSource implements SearchSource
 {
-    /**
-     * @param  PluginRegistry  $registry  The installed plugins.
-     * @param  Authorizer  $permissions  Whether the caller may view plugins.
-     */
+    /** @param  Authorizer  $permissions  Whether the caller may view plugins. */
     public function __construct(
         private PluginRegistry $registry,
         private Authorizer $permissions,
     ) {}
 
-    /**
-     * Plugins.
-     */
+    /** Plugins. */
     #[\Override]
     public function group(): SearchGroup
     {
@@ -62,9 +57,7 @@ final readonly class PluginSearchSource implements SearchSource
         return [Permission::SystemPluginSettingView];
     }
 
-    /**
-     * The name, and what it does.
-     */
+    /** The name, and what it does. */
     #[\Override]
     public function collection(): SearchCollection
     {
@@ -85,7 +78,6 @@ final readonly class PluginSearchSource implements SearchSource
     /**
      * The plugin itself, whose id is its record's.
      *
-     * @param  ChangedRecord  $record  A plugin's record.
      * @return list<string>
      */
     #[\Override]
@@ -97,8 +89,7 @@ final readonly class PluginSearchSource implements SearchSource
     /**
      * Every installed plugin, in the byte order of the ids.
      *
-     * @param  ?string  $after  The last id of the page before.
-     * @param  int  $limit  The most to answer.
+     * @param  ?string  $after  The last id of the page before; null for the first page.
      * @return list<string>
      */
     #[\Override]
@@ -113,7 +104,7 @@ final readonly class PluginSearchSource implements SearchSource
     /**
      * Each installed plugin's name, and what it does.
      *
-     * @param  list<string>  $ids  The ids.
+     * @param  list<string>  $ids
      * @return list<SearchDocument>
      */
     #[\Override]
@@ -127,14 +118,7 @@ final readonly class PluginSearchSource implements SearchSource
         return $documents;
     }
 
-    /**
-     * The name and what it does, for a caller who may view plugins.
-     *
-     * @param  Caller  $caller  Who asked.
-     * @param  string  $words  The words.
-     * @param  int  $limit  The most to ask for.
-     * @param  int  $offset  The place to start from.
-     */
+    /** The name and what it does, for a caller who may view plugins; null for one who may not. */
     #[\Override]
     public function getQuery(Caller $caller, string $words, int $limit, int $offset): ?SearchQuery
     {
@@ -149,8 +133,7 @@ final readonly class PluginSearchSource implements SearchSource
      * A line for each installed plugin found: its name and its state as its page says it now, past where
      * it is off.
      *
-     * @param  Caller  $caller  Who asked.
-     * @param  list<SearchHit>  $hits  The hits.
+     * @param  list<SearchHit>  $hits
      * @return list<SearchResult>
      */
     #[\Override]
@@ -174,7 +157,7 @@ final readonly class PluginSearchSource implements SearchSource
     /**
      * The installed plugins of some ids.
      *
-     * @param  list<string>  $ids  The ids.
+     * @param  list<string>  $ids
      * @return array<string, InstalledPlugin> By the plugin's id.
      */
     private function installed(array $ids): array
@@ -216,11 +199,7 @@ final readonly class PluginSearchSource implements SearchSource
         };
     }
 
-    /**
-     * A plugin's state, in plain words.
-     *
-     * @param  PluginState  $state  The state.
-     */
+    /** A plugin's state, in plain words. */
     private static function stateWords(PluginState $state): string
     {
         return match ($state) {
@@ -229,11 +208,7 @@ final readonly class PluginSearchSource implements SearchSource
         };
     }
 
-    /**
-     * Whether the caller may view plugins.
-     *
-     * @param  Caller  $caller  Who asked.
-     */
+    /** Whether the caller may view plugins. */
     private function mayView(Caller $caller): bool
     {
         return $this->permissions->checkAllRecords($caller, Permission::SystemPluginSettingView) === true;

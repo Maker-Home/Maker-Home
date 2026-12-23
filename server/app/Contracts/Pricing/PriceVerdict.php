@@ -65,9 +65,7 @@ final readonly class PriceVerdict
         return new self([], PriceDenialReason::RuleFailed, $words);
     }
 
-    /**
-     * Whether the rule denied the price.
-     */
+    /** Whether the rule denied the price. */
     public function isDenied(): bool
     {
         return $this->reason !== null;

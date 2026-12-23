@@ -7,7 +7,7 @@ namespace App\Contracts\Capabilities;
 use App\Support\Refusal;
 
 /**
- * The `challengeInterface` capability (docs/design.md section 6.2, SEC-15): the proof, in front of a public
+ * The `challengeInterface` capability (INT-1, SEC-15): the proof, in front of a public
  * form, that the caller is a person. The core decides when a form demands one; the plugin issues it and
  * judges the answer, which passes only for the type of form the challenge was drawn on.
  */
@@ -27,7 +27,6 @@ interface ChallengeInterface extends PluginInterface
     /**
      * Judge the answer a caller sent with the form. A wrong answer is a verdict, not a refusal.
      *
-     * @param  ChallengeAnswer  $answer  The answer.
      * @return ChallengeVerdict|Refusal A refusal with code `unavailable` when the service cannot judge now.
      */
     public function verify(ChallengeAnswer $answer): ChallengeVerdict|Refusal;

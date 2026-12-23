@@ -23,16 +23,17 @@ use App\Support\Integrations\MissingPlugin;
 use App\Support\Refusal;
 
 /**
- * Makes the answer for installed plugins (INT-2, INT-6, INT-9, R575, SEC-6): each plugin's
- * page as one caller may be shown it. The problems with its settings the plugin reports, first, the
- * settings section, the lines the plugin says of itself, and a message transport's section of the destinations a post may go to, which the page reads
- * by their own operation, are shown to a caller who may view plugins; what the part that owns its capability adds ({@see PluginPageSources})
- * is shown to a caller who holds that part's permission. A plugin of which the caller may be shown no
- * section has no page for that caller, and is left out of a list.
+ * Makes the answer for installed plugins (INT-2, INT-6, INT-9, SEC-6): each plugin's page as one caller may
+ * be shown it.
  *
- * The operation's own permission has let the caller reach the plugin, or every plugin for a list; each
- * section's permission is one no relationship gives, so whether the caller holds it is asked once, as an
- * operation's is. A list gives no lines, which would make every plugin listed.
+ * The problems with its settings the plugin reports, first, the settings section, the lines the plugin says
+ * of itself, and a message transport's section of the destinations a post may go to are shown to a caller
+ * who may view plugins; what the part that owns its capability adds ({@see PluginPageSources}) is shown to
+ * a caller who holds that part's permission. A plugin of which the caller may be shown no section has no
+ * page for that caller, and is left out of a list. The operation's own permission has let the caller reach
+ * the plugin, or every plugin for a list; each section's permission is one no relationship gives, so
+ * whether the caller holds it is asked once, as an operation's is. A list gives no lines, which would make
+ * every plugin listed.
  */
 final readonly class PluginResources
 {
@@ -148,23 +149,13 @@ final readonly class PluginResources
         return $answers;
     }
 
-    /**
-     * A plugin as an admin just changed it, for a caller {@see self::one()} shows nothing: its settings
-     * section alone, which is what was changed.
-     *
-     * @param  InstalledPlugin  $plugin  The plugin.
-     */
+    /** A plugin as an admin just changed it, for a caller {@see self::one()} shows nothing: its settings section alone, which is what the change touched. */
     public function changed(InstalledPlugin $plugin): Plugin
     {
         return new Plugin($plugin->id, $plugin->name(), $plugin->manifest->capability?->listed(), [$this->settingsSection($plugin, $this->faults->recentCounts())], false);
     }
 
-    /**
-     * Whether a plugin's page lists the destinations a post may go to: it is a message transport that is on
-     * and declares it posts to destinations (MSG-12).
-     *
-     * @param  InstalledPlugin  $plugin  The plugin.
-     */
+    /** Whether a plugin's page lists the destinations a post may go to: a message transport that is on and posts to destinations (MSG-12). */
     private static function listsDestinations(InstalledPlugin $plugin): bool
     {
         return $plugin->state === PluginState::InUse

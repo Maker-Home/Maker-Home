@@ -42,9 +42,7 @@ final readonly class PaymentSettlementItem
         }
     }
 
-    /**
-     * What it paid out: its amount less its fee.
-     */
+    /** What it paid out: its amount less its fee. */
     public function net(): Money
     {
         return $this->amount->minus($this->fee);

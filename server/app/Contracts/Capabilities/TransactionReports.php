@@ -17,7 +17,6 @@ interface TransactionReports
     /**
      * Read one page of the charges and refunds made over a period.
      *
-     * @param  PaymentPeriodRequest  $request  The period and the page.
      * @return PaymentTransactionPage|Refusal A refusal with code `invalidArgument` for a cursor it did not give;
      *                                        `unavailable` when it cannot be asked now; `settingsNeeded`
      *                                        where an admin must act first.

@@ -19,7 +19,7 @@ use App\Support\Contract\NotARecord;
 final class FinishPluginConnectionRequest extends ApiRequest
 {
     /**
-     * The fields.
+     * The rules of the fields.
      *
      * @return array<string, list<string>>
      */
@@ -34,17 +34,13 @@ final class FinishPluginConnectionRequest extends ApiRequest
         ];
     }
 
-    /**
-     * The state.
-     */
+    /** The state. */
     public function state(): string
     {
         return (string) $this->validated('state');
     }
 
-    /**
-     * The code.
-     */
+    /** The code. */
     public function code(): string
     {
         return (string) $this->validated('code');

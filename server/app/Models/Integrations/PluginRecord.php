@@ -18,12 +18,14 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * An installed plugin's record (INT-2, INT-15, SEC-25): its name, which is its folder's,
- * whether an admin switched it on or off, and the manifest it runs with, kept from the first time an admin
- * enables it and again each time an update changes it ({@see PluginRecords::keepManifest()}):
- * its version, its fingerprint, and the keys of its abilities and services. It is made the first time an
- * admin changes the plugin's state, its settings or runs its test, so enabling a plugin is in the audit trail. Its public id is the one the
- * plugin was listed under before it had a record. Written only through {@see PluginRecords}.
+ * An installed plugin's record (INT-2, INT-15, SEC-25): its name, which is its folder's, whether an
+ * admin switched it on or off, and the manifest it runs with.
+ *
+ * The manifest is kept from the first time an admin enables the plugin and again each time an update
+ * changes it ({@see PluginRecords::keepManifest()}): its version, its fingerprint, and the keys of its
+ * abilities and services. The record is made the first time an admin changes the plugin's state or its
+ * settings or runs its test, so enabling a plugin is in the audit trail, and its public id is the one the
+ * plugin is listed under before it has a record. Written only through {@see PluginRecords}.
  *
  * @property int $id
  * @property string $public_id
@@ -46,20 +48,14 @@ final class PluginRecord extends Model implements AuditedRecord, Referable
     /** How a moment is given to the database: with its microseconds and its offset. */
     public const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
 
-    /**
-     * The format the model writes its moments in.
-     */
+    /** The format the model writes its moments in. */
     #[\Override]
     public function getDateFormat(): string
     {
         return self::MOMENT_FORMAT;
     }
 
-    /**
-     * Each column's audit class.
-     *
-     * @return array<string, AuditClass>
-     */
+    /** @return array<string, AuditClass> */
     #[\Override]
     public static function auditClasses(): array
     {
@@ -74,11 +70,7 @@ final class PluginRecord extends Model implements AuditedRecord, Referable
         ];
     }
 
-    /**
-     * The columns' PHP types.
-     *
-     * @return array<string, string>
-     */
+    /** @return array<string, string> */
     #[\Override]
     protected function casts(): array
     {
@@ -89,18 +81,14 @@ final class PluginRecord extends Model implements AuditedRecord, Referable
         ];
     }
 
-    /**
-     * The record's public id, as a reference names it.
-     */
+    /** The record's public id, as a reference names it. */
     #[\Override]
     public function referenceId(): PublicId
     {
         return $this->publicId();
     }
 
-    /**
-     * The name a reference gives it: the plugin's name.
-     */
+    /** The name a reference gives it: the plugin's name. */
     #[\Override]
     public function referenceName(): string
     {

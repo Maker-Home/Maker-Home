@@ -19,7 +19,7 @@ use Illuminate\Http\Client\Response;
 use Psr\Http\Message\ResponseInterface;
 
 /**
- * Calls out over Laravel's HTTP client, with the checks of SEC-65 at every call (SEC-65).
+ * Calls out over Laravel's HTTP client, with the checks of SEC-65 at every call.
  *
  * The address must be HTTPS and carry no user or password. Its host is resolved now (an address in the
  * URL is taken as it is), and every address it resolves to must be global: not private, loopback,
@@ -34,8 +34,6 @@ use Psr\Http\Message\ResponseInterface;
 final readonly class CheckedOutboundHttp implements OutboundHttp
 {
     /**
-     * @param  Factory  $http  Laravel's HTTP client.
-     * @param  HostResolver  $resolver  Resolves a host name now.
      * @param  SettingsReader  $settings  The time limit, the size limit and the private hosts.
      * @param  ?string  $authorities  The file of the certificate authorities a certificate is verified
      *                                against; null for the system's own. A certificate is verified either way.
@@ -50,7 +48,6 @@ final readonly class CheckedOutboundHttp implements OutboundHttp
     /**
      * Whether an address may be called now.
      *
-     * @param  string  $url  The address.
      * @return true|Refusal A refusal with code `addressRefused`.
      */
     #[\Override]
@@ -64,9 +61,7 @@ final readonly class CheckedOutboundHttp implements OutboundHttp
     /**
      * Send a body by POST to an address that passes the checks.
      *
-     * @param  string  $url  The address.
-     * @param  string  $body  The body.
-     * @param  array<string, string>  $headers  The headers.
+     * @param  array<string, string>  $headers  By name.
      * @return OutboundResponse|Refusal A refusal with code `addressRefused`.
      */
     #[\Override]
@@ -84,8 +79,7 @@ final readonly class CheckedOutboundHttp implements OutboundHttp
     /**
      * Fetch by GET from an address that passes the checks.
      *
-     * @param  string  $url  The address.
-     * @param  array<string, string>  $headers  The headers.
+     * @param  array<string, string>  $headers  By name.
      * @return OutboundResponse|Refusal A refusal with code `addressRefused`.
      */
     #[\Override]
@@ -97,8 +91,7 @@ final readonly class CheckedOutboundHttp implements OutboundHttp
     /**
      * Make one call to an address that passes the checks, pinned to the address checked.
      *
-     * @param  string  $url  The address.
-     * @param  \Closure(PendingRequest): Response  $send  Sends the request.
+     * @param  \Closure(PendingRequest): Response  $send
      * @param  bool  $withBody  Whether the answer carries the body of a whole answer.
      * @return OutboundResponse|Refusal A refusal with code `addressRefused`.
      */
@@ -124,10 +117,8 @@ final readonly class CheckedOutboundHttp implements OutboundHttp
      * The client's options for one call to a checked address: the certificate verified, no redirect, the
      * address pinned to the one checked, HTTPS only, and the two limits.
      *
-     * @param  string  $host  The host, as the URL names it.
-     * @param  int  $port  The port.
+     * @param  string  $host  As the URL names it.
      * @param  string  $url  The address the host was checked to resolve to.
-     * @param  int  $timeoutSeconds  The time limit.
      * @param  int  $maxBytes  The size limit of the answer.
      * @param  \ArrayObject<int, true>  $tooLarge  Gains an entry when the answer passes the size limit.
      * @return array<string, mixed>
@@ -170,7 +161,7 @@ final readonly class CheckedOutboundHttp implements OutboundHttp
      * 64:ff9b:1::/48, whose embedding the network chooses, so it is refused; and the site-local
      * fec0::/10, which is refused.
      *
-     * @param  string  $url  An IPv4 or IPv6 address.
+     * @param  string  $url  An IPv4 or IPv6 address, as text.
      */
     public static function isGlobal(string $url): bool
     {
@@ -199,7 +190,6 @@ final readonly class CheckedOutboundHttp implements OutboundHttp
     /**
      * Where a call to an address goes: its host, its port and the address checked; or why it may not.
      *
-     * @param  string  $url  The address.
      * @return array{host: string, port: int, address: string}|Refusal A refusal with code `addressRefused`.
      */
     private function target(string $url): array|Refusal
@@ -247,11 +237,7 @@ final readonly class CheckedOutboundHttp implements OutboundHttp
         return $hosts;
     }
 
-    /**
-     * The refusal of an address.
-     *
-     * @param  string  $why  Why, for the developer.
-     */
+    /** The refusal of an address, with why for the developer. */
     private static function refused(string $why): Refusal
     {
         return new Refusal(RefusalCode::AddressRefused, 'The server may not call this address.', $why.' (SEC-65)', ['address' => $why]);

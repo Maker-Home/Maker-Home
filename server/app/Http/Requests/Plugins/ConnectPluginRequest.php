@@ -15,7 +15,7 @@ use App\Support\Contract\Describes;
 final class ConnectPluginRequest extends ApiRequest
 {
     /**
-     * The field.
+     * The rules of the field.
      *
      * @return array<string, list<string>>
      */
@@ -27,9 +27,7 @@ final class ConnectPluginRequest extends ApiRequest
         ];
     }
 
-    /**
-     * The address.
-     */
+    /** The address. */
     public function returnUrl(): string
     {
         return (string) $this->validated('returnUrl');
