@@ -1,6 +1,6 @@
 # Replacing the master key
 
-Replacing the master key, `MH_ENCRYPTION_KEY` (SEC-64, SEC-29, OPS-30), is these steps in this order. The reason for each is in the header of `server/config/app.php`. Every command runs as the service account in `/opt/makerhome` ([README.md](README.md)).
+Replacing the master key, `MH_ENCRYPTION_KEY` (SEC-64, SEC-29, OPS-30), is these steps in this order. Every command runs as the service account in `/opt/makerhome` ([README.md](README.md)).
 
 A changed environment file reaches a service only when it is made again (`--force-recreate`). Restarting it is not enough.
 

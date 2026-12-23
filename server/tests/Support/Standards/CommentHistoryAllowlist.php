@@ -21,8 +21,8 @@ namespace Tests\Support\Standards;
  *
  * The migrations, which are never edited once they ran, lock files, the libraries copied in whole, a
  * license, the Arduino sketch, the documents and the reference frontend's client under
- * `referenceFrontend/app/ApiClient/`, which `./mh api generate` writes from the server's code so that its comments
- * are the controllers' own, are not read.
+ * `referenceFrontend/app/ApiClient/` and `server/app/Enums/Catalogue/Permission.php`, which `./mh api generate` writes
+ * from the server's code so that their comments are the controllers' and the catalogue's own, are not read.
  */
 final class CommentHistoryAllowlist
 {
@@ -251,8 +251,6 @@ final class CommentHistoryAllowlist
         'referenceFrontend/tests/',
         // The three Go programs.
         'referenceReader/internal/core/unlock_test.go',
-        // The generated enum of permissions, whose words come from the operations' declarations and the catalogue's template.
-        'server/app/Enums/Catalogue/Permission.php',
         // The plugins' tests, read with the other tests.
     ];
 
@@ -273,6 +271,7 @@ final class CommentHistoryAllowlist
         }
 
         return ! str_starts_with($relative, 'docs/') && ! str_starts_with($relative, 'referenceFrontend/app/ApiClient/')
+            && $relative !== 'server/app/Enums/Catalogue/Permission.php'
             && ! str_contains($relative, '/database/migrations/')
             && ! str_ends_with($relative, '.lock') && ! str_ends_with($relative, '-lock.json')
             && ! str_starts_with(basename($relative), 'LICENSE') && ! str_contains($relative, '/public/assets/vendor/');
