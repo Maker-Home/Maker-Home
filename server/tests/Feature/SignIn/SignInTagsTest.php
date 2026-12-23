@@ -19,16 +19,11 @@ use Tests\Support\IntegrationKeys\KeyActsTestCase;
 use Tests\Support\People\RecordingSignInAddressConfirmations;
 
 /**
- * The writes of sign-in take their record's tag (API-26, API-14, MEM-20), the clock stopped: a
- * client's change and removal take the client's. Each is refused without it and from a tag another's change moved past, with nothing written and
- * no audit entry, and taken from the current one; a change answers the client with its new tag. A weak tag and
- * `*` are refused as invalidArgument. A personal token and an integration key are held to it as a person is, and a key
- * that may manage clients and not see them changes one with no tag, and with a stale one. A change of a person's
- * sign-in address made for them makes an ID check and a request to confirm and changes nothing of the person until
- * it is confirmed, so it takes no tag, and is taken after another field of the person changed.
+ * The writes of sign-in take their record's tag: a client's change and removal are refused without it or from a stale
+ * one and taken from the current one, and a change of a person's sign-in address made for them takes no tag, since it
+ * changes nothing of the person until it is confirmed (API-26, API-14, MEM-20).
  *
- * Its tests take seconds, so they are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 #[Group('slow')]
 final class SignInTagsTest extends KeyActsTestCase

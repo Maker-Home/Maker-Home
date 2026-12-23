@@ -14,15 +14,11 @@ use App\Support\Refusal;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * A person and the people they register with one walk-in code (EVT-40, AGE-6, W-127):
- * a guardian signed in registers themselves and the children on their record with one code, past a full class, on one
- * invoice and one charge of the amount the page showed, and a visitor buys seats for themselves and the
- * children they type in one purchase. The amount shown for one seat when a child is named is refused
- * `priceChanged` and nothing is charged. While a guardian's charge settles, the code's read is theirs, and
- * once used the list of a session's codes names every registration made with it.
+ * A person and the people they register with one walk-in code: a guardian signed in registers themselves and the
+ * children on their record with one code on one invoice and one charge of the amount shown, and a visitor buys seats
+ * for themselves and the children they type in one purchase (EVT-40, AGE-6, W-127).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 #[Group('slow')]
 final class WalkInAttendeesTest extends WalkInsTestCase

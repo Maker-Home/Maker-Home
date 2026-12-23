@@ -16,14 +16,11 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\RateLimits\GuessesCountedOnce;
 
 /**
- * Signing the agreement through a signature request (AGR-2, AGR-6, AGR-8, SEC-32): the full
- * set, as for a credential that signs a legal agreement. A code signs once, as the person's own signature
- * at the check-in, naming the request and the name as typed, and the hook checks the person in. An ended
- * request has its one answer, a newer version and another agreement are
- * refused, a wrong secret is written as a refused credential and counted once, as a failure of the
- * operation's class, and its id alone reads as nothing. The secret
- * is in no log line, hook, job or kept row after the press. A person under 18 is
- * {@see SignatureRequestMinorTest}'s.
+ * Signing the agreement through a signature request: a code signs once as the person's own signature at the check-in
+ * and the hook checks the person in, an ended request has its one answer, a wrong secret is one refused credential
+ * counted once, and the secret is in no log line, hook, job or kept row after the press (AGR-2, AGR-6, AGR-8, SEC-32).
+ *
+ * A person under 18 is {@see SignatureRequestMinorTest}'s.
  */
 final class SignatureRequestSigningTest extends SignatureRequestsTestCase
 {

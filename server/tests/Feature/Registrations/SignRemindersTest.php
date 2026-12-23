@@ -27,14 +27,10 @@ use Tests\Support\Agreements\TestAgreements;
 use Tests\Support\Registrations\ProgramAgreementsAsked;
 
 /**
- * The reminder before a class of what is still to sign (AGR-5, AGR-8, NTF-3, NTF-4), with the
- * clock stopped: a registration whose session starts within the setting's seconds, made before that window
- * opened, whose person has anything left, is reminded once by the scheduled job, the person with their own
- * links and a child's guardians each with the child's page, and nobody else; a second run, and a run late,
- * send nothing more, and a session moved to a new start inside the window reminds again. Nothing goes outside
- * the window, for a class already started, a registration canceled, an event canceled, a registration made
- * inside the window, nothing left, something signed before the send, or while the setting is off. Only the
- * registrations inside the window are read, and a run costs more for each person inside it and for nothing else.
+ * The reminder before a class of what is still to sign: a registration whose session starts within the setting's
+ * seconds, made before that window opened, whose person has anything left, is reminded once by the scheduled job with
+ * their own links and a child's guardians with the child's page, and nothing goes outside the window, for a
+ * registration made inside it or while the setting is off (AGR-5, AGR-8, NTF-3, NTF-4).
  */
 final class SignRemindersTest extends SignatureRequestsTestCase
 {

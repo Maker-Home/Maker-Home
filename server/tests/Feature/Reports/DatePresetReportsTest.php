@@ -22,13 +22,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 
 /**
- * A list's preset of days in a saved view, a schedule and a run (ADM-1, REP-3, REP-5): the
- * view and the schedule keep the preset as asked, and each run is given the bounds it resolves to on the
- * run's day, in the organization's time zone, so a view of "this month" run in a later month covers that
- * month, a monthly schedule of it sent on the first covers the month just ended, and a run read later
- * still answers the bounds it covered; a run of the last quarter keeps the quarter's bounds, and a view
- * keeps a count of days as asked. A preset beside a bound, and a value that is no preset, are refused on a
- * view and on a run.
+ * A list's preset of days in a saved view, a schedule and a run: the view and the schedule keep the preset as asked,
+ * each run is given the bounds it resolves to on the run's day in the organization's time zone, and a preset beside a
+ * bound or a value that is no preset is refused (ADM-1, REP-3, REP-5).
  */
 final class DatePresetReportsTest extends ReportsTestCase
 {

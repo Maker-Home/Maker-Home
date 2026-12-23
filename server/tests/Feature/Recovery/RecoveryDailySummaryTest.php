@@ -35,13 +35,12 @@ use Tests\Support\Notifications\RecordingTransport;
 use Tests\Support\Notifications\TransportOutbox;
 
 /**
- * The daily summary of the task list Payments to recover (PAY-27, QUE-4, SLK-9, P6): for the
- * organization's day before, the cases opened, the cases that need a personal contact now, and the cases
- * recovered with their sum, each worked out when the post is made. It is posted in place of the task list's
- * plain line, once a day to each destination the task list posts its summary to, and names nobody.
+ * The daily summary of the task list Payments to recover: the cases opened, needing a contact and recovered on the
+ * organization's day before, posted once a day in place of the task list's plain line and naming nobody (PAY-27, QUE-4,
+ * SLK-9, P6).
  *
- * Each test moves to a day years ahead, a different one for each, so the cases opened and recovered on
- * the day before are the test's own; the cases that need a contact are counted by the task list, which other tests add to.
+ * Each test moves to a day years ahead of its own, so the cases opened and recovered on the day before are the test's
+ * own; the cases that need a contact are counted by the task list, which other tests add to.
  */
 final class RecoveryDailySummaryTest extends RecoveryTestCase
 {

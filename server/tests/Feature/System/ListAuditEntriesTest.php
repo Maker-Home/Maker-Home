@@ -34,11 +34,9 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Lists\OrganizationDays;
 
 /**
- * The operation listAuditEntries (AUD-7, AUD-9): a record's history field by field,
- * newest first, a page at a time; before and after always present and null where there is nothing to
- * show; a sensitive field's kept-apart values to whoever may see that field on its person, by its
- * visibility class, and to nobody else, and a secret's never; narrowed by time, type, operation, request,
- * key and the person the entries are about.
+ * The operation listAuditEntries: a record's history field by field, newest first, a sensitive field's kept-apart
+ * values to whoever may see that field on its person and a secret's to nobody, narrowed by time, type, operation,
+ * request, key and the person the entries are about (AUD-7, AUD-9).
  */
 final class ListAuditEntriesTest extends SystemTestCase
 {

@@ -21,12 +21,11 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\JobQueue\WriteThingJob;
 
 /**
- * The two reports of the system (REP-4, INT-11, OPS-4): the plugins' faults in a period,
- * counted for each plugin and type with the day of the last, the period before beside them; and the jobs
- * failed for good now, counted by type of work, an item tried again leaving the count.
+ * The two reports of the system: the plugins' faults in a period, counted for each plugin and type with the period
+ * before beside them, and the jobs failed for good now, counted by type of work (REP-4, INT-11, OPS-4).
  *
- * The clock is stopped at a moment of this test's own, far from where other tests count; plugins are
- * looked for by their names, and failed jobs are counted before and after.
+ * The clock is stopped at a moment of this test's own, far from where other tests count; plugins are looked for by
+ * their names, and failed jobs are counted before and after.
  */
 final class SystemReportsTest extends ReportsTestCase
 {

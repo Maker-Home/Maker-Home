@@ -24,11 +24,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Certifications\CarriedPermissions;
 
 /**
- * A completion that takes effect grants a certification that carries permissions only where the one who
- * submits the attendance, or marks the completion after, holds them by a role (PRM-7,
- * CERT-3, EVT-10): one who holds them through the certification itself, or by a role within an area, makes
- * no grant, and their call is not refused, so a person who holds them by a role grants it by hand
- * afterwards, or marks it again. One who holds them by a role grants it at submission or at a later mark.
+ * A completion grants a certification that carries permissions only where the one who submits the attendance, or marks
+ * the completion after, holds them by a role; one who holds them otherwise makes no grant, and their call is not
+ * refused (PRM-7, CERT-3, EVT-10).
  */
 final class CarriedPermissionCompletionTest extends AttendanceTestCase
 {

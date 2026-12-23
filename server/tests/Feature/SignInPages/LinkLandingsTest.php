@@ -14,13 +14,9 @@ use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\FirstParty\OnlyFrontends;
 
 /**
- * Where a link of the sign-in pages lands (API-13, SEC-20): where it was asked from, first,
- * while that is still a live first-party frontend, as a job sent later asks again: the frontend whose
- * marked key made the call, or the one that sent the browser to the server's pages, at the origin of the
- * return address the browser came with; else on the first-party frontend on file, the earliest registered
- * client a live marked key names; else nowhere but the server's own page. A frontend whose key was
- * revoked, or whose client was removed, is not on file. Every landing is the frontend's one path for
- * links.
+ * Where a link of the sign-in pages lands: on the origin it was asked from while that is still a live first-party
+ * frontend, else on the first-party frontend on file, the earliest registered client a live marked key names, else on
+ * the server's own page (API-13, SEC-20).
  */
 final class LinkLandingsTest extends SignInPagesTestCase
 {

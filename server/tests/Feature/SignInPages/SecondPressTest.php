@@ -18,11 +18,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * A link pressed twice (SEC-20): a second press from the same browser within a few seconds, whether it arrives with the
- * browser session the first press came with (the two interleaved) or with the one the first press gave (the two in
- * turn), is answered as the first was and does nothing again: a sign-in keeps the browser signed in to the session the
- * first press started, a reauthentication's link goes back to the client, a confirmation says it is done. From another
- * browser session, or later, a used link does not work.
+ * A link pressed twice: a second press from the same browser within a few seconds, with either browser session, is
+ * answered as the first was and does nothing again, and from another browser session or later a used link does not work
+ * (SEC-20).
  */
 final class SecondPressTest extends SignInPagesTestCase
 {

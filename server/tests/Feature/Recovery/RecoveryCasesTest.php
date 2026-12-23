@@ -30,12 +30,9 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\TableText;
 
 /**
- * The cases of failed payments, with the clock (PAY-21 to PAY-23, PAY-26, PAY-30, PAY-34): a charge that failed
- * for a reason that may work later is retried on days 3 and 7, each step of its sequence goes on its day, and the day
- * for a personal contact is announced once on day 7; every later step is silent once its lines are paid; one charge for
- * two things gives two cases, and paying one leaves the other; a method that will never work is not retried; a held
- * case sends no step and is not retried, and a released one goes on; a charge that has not failed, or an invoice an
- * import brought, opens no case; and an opening rolled back leaves no case, no hook and no step.
+ * The cases of failed payments: a charge that may work later is retried on days 3 and 7 with each step on its day, a
+ * method that will never work is not retried, a held case is silent, and a charge that has not failed opens no case
+ * (PAY-21 to PAY-23, PAY-26, PAY-30, PAY-34).
  */
 final class RecoveryCasesTest extends RecoveryTestCase
 {

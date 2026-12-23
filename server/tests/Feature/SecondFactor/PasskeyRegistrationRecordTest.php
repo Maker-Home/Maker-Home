@@ -11,11 +11,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
 /**
- * How a passkey was registered, kept on its record (SEC-70, SEC-2, POR-16): a new passkey is
- * asked for a discoverable credential where the authenticator can hold one, with user verification
- * preferred, and the browser is asked to say whether it made one; the record keeps whether the person was
- * verified and what the browser said; and only a passkey registered with user verification and not said to
- * be other than discoverable signs a person in by itself, which its listing says.
+ * How a passkey was registered is kept on its record, and only one registered with user verification and not said to be
+ * other than discoverable signs a person in by itself (SEC-70, SEC-2, POR-16).
  */
 final class PasskeyRegistrationRecordTest extends SecondFactorTestCase
 {

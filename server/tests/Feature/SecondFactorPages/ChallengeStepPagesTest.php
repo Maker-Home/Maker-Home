@@ -13,10 +13,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Challenges\ChallengeOn;
 
 /**
- * The challenge on the server's reset page, the second factor's step of a link and the page that sets a
- * new password (SEC-15): while a challenge plugin is on, each draws the check, every form of
- * the step sends its answer, and an answer of the step or a new password sent without a passing answer
- * comes back to its page with what to do, nothing checked or set; with one, it goes on.
+ * The challenge on the server's reset page, the second factor's step of a link and the page that sets a new password:
+ * while a challenge plugin is on each draws the check, and an answer sent without a passing one comes back to its page
+ * with nothing checked or set (SEC-15).
  */
 final class ChallengeStepPagesTest extends SecondFactorPagesTestCase
 {

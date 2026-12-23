@@ -10,12 +10,9 @@ use App\Models\People\Person;
 use Carbon\CarbonImmutable;
 
 /**
- * Who may accept, decline and withdraw an offer to teach (EVT-18, API-10, P12, PRM-14):
- * accepting is decided by a person who holds `events.teachingOffer.accept`, declining by one who holds
- * `events.teachingOffer.decline`, and accepting also asks `events.session.create`; withdrawing is the instructor's own act on their own offer alone. Each
- * operation is called by a role with and without the permission, by the instructor for their own offer and
- * another's, by a key that holds everything a key may, and by a personal token. Nobody refused ends the offer
- * or announces anything.
+ * Who may accept, decline and withdraw an offer to teach: accepting and declining each by the person who holds its
+ * permission, accepting also asking `events.session.create`, and withdrawing the instructor's own act on their own
+ * offer alone (EVT-18, API-10, P12, PRM-14).
  */
 final class TeachingOfferDecidersTest extends TeachingOffersTestCase
 {

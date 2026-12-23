@@ -21,13 +21,11 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
 
 /**
- * What a run gives (REP-1, REP-3, REP-7, REP-8): its rows held to the row limit and
- * marked cut, a cut run never exported, each group with how many rows it holds, money with its currency
- * and its totals the report's own, a report that says it holds no personal data held to naming nobody,
- * and the people list's standings derived a batch at a time.
+ * What a run gives: its rows held to the row limit and marked cut, each group with how many rows it holds, money with
+ * its currency and its totals the report's own, a report that says it holds no personal data held to naming nobody, and
+ * the people list's standings derived a batch at a time (REP-1, REP-3, REP-7, REP-8).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class ReportResultsTest extends ReportsTestCase
 {

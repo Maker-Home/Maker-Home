@@ -34,13 +34,9 @@ use Tests\Support\FixedOperatorDetails;
 use Tests\Support\MemoryLogger;
 
 /**
- * Signing everyone out always finishes (SEC-29). A link, a session, a personal token or a
- * phone made while the server's clock was ahead of where it is now is ended at its own moment, and works
- * no more; a link the clock says has run out is used up too, since it works again once the clock is set
- * back. Whatever one row or one chunk throws stops nothing else: the row is named by its table and row
- * key in the command's last lines and in the log, the command exits with a failure, and a second run
- * ends what is left. The passes are repeated until one ends nothing new, so what is made while the
- * command runs is ended too.
+ * Signing everyone out always finishes: a link, a session, a personal token or a phone made while the clock was ahead
+ * is ended at its own moment, whatever one row or one chunk throws stops nothing else and is named in the command's
+ * last lines and the log, and the passes are repeated until one ends nothing new (SEC-29).
  */
 final class SignEveryoneOutFinishesTest extends SignInPagesTestCase
 {

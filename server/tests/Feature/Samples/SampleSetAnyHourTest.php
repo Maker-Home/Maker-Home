@@ -30,19 +30,13 @@ use Tests\ApiTestCase;
 use Tests\Support\Database\ClassDatabaseOfItsOwn;
 
 /**
- * The sample set loaded twice on one day, with the clock set early in the day and late in it, where the
- * organization is: the second load, a few minutes after the first, adds no row to any table, class
- * requests above all, and gives the second sample sign-in no second signature, role or membership, at
- * either hour. The chapter of session requests takes its askers in the set's own order, so a load that
- * finds the people in another order than a first load made them in asks nobody new. The clock is
- * stopped on one fixed day and never reads the machine's time, so a run proves each hour whatever day
- * and hour it is run at, and what a test writes is undone after it, so no other test finds a record
- * dated after its own clock. It is a class of its own, apart from the set's other tests, since each of
- * its loads is a whole load into an empty database on a day of its own, which no other test's load could
- * share.
+ * The sample set loaded twice on one day, early in the day and late in it: the second load adds no row to any table and
+ * gives the second sample sign-in no second signature, role or membership, and the chapter of session requests asks
+ * nobody new whatever order the people are found in.
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * Each of its loads is a whole load into an empty database on a day of its own, which no other test's load could share,
+ * so it is a class apart from the set's other tests. The tests marked slow are out of the default run: `mh test phpunit
+ * integration --group slow`.
  */
 final class SampleSetAnyHourTest extends ApiTestCase
 {

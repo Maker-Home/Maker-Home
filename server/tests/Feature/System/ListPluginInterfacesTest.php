@@ -8,12 +8,8 @@ use App\Contracts\Capabilities\PaymentInterface;
 use App\Services\Contract\ContractFiles;
 
 /**
- * The operation listPluginInterfaces (INT-19): public and counted as public reading, as the
- * published specification is, it answers the server's plugin interfaces read from the code, so that someone
- * can write a plugin from it: the payment interface with its version, its methods with what each takes and
- * answers, its abilities with the PHP interface each adds, and the objects field by field; the receiver and
- * the rules with what declares them; the manifest's fields, the services a manifest may name and the steps
- * of adding a plugin. It names no installed plugin.
+ * The operation listPluginInterfaces, public as the published specification is, answers the server's plugin interfaces
+ * read from the code, so that someone can write a plugin from it, and names no installed plugin (INT-19).
  */
 final class ListPluginInterfacesTest extends SystemTestCase
 {

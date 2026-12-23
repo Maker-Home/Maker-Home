@@ -22,14 +22,9 @@ use Tests\ApiTestCase;
 use Tests\Support\Stubs\FakePriceQuotes;
 
 /**
- * A saved method is charged only what the person was shown (EVT-40): a registration with an
- * walk-in code carries the amount the code's read gave, and where what the call would charge the
- * person registered is not that amount to the minor unit, it is refused `priceChanged`, nothing is charged
- * and the code stays open, the refusal saying and carrying what the call would charge. A guardian
- * registering a child is held to the child's price, and a price
- * changed between the read and the press is caught. The amount equal, and 0 for a free seat, register. The
- * amount is needed with a code. Where the price quote is refused, the read gives
- * no price, which is apart from a seat that costs nothing.
+ * A saved method is charged only what the person was shown: a registration with a walk-in code carries the amount the
+ * code's read gave, and where the call would charge another amount it is refused `priceChanged` with nothing charged
+ * and the code still open (EVT-40).
  */
 final class WalkInPriceShownTest extends WalkInsTestCase
 {

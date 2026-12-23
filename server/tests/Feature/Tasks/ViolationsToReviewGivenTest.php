@@ -16,9 +16,8 @@ use App\Support\Violations\ViolationTypeFields;
 use Carbon\CarbonImmutable;
 
 /**
- * The task list Violations to review is given only to a caller who reads violations (VIO-5,
- * QUE-2): a task tells its person's tally, so a holder of the list's role who may not see the class
- * `violations` for the person is given no task, and the count leaves it out.
+ * The task list Violations to review is given only to a caller who reads violations, since a task tells its person's
+ * tally (VIO-5, QUE-2).
  */
 final class ViolationsToReviewGivenTest extends TasksTestCase
 {

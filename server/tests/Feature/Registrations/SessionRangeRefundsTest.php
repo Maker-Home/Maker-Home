@@ -32,14 +32,10 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * A cancel or a move of several sessions of a run, as the people registered on them meet it
- * (EVT-15, EVT-8, PAY-10): each session of the range is canceled or moved by the rules of one session, so each
- * registration of a canceled session is canceled and refunded in full to the method that paid, or waits in the
- * treasurer's list with nothing owed, and each person is told once for each session; a moved session keeps each
- * seat, tells each person, and gives everything back to one who cancels before it starts as moved. A session
- * that holds a check-in is left as it is, a move named from one is refused as its own move is, and one
- * refusal anywhere changes no session and announces nothing.
- * What each choice would change is said before the press, each person counted once.
+ * A cancel or a move of several sessions of a run, as the people registered on them meet it: each registration of a
+ * canceled session is canceled and refunded in full or waits in the treasurer's list, a moved session keeps each seat
+ * and tells each person, a session that holds a check-in is left as it is, and one refusal anywhere changes no session
+ * (EVT-15, EVT-8, PAY-10).
  */
 final class SessionRangeRefundsTest extends RegistrationsTestCase
 {

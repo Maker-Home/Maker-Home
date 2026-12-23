@@ -27,17 +27,13 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\TableText;
 
 /**
- * A signature request made for a person at onboarding (MEM-22, AGR-6, AGR-8, SEC-14,
- * SEC-32): the full set, as for a credential that signs an agreement. Membership, Employee and the System
- * admin make one, by a role; a member and an instructor cannot (a key's request is KeySignatureRequestTest's),
- * and a person not given is not found. A code is shown once; a link goes to the address on record or to one typed, and
- * names nobody. A person current in it and an agreement not on file are refused; a person under 18 and a
- * person whose age is not on record are the tests of PersonSignatureRequestMinorTest. The
- * person's links for an agreement in a day and the maker's in an hour are limited, and a typed address is
- * counted as every typed address is. One key twice makes one. It is read with its secret, by its link's
- * token and by the staff, with no class; the staff fields go to those who read a roster or record paper,
- * on both types of request. It is signed at the place `onboarding`, and listed for the person and in
- * their read. No secret or address reaches a log line or a job.
+ * A signature request made for a person at onboarding: made by a role that records paper forms, a code shown once or a
+ * link to the address on record or one typed, limited for the person in a day and the maker in an hour, read with its
+ * secret or by the staff, signed at the place `onboarding`, and no secret or address reaching a log line or a job
+ * (MEM-22, AGR-6, AGR-8, SEC-14, SEC-32).
+ *
+ * A key's request is KeySignatureRequestTest's, and a person under 18 or without an age on record
+ * PersonSignatureRequestMinorTest's.
  */
 final class PersonSignatureRequestTest extends PersonSignatureRequestsTestCase
 {

@@ -17,8 +17,8 @@ use Tests\Support\Tasks\PagedListedDetails;
 use Tests\TestCase;
 
 /**
- * A task list whose reader pages itself (QUE-2): its summary is its count and its first item,
- * read in the database, never the whole task list.
+ * A task list whose reader pages itself has its summary read as its count and its first item, in the database, never as
+ * the whole task list (QUE-2).
  */
 final class PagedTaskListReaderTest extends TestCase
 {

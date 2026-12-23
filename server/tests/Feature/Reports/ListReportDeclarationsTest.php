@@ -11,14 +11,12 @@ use App\Services\Reports\ReportDefinitions;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * Each list's report declares what its list's filters and orders ask (REP-3, API-5,
- * SEC-10): every parameter that is a filter of its list, and every order, asks for everyone at least
- * the permission the list's own query field says shows its field in the committed contract
- * (`x-shownWith`, any one of several enough), so a run, a saved view and a schedule are refused what the
- * list refuses. Every report of a list is held to it, by the list it stands for.
+ * Each list's report declares what its list's filters and orders ask: every parameter that is a filter of its list, and
+ * every order, asks for everyone at least the permission the list's own query field says shows its field in the
+ * committed contract, so a run, a saved view and a schedule are refused what the list refuses (REP-3, API-5, SEC-10).
  *
- * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
- * runs before every change is landed.
+ * It holds a rule over the whole contract, so it is in the group rules, which `mh test rules` runs for a change that
+ * adds an operation, a kit component or a permission, and the nightly runs.
  */
 #[Group('rules')]
 final class ListReportDeclarationsTest extends ReportsTestCase

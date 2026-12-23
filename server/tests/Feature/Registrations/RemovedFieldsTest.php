@@ -7,10 +7,11 @@ namespace Tests\Feature\Registrations;
 use App\Enums\Catalogue\Permission;
 
 /**
- * Nothing is named for one agreement (ACC-30): the names that once said one agreement was the
- * waiver are answered by no session, program, registrant or check-in, and a program sent the old name of its
- * on/off is refused it as a field it does not take. This file names them on purpose, so the standards test's
- * rule for the word passes over it.
+ * Nothing is named for one agreement: the names that said one agreement was the waiver are answered by no session,
+ * program, registrant or check-in, and a program sent the old name of its on/off is refused it as a field it does not
+ * take (ACC-30).
+ *
+ * This file names them on purpose, so the standards test's rule for the word passes over it.
  */
 final class RemovedFieldsTest extends SignatureRequestsTestCase
 {

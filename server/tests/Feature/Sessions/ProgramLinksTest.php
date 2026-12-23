@@ -16,11 +16,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * The links a program lists of its own (EVT-11): whoever manages programs sets them whole, with no
- * limit on their count, each change audited and nothing announced, and reads them on the program; nobody else is
- * given them there. No permission an instructor holds reaches them, and a key given the permission sets them. A
- * session answers them as `programLinks`, and a person's registration too, exactly to whom the session's own links
- * are given. They are read through the program: a repeat copies none of them.
+ * The links a program lists of its own: whoever manages programs sets them whole, audited and announced nowhere, a
+ * session and a registration answer them as `programLinks` exactly to whom the session's own links are given, and a
+ * repeat copies none (EVT-11).
  */
 final class ProgramLinksTest extends InstructorSessionActsTestCase
 {

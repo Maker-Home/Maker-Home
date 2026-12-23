@@ -14,12 +14,11 @@ use Tests\Support\Registrations\ConcurrentSessionPurchase;
 use Tests\Support\SessionChangeRequests\ConcurrentChangeRequestApproval;
 
 /**
- * A visitor opening a purchase of a seat while the instructor asks for the class to be canceled, nobody
- * being signed up before (EVT-11, EVT-6): each in a process of its own, released together
- * from a gate. The seat is held and the request waits for an admin, or the session is canceled at once and
- * the purchase is refused, and never both.
+ * A visitor opening a purchase of a seat while the instructor asks for the class to be canceled, nobody being signed up
+ * before: the seat is held and the request waits for an admin, or the session is canceled at once and the purchase is
+ * refused, and never both (EVT-11, EVT-6).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class SessionChangeAgainstPurchaseRacesTest extends WaitlistTestCase

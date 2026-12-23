@@ -9,9 +9,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Audit\AuditedModelCensus;
 
 /**
- * The session listings part's record passes the audit census (AUD-9, AUD-1, P6): every column has its audit class and
- * every reference is declared, no column has a default, no reference acts by itself, and a listing keeps no status and
- * nothing due, which are worked out.
+ * The session listings part's record passes the audit census, keeping no status and nothing due, which are worked out
+ * (AUD-9, AUD-1, P6).
  */
 final class SessionListingsCensusTest extends SessionListingsTestCase
 {

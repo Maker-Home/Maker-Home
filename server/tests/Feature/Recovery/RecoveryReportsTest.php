@@ -42,15 +42,12 @@ use Tests\ApiTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
- * The reports of failed payments (PAY-31, REP-1, REP-2, REP-4, REP-7), each figure worked
- * out by hand: the cases open at a past day's end with what they owed then, the results of the cases
- * opened in a period as they stood at its end, a case recovered after the end counting as open in it, the
- * median days to recover, the step that led to each payment, and where a case stood at a moment before an
- * admin closed it. Each report reads its cases in the same number of statements for two cases and for
- * twelve, and is given only to a caller who lists the cases.
+ * The reports of failed payments, each figure worked out by hand: the open cases at a past day's end, the results of
+ * the cases opened in a period, the median days to recover and the step that led to each payment, read in the same
+ * statements for two cases and for twelve (PAY-31, REP-1, REP-2, REP-4, REP-7).
  *
- * Each test moves the clock to a day years ago, in a month of its own, so the days its period covers hold
- * only the cases it opened: the run's database keeps what every other test left.
+ * Each test moves the clock to a day years ago, in a month of its own, so the days its period covers hold only the
+ * cases it opened: the run's database keeps what every other test left.
  */
 final class RecoveryReportsTest extends RecoveryTestCase
 {
@@ -92,7 +89,6 @@ final class RecoveryReportsTest extends RecoveryTestCase
         $this->ledgerRows->pay($noMethodInvoice);
         $this->travel(4)->days();
 
-        // Declined, paid two days on; never works, closed with 4000 owed; no method, paid after the period's end.
         $this->assertSame([
             ['Declined for now', 1, 1, 0, 0, 2500, 2500, '100.0%', '2', 0, 0],
             ['Card will never work', 1, 0, 1, 0, 4000, 0, '0.0%', null, 0, 4000],
@@ -118,7 +114,6 @@ final class RecoveryReportsTest extends RecoveryTestCase
         }
         $this->travel(2)->days();
 
-        // Paid one, two, five and six days on.
         $this->assertSame('2', $this->table(RecoveryResultsReport::class, $first, $this->after($first, 5))[1][8], 'Three recovered: the middle one.');
         $this->assertSame('3.5', $this->table(RecoveryResultsReport::class, $first, $this->after($first, 6))[1][8], 'Four recovered: halfway between two and five.');
     }

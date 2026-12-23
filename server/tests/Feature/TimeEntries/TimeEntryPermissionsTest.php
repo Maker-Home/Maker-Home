@@ -12,13 +12,9 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Who may press Start session and End session, correct a time and read a session's times (INS-2,
- * PRM-12, PRM-15, SEC-2). An instructor of the class presses their own entry alone: another person's is
- * refused, asked by an instructor of the same session or by an admin, and so is a person who does not teach
- * the class, one with no live second factor, a personal token and a key. A correction asks its permission
- * and a recent reauthentication, and no key holds it. The list is read by the session's instructors and by
- * a role that sees events, and by nobody else: an instructor reads their own entries alone, each with its
- * own correction, and a role that sees every session's times reads every instructor's, teaching it or not.
+ * Who may press Start session and End session, correct a time and read a session's times: an instructor of the class
+ * presses their own entry alone, a correction asks its permission and a recent reauthentication, and the list is read
+ * by the session's instructors and a role that sees events (INS-2, PRM-12, PRM-15, SEC-2).
  */
 final class TimeEntryPermissionsTest extends TimeEntriesTestCase
 {

@@ -20,13 +20,8 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key writes a note on a case of a failed payment and closes one (PAY-22,
- * PAY-26, API-22, AUD-1): a key given the permission to work recovery cases does each once for one press,
- * and the note and the closing name the key and no person, with the key as their audit entries' actor. The
- * note's key is given only to a reader who may see integration keys. A key without the permission is
- * refused and nothing is written. A person's note and closing name the person, and so do those by a
- * personal token and by the frontend's key beside a person's token. Until the migrations that keep the key
- * have run, a key is refused and a person's act is taken.
+ * An integration key writes a note on a case of a failed payment and closes one, each named as the key's act, and is
+ * refused while the columns that keep it are pending (PAY-22, PAY-26, API-22, AUD-1).
  */
 final class KeyRecoveryNoteAndCloseTest extends RecoveryTestCase
 {

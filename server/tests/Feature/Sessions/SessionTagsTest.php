@@ -9,13 +9,11 @@ use Carbon\CarbonImmutable;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * The writes of a session take its tag (API-26, EVT-1, EVT-8, EVT-11, EVT-38), the clock
- * stopped: each is refused from a tag another admin's change moved past, with nothing written and no audit
- * entry, and taken from the current one, answering the session with its new tag. Its seats, its counts and
- * its registrations, worked out from its registrations and its check-ins, leave the tag.
+ * The writes of a session take its tag: each is refused from a tag another admin's change moved past and taken from the
+ * current one, and its seats, counts and registrations, worked out at each read, leave the tag (API-26, EVT-1, EVT-8,
+ * EVT-11, EVT-38).
  *
- * Its tests take seconds, so they are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 #[Group('slow')]
 final class SessionTagsTest extends InstructorSessionActsTestCase

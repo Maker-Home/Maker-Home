@@ -21,8 +21,8 @@ use Tests\Support\Search\ContactDetailsHidden;
 use Tests\Support\StaticSettings;
 
 /**
- * The people part's search source (ADM-13), through the whole API layer and the real records: who finds a person and by
- * what, what a line says, and that the copy follows each change.
+ * The people part's search source: who finds a person and by what, what a line says, and that the copy follows each
+ * change (ADM-13).
  */
 final class PeopleSearchSourceTest extends RealSourcesTestCase
 {

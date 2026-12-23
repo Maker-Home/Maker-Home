@@ -24,15 +24,10 @@ use Tests\Feature\IntegrationKeys\IntegrationKeysTestCase;
 use Tests\Support\Badges\PhoneKey;
 
 /**
- * An admin lists and ends a person's sign-in sessions and lists and revokes their personal tokens
- * (API-18, SEC-21, PRM-14, PRM-15, AUD-1), through the person's own five operations and the
- * permission `members.personalToken.delete`, which a person holds for their own and a role carries apart from the
- * levels for anyone. The lists answer no secret; an end by another is recorded as ended by an admin, and a
- * token revoked by another tells its person; each act is in the person's history under the caller, naming
- * the token. The global admin, a key given the permission and an admin's personal token may do the same.
- * A caller without the permission, one not shown the person's sign-in (a payer, a guardian, another adult
- * of the household, whatever role they hold), an admin's token narrowed without the admin work, or a caller
- * whose role's powers are not live, reaches none of it, and nobody makes a token for another person.
+ * An admin lists and ends a person's sign-in sessions and lists and revokes their personal tokens through the person's
+ * own five operations and the permission `members.personalToken.delete`, the lists answering no secret, each act in the
+ * person's history under the caller, and a caller not shown the person's sign-in reaching none of it (API-18, SEC-21,
+ * PRM-14, PRM-15, AUD-1).
  */
 final class AdminRevokesSignInTest extends IntegrationKeysTestCase
 {

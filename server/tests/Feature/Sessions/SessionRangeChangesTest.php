@@ -15,15 +15,10 @@ use App\Models\Sessions\SessionInstructor;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A change of the facts or of the instructors of this session, this and following sessions, or all sessions of a
- * run (EVT-15, EVT-1, EVT-11): each session of the range is changed by the rules of one session,
- * a published one announcing its own change, those that have started, are canceled or hold attendance are
- * left as they are, one refusal anywhere changes none of them, where a run is posted and when registration
- * closes are not set from another session, a range with no fact and a canceled session named are refused, an
- * session of no run is refused the two ranges past itself, and a session that keeps a repeat of its own with no
- * other session yet takes them. What the registrations open follows the range as the other facts do, alone or
- * beside them, announces nothing of its own, and is changed on no session where any part of the change is
- * refused.
+ * A change of the facts or of the instructors of this session, this and following sessions, or all sessions of a run:
+ * each session of the range is changed by the rules of one session, those that have started, are canceled or hold
+ * attendance are left as they are, one refusal anywhere changes none of them, and what the registrations open follows
+ * the range (EVT-15, EVT-1, EVT-11).
  */
 final class SessionRangeChangesTest extends SessionsTestCase
 {

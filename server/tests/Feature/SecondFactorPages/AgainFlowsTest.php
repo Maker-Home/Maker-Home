@@ -24,11 +24,8 @@ use Tests\ApiTestCase;
 use Tests\Support\Sessions\SessionTaught;
 
 /**
- * The second factor given again, the one flow of the server's step page and of a first-party frontend's operations
- * (SEC-21, API-13). The page's own tests hold its path, where a client's way back is the gate, unchanged; these hold
- * the path with no way back: on a call through a first-party frontend nothing gates the step but the sign-in, a role
- * holder with no second factor is told a set-up is due, and the sample admin of a developer's machine is asked the
- * password alone.
+ * The second factor given again as the one flow of the server's step page and of a first-party frontend's operations,
+ * on the path with no way back (SEC-21, API-13).
  */
 final class AgainFlowsTest extends FlowsTestCase
 {

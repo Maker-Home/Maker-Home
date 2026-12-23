@@ -101,34 +101,9 @@ use Illuminate\Support\Once;
 use Tests\ApiTestCase;
 
 /**
- * The sample set of a development site, as `mh db load-samples` loads it in a test run: the small set,
- * fifteen people, eight weeks of money, and sessions from four weeks back to four ahead.
- *
- * A load makes each chapter, and a second load on the same day adds no row to any table; a load a week
- * on adds only sessions and paid days. The organization's settings, which the tests of a run share, are
- * left as they are by the small set; set by the chapter, a value an admin set is left and a setting the
- * server does not declare is never written. A visitor's calendar holds the nights and public events to simply come to, the
- * classes with two prices, and nothing for members, no private booking and no draft; the sample member
- * sees the members' classes at the member's price; a role and a certification include units of the storage
- * items; the orientation program shows its instructors the members who have not completed it, grants the
- * orientation, and its instructor certification carries the steps of onboarding within it, held by a member
- * who holds no role; an admin's list holds past, moved, canceled, draft and
- * private events. The standings are the ones the set says, worked out by the server. No two sessions meet in
- * one area, every address is under example.org, and every number is in the range kept for fiction.
- *
- * The task lists an admin opens hold the work the set leaves (QUE-1 to QUE-4): a locker given
- * two months ago and never paid for again in Expired services, a bounced address in Unreachable, a payment
- * kept awaiting a decision in Payments with no member, the sample instructor's offer in Offers to teach, a
- * sample member's application in Instructor applications, two keys that never called in Gone quiet, and two
- * runs of wrong passwords in Security events; a load over an older load whose rooms are not there makes
- * them and goes on. Every certification the set names is there (CERT-1, CERT-6, OPS-37): the
- * site and the building mark the orientation as required, so it is required to enter, and the site lists
- * the liability waiver and the ID check, which the building asks from it; the machines list their own, the
- * jointer class requires the wood shop safety that the woodshop safety class grants, the bench people answer
- * at the bench reader's place as their standing says, and a member without the orientation is refused as
- * not certified until it is granted. The orientation's own list asks the access card alone, every holder of
- * it meets its joined list, the site's among it, a member not yet oriented has no ID check, and a second
- * load adds nothing to any of it (CERT-15).
+ * The small sample set of a development site, as `mh db load-samples` loads it in a test run: each chapter made once, a
+ * second load on the same day adding no row, the standings worked out by the server, the task lists holding the work
+ * the set leaves, and every certification the set names there (QUE-1 to QUE-4, CERT-1, CERT-6, CERT-15, OPS-37).
  *
  * The tests that take seconds are {@see SampleSetAgainTest}.
  */
@@ -785,8 +760,8 @@ final class SampleSetTest extends SampleSetTestCase
      */
     private function overAnOlderLoad(): void
     {
-        // The nearest thing a test can make to a load made before the areas' chapter: its rows are no
-        // longer found by their names.
+        // The nearest thing a test can make to a load made before the areas' chapter: a load whose rows
+        // the names do not find.
         $names = [...array_values(SampleSetWords::EVENT_AREAS), SampleSetWords::SITE, SampleSetWords::BUILDING];
         $this->asSystem(fn (): bool => DB::transaction(function () use ($names): bool {
             $areas = $this->app->make(Areas::class);

@@ -11,13 +11,9 @@ use App\Services\SignInPages\SignInAddressUndos;
 use Database\Fixtures\SignInPagesFixture;
 
 /**
- * The sign-in pages' fixture, which the browser stage's specs build with (docs/codingStandards.md,
- * Tests): a person it makes signs in with the password given, a person made without one has none, and
- * a link it makes opens the page of its type and works once; another type is refused. A link handed back
- * where it lands on a frontend carries the same working secret at the frontend's path; a system admin it
- * makes without a second factor holds the role; a person whose own address it changed signs in with the
- * new one, and a further change of their own waits for the undo. A reauthentication's link is in the frontend
- * reauthentication's tests, beside the dialog that asks one.
+ * The sign-in pages' fixture, which the browser stage's specs build with (`docs/codingStandards.md`, Tests): a person
+ * it makes signs in with the password given, a link it makes opens the page of its type and works once, and a link
+ * handed back where it lands on a frontend carries the same working secret at the frontend's path.
  */
 final class SignInPagesFixtureTest extends SignInPagesTestCase
 {

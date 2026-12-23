@@ -33,13 +33,10 @@ use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\StaticSettings;
 
 /**
- * A task list's daily summary (QUE-4, SLK-6, SLK-9): the scheduled job posts each task list set to
- * a daily summary to its admin channels, through the notifications part and the message transport the
- * plugin registry gives. It says the task list's name and its count and nothing about a person, posts once
- * a day however often it runs, and posts nothing for a task list set to post nothing.
+ * A task list's daily summary: the scheduled job posts each task list set to a daily summary to its admin channels,
+ * saying its name and its count and nothing about a person, once a day however often it runs (QUE-4, SLK-6, SLK-9).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class TaskListSummariesTest extends TasksTestCase
 {

@@ -18,12 +18,11 @@ use Illuminate\Support\Facades\Route;
 use Tests\Support\FakeActorContext;
 
 /**
- * Whether the organization's hardware reads access cards, on its read (MEM-22, ACC-18,
- * ACC-24): false with no hardware, true once a piece that is not retired reads cards, false where the
- * only such piece is retired or every piece reads codes alone; the same statements, whatever the number of
- * hardware; false, and still answered, while the migration that keeps what each piece reads is pending;
- * and the samples' bench reader reads cards. Each test runs in a transaction it takes back, with
- * the hardware other tests left retired, so it sees only its own.
+ * Whether the organization's hardware reads access cards, on its read: true once a piece that is not retired reads
+ * cards, false otherwise and while the migration that keeps what each piece reads is pending, in the same statements
+ * whatever the number of hardware (MEM-22, ACC-18, ACC-24).
+ *
+ * Each test runs in a transaction it takes back, with the hardware other tests left retired, so it sees only its own.
  */
 final class ReadOrganizationAccessCardsTest extends SystemTestCase
 {

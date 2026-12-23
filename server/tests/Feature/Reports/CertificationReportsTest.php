@@ -24,18 +24,12 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
 
 /**
- * The certification reports (REP-4, REP-2, REP-9, CERT-6): holders by certification counts
- * each certification's holdings by where they stand on the day, every certification on file listed, and a
- * past day counts what stood then, a revoked holding staying revoked beside a later one; the grants are
- * counted by month, certification, method and granter, a grant by hand naming its granter and one brought
- * in by the import naming nobody, and the period before is the same report run over it; the members
- * certified for a tool are those in good standing or grace who hold what the access check asks there, by
- * its own rule, as it stands when the report is run, which takes no day, whose scheduled send names
- * the moment it was run, and whose statements do not grow with the tools; and the rule asked for many people at once answers as the access check answers
- * each, at tools and areas, in service or not, for every standing a holding can have.
+ * The certification reports: holders by certification counts each certification's holdings by where they stand on the
+ * day, the grants are counted by month, certification, method and granter, and the members certified for a tool are
+ * those in good standing or grace who hold what the access check asks there, as it stands when the report is run
+ * (REP-4, REP-2, REP-9, CERT-6).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class CertificationReportsTest extends CertificationReportsTestCase
 {

@@ -22,14 +22,13 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The list of integration keys as a report (REP-3, ADM-1, INT-14, PRM-8): it gives the keys
- * the list gives under the same filters, by the same names, in the list's order, each quiet, revoked or
- * outliving its maker as the list works it out; a run for a past day holds the keys made by its end; and a
- * run costs the same statements for one key as for fifty-one. Keys are the system's permissions, so an
- * export's file holds no part of any key's text.
+ * The list of integration keys as a report: it gives the keys the list gives under the same filters, each quiet,
+ * revoked or outliving its maker as the list works it out, a run for a past day holding the keys made by its end, an
+ * export's file holding no part of any key's text, and a run costing the same statements for one key as for fifty-one
+ * (REP-3, ADM-1, INT-14, PRM-8).
  *
- * Keys are made with names of the test's own and looked for by those names, since other tests of the run
- * leave keys of their own.
+ * Keys are made with names of the test's own and looked for by those names, since other tests of the run leave keys of
+ * their own.
  */
 final class IntegrationKeyListReportTest extends ReportsTestCase
 {

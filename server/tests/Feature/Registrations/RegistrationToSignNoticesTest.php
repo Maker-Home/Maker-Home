@@ -20,14 +20,10 @@ use Tests\Support\Agreements\TestAgreements;
 use Tests\Support\Registrations\ProgramAgreementsAsked;
 
 /**
- * What a registration's confirmation says is still to sign (AGR-5, AGR-8, NTF-3, NTF-4): each
- * document left, in the order a check-in asks them, with a link for a recipient who can sign it, the person
- * registered their own page and a guardian of a child the child's, and nothing to anyone else who registered
- * them. An adult registered by someone else is sent the confirmation too, with their own links (EVT-3), and a
- * child registered by someone who is not their guardian has `events.stillToSign` sent to each guardian with
- * the child's, once for a confirmation sent twice, while the setting is on; while it is off
- * that notice is not sent and the confirmation's lines are drawn all the same. Nothing is said where nothing
- * is left, and where nothing is said the wording keeps no paragraph for it.
+ * What a registration's confirmation says is still to sign: each document left, in the order a check-in asks them, with
+ * a link for a recipient who can sign it, an adult registered by someone else sent the confirmation with their own
+ * links, and a guardian told of a child registered by someone who is not their guardian while the setting is on (AGR-5,
+ * AGR-8, NTF-3, NTF-4, EVT-3).
  */
 final class RegistrationToSignNoticesTest extends SignatureRequestsTestCase
 {

@@ -36,10 +36,11 @@ use Tests\Feature\Ledger\LedgerTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
- * The base of the tests of settling referrals (REF-3, REF-4): the ledger's base, with the clock
- * stopped where the test begins, and the steps of a referral's history as a test writes them: a member who
- * refers, a referral of a new person with a membership of their own, its term lines raised and paid, and a run
- * of the daily job as the system.
+ * The base of the tests of settling referrals, on the ledger's base, with the clock stopped where the test begins
+ * (REF-3, REF-4).
+ *
+ * It writes the steps of a referral's history as a test asks them: a member who refers, a referral of a new person with
+ * a membership of their own, its term lines raised and paid, and a run of the daily job as the system.
  */
 abstract class ReferralSettlingTestCase extends LedgerTestCase
 {

@@ -14,10 +14,10 @@ use App\Support\System\SystemSettings;
 use Tests\Support\Files\LocalStorageInTest;
 
 /**
- * The sign-in pages draw the organization's logo (OPS-9): where there is one, the card is
- * headed by it, read from the server's own public address, with the name as its text alternative; where
- * there is none, by the name. On a local disk store of files of the test's own; the test leaves no logo
- * behind, since the run's database is shared by the tests after it.
+ * The sign-in pages draw the organization's logo where there is one, read from the server's own public address with the
+ * name as its text alternative, and the name where there is none (OPS-9).
+ *
+ * The test leaves no logo behind, since the run's database is shared by the tests after it.
  */
 final class OrganizationLogoPagesTest extends SignInPagesTestCase
 {

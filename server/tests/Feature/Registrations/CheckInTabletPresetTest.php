@@ -13,10 +13,8 @@ use App\Support\Api\Caller;
 use App\Support\PublicId;
 
 /**
- * A check-in tablet's preset, key by key (HW-11, PRM-15): a pointed tablet holds, at its class
- * alone, each of its keys whose mine twin an instructor of the class holds, and the one key with no such twin for
- * every record. Each key of the preset is asked at the class it is pointed at, at another class, and before it is
- * pointed anywhere.
+ * A check-in tablet's preset, key by key: a pointed tablet holds, at its class alone, each of its keys whose mine twin
+ * an instructor of the class holds, and the one key with no such twin for every record (HW-11, PRM-15).
  */
 final class CheckInTabletPresetTest extends CheckInTabletTestCase
 {

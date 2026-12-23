@@ -30,14 +30,13 @@ use Tests\Support\Agreements\TestAgreements;
 use Tests\Support\FakeActorContext;
 
 /**
- * The joining funnel (REP-4, MEM-5, MEM-22), run through the engine as a client runs it:
- * of the people first granted a tour's certification of the test's own in the period, those who signed
- * every agreement the areas at the top list, paid by a membership of their own or of their household, were
- * granted the orientation's certification and made an entry, each step a share of the tour; the
- * orientation's cells empty where none is named; one who signed one of two agreements listed not counted
- * at the paperwork; and the same statements for more people as for fewer. Since the certifications are the
- * test's own, the people counted are the test's alone; while a run reads what the areas at the top list,
- * every other area at the top is retired, in a transaction rolled back after it.
+ * The joining funnel, run through the engine as a client runs it: of the people first granted a tour's certification in
+ * the period, those who signed every agreement the areas at the top list, paid by a membership, were granted the
+ * orientation's certification and made an entry, each step a share of the tour, in the same statements for more people
+ * as for fewer (REP-4, MEM-5, MEM-22).
+ *
+ * The certifications are the test's own, so the people counted are the test's alone; while a run reads what the areas
+ * at the top list, every other area at the top is retired, in a transaction rolled back after it.
  */
 final class JoiningFunnelReportTest extends CertificationReportsTestCase
 {

@@ -14,10 +14,8 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * A person's cases kept to standings (PAY-22, POR-6), as the portal's banner reads them:
- * one standing, several, none for every case, each page whole with the cases between skipped and its
- * cursor carried with the standings, a standing the list does not know refused, and another person's
- * cases still refused as an id that names nobody is.
+ * A person's cases kept to standings, as the portal's banner reads them, in whole pages, with another person's refused
+ * as an unknown id is (PAY-22, POR-6).
  */
 final class PersonRecoveryCasesStatusTest extends RecoveryTestCase
 {

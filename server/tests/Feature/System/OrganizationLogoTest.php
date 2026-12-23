@@ -19,10 +19,10 @@ use Tests\Support\Files\LocalStorageInTest;
 use Tests\Support\StaticSettings;
 
 /**
- * The organization's logo (OPS-9, SEC-17): set and removed by whoever changes the settings,
- * read by anyone with no credential, one at most, an earlier id not found; an SVG and a file past the limit
- * refused; the organization's read names it. On a local disk store of files of the test's own; every test
- * leaves no logo behind, since the run's database is shared by the tests after it.
+ * The organization's logo: set and removed by whoever changes the settings, read by anyone with no credential, one at
+ * most, an SVG and a file past the limit refused, and named by the organization's read (OPS-9, SEC-17).
+ *
+ * Every test leaves no logo behind, since the run's database is shared by the tests after it.
  */
 final class OrganizationLogoTest extends SystemTestCase
 {

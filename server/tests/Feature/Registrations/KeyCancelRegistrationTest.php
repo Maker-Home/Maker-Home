@@ -20,11 +20,9 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key cancels a registration (EVT-7, PAY-10, API-22, AUD-1): a key given the
- * permission to cancel registrations cancels any as an admin does, and the registration, the refund it
- * orders and confirms, and the void of what was still owed each name the key and no person, with the key
- * as their audit entries' actor. A repeat of the same press cancels once and refunds once. The key is given
- * only to a reader who may see integration keys. Money moves, so each protection has its test.
+ * An integration key cancels a registration as an admin does, and the registration, the refund it orders and the void
+ * of what was still owed each name the key and no person, a repeat canceling once and refunding once (EVT-7, PAY-10,
+ * API-22, AUD-1).
  */
 final class KeyCancelRegistrationTest extends RegistrationsTestCase
 {

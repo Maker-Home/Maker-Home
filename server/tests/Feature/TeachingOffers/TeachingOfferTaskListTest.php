@@ -29,13 +29,10 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 
 /**
- * The events role's task list of offers to teach (EVT-18, QUE-2, QUE-3, SEC-10): each open
- * offer is an item about its instructor, since it was made, saying what it is for (the program's name, the
- * class and its day, or how many starts an offer for a program gives) and no number of the demand; it
- * leaves when it is accepted, declined or withdrawn. A role given the task list lists it, one not given it does
- * not, and a holder who may not see the instructor's name is not given the item; a key and a personal
- * token list nothing. Being given the task list decides nothing about answering an offer. A page is read in
- * the same statements however many offers are open.
+ * The events role's task list of offers to teach: each open offer is an item about its instructor saying what it is for
+ * and no number of the demand, leaving when it is decided or withdrawn, given only to a holder of the task list's role
+ * who may see the instructor's name, in the same statements however many offers are open (EVT-18, QUE-2, QUE-3,
+ * SEC-10).
  */
 final class TeachingOfferTaskListTest extends TeachingOffersTestCase
 {

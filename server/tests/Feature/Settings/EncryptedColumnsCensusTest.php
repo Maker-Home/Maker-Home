@@ -63,14 +63,13 @@ use Tests\Support\Integrations\FakePaymentPlugin;
 use Tests\Support\Purchases\TestPurchaseType;
 
 /**
- * The census of the columns that hold values encrypted under the keyring (SEC-64): the
- * test fills every registered store through its own service, so it checks every store whatever ran
- * before it. Every column a store names holds an encrypted value, and every column of the migrated
- * database that holds one, a JSON column read as its text, is named by a registered store; otherwise a
- * retired key would be said free to leave while values still need it. The schema alone is read too:
- * every column named `encrypted_` is named by a registered store, with no value needed in it, so a new
- * one fails here whatever ran before. The hand list of the files that encrypt, in the one-off's own test,
- * is the third guard.
+ * The census of the columns that hold values encrypted under the keyring: every column a registered store names holds
+ * an encrypted value, and every column of the migrated database that holds one, or is named `encrypted_`, is named by a
+ * registered store (SEC-64).
+ *
+ * The test fills every registered store through its own service, so it checks every store whatever ran before it;
+ * otherwise a retired key would be said free to leave while values still need it. The hand list of the files that
+ * encrypt, in the one-off's own test, is the third guard.
  */
 final class EncryptedColumnsCensusTest extends IntegrationsTestCase
 {

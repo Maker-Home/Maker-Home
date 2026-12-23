@@ -40,16 +40,13 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\FakeActorContext;
 
 /**
- * The lists of certifications and of programs as reports (REP-3, ADM-1, PRM-5): each gives
- * the rows its list gives under each of the list's filters, by the same names; a deleted certification is
- * in and a retired program is out, as in the lists; a filter the list refuses finds none; a filter that
- * asks a permission is refused to a reader without it, and the demand's columns are empty for a reader who
- * does not see every program's demand; a steward who reaches some certifications alone, and a member who
- * reaches some programs alone, may not run them; and a run costs the same statements for one row as for
- * fifty-one.
+ * The lists of certifications and of programs as reports: each gives the rows its list gives under each of the list's
+ * filters, a filter that asks a permission is refused to a reader without it, a steward or a member who reaches some
+ * records alone may not run them, and a run costs the same statements for one row as for fifty-one (REP-3, ADM-1,
+ * PRM-5).
  *
- * Every record is named with a word of the test's own and the lists and the reports searched for it,
- * since other tests of the run leave certifications and programs of their own.
+ * Every record is named with a word of the test's own and the lists and the reports searched for it, since other tests
+ * of the run leave certifications and programs of their own.
  */
 final class CertificationAndProgramListReportsTest extends ReportsTestCase
 {

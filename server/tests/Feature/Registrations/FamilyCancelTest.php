@@ -16,14 +16,12 @@ use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The cancel of a seat that one adult of a household registered and paid for another
- * (EVT-3, EVT-7, PRM-15, CERT-5): whoever registered it reaches that registration alone, so a cancel with
- * `cancelLinked` leaves exactly as it stands a later registration its person made themselves; the person's
- * own cancel of a chain whose seats two people paid takes the ledger's locks in the one order; and
- * whoever registered and paid a seat keeps its cancel after the person's place in the household ends.
+ * The cancel of a seat that one adult of a household registered and paid for another: whoever registered it reaches
+ * that registration alone, the person's own cancel of a chain two people paid takes the ledger's locks in the one
+ * order, and whoever registered a seat keeps its cancel after the person's place in the household ends (EVT-3, EVT-7,
+ * PRM-15, CERT-5).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 #[Group('slow')]
 final class FamilyCancelTest extends OnItsWayTestCase

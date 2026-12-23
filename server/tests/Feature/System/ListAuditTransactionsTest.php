@@ -13,9 +13,8 @@ use Tests\Support\Audit\Things;
 use Tests\Support\FakeActorContext;
 
 /**
- * The operation listAuditTransactions (AUD-1, AUD-7): the trail by transaction, newest
- * first, each transaction whole with its entries in order, paged by transaction, under the entries' own
- * permission, and one transaction found by its id.
+ * The operation listAuditTransactions: the trail by transaction, newest first, each whole with its entries in order,
+ * under the entries' own permission, and one transaction found by its id (AUD-1, AUD-7).
  */
 final class ListAuditTransactionsTest extends SystemTestCase
 {

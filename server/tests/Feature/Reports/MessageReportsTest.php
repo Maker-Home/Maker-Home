@@ -32,14 +32,12 @@ use Tests\Feature\Broadcasts\BroadcastsTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
- * The three reports of messages (REP-4, MSG-3, MSG-4, MSG-8): the broadcasts sent lately with
- * each channel's counts as the broadcast's own results give them; the notifications whose messages bounced
- * or failed in a period, a test and a broadcast's message left out; and each subscribed list's size at the
- * end of each month, with who subscribed and unsubscribed in it, a list retired before the period's end
- * left out.
+ * The three reports of messages: the broadcasts sent lately with each channel's counts, the notifications whose
+ * messages bounced or failed in a period, and each subscribed list's size at the end of each month with who subscribed
+ * and unsubscribed in it (REP-4, MSG-3, MSG-4, MSG-8).
  *
- * The clock is set to a moment of this test's own, far from where other tests count, and every row is
- * looked for by the name of what this test made.
+ * The clock is set to a moment of this test's own, far from where other tests count, and every row is looked for by the
+ * name of what this test made.
  */
 final class MessageReportsTest extends BroadcastsTestCase
 {

@@ -17,11 +17,8 @@ use App\Support\Sessions\CalendarViewer;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A class keeps an instructor who is no longer certified to teach its program, and its admin's answer
- * says who (CERT-11, CERT-6, CERT-9): an instructor whose holding of the program's
- * instructor certification expired or was revoked is named, one whose holding counts is not, an event of
- * no program names nobody, and the rows of a page of events are answered in the same statements however many
- * it holds.
+ * A class keeps an instructor whose holding of the program's instructor certification expired or was revoked, and its
+ * admin's answer names them, in the same statements however many events a page holds (CERT-11, CERT-6, CERT-9).
  */
 final class InstructorsNotCertifiedTest extends SessionsTestCase
 {

@@ -19,8 +19,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\FirstParty\MarkedFrontends;
 
 /**
- * The base of the tests of walk-in codes (EVT-40): a class with its instructor, and
- * the press, the list and the read through the API.
+ * The base of the tests of walk-in codes (EVT-40).
+ *
+ * It gives each test a class with its instructor, and the press, the list and the read through the API.
  */
 abstract class WalkInCodesTestCase extends AttendanceTestCase
 {

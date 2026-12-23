@@ -38,17 +38,10 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\RateLimits\GuessesCountedOnce;
 
 /**
- * A member's registration with a discount code and a donation (PAY-17, PAY-18, EVT-3,
- * EVT-40, SEC-7): the code is priced by the one price quote over every seat and materials fee of the call,
- * and the charge and the invoice agree to the minor unit; a code that takes the whole price confirms at once
- * and claims its use; a wrong code is one answer, written as a refused credential against the address and
- * counted once, as a failure of the class, by person, and a real one that takes nothing off is not written;
- * a failed charge frees the use, also where the call's first registration cost
- * nothing, and leaves nothing owed of the donation, while a use that left every seat costing nothing is kept; a confirmed registration canceled keeps the use; the donation
- * is one more line no code takes anything off, whose receipt follows the payment; and a call with an event
- * walk-in code is held to the total with both. A member's credit comes off after the code, the donation line
- * included, and the card is charged the rest, which the call is held to (PAY-32). The clock stands still, at
- * the base's noon.
+ * A member's registration with a discount code and a donation: the code is priced by the one price quote over every
+ * seat and fee of the call, a wrong code is one refused credential counted once, a failed charge frees the use and
+ * leaves nothing owed of the donation, the donation is one more line no code takes anything off, and credit comes off
+ * after the code (PAY-17, PAY-18, EVT-3, EVT-40, SEC-7, PAY-32).
  */
 final class RegisterWithCodeAndDonationTest extends WalkInsTestCase
 {

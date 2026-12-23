@@ -27,18 +27,12 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Purchases\ShownPurchaseTotal;
 
 /**
- * A certification on its way that was not earned in time (CERT-5, QUE-2, QUE-3): when the
- * earlier class's attendance is submitted without the person's completion, the notice is pushed, and where
- * the later registration is due to be canceled at once, as with no class to take first, it is a task of the
- * list of certifications not earned from that moment until the system cancels it (the window and the
- * system's cancel are PrerequisiteWindowTest's); so is one whose session starts with the
- * certification not held. It leaves when the certification is
- * granted or the registration is canceled. A registration confirmed after its earlier seat went is an item
- * at once, as is one whose earlier session is canceled or moved past it, and each stands. A class that has
- * started is judged by the certification as it stood then. The task list reads in a fixed number of
- * statements. The notice about a child goes to the child and their guardians. An admin's registration
- * past the requirement is never an item. The read of a registration says what it rests on and what is
- * linked to it.
+ * A certification on its way that was not earned in time: when the earlier class's attendance is submitted without the
+ * person's completion, or the later class starts with the certification not held, the registration is a task of the
+ * list of certifications not earned until the certification is granted or the registration is canceled (CERT-5, QUE-2,
+ * QUE-3).
+ *
+ * The window and the system's cancel are PrerequisiteWindowTest's.
  */
 final class CertificationNotEarnedTest extends OnItsWayTestCase
 {

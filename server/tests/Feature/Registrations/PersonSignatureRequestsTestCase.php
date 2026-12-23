@@ -22,8 +22,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Agreements\TestAgreements;
 
 /**
- * The base of the tests of a signature request made for a person at onboarding (MEM-22,
- * AGR-6): an agreement nobody has signed yet, an adult who has not signed it, and an admin who holds a
+ * The base of the tests of a signature request made for a person at onboarding (MEM-22, AGR-6).
+ *
+ * It gives each test an agreement nobody has signed yet, an adult who has not signed it, and an admin who holds a
  * starting role that records paper signatures, with the calls the tests press, read and sign by.
  */
 abstract class PersonSignatureRequestsTestCase extends SignatureRequestsTestCase

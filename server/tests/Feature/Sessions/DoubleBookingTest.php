@@ -9,10 +9,9 @@ use Database\Fixtures\SessionFixture;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A double booking of an area is warned of and never refused (EVT-25): a save that would
- * put two sessions in one area at the same time is answered `areaClash` as before, and saved as it is when
- * the caller sends `allowDoubleBooking`, after which both sessions hold the area. The same holds for moving
- * a session and for repeating one, and the field with no clash saves as any save does.
+ * A double booking of an area is warned of and never refused: a save that would put two sessions in one area at the
+ * same time is answered `areaClash`, and saved as it is when the caller sends `allowDoubleBooking`, for a save, a move
+ * and a repeat alike (EVT-25).
  */
 final class DoubleBookingTest extends SessionsTestCase
 {

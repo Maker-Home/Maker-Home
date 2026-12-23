@@ -8,8 +8,8 @@ use App\Enums\Catalogue\Permission;
 use App\Services\Scheduling\SchedulerRuns;
 
 /**
- * The operation listScheduledJobRuns (OPS-12): every run with its state, process, host,
- * start and end, the newest first, filtered by job, by row and by state; a skipped run reads as failed.
+ * The operation listScheduledJobRuns: every run with its state, the newest first, filtered by job, by row and by state,
+ * a skipped run reading as failed (OPS-12).
  */
 final class ListScheduledJobRunsTest extends JobsTestCase
 {

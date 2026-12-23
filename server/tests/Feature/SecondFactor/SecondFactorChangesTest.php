@@ -28,10 +28,9 @@ use Tests\Support\SecondFactor\ShortWaitLock;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
 /**
- * Changes to a person's second factors beyond setting one up (SEC-2, SEC-64, MEM-14): a
- * passkey removed as the last factor takes the recovery codes with it, an app's secret under a retired key
- * is encrypted again and still proves, an app's code is claimed by the part alone, and a merge keeps the
- * factors of the sign-in it keeps on the person kept and removes the other's.
+ * Changes to a person's second factors beyond setting one up: a passkey removed as the last factor takes the recovery
+ * codes with it, an app's secret under a retired key is encrypted again and still proves, and a merge keeps the factors
+ * of the sign-in it keeps (SEC-2, SEC-64, MEM-14).
  */
 final class SecondFactorChangesTest extends SecondFactorTestCase
 {

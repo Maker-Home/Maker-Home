@@ -16,13 +16,10 @@ use App\Support\Registrations\RegistrationSettings;
 use App\Support\Settings\SettingChecks;
 
 /**
- * Who may make a signature request, and when one is made (AGR-6, AGR-8, EVT-11, PRM-12,
- * PRM-15, SEC-10): the full set, as for a credential that signs a legal agreement. An instructor of the
- * class and an admin who takes any session's attendance make a code, shown once; an instructor of another
- * class, the attendee, a personal token and a key are refused, and a check-in outside the caller's reach is
- * not found. A person checked in, a class canceled or submitted and a way not offered are refused,
- * and nothing refused is stored. A second code ends the first, a repeat of one press makes one, and the
- * setting has its floor. The roster's readers are given the fields the code's holder is not.
+ * Who may make a signature request, and when one is made: an instructor of the class and an admin who takes attendance
+ * make a code shown once, an instructor of another class, the attendee, a personal token and a key are refused, a
+ * person checked in or a class canceled or submitted gets none, and a second code ends the first (AGR-6, AGR-8, EVT-11,
+ * PRM-12, PRM-15, SEC-10).
  */
 final class SignatureRequestPermissionsTest extends SignatureRequestsTestCase
 {

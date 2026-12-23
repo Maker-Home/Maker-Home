@@ -12,8 +12,8 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Recording, reading, changing, withdrawing and reviewing violations (VIO-2, VIO-5, VIO-7, VIO-8,
- * VIO-12): the full set of refusals, since a violation is personal data and a conduct record.
+ * Recording, reading, changing, withdrawing and reviewing violations, with each refusal, since a violation is personal
+ * data and a conduct record (VIO-2, VIO-5, VIO-7, VIO-8, VIO-12).
  */
 final class ViolationOperationsTest extends ViolationsTestCase
 {

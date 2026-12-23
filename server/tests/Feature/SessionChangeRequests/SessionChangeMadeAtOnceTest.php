@@ -26,20 +26,10 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FirstParty\MarkedFrontends;
 
 /**
- * An instructor moves or cancels a class themselves while nobody is signed up for it
- * (EVT-11, EVT-25): the critical test set of who may cancel a class without an admin. While the class has
- * no registration that is not canceled, the move or the cancel is made at once by the code an approval
- * runs, the request is answered approved and automatic with nobody who decided it, and the audit and the
- * hooks name the instructor; a confirmed registration, or one awaiting payment, makes the request wait as
- * before, and a reason is then needed. A person who does not teach the class, one with no live second
- * factor, a personal token and a key change nothing. A move made at once is bounded as an instructor's own
- * scheduling is, and a double booking is refused, carrying what it clashes with, until it is allowed. A
- * request that was waiting is withdrawn by a change made at once. The events role is told once, and the
- * instructor is not. The event's answer says, to its instructor alone, whether a request would be made at
- * once now, and works it out for a page in a fixed number of statements; it says so to an instructor
- * outside the class's audience too. Each change made at once counts toward the classes a person schedules
- * in a day, and a request that waits is neither counted nor refused for it. A change to a class that has
- * started waits for an admin. A double booking names a draft only to a person who may read every session.
+ * An instructor moves or cancels a class themselves while nobody is signed up for it: the change is made at once by the
+ * code an approval runs and names the instructor, a registration makes the request wait, a double booking is refused
+ * until allowed, and the class's answer says to its instructor alone whether a request would be made at once (EVT-11,
+ * EVT-25).
  */
 final class SessionChangeMadeAtOnceTest extends SessionChangeRequestsTestCase
 {

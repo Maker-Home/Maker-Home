@@ -8,8 +8,8 @@ use App\Enums\Catalogue\Permission;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The operation removeScheduledJob (OPS-12, SEC-10): a job a person scheduled is removed,
- * audited, and not found once it is gone. The test's permission function answers the record step too.
+ * The operation removeScheduledJob: a job a person scheduled is removed, audited, and not found once it is gone
+ * (OPS-12, SEC-10).
  */
 final class RemoveScheduledJobTest extends JobsTestCase
 {

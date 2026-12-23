@@ -24,9 +24,8 @@ use Tests\Support\FakeActorContext;
 use Tests\TestCase;
 
 /**
- * A setting that became one kept by key with an empty list stored before (OPS-16, OPS-31): the import's two maps took a
- * list until they were kept by key, so one may be stored as `[]`. It is answered as the empty object it is, so a screen
- * offers it the change in place, and a change in place stores the object. Nothing is rewritten to make it so.
+ * A setting kept by key with an empty list stored, as the import's two maps may hold, is answered as the empty object
+ * it is and changed in place to store the object, with nothing rewritten to make it so (OPS-16, OPS-31).
  */
 final class KeyedSettingStoredAsListTest extends TestCase
 {
@@ -56,8 +55,8 @@ final class KeyedSettingStoredAsListTest extends TestCase
     }
 
     /**
-     * Store a value as the store did before the setting was kept by key: a structured setting of the
-     * same name that is not, so a list is stored as one.
+     * Store a list under a setting's name through a structured setting of the
+     * same name that is not kept by key, so the list is stored as one.
      *
      * @param  string  $name  The setting.
      * @param  array<array-key, mixed>  $value  The value.

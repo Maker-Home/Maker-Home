@@ -28,15 +28,10 @@ use Tests\ApiTestCase;
 use Tests\Support\Database\ClassDatabaseOfItsOwn;
 
 /**
- * The sample load knows its own areas: with an area of a sample area's name made beforehand at the top,
- * and another inside an area of the test's own, the access bench and the sample load make the sample
- * area under the sample site, build its room and tools, the plan that grants it and the certification
- * managed from it on that one, and leave the other two as they were, with nothing of the samples naming
- * them; a second load adds no area and no tool. What the test writes is undone after it, so no other
- * test finds its areas.
+ * The sample load knows its own areas: an area of a sample area's name outside the sample site is never taken for the
+ * samples or changed, and a second load adds no area and no tool.
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class SampleAreasTest extends ApiTestCase
 {

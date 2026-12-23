@@ -31,14 +31,9 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Agreements\TestAgreements;
 
 /**
- * What the agreement reports give, one test for each behavior (AGR-9, AGR-3, AGR-8, REP-2,
- * REP-4): who is current and who is not, a person under 18 with one part, a past day and the day to sign
- * again by; the signatures of a period, a voided one marked, and the signer filter; whose signature runs
- * out within the days chosen and on which day, by its lifetime or a day to sign again by; where no
- * agreement is named, a row for each person and each agreement the areas at the top list, none where none
- * is listed, and nothing found for an id that names none; a signature at a check-in tablet with the
- * credential shown and who pointed it; the old keys answered as no report; and what a run of who is
- * current costs.
+ * What the agreement reports give: who is current and who is not, the signatures of a period, whose signature runs out
+ * within the days chosen, a row for each person and each agreement the areas at the top list where no agreement is
+ * named, and what a run of who is current costs (AGR-9, AGR-3, AGR-8, REP-2, REP-4).
  */
 final class AgreementReportsTest extends AgreementReportsTestCase
 {

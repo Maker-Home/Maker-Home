@@ -13,11 +13,9 @@ use App\Support\SignInPages\SignInPagesNotices;
 use Illuminate\Support\Str;
 
 /**
- * A link does exactly one thing (SEC-20, SEC-32): each page acts only on a link of its
- * own type, so a link that confirms an address, gives a reauthentication or allows a change pressed on the page
- * that signs in or sets a password does nothing there, and a sign-in link pressed on the page that
- * confirms an address or sets a password does nothing either. The page an emailed sign-in link opens
- * says whose sign-in it is, and that pressing replaces the sign-in of anybody else.
+ * A link does exactly one thing: each page acts only on a link of its own type, so a link of another type pressed there
+ * does nothing, and the page an emailed sign-in link opens says whose sign-in it is and that pressing replaces the
+ * sign-in of anybody else (SEC-20, SEC-32).
  */
 final class LinkTypesTest extends SignInPagesTestCase
 {

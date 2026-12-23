@@ -9,8 +9,8 @@ use App\Models\Violations\Violation;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The violation types (VIO-1, VIO-12): made, read, changed and retired by an admin with the
- * permission, a name unique among the types not retired, and a change that changes nothing recorded.
+ * The violation types: made, read, changed and retired by an admin with the permission, a name unique among the types
+ * not retired, and a change that changes nothing recorded (VIO-1, VIO-12).
  */
 final class ViolationTypeOperationsTest extends ViolationsTestCase
 {

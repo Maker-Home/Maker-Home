@@ -17,11 +17,9 @@ use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
 /**
- * What the relationship `instructor` gives by the credential a caller came with (EVT-11,
- * PRM-8, PRM-12, PRM-15, SEC-2): a token issued for one record, a link's or a hand-over's, and a key alone
- * never reach a class through it; while the second factor is not live the refusal says what an
- * instructor must do and names no role; and the answer a list asks for each of its classes keeps to
- * forRecord's, stamps no role as used, and asks who teaches once for the list.
+ * What the relationship `instructor` gives by the credential a caller came with: a token issued for one record and a
+ * key alone never reach a class through it, the refusal while the second factor is not live names no role, and the
+ * answer a list asks for each class stamps no role as used (EVT-11, PRM-8, PRM-12, PRM-15, SEC-2).
  */
 final class InstructorCredentialsTest extends SessionsTestCase
 {

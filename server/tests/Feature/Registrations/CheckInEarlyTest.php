@@ -10,11 +10,9 @@ use App\Services\Sessions\SessionDays;
 use App\Support\Sessions\SessionSettings;
 
 /**
- * How early a person is checked in at a class (EVT-9): without a word from the
- * organization's minutes before it starts, an hour to begin with; earlier, refused `tooEarly` with the
- * class's start and `opensAt`, the moment from which it is taken, and taken once sent with `allowEarly`;
- * and, where the organization refuses an early one outright, refused whatever the call carries, with the moment from which it is taken. The minutes are the
- * setting's. A no-show mark keeps its own rule: from the start of the session's day.
+ * How early a person is checked in at a class: without a word within the organization's minutes before it starts,
+ * earlier refused `tooEarly` with the moment from which it is taken and taken once sent with `allowEarly`, and refused
+ * outright where the organization says so (EVT-9).
  */
 final class CheckInEarlyTest extends AttendanceTestCase
 {

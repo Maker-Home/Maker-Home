@@ -13,11 +13,9 @@ use App\Support\Sessions\SessionTermsSettings;
 use Carbon\CarbonImmutable;
 
 /**
- * Canceling a registration (EVT-7, PAY-10, PAY-16; proposal N7 of the plan): a cancel
- * before the deadline orders a full refund once, and a second call orders none and answers the same; a
- * cancel after it gives back the share the terms give; the seat is let go at once; a person cancels their
- * own until the session starts and an admin at any time; a registration whose payment is still going
- * through is not canceled yet; and another person's is refused as an id of nobody is.
+ * Canceling a registration: a cancel before the deadline orders a full refund once, one after it gives back the share
+ * the terms give, the seat is let go at once, a person cancels their own until the session starts and an admin at any
+ * time, and a registration whose payment is still going through is not canceled yet (EVT-7, PAY-10, PAY-16).
  */
 final class CancelRegistrationTest extends RegistrationsTestCase
 {

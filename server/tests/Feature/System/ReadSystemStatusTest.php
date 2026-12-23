@@ -29,13 +29,13 @@ use Tests\Support\FakeDatabaseHostDisk;
 use Tests\Support\JobQueue\WriteThingJob;
 
 /**
- * The operations readSystemStatus and listMigrations (ADM-17, OPS-4, OPS-11): who may read
- * them, where the migrations and their deferred steps stand, the free disk, and the scheduler's and the
- * queue's health as the health address decides it.
+ * The operations readSystemStatus and listMigrations: who may read them, where the migrations and their deferred steps
+ * stand, the free disk, and the scheduler's and the queue's health as the health address decides it (ADM-17, OPS-4,
+ * OPS-11).
  *
- * The run's database keeps every migration, step, scheduler run and job other tests left, so a test names
- * its own migrations under names no real one has, sorting after every real one, and sets the clock
- * against what is left as the tests of the health address do.
+ * The run's database keeps every migration, step, scheduler run and job other tests left, so a test names its own
+ * migrations under names no real one has, sorting after every real one, and sets the clock against what is left as the
+ * tests of the health address do.
  */
 final class ReadSystemStatusTest extends SystemTestCase
 {
@@ -310,7 +310,7 @@ final class ReadSystemStatusTest extends SystemTestCase
     }
 
     /**
-     * Record a migration as applied in an upgrade, as an upgrade by code that no longer holds its file
+     * Record a migration as applied in an upgrade, as an upgrade by code without its file
      * would have left it, under a name no real migration has and that sorts after every real one.
      *
      * @param  string  $group  The digits after the date, which order one test's migrations against another's.

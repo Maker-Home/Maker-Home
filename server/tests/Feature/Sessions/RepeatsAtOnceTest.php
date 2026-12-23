@@ -11,12 +11,10 @@ use Tests\Support\Sessions\ConcurrentSessionChange;
 use Tests\Support\TestClock;
 
 /**
- * One session repeated twice at once, each with a key of its own (EVT-15): each call runs in a
- * process of its own, released together from a gate, so the two truly meet on the real lock of the session's
- * row. One makes its sessions and keeps its rule on the run's first session; the other waits for it, finds the
- * session no longer the last of its run and is refused, making nothing.
+ * One session repeated twice at once: one makes its sessions and keeps its rule on the run's first session, and the
+ * other waits on the session's row, finds the session not the last of its run and is refused, making nothing (EVT-15).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class RepeatsAtOnceTest extends SessionsTestCase

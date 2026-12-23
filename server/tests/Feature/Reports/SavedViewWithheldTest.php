@@ -17,9 +17,9 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Reports\SampleReport;
 
 /**
- * A change of a saved view takes only what its maker is given (API-26, REP-3): once its maker
- * may no longer see the field a filter of it is on, that filter is left out of what they are given, keeps its
- * value through a change of the view's filters, and a change of it sent anyway is refused.
+ * A change of a saved view takes only what its maker is given: a filter on a field its maker has lost sight of is left
+ * out of what they are given, keeps its value through a change of the view's filters, and is refused when sent anyway
+ * (API-26, REP-3).
  */
 final class SavedViewWithheldTest extends ReportsTestCase
 {

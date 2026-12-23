@@ -15,13 +15,11 @@ use Tests\Support\TestClock;
 use Tests\Support\TimeEntries\ConcurrentTimeEntryPress;
 
 /**
- * Start session and End session sent together with another act (INS-2, POR-12): each in a
- * process of its own, released together from a gate, so they truly meet. The session's lock that each press
- * and each submission takes makes Start session pressed twice at once record one start, both answered with
- * it; and End session beside the submitting of the attendance is either taken first, its stop kept by the
- * submission, or refused as submitted, the submission's stop standing, and never both.
+ * Start session and End session sent together with another act: Start session pressed twice at once records one start,
+ * and End session beside the submitting of the attendance is taken first or refused as submitted, one stop standing
+ * (INS-2, POR-12).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class TimeEntryRacesTest extends TimeEntriesTestCase

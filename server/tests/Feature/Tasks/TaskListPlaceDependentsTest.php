@@ -13,9 +13,8 @@ use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A transport a task list posts to still takes on the task list's posts (INT-15, QUE-4): while a task list that posts
- * has a destination at it, it is not switched off, since a transport that is off posts nothing; once the task list
- * posts elsewhere, or nothing, it may go.
+ * A transport a task list posts to is not switched off while the task list has a destination at it, and may go once the
+ * task list posts elsewhere, or nothing (INT-15, QUE-4).
  */
 final class TaskListPlaceDependentsTest extends TasksTestCase
 {

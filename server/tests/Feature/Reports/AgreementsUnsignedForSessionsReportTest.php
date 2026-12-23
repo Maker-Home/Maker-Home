@@ -28,20 +28,12 @@ use Tests\Support\Agreements\TestAgreements;
 use Tests\Support\Registrations\ProgramAgreementsAsked;
 
 /**
- * Who is registered for a coming session and has not signed what it asks (AGR-9, AGR-4, AGR-5,
- * AGR-8, REP-7): an unsigned registrant of an event that asks its area's agreement within the days chosen
- * is listed, and a signed one, a canceled registration, a canceled session's registrant, a registration not
- * confirmed, an event that asks nothing and an event past the window are not; a class that asks its area's
- * agreement and its program's document gives a row for each still to sign, in that order; a person under 18
- * with the guardian's part left is listed; an online class whose program asks nothing gives none. A row is
- * about a registration, so the report is refused to an instructor who reads the roster of their own session
- * alone and to a guardian; and a run costs the same statements for three registrations as for thirty.
+ * Who is registered for a coming session and has not signed what it asks: an unsigned registrant of a session within
+ * the days chosen is listed with a row for each document still to sign, a signed one or a canceled registration is not,
+ * and the report is refused to an instructor and a guardian (AGR-9, AGR-4, AGR-5, AGR-8, REP-7).
  *
- * Other tests of the run leave registrations of their own, so a test looks for the rows of the people it
- * registered, by their ids.
- *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * Other tests of the run leave registrations of their own, so a test looks for the rows of the people it registered, by
+ * their ids. The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class AgreementsUnsignedForSessionsReportTest extends AttendanceTestCase
 {

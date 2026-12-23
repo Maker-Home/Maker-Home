@@ -21,12 +21,9 @@ use Tests\Feature\Joining\JoiningTestCase;
 use Tests\Support\MemoryLogger;
 
 /**
- * A join that carries a referral code (REF-1, MEM-4, SEC-10): the code is kept with the
- * purchase, answered nowhere and never refused, and once the join is paid it is recorded as a referral of
- * the member who holds it, with the day, where every rule holds: referrals are offered, the code is on file,
- * its holder is in good standing or grace and is not the joiner, the joiner is new, and the two are not of
- * one household unless the setting allows it. A person referred before keeps the first referral. A failed
- * rule writes nothing and logs the rule, never the code. The join's placing, so each rule has its test.
+ * A join that carries a referral code: the code is kept with the purchase and never refused, and once the join is paid
+ * it is recorded as a referral of the member who holds it where every rule holds, a failed rule writing nothing and
+ * logging the rule, never the code (REF-1, MEM-4, SEC-10).
  */
 final class JoinReferralTest extends JoiningTestCase
 {
@@ -116,7 +113,6 @@ final class JoinReferralTest extends JoiningTestCase
     {
         $holder = $this->member();
         $code = $this->codeOf($holder);
-        // Paid through thirty days ago.
         $lapsed = $this->stored(Person::class)->whereKey($this->fixture->lapsed()->person_id)->sole();
         $never = $this->people->person();
 

@@ -13,12 +13,11 @@ use Tests\Support\Registrations\ConcurrentRegistration;
 use Tests\Support\TestClock;
 
 /**
- * Two people at the door with one walk-in code (EVT-40): each registers in a process
- * of its own, released together from a gate, so they truly meet. The code is asked under the session's row
- * lock, so one has its one seat at a full class and the other is refused that the code no longer works,
- * before any invoice or charge of theirs.
+ * Two people at the door with one walk-in code: the code is asked under the session's row lock, so one has its one seat
+ * at a full class and the other is refused that the code has stopped working, before any invoice or charge of theirs
+ * (EVT-40).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class WalkInRacesTest extends WalkInsTestCase

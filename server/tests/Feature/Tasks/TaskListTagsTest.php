@@ -9,14 +9,11 @@ use App\Enums\Catalogue\TaskListKey;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * The writes of a task list and of its items take their tag (API-26, QUE-2, QUE-3), the clock
- * stopped: changing a task list's settings takes the task list's tag, and assigning an item and unassigning it take the
- * tag of the item's row, since an item has no read of one. Each is refused without the tag, and from a tag
- * another change moved past, with nothing written, and taken from the current one, answering the record with
- * its new tag. How many items a task list holds is worked out at each read, so a new item leaves its tag.
+ * The writes of a task list and of its items take their tag: changing a task list's settings takes the task list's,
+ * assigning and unassigning an item take the item's row's, each refused without it or from a stale one, and a new item
+ * leaves the task list's tag (API-26, QUE-2, QUE-3).
  *
- * Its tests take seconds, so they are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 #[Group('slow')]
 final class TaskListTagsTest extends TasksTestCase

@@ -16,15 +16,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Who may set a session's links and message the people registered for it (EVT-11, PRM-12,
- * PRM-15, SEC-2): the full set, as permissions are. An instructor of a session, of a class or of an event,
- * does both with a live second factor; an instructor of another session of the same program, a registrant, a
- * member with no relationship, a person taken off the session, the instructor of a class that is over or
- * canceled are each refused naming a permission, exactly as for a session that does not exist, and change
- * and send nothing; an instructor whose second factor is not live is refused as for check-in; the events
- * role does both for any session, nobody teaching it; and a personal token of the instructor and a key given
- * the permissions each do what the permissions allow. A session's description and picture are its program's,
- * so no instructor sets them on a session.
+ * Who may set a session's links and message the people registered for it: an instructor of the session with a live
+ * second factor, the events role for any session, and a personal token or a key as their permissions allow, every other
+ * caller refused exactly as for a session that does not exist (EVT-11, PRM-12, PRM-15, SEC-2).
  */
 final class InstructorSessionAuthorizationTest extends InstructorSessionActsTestCase
 {

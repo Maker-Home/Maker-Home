@@ -7,11 +7,9 @@ namespace Tests\Feature\Registrations;
 use Tests\ApiTestCase;
 
 /**
- * A person's own earlier purchase with a walk-in code is let go before the code is asked
- * (EVT-40, EVT-3): a member who pays by another card and presses again, a visitor who sends
- * the purchase they replace, and a member who opened a purchase and then registers by saved method each
- * keep the code's one seat. The code's read tells the person whose open purchase holds it that they may
- * still register with it.
+ * A person's own earlier purchase with a walk-in code is let go before the code is asked, so a member who pays again or
+ * registers by saved method and a visitor who sends the purchase they replace each keep the code's one seat (EVT-40,
+ * EVT-3).
  */
 final class WalkInLettingGoTest extends WalkInsTestCase
 {

@@ -17,14 +17,9 @@ use App\Support\Sessions\WaitlistSettings;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Waiting for a pricing level (EVT-31, EVT-43, EVT-6): a session limits its seats by its own
- * number or by numbers on its levels, never both, and with numbers on its levels its seats are their sum, or
- * no limit where a level has none. Such a session has a waiting list for each level with a number and none of
- * its own: a person, or a visitor by their address, joins a level's list once that level is sold out, also
- * while another level has seats,
- * their place is their place in that list, a seat that frees in a level is offered to that level's list, and
- * an offered seat is taken at that level. A level with no number has no list. A session limited by its own
- * number keeps its one list, and the level is chosen as the seat is taken.
+ * Waiting for a pricing level: a session limits its seats by its own number or by numbers on its levels, never both,
+ * and with numbers on its levels has a waiting list for each level with a number, which a person joins once that level
+ * is sold out and whose freed seats are offered to it (EVT-31, EVT-43, EVT-6).
  */
 final class LevelWaitlistTest extends WalkInsTestCase
 {

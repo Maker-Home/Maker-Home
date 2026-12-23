@@ -16,12 +16,9 @@ use App\Services\TeachingOffers\InstructorOfTeachingOffer;
 use Database\Fixtures\SessionFixture;
 
 /**
- * Accepting an offer to teach (EVT-18, EVT-25, W-51 step 4): an admin who manages events
- * accepts an offer for a program, and a draft session of it is made at the start chosen with the instructor
- * on it, a double booking of its area refused until it is allowed; or an offer for a class, and the
- * instructor is put on the class. The instructor is told. An offer accepted twice makes one class; a
- * caller without the permission is refused; an instructor taken off the program's list after offering is
- * refused, and nothing is made.
+ * Accepting an offer to teach: an offer for a program makes a draft session at the start chosen with the instructor on
+ * it, an offer for a class puts the instructor on the class, the instructor is told, and an offer accepted twice makes
+ * one class (EVT-18, EVT-25, W-51).
  */
 final class TeachingOfferAcceptanceTest extends TeachingOffersTestCase
 {

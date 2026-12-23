@@ -32,15 +32,9 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\TableText;
 
 /**
- * A signature made at a check-in tablet (AGR-2, HW-11, EVT-9, SEC-17): it signs at the place
- * `checkInTablet`, keeps the type of credential the person's check-in was made by (a badge, a session pass, or
- * none for a tapped name) and the person who had pointed the tablet at the class, each copied once at
- * signing, so a release or a pointing afterwards changes nothing; a link a tablet's key emailed signs at the
- * check-in with neither; a tablet pointed by a key keeps nobody;
- * both parts of a person under 18 carry them; the instructor's own code on a scanned check-in signs at the
- * check-in with neither; nothing a caller sends sets either; the type is shown with the signature and who
- * pointed the tablet only to a caller who sees what admins record of the person; and the badge's code is
- * kept nowhere and logged nowhere.
+ * A signature made at a check-in tablet signs at the place `checkInTablet`, keeps the type of credential the person's
+ * check-in was made by and the person who had pointed the tablet, each copied once at signing, shown only to a caller
+ * who sees what admins record of the person, and the badge's code is kept nowhere (AGR-2, HW-11, EVT-9, SEC-17).
  */
 final class CheckInTabletSignatureTest extends CheckInTabletTestCase
 {

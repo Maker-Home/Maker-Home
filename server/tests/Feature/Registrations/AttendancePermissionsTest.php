@@ -31,17 +31,11 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Who takes a session's attendance, what an instructor is given of a person, and the grants submission
- * makes (EVT-9, EVT-10, EVT-11, CERT-3, CERT-7, PRM-15, SEC-2): the critical test set. Each
- * operation answers an instructor of the class and refuses one of another session of the same program, a
- * caller with no live second factor and a personal token; after submission an instructor is refused and a
- * manager let through. The relationship `instructor` holds exactly where `teaching` counts the class. The
- * roster's row as an instructor reads it holds nothing more than taking attendance needs, and a caller who
- * does not teach the class is given only the people whose names they may see; no key reads a roster.
- * Nobody but an events admin marks their own completion. A grant follows a completion only once
- * attendance is submitted, with the class as its source, and only while a check-in stands; a manager's
- * mark after it grants at once and is announced once. A class renews only what its program renews. A
- * session counts those marked completed, and no longer once the mark is cleared.
+ * Who takes a session's attendance, what an instructor is given of a person, and the grants submission makes: each
+ * operation answers an instructor of the class and refuses one of another session, after submission an instructor is
+ * refused and a manager let through, the roster's row as an instructor reads it holds nothing more than taking
+ * attendance needs, and a grant follows a completion only once attendance is submitted (EVT-9, EVT-10, EVT-11, CERT-3,
+ * CERT-7, PRM-15, SEC-2).
  */
 final class AttendancePermissionsTest extends AttendanceTestCase
 {

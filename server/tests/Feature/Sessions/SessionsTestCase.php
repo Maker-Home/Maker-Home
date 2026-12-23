@@ -41,9 +41,10 @@ use Tests\Feature\Memberships\MembershipsTestCase;
 use Tests\Support\Sessions\SetUpForSessions;
 
 /**
- * The base of the events part's integration and operation tests, on the memberships part's base: a person
- * acting, hooks recorded, every setting at its default as values a test can change, real callers and the
- * real permission function over real roles, standing and sets of people. The areas, categories and
+ * The base of the events part's integration and operation tests, on the memberships part's base.
+ *
+ * It gives each test a person acting, hooks recorded, every setting at its default as values a test can change, real
+ * callers and the real permission function over real roles, standing and sets of people. The areas, categories and
  * programs a session names are made through {@see SetUpForSessions} alone.
  */
 abstract class SessionsTestCase extends MembershipsTestCase

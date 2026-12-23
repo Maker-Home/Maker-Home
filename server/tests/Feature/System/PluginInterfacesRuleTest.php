@@ -10,15 +10,12 @@ use App\Support\Integrations\PluginManifest;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * The published plugin interfaces hold every interface of the code (INT-19): every interface
- * under the capabilities' folder whose name ends in `Interface`, and those a plugin implements beside its
- * capability, is listed with the part of the server that calls it and a summary; every method has a
- * summary; every typed object a method names is among the objects, and every field of each has a summary;
- * the manifest's fields are those its reader reads. So a new interface, method or field cannot be left out
- * or left undescribed.
+ * The published plugin interfaces hold every interface of the code, each with the part that calls it and a summary,
+ * every method and every field of every object with a summary, and the manifest's fields as its reader reads them
+ * (INT-19).
  *
- * It holds a rule over the whole code, so it is in the group rules, which `mh test rules` runs before every
- * change is landed.
+ * It holds a rule over the whole code, so it is in the group rules, which `mh test rules` runs for a change that adds
+ * an operation, a kit component or a permission, and the nightly runs.
  */
 #[Group('rules')]
 final class PluginInterfacesRuleTest extends SystemTestCase

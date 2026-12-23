@@ -16,12 +16,11 @@ use Tests\Support\Registrations\ConcurrentWaitlistRun;
 use Tests\Support\TestClock;
 
 /**
- * A session's waitlist met by things sent together (EVT-31, EVT-6): each in a process of its
- * own, released together from a gate. Of two places holding one seat offered to everyone at once, one
- * takes it and the other is told it is no longer held; and a visitor buying while the job offers the seat
- * is refused, since the seat is the waitlist's while anyone waits.
+ * A session's waitlist met by things sent together: of two places holding one seat offered to everyone at once, one
+ * takes it and the other is told the seat is gone, and a visitor buying while the job offers the seat is refused
+ * (EVT-31, EVT-6).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class WaitlistRacesTest extends WaitlistTestCase

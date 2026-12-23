@@ -17,10 +17,9 @@ use Illuminate\Support\Facades\DB;
 use Tests\Feature\System\SystemTestCase;
 
 /**
- * The operation clearSetting (OPS-16): a stored value is removed through the audit path and the setting reads its
- * declared default again, a secret only where its declaration makes it one; a setting with nothing stored is answered
- * the same and nothing is written. A default the setting's check refuses now, as one of a pair checked against each
- * other, is not put back, and the stored value stands; a setting with no check clears as before.
+ * The operation clearSetting: a stored value is removed through the audit path and the setting reads its declared
+ * default again, a default the setting's check refuses now is not put back, and a setting with nothing stored is
+ * answered the same with nothing written (OPS-16).
  */
 final class ClearSettingTest extends SystemTestCase
 {

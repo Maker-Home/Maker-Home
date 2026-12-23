@@ -14,10 +14,9 @@ use App\Models\SignIn\SignInSession;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The operations listPersonalTokens, makePersonalToken and revokePersonalToken (API-18, PRM-14): a member makes a token
- * for their own scripts, sees it once, lists and revokes it. It carries the scope everything, as its person's own
- * sign-in does, and it ends when the setting says. Making one asks a standing reauthentication (SEC-59). Another
- * person's are refused under their path, and not found under the caller's.
+ * The operations listPersonalTokens, makePersonalToken and revokePersonalToken: a member makes a token for their own
+ * scripts behind a standing reauthentication, sees it once, lists and revokes it, and another person's are refused
+ * under their path (API-18, PRM-14, SEC-59).
  */
 final class PersonalTokenOperationsTest extends SignInTestCase
 {

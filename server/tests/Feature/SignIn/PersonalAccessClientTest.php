@@ -9,9 +9,8 @@ use App\Services\SignIn\ClientService;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The client personal tokens and links' tokens are issued through (API-18, API-19): it is
- * made once, and once it is there it is found with no lock, so an exchange or a personal token made inside
- * a caller's transaction holds nothing wider than its own records, and never waits on another.
+ * The client personal tokens and links' tokens are issued through is made once and then found with no lock, so an
+ * exchange or a personal token made inside a caller's transaction never waits on another (API-18, API-19).
  */
 final class PersonalAccessClientTest extends SignInTestCase
 {

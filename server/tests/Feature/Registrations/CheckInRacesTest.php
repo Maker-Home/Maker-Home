@@ -21,15 +21,11 @@ use Tests\Support\Registrations\ConcurrentScan;
 use Tests\Support\TestClock;
 
 /**
- * Two check-ins of one registration sent together (EVT-9), as two taps on
- * one name at once: each runs in a process of its own, released together from a gate, and the lock on the
- * registration's row makes one row, the other answered that the person is checked in already. A mark of
- * completion made while a submission of the session's attendance holds the session's row waits for it and
- * reads it (EVT-10), so no mark is left that the submission never gave effect to. One
- * badge's code scanned twice at once checks in once: the second scan waits on the first's claim of the
- * code and finds it taken (POR-12, ACC-5).
+ * Two check-ins of one registration sent together make one row, a mark of completion made while a submission holds the
+ * session's row waits for it and reads it, and one badge's code scanned twice at once checks in once (EVT-9, EVT-10,
+ * POR-12, ACC-5).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class CheckInRacesTest extends AttendanceTestCase

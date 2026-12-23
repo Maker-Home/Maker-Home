@@ -10,9 +10,8 @@ use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\FirstParty\OnlyFrontends;
 
 /**
- * The server's root, `/` (API-13): a browser is sent with a 303 to the first-party
- * frontend's home, the earliest registered of two, with nothing kept between and no cookie set; while no
- * frontend is registered it is not found, as the pages' own page.
+ * The server's root, `/`: a browser is sent with a 303 to the earliest registered first-party frontend's home with
+ * nothing kept and no cookie set, and while no frontend is registered it is not found (API-13).
  */
 final class RootPageTest extends SignInPagesTestCase
 {

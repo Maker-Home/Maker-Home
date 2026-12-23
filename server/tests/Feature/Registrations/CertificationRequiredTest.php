@@ -28,13 +28,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Purchases\ShownPurchaseTotal;
 
 /**
- * What a class's program requires before registering (CERT-5, CERT-6, EVT-4, EVT-6,
- * EVT-31): every way a person comes to hold a seat by their own act is refused, `certificationRequired`
- * naming what they lack, where the person who would hold it does not hold each certification current or
- * due for renewal: a member registering, a nonmember's purchase, a seat bought for a child on record, a
- * waitlist's offer taken, and a held seat when it is paid for or completed. Joining the waitlist asks it
- * too. One expired or revoked does not count, and nor does another person's. An admin's registration is
- * not refused.
+ * What a class's program requires before registering: every way a person comes to hold a seat by their own act is
+ * refused `certificationRequired` where the person who would hold it does not hold each certification current or due
+ * for renewal, and an admin's registration is not refused (CERT-5, CERT-6, EVT-4, EVT-6, EVT-31).
  */
 final class CertificationRequiredTest extends WaitlistTestCase
 {

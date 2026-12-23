@@ -22,10 +22,9 @@ use Tests\ApiTestCase;
 use Tests\Support\Search\FakeSearchEngine;
 
 /**
- * Keeping the engine's copy in step with the records (ADM-13, AUD-1): a change pushes one job in its own transaction,
- * and the job, once the queue is drained, leaves the document a rebuild would; a change rolled back pushes nothing, and
- * where search is not set up nothing is pushed; the catch-up converges an outage and a change of a collection's fields,
- * a window a run; a merged person's document is removed, and a rebuild writes none; and the commands say what they did.
+ * Keeping the engine's copy in step with the records: a change pushes one job in its own transaction that leaves the
+ * document a rebuild would, the catch-up converges an outage a window a run, a merged person's document is removed, and
+ * the commands say what they did (ADM-13, AUD-1).
  */
 final class SearchKeptCurrentTest extends SearchTestCase
 {

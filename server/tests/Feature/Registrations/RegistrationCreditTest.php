@@ -22,13 +22,9 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Credit a payer may spend comes off a registration (PAY-32, EVT-7), the clock stopped: a
- * person's own registration spends it first and charges the saved method the rest; one it covers is confirmed
- * at once with no charge; an admin's registration lowers the invoice it leaves to pay; a charge that fails
- * gives the credit back; and a person's own cancel of a seat paid part by credit gives the card's part back to
- * the card and the credit's part back as credit. The price quote a member's page draws says what of their
- * credit comes off and what the card is charged, and a registration that sends that amount is held to it:
- * another amount is refused with nothing written. Payments, so each case has its test.
+ * Credit a payer may spend comes off a registration: a person's own registration spends it first and charges the saved
+ * method the rest, a charge that fails gives it back, and a registration that sends the quoted amount is held to it
+ * (PAY-32, EVT-7).
  */
 final class RegistrationCreditTest extends RegistrationsTestCase
 {

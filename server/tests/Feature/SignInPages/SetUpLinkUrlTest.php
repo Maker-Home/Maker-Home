@@ -20,9 +20,9 @@ use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\FirstParty\OnlyFrontends;
 
 /**
- * The set-up link confirms its address (MEM-4): choosing a first password from a set-up
- * link emailed to the sign-in address confirms that address while it is still the person's, and a link
- * sent nowhere, or to another address, confirms nothing.
+ * The set-up link confirms its address: choosing a first password from a set-up link emailed to the sign-in address
+ * confirms that address while it is still the person's, and a link sent nowhere, or to another address, confirms
+ * nothing (MEM-4).
  */
 final class SetUpLinkUrlTest extends SignInPagesTestCase
 {
@@ -79,7 +79,7 @@ final class SetUpLinkUrlTest extends SignInPagesTestCase
     }
 
     /**
-     * A person as joining online leaves them: a first sign-in address, not yet confirmed, and no password.
+     * A person as joining online leaves them: a first sign-in address, unconfirmed, and no password.
      */
     private function joined(): Person
     {

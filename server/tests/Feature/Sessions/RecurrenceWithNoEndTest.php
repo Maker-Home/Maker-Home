@@ -27,23 +27,14 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\MemoryLogger;
 
 /**
- * A recurrence that never ends (EVT-15): repeatSession sent no count and no end day makes the
- * sessions within the setting's days of today, and keeps the rule; each day the job makes the next, each a
- * copy of the run's last session that is not canceled, and none where a repeat would be refused, which it
- * logs at error with the run's first session and the day, on every run until it is settled. A run whose rule
- * a cancel of this and following sessions ended, or that ends by a count or a day, is passed over, and a run
- * that never ends is not repeated again. The job's statements over runs that need nothing do not grow with
- * their number.
+ * A recurrence that never ends: repeatSession sent no count and no end day makes the sessions within the setting's days
+ * of today and keeps the rule, each day the job makes the next as a copy of the run's last session that is not
+ * canceled, a run whose rule ended is passed over, and the job's statements do not grow with the runs that need nothing
+ * (EVT-15).
  *
- * The job makes no date already gone, never skips a date nobody moved (a latest session moved earlier by more
- * than half the interval has the date it left made again, which is accepted), and
- * makes at most 366 sessions a run; the days ahead are 30 to 366. A rule with no session made yet is ended by a
- * cancel of this and following sessions. One run that fails is logged with its run and leaves the others
- * made. The raised setting's test makes hundreds of sessions, so it is in the group slow.
- *
- * The tests share one database with no rollback, and the job reads every run of it: each sets the days
- * ahead to their floor, uses a weekly rule, and at the end cancels every session of its run that is coming,
- * which ends its rule.
+ * The tests share one database with no rollback, and the job reads every run of it: each sets the days ahead to their
+ * floor, uses a weekly rule, and at the end cancels every coming session of its run, which ends its rule. The tests
+ * marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class RecurrenceWithNoEndTest extends SessionsTestCase
 {

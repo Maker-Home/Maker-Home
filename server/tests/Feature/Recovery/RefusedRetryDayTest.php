@@ -9,9 +9,7 @@ use App\Services\Payments\PaymentMethods;
 use App\Services\Recovery\RecoveryRetries;
 
 /**
- * A retry day the charger refuses is asked once (PAY-9, PAY-21): the schedule, run every
- * hour of that day and the next, asks the charger for that day's retry one time, and orders no charge;
- * the next retry day is asked again.
+ * A retry day the charger refuses is asked once, and the next retry day is asked again (PAY-9, PAY-21).
  */
 final class RefusedRetryDayTest extends RecoveryTestCase
 {

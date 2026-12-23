@@ -27,16 +27,11 @@ use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The payer's legal name in the money reports (MEM-13, SEC-10, REP-1): the lists of
- * invoices and of payments, the accounting file, what is owed by age, and refunds and disputes each give
- * the column `payerLegalName` beside `payer`. It is filled for a runner who sees the payer's profile, and
- * empty for one who does not: an adult of the payer's household, who sees the payer's money and name and
- * not the profile. The accounting file's export shows the same. A run kept before the column was added
- * reads with it empty. The name each gives is the one its invoice or payment keeps, as it was made: the
- * payer's legal name changed afterwards is given by none of them.
+ * The payer's legal name in the money reports: each gives the column `payerLegalName` beside `payer`, filled for a
+ * runner who sees the payer's profile and empty for one who does not, holding the name its invoice or payment keeps as
+ * it was made (MEM-13, SEC-10, REP-1).
  *
- * The export writes a file through a local disk store of the test's own, so it is in the group `slow`,
- * run by `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class PayerLegalNameReportsTest extends ReportsTestCase
 {

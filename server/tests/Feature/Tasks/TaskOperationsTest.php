@@ -22,16 +22,12 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
 
 /**
- * The operations listTasks, setTaskAssignee, clearTaskAssignee, resolveTask and
- * addTaskNote (QUE-2, P6): an item is in a task list because of a fact and leaves when the
- * fact changes, with nothing written by the task lists part; an item is assigned to a person who works the
- * task list so that nobody else works it, and the assignment falls away when the item leaves or the assignee
- * can no longer work the task list; notes stay with the record the item is about; only the task lists whose items
- * have no fact that changes take a resolution. An item, like its task list, is reached only through a role the
- * task list is given to.
+ * The operations listTasks, setTaskAssignee, clearTaskAssignee, resolveTask and addTaskNote: an item is in a task list
+ * because of a fact and leaves when the fact changes, an assignment falls away when the item leaves or the assignee
+ * loses the task list's role, notes stay with the record, and an item is reached only through a role the task list is
+ * given to (QUE-2, P6).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class TaskOperationsTest extends TasksTestCase
 {

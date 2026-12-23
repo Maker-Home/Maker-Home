@@ -20,11 +20,9 @@ use Illuminate\Support\Facades\DB;
 use Tests\Feature\People\PersonProfileTestCase;
 
 /**
- * The website directory through its operations (DIR-1 to DIR-4): nobody is listed
- * until they choose; an entry shows the name and only what was chosen; only a member in good standing or
- * grace searches and reads, with a token that carries their roles; a person whose standing has gone is
- * found nowhere; a person under 18 shows by name alone; a search is counted against its searcher; and only
- * a person makes their own choices.
+ * The website directory through its operations: nobody is listed until they choose, an entry shows the name and only
+ * what was chosen, only a member in good standing or grace searches and reads, a person under 18 shows by name alone,
+ * and only a person makes their own choices (DIR-1 to DIR-4).
  */
 final class WebsiteDirectoryTest extends PersonProfileTestCase
 {

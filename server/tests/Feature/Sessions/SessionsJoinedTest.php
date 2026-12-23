@@ -18,13 +18,10 @@ use Database\Fixtures\AreaFixture;
 use Tests\ApiTestCase;
 
 /**
- * The first slice of events end to end, on the parts joined (EVT-1, EVT-2, EVT-25, EVT-26, EVT-28, EVT-29): an admin
- * who holds the starting role Events is refused making an area, which whoever manages areas makes; the events admin
- * makes a category and a program, and a class of the program held in the area, all through the API, and publishes it;
- * the public calendar answers it with the names of the area and the category, the address the area takes from the
- * building it is inside, and the program's defaults; the area then refuses a clash, and once retired is offered to no
- * new event and still named on the class. A session for members is shown to a visitor and a member alike, an open night
- * repeated weekly is on the calendar each week, and a private session holds its area and is answered to nobody.
+ * The first slice of events end to end, on the parts joined: an events admin makes a category, a program and a class
+ * held in an area through the API and publishes it, the public calendar answers it with the area's and the category's
+ * names, and the area then refuses a clash and once retired is offered to no new event (EVT-1, EVT-2, EVT-25, EVT-26,
+ * EVT-28, EVT-29).
  */
 final class SessionsJoinedTest extends SessionsTestCase
 {

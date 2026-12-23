@@ -34,11 +34,13 @@ use Tests\Support\Notifications\RecordingTransport;
 use Tests\Support\Notifications\TransportOutbox;
 
 /**
- * The base of the tests of what an instructor of a session does to it beside its roster
- * (EVT-11, EVT-38, MSG-4): set a session's links, change a program's description and picture, and message the
- * people registered for a session, each through the API. Two message transports of the test's own carry email and
- * chat direct messages and keep what it carried in an outbox, so nothing leaves the machine; the frontend's
- * address is set, as the notices' links need it. Pictures are kept on a local disk store of the test's own.
+ * The base of the tests of what an instructor of a session does to it beside its roster: setting a session's links,
+ * changing a program's description and picture, and messaging the people registered, each through the API (EVT-11,
+ * EVT-38, MSG-4).
+ *
+ * Two message transports of the test's own carry email and chat direct messages and keep what they carried in an
+ * outbox, so nothing leaves the machine; the frontend's address is set, as the notices' links need it; and pictures are
+ * kept on a local disk store of the test's own.
  */
 abstract class InstructorSessionActsTestCase extends AttendanceTestCase
 {

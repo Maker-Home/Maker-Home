@@ -16,10 +16,9 @@ use Illuminate\Support\Str;
 use Tests\Support\Badges\PhoneKey;
 
 /**
- * The operations listSignInSessions, endAllSignInSessions and endSignInSession (SEC-21, SEC-10, ACC-28): a person sees
- * where they are signed in, ends one session or all of them, and every token under each ends at once; ending all of
- * them revokes every phone of their badge, and ending one revokes none; ending the session the call is made in is
- * signing out. Another person's sessions are refused, whatever relationship of PRM-15 the caller has to them.
+ * The operations listSignInSessions, endAllSignInSessions and endSignInSession: a person sees where they are signed in
+ * and ends one session or all of them, every token under each ending at once and ending all revoking every phone of
+ * their badge, and another person's sessions are refused (SEC-21, SEC-10, ACC-28, PRM-15).
  */
 final class SignInSessionOperationsTest extends SignInTestCase
 {

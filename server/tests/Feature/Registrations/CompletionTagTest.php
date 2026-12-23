@@ -16,11 +16,9 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * A mark of completion, and its clearing, take the tag of the person's row of the roster, the record the
- * mark is made from (API-26, EVT-10, CERT-3): an instructor of the class, who is not given the
- * registration's read, is asked it as an admin who takes attendance is. Each is refused without it and from a
- * tag another's change moved past, with nothing written, and taken from the row's, answering the row with its
- * new tag, which a second save takes with no read between. What the mark earns is earned, and granted, once.
+ * A mark of completion, and its clearing, take the tag of the person's row of the roster: each is refused without it
+ * and from a stale one, and taken from the row's, answering the row with its new tag, and what the mark earns is earned
+ * and granted once (API-26, EVT-10, CERT-3).
  */
 final class CompletionTagTest extends AttendanceTestCase
 {

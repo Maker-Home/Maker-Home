@@ -31,10 +31,9 @@ use Tests\Support\Audit\Things;
 use Tests\Support\FakeActorContext;
 
 /**
- * The lists of invoices, of payments and of the audit trail as reports (REP-3, ADM-1,
- * AUD-7), and the saved views of one report: each report gives the rows its list gives under the same
- * filters, by the same names, to a caller the list lets in, and the audit trail's report holds no
- * sensitive value.
+ * The lists of invoices, of payments and of the audit trail as reports, and the saved views of one report: each report
+ * gives the rows its list gives under the same filters to a caller the list lets in, and the audit trail's report holds
+ * no sensitive value (REP-3, ADM-1, AUD-7).
  */
 final class ListReportsTest extends ReportsTestCase
 {

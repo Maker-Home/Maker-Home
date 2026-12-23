@@ -26,17 +26,9 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * An integration key registers a person for a session (EVT-3, API-22, PRM-12): a key given
- * the permission to manage registrations, and that may see the person, registers them as an admin does,
- * and the registration records the key as who registered it, with the key as the audit entry's actor. A
- * repeat makes one. A key without the permission is refused, and one that may not see the person is told
- * of no person. A key is held to every check an admin is, the audience, the seats and the age line among
- * them (the block from registering is the no-shows' tests', the waiting list the waiting list's). With a
- * price, the person is left an invoice and nobody is charged. A session canceled by no person cancels a
- * key's registrations naming nobody as their canceler or as the voider of what was owed, and refunds and
- * tells the person. The key that registered is given only to a reader who may see integration keys. A
- * person's token registers as its owner, a key beside a person's token registers as that person, and a
- * personal token's scope shuts it out. Who registers a person, so each protection has its test.
+ * An integration key registers a person for a session as an admin does, the registration recording the key as who
+ * registered it, held to every check an admin is, and a session canceled by no person cancels a key's registrations
+ * naming nobody (EVT-3, API-22, PRM-12).
  */
 final class KeyRegistrationsTest extends AttendanceTestCase
 {

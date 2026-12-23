@@ -14,13 +14,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Recovery\ConcurrentRecoveryAct;
 
 /**
- * Two acts on one case of a failed payment at the same moment, each in a process of its own, released
- * together from a gate (PAY-26, P13). Two holds at once leave one hold in force, the later
- * one, and the earlier one released in its place, under the case's lock. A reminder ordered beside a
- * payment of the case sends nothing once the payment is in: the reminder asks, as it is sent, whether its
- * case is still followed up.
+ * Two acts on one case of a failed payment at the same moment: two holds leave one in force under the case's lock, and
+ * a reminder ordered beside a payment sends nothing once the payment is in (PAY-26, P13).
  *
- * Races, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class RecoveryFollowThroughRacesTest extends RecoveryTestCase

@@ -9,10 +9,9 @@ use App\Models\Registrations\Registration;
 use Database\Fixtures\NonmemberRegisterScreensFixture;
 
 /**
- * The fixture the browser specs of a nonmember's confirmation pages build with (docs/codingStandards.md,
- * Tests): it makes a registration a nonmember bought with nothing to pay, by a buyer nobody signs in as,
- * and its two links as the frontend's paths; the link that manages it reads that one registration, the
- * link that proves its address is of its own type, and a second call makes a set of its own.
+ * The fixture the browser specs of a nonmember's confirmation pages build with (`docs/codingStandards.md`, Tests): a
+ * registration a nonmember bought with nothing to pay and its two links as the frontend's paths, a second call making a
+ * set of its own.
  */
 final class NonmemberRegisterScreensFixtureTest extends SessionPurchasesTestCase
 {

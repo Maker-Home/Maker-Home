@@ -11,12 +11,9 @@ use App\Jobs\Sessions\RecordWhatSessionsRanAt;
 use Tests\Support\FakeActorContext;
 
 /**
- * A session keeps a record of what it ran at (EVT-1, P6, P7): a session follows its program until
- * it is over or canceled, and then its program's name, text, who can attend and seats are written once onto
- * it, with the moment, and its pricing levels are copied onto it, and all are answered from then on whatever
- * the program becomes (EVT-43). A change of a program records its classes that are over first; a cancel
- * records in its own transaction; and the scheduled job records every session that is over, of a class or
- * of an event, and does nothing the second time.
+ * A session keeps a record of what it ran at: it follows its program until it is over or canceled, and then its
+ * program's name, text, audience, seats and pricing levels are written once onto it and answered from then on whatever
+ * the program becomes (EVT-1, EVT-43, P6, P7).
  */
 final class SessionRecordTest extends SessionsTestCase
 {

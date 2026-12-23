@@ -7,13 +7,9 @@ namespace Tests\Feature\Reports;
 use App\Enums\Catalogue\Permission;
 
 /**
- * Who may see what of the agreement reports (AGR-9, REP-7, SEC-10, PRM-15): each is refused
- * without the permission to run reports and without its own; who is current, the signatures and who runs
- * out give a person who reads their own agreements their own row alone, and a guardian their own and their
- * child's; a standing is shown, and filtered on, only to a caller who sees every person's account; a past
- * day of who is current and of who runs out is refused to a caller who does not see the admin class of
- * everyone; the filter on who is current is refused to a caller who does not see every person's name; an export of each needs the permission to export personal data; and an integration key that
- * holds the permissions runs each as a person would.
+ * Who may see what of the agreement reports: each is refused without the permission to run reports and without its own,
+ * a person who reads their own agreements is given their own row alone, a standing is shown only to a caller who sees
+ * every person's account, and an integration key that holds the permissions runs each (AGR-9, REP-7, SEC-10, PRM-15).
  */
 final class AgreementReportsVisibilityTest extends AgreementReportsTestCase
 {

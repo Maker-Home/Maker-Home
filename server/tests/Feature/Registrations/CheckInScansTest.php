@@ -16,9 +16,8 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The scan of a check-in by itself (EVT-9): a credential of a type a scan does not take,
- * an access card's number among them, is answered as a code that belongs to nobody, once every resolver
- * was asked.
+ * The scan of a check-in by itself: a credential of a type a scan does not take, an access card's number among them, is
+ * answered as a code that belongs to nobody, once every resolver was asked (EVT-9).
  */
 final class CheckInScansTest extends AttendanceTestCase
 {

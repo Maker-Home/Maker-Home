@@ -20,17 +20,14 @@ use Tests\ApiTestCase;
 use Tests\Support\Database\ClassDatabaseOfItsOwn;
 
 /**
- * The sample set loaded again on a database first loaded some days before: three days, ten, forty,
- * seventy and four hundred. Each load ends well and adds what the set has that the database lacks, the
- * sessions of the coming weeks above all, though memberships have lapsed, items expired and sessions passed
- * since the load before. The first load is made where the development payment plugin is not listed, and
- * the later ones where it is, as a developer's machine lists it, so that a later load disputes the next
- * term of members whose memberships may have lapsed since. The clock only moves forward, so this class
- * stands alone, runs after the other sessiones of the sample set, and asserts only what its own loads made.
+ * The sample set loaded again on a database first loaded three, ten, forty, seventy and four hundred days before ends
+ * well each time and adds what the set has that the database lacks, the sessions of the coming weeks above all.
  *
- * Its loads a year and more ahead stay in the class's own database, which is dropped after it. It takes half
- * a minute, so it is in the group `sampleSet`, which the default run leaves out:
- * `mh test phpunit integration --group sampleSet`.
+ * The first load is made where the development payment plugin is not listed and the later ones where it is, so that a
+ * later load disputes the next term of members whose memberships may have lapsed since. The clock only moves forward,
+ * so the class asserts only what its own loads made, and its loads a year and more ahead stay in the class's own
+ * database, dropped after it. It takes half a minute, so it is out of the default run: `mh test phpunit integration
+ * --group sampleSet`.
  */
 #[Group('sampleSet')]
 final class SampleSetYearOnTest extends ApiTestCase

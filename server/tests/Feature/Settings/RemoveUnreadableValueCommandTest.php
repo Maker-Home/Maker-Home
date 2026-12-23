@@ -37,15 +37,11 @@ use Tests\Support\Settings\SystemAdminFor;
 use Tests\TestCase;
 
 /**
- * The one-off remove-unreadable-value (SEC-64): a value the audit trail keeps apart, or a
- * kept idempotent answer, that no key this process holds decrypts is removed for a system admin, the
- * first through the audit path with an entry naming its field, the second with a line in the log; a value
- * under a master key this process does not hold is refused, naming the version to put back, unless that
- * version is said to be lost; the confirm shows why the value does not read, its record and its field; a
- * value that decrypts, and an id that names nothing, are refused; a dry run removes nothing.
+ * The one-off remove-unreadable-value: a value the audit trail keeps apart, or a kept idempotent answer, that no key
+ * this process holds decrypts is removed for a system admin once the operator confirms, and a value under a master key
+ * this process does not hold is refused unless that version is said to be lost (SEC-64).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class RemoveUnreadableValueCommandTest extends TestCase
 {

@@ -53,10 +53,11 @@ use Tests\Support\Registrations\QuotedRegistrations;
 use Tests\Support\Sessions\SetUpForSessions;
 
 /**
- * The base of the registrations part's integration and operation tests: the payments part's base, with its
- * real ledger, charger and worker, the fake payment plugin and the price quote that prices at face value;
- * with the sessions' ground and fixtures, an agreement every area the test makes lists, and the registrations' own
- * handler of a paid line and follow-up of a charge put back.
+ * The base of the registrations part's integration and operation tests, on the payments part's base.
+ *
+ * It gives each test the real ledger, charger and worker, the fake payment plugin and the price quote that prices at
+ * face value, the sessions' ground and fixtures, an agreement every area the test makes lists, and the registrations'
+ * own handler of a paid line and follow-up of a charge put back.
  */
 abstract class RegistrationsTestCase extends PaymentsTestCase
 {

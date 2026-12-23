@@ -18,18 +18,10 @@ use Tests\Support\Registrations\ConcurrentPurchaseCheckout;
 use Tests\Support\TestClock;
 
 /**
- * A purchase's checkout and the same payer's billing run spending credit at once (PAY-32,
- * PAY-16): the checkout of a member's seat, for what is due once their credit comes off, runs in a process of
- * its own beside one that spends the member's credit on an invoice raised for them, as a billing run does,
- * released together from a gate, so they truly meet. Both take the member's ledger lock, so the credit is
- * spent once: either the checkout holds it and the run spends none, or the run spends it and the checkout is
- * refused `priceChanged`, writing nothing. Whoever wins, the hold is then put to a run of its own: where the
- * run won, a checkout begun afterwards holds what credit is left; either way a later run spends none of what
- * the purchase holds, so the hold is proven whatever the order the race came in. Two purchases of one member
- * whose credit is enough for one, their checkouts begun at once, hold it once: one holds it, and the other is
- * refused `priceChanged`, writing nothing.
+ * A purchase's checkout and the same payer's billing run spending credit at once take the member's ledger lock, so the
+ * credit is spent once, and two purchases of one member whose credit is enough for one hold it once (PAY-32, PAY-16).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class PurchaseCreditRacesTest extends SessionPurchasesTestCase

@@ -19,12 +19,9 @@ use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Refusal;
 
 /**
- * Who may make a walk-in code (EVT-40, EVT-11, PRM-12, PRM-15, SEC-2, SEC-7): the
- * critical test set, as for letting a person into a class. An instructor of the class with a live second
- * factor makes one; an instructor of another class, an admin with a role alone, one with no live second
- * factor, a personal token, a key and a person taken off the class are refused, and so is every press for
- * a class that is canceled, a draft, private, not registered for here, or has its attendance submitted.
- * Nothing refused is stored. The codes a person makes are counted, a code made and never a refused call.
+ * Who may make a walk-in code: an instructor of the class with a live second factor, with an instructor of another
+ * class, a role alone, a personal token, a key and a person taken off the class refused, and every press for a class
+ * canceled, a draft, private or submitted refused (EVT-40, EVT-11, PRM-12, PRM-15, SEC-2, SEC-7).
  */
 final class WalkInCodePermissionsTest extends WalkInCodesTestCase
 {

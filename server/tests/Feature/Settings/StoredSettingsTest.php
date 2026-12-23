@@ -29,9 +29,8 @@ use Tests\Support\FakeActorContext;
 use Tests\TestCase;
 
 /**
- * The stored settings and their one reader (OPS-16, SEC-4): the reader takes the place of
- * the declared defaults, answers what the ground and every part declare as they declared it, reads the
- * table once and keeps that snapshot, decrypts a secret, and refuses a stored value of another type.
+ * The stored settings and their one reader: it answers what the ground and every part declare, reads the table once and
+ * keeps that snapshot, decrypts a secret, and refuses a stored value of another type (OPS-16, SEC-4).
  */
 final class StoredSettingsTest extends TestCase
 {

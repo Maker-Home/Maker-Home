@@ -17,12 +17,9 @@ use Carbon\CarbonImmutable;
 use Tests\ApiTestCase;
 
 /**
- * The operations of session requests (EVT-17, P12, SEC-10, SEC-17): asking for a program or
- * suggesting a class, refused while a class is coming, for a program asked for already, for a program for
- * members by a nonmember, and past the open suggestions one person may have; listing one's own and every
- * one; changing the days and times, and an admin putting a suggestion under a program; withdrawing one's
- * own, and an admin closing one with a reason the person is told. Another person's id, and another
- * person's request, are refused as one that names nothing.
+ * The operations of session requests: asking for a program or suggesting a class, with its refusals, listing one's own
+ * and every one, changing the days, withdrawing one's own, and an admin closing one with a reason the person is told
+ * (EVT-17, P12, SEC-10, SEC-17).
  */
 final class SessionRequestOperationsTest extends SessionRequestsTestCase
 {

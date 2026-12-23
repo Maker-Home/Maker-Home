@@ -9,8 +9,8 @@ use App\Enums\Catalogue\Reauthentication;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The operation scheduleJob (OPS-12, SEC-59, AUD-4): a person with the permission and a reauthentication puts a
- * schedulable job on a schedule with the parameters it declares, audited, and nothing else can be scheduled.
+ * The operation scheduleJob: a person with the permission and a reauthentication puts a schedulable job on a schedule
+ * with the parameters it declares, audited, and nothing else can be scheduled (OPS-12, SEC-59, AUD-4).
  */
 final class ScheduleJobTest extends JobsTestCase
 {

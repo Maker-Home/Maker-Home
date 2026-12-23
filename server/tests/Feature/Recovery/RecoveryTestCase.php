@@ -43,10 +43,11 @@ use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\Notifications\RecordingTransport;
 
 /**
- * The base of the recovery part's integration and operation tests, on the payments part's base: real
- * people, ledger rows, charges carried out by the worker against the fake payment company, real cases,
- * sequences and links, a transport that carries email, and a notifier that keeps what it was handed. The clock starts at noon, in the
- * decent hours for a text, and is moved by whole days.
+ * The base of the recovery part's integration and operation tests, on the payments part's base.
+ *
+ * It gives each test real people, ledger rows, charges carried out by the worker against the fake payment company, real
+ * cases, sequences and links, a transport that carries email, and a notifier that keeps what it was handed. The clock
+ * starts at noon, in the decent hours for a text, and is moved by whole days.
  */
 abstract class RecoveryTestCase extends PaymentsTestCase
 {

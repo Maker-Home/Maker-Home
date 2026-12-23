@@ -11,11 +11,9 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * How search stands, and ordering the copy rebuilt, for an admin (ADM-13, OPS-20): the read answers whether search is
- * set up and working, whether a run holds the claim, and each group's records beside its documents, and a down engine
- * is an answer and not a refusal; the act pushes one job that rebuilds the copy, and is refused where search is not set
- * up and while a run holds the claim. Each asks its own permission and the widest scope, and neither answer is stored
- * along the way.
+ * How search stands, and ordering the copy rebuilt, for an admin: the read answers whether search is set up and working
+ * and each group's records beside its documents, and the act pushes one job that rebuilds the copy, refused while a run
+ * holds the claim (ADM-13, OPS-20).
  */
 final class SearchStateTest extends SearchTestCase
 {

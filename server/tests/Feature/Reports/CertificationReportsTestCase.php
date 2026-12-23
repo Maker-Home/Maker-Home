@@ -21,10 +21,11 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\FakeActorContext;
 
 /**
- * The base of the certification reports' tests (REP-4), on the reports part's base:
- * certifications of the test's own, granted by hand through the operation or brought in by the import,
- * and the reports run through the operation and read back by row. Every report reads everything on file,
- * so a test looks for the rows of the certifications it made, by their names.
+ * The base of the certification reports' tests, on the reports part's base (REP-4).
+ *
+ * It gives each test certifications of the test's own, granted by hand through the operation or brought in by the
+ * import, and the reports run through the operation and read back by row. Every report reads everything on file, so a
+ * test looks for the rows of the certifications it made, by their names.
  */
 abstract class CertificationReportsTestCase extends ReportsTestCase
 {

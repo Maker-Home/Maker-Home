@@ -14,13 +14,11 @@ use Tests\Support\Registrations\ConcurrentPersonSignatureRequestEmail;
 use Tests\Support\Registrations\ConcurrentSignatureRequestSigning;
 
 /**
- * Two phones signing through one signature request made for a person at once, and two presses of Email
- * the link by one admin at once at the last place of their number in an hour (MEM-22,
- * AGR-6, SEC-14): each runs in a process of its own, released together from a gate, so they truly meet.
- * One signature is recorded and the other refused; one link is sent and the other refused, since the
- * maker's row is held for update while the count is taken.
+ * Two phones signing through one signature request at once record one signature, and two presses of Email the link by
+ * one admin at the last place of their number in an hour send one, since the maker's row is held for update while the
+ * count is taken (MEM-22, AGR-6, SEC-14).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class PersonSignatureRequestRacesTest extends PersonSignatureRequestsTestCase

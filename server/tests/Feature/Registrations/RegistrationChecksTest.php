@@ -29,12 +29,9 @@ use Carbon\CarbonImmutable;
 use Database\Fixtures\SessionFixture;
 
 /**
- * The checks of registering, in their order (EVT-3, EVT-12, AGE-6, AGR-4; proposals N5 and
- * N6 of the plan): the age line is read on the day the session starts, so a person one day too young then is
- * refused and one whose birthday falls before it is not; a person whose age comes with a guardian comes
- * with one registered in the same call, each taking a seat on one invoice; not having signed the agreement
- * holds nobody back, nothing is signed by registering, and the old field that signed it is refused; a member in grace pays the member's price, and a lapsed one is answered as the audience
- * rules; a member whose first term waits for a program registers as a member and is in no other member set; nobody registers twice; and each refusal names what is missing.
+ * The checks of registering, in their order: the age line read on the day the session starts, a person whose age comes
+ * with a guardian registered with one in the same call, the agreement holding nobody back, a member in grace paying the
+ * member's price, nobody registering twice, and each refusal naming what is missing (EVT-3, EVT-12, AGE-6, AGR-4).
  */
 final class RegistrationChecksTest extends RegistrationsTestCase
 {

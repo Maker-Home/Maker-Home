@@ -30,11 +30,11 @@ use Tests\Support\Database\DatabaseOfItsOwn;
 use Tests\TestCase;
 
 /**
- * The whole sample set, loaded into a database of its own made for this test and dropped after it, and
- * held to the bound a developer waits for: a first load in under three minutes, and a load that adds
- * nothing in under ten seconds. Its people stand as the set says, worked out by the server.
+ * The whole sample set loads in the time a developer waits for, a first load in under three minutes and a load that
+ * adds nothing in under ten seconds, and its people stand as the set says.
  *
- * It takes minutes, so the default run leaves it out: `mh test phpunit integration --group sampleSet`.
+ * It loads into a database of its own, dropped after it, and takes minutes, so it is out of the default run: `mh test
+ * phpunit integration --group sampleSet`.
  */
 #[Group('sampleSet')]
 final class SampleSetWholeTest extends TestCase

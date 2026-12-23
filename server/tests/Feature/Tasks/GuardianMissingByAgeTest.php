@@ -17,12 +17,9 @@ use Database\Fixtures\MembershipFixture;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The guardian missing task list reads who is under 18 as the one place that decides it
- * (QUE-3, AGE-8, AGE-9, AGR-8): a member under 18 by the date of birth, by the age saved on them, or by the
- * band a plan added them as, is listed while no guardian is tied to them, and not once one is. A member
- * who is an adult by those, or whose age is not on record at all, is not listed. On 29 February a
- * member born on 1 March eighteen years before is 17, and listed. The full set, since the
- * task list's reach decides who may act on a child's record.
+ * The guardian missing task list reads who is under 18 as the one place that decides it, by the date of birth, the age
+ * saved or the band a plan added them as, listing a member only while no guardian is tied to them (QUE-3, AGE-8, AGE-9,
+ * AGR-8).
  */
 final class GuardianMissingByAgeTest extends TasksTestCase
 {

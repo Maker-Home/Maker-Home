@@ -17,14 +17,9 @@ use Tests\Support\IntegrationKeys\KeyActs;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Search by an integration key that calls alone (ADM-13, ADM-14, PRM-3, API-22), through
- * the whole API layer, with the clock stopped: a key given the permission to search is asked the groups
- * whose list permission it holds and given the lines those permissions show, in each of the three
- * operations, as a person is; given the permission to search alone it is given no group and is not
- * refused its search, and is refused a group's neighbors; without it, it is refused for the missing
- * permission. A person's search is the same with or
- * without a role that sees the system's records, and the frontend's key beside a person's token
- * searches as the person.
+ * Search by an integration key that calls alone: a key given the permission to search is asked the groups whose list
+ * permission it holds, is given no group with the permission to search alone, and is refused without it, while the
+ * frontend's key beside a person's token searches as the person (ADM-13, ADM-14, PRM-3, API-22).
  */
 final class KeySearchTest extends SearchTestCase
 {

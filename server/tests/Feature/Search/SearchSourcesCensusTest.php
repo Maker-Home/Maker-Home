@@ -25,9 +25,9 @@ use Tests\Feature\Memberships\MembershipsTestCase;
 use Tests\Support\Sessions\SetUpForSessions;
 
 /**
- * The census of what the parts' search sources copy (ADM-13, P6): each part offers its source from its own
- * service provider, and no source's document carries a field of a person outside the name and the contact details,
- * nor an online link or a reason, whatever records it is handed.
+ * The census of what the parts' search sources copy: each part offers its source from its own service provider, and no
+ * document carries a field of a person outside the name and the contact details, nor an online link or a reason
+ * (ADM-13, P6).
  */
 final class SearchSourcesCensusTest extends MembershipsTestCase
 {

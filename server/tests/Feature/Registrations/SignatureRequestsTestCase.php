@@ -30,9 +30,11 @@ use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\MailingLists\QueuedJobWithId;
 
 /**
- * The base of the tests of signature requests (AGR-6): a class that asks the agreement, its
- * instructor, and a person registered for it who arrived waiting on an agreement they have not signed; and the
- * press, the list, the read and the signing through the API, and the worker that sends an emailed link.
+ * The base of the tests of signature requests (AGR-6).
+ *
+ * It gives each test a class that asks the agreement, its instructor, and a person registered for it who arrived
+ * waiting on an agreement they have not signed, with the press, the list, the read and the signing through the API, and
+ * the worker that sends an emailed link.
  */
 abstract class SignatureRequestsTestCase extends AttendanceTestCase
 {

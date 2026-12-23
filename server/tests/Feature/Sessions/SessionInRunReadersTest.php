@@ -14,12 +14,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Who is told that a session is one of a repeating run (EVT-11, EVT-15): the full set, since it
- * widens what a caller learns. A caller who may set the session's links now (`yours.maySetLinks`), its instructor
- * on the whole answer and on the short one alike, and a caller who reads every session are given `inRun`, true for
- * the run's first session and for each repeat, and false for a session of no run; a visitor, a member not
- * registered, a person registered and a key that does not read every session are given nothing of a run, the field
- * left out. It is read from each session's own row, so a page of sessions makes no statement more for it.
+ * Who is told that a session is one of a repeating run: a caller who may set the session's links and a caller who reads
+ * every session are given `inRun`, everyone else has the field left out, and a page of sessions makes no statement more
+ * for it (EVT-11, EVT-15).
  */
 final class SessionInRunReadersTest extends InstructorSessionActsTestCase
 {

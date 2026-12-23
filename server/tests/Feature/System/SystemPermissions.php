@@ -16,9 +16,8 @@ use Tests\Support\Permissions\GrantsEachKey;
 use Tests\Support\Permissions\GrantsOneKey;
 
 /**
- * The permission function for the settings and system parts' tests: the test says which permissions a
- * person holds and which settings they reach.
- * Anything not said is refused, and no field of a person is shown unless the test says which.
+ * The permission function for the settings and system parts' tests: the test says which permissions a person holds,
+ * which settings they reach and which fields of a person a caller sees, and anything not said is refused.
  */
 final class SystemPermissions implements Authorizer, GrantsOneKey
 {

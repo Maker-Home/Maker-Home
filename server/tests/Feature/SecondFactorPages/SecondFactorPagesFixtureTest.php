@@ -9,9 +9,9 @@ use App\Models\SignInPages\SignInLink;
 use Database\Fixtures\SecondFactorPagesFixture;
 
 /**
- * The fixture the browser specs build their people with (docs/codingStandards.md, Tests): a person whose
- * app's secret and recovery codes work on the pages, and a new system admin with a set-up link whose role's
- * powers are not live until they have a second factor.
+ * The fixture the browser specs build their people with (`docs/codingStandards.md`, Tests): a person whose app's secret
+ * and recovery codes work on the pages, and a new system admin with a set-up link whose role's powers are not live
+ * until they have a second factor.
  */
 final class SecondFactorPagesFixtureTest extends SecondFactorPagesTestCase
 {

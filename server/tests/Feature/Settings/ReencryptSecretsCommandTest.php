@@ -69,15 +69,11 @@ use Tests\Support\Settings\SystemAdminFor;
 use Tests\TestCase;
 
 /**
- * The one-off reencrypt-secrets (SEC-64, OPS-31): after the master key is replaced, every
- * value of every registered store made under the retired key is listed by a dry run and encrypted again
- * under the current one by a write run, through the audit path, for the system admin named; what a store
- * can only count is listed as not covered and fails the run, dry or not. It says which master keys the
- * process holds, refuses a process that runs on another version than the one given, and says a retired
- * key can leave only when it holds one and nothing is under it.
+ * The one-off reencrypt-secrets: after the master key is replaced, every value of every registered store made under the
+ * retired key is listed by a dry run and encrypted again by a write run, through the audit path, and a retired key is
+ * said free to leave only when nothing is under it (SEC-64, OPS-31).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class ReencryptSecretsCommandTest extends TestCase
 {

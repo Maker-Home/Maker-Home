@@ -18,15 +18,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Purchases\ShownPurchaseTotal;
 
 /**
- * A certification on its way counts as held (CERT-5, EVT-12): a person who holds a
- * confirmed seat in an earlier session of the program that grants what a later session's program requires,
- * ending before the later one starts, takes a seat in the later one by every way they come to one, and
- * without that seat is refused `certificationRequired`. A seat that ends too late, one canceled, a
- * canceled class, a place on the earlier waitlist, attendance submitted without the person's completion
- * and another person's seat each count for nothing; completion with the certification earned does count,
- * and so does a chain of three classes. Once the earlier session's attendance is submitted the certification
- * itself answers, so one granted there and since revoked or expired is not passed. The session's answer
- * gives no refusal, and locks no row to give it.
+ * A certification on its way counts as held: a person who holds a confirmed seat in an earlier session granting what a
+ * later session requires, ending before the later one starts, takes a seat in the later one by every way they come to
+ * one, and a seat that ends too late, one canceled or another person's counts for nothing (CERT-5, EVT-12).
  */
 final class CertificationOnItsWayTest extends OnItsWayTestCase
 {

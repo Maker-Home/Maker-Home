@@ -22,12 +22,9 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 use Tests\Support\Sessions\SetUpForSessions;
 
 /**
- * The people's report takes every filter and order of the list of people (REP-3, ADM-1,
- * API-5), through the whole API layer: for each filter it keeps exactly the people the list keeps, words
- * found in the email address among them, and in an order it gives them as the list does. Who registered
- * for a session of a program, who has or has not completed one, who holds what entry requires and a coming
- * registration keep the rows the list keeps, and each asks for everyone what the list asks; a program not
- * on record finds no row.
+ * The people's report takes every filter and order of the list of people: for each filter it keeps exactly the people
+ * the list keeps, each asks for everyone what the list asks, and in an order it gives them as the list does (REP-3,
+ * ADM-1, API-5).
  */
 final class PeopleListReportFiltersTest extends ReportsTestCase
 {

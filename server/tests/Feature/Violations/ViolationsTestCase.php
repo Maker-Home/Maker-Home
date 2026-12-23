@@ -26,8 +26,10 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\People\PeopleOperationsTestCase;
 
 /**
- * What the tests of violations share (VIO-1 to VIO-12): the permissions an admin holds, types and
- * violations made through the part's services, areas and tools for a steward's reach, and the paths.
+ * The base of the tests of violations (VIO-1 to VIO-12).
+ *
+ * It gives each test the permissions an admin holds, types and violations made through the part's services, areas and
+ * tools for a steward's reach, and the paths.
  */
 abstract class ViolationsTestCase extends PeopleOperationsTestCase
 {

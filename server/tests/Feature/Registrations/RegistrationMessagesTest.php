@@ -33,14 +33,10 @@ use Tests\Support\Notifications\TransportOutbox;
 use Tests\Support\TableText;
 
 /**
- * Messaging the instructor (EVT-46, W-136): one thread on a registration between its person's
- * side and the instructors named on its class, kept by the system. A message from the person's side reaches
- * every instructor named, and an instructor's answer the person and their guardian, through the transports on
- * the channels each chose, with neither side given the other's address; a reply to a notice through a
- * transport that receives replies is placed in the thread as its recipient's own, and nothing else is. The
- * person's side writes until a set time after the session ends, and an instructor too, whatever the
- * roster's reach; a writer and a class each have a number an hour. Who each message went to is given to an
- * admin alone.
+ * Messaging the instructor: one thread on a registration between its person's side and the instructors named on its
+ * class, each message reaching the other side through the channels each chose with neither side given the other's
+ * address, a reply through a transport placed in the thread, and a writer and a class each having a number an hour
+ * (EVT-46, W-136).
  */
 final class RegistrationMessagesTest extends AttendanceTestCase
 {

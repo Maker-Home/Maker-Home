@@ -28,15 +28,10 @@ use Database\Fixtures\SessionFixture;
 use Illuminate\Support\Facades\DB;
 
 /**
- * An instructor of a program schedules a session of it themselves (EVT-11, POR-12, EVT-1, EVT-25,
- * CERT-11, PRM-15, SEC-2), through `scheduleClass` and the relationship `programInstructor`: a person on the
- * program's list makes a session of it, published at once, with themselves its one instructor, that carries
- * nothing but its start, its end, its areas and what its program states; a person on another program's list, on none,
- * taken off it, or whose holding was revoked or expired, is refused; it holds only with a live second factor,
- * never for a personal token or a key, and no role gives it; and the relationship reaches nothing but
- * scheduling. A double booking is warned of until the caller says to go on. What an instructor schedules is
- * bounded: the program's length stands, a class is otherwise at most twelve hours, and it starts at
- * most a year ahead, and a person schedules a set number of classes a day.
+ * An instructor of a program schedules a session of it themselves, through `scheduleClass` and the relationship
+ * `programInstructor`: published at once with themselves its one instructor, refused to a person not on the program's
+ * list and without a live second factor, a double booking warned of until the caller says to go on, and bounded in
+ * length, in how far ahead and in how many a day (EVT-11, POR-12, EVT-1, EVT-25, CERT-11, PRM-15, SEC-2).
  */
 final class SessionSchedulingTest extends SessionSchedulingTestCase
 {

@@ -33,23 +33,15 @@ use Tests\ApiTestCase;
 use Tests\Support\Database\ClassDatabaseOfItsOwn;
 
 /**
- * Every built-in job runs as the built-in schedule runs it, with nobody acting (OPS-12,
- * AUD-1): the scheduler's tick, `schedule:run`, sets no actor, so a job that writes a record acts as the
- * system itself, or fails on every run. The jobs are found from the schedule itself, so a job added later
- * is covered with no line added here.
+ * Every built-in job runs as the built-in schedule runs it, with nobody acting, so a job that writes a record acts as
+ * the system itself, and the jobs are found from the schedule itself, so a job added later is covered with no line
+ * added here (OPS-12, AUD-1).
  *
- * The sample set is loaded, with a scheduled change of a plan due today beside it, which the samples do
- * not make, and the clock is moved to each moment at which a built-in job is next due, counted from now
- * and from a month, two months and a year on, so the samples' later days are reached; at each the tick
- * itself runs. Every built-in job must run at least once, none may fail for want of an actor or any other
- * rule of the audit path, and none may leave an actor set behind it. The samples stay in the run's
- * database, as the other sample tests leave them.
- *
- * It takes seconds, so it is in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
- *
- * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
- * runs before every change is landed.
+ * The sample set is loaded, with a scheduled change of a plan due today beside it, and the clock is moved to each
+ * moment at which a built-in job is next due, counted from now and from a month, two months and a year on, so the
+ * samples' later days are reached. The tests marked slow are out of the default run: `mh test phpunit integration
+ * --group slow`. It holds a rule over the whole code, so it is in the group rules, which `mh test rules` runs for a
+ * change that adds an operation, a kit component or a permission, and the nightly runs.
  */
 #[Group('rules')]
 final class BuiltInJobsActWithNobodyActingTest extends ApiTestCase

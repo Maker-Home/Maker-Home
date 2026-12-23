@@ -15,14 +15,10 @@ use Tests\Support\IntegrationKeys\KeyActorChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * The writes of a payment problem take its tag (API-26, PAY-9), the clock stopped: holding it,
- * releasing the hold and closing it are each refused without the tag, and from a tag another admin's hold moved
- * past, with no hold, release or closing written and no audit entry, and taken from the current one, answering
- * the case with its new tag. A weak tag and `*` are refused as invalidArgument, and a personal token and an integration
- * key are held to it as a person is.
+ * The writes of a payment problem take its tag: a hold, a release and a closing are each refused without it or from a
+ * stale one, and taken from the current one (API-26, PAY-9).
  *
- * Its tests take seconds, so they are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 #[Group('slow')]
 final class RecoveryCaseTagsTest extends RecoveryTestCase

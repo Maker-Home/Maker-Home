@@ -23,16 +23,12 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * A cancel or a move of this session, this and following sessions, or all sessions of a run
- * (EVT-15, EVT-8, EVT-25): which sessions each range reaches and which it leaves as they are, the run's
- * recurrence ended by a cancel past the session named and started again by a move of it, so that it gives the
- * days of the sessions from the one named on, a move its patterns cannot say refused, a session of no run, a
- * range too large and a move named from a session the range leaves refused, one check of the area for every
- * session moved, the time of day kept across a change of the clocks, and what each choice would change, said
- * before the press. The money and the messages of each session are its own hook's, held in the
- * registrations part's tests.
+ * A cancel or a move of this session, this and following sessions, or all sessions of a run: which sessions each range
+ * reaches, the run's recurrence ended by a cancel and started again by a move so that it gives the days of the sessions
+ * moved, the time of day kept across a change of the clocks, and what each choice would change said before the press
+ * (EVT-15, EVT-8, EVT-25).
  *
- * The 401 sessions of a run too large take more than two seconds to make: that test is in the group `slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class SessionRangesTest extends SessionsTestCase
 {

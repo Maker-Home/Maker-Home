@@ -10,10 +10,9 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The read of a program takes `include` (API-25, EVT-1): its coming sessiones, the first page of listProgramSessions,
- * the soonest first, which goes on from its cursor; given to a caller who reads every event and left out of everything
- * for a member who reads the program as its audience; a call without `include` carries none of the three fields; and an
- * answer with them is not stored.
+ * The read of a program takes `include`: its coming sessions, the first page of listProgramSessions, given to a caller
+ * who reads every event and left out for a member, a call without `include` carrying none of the fields (API-25,
+ * EVT-1).
  */
 final class ReadProgramIncludesTest extends AttendanceTestCase
 {

@@ -19,11 +19,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Integrations\FakePaymentPlugin;
 
 /**
- * The payment settings' columns a payer asks at a checkout (PAY-4, PAY-24): a pay link's token
- * and a household's payer pay as customers, so their checkout asks a customer's column, never the admin's,
- * and while only the admin's column names a plugin they are told online payment is not set up. A retry
- * asks again the column its start asked, so a household member's own checkout is tried again as a
- * customer's after the household's payer has changed. Money moves, so each rule has its test.
+ * The payment settings' columns a payer asks at a checkout: a pay link's token and a household's payer pay as
+ * customers, and a retry asks the column its start asked (PAY-4, PAY-24).
  */
 final class PayerCheckoutUseTest extends RecoveryTestCase
 {

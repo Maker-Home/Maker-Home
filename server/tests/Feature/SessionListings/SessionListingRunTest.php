@@ -36,16 +36,11 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\FakeActorContext;
 
 /**
- * Each published session is posted to every destination (EVT-13, EVT-38, EVT-15, SLK-5, QUE-3,
- * INT-11, INT-15, P8): once to a publisher and once to a transport's destinations; nowhere for a draft or
- * a private session; to the destinations in use when it was published and no others; a run of repeats as one
- * listing; once though a job runs twice; changed only where what it says changed; canceled when it is; a
- * destination that is down tried again, one that takes it only by hand waiting in the task list, and a throw holding
- * nothing back; a plugin that is off asked nothing; a session for members whole, and nothing of a person in any listing; and a plugin
- * held on a developer's machine no destination.
+ * Each published session is posted to every destination in use when it was published, once to a publisher and once to a
+ * transport's destinations, nowhere for a draft or a private session, a run of repeats as one listing, changed only
+ * where what it says changed, and canceled when it is (EVT-13, EVT-38, EVT-15, SLK-5, QUE-3, INT-11, INT-15, P8).
  *
- * Repeating a session 52 times and working each repeat's jobs takes seconds, so that test is in the group
- * `slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class SessionListingRunTest extends SessionListingsTestCase
 {

@@ -40,11 +40,9 @@ use Database\Fixtures\LedgerFixture;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The census of the sources of money, documents and the system's own records (ADM-13, P6, SEC-10): each is added by its
- * own part, each collection declares exactly its fields, no document carries anything of a person, an invoice's and a
- * payment's not even the payer's name, and none holds an admin's reason or note, a card's digits, a key's text or
- * fingerprint, or a client's secret; and a page of lines is read in a set number of statements, however many lines it
- * holds.
+ * The census of the sources of money, documents and the system's own records: each added by its own part, each
+ * collection declaring exactly its fields, no document carrying anything of a person or a secret, and a page of lines
+ * read in a set number of statements (ADM-13, P6, SEC-10).
  */
 final class SearchedRecordsCensusTest extends SearchedRecordsTestCase
 {

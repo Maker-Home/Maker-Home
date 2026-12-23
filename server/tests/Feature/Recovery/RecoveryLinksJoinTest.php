@@ -11,9 +11,8 @@ use App\Services\Contract\ContractFiles;
 use App\Support\Refusal;
 
 /**
- * Where recovery meets single-purpose links (PAY-24, SEC-32): a case's pay link and its token stop the moment the case
- * no longer stands; and what the pay link's scope says it reads is what the operations that take the scope read: its
- * case and that case's invoices, and no charge.
+ * Where recovery meets single-purpose links: a case's pay link and its token stop the moment the case stops standing,
+ * and the link's scope reads its case and that case's invoices alone (PAY-24, SEC-32).
  */
 final class RecoveryLinksJoinTest extends RecoveryTestCase
 {

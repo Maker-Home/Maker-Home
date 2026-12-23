@@ -14,10 +14,9 @@ use Tests\Support\Agreements\TestAgreements;
 use Tests\Support\Registrations\ProgramAgreementsAsked;
 
 /**
- * What a class asks to be signed, at a walk-in code (CNT-7, EVT-40, AGR-6): the code's read
- * names the agreement and the program's agreement still to sign, each by its title, as the event's own answer does, in an organization
- * whose time zone is not UTC; a person let in with it registers without either, and is held at the check-in
- * until the last is current.
+ * What a class asks to be signed, at a walk-in code: the code's read names the agreement and the program's agreement
+ * still to sign, and a person let in with it registers without either and is held at the check-in until the last is
+ * current (CNT-7, EVT-40, AGR-6).
  */
 final class ProgramAgreementWalkInTest extends WalkInsTestCase
 {

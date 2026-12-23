@@ -17,17 +17,9 @@ use Tests\Support\IntegrationKeys\KeyActs;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Pointing a check-in tablet at a class and releasing it (HW-11, API-22, AUD-1), the clock
- * stopped: an instructor points an idle tablet at their own class and is recorded as who did it, a repeat
- * changes nothing, and releasing clears the pointing, a second release writing nothing; an admin who checks
- * people in to every class points one at any class; an integration key given the permission points one and is
- * recorded as who did it, with the key as the audit entry's actor; an instructor of another class is refused
- * naming the permission; a tablet that reaches another class is taken, a reader and a retired tablet are
- * refused to an instructor, who reaches neither, and a class canceled, which its instructor reaches no more,
- * or whose window has closed takes no tablet; the list names each tablet not retired, by name, saying nothing
- * of another class but that a tablet is not idle, and where a tablet is located and where it stands only to a
- * caller who may see hardware; and a tablet's own key lists no tablet, points no other and releases none,
- * itself included.
+ * Pointing a check-in tablet at a class and releasing it: an instructor points an idle tablet at their own class, an
+ * admin at any class, a key given the permission is recorded as who did it, a tablet that reaches another class is
+ * taken, and the list names each tablet not retired saying nothing of another class (HW-11, API-22, AUD-1).
  */
 final class CheckInTabletPointingTest extends CheckInTabletTestCase
 {

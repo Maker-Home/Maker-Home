@@ -50,15 +50,11 @@ use Tests\Support\Imports\RecordingReadPause;
 use Tests\Support\Lists\OrganizationDays;
 
 /**
- * Shadow billing through its job, its list and its two reports (MIG-15, MIG-40), with the
- * clock moved and never waited for: a month of days writes one shadow charge a term, on the day it fell
- * due, and a second run writes nothing; each difference is found, and a charge that agrees has none; a
- * membership under a renewal hold and a service holding write no charge; and nothing is invoiced, charged,
- * queued or announced. Each test looks only at its own payers, since the run's tables keep what every
- * earlier test made.
+ * Shadow billing through its job, its list and its two reports: a month of days writes one shadow charge a term on the
+ * day it fell due, each difference is found, and nothing is invoiced, charged, queued or announced (MIG-15, MIG-40).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * Each test looks only at its own payers, since the run's tables keep what every earlier test made. The tests marked
+ * slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class ShadowBillingTest extends BillingTestCase
 {

@@ -17,9 +17,8 @@ use App\Services\Purchases\PurchasePlacing;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A visitor's seat whose declined charge the company later took, settled by hand after the purchase ran out
- * (PAY-24, EVT-6): no seat is given, and an admin listing the session's unfulfilled purchases
- * reads where its money is.
+ * A visitor's seat whose declined charge the company later took, settled by hand after the purchase ran out: no seat is
+ * given, and an admin listing the session's unfulfilled purchases reads where its money is (PAY-24, EVT-6).
  */
 final class UnfulfilledSessionPurchaseTest extends SessionPurchasesTestCase
 {

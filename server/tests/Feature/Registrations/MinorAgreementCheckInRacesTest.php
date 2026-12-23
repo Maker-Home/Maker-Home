@@ -12,12 +12,10 @@ use Tests\Support\Agreements\ConcurrentPartSigning;
 use Tests\Support\Pricing\ReleasesProcessesTogether;
 
 /**
- * A person under 18 waiting on the agreement at a class, whose own part and whose guardian's are signed at
- * the same moment (AGR-6, AGR-8): each is signed in a process of its own, released together
- * from a gate, and each checks in what waited once it commits, as the listener does. Whichever commits
- * last sees both, and the check-in row is locked before it is changed, so the person is checked in once.
+ * A person under 18 waiting on the agreement at a class, whose own part and whose guardian's are signed at the same
+ * moment, is checked in once, since the check-in row is locked before it is changed (AGR-6, AGR-8).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class MinorAgreementCheckInRacesTest extends SignatureRequestsTestCase

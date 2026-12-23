@@ -13,12 +13,11 @@ use Tests\ApiTestCase;
 use Tests\Feature\InstructorPay\EarningsTestCase;
 
 /**
- * A class of an Onboarding program runs as any class (EVT-1, EVT-9, EVT-21, INS-3): a person
- * checked in, another marked a no-show, its attendance submitted and its instructor paid by the head leave
- * the same records as a class of a standard program. Only the page its instructors use differs.
+ * A class of an Onboarding program runs as any class: a person checked in, another marked a no-show, its attendance
+ * submitted and its instructor paid by the head leave the same records as a class of a standard program (EVT-1, EVT-9,
+ * EVT-21, INS-3).
  *
- * Its test takes seconds, so it is in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 #[Group('slow')]
 final class OnboardingSessionRecordsTest extends EarningsTestCase

@@ -14,10 +14,9 @@ use Illuminate\Support\Facades\DB;
 use Psr\Clock\ClockInterface;
 
 /**
- * The class a check-in tablet reaches, in the hardware's answer (HW-11, HW-7): `pointedAt`
- * names the class and its title in the read of a piece, in the list and in the tablet's read of its own
- * state, while it reaches the class, and is null while it is idle and for a reader; and while the migration
- * that adds the pointing is pending, every piece reads as reaching nothing and the reads still answer.
+ * The class a check-in tablet reaches, in the hardware's answer: `pointedAt` names the class while the tablet reaches
+ * it and is null while it is idle and for a reader, and every piece reads as reaching nothing while the migration that
+ * adds the pointing is pending (HW-11, HW-7).
  */
 final class CheckInTabletPointedAtTest extends CheckInTabletTestCase
 {

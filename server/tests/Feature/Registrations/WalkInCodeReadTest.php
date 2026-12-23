@@ -24,15 +24,11 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 
 /**
- * What the read of a walk-in code gives of its session (EVT-40, EVT-2, EVT-3): while
- * the code is the caller's to use, `open`, or being paid for or used by their own purchase or registration,
- * the session whole, a session for members included, and what its one seat costs them, the seat and the
- * materials fee together with any tax on them, which is what the purchase then totals and the saved
- * method is then charged; neither for a code that has ended or is another person's, nor for a wrong secret. The
- * read costs the same statements however many people teach the session.
+ * What the read of a walk-in code gives of its session: while the code is the caller's to use, the session whole and
+ * what its one seat costs them, which is what the purchase then totals, and neither for a code that has ended or is
+ * another person's (EVT-40, EVT-2, EVT-3).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class WalkInCodeReadTest extends WalkInsTestCase
 {

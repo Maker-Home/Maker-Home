@@ -32,17 +32,13 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Demand\DemandTestCase;
 
 /**
- * The board summary (REP-4, REP-1, REP-2, REP-9, REP-10), run through the engine as a client
- * runs it and worked by its job, since it is heavy: each section's lines for the period and the period
- * before, each figure the figure its own report gives for the same days; the joins, departures and net
- * change by the one decider of standing; a period before today read as it stood then; a figure of money or
- * of classes empty for a reader without that section's permission for every record, and a line that names
- * a program or an account left out for them; and a steward kept
- * to one area refused. A test that reads the money and the classes of a
- * period moves the clock to a month of its own years ago, so those days hold only what it wrote.
+ * The board summary, run through the engine and worked by its job: each section's lines for the period and the period
+ * before, each figure the figure its own report gives, a figure empty for a reader without that section's permission,
+ * and a steward kept to one area refused (REP-4, REP-1, REP-2, REP-9, REP-10).
  *
- * Its tests take seconds, so are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * A test that reads the money and the classes of a period moves the clock to a month of its own years ago, so those
+ * days hold only what it wrote. The tests marked slow are out of the default run: `mh test phpunit integration --group
+ * slow`.
  */
 final class BoardSummaryReportTest extends DemandTestCase
 {

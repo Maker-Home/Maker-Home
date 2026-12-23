@@ -12,10 +12,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Api\ScriptedReauthentications;
 
 /**
- * The parts of a session's admin page that come with the session's read (API-25, EVT-6, EVT-31, HW-11, EVT-37): the
- * first page of its open purchases, of its waitlist and of its access record, and every check-in tablet. Each is given
- * under its own list's permission, as that list answers it, and is left out of everything for a caller without it; the
- * access record waits for a recent reauthentication, as its list asks one.
+ * The parts of a session's admin page that come with the session's read: the first page of its open purchases, of its
+ * waitlist and of its access record, and every check-in tablet, each given under its own list's permission and left out
+ * for a caller without it (API-25, EVT-6, EVT-31, HW-11, EVT-37).
  */
 final class SessionPageIncludesTest extends AttendanceTestCase
 {

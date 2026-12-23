@@ -34,18 +34,10 @@ use Tests\Support\Files\LocalStorageInTest;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * The photos a session's roster and its page are given (POR-12, MEM-13, EVT-11, PRM-15,
- * SEC-10). The roster's photo of a person is their private photo, or where there is none the one they
- * gave, given to an admin who reads the roster and to an instructor of that class, only for a
- * registration confirmed, and the list says of each row whether it is given. It is the one way an
- * instructor is given a person's photo, and only while their second factor is live and never with a
- * personal token, and gives them nothing else of the session: not its purchases, its waiting list or its
- * access records, which the events role reads. An instructor of another session of the same program, one taken off the class, another
- * member, an adult of the person's household and a guardian are refused exactly as for an id that names
- * nobody, and a visitor is refused, and so is an instructor once their right over the session has ended. A
- * caller who does not teach the class is given only a person whose name they may see, and each read of an
- * private photo is recorded. A session's page says of each person named on it whether they gave a
- * photo, and gives it, never their private photo, to every caller who may read the class.
+ * The photos a session's roster and its page are given: the roster's photo of a person is their private photo, or else
+ * the one they gave, given to an admin who reads the roster and to an instructor of that class with a live second
+ * factor, refused to everyone else exactly as for an id that names nobody, while a session's page gives each
+ * instructor's own photo to every caller who may read the class (POR-12, MEM-13, EVT-11, PRM-15, SEC-10).
  */
 final class RosterPhotoTest extends RegistrationsTestCase
 {

@@ -8,10 +8,9 @@ use App\Services\SignInPages\Passwords;
 use App\Support\SecondFactorPages\ChangeReauthentication;
 
 /**
- * The second factor before a change on the security page (SEC-59: each time, SEC-2): a
- * person who has one changes nothing there with their password alone. The change sends them to the step,
- * their factor given there counts for one change in a few minutes, and the next change asks for it again.
- * A mistyped password does not use it up.
+ * The second factor before a change on the security page: a person who has one changes nothing there with their
+ * password alone, their factor given at the step counts for one change in a few minutes, and the next change asks for
+ * it again (SEC-59, SEC-2).
  */
 final class ChangeStepTest extends SecondFactorPagesTestCase
 {

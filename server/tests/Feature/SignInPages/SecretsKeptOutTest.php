@@ -7,10 +7,9 @@ namespace Tests\Feature\SignInPages;
 use App\Support\SignInPages\SignInPagesNotices;
 
 /**
- * Secrets the sign-in pages keep out of where they do not belong (SEC-20, SEC-32, LOG-1,
- * LOG-3): the web server's log names the path and never the query string; a link's secret is never in the
- * browser's session, even when nothing is opened after it; and a password typed into a form that is
- * refused is never kept in the browser's session to show again.
+ * Secrets the sign-in pages keep out of where they do not belong: the web server's log names the path and never the
+ * query string, a link's secret is never in the browser's session, and a password typed into a refused form is never
+ * kept to show again (SEC-20, SEC-32, LOG-1, LOG-3).
  */
 final class SecretsKeptOutTest extends SignInPagesTestCase
 {

@@ -19,13 +19,9 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The search of a Store item's recurring items (ADM-1, SVC-7): `listRecurringItems` and its
- * report keep the holdings whose holder the words find, as the list of people finds a person, each word
- * in the display name, and in the legal name or an email address only for a caller who sees those of
- * everyone; the search is refused to a caller who does not see every holder's account; it keeps to the
- * other filters with it; and a saved view of the report keeps it.
- *
- * Holders are given names of the test's own, since other tests of the run leave people of their own.
+ * The search of a Store item's recurring items: `listRecurringItems` and its report keep the holdings whose holder the
+ * words find as the list of people finds a person, refused to a caller who does not see every holder's account, and a
+ * saved view of the report keeps it (ADM-1, SVC-7).
  */
 final class RecurringItemSearchTest extends ReportsTestCase
 {

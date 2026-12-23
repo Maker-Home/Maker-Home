@@ -40,21 +40,11 @@ use Tests\Support\RateLimits\LimiterStore;
 use Tests\Support\TableText;
 
 /**
- * Checking a person in by the code they show (EVT-9, POR-12, EVT-33, ACC-5, ACC-26,
- * SEC-7, SEC-10), each answer of the teacher card's table with a real badge code, signed as a
- * phone signs one, and a real session pass: a person registered is checked in and the check-in keeps the
- * type scanned; a second code of the same person answers that they are checked in; a canceled
- * registration and a pass of another class are not valid and say which; a person not registered and a
- * code not taken name nobody, and a seat is said to be free only while they could register; a class the
- * caller does not teach is refused before the code is used; a caller not shown the person is answered as
- * for nobody, and a kept answer is served again only while its person is shown, its registration still
- * names that person and its people can be read; a pass of a class the caller may not read names no class; a scan takes a badge and
- * a pass alone, and a text of the shape a printed code had is a code not known; past the check-in class's failure number every scan and every tap of that person is
- * refused to the minute's end, before the code is looked at, while another person goes on, and the count
- * is kept through a rollback; a revoked phone and a person waiting are said to be so; the notice of a new phone is left for
- * a reader, where the code that checked them in, and an older one, are used already; a personal token is counted apart; a refused scan is logged; and nothing of what was scanned
- * is in any table, log line or answer. A scan too early is warned of as a tap is, the code left as it
- * was, and taken once confirmed.
+ * Checking a person in by the code they show, with a real badge code signed as a phone signs one and a real session
+ * pass: a person registered is checked in, a code not taken names nobody, a class the caller does not teach is refused
+ * before the code is used, past the failure number every scan of that person is refused to the minute's end, and
+ * nothing of what was scanned is in any table, log line or answer (EVT-9, POR-12, EVT-33, ACC-5, ACC-26, SEC-7,
+ * SEC-10).
  */
 final class CheckInScanTest extends AttendanceTestCase
 {

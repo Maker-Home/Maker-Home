@@ -14,8 +14,8 @@ use Psr\Log\LoggerInterface;
 use Tests\Support\Lists\OrganizationDays;
 
 /**
- * The operation listLogEntries (LOG-1, LOG-2, LOG-4): the stored log searched by request,
- * person, level and time, newest first, behind a recent reauthentication.
+ * The operation listLogEntries: the stored log searched by request, person, level and time, newest first, behind a
+ * recent reauthentication (LOG-1, LOG-2, LOG-4).
  */
 final class ListLogEntriesTest extends SystemTestCase
 {

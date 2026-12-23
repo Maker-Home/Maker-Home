@@ -11,9 +11,9 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FixedOperatorDetails;
 
 /**
- * The command `mh client add` (API-14, OPS-31): a system admin registers a client from the server, which is how the
- * first client comes to exist; it prints the client's id and its secret once, the write is the command line's for the
- * admin named, and each return address is held to the rule registerClient holds it to.
+ * The command `mh client add`: a system admin registers a client from the server, which prints the client's id and its
+ * secret once, writes as the command line's for the admin named, and holds each return address to the rule
+ * registerClient holds it to (API-14, OPS-31).
  */
 final class ClientAddCommandTest extends SignInTestCase
 {

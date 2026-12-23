@@ -10,11 +10,9 @@ use App\Models\Payments\Charge;
 use App\Models\Registrations\Registration;
 
 /**
- * What admins do with registrations (EVT-3, ADM-1): registerPersonForSession registers a
- * person with a reason, at no charge, which confirms at once, or with an invoice left to pay, and never
- * charges anyone's saved method; listSessionRegistrations names each person registered with where their
- * registration stands and whether they have signed the agreement, and leaves out a person the caller may not
- * see; and each answers what it declares.
+ * What admins do with registrations: registerPersonForSession registers a person with a reason, at no charge or with an
+ * invoice left to pay, never charging anyone's saved method, and listSessionRegistrations names each person registered
+ * and leaves out a person the caller may not see (EVT-3, ADM-1).
  */
 final class AdminRegistrationsTest extends RegistrationsTestCase
 {

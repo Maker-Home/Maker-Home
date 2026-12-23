@@ -27,9 +27,10 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The ground of the tests of a certification on its way (CERT-5): programs that grant a
- * certification and programs that require it, classes of them some days from now, a person's own
- * registration and cancel through the API, and a session's attendance taken and submitted.
+ * The base of the tests of a certification on its way (CERT-5).
+ *
+ * It gives each test programs that grant a certification and programs that require it, classes of them some days from
+ * now, a person's own registration and cancel through the API, and a session's attendance taken and submitted.
  */
 abstract class OnItsWayTestCase extends WaitlistTestCase
 {

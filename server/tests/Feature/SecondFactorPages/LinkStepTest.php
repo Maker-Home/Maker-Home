@@ -17,10 +17,9 @@ use Database\Fixtures\CallerFixture;
 use Tests\Support\SecondFactorPages\RefusingFinish;
 
 /**
- * The second factor before a set-up or reset link sets a password (SEC-2, SEC-20, SEC-59):
- * the mailbox alone never replaces the password of a person who has a second factor, ends their other
- * sessions or uses the link up; once they give the factor in that browser for that link, the password is
- * set and the browser is signed in with both factors.
+ * The second factor before a set-up or reset link sets a password: the mailbox alone never replaces the password of a
+ * person who has a second factor, and once they give the factor for that link the password is set and the browser
+ * signed in with both factors (SEC-2, SEC-20, SEC-59).
  */
 final class LinkStepTest extends SecondFactorPagesTestCase
 {

@@ -14,8 +14,8 @@ use App\Support\ActedBy;
 use Database\Fixtures\MembershipFixture;
 
 /**
- * The board's task list Violations to review (VIO-5, QUE-3): a person at a threshold is a task
- * about their newest counting violation, and the task leaves by each rule, worked out when asked.
+ * The board's task list Violations to review: a person at a threshold is a task about their newest counting violation,
+ * and the task leaves by each rule, worked out when asked (VIO-5, QUE-3).
  */
 final class ViolationsTaskListTest extends ViolationsTestCase
 {

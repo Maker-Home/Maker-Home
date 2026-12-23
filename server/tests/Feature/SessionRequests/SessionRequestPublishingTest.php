@@ -19,11 +19,9 @@ use App\Support\Programs\ProgramChange;
 use Carbon\CarbonImmutable;
 
 /**
- * Telling first the people who asked for a program (EVT-17): a session of the program published ends every open request
- * for it as scheduled and tells each person once, however often the hook comes; a suggestion not put under the program,
- * a request withdrawn and a request for another program are left; a private class, a draft and a session of an event
- * tell nobody; a class canceled opens again the requests it ended; and a merge leaves one open request for a program on
- * the person kept. A class that is over keeps the name its program had then, where a request it ended names it.
+ * Telling first the people who asked for a program: a session of the program published ends every open request for it
+ * and tells each person once, a class canceled opens again the requests it ended, and a merge leaves one open request
+ * for a program on the person kept (EVT-17).
  */
 final class SessionRequestPublishingTest extends SessionRequestsTestCase
 {

@@ -17,13 +17,13 @@ use Tests\Support\FakeActorContext;
 use Tests\TestCase;
 
 /**
- * `mh oneoff rewrite-public-ids` gives every id not of the length a new one, once, and writes it wherever the old
- * one named the record, the audit trail's chain made again.
+ * `mh oneoff rewrite-public-ids` gives every id not of the length a new one, once, and writes it wherever the old one
+ * named the record, the audit trail's chain made again.
  *
- * Ids of another length are what a database made before the length changed holds, and no code makes one now, so
- * the test writes them as that database held them: a person's id, the audit trail's entries about them and their
- * chain, written by hand as a migration's work. The run's database keeps every other test's rows, all of the
- * length, so the run changes the rows written here and nothing else.
+ * No code makes an id of another length now, so the test writes them as a database made under the other length held
+ * them: a person's id, the audit trail's entries about them and their chain, written by hand as a migration's work; the
+ * run's database keeps every other test's rows, all of the length, so the run changes the rows written here and nothing
+ * else. The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 #[Group('slow')]
 final class RewritePublicIdsCommandTest extends TestCase

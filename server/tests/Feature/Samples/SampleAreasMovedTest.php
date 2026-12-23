@@ -26,16 +26,12 @@ use Tests\ApiTestCase;
 use Tests\Support\Database\ClassDatabaseOfItsOwn;
 
 /**
- * The sample load finds its own areas wherever an admin moved them. On a database the samples are loaded
- * on, an admin makes an area of their own at the top, moves the sample building under it, makes another
- * wood shop by hand inside the building and retires the sample's, moving its room there; a load a week on
- * and another after it then make no area, tool, piece of hardware or certification again, leave each
- * sample area in use as often as before, and fail no step: the classes of the retired wood shop go on in the one made by hand.
+ * The sample load finds its own areas wherever an admin moved them, so loads a week on make no area, tool, piece of
+ * hardware or certification again and fail no step.
  *
- * The loads a week on take payments, whose locks one transaction around them all would hold out of their
- * order, so what it changes is kept, in the class's own database, which is dropped after it. It takes half a
- * minute, so it is in the group `sampleSet`, which the default run leaves out:
- * `mh test phpunit integration --group sampleSet`.
+ * The loads a week on take payments, whose locks one transaction around them all would hold out of their order, so what
+ * it changes is kept in the class's own database, dropped after it. It takes half a minute, so it is out of the default
+ * run: `mh test phpunit integration --group sampleSet`.
  */
 #[Group('sampleSet')]
 final class SampleAreasMovedTest extends ApiTestCase

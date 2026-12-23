@@ -29,12 +29,9 @@ use Tests\Support\Notifications\RecordingTransport;
 use Tests\Support\Notifications\TransportOutbox;
 
 /**
- * A program or a class that needs a teacher, posted to the channels an admin chose (EVT-18,
- * SLK-5, SLK-8, SLK-9): the scheduled announcement raises the hook, and each destination set for the post
- * receives it once, naming the program, the class, its day and how many people want the program, with the
- * link to the Teaching page, and no person. Nothing is posted where no destination is set, or once the program
- * needs no teacher; the link is left out while the frontend's address is not set. The program's instructors
- * are told as they were, with the link.
+ * A program or a class that needs a teacher, posted to the channels an admin chose: each destination set for the post
+ * receives it once, naming the program, the class and the demand with the link to the Teaching page and no person, and
+ * nothing is posted where no destination is set (EVT-18, SLK-5, SLK-8, SLK-9).
  */
 final class TeacherNeededPostsTest extends TeachingOffersTestCase
 {

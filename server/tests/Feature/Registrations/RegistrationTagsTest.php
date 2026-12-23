@@ -14,14 +14,11 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Api\GuardedWrites;
 
 /**
- * The writes of a registration take its tag (API-26, EVT-3, EVT-9, EVT-31), the clock stopped,
- * and those of a check-in and of a place on a waitlist take theirs: a check-in's is its row's in its session's
- * check-ins. Each is refused from a tag another's change moved past, with nothing written and no audit entry,
- * and taken from the current one, answering, where it answers the record, its new tag. A place's position,
- * worked out from the places before it, leaves the tag.
+ * The writes of a registration take its tag, and those of a check-in and of a place on a waitlist take theirs: each is
+ * refused from a stale tag and taken from the current one, and a place's position, worked out from the places before
+ * it, leaves the tag (API-26, EVT-3, EVT-9, EVT-31).
  *
- * Its tests take seconds, so they are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 #[Group('slow')]
 final class RegistrationTagsTest extends AttendanceTestCase

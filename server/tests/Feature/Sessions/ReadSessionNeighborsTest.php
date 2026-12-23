@@ -13,14 +13,9 @@ use Database\Fixtures\SessionFixture;
 use Tests\Support\Lists\OrganizationDays;
 
 /**
- * readSessionNeighbors (ADM-1, API-25): a session's place in the list of sessions under the list's own span, states and
- * filters, by start, as listing sessions gives it to the caller. The sessions on either side are those beside it on the
- * list's own pages, with two that start at the same moment, and a draft and a private session among them where the
- * states ask for them; a session the filter no longer keeps keeps its place; a category that is not on file keeps
- * nothing; a span of a year places an session as the list of a caller who reads every session lists it; the call is
- * refused as the list is, and to a caller who does not read every session; the list and the neighbors filtered to one
- * run keep its sessions alone, the filter refused to a caller who does not read every session and giving one who does
- * its drafts and private sessions; and the old path is no operation's.
+ * readSessionNeighbors: a session's place in the list of sessions under the list's own span, states and filters, as
+ * listing sessions gives it to the caller, refused as the list is and to a caller who does not read every session, and
+ * the old path is no operation's (ADM-1, API-25).
  */
 final class ReadSessionNeighborsTest extends SessionsTestCase
 {

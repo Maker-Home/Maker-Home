@@ -11,12 +11,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\SessionRequests\ConcurrentSessionRequest;
 
 /**
- * Session requests met by asks sent together (EVT-17): each in a process of its own,
- * released together from a gate. Of two asks of one person for one program, one is made and the other is
- * refused as asked already; of two suggestions from a person one short of the most they may have open,
- * one is made and the other is refused as over the limit.
+ * Session requests met by asks sent together: of two asks of one person for one program one is made, and of two
+ * suggestions from a person one short of the most they may have open one is made (EVT-17).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class SessionRequestRacesTest extends SessionRequestsTestCase

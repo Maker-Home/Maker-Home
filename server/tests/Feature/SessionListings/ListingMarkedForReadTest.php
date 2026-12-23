@@ -8,10 +8,8 @@ use App\Enums\Catalogue\Permission;
 use App\Models\SessionListings\SessionListing;
 
 /**
- * Marking a listing posted by hand (SEC-10, EVT-38): the caller is judged first, so a draft
- * session, to a caller who may edit sessions but not read every one, is refused for the permission to view
- * sessions before its listing is looked for; to a caller given the session, a session with no listing at the
- * place is not found.
+ * Marking a listing posted by hand judges the caller first, so a draft session is refused for the permission to view
+ * sessions before its listing is looked for, and a session with no listing at the place is not found (SEC-10, EVT-38).
  */
 final class ListingMarkedForReadTest extends SessionListingsTestCase
 {

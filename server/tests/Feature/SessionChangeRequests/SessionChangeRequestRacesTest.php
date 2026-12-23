@@ -15,17 +15,11 @@ use Tests\Support\Registrations\ConcurrentRegistration;
 use Tests\Support\SessionChangeRequests\ConcurrentChangeRequestApproval;
 
 /**
- * A request to move a class acted on twice at once (EVT-11): each act in a process of its
- * own, released together from a gate. Two approvals: one approves it and makes the move, the other is
- * refused as decided already, and the session is moved once. An approval against a withdrawal or a decline:
- * one of the two is done and the other refused as decided already, and the session is moved only where the
- * approval was done. An approval against an admin's cancel of the class: the session is canceled either
- * way, and the request is approved and the session moved first, or withdrawn by the cancel and the approval
- * refused. A person registering while the instructor asks for the class to be canceled, nobody being
- * signed up before: the person is registered and the request waits for an admin, or the session is canceled
- * at once and the registration is refused, and never both.
+ * A request to move a class acted on twice at once: two approvals make one move, an approval against a withdrawal, a
+ * decline or an admin's cancel does one of the two, and a registration against an instructor's cancel ends in one of
+ * two ways and never both (EVT-11).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class SessionChangeRequestRacesTest extends SessionChangeRequestsTestCase

@@ -23,11 +23,9 @@ use Tests\ApiTestCase;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Each place's default by type of session (EVT-38, API-22): set whole by whoever manages
- * sessions, a person or an integration key, which the audit records; a repeat writes nothing; a plugin that
- * is no place is not found; the list of places answers each one's; while the migration that adds the
- * table is pending every place posts every type; the record passes the census; and the migration that
- * forgets the kept answers of a session whose answer gained its listings.
+ * Each place's default by type of session: set whole by whoever manages sessions, a person or an integration key, which
+ * the audit records, a repeat writing nothing, and every place posting every type while the migration that adds the
+ * table is pending (EVT-38, API-22).
  */
 final class SessionPublisherDefaultsTest extends SessionListingsTestCase
 {

@@ -16,11 +16,9 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 
 /**
- * What one read of a task list costs (QUE-2; the API's rule that every list has a limit on
- * what one call costs): a page of the gone quiet task list is read in the database, so its queries do not
- * grow with the task list and its pages go on in the order of the whole list; the guardian missing task list asks
- * the audit trail once for every young person on it; and a page of the guardian missing and unreachable
- * task lists, and the home's counts, read no more however many people are on them.
+ * What one read of a task list costs: a page of the gone quiet task list is read in the database, the guardian missing
+ * task list asks the audit trail once for every young person on it, and a page of the task lists about people and the
+ * home's counts read no more however many people are on them (QUE-2, API-25).
  */
 final class TaskListReadCostTest extends TasksTestCase
 {

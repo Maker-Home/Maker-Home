@@ -14,13 +14,9 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Did not complete (EVT-10, W-46): an instructor, or an admin who takes attendance, marks a
- * person who came as Did not complete, with a note for whoever teaches them next. The note is kept, the
- * submission grants nothing for it, the person reads that they did not complete the class and never the
- * note, and an admin who sees who is registered reads it. A later session of the program shows it on the
- * person's row to its instructor, and a caller who marks attendance without reading the roster, as a
- * check-in tablet's key, is given the row without the note. A person marked completed afterwards is
- * granted what the program gives. The clock stands still.
+ * Did not complete: an instructor or an admin who takes attendance marks a person who came so, with a note for whoever
+ * teaches them next, which the person never reads and a later session of the program shows on their row to its
+ * instructor (EVT-10, W-46).
  */
 final class DidNotCompleteTest extends AttendanceTestCase
 {

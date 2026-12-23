@@ -38,10 +38,12 @@ use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\Notifications\RecordingTransport;
 
 /**
- * The base of the tests of session reviews (EVT-47): the frontend's address set, so a notice
- * carries the link that answers a review; a transport that carries email; a session of a program that asks for reviews, its attendance handed in
- * and the hook delivered to the listener as the worker delivers it; the steps of the sequence sent as the
- * schedule sends them; and the calls of each operation.
+ * The base of the tests of session reviews (EVT-47).
+ *
+ * It gives each test the frontend's address set, so a notice carries the link that answers a review, a transport that
+ * carries email, a session of a program that asks for reviews with its attendance handed in and the hook delivered to
+ * the listener as the worker delivers it, the steps of the sequence sent as the schedule sends them, and the calls of
+ * each operation.
  */
 abstract class SessionReviewsTestCase extends AttendanceTestCase
 {

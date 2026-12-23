@@ -26,15 +26,10 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * What the member's home costs the server (P6, SEC-21, EVT-2): each call the home makes, made as the
- * frontend makes it, with its key beside the person's token, reads each fact once for the request, so
- * the sign-in session's last use is read once and written once whatever the call asks, for an admin with
- * All permissions, a member who teaches and registers, and an instructor. The lists of events run as many
- * statements for a month of fifty classes as for ten. The month holds the classes of the test's own
- * category only, whatever other tests left.
+ * What the member's home costs the server: each call the home makes reads each fact once for the request, and the lists
+ * of events run as many statements for a month of fifty classes as for ten (P6, SEC-21, EVT-2).
  *
- * Its test takes seconds and is in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class HomeStatementsTest extends WaitlistTestCase
 {

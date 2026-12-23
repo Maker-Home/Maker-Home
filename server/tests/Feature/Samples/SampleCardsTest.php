@@ -18,18 +18,12 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Samples\OnlyTheSamplePaymentPlugin;
 
 /**
- * The sample set's saved cards and payouts (PAY-9, PAY-14, PAY-51, OPS-6): on a machine whose
- * registry lists the development payment plugin, as a developer's machine's does, a load switches it on where
- * no other payment plugin has a yes in a column of the payment settings, and gives the sample member and each
- * sample member who pays by the month a saved card at it alone; a second load saves no card and makes no
- * registration. Three of those members' card payments are disputed, one of them for a seat in a class, and a
- * payment the plugin took for a subscription that matched nobody is held; a second load charges and disputes
- * nothing more. A load pays out the payments taken through the plugin a week at a time on the Wednesday
- * after, each less 2.9% and 30 cents, naming each payment's charge; none is paid out after now, and a second
- * load adds no payout. The tests read the development plugins' folder as a developer's machine does.
+ * The sample set's saved cards and payouts: a load switches the development payment plugin on, gives the sample members
+ * who pay by card a saved card at it, disputes three payments, holds one that matched nobody and pays the plugin's
+ * payments out a week at a time, and a second load adds nothing (PAY-9, PAY-14, PAY-51, OPS-6).
  *
- * The set is loaded with the development payment plugin, which the plain set's tests do not load it with, so
- * these tests are a class of their own; those of it that take seconds are {@see SampleCheckoutTest}.
+ * The set is loaded with the development payment plugin, which the plain set's tests do not load it with, so these
+ * tests are a class of their own; those of it that take seconds are {@see SampleCheckoutTest}.
  */
 final class SampleCardsTest extends SampleSetTestCase
 {

@@ -19,9 +19,8 @@ use Tests\Support\System\RecordingAlerts;
 use Tests\TestCase;
 
 /**
- * The scheduler's minute says the errors left out (LOG-5): the job is scheduled every
- * minute, and run as the tick runs it, after a post the transport refused, it posts how many errors were
- * logged and not alerted at the alert place, with no further error to carry it.
+ * The scheduler's minute says the errors left out: run after a post the transport refused, the job posts how many
+ * errors were logged and not alerted at the alert place, with no further error to carry it (LOG-5).
  */
 final class PostMissedAlertsTest extends TestCase
 {

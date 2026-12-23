@@ -21,11 +21,12 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\JobQueue\WriteThingJob;
 
 /**
- * What each item of the two task lists that count repeats says it is, its title (QUE-2, LOG-5,
- * SEC-28): a logged error and a scheduled job's failed run by the first line of the newest line, a job a
- * worker holds too long by what it is, a plugin's fault by its plugin and its words, and the counts of a
- * security event by their type, since the count is a column of its own. A failed job and a failed delivery are made by a worker, so
- * their titles are proven where a worker runs ({@see SystemFaultsOfOtherPartsTest}).
+ * What each item of the two task lists that count repeats says it is: a logged error and a failed run by the first line
+ * of the newest line, a held job by what it is, a plugin's fault by its plugin and its words, and a security event's
+ * counts by their type (QUE-2, LOG-5, SEC-28).
+ *
+ * A failed job and a failed delivery are made by a worker, so their titles are proven where a worker runs ({@see
+ * SystemFaultsOfOtherPartsTest}).
  */
 final class TaskTitlesTest extends TasksTestCase
 {

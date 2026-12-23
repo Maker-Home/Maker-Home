@@ -26,11 +26,9 @@ use Tests\Support\Agreements\TestAgreements;
 use Tests\Support\Registrations\ProgramAgreementsAsked;
 
 /**
- * What a class asks to be signed, in a purchase of seats (CNT-7, PAY-24, AGR-8, EVT-12), in an
- * organization whose time zone is not UTC: the purchase asks what the session's place requires and the program's agreement of each
- * attendee, none of them required; the buyer signs each for themselves and for their child as the guardian, and
- * each signature kept with the purchase is recorded when it completes. The child still signs their own part of
- * each at the door.
+ * What a class asks to be signed, in a purchase of seats: the purchase asks what the session's place requires and the
+ * program's agreement of each attendee, the buyer signs each for themselves and for their child as the guardian, and
+ * each signature kept is recorded when the purchase completes (CNT-7, PAY-24, AGR-8, EVT-12).
  */
 final class ProgramAgreementPurchaseTest extends SessionPurchasesTestCase
 {

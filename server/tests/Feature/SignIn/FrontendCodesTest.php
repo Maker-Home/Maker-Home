@@ -28,10 +28,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * The one-time code for a signed-in browser (API-13, API-14, API-15): a browser signed in through the sign-in pages'
- * own sign-in gets a code, which is exchanged at the token address for a token naming that sign-in session; no code for
- * a browser not signed in, a session ended, a person suspended, another client's return address or a removed client, or
- * a challenge that is not S256, and nothing written for any of them; and whether a set-up of a second factor is due.
+ * The one-time code for a signed-in browser: a browser signed in through the sign-in pages gets a code, exchanged at
+ * the token address for a token naming that sign-in session, and no code is given for a browser not signed in, a
+ * session ended, a person suspended, another client's return address or a challenge that is not S256 (API-13, API-14,
+ * API-15).
  */
 final class FrontendCodesTest extends SignInTestCase
 {

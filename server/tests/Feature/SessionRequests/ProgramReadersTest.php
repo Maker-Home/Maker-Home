@@ -27,17 +27,10 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * Who reads a program (EVT-17, EVT-1, EVT-2, PRM-15): an admin who holds the permission for
- * every program reads each, retired ones too, every field; a person signed in reads, by the list and by the
- * list, the programs they can come to, a program for everyone always and a program for members as a member,
- * without what a session's registrations open or the certification its instructors hold, and reads any
- * program not retired by its id. A retired program is refused to the relationship. A visitor, a key alone and
- * a token issued for one record never reach one through it: a visitor lists and reads every program not
- * retired whole, a program for members too, but for what concerns its instructors (POR-8). The list is kept to a category (EVT-29). Each program carries its next session and what it is to the caller's person, worked out by
- * the decision asking itself takes, and the list is filtered in the query, a page in a fixed number of
- * statements. A reader by the relationship is told what a program requires and grants, is refused its
- * instructors as any permission is refused, and a personal token is told it may not ask. A key that
- * manages programs is given back what it sets.
+ * Who reads a program: an admin who holds the permission reads each whole, a person signed in reads the programs they
+ * can come to without what concerns their instructors, a visitor reads every program not retired the same way, and each
+ * program carries its next session and what it is to the caller's person in a fixed number of statements (EVT-17,
+ * EVT-1, EVT-2, PRM-15, POR-8, EVT-29).
  */
 final class ProgramReadersTest extends SessionRequestsTestCase
 {

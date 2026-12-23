@@ -45,18 +45,13 @@ use Tests\Support\Agreements\TestAgreements;
 use Tests\Support\Registrations\ProgramAgreementsAsked;
 
 /**
- * What a class or an event asks to be signed, read from the place it is held in (ACC-30, AGR-4,
- * AGR-5, AGR-8, EVT-1), with the clock stopped. A class, and a session of an event whose on/off is on, asks the agreements its area lists, then those of each area above, nearest first, then its program's
- * documents, each once: in the event's `yours.toSign`, a person's list of registrations, a check-in and the
- * roster. Held elsewhere or with no place, it asks what the areas at the top list; online, its program's documents
- * alone; in a place that lists none, its program's alone, and registering is taken. The ID check is never asked.
- * A session of an event with the on/off off asks nothing, and a door of the place still asks its list. A
- * class moved asks its new place's list at once; a retired area's retired agreement is asked by nobody. A person
- * under 18 is asked both parts of each. A person who waits is checked in by a second check-in, by name or by a
- * scan, once what is asked no longer holds them. A signature request with no document asks the first left.
+ * What a class or an event asks to be signed, read from the place it is held in: the agreements its area lists, then
+ * those of each area above, nearest first, then its program's documents, each once, in the event's `yours.toSign`, a
+ * person's registrations, a check-in and the roster, and held elsewhere what the areas at the top list (ACC-30, AGR-4,
+ * AGR-5, AGR-8, EVT-1).
  *
- * Every area these tests list agreements on is their own; the areas at the top of the run's database list what
- * other tests and the samples left there, so a test of a place elsewhere looks for its own agreement among them.
+ * Every area these tests list agreements on is their own; the areas at the top of the run's database list what other
+ * tests and the samples left there, so a test of a place elsewhere looks for its own agreement among them.
  */
 final class PlaceAgreementsAskedTest extends SignatureRequestsTestCase
 {

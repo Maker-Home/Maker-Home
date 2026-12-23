@@ -19,11 +19,9 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Only holders of a certification register for its refresher (CERT-7): a person who holds
- * it current, due for renewal, or expired and not yet lapsed takes a seat at a class of its refresher
- * program; a person who holds none, or one that has lapsed, is refused `certificationRequired`, told to
- * take the program that grants it, and a child a guardian registers is named. An admin's registration is not refused, and an attendee typed, who is
- * nobody on record, holds nothing and is refused at a purchase.
+ * Only holders of a certification register for its refresher: a person who holds it current, due for renewal, or
+ * expired within its renewal days takes a seat, one who holds none or whose holding lapsed is refused
+ * `certificationRequired`, and an admin's registration is not refused (CERT-7).
  */
 final class RefresherHoldersTest extends WaitlistTestCase
 {

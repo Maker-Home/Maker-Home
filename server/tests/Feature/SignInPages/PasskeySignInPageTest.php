@@ -11,11 +11,9 @@ use Illuminate\Support\Facades\DB;
 use Tests\Feature\SecondFactorPages\SecondFactorPagesTestCase;
 
 /**
- * Signing in with a passkey alone on the server's own sign-in page (SEC-70, SEC-16): the
- * page offers Sign in with a passkey first, with a challenge for its one script, then "or", the address
- * field that lets the browser offer passkeys in its autofill, the password, Sign in and the two links;
- * a right answer signs the browser in whole and a wrong one comes back to the page in the one way. On a
- * page reached by an IP address no passkey is offered. The emailed link's form is a page of its own.
+ * Signing in with a passkey alone on the server's own sign-in page: the page offers Sign in with a passkey first, then
+ * the address field, the password and the two links, a right answer signs the browser in whole, and a page reached by
+ * an IP address offers no passkey (SEC-70, SEC-16).
  */
 final class PasskeySignInPageTest extends SecondFactorPagesTestCase
 {

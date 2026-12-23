@@ -12,11 +12,9 @@ use App\Support\Sessions\CategoryDetails;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Instructors on the calendar, through the API (EVT-2, EVT-11, PRM-8, SEC-2): listing what one
- * person teaches keeps an event for members for every caller; an instructor whose
- * second factor is not live is told on each class that they may not take its attendance; reading the
- * calendar stamps no role as used; a page costs as many statements whether its caller teaches one or all
- * of its classes, reads no roster's counts for a caller given none and asks who teaches once; and taking an instructor off a class is in the audit trail.
+ * Instructors on the calendar: listing what one person teaches keeps an event for members for every caller, an
+ * instructor whose second factor is not live is told they may not take attendance, reading the calendar stamps no role
+ * as used, and a page costs as many statements whoever teaches its classes (EVT-2, EVT-11, PRM-8, SEC-2).
  */
 final class InstructorsOnTheCalendarTest extends SessionsTestCase
 {

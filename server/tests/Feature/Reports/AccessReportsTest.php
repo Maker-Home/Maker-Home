@@ -28,16 +28,12 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\FakeActorContext;
 
 /**
- * The three reports of the access record and the tools (REP-4, REP-9, ACC-3, ACC-12,
- * ACC-13), each worked out at the run: the entries by day of the week and hour, with the people who made
- * them, kept to an area where asked; the refused checks by the reader's words for their reason, the most
- * first, a scan that ended a session not among them; and each tool's hours out of service in a period, its area's marks and those above it counted,
- * overlapping marks once, read from the audit trail. A steward who holds the access permissions for one
- * area alone is refused all three, and the time out of service costs the same statements for ten tools as
- * for one.
+ * The three reports of the access record and the tools, each worked out at the run: the entries by day of the week and
+ * hour, the refused checks by the reader's words for their reason, and each tool's hours out of service in a period,
+ * with a steward of one area refused all three (REP-4, REP-9, ACC-3, ACC-12, ACC-13).
  *
- * The clock is stopped on a Wednesday of this test's own, far from where other tests write, so a period's
- * counts are this test's alone; places are made by the test and looked for by name.
+ * The clock is stopped on a Wednesday of this test's own, far from where other tests write, so a period's counts are
+ * this test's alone; places are made by the test and looked for by name.
  */
 final class AccessReportsTest extends ReportsTestCase
 {

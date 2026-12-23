@@ -25,14 +25,13 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\StaticSettings;
 
 /**
- * The operation readHealth (OPS-4, OPS-10): public, for monitoring, and it says whether the
- * server can do its work and nothing else. It says failing when its database does not answer, when the
- * scheduler has stopped ticking, and when a job has waited on the queue with no worker taking it; the log
- * says which.
+ * The operation readHealth, public, for monitoring: it says failing when its database does not answer, when the
+ * scheduler has stopped ticking and when a job has waited on the queue with no worker taking it, and nothing else
+ * (OPS-4, OPS-10).
  *
- * The run's database keeps the scheduler runs and the jobs every other session left, so a test sets the
- * clock against them: before all of them for a queue with nothing overdue, after all of them for a
- * scheduler that has gone quiet.
+ * The run's database keeps the scheduler runs and the jobs every other test class left, so a test sets the clock
+ * against them: before all of them for a queue with nothing overdue, after all of them for a scheduler that has gone
+ * quiet.
  */
 final class ReadHealthTest extends SystemTestCase
 {
@@ -186,7 +185,7 @@ final class ReadHealthTest extends SystemTestCase
     public function test_a_killed_long_workers_claim_on_its_own_connection_is_judged_by_that_connections_hand_on_time(): void
     {
         AuditTestTables::ensure();
-        // The other sessiones' runs left waiting on the long queue are not due before a day from now.
+        // The other test classes' runs left waiting on the long queue are not due before a day from now.
         $this->beforeEverything();
         $limit = 1800;
         DB::transaction(fn (): mixed => $this->app->make(Dispatcher::class)->dispatch(new RunImport('h4TqMcJr', $limit)));

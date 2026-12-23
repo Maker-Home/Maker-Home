@@ -14,14 +14,12 @@ use Carbon\CarbonImmutable;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * What a walk-in code lifts (EVT-40, EVT-3, EVT-4, EVT-12, CERT-5): registration that
- * has closed, a session that has started or ended until its attendance is submitted, a full session, a seat
- * open for the waiting list alone, a certification the program requires or its refresher asks, and a session for members. Each is
- * refused without the code and taken with it, three ways: a member with a saved method, a member who pays
- * with another card, and a visitor. Each seat taken with a code is confirmed only once it is paid.
+ * What a walk-in code lifts: registration that has closed, a session that has started or ended until its attendance is
+ * submitted, a full session, a seat open for the waiting list alone, a certification the program requires, and a
+ * session for members, each refused without the code and taken with it three ways (EVT-40, EVT-3, EVT-4, EVT-12,
+ * CERT-5).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 #[Group('slow')]
 final class WalkInLiftsTest extends WalkInsTestCase

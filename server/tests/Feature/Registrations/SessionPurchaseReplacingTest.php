@@ -14,12 +14,9 @@ use Tests\Support\RateLimits\GuessesCountedOnce;
 use Tests\Support\TableText;
 
 /**
- * A purchase of seats is replaced only by who holds its secret, or by its buyer signed in
- * (EVT-6, PAY-2, SEC-13): a stranger who types an owner's email neither cancels the owner's hold nor
- * refuses the owner, and a buyer who goes back replaces their own hold, so it is not counted against them
- * and they hold the last seat again. A replacing undone by a refusal of the new purchase leaves the old
- * one open, and one being paid is not replaced. An earlier purchase named that does not exist is written
- * as a refused credential and counted once, as a failure of the class.
+ * A purchase of seats is replaced only by who holds its secret, or by its buyer signed in: a stranger who types an
+ * owner's email neither cancels the owner's hold nor refuses the owner, a buyer who goes back replaces their own hold,
+ * and an earlier purchase named that does not exist is one refused credential (EVT-6, PAY-2, SEC-13).
  */
 final class SessionPurchaseReplacingTest extends SessionPurchasesTestCase
 {

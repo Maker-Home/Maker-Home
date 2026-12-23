@@ -39,23 +39,10 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The full refund after a move is for the people who were in the session when it moved
- * (EVT-8, EVT-7, P6): a registration whose seat was taken before the session's last move gives back
- * everything to a cancel until the session, as moved, starts; one made after it has the session's own terms,
- * the deadline and the share after it. Each further move, a move back included, gives the same to everyone
- * in the session at that move. The session's public terms are its own and a move changes nothing of them. What
- * a person is told, the registration's own `fullRefundUntil` and the calendar's `yours`, is what the cancel
- * then gives back, for a person's own cancel, an admin's, and a chain canceled together, each by its own
- * terms. The notice of a move offers the full refund only to a person for whom it holds. A seat taken at
- * or after the very moment of a move has the session's own terms. A canceled session gives back everything to
- * everyone, once, whether its person, an admin or the worker cancels first, and a cancel that met the
- * session's own cancel is made whole by the worker, and so is one made before it, given only the share,
- * which is told once of the rest; less what an admin gave back meanwhile, and all of it where its own
- * refund failed. A cancel in time, and one of a free seat, are given nothing more and told nothing. A cancel is judged by the terms that held when it was
- * made, which it writes beside its moment: a late cancel stays late, and a no-show, and one in time stays
- * in time, though the session moves afterwards, once or twice, or is canceled. A guardian who paid for a
- * child's seat is answered what its cancel gives back. A registration that cost nothing is told nothing of
- * a refund when the session moves.
+ * The full refund after a move is for the people who were in the session when it moved: a registration whose seat was
+ * taken before the session's last move gives back everything to a cancel until the session starts, one made after it
+ * has the session's own terms, a cancel is judged by the terms that held when it was made, and a canceled session gives
+ * back everything to everyone once (EVT-8, EVT-7, P6).
  */
 final class RefundAfterMoveTest extends OnItsWayTestCase
 {
@@ -539,7 +526,7 @@ final class RefundAfterMoveTest extends OnItsWayTestCase
     }
 
     /**
-     * The cause of each notice that a registration's session was canceled, pushed and not yet sent.
+     * The cause of each notice that a registration's session was canceled, pushed and unsent.
      *
      * @param  string  $registrationId  The registration's public id.
      * @return list<?string>
@@ -559,7 +546,7 @@ final class RefundAfterMoveTest extends OnItsWayTestCase
     }
 
     /**
-     * Cancel a class as an admin does, the worker not yet run.
+     * Cancel a class as an admin does, before the worker runs.
      *
      * @param  Session  $session  The class.
      */

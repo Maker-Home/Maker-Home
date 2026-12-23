@@ -16,12 +16,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\SignIn\ConcurrentLinkExchange;
 
 /**
- * Two exchanges of one single-purpose link sent together (SEC-32, API-19): each runs in a
- * process of its own, released together from a gate, so they truly meet. Opening a link never uses it
- * up, so both are given a token, each on a session of its own, and each is recorded as an opening; what
- * a link that works once may do once is its act's, which its owner proves.
+ * Two exchanges of one single-purpose link sent together: opening a link never uses it up, so both are given a token,
+ * each on a session of its own, and each is recorded as an opening (SEC-32, API-19).
  *
- * Races, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class LinkExchangeRacesTest extends SignInTestCase

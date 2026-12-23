@@ -21,11 +21,9 @@ use Illuminate\Support\Str;
 use Tests\Support\Sessions\SessionTaught;
 
 /**
- * Choosing a password from a set-up link or a reset link (SEC-16, SEC-20, SEC-21, OPS-31):
- * asking for a reset is answered the same for every address; the page asks for the least length the
- * account asks and no type of character; choosing one uses the link up, ends every other browser's
- * sign-in session, says so with `password.changed` where there was a password before, and signs the
- * browser in; and a set-up link lives the time of its own setting.
+ * Choosing a password from a set-up link or a reset link: asking for a reset is answered the same for every address,
+ * choosing one uses the link up, ends every other browser's sign-in session and signs the browser in, and a set-up link
+ * lives the time of its own setting (SEC-16, SEC-20, SEC-21, OPS-31).
  */
 final class NewPasswordTest extends SignInPagesTestCase
 {

@@ -11,9 +11,8 @@ use Carbon\CarbonImmutable;
 use Tests\Support\StaticSettings;
 
 /**
- * The security contact at `/.well-known/security.txt` (SEC-31, RFC 9116): public, made
- * from the setting each time it is read, with an expiry a month ahead, and not found while no contact is
- * set.
+ * The security contact at `/.well-known/security.txt`: public, made from the setting each time it is read, with an
+ * expiry a month ahead, and not found while no contact is set (SEC-31, RFC 9116).
  */
 final class SecurityContactFileTest extends SystemTestCase
 {

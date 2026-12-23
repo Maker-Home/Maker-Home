@@ -38,12 +38,9 @@ use Psr\Log\LoggerInterface;
 use Tests\Support\MemoryLogger;
 
 /**
- * When a referral qualifies, and when it never can (REF-3, REF-4, PAY-73, P6): a term line
- * counts only where it was paid in full, charged something, and nothing of it was voided or refunded; a
- * line that charged nothing neither counts nor breaks the run; an annual referral earns nothing where its
- * membership ended or lapsed before its day; a run broken by a gap earns nothing as a lapse; and the daily
- * job's guards: one referral's fault leaves the others settled, and a giver's refusal settles nothing. A
- * payment, so the full set, with the clock stopped.
+ * When a referral qualifies, and when it never can: a term line counts only where paid in full and charged something, a
+ * line that charged nothing neither counts nor breaks the run, and one referral's fault leaves the others settled
+ * (REF-3, REF-4, PAY-73, P6).
  */
 final class ReferralQualifyingTest extends ReferralSettlingTestCase
 {

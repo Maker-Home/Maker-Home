@@ -19,10 +19,9 @@ use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Support\Facades\DB;
 
 /**
- * How second-factor answers are counted (SEC-2, SEC-20, SEC-63): before they are checked, for the person over a day,
- * the first few free, each wrong one past them making the next wait from a minute, doubling, to an hour; a right answer
- * clears it all; a session in which the second factor was proven already counts for itself; and nothing is counted
- * inside a transaction.
+ * How second-factor answers are counted, for the person over a day: the first few free, each wrong one past them making
+ * the next wait from a minute, doubling, to an hour, a right answer clearing it all, and nothing counted inside a
+ * transaction (SEC-2, SEC-20, SEC-63).
  */
 final class SecondFactorGuessesTest extends SecondFactorTestCase
 {

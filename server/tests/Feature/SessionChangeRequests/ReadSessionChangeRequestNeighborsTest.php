@@ -5,23 +5,15 @@ declare(strict_types=1);
 namespace Tests\Feature\SessionChangeRequests;
 
 use App\Enums\Catalogue\Permission;
-use App\Models\People\Person;
 use App\Models\Sessions\Session;
 use Carbon\CarbonImmutable;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * readSessionChangeRequestNeighbors (ADM-1, EVT-11): a request's place in the list of its class's
- * requests, the newest first, as listing them gives it: the critical test set, since it carries the list's
- * permission and shows an instructor their own requests alone. The requests on either side are those beside it
- * on the list's own pages, with its place and the list's total, each named by its session's title; every type of
- * caller the list answers steps through what the list gives them, page by page, a personal token as its person
- * and an integration key that holds the permission through every one; an instructor of the class steps through
- * the requests they asked alone, and another instructor's, between two of theirs, is never a neighbor and never
- * counted; the path's request asked by another instructor, or of another class, is not found in the words of
- * reading it; every caller the list refuses is refused in the same words and counted the same; and the call is
- * refused for an id that names nothing and for a field, since the list takes no filter.
+ * readSessionChangeRequestNeighbors: a request's place in the list of its class's requests as listing them gives it, an
+ * instructor stepping through the requests they asked alone, and every caller the list refuses refused in the same
+ * words (ADM-1, EVT-11).
  */
 final class ReadSessionChangeRequestNeighborsTest extends SessionChangeRequestsTestCase
 {
@@ -70,7 +62,6 @@ final class ReadSessionChangeRequestNeighborsTest extends SessionChangeRequestsT
         $admin = $this->sessionsAdmin();
         [, $asFirst] = $this->signedIn(person: $first);
         [, $asSecond] = $this->signedIn(person: $second);
-        // Asked in turn: the first's, the second's, the first's, the second's, the first's.
         $made = $this->requestsOf($session, [$asFirst, $asSecond], 5, $admin);
         $firsts = [$made[0], $made[2], $made[4]];
 

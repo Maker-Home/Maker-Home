@@ -19,12 +19,10 @@ use App\Services\Sessions\SessionRepository;
 use Illuminate\Support\Facades\DB;
 
 /**
- * What a registration rests on and which registrations are linked to it, where the pages read it from a
- * list (CERT-5, EVT-7): what a session answers of the caller's own registration and the
- * list of a person's registrations carry both, each linked one with how it is linked, as the
- * registration's own read does; the roster's row carries them to an
- * admin who reads it whole and not to an instructor; and a page of the roster costs as many statements
- * however many of its registrations rest on another.
+ * What a registration rests on and which registrations are linked to it, where the pages read it from a list: a
+ * session's answer of the caller's own registration and a person's list of registrations carry both, the roster's row
+ * carries them to an admin and not to an instructor, and a page costs as many statements however many of its
+ * registrations rest on another (CERT-5, EVT-7).
  */
 final class RestsOnInListsTest extends OnItsWayTestCase
 {

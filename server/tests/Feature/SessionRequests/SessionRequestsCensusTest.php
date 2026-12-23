@@ -8,9 +8,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * The session requests part's record passes the audit census (AUD-9, AUD-1): every column and every reference declared,
- * no column the database fills, no foreign key that acts; and the database holds a request to a program or a suggestion
- * whole, days and times of the fixed words, an end that is whole, and one open request for a person and a program.
+ * The session requests part's record passes the audit census, the database holding a request to a program or a
+ * suggestion whole and one open request for a person and a program (AUD-9, AUD-1).
  */
 final class SessionRequestsCensusTest extends TestCase
 {

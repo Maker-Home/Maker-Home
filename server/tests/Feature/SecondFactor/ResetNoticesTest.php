@@ -20,12 +20,10 @@ use PragmaRX\Google2FA\Google2FA;
 use Tests\Feature\Notifications\NotificationsTestCase;
 
 /**
- * The notices of a reset second factor (SEC-61, NTF-9): a reset made through the second
- * factor part's own service announces its hook, and the notifications part's own listener, given that
- * hook, tells the person on every channel they have and every system admin, and tells nobody else.
+ * The notices of a reset second factor: the reset announces its hook, and the notifications part's listener tells the
+ * person on every channel they have and every system admin, and nobody else (SEC-61, NTF-9).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class ResetNoticesTest extends NotificationsTestCase
 {

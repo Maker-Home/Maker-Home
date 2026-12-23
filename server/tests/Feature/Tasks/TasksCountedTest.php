@@ -39,12 +39,9 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\StaticSettings;
 
 /**
- * What a task list that posts each item knows it told a destination (QUE-4, SEC-28): an item is
- * skipped only for its own post or its own record of being counted, never by its time or through
- * another item. An item whose fact began before a "more items" line or before its destination was set is
- * posted when it reaches the task list; the items a line counted stay counted when another of them leaves;
- * a task list set to post nothing posts nothing; a task list that cannot be read stops no other; and two runs
- * never work at once.
+ * What a task list that posts each item knows it told a destination: an item is skipped only for its own post or its
+ * own record of being counted, the items a line counted stay counted, a task list that cannot be read stops no other,
+ * and two runs never work at once (QUE-4, SEC-28).
  */
 final class TasksCountedTest extends TasksTestCase
 {

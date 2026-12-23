@@ -33,11 +33,9 @@ use Tests\Support\FirstParty\OnlyFrontends;
 use Tests\Support\FixedOperatorDetails;
 
 /**
- * The two commands of `mh admin` (OPS-31, SEC-29, SEC-61): adding a system admin makes the person or names one on file,
- * gives the global admin permission through the permissions part, prints a one-time set-up link that opens the page to
- * choose a password, on the frontend on file or, on a fresh install, on the server's own page, and writes for the
- * person `--for` names, or, for the first admin only, for that admin; signing everyone out ends every sign-in session
- * and personal token, revokes every phone of a badge, and leaves every integration key working.
+ * The two commands of `mh admin`: adding a system admin makes the person or names one on file, gives the global admin
+ * permission and prints a one-time set-up link, and signing everyone out ends every sign-in session and personal token,
+ * revokes every phone of a badge, and leaves every integration key working (OPS-31, SEC-29, SEC-61).
  */
 final class AdminCommandsTest extends SignInPagesTestCase
 {

@@ -18,12 +18,11 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The items of the system faults task list as groups of repeats (QUE-2, LOG-5): the lines of
- * one fingerprint are one item that counts them, from its first to its newest, named by an id that stays
- * the same; a person resolves the item, which covers every line so far and is kept with who and when, and
- * a line after it makes the item again, counted from the resolution and marked with it; an item leaves by
- * age once its newest line is older than the setting; and the log lists the lines of an item by its
- * fingerprint. Each test logs lines with words of its own, so their fingerprint is theirs.
+ * The items of the system faults task list as groups of repeats: the lines of one fingerprint are one item that counts
+ * them, a person resolves the item and a line after it makes the item again, an item leaves by age, and the log lists
+ * the lines of an item by its fingerprint (QUE-2, LOG-5).
+ *
+ * Each test logs lines with words of its own, so their fingerprint is theirs.
  */
 final class SystemFaultGroupsTest extends TasksTestCase
 {

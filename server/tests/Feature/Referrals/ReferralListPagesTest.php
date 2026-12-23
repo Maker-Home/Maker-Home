@@ -15,11 +15,8 @@ use Illuminate\Testing\TestResponse;
 use Tests\Feature\Memberships\MembershipsTestCase;
 
 /**
- * listPersonReferrals and listReferrals kept to statuses before their pages are cut (REF-4,
- * API-5): a settled referral by its stored settlement, and one not settled by where it stands now, asked
- * of every one before the page; each status gives full pages of exactly the referrals that stand so, the
- * newest first; a page costs the same statements however many referrals not settled there are; and a list
- * kept to pending and no reward together asks nothing of the referrals not settled, which stand one of the two.
+ * listPersonReferrals and listReferrals kept to statuses before their pages are cut, so each status gives full pages of
+ * exactly the referrals that stand so at the same cost however many are not settled (REF-4, API-5).
  */
 final class ReferralListPagesTest extends MembershipsTestCase
 {

@@ -29,12 +29,8 @@ use Illuminate\Testing\TestResponse;
 use Tests\Support\FakeActorContext;
 
 /**
- * The lists of cases and of a case's messages are kept before their pages are cut (API-5,
- * PAY-35, PAY-22, PAY-26): the board and a person's list kept to standings give full pages, every case
- * that stands so and none that does not; a case's messages leave out one that went to no person by their
- * query; a page kept to standings costs the same statements however many cases a person has; a case in
- * every standing stays on the pages of its own standing alone; and a case an admin closed is no candidate
- * of a list that does not ask for ended cases, so where it stands is not asked.
+ * The lists of cases and of a case's messages are kept before their pages are cut, so a page kept to standings is full
+ * and costs the same statements however many cases a person has (API-5, PAY-35, PAY-22, PAY-26).
  */
 final class RecoveryListPagesTest extends RecoveryTestCase
 {

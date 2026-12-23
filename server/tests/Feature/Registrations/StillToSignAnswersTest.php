@@ -38,18 +38,12 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 use Tests\Support\Registrations\ProgramAgreementsAsked;
 
 /**
- * What the screens of a program's documents read from the server (AGR-5, CNT-7, EVT-11, POR-8), the
- * clock stopped: each document still to sign is named by the title of the version asked, on a session's `yours`
- * (a walk-in code's is held in {@see ProgramAgreementWalkInTest}); a person's list of registrations says, for each one not canceled whose session has
- * not ended, what is still to sign, to the person and to a guardian reading a child's, while either part of a child's
- * is missing, and only to a caller who may read that person's agreements: never to another adult of the household,
- * its payer who is not the guardian, or a caller that views registrations and not agreements; every other answer of a registration says null. An
- * session says whether it has started. What a session is to the
- * caller says whether they may message the people registered, as the send itself would let them. What is still to
- * sign costs a person's list of registrations the same statements for three as for thirty.
+ * What the screens of a program's documents read from the server: each document still to sign named by the title of the
+ * version asked on a session's `yours`, a person's list of registrations saying what is still to sign only to a caller
+ * who may read that person's agreements, and whether a session has started (AGR-5, CNT-7, EVT-11, POR-8).
  *
- * Its test of the statements takes seconds, so it is in the group slow, which the default run leaves out and a
- * landing runs: `mh test phpunit integration --group slow`.
+ * A walk-in code's answer is held in {@see ProgramAgreementWalkInTest}. The tests marked slow are out of the default
+ * run: `mh test phpunit integration --group slow`.
  */
 final class StillToSignAnswersTest extends AttendanceTestCase
 {

@@ -23,14 +23,11 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\FakeActorContext;
 
 /**
- * Members not seen for a while (REP-4, ACC-13), run through the engine as a client runs it
- * and worked by its job: a member whose last entry is inside the days is not listed, one whose last entry
- * is before them is, with its day and the days since, and one never seen is listed first; a person who is
- * no member is not listed; a steward kept to some areas is refused it; and the same statements are read
- * for more members as for fewer. Other tests leave people of their own, so a row is looked for by its id.
+ * Members not seen for a while, run through the engine and worked by its job: a member whose last entry is before the
+ * days is listed with its day and the days since, one never seen first, a person who is no member is not, and a steward
+ * kept to some areas is refused (REP-4, ACC-13).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class MembersNotSeenReportTest extends ReportsTestCase
 {

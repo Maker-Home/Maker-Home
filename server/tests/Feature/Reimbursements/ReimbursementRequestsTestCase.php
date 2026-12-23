@@ -20,10 +20,11 @@ use Tests\Feature\InstructorPay\PersonPaymentsTestCase;
 use Tests\Support\Files\LocalStorageInTest;
 
 /**
- * The base of the tests of reimbursement requests (PAY-74 to PAY-79): a person asking, on a class
- * they teach or from Billing with no class, with the receipt as a picture, kept in a store of files of the test's
- * own, a treasurer who also answers requests, and approving, declining, withdrawing and voiding one through the
- * API.
+ * The base of the tests of reimbursement requests (PAY-74 to PAY-79).
+ *
+ * It gives each test a person asking, on a class they teach or from Billing with no class, with the receipt as a
+ * picture kept in a store of files of the test's own, a treasurer who also answers requests, and approving, declining,
+ * withdrawing and voiding one through the API.
  */
 abstract class ReimbursementRequestsTestCase extends PersonPaymentsTestCase
 {

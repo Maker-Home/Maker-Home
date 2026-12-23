@@ -22,14 +22,11 @@ use Tests\Support\Sessions\ConcurrentSessionChange;
 use Tests\Support\TestClock;
 
 /**
- * Two changes of one run at once (EVT-15, EVT-8, API-28): each call runs in a process of its
- * own, released together from a gate, so the two truly meet on the real locks of the sessions' rows. Of two
- * cancels of all sessions named from two sessions of the run, one cancels the run and the other, whose session
- * has changed since it was read, is refused, run again by the API layer where the database stopped it for
- * a deadlock, and nothing is canceled or refunded twice. A move of the run and a move of one of its sessions
- * at once each end whole: the one session is moved by both, or the second is refused as changed since read.
+ * Two changes of one run at once: of two cancels of all sessions one cancels the run and the other is refused as
+ * changed since read, run again where the database stopped it, and nothing is canceled or refunded twice (EVT-15,
+ * EVT-8, API-28).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class SessionRangesAtOnceTest extends RegistrationsTestCase

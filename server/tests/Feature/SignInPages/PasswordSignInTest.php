@@ -21,13 +21,10 @@ use Symfony\Component\HttpFoundation\Cookie;
 use Tests\Support\Sessions\SessionTaught;
 
 /**
- * Signing in with a password on the sign-in page (API-13, API-14, SEC-16, SEC-18, SEC-20, API-15): a right password
- * signs the browser in under a new session id and goes on where it was sent from, the authorization address when a
- * client sent it, which returns a code whose token names that sign-in session; a wrong password, an unknown address and
- * a person with no password are told the same thing after the same work; wrong passwords for one address slow it down
- * and never lock it out; a person who holds a role or teaches a class and has no second factor is led to set one up; an
- * undeclared field is refused; a form without the forgery secret is refused; and every page carries the pages' headers
- * and one cookie.
+ * Signing in with a password on the sign-in page: a right password signs the browser in under a new session id and goes
+ * on to the address that sent it, a wrong password, an unknown address and a person with no password are told the same
+ * thing after the same work, wrong passwords for one address slow it down and never lock it out, and a role holder with
+ * no second factor is led to set one up (API-13, API-14, SEC-16, SEC-18, SEC-20, API-15).
  */
 final class PasswordSignInTest extends SignInPagesTestCase
 {

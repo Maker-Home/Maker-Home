@@ -11,13 +11,11 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * A session's `yours` carries the registration its caller holds, as the registration's own read gives it to
- * them, with the read's tag (EVT-3, API-26): a client cancels from the session's page with no read
- * of the registration, and a page of the calendar builds the registrations it carries together, so a page of
- * one registration costs as much as a page of several.
+ * A session's `yours` carries the registration its caller holds with the read's tag, so a client cancels from the
+ * session's page with no read of the registration, and a page of the calendar costs as much for one registration as for
+ * several (EVT-3, API-26).
  *
- * Its tests take seconds, so they are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 #[Group('slow')]
 final class SessionYoursRegistrationTest extends RegistrationsTestCase

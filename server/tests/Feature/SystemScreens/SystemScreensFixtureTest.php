@@ -14,9 +14,9 @@ use Database\Fixtures\SystemScreensFixture;
 use Tests\TestCase;
 
 /**
- * The fixture the browser specs of the system's admin screens build with, called through the stage's
- * fixture address as a spec calls it (docs/codingStandards.md, Tests): its admin holds the system's
- * powers and signs in with the password given and an authenticator app, and its job stands on the schedule.
+ * The fixture the browser specs of the system's admin screens build with (`docs/codingStandards.md`, Tests): its admin
+ * holds the system's powers and signs in with the password given and an authenticator app, and its job stands on the
+ * schedule.
  */
 final class SystemScreensFixtureTest extends TestCase
 {

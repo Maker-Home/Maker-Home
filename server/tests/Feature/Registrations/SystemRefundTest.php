@@ -36,13 +36,9 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\MemoryLogger;
 
 /**
- * A refund the system orders names nobody (PAY-10, EVT-8, PRM-14): where no person canceled
- * a session, the refund of each paid registration, whoever registered the person, is ordered and confirmed
- * by nobody, carried out, and its ledger refund names nobody, and the read and the list answer both names
- * empty; its audit entry is the system's. A session an admin canceled names the admin throughout. A refund a
- * person ordered is never confirmed by nobody, and the database's check holds an order's confirmer to its
- * state. A disputed charge refuses the refund, and the registration is canceled whatever, logged at warning.
- * Payments, so each protection has its test.
+ * A refund the system orders names nobody: where no person canceled a session, the refund of each paid registration is
+ * ordered and confirmed by nobody, a session an admin canceled names the admin throughout, and a disputed charge
+ * refuses the refund while the registration is canceled whatever (PAY-10, EVT-8, PRM-14).
  */
 final class SystemRefundTest extends AttendanceTestCase
 {

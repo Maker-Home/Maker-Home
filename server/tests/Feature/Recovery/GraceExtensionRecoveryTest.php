@@ -26,12 +26,8 @@ use Database\Fixtures\MembershipFixture;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A case of a membership's dues while an admin's extension of its grace holds (PAY-23,
- * PAY-26, PAY-22, MEM-6): the final notice goes the setting's days before the extended end and not before
- * the plan's, naming the extended day and never the reason; the case stays open past the plan's grace and
- * ends with the lapse after the extension; and the case's answer gives the admins the last day of grace
- * and the extension in force, read for a page in the same statements however many cases it holds, and
- * gives the payer neither.
+ * A case of a membership's dues while an admin's extension of its grace holds: the final notice and the lapse follow
+ * the extended end, and the admins read the extension where the payer does not (PAY-23, PAY-26, PAY-22, MEM-6).
  */
 final class GraceExtensionRecoveryTest extends RecoveryTestCase
 {

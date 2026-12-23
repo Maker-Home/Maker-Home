@@ -39,14 +39,10 @@ use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\FirstParty\OnlyFrontends;
 
 /**
- * Every link a call of the API causes lands on the first-party frontend that made the call
- * (API-13, SEC-20), whether the call was for the caller or, as an admin's, for another person: an admin's
- * change of a member's sign-in address, an address for messages typed on a record, the link asked again
- * for it, and a set-up link. Two frontends are registered in each test, and the calls go through the later
- * one, which is not the frontend on file. A call lands on the origin the frontend stated where that is
- * its client's, and otherwise on the client's first; a call that states no caller's address lands there
- * too. A call through an app whose key lacks the mark falls through to the frontend on file, and so does
- * the command line, which no call caused.
+ * Every link a call of the API causes lands on the first-party frontend that made the call, whether the call was for
+ * the caller or for another person, on the origin the frontend stated where that is its client's and otherwise on the
+ * client's first, while a call through an app whose key lacks the mark and the command line fall through to the
+ * frontend on file (API-13, SEC-20).
  */
 final class CallLinkLandingsTest extends SignInPagesTestCase
 {

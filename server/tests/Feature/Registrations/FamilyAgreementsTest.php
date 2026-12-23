@@ -9,13 +9,11 @@ use App\Models\Registrations\Registration;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * An adult whom another adult of their household registers signs their own agreements
- * (EVT-3, AGR-5, AGR-6, EVT-12): the registration is confirmed with something still to sign, the roster
- * answers what is left, a scan leaves them arrived and waiting to sign, and whoever registered them is
- * given nothing of what they have signed.
+ * An adult whom another adult of their household registers signs their own agreements: the registration is confirmed
+ * with something still to sign, a scan leaves them arrived and waiting to sign, and whoever registered them is given
+ * nothing of what they have signed (EVT-3, AGR-5, AGR-6, EVT-12).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 #[Group('slow')]
 final class FamilyAgreementsTest extends AttendanceTestCase

@@ -29,12 +29,9 @@ use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Whether each person on the roster of a class has completed its program (EVT-1, MEM-22,
- * CERT-3): holds, counting now, every certification the program grants. It is given to a caller who may view
- * the holdings of each of them, a holding limited to the program counting, an instructor whose program's
- * instructor certification carries that within the program among them, and left out for anyone else: a
- * reader of the roster without it, an instructor by the class alone, and a holder limited to another
- * program. It is read in the same statements for one registrant and for four. The clock stands still.
+ * Whether each person on the roster of a class has completed its program, holding every certification the program
+ * grants, is given to a caller who may view the holdings of each of them and left out for anyone else, in the same
+ * statements for one registrant and for four (EVT-1, MEM-22, CERT-3).
  */
 final class RosterProgramCompletedTest extends AttendanceTestCase
 {

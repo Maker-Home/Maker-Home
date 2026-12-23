@@ -22,11 +22,10 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Audit\AuditedModelCensus;
 
 /**
- * What the registrations part gives the rest (EVT-3, EVT-6, EVT-29, MEM-14, PAY-17, P6):
- * its record passes the census and keeps no state and no count of seats; one person holds one live
- * registration for a session, held by the database; the calendar's contract answers what a session is to a
- * person; a session's seat and its materials are priced by the price quote; the notice Registered carries
- * an online session's link; and a merge of two people registered for one session is refused.
+ * What the registrations part gives the rest: its record passes the census and keeps no state and no count of seats,
+ * one person holds one live registration for a session held by the database, the calendar's contract answers what a
+ * session is to a person, and a merge of two people registered for one session is refused (EVT-3, EVT-6, EVT-29,
+ * MEM-14, PAY-17, P6).
  */
 final class RegistrationsGroundTest extends RegistrationsTestCase
 {

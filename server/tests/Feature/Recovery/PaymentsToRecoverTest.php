@@ -18,9 +18,8 @@ use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The task list Payments to recover (QUE-3, PAY-26, P6): the recovery part declares it, and an open case comes to it on
- * its day for a personal contact and leaves when a contact is logged or it is held, coming back when a hold passes its
- * day. Nothing is stored to say an item is there.
+ * The task list Payments to recover: an open case comes to it on its day for a personal contact and leaves when a
+ * contact is logged or it is held, with nothing stored to say an item is there (QUE-3, PAY-26, P6).
  */
 final class PaymentsToRecoverTest extends RecoveryTestCase
 {

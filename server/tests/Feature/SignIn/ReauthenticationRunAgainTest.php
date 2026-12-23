@@ -18,9 +18,8 @@ use Tests\Support\Audit\AuditTestTables;
 use Tests\Support\Audit\Things;
 
 /**
- * A reauthentication given for one call of an operation that asks each time is claimed by the try that commits
- * (SEC-59, API-28): a write the database stopped is run again whole, and its second try claims
- * the reauthentication again, so a later call holding it is refused.
+ * A reauthentication given for one call of an operation that asks each time is claimed by the try that commits, so a
+ * write run again whole claims it again and a later call holding it is refused (SEC-59, API-28).
  */
 final class ReauthenticationRunAgainTest extends SignInTestCase
 {

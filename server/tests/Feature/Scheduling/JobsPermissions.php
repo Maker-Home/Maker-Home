@@ -17,11 +17,12 @@ use Tests\Support\Permissions\GrantsEachKey;
 use Tests\Support\Permissions\GrantsOneKey;
 
 /**
- * The permission function for the jobs tag's tests: the test says which permissions a person or a key
- * holds, and which scheduled jobs and tasks a person reaches. Anything not said is refused, and no
- * field of a person is shown. It answers the questions the record step asks without stamping a use by the
- * same rules, for a test that binds it in place of the permission function's. `system.job.schedule` is for a person only (PRM-14), so it is refused to a
- * caller with no person, whatever the test gave the key.
+ * The permission function for the jobs tag's tests: the test says which permissions a person or a key holds, and which
+ * scheduled jobs and tasks a person reaches, and anything not said is refused.
+ *
+ * It answers the questions the record step asks without stamping a use by the same rules, for a test that binds it in
+ * place of the permission function's, shows no field of a person, and refuses the permissions that schedule and remove
+ * a job to a caller with no person, whatever the test gave the key.
  */
 final class JobsPermissions implements Authorizer, GrantsOneKey
 {
@@ -33,7 +34,7 @@ final class JobsPermissions implements Authorizer, GrantsOneKey
     /** @var array<string, list<string>> A person's public id to the ids of the records they reach. */
     private array $authorized = [];
 
-    /** @var list<Permission> The permissions for a person only (PRM-14). */
+    /** @var list<Permission> The permissions this fake refuses to a caller with no person. */
     private const array PERSON_ONLY = [Permission::SystemScheduledJobCreate, Permission::SystemScheduledJobDelete];
 
     /**

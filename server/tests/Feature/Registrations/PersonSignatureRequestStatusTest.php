@@ -22,10 +22,9 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Agreements\TestAgreements;
 
 /**
- * Where a signature request made for a person stands (MEM-22, AGR-6): open from the press,
- * and ended once it runs out, once the person is current in its agreement another way, once its maker's
- * role is taken or they are suspended, once a newer code is made for the person and agreement, and once
- * the person is merged away. It has no day rule. A check-in's request is made, and merged, as before.
+ * Where a signature request made for a person stands: open from the press, and ended once it runs out, once the person
+ * is current another way, once its maker's role is taken, once a newer code is made for the person and agreement, and
+ * once the person is merged away (MEM-22, AGR-6).
  */
 final class PersonSignatureRequestStatusTest extends PersonSignatureRequestsTestCase
 {

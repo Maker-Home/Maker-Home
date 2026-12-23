@@ -27,20 +27,12 @@ use Database\Fixtures\SessionFixture;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * The calendar as anyone reads it (EVT-2, EVT-6, EVT-12, EVT-26, EVT-28, EVT-29, SEC-62;
- * decisions 3, 11 to 15 and 25 of the plan): a visitor is listed and filtered on today's mix as a member
- * is, the events for members among them, and nothing private; a member, in good standing or in grace, pays
- * the member's price; a draft and a private event are on no calendar,
- * and refused by their ids but to a caller who reads every session; an event for members is answered whole to
- * anyone else, its place and why it moved among it, and a person outside its audience is told they may not
- * register; a key alone and a link's token for an address are
- * visitors, and a personal token sees what its person sees. The span is of the organization's days, a session is listed once in the order of its
- * start, and pages neither repeat nor skip one. Seats left are the limit less what the
- * registry of seats taken sums. The list is searched by the session's name, case ignored, together with its
- * filters, and finds no session the caller may not see.
+ * The calendar as anyone reads it: a visitor is listed and filtered as a member is with nothing private, a member pays
+ * the member's price, a draft and a private event are on no calendar, a session is listed once in the order of its
+ * start across pages, and the list is searched by the session's name with its filters (EVT-2, EVT-6, EVT-12, EVT-26,
+ * EVT-28, EVT-29, SEC-62).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class CalendarTest extends SessionsTestCase
 {

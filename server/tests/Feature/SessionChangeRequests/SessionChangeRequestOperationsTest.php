@@ -13,14 +13,9 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Audit\AuditedModelCensus;
 
 /**
- * The rest of what requests to move or cancel a class do (EVT-11, QUE-2, QUE-3, MEM-14): one
- * request of a class waits at a time, and a second is refused carrying the first; a move that changes nothing
- * is refused; a request is an item of the events role's task list while it waits and leaves when it is decided or
- * withdrawn; the class's answer names the request waiting to its instructor and to an admin who runs events,
- * and to nobody else; and the record passes the audit census with one request of a class pending at a time
- * held by the database. A move asked is bounded as an instructor's own scheduling is, a move of a class
- * that holds attendance is refused at asking, an end left out is worked out when the request is made and
- * kept, and a reason is as long as an admin's own.
+ * The rest of what requests to move or cancel a class do: one request of a class waits at a time, a move that changes
+ * nothing is refused, a request is an item of the events role's task list while it waits, and the record passes the
+ * audit census (EVT-11, QUE-2, QUE-3, MEM-14).
  */
 final class SessionChangeRequestOperationsTest extends SessionChangeRequestsTestCase
 {

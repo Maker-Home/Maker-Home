@@ -14,9 +14,10 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * What the tests of an instructor's scheduling of a class share (EVT-11, CERT-11): a program,
- * a person put on its list of instructors and signed in with a second factor just proven, and the call
- * that schedules a session of it.
+ * The base of the tests of an instructor's scheduling of a class (EVT-11, CERT-11).
+ *
+ * It gives each test a program, a person put on its list of instructors and signed in with a second factor just proven,
+ * and the call that schedules a session of it.
  */
 abstract class SessionSchedulingTestCase extends SessionsTestCase
 {

@@ -36,16 +36,10 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Files\LocalStorageInTest;
 
 /**
- * A class whose program grants a certification with requirements (CERT-15, MEM-18, EVT-9, EVT-10,
- * EVT-11, MEM-13), here the ID check. Its roster has no ID check step: an ID check is recorded, and a private
- * photo kept, on the person's own page by an admin whose role gives it, and never by an instructor of the class,
- * their personal token, a key, an admin who only takes attendance, a guardian or the person themselves. The two
- * paths of the step that was are not found for every caller. A mark of completion is refused `requirementsNotMet`,
- * naming what is missing, until every requirement of the program's certifications is met, however and wherever it
- * was recorded, a mark after submission by an admin who manages events among it; attendance is not submitted
- * while a person marked completed lacks one, naming only the registrations the caller is given; a person who
- * holds the certification already is asked nothing, and a refresher class renews what is held whatever its list
- * asks. Who lacks a requirement is read in a fixed number of statements however many people are asked about.
+ * A class whose program grants a certification with requirements, here the ID check: the check is recorded on the
+ * person's own page by an admin whose role gives it and never from the roster, a mark of completion is refused
+ * `requirementsNotMet` until every requirement is met, and who lacks a requirement is read in a fixed number of
+ * statements (CERT-15, MEM-18, EVT-9, EVT-10, EVT-11, MEM-13).
  */
 final class SessionRequirementsTest extends AttendanceTestCase
 {

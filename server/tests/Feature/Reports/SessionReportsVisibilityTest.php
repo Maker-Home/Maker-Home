@@ -14,16 +14,11 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Registrations\AttendanceTestCase;
 
 /**
- * Who is given the nonmembers who later joined (REP-7, SEC-10, REP-2): the report asks the
- * list of people's permission, and the engine keeps a caller to the people the list of people keeps them
- * to. A caller without the permission is refused; a key that holds it but sees nobody's name is given no
- * row, no name and no count; one that sees names but not memberships is given no row either, since a row
- * tells that its person became a member; and a run for a day before today is refused to a key that does not
- * see the class such a run of the list tells. No role gives the list of people for some people alone, so
- * a key that sees no one's name is the narrowest caller the permission function makes.
+ * Who is given the nonmembers who later joined: the report asks the list of people's permission, a key that holds it
+ * but sees nobody's name or no memberships is given no row, and a run for a day before today is refused to a key that
+ * does not see the class such a run of the list tells (REP-7, SEC-10, REP-2).
  *
- * Its tests take seconds, so are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class SessionReportsVisibilityTest extends AttendanceTestCase
 {

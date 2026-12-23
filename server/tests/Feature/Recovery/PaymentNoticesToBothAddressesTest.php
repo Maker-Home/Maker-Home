@@ -40,14 +40,9 @@ use Tests\Support\Notifications\ScriptedReason;
 use Tests\Support\Notifications\TransportOutbox;
 
 /**
- * The notices about a person's own payments that go to both of their addresses (NTF-9,
- * MEM-21, MSG-6), sent through the real notifier to an email transport that keeps what it carries: where a
- * payer has a confirmed address for messages beside the address they sign in with, a payment that failed
- * (the first notice of its case, an admin's reminder and the final notice before access ends) and a saved
- * card about to expire or expired reach both; a second address not yet confirmed is sent none of them, and
- * the sign-in address is; a payer with one address is sent each once; an address on the do-not-send list
- * is passed over and the other still hears; a receipt, and a notice about money that is not one of these,
- * go to the address for messages alone; and a payer with no sign-in address is told as before.
+ * The notices about a person's own payments that go to both of their addresses: a failed payment's notices and a saved
+ * card's reach a confirmed second address beside the sign-in address, an unconfirmed one is sent none, and a receipt
+ * goes to the address for messages alone (NTF-9, MEM-21, MSG-6).
  */
 final class PaymentNoticesToBothAddressesTest extends RecoveryTestCase
 {

@@ -10,13 +10,9 @@ use Carbon\CarbonImmutable;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An event's writes answer the event as reading it gives it to the caller (API-25, ADM-1,
- * EVT-29): a caller who reads every session is answered what readSession answers them, with the facts that
- * manage it, the pay of its instructors to one who sees it alone; an instructor who changes an event's text
- * is answered it as the calendar answers them, with no online link and no state; a repeat answers each
- * event it made as its read does; submitting a session's attendance answers it as its read does, the facts to
- * an admin alone; and a key that manages events and sees pay and the tax table, but does not read every
- * event, is answered none of the admins' facts.
+ * An event's writes answer the event as reading it gives it to the caller: with the facts that manage it to a caller
+ * who reads every session, as the calendar answers an instructor, and none of the admins' facts to a key that does not
+ * read every event (API-25, ADM-1, EVT-29).
  */
 final class SessionWritesAnswerTheReadTest extends InstructorSessionActsTestCase
 {

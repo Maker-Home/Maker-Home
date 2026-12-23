@@ -16,10 +16,9 @@ use App\Support\SignInPages\SignInOutcome;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The numbers a frontend's key is held to whatever it states (SEC-28, SEC-63): password
- * checks a minute and links an hour for browsers not known to the address typed, refused past the
- * number with a security event of their own type against the key and an error line, while a browser
- * known to the address goes on; a call of the server's pages is never counted by a key.
+ * The numbers a frontend's key is held to whatever it states: password checks a minute and links an hour for browsers
+ * not known to the address typed, refused past the number with a security event against the key, while a browser known
+ * to the address goes on (SEC-28, SEC-63).
  */
 final class KeyAttemptLimitsTest extends SignInFlowsTestCase
 {

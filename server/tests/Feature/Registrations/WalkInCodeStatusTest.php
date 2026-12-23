@@ -21,13 +21,11 @@ use Tests\Support\RateLimits\GuessesCountedOnce;
 use Tests\Support\TableText;
 
 /**
- * Where a walk-in code stands, worked out each time and never stored (EVT-40, P6):
- * open, then ended when it runs out, when its maker presses again, when its maker is taken off the class or
- * suspended, and when attendance is submitted; paying while an open purchase or a registration not yet
- * confirmed names it, and used once a confirmed registration does, itself or through its purchase. Rows that
- * name a code are written here by hand, to reach each status alone. A wrong secret is answered as a code that
- * does not exist, written as a refused credential and counted once, as a failure of the class; and the secret
- * is in no table, log line, audit entry or hook after the press.
+ * Where a walk-in code stands, worked out each time and never stored: open, then ended when it runs out, when its maker
+ * presses again, is taken off the class or suspended, or when attendance is submitted, paying while an open purchase or
+ * an unconfirmed registration names it, and used once a confirmed registration does (EVT-40, P6).
+ *
+ * Rows that name a code are written here by hand, to reach each status alone.
  */
 final class WalkInCodeStatusTest extends WalkInCodesTestCase
 {

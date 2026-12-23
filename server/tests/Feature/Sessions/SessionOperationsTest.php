@@ -19,12 +19,9 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * The admins' operations on sessions (EVT-1, EVT-5, EVT-8, EVT-12, EVT-15, EVT-26, EVT-28,
- * EVT-29): a session is made a draft or a private session, filled from a previous session or its program, its
- * facts kept consistent with how a person comes; it is published once it is whole, moved and canceled
- * with a reason, and never made private once published; each answered as it declares, refusing a field it
- * does not declare and an id it does not know, never stored along the way; and the three hooks are
- * announced for a published session alone, once each, and never by a change rolled back.
+ * The admins' operations on sessions: a session is made a draft or a private session, published once it is whole, moved
+ * and canceled with a reason, never made private once published, each answered as it declares, and the three hooks are
+ * announced for a published session alone, once each (EVT-1, EVT-5, EVT-8, EVT-12, EVT-15, EVT-26, EVT-28, EVT-29).
  */
 final class SessionOperationsTest extends SessionsTestCase
 {

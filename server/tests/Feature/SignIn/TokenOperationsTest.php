@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\SignIn;
 
 /**
- * The operations readCurrentToken and revokeCurrentToken (API-15, SSO-14, SEC-21): what
- * the server holds about the token in use, and revoking it while its session goes on.
+ * The operations readCurrentToken and revokeCurrentToken: what the server holds about the token in use, and revoking it
+ * while its session goes on (API-15, SSO-14, SEC-21).
  */
 final class TokenOperationsTest extends SignInTestCase
 {

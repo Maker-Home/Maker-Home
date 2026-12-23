@@ -25,10 +25,11 @@ use Tests\Support\SignInPages\CountingHasher;
 use Tests\Support\SignInPages\RecordingNotifier;
 
 /**
- * The base of the sign-in pages' integration tests: the pages through the whole kernel, as one browser
- * that keeps the pages' one cookie between requests and starts each request afresh, as a new process
- * would, on the database session store production uses. Notices are recorded and not sent, the hasher counts its checks, and the pages' jobs go on a queue of the
- * test's own, which the test drives with a worker.
+ * The base of the sign-in pages' integration tests: the pages through the whole kernel, as one browser.
+ *
+ * The browser keeps the pages' one cookie between requests and starts each request afresh, as a new process would, on
+ * the database session store production uses; notices are recorded and not sent, the hasher counts its checks, and the
+ * pages' jobs go on a queue of the test's own, which the test drives with a worker.
  */
 abstract class SignInPagesTestCase extends SignInTestCase
 {

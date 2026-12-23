@@ -35,24 +35,17 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Badges\PhoneKey;
 
 /**
- * The sample set loaded again, as `mh db load-samples` loads the small set in a test run, and the tests of
- * the set that take seconds: a second load on the same day leaves every task list an admin opens as it was, and
- * a person the set did not make, with their membership, their invoice and their own tasks, is left as
- * they are by a load beside them; the set holds each certification and holdings of them in every state,
- * worked out by the server, and a second load grants nothing more; a load a week on adds only sessions and
- * paid days; the set names its agreement and a sample member registers for a free public class; the sample
- * member's own list holds her next woodshop class, confirmed, and one further ahead; a load as of a Saturday
- * while the woodshop class is under way, after it, and a Wednesday at noon, weeks on, fills the next sessiones
- * as the set says; and a second load adds no registration while a load two weeks on fills the new next
- * classes. The quick tests of the set are {@see SampleSetTest}, which runs whole on one load.
+ * The sample set loaded again, and the tests of the set that take seconds: a second load on the same day leaves every
+ * task list and every person the set did not make as they are, and a load a week on adds only sessions and paid days
+ * and fills the next classes as the set says.
  *
- * They take seconds, so they are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The quick tests of the set are {@see SampleSetTest}, which runs whole on one load. The tests marked slow are out of
+ * the default run: `mh test phpunit integration --group slow`.
  */
 #[Group('slow')]
 final class SampleSetAgainTest extends SampleSetTestCase
 {
-    /** How many days on the set is loaded as of before its next Saturday or Wednesday: after every load of the other tests of this class. */
+    /** How many days on the set is loaded on before its next Saturday or Wednesday: after every load of the other tests of this class. */
     private const int DAYS_ON = 14;
 
     public function test_a_second_load_on_the_same_day_leaves_every_task_list_as_it_was(): void
@@ -182,7 +175,7 @@ final class SampleSetAgainTest extends SampleSetTestCase
     }
 
     /**
-     * The moments the set is loaded as of, where the organization is: a Saturday while the woodshop class
+     * The moments the set is loaded at, where the organization is: a Saturday while the woodshop class
      * is under way, the same Saturday after it, and a Wednesday at noon.
      *
      * @return array<string, array{string, int, int}>
@@ -201,7 +194,7 @@ final class SampleSetAgainTest extends SampleSetTestCase
     {
         $zone = new \DateTimeZone($this->app->make(StoredSettings::class)->text(SystemSettings::ORGANIZATION_TIME_ZONE));
         $moment = CarbonImmutable::now()->setTimezone($zone)->addDays(self::DAYS_ON)->modify('next '.$weekday)->setTime($hour, $minute);
-        // The load as of that moment is undone after it, as a load as of each of the next days is.
+        // The load at that moment is undone after it, as a load on each of the next days is.
         DB::beginTransaction();
         try {
             $this->travelTo($moment);

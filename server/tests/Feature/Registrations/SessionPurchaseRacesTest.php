@@ -49,13 +49,11 @@ use Tests\Support\Registrations\ConcurrentSessionPurchase;
 use Tests\Support\TestClock;
 
 /**
- * Seats bought together (EVT-6, SEC-13): each purchase is opened in a process of its own,
- * released together from a gate, so they truly meet. Of two nonmembers wanting the last seat, the lock on
- * the session's row lets one hold it and the other is refused that the session is full before anything of
- * theirs is made. A late payment settled by hand while another takes the last seat places nothing, so one
- * seat is held, and the late payment is refunded at once.
+ * Seats bought together: of two nonmembers wanting the last seat one holds it and the other is refused before anything
+ * of theirs is made, and a late payment settled by hand while another takes the last seat places nothing and is
+ * refunded at once (EVT-6, SEC-13).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class SessionPurchaseRacesTest extends SessionPurchasesTestCase

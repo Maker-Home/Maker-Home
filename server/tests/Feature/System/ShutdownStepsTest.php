@@ -24,10 +24,9 @@ use Tests\Support\System\RecordingAlerts;
 use Tests\TestCase;
 
 /**
- * What a process leaves behind when it ends in the middle of its work (LOG-5, SEC-48, API-4): an error logged inside
- * the request's transaction is alerted once the step the system part adds rolls that transaction back, and a request on
- * the sign-in pages that is stopped while it holds the lock on its browser's session lets the lock go, so the browser's
- * next request is not kept waiting.
+ * What a process leaves behind when it ends in the middle of its work: an error logged inside the request's transaction
+ * is alerted once the step the system part adds rolls that transaction back, and a request stopped while it holds the
+ * lock on its browser's session lets the lock go (LOG-5, SEC-48, API-4).
  */
 final class ShutdownStepsTest extends TestCase
 {

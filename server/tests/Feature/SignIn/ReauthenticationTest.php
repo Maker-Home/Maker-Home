@@ -27,13 +27,10 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Reauthentications (SEC-59, API-13, API-24) and the operation requestReauthentication: a client
- * asks for a reauthentication for one operation and its records, the person gives it on the sign-in pages, and it
- * is recorded on the token's sign-in session. One given for an operation that asks each time counts for
- * one call of it on those records, claimed at the start of that call's transaction, and never as a
- * recent reauthentication; one given for an operation that asks for a recent reauthentication is a recent reauthentication within the
- * setting; a token that cannot give a reauthentication, a personal token's, never has one. A reauthentication is given only by
- * the browser signed in to its own session, while it waits, with a factor that person may use.
+ * Reauthentications and the operation requestReauthentication: a client asks for one for one operation and its records,
+ * the person gives it on the sign-in pages from the browser signed in to that session, one given for an operation that
+ * asks each time counts for one call claimed at that call's transaction, and one asked for a recent operation is a
+ * recent reauthentication within the setting (SEC-59, API-13, API-24).
  */
 final class ReauthenticationTest extends SignInTestCase
 {

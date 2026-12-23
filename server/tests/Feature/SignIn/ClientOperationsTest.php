@@ -15,10 +15,9 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\TableText;
 
 /**
- * The operations listClients, registerClient, readClient, changeClient and removeClient
- * (API-14, API-17, SEC-59): a system admin registers a client behind a standing reauthentication, which then covers
- * the next such action for its time, sees its secret once, and changes or removes it. The client personal tokens are issued through is
- * never listed or read.
+ * The operations listClients, registerClient, readClient, changeClient and removeClient: a system admin registers a
+ * client behind a standing reauthentication, sees its secret once, and changes or removes it, and the client personal
+ * tokens are issued through is never listed or read (API-14, API-17, SEC-59).
  */
 final class ClientOperationsTest extends SignInTestCase
 {

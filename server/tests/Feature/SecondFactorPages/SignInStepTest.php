@@ -25,11 +25,9 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The second factor in a sign-in (SEC-2, API-13, API-14): a person who has one is not signed in by their password or an
- * emailed link alone. The browser is sent to the step, no sign-in session exists and no code goes back to a client
- * until the second factor is given; a code from the app, a recovery code (once) and a passkey each finish it; a wrong
- * answer is counted against the person and, past the limit, every answer for them waits; and the step cannot be skipped
- * by going straight on.
+ * The second factor in a sign-in: a person who has one is not signed in by their password or an emailed link alone, no
+ * sign-in session exists and no code goes back to a client until it is given, and the step cannot be skipped by going
+ * straight on (SEC-2, API-13, API-14).
  */
 final class SignInStepTest extends SecondFactorPagesTestCase
 {

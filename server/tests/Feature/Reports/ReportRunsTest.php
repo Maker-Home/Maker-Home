@@ -25,11 +25,10 @@ use Tests\ApiTestCase;
 use Tests\Support\FirstParty\MarkedFrontends;
 
 /**
- * Running a report, reading its run, and the catalogue (REP-1, REP-2, REP-4, REP-6,
- * REP-7, REP-8, REP-9), through the whole API layer.
+ * Running a report, reading its run, and the catalogue, through the whole API layer (REP-1, REP-2, REP-4, REP-6, REP-7,
+ * REP-8, REP-9).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class ReportRunsTest extends ReportsTestCase
 {

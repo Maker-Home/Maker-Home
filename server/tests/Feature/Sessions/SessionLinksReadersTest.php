@@ -17,13 +17,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Who is given the links a session lists of its own (EVT-11, CNT-1): the full set, as who is shown
- * is. A person whose registration for the session is confirmed and not canceled, the guardian of such a person under
- * 18, the people named to teach it and a caller who reads every session are each given them, on the session's read and
- * on a row of a person's registrations, and `yours.maySetLinks` says whether the caller may set them; a visitor, a
- * member not registered, a person whose registration is canceled and a key that does not read every session are given
- * none, the field left out of the session and null on the registration. Once the session is canceled, only a caller who
- * reads every session is given them. A page of sessions reads the links of three in the statements of one.
+ * Who is given the links a session lists of its own: a person registered and not canceled, their guardian, the people
+ * named to teach it and a caller who reads every session, everyone else having the field left out, and a page of
+ * sessions reading the links of three in the statements of one (EVT-11, CNT-1).
  */
 final class SessionLinksReadersTest extends InstructorSessionActsTestCase
 {

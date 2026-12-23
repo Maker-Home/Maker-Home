@@ -19,10 +19,9 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Payments\GivenPaymentPluginUses;
 
 /**
- * Credit from a person's own cancel down a chain and for a guardian (EVT-7, CERT-5,
- * PAY-10): with the plugin that took the payments switched off, a chain canceled together with
- * `cancelLinked` holds each registration's share as credit, named on each registration canceled, and a
- * guardian who paid for a child's seat is given the credit and is the one the answer is billed to.
+ * Credit from a person's own cancel down a chain and for a guardian: with the plugin that took the payments switched
+ * off, a chain canceled together holds each registration's share as credit, and a guardian who paid for a child's seat
+ * is given the credit (EVT-7, CERT-5, PAY-10).
  */
 final class OwnCancelCreditChainTest extends OnItsWayTestCase
 {

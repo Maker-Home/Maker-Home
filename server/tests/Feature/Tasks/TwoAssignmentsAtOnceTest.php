@@ -10,12 +10,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Tasks\ConcurrentTaskAssignment;
 
 /**
- * Two people assigning one task at the same moment, each from the item as they read it
- * (QUE-2, API-26): each call runs in a process of its own, released together from a gate, so they truly meet
- * at the item's lock. One assigns the item and the other, sent with the same tag, is refused as changed since
- * it was read; neither fails, and one assignment is kept.
+ * Two people assigning one task at the same moment, each from the item as they read it: one assigns it and the other,
+ * sent with the same tag, is refused as changed since it was read (QUE-2, API-26).
  *
- * Races, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class TwoAssignmentsAtOnceTest extends TasksTestCase

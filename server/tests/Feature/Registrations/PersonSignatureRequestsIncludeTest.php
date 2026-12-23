@@ -29,12 +29,9 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Hardware\DeviceKeys;
 
 /**
- * The include `signatureRequests` of a person's read reads its page in the number of statements it
- * declares at most, whatever the number of requests, of the admins who made them, of the agreements they
- * ask and of the check-in tablets they were made at (API-25, MEM-22, HW-12): a page of one
- * request from one admin and a page of fifty from many admins over several agreements take the same
- * number, and a page with requests made at one tablet and at four, each in an area that requires an
- * agreement, take the same number, the most it declares.
+ * The include `signatureRequests` of a person's read reads its page in the number of statements it declares at most,
+ * whatever the number of requests, of the admins who made them, of the agreements they ask and of the check-in tablets
+ * they were made at (API-25, MEM-22, HW-12).
  */
 final class PersonSignatureRequestsIncludeTest extends PersonSignatureRequestsTestCase
 {

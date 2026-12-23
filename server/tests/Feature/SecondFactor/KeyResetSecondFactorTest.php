@@ -14,11 +14,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\IntegrationKeys\KeyActsTestCase;
 
 /**
- * An integration key resets another person's lost second factor (SEC-61, API-22): a key
- * given the permission resets it as an admin does, with the key as the audit entries' actor, and nothing
- * the reset keeps names who did it. A key acts within its maker's authority, so it never resets its
- * maker's own. A key without the permission is refused and nothing is removed. A person's reset is
- * unchanged.
+ * An integration key resets another person's lost second factor as an admin does, with the key as the audit entries'
+ * actor, never its maker's own, and a key without the permission is refused (SEC-61, API-22).
  */
 final class KeyResetSecondFactorTest extends KeyActsTestCase
 {

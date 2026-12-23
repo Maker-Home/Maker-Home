@@ -10,10 +10,9 @@ use App\Models\Purchases\Purchase;
 use Tests\Support\Purchases\ShownPurchaseTotal;
 
 /**
- * The seats one caller's address holds at one session (EVT-6, SEC-13): for buyers not signed
- * in, at most nine at a time, and none more after five holds there in a day that ended with no checkout
- * begun; a member signed in is held to neither. An admin lists the holds of a session and lets one go, so
- * its seats are free at once.
+ * The seats one caller's address holds at one session: for buyers not signed in, at most nine at a time and none more
+ * after five holds in a day that ended with no checkout begun, a member signed in held to neither, and an admin letting
+ * a hold go (EVT-6, SEC-13).
  */
 final class SeatHoldsFromOneAddressTest extends SessionPurchasesTestCase
 {

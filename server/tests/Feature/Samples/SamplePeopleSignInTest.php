@@ -32,16 +32,9 @@ use Tests\Feature\FrontendSignIn\FrontendSignInTestCase;
 use Tests\Support\Database\ClassDatabaseOfItsOwn;
 
 /**
- * The sample people who are said to sign in, after a load of the samples, through the operation a
- * first-party frontend signs a password in with (OPS-37): each of them signs in with the
- * password the load's output names, which the rule for a member's password takes, and a wrong one is
- * refused; a person an earlier load gave the sample admin's short password is given theirs by the next load,
- * once. The second sample sign-in, who signs in as `membership`, is there, an adult member in good standing
- * who signed the agreement, holding the Membership role with no limit and no end and no other role; the
- * load's output names them, and a second load adds nothing. On a developer's machine they sign in with no
- * second factor asked and the role's powers live: they reach what the role gives, are refused what it does
- * not, and hold the permissions any holder of the role holds, from which the admin's menu is drawn. Loading
- * the samples says that the development frontend's key passes on sign-ins (API-14, API-17).
+ * The sample people who are said to sign in do so with the password the load's output names, the second sample sign-in
+ * holding the Membership role alone with live powers, and loading the samples says that the development frontend's key
+ * passes on sign-ins (OPS-37, API-14, API-17).
  */
 final class SamplePeopleSignInTest extends FrontendSignInTestCase
 {

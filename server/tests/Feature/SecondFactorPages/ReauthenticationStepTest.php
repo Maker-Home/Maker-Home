@@ -26,11 +26,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Roles\GrantsPermissions;
 
 /**
- * The second factor in a reauthentication (SEC-59, SEC-2): a person who has a second factor,
- * an admin or a member, gives the reauthentication with it and with nothing else. Their password and an emailed link
- * give none; the reauthentication's page sends them to the step, which says what is about to be done; a wrong answer
- * gives nothing; a right one gives the reauthentication on the session that asked and sends the browser back to the
- * client with its state.
+ * The second factor in a reauthentication: a person who has one gives the reauthentication with it and with nothing
+ * else, on the session that asked, and is sent back to the client with its state (SEC-59, SEC-2).
  */
 final class ReauthenticationStepTest extends SecondFactorPagesTestCase
 {

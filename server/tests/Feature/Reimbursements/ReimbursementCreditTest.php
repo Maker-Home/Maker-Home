@@ -20,13 +20,9 @@ use App\Support\ActedBy;
 use App\Support\Memberships\Money;
 
 /**
- * A reimbursement given as credit, and one paid out to a person who teaches nothing (PAY-5,
- * PAY-75 to PAY-77, P7), in full, since it moves money: an approval as credit writes one credit to the person on
- * the ledger, naming the request, in the one transaction with the approval, and no line; the treasurer changes the
- * way at approval; credit of nothing is refused; a void takes an unspent credit back whole by a row of its own,
- * and is refused once any of it is paid out; a paid-out ask from Billing is a line owed to the person, naming no
- * class, paid by the payment that pays instructors, and a void is refused once it is paid; and only a holder of
- * the permission that approves declines and voids.
+ * A reimbursement given as credit, and one paid out to a person who teaches nothing: an approval as credit writes one
+ * credit naming the request in the approval's transaction, a void takes an unspent credit back whole, and a paid-out
+ * ask from Billing is a line paid by the payment that pays instructors (PAY-5, PAY-75 to PAY-77, P7).
  */
 final class ReimbursementCreditTest extends ReimbursementRequestsTestCase
 {

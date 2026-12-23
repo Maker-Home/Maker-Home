@@ -46,12 +46,8 @@ use Tests\Support\Notifications\RecordingTransport;
 use Tests\Support\Notifications\TransportOutbox;
 
 /**
- * The final notice before a membership's grace ends, by text (PAY-23, PAY-28, MSG-9, NTF-7), sent through the real
- * notifier to transports that keep what they carry, the scripted text plugin among them, the clock stopped at noon in
- * the organization's time zone: while the setting is off, as it starts, the notice goes by email and direct message and
- * never by text; while it is on, it also goes by text, once, to a payer who confirmed their number and consented to
- * texts, and to no payer without either; outside the decent hours the text waits for them and then goes alone, once;
- * the others on the plan are never texted; and a case recovered before the moment sends nothing on any channel.
+ * The final notice before a membership's grace ends, by text: while the setting is on it also goes by text, once, to a
+ * payer who confirmed their number and consented to texts, waiting for the decent hours (PAY-23, PAY-28, MSG-9, NTF-7).
  */
 final class FinalNoticeByTextTest extends RecoveryTestCase
 {

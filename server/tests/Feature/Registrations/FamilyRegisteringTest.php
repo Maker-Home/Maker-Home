@@ -29,19 +29,11 @@ use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Registering a family (EVT-3, AGE-6, PRM-15, EVT-40): any adult of a household ticks
- * anyone who has a place in it, adults and children alike, and pays once from their own saved method, for
- * the amount they were shown. The one rule of who may be named is the permission function's
- * relationships, read at the call; a person under 18, a person outside the household and one whose place
- * ended register nobody else, each answered exactly as an id that names nobody, and nothing is written. A
- * person with no date of birth on record is an adult of the household (PRM-15). Each person is checked and refused by name. The session's read names the other people the caller may register, adults first, and
- * a list's rows do not.
- * A code at a full class seats the family; an offer of the waiting list takes `attendeeIds`. Whoever
- * registered and paid a seat cancels it, as its person does; the household's payer who did not register it
- * does not.
+ * Registering a family: any adult of a household ticks anyone who has a place in it and pays once from their own saved
+ * method, who may be named is the permission function's relationships read at the call, each person is checked and
+ * refused by name, and whoever registered and paid a seat cancels it (EVT-3, AGE-6, PRM-15, EVT-40).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 #[Group('slow')]
 final class FamilyRegisteringTest extends WalkInsTestCase

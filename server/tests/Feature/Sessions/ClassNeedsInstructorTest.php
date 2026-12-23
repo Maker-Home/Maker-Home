@@ -12,11 +12,8 @@ use App\Models\Sessions\SessionInstructor;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A class is not published without an instructor (EVT-18, EVT-11, EVT-15): publishing a
- * class nobody teaches is refused with what it lacks, under the key its instructors go by, and once
- * somebody teaches it, it is published; a session of an event needs nobody; the repeats of a published session
- * are taught by those who teach it and are published, and a published session whose instructor was taken
- * off since repeats nothing.
+ * A class is not published without an instructor, a session of an event needs nobody, and the repeats of a published
+ * class are taught by those who teach it (EVT-18, EVT-11, EVT-15).
  */
 final class ClassNeedsInstructorTest extends SessionsTestCase
 {

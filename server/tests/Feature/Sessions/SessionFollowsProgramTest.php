@@ -21,15 +21,9 @@ use Database\Fixtures\SessionFixture;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A class follows its program's prices, materials fee, length and seats (EVT-1, EVT-2,
- * EVT-5, EVT-6, EVT-15, P6): a class is sent none of them, and each sent, null included, is refused as a
- * field the session does not take; a program's change is read on a published session at once, and none of the five is kept on
- * a class; a class sent with no end takes the program's length at that moment; a draft given another program
- * reads that program's and keeps none; a session started from a class and a
- * repeat of one copy none of them; the calendar's `free` filter gives the answer its read gives; a program
- * keeps a price a published session still to come needs; and publishing a class whose program has no price
- * says to set it on the program. A class copies its program's terms for registering and canceling as its own
- * when it is made, and a later change of the program's changes no class (EVT-7).
+ * A class follows its program's prices, materials fee, length and seats: each sent on a class is refused, a program's
+ * change is read on a published session at once, and a class copies its program's terms for registering and canceling
+ * as its own when it is made (EVT-1, EVT-2, EVT-5, EVT-6, EVT-15, EVT-7, P6).
  */
 final class SessionFollowsProgramTest extends SessionsTestCase
 {

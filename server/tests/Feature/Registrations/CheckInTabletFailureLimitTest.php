@@ -14,11 +14,9 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * A check-in tablet held to the check-in class's failure limit (SEC-7, HW-11, EVT-9), the
- * clock stopped: a name search that finds nobody is no failure; past the failure number of refused scans in
- * a minute, a scan and a search from that tablet's key are answered `overLimit` with the seconds to the
- * minute's end, while another tablet and the instructor at the same session go on; and the tablet is free
- * when the minute ends.
+ * A check-in tablet held to the check-in class's failure limit: past the failure number of refused scans in a minute, a
+ * scan and a search from that tablet's key are answered `overLimit` to the minute's end, while another tablet and the
+ * instructor go on (SEC-7, HW-11, EVT-9).
  */
 final class CheckInTabletFailureLimitTest extends CheckInTabletTestCase
 {

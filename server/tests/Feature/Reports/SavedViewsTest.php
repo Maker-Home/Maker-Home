@@ -13,9 +13,10 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * Saved views (REP-3): a person's own named sets of a report's parameters, group and
- * order, shared unless their maker says not, through the whole API layer. Who sees and who changes
- * another's view is {@see SavedViewOfAnotherTest}.
+ * Saved views: a person's own named sets of a report's parameters, group and order, shared unless their maker says not,
+ * through the whole API layer (REP-3).
+ *
+ * Who sees and who changes another's view is {@see SavedViewOfAnotherTest}.
  */
 final class SavedViewsTest extends ReportsTestCase
 {

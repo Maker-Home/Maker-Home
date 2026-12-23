@@ -18,10 +18,10 @@ use Illuminate\Support\Str;
 use Tests\Support\SignInPages\KnownBreaches;
 
 /**
- * The security page (API-13, SEC-20, SEC-21, MEM-21): a browser not signed in signs in first and comes back; a new
- * password asks for the one in use, ends every other browser's session and keeps this one; a new sign-in address asks
- * for the password, is confirmed from the new address and names this session; the way back is offered only to an
- * address the client registered exactly; and signing out ends the browser's session.
+ * The security page: a browser not signed in signs in first and comes back, a new password asks for the one in use and
+ * ends every other browser's session, a new sign-in address asks for the password and is confirmed from the new
+ * address, the way back is offered only to an address the client registered exactly, and signing out ends the browser's
+ * session (API-13, SEC-20, SEC-21, MEM-21).
  */
 final class SecurityPageTest extends SignInPagesTestCase
 {

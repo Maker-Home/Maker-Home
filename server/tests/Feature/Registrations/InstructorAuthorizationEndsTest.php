@@ -29,15 +29,10 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Where a session's attendance is never submitted, its instructors' reach over it ends the organization's
- * number of days after it ends, three to begin with (EVT-11, SEC-2, SEC-10):
- * the critical test set, since this is who may do what. One second before, an instructor reads the roster,
- * checks a person in, marks one, makes and lists walk-in codes and submits
- * the attendance; from then on each is answered as for an instructor once attendance is submitted and the
- * class is over, refused naming the permission, and Start session with it. An admin who manages sessions still takes and
- * submits it. Attendance submitted in time behaves as before. The class's answer tells its instructor when
- * it closed, and the setting has a floor of one day and stays above the days after which attendance is
- * due.
+ * Where a session's attendance is never submitted, its instructors' reach over it ends the organization's number of
+ * days after it ends: one second before, an instructor does everything the roster allows, and from then on each is
+ * refused naming the permission, while an admin who manages sessions still takes and submits it (EVT-11, SEC-2,
+ * SEC-10).
  */
 final class InstructorAuthorizationEndsTest extends AttendanceTestCase
 {
@@ -134,7 +129,7 @@ final class InstructorAuthorizationEndsTest extends AttendanceTestCase
 
     /**
      * A timed session whose program grants a certification, its instructor, a member, and two people
-     * registered; the clock is left where it was.
+     * registered; the clock is left standing.
      *
      * @return array{0: Session, 1: Person}
      */

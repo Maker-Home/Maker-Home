@@ -19,10 +19,11 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\MailingLists\QueuedJobWithId;
 
 /**
- * What the tests of events' waitlists share (EVT-31): a full class, joining its list as a
- * visitor or a member, the job's run, and the notices it pushed, sent as a worker would. The organization's
- * default way is set to the offer in turn, which most of the tests are about; a test of everyone told sets
- * it back, or names the way on its session.
+ * The base of the tests of events' waitlists (EVT-31).
+ *
+ * It gives each test a full class, joining its list as a visitor or a member, the job's run, and the notices it pushed,
+ * sent as a worker would. The organization's default way is set to the offer in turn, which most of the tests are
+ * about; a test of everyone told sets it back, or names the way on its session.
  */
 abstract class WaitlistTestCase extends SessionPurchasesTestCase
 {

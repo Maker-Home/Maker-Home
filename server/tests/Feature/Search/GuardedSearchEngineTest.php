@@ -26,10 +26,9 @@ use Tests\Support\Search\FakeSearchEngineState;
 use Tests\TestCase;
 
 /**
- * The search engine as the core is handed it (ADM-13, SEC-48): a throw and each answer the interface does not allow are
- * answered as `unavailable`, with one error in the log that holds the call's name and the throw's class and nothing of
- * the words typed or the engine's key; a refusal of the engine's own is passed on as it is; whether it is set up is the
- * engine's own; and the search's own time limit is a setting held between one second and its most.
+ * The search engine as the core is handed it: a throw and each answer the interface does not allow are answered as
+ * `unavailable` with one error in the log that holds nothing of the words typed or the engine's key, a refusal of the
+ * engine's own is passed on, and the search's time limit is held between one second and its most (ADM-13, SEC-48).
  */
 final class GuardedSearchEngineTest extends TestCase
 {

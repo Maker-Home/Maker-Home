@@ -26,19 +26,12 @@ use Tests\Support\Purchases\ShownPurchaseTotal;
 use Tests\Support\TableText;
 
 /**
- * Paid, or nothing (EVT-40, EVT-3, EVT-4, EVT-9, CERT-5): a seat taken with a walk-in
- * code is confirmed as any is, at once where it costs nothing and otherwise once paid, and until then is on
- * no roster and is not checked in. A purchase that runs out or a charge that fails leaves nothing owed, no
- * registration, and the code open again for what is left of its time. A payment that arrives after the
- * code's time for a purchase opened within it confirms the seat. Nothing is charged for a purchase that
- * holds a code once its maker no longer teaches the class or is suspended. A person let in past
- * a required certification is no item of the list of certifications not earned. Who let a person in is
- * read on the roster by who sees every registration, and the code's read tells a signed-in person what it
- * is to them. The secret is in no table, log line, audit entry or hook. A purchase that holds a code is
- * counted in the bound on open purchases of one address, so five walk-ins behind one address pass.
+ * Paid, or nothing: a seat taken with a walk-in code is confirmed once paid and until then is on no roster, a purchase
+ * that runs out or a charge that fails leaves nothing owed and the code open again, nothing is charged once the code's
+ * maker has stopped teaching the class, and the secret is in no table, log line, audit entry or hook (EVT-40, EVT-3,
+ * EVT-4, EVT-9, CERT-5).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 #[Group('slow')]
 final class WalkInPaymentTest extends WalkInsTestCase
@@ -63,12 +56,6 @@ final class WalkInPaymentTest extends WalkInsTestCase
         $this->travelBack();
     }
 
-    /**
-     * Several people paying at the door on the building's network call from one address. A purchase that holds
-     * a code is counted in the bound on open purchases of one address as any purchase is, and is not lifted
-     * from it as the bounds of seats are: five at once pass under the default of ten, and the bound refuses the
-     * next past it, which at the default is the eleventh.
-     */
     public function test_five_walk_ins_from_one_address_each_open_a_purchase_and_each_is_counted_in_the_bound_of_one_address(): void
     {
         $this->assertSame(PurchasesSettings::DEFAULT_OPEN_PER_ADDRESS, $this->settings->integer(PurchasesSettings::OPEN_PER_ADDRESS));

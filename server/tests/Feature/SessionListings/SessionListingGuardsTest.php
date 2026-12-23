@@ -29,13 +29,9 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\SessionListings\HeldNamedLock;
 
 /**
- * What keeps a listing from being posted twice or lost (EVT-13, EVT-38, QUE-3, P8): a
- * marking made while the listing's job holds it is refused as unavailable, and a publication whose run's
- * listings are held is tried again; a marking made while a call was out stands after the call; a transport
- * posts again only where its post would read otherwise; a plugin the registry will not hand out is tried
- * again where it is unavailable and otherwise waits with the words; a listing whose job runs out of tries
- * waits in the task list with the words; a session that is over is posted nowhere; and a listing posted by hand
- * waits again when its session is changed and when it is canceled.
+ * What keeps a listing from being posted twice or lost: a marking made while the listing's job holds it is refused, a
+ * transport posts again only where its post would read otherwise, a listing whose job runs out of tries waits in the
+ * task list, and a session that is over is posted nowhere (EVT-13, EVT-38, QUE-3, P8).
  */
 final class SessionListingGuardsTest extends SessionListingsTestCase
 {

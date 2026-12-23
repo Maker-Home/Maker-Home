@@ -34,11 +34,9 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FirstParty\MarkedFrontends;
 
 /**
- * Settling referrals and giving their rewards (REF-3, REF-4, PAY-41, PAY-73, NTF-3, P6, P7):
- * where a referral stands is worked out from its membership's term lines at each read; the daily job settles
- * each one that qualified once, giving the referring member free months or credit, as the setting says, by
- * the referral as its source record, and tells them while the notice is enabled; nothing is ever owed. A
- * payment, so the full set, with the clock stopped.
+ * Settling referrals and giving their rewards: where a referral stands is worked out from its membership's term lines
+ * at each read, and the daily job settles each one that qualified once, giving free months or credit as the setting
+ * says (REF-3, REF-4, PAY-41, PAY-73, NTF-3, P6, P7).
  */
 final class SettleReferralsTest extends ReferralSettlingTestCase
 {

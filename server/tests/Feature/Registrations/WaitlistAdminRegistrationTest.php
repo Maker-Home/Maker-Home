@@ -17,11 +17,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\IntegrationKeys\KeyColumnChecks;
 
 /**
- * An admin's or a key's registration of a person takes that person's place on the waiting list
- * (EVT-31, EVT-3): a live offer the person holds is accepted, naming the admin as who acted
- * or the key, and its seat is theirs and offered to nobody else; a place waiting with no offer
- * ends, and those behind it move up; and the admin's own place and offer at the same session are left as
- * they were.
+ * An admin's or a key's registration of a person takes that person's place on the waiting list: a live offer the person
+ * holds is accepted naming who acted, a place waiting with no offer ends and those behind it move up, and the admin's
+ * own place at the same session is left as it was (EVT-31, EVT-3).
  */
 final class WaitlistAdminRegistrationTest extends WaitlistTestCase
 {

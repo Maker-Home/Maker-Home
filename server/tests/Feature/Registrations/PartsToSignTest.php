@@ -14,11 +14,9 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Who still signs each agreement a class asks, and the parts it takes, as its roster and its check-ins give
- * them in `toSign` (AGR-6, AGR-8, EVT-9): the parts are `person` and, for a person under 18,
- * `guardian`, and each is still to sign until it counts; nothing is left for a person who is current, and
- * nothing for a class that asks nothing to be signed. The roster reads it for all its people in the same
- * statements of the agreements, however many it lists, and their ages in one.
+ * Who still signs each agreement a class asks, and the parts it takes, as its roster and its check-ins give them in
+ * `toSign`: the parts are `person` and, for a person under 18, `guardian`, read for all its people in the same
+ * statements however many it lists (AGR-6, AGR-8, EVT-9).
  */
 final class PartsToSignTest extends SignatureRequestsTestCase
 {

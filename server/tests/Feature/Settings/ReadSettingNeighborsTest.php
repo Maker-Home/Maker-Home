@@ -21,13 +21,8 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Roles\GrantsPermissions;
 
 /**
- * readSettingNeighbors (ADM-1, OPS-16): a setting's place in the list of settings, in name
- * order, as listing the settings gives it. The settings on either side are those beside it on the list's own
- * pages, with its place and the list's total, each named by its key and nothing of its value, a secret's least
- * of all; every caller the list answers steps through it, a personal token and an integration key as a person
- * holding the permission does; every caller the list refuses is refused here in the same words and counted the
- * same; and the call is refused for a key no part declares, as reading the setting is, and for a field, since
- * the list takes no filter.
+ * readSettingNeighbors: a setting's place in the list of settings as listing them gives it, each neighbor named by its
+ * key and nothing of its value, and every caller the list refuses refused in the same words (ADM-1, OPS-16).
  */
 final class ReadSettingNeighborsTest extends SignInTestCase
 {

@@ -11,10 +11,8 @@ use Tests\Support\Audit\AuditedModelCensus;
 use Tests\TestCase;
 
 /**
- * The teaching offers part's record passes the audit census (AUD-9, AUD-1): every column and every reference declared,
- * no column the database fills, no foreign key that acts; the database holds an offer for a program or a class, an end
- * that is whole, and one open offer for an instructor and a program or a class; and the claims of what was announced
- * are a working table, each of a program or a class.
+ * The teaching offers part's record passes the audit census, the database holding one open offer for an instructor and
+ * a program or a class, and the claims of what was announced are a working table (AUD-9, AUD-1).
  */
 final class TeachingOffersCensusTest extends TestCase
 {

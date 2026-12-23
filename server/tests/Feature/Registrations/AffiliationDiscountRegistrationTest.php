@@ -18,11 +18,9 @@ use Database\Fixtures\PricingFixture;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A holder of an affiliation registering for a class (PAY-17, MEM-23, EVT-3): the discount that
- * applies by itself takes its share off the seat and the materials of the person registered; a typed code
- * that takes less leaves that price and is not claimed, and one that takes more applies and is claimed; a
- * walk-in code's read shows the holder's price; a parent's purchase for a child who holds the affiliation prices
- * the child's seat at the holder's price, and the parent's own at the list price. The totals are untaxed.
+ * A holder of an affiliation registering for a class: the discount that applies by itself takes its share off the seat
+ * and the materials, a typed code that takes less is not claimed and one that takes more applies, and a parent's
+ * purchase prices a holding child's seat at the holder's price (PAY-17, MEM-23, EVT-3).
  */
 final class AffiliationDiscountRegistrationTest extends WalkInsTestCase
 {

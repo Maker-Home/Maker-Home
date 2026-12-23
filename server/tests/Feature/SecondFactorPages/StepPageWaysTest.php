@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\SecondFactorPages;
 
 /**
- * The shape of the step after the first factor on the server's pages (SEC-2): "Verify it's
- * you", the passkey first where there is one, the one code field, and under them Use a recovery code and
- * Lost your second factor?, each of which opens its form in place at the page's fragment, with no script
- * and no page load; a wrong recovery code comes back to the page with its form open.
+ * The shape of the step after the first factor on the server's pages: the passkey first where there is one, the one
+ * code field, and under them the recovery code and the lost factor, each opening its form in place at the page's
+ * fragment with no script (SEC-2).
  */
 final class StepPageWaysTest extends SecondFactorPagesTestCase
 {

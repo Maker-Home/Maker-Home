@@ -21,11 +21,9 @@ use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\FirstParty\OnlyFrontends;
 
 /**
- * An address a person's messages go to, confirmed by a link sent to it (SEC-14, NTF-7): an address typed here is sent
- * the link, which names nobody, and the page it opens says what pressing does and names nobody; its press, in any
- * browser, confirms it, but for an address another person signs in with, which is confirmed for nobody and answered the
- * same; a sign-in address, an address already confirmed, a change that left the email alone and an address the import
- * brought are sent none; an address changed after its link went is not confirmed by it.
+ * An address a person's messages go to, confirmed by a link sent to it: the link names nobody and its press in any
+ * browser confirms the address, but for one another person signs in with, and a sign-in address, an address already
+ * confirmed or one the import brought is sent none (SEC-14, NTF-7).
  */
 final class MessageAddressTest extends SignInPagesTestCase
 {

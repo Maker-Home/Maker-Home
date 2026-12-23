@@ -21,15 +21,9 @@ use Carbon\CarbonImmutable;
 use Illuminate\Testing\TestResponse;
 
 /**
- * Who may ask for a class to be moved or canceled, and who may decide (EVT-11, PRM-12,
- * PRM-15, SEC-2): the critical test set. An instructor of the class asks; an instructor of another class of
- * the same program, one whose right over the session is over, one with no live second factor, a personal
- * token and a key are refused. An admin who holds the deciding decides; one who holds every other permission
- * of sessions, and the instructor themselves, with or without a role that does not decide, are refused;
- * deciding is for a person, so a key that manages sessions decides nothing and a decided request names who
- * decided it. An instructor lists only the requests they asked, and withdraws only their own; one request
- * is read by an admin who reads them all and by its asker alone; and the list of every request is an
- * admin's. A person taken off the class has their waiting request withdrawn, and asks nothing once off.
+ * Who may ask for a class to be moved or canceled, and who may decide: an instructor of the class asks and lists and
+ * withdraws their own alone, an admin who holds the deciding decides, and a person taken off the class has their
+ * waiting request withdrawn (EVT-11, PRM-12, PRM-15, SEC-2).
  */
 final class SessionChangeRequestPermissionsTest extends SessionChangeRequestsTestCase
 {

@@ -23,15 +23,9 @@ use Database\Fixtures\PricingFixture;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A session's pricing levels at registering (EVT-43, EVT-5, EVT-6, PAY-67): each person
- * registered chooses a level, one purchase may hold several, and each seat and its materials fee are priced
- * by its level, as two lines whose words name the level where the session offers several. A level's number
- * is counted as seats are, held seats among them, so a level whose number is reached is sold out and
- * choosing it is refused while another still has room. A retired level is offered to nobody new and stays
- * with whoever holds it. A session with one level needs no choice. The calendar gives the lowest amount the
- * caller would pay across the levels offered and not sold out, and the free filter keeps a session only
- * where every level costs nothing. A registration and each roster row name their level, and a line is set
- * apart in a tax class for one level.
+ * A session's pricing levels at registering: each person chooses a level, each seat and its fee are priced by its
+ * level, a level whose number is reached is sold out while another still has room, a retired level is offered to nobody
+ * new, and the calendar gives the lowest amount across the levels offered (EVT-43, EVT-5, EVT-6, PAY-67).
  */
 final class PricingLevelsTest extends WalkInsTestCase
 {

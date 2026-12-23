@@ -14,11 +14,9 @@ use App\Support\Sessions\SeatsTaken;
 use Carbon\CarbonImmutable;
 
 /**
- * A session's waitlist (EVT-31, EVT-6, SEC-16, SEC-32): joining a full class, by a visitor
- * with an address or a member; the seats the list asks counted as taken, so the class reads full to
- * everyone else while anyone waits; a seat that frees offered at the job's next run to the first place
- * that fits, for a set time, and passed on when that runs out or the place leaves; taking it opening a
- * purchase that holds the seat until the offer ends; and the link of a place reaching that place alone.
+ * A session's waitlist: joining a full class as a visitor or a member, the seats the list asks counted as taken, a seat
+ * that frees offered at the job's next run to the first place that fits for a set time and passed on when that runs
+ * out, and the link of a place reaching that place alone (EVT-31, EVT-6, SEC-16, SEC-32).
  */
 final class WaitlistTest extends WaitlistTestCase
 {

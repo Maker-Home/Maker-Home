@@ -16,10 +16,11 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
 /**
- * resetSecondFactor (SEC-61, SEC-21, SEC-59, NTF-9, AUD-3): a system admin with a reauthentication resets another
- * person's lost second factor, and it takes effect at once: every factor and recovery code goes, the person's browser
- * sessions end, and the change is recorded and announced (the notices it makes are {@see ResetNoticesTest}'s). Nobody
- * resets their own, and a person with no second factor has nothing to reset.
+ * resetSecondFactor: a system admin with a reauthentication resets another person's lost second factor at once, every
+ * factor and recovery code going and the person's browser sessions ending, and nobody resets their own (SEC-61, SEC-21,
+ * SEC-59, NTF-9, AUD-3).
+ *
+ * The notices it makes are {@see ResetNoticesTest}'s.
  */
 final class ResetSecondFactorTest extends SecondFactorTestCase
 {

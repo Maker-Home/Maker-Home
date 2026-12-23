@@ -30,9 +30,11 @@ use Tests\Support\Api\ScriptedCallerIdentifier;
 use Tests\Support\Api\ScriptedReauthentications;
 
 /**
- * The base of the settings, system and audit operations' tests: callers named by bearer token, the
- * parts' own permission fake, reauthentications the test gives, and settings declared under names of each
- * test's own, since the run's settings table keeps what every earlier test stored.
+ * The base of the settings, system and audit operations' tests.
+ *
+ * It gives each test callers named by bearer token, the parts' own permission fake, reauthentications the test gives,
+ * and settings declared under names of each test's own, since the run's settings table keeps what every earlier test
+ * stored.
  */
 abstract class SystemTestCase extends ApiTestCase
 {

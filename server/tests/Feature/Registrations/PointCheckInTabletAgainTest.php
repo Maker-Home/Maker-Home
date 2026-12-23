@@ -7,10 +7,9 @@ namespace Tests\Feature\Registrations;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Pointing a check-in tablet names the tablet in the body and takes an `Idempotency-Key` (
- * the ruling that each of the four adds is a POST to its collection with the id in the body): a repeat with the same
- * key answers the first and writes once, the same key with another tablet is refused, and pointing a tablet already
- * pointed here answers the tablet as it stands and writes nothing.
+ * Pointing a check-in tablet names the tablet in the body and takes an `Idempotency-Key`: a repeat with the same key
+ * answers the first and writes once, the same key with another tablet is refused, and pointing a tablet already pointed
+ * here answers it as it stands (API-4).
  */
 final class PointCheckInTabletAgainTest extends CheckInTabletTestCase
 {

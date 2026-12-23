@@ -15,9 +15,8 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\TableText;
 
 /**
- * The single-purpose link that answers one session review (EVT-47, SEC-32): it reads that one
- * review and answers it once, which spends it; it reaches nothing else of its person and no other review;
- * and it stops when the review closes.
+ * The single-purpose link that answers one session review reads that one review and answers it once, which spends it,
+ * reaches nothing else of its person, and stops when the review closes (EVT-47, SEC-32).
  */
 final class SessionReviewLinkTest extends SessionReviewsTestCase
 {

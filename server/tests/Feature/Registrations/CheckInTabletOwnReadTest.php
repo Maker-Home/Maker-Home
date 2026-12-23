@@ -13,11 +13,8 @@ use App\Support\Sessions\SessionSettings;
 use Illuminate\Support\Facades\DB;
 
 /**
- * What a check-in tablet reads of its class in its own read of itself (HW-11, EVT-9), the
- * clock stopped: while it reaches the class, `pointedAt` also gives the session's start and end and when
- * check-in opens and closes, a private class's included; once the window closes it reads idle; and no
- * other caller is given them: not a person who sees hardware, not another tablet's own read, which names
- * its own class alone, and not another key that sees hardware.
+ * What a check-in tablet reads of its class in its own read of itself: while it reaches the class, `pointedAt` also
+ * gives the session's times and when check-in opens and closes, which no other caller is given (HW-11, EVT-9).
  */
 final class CheckInTabletOwnReadTest extends CheckInTabletTestCase
 {

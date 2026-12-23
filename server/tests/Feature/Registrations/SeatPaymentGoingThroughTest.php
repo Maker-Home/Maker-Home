@@ -15,13 +15,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Purchases\ShownPurchaseTotal;
 
 /**
- * One payment at a time for a person's seat (EVT-6, PAY-16): while a charge for an open
- * purchase of a seat is not settled, nothing else registers or charges the same person at that session. A
- * second purchase, the saved card, a buyer typed with the same email and the other guardian of a child it
- * names are each refused that a payment is going through, and the session's read and the purchase's say
- * so. A member who registers with the saved card and presses again with another key while that charge
- * is not settled is refused, and the card is charged once. Once nothing is being paid, a member's earlier
- * hold is let go before the seats are counted, so they are not told the class is full by their own hold.
+ * One payment at a time for a person's seat: while a charge for an open purchase of a seat is not settled, nothing else
+ * registers or charges the same person at that session, and once nothing is being paid a member's earlier hold is let
+ * go before the seats are counted (EVT-6, PAY-16).
  */
 final class SeatPaymentGoingThroughTest extends SessionPurchasesTestCase
 {
@@ -118,7 +114,7 @@ final class SeatPaymentGoingThroughTest extends SessionPurchasesTestCase
     }
 
     /**
-     * Open a purchase and complete its checkout, leaving its charge ordered and not yet settled.
+     * Open a purchase and complete its checkout, leaving its charge ordered and unsettled.
      *
      * @param  Session  $session  The session.
      * @param  array<string, mixed>  $body  The body.

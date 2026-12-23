@@ -36,15 +36,10 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
- * A prerequisite class not passed (CERT-5): when the earlier session's attendance is submitted
- * without the person's completion, and a session of the granting program that ends in time is open and the
- * later class starts after the window, the person is told until when they have to register for one, with
- * the classes; a seat in one keeps the later registration, which then rests on it. When the window passes
- * without one, when no class is open, and when the later session starts within the window, the system cancels
- * the later registration as its own act, gives back by the class's own terms, announces
- * `registration.canceled`, tells the person why, and is named as nobody on the audit trail. A cancel the
- * payment company refuses, as for a dispute, leaves the registration standing as an item of the task list of
- * certifications not earned. The job cancels nothing twice.
+ * A prerequisite class not passed: the person is told until when they have to register for an open class of the
+ * granting program, a seat in one keeps the later registration, and when the window passes or no class is open the
+ * system cancels the later registration as its own act, gives back by the class's own terms and tells the person why
+ * (CERT-5).
  */
 final class PrerequisiteWindowTest extends OnItsWayTestCase
 {

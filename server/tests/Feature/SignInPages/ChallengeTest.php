@@ -9,12 +9,10 @@ use App\Http\Middleware\SignInPages\PageHeaders;
 use Tests\Support\Challenges\ChallengeOn;
 
 /**
- * The challenge on the server's own sign-in pages (SEC-15, SEC-18): with no challenge plugin
- * on, no page draws a check and the policy stays strict; while one is on, the sign-in page's password
- * form, the page that asks for a link and the reset page draw it, with their button switched off, and
- * allow the check's host for scripts and frames on their own answer alone; a password or a request for a
- * link sent without a passing answer for the form `signIn` is sent back with what to do, and nothing is
- * checked, asked or signed in; with one, it goes on.
+ * The challenge on the server's own sign-in pages: with no challenge plugin on no page draws a check, while one is on
+ * the sign-in page's password form, the page that asks for a link and the reset page draw it and allow the check's host
+ * on their own answer alone, and a password or a request for a link sent without a passing answer is sent back with
+ * nothing checked (SEC-15, SEC-18).
  */
 final class ChallengeTest extends SignInPagesTestCase
 {

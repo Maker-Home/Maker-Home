@@ -43,15 +43,10 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 use Tests\Support\Sessions\PracticeCalls;
 
 /**
- * The practice session the server serves each instructor (EVT-48), through the API: the full set
- * on who reaches it, as permissions are. An instructor and a person who may schedule a class each reach their
- * own; a member who teaches nothing, a key and a call with no credential are answered as an id that names
- * nothing, on a read and on a write; two instructors' presses never meet. It is listed in the list of sessions
- * filtered to its instructor on today, and in no other list. A practice write changes no table but the cache.
- * Each operation the card makes answers on the practice session as on a real class with the same inputs, shape
- * for shape and refusal for refusal. Then one test for each behavior: the scan's round, the walk-in code's steps,
- * a code to sign signed at the next press, a practice code's address not known, Start over and the tour, and a
- * practice id beside a real one answered as an id of none.
+ * The practice session the server serves each instructor, through the API: an instructor and a person who may schedule
+ * a class each reach their own and nobody else does, a practice write changes no table but the cache, and each
+ * operation the card makes answers on it as on a real class with the same inputs, shape for shape and refusal for
+ * refusal (EVT-48).
  */
 final class PracticeSessionTest extends InstructorSessionActsTestCase
 {

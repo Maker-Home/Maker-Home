@@ -23,10 +23,11 @@ use Tests\Support\Hardware\BuildingNetwork;
 use Tests\Support\Hardware\DeviceKeys;
 
 /**
- * The base of the tests of a check-in tablet (HW-11, EVT-9, AGR-5): a class that asks the
- * agreement with its instructor and people registered, and tablets added and set up through the hardware's own
- * service, pointed, released and called with through the API. A tablet's key works from the addresses the
- * tests call from.
+ * The base of the tests of a check-in tablet (HW-11, EVT-9, AGR-5).
+ *
+ * It gives each test a class that asks the agreement with its instructor and people registered, and tablets added and
+ * set up through the hardware's own service, pointed, released and called with through the API. A tablet's key works
+ * from the addresses the tests call from.
  */
 abstract class CheckInTabletTestCase extends SignatureRequestsTestCase
 {

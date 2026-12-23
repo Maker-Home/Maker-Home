@@ -29,22 +29,10 @@ use Tests\Support\Database\ClassDatabaseOfItsOwn;
 use Tests\Support\Dev\DevelopmentFiles;
 
 /**
- * A frontend registered with the client id, the secret and the key its environment names
- * (API-14, API-17): how the development environment and the browser stage have a frontend a person can
- * sign in through. The client returns to the sign-in's address and to the checkout's two, the client and
- * the key are accepted as the ones the server gave out would be, loading them again changes nothing but
- * a return address the client lacks, the development frontend returns to the address the site is reached by
- * as well as to its name and never to a loopback address, the development values are the ones the
- * development frontend is given, and
- * production refuses a client or a key whose id, secret or text was not made by the random source. The
- * key passes on sign-ins for its client alone, the development one made by the sample admin so it has not
- * outlived its maker; loading the samples revokes the development key from before the mark, once.
- * Another client it registers is not first-party: it
- * returns to the one address given, holds no key, and the code it is given for a person signed in is
- * exchanged with its own secret. Where the development key was revoked, or its client removed, loading
- * them again changes nothing and says what to run instead. Outside development the development key and
- * the development client's secret, whose texts the repository holds, are refused at use whatever their
- * rows say.
+ * A frontend registered with the client id, the secret and the key its environment names, as the development
+ * environment and the browser stage have one: the client and the key are accepted as the ones the server gave out would
+ * be, loading them again changes nothing but a return address the client lacks, and production refuses values not made
+ * by the random source (API-14, API-17).
  */
 final class FrontendFixtureTest extends SignInTestCase
 {

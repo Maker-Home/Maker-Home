@@ -13,13 +13,9 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * A draft or a private session at its public reads and writes (SEC-10, EVT-2, EVT-26, PAY-67): a
- * caller who does not read every session is refused naming `events.session.view`, by the session's read, buying seats
- * and joining its waitlist alike; the photo of a person who teaches it is not found to them, for a person and
- * for nobody alike, so it tells nothing of a person. A caller who reads every session reads it, and is answered that it is not found where they buy or join
- * it, as before. An id that names no session is not found to everyone, since anyone reads the calendar. On an
- * session the caller may read, a person not named as its instructor is not found. Who may be given a session is
- * a permission, so this part has its full set, the clock stopped.
+ * A draft or a private session at its public reads and writes: a caller who does not read every session is refused
+ * naming `events.session.view` before anything is looked for, the photo of its instructor is not found to them, and a
+ * caller who reads every session reads it (SEC-10, EVT-2, EVT-26, PAY-67).
  */
 final class HiddenSessionRefusedTest extends SessionsTestCase
 {

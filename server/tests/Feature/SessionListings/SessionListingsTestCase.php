@@ -45,12 +45,13 @@ use Tests\Support\Notifications\RecordingTransport;
 use Tests\Support\Notifications\TransportOutbox;
 
 /**
- * The base of the session listings part's tests, on the events part's base: a first-party frontend registered, a
- * category for each session, and plugin folders of each test's own, read alone, so no other test's place is a
- * place here. A publisher is the scripted one, which keeps each call it was asked and each listing it was
- * handed in the script; a message transport is the recording one, with a destination set on the three
- * posts of a session, keeping what it carried in one outbox. The events part's hooks are recorded, and a test
- * hands them to the part's listeners and works the listings' jobs as a worker would.
+ * The base of the session listings part's tests, on the events part's base.
+ *
+ * It gives each test a first-party frontend registered, a category for each session, and plugin folders of each test's
+ * own, read alone, so no other test's place is a place here. A publisher is the scripted one, which keeps each call it
+ * was asked and each listing it was handed in the script; a message transport is the recording one, with a destination
+ * set on the three posts of a session, keeping what it carried in one outbox. The events part's hooks are recorded, and
+ * a test hands them to the part's listeners and works the listings' jobs as a worker would.
  */
 abstract class SessionListingsTestCase extends SessionsTestCase
 {

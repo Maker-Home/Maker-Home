@@ -10,9 +10,8 @@ use App\Services\Audit\MigrationWindow;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A session's roster type in force, as the event's answer gives it (EVT-1): its program's key
- * where that key is declared, the standard roster for a key no part declares and for a session of an event,
- * and left out for a caller who may not read the roster, as the roster's counts are.
+ * A session's roster type in force, as the event's answer gives it: its program's key where that key is declared, the
+ * standard roster otherwise, and left out for a caller who may not read the roster (EVT-1).
  */
 final class RosterTypeInForceTest extends AttendanceTestCase
 {

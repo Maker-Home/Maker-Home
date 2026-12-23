@@ -23,13 +23,10 @@ use Tests\ApiTestCase;
 use Tests\Support\Database\ClassDatabaseOfItsOwn;
 
 /**
- * A member in grace on the day the set is loaded is past their grace three weeks on, since grace lasts
- * two weeks; where the size brings grace back, as the whole set on a developer's machine does, a load on
- * that later day brings them back into grace, their unpaid term voided and a new one begun as many days
- * before as on the first load, and a second load that day changes nothing more.
+ * A member in grace on the day the set is loaded is past their grace three weeks on, and a load on that later day
+ * brings them back into grace where the size brings grace back, a second load that day changing nothing more.
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class SampleGraceTest extends ApiTestCase
 {

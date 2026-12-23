@@ -31,12 +31,9 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Guests (R569, EVT-6): a session takes guests only where it is registered for here, and its
- * program has nothing to pay, asks no agreement and lets every age come alone, and a guest is then never billed. A guest
- * takes a seat and is counted, is not named and has no record: one registration with its guests, and a
- * cancel frees every seat. More than the session takes is refused, and so are more than the seats left,
- * the people and the guests together. A guest counts as a seat toward every bound on seats held from one
- * address.
+ * Guests: a session takes guests only where it is registered for here and its program has nothing to pay, asks no
+ * agreement and lets every age come alone, a guest takes a seat and is counted but not named, and a guest counts as a
+ * seat toward every bound on seats held from one address (R569, EVT-6).
  */
 final class GuestsTest extends SessionPurchasesTestCase
 {

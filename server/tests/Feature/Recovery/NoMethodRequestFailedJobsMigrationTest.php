@@ -8,12 +8,8 @@ use App\Services\Audit\MigrationWindow;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The database change that takes out the failed jobs of requests to save a payment method
- * (database/migrations/2026_11_18_417301_take_out_failed_jobs_of_requests_to_save_a_payment_method.php,
- * PAY-9): a failed job of each of the two removed classes goes, and a failed job of another
- * class, whose payload holds an escaped NUL as a serialized job's does, stays.
- *
- * The rows are written with plain statements, inside a transaction the test rolls back.
+ * The database change that takes out the failed jobs of requests to save a payment method takes the two removed
+ * classes' jobs and leaves another class's (PAY-9).
  */
 final class NoMethodRequestFailedJobsMigrationTest extends RecoveryTestCase
 {

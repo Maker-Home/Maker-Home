@@ -12,11 +12,9 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key decides and reads a request to change a class (EVT-11, EVT-25, API-22,
- * AUD-1): a key given the permissions approves or declines one, and the request names the key and no person,
- * with the key as its audit entry's actor, and a key's approval is never read as a change made at once. A
- * repeat of the same press decides once. The key is given only to a reader who may see integration keys. A
- * key that reads every request reads one. A key without the permission is refused.
+ * An integration key decides and reads a request to change a class: the request names the key and no person, with the
+ * key as its audit entry's actor, a key's approval is never read as a change made at once, and a key without the
+ * permission is refused (EVT-11, EVT-25, API-22, AUD-1).
  */
 final class KeySessionChangeRequestTest extends SessionChangeRequestsTestCase
 {

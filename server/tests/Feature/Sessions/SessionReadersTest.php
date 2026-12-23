@@ -46,22 +46,11 @@ use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Who reads what of a session (API-25, ADM-1, EVT-2, EVT-26, EVT-29, INS-3): the one read
- * and the one list, each asked by every type of caller of every type of session, the clock stopped. A caller
- * who reads every session, by a role whose powers are live, by that person's personal token, narrowed or not
- * where it was given the events area, or by a key given the permission, reads every session whole, a draft and a private one included, with the facts that manage it,
- * how its instructors are paid where they also see that, and where it is posted on the read alone. Every other
- * caller, a link's token of such a person and a token narrowed to another area among them, is answered as the calendar answers: a draft and a
- * private session are refused and listed nowhere, every other session is whole, a session for members too, and no
- * fact that manages a session, an online link included, is given. Without a state the list is the calendar's
- * for every caller; each state keeps exactly what it says, drafts and private sessions for a caller who reads
- * every session alone. The span may be open on either side, and lasts past 92 days only for a caller who reads
- * every session. The list is by the start, then by id,
- * across its cursor. A filter by area keeps a session for members for every caller. A page costs the
- * same for three sessions as for thirty. A signed-in caller's answers are not stored.
+ * Who reads what of a session, the one read and the one list asked by every type of caller of every type of session: a
+ * caller who reads every session reads each whole with the facts that manage it, and every other caller is answered as
+ * the calendar answers, a draft and a private session refused (API-25, ADM-1, EVT-2, EVT-26, EVT-29, INS-3).
  *
- * Its tests of every caller against every session take seconds, so they are in the group slow, which the
- * default run leaves out and a landing runs: `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class SessionReadersTest extends SessionsTestCase
 {
@@ -350,7 +339,7 @@ final class SessionReadersTest extends SessionsTestCase
             'endedRole' => $this->callers->signedIn($ended)['headers'],
             'lapsedNeed' => $this->callers->signedIn($lapsedNeed)['headers'],
             'holderToken' => $this->signedInWithPersonalToken(person: $holderPerson)[1],
-            // A personal token its person narrowed reaches every session only where it was given the events area.
+            // A personal token its person narrowed reaches every session only where its person gave it the events area.
             'narrowedWithSessions' => $this->callers->withPersonalToken($holderPerson, [TokenScope::EventsRead, TokenScope::RolePowers])['headers'],
             'narrowedWithoutSessions' => $this->callers->withPersonalToken($holderPerson, [TokenScope::MembersRead, TokenScope::RolePowers])['headers'],
             'linkToken' => $linkToken,

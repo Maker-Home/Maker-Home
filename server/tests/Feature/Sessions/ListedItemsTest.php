@@ -11,10 +11,9 @@ use App\Support\Items\ItemChange;
 use Database\Fixtures\ItemFixture;
 
 /**
- * The Store items a program lists for every session of it (EVT-45, SVC-13): a program's list is
- * set whole and answered in its order, a session answers its program's and is refused one of its own, and
- * listItems kept to a program answers the items listed in that order, one the Store does not show among them,
- * to anyone, as an item's place in it does (readItemNeighbors).
+ * The Store items a program lists for every session of it: a program's list is set whole and answered in its order, a
+ * session answers its program's, and listItems kept to a program answers the items listed in that order to anyone
+ * (EVT-45, SVC-13).
  */
 final class ListedItemsTest extends SessionsTestCase
 {

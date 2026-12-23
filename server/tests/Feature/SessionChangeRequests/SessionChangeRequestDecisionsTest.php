@@ -29,14 +29,9 @@ use Database\Fixtures\SessionFixture;
 use Illuminate\Support\Facades\DB;
 
 /**
- * What an admin's decision on a request to move or cancel a class does (EVT-8, EVT-11,
- * EVT-25): the critical test set for the money and the change. An approved move changes the times and
- * the area exactly as asked and tells who is registered as a move does; a move to a time its area is held
- * is answered as a double booking and changes nothing until it is allowed; an approved cancel carries the
- * request's reason and refunds as a cancel does, and gives back once for a registration canceled before
- * it; the admin may give the words everyone registered is told, and the request keeps the instructor's; an
- * approval refused for something of the request names no field; a decline changes nothing; and the
- * instructor is told either way, in the catalogue's words.
+ * What an admin's decision on a request to move or cancel a class does: an approved move changes the times and the area
+ * as asked, an approved cancel carries the reason and refunds as a cancel does, a decline changes nothing, and the
+ * instructor is told either way (EVT-8, EVT-11, EVT-25).
  */
 final class SessionChangeRequestDecisionsTest extends SessionChangeRequestsTestCase
 {

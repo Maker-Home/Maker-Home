@@ -22,17 +22,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * What Start session, End session, the submission of attendance, the correction and the list do (INS-1,
- * INS-2, POR-12, EVT-11, MEM-14): only a class paid by the hours taught is timed, and one that is not is
- * not started, lists nothing, has no time to correct and records none at its submission; Start session is
- * taken without a word from the organization's minutes before the session starts, warned of earlier and
- * taken once confirmed, or refused earlier where the organization says so, and End session from the start
- * of the session's day, each until attendance is submitted and for twelve hours after the scheduled start,
- * at the server's moment, once; submitting the attendance records its moment as the stop of each
- * instructor who started, while its times are still taken, and a submission refused records nothing; a
- * correction sets both times with a reason at any time, and the audit trail keeps the times before and
- * after; the list holds every instructor, a stored row or not, and the entry of a person since taken off,
- * in a fixed number of statements; a merge carries an entry; and the record passes the audit census.
+ * What Start session, End session, the submission of attendance, the correction and the list do: only a class paid by
+ * the hours taught is timed, each press is taken within its window once, submitting the attendance records the stop of
+ * each instructor who started, a correction sets both times with a reason, and the list holds every instructor in a
+ * fixed number of statements (INS-1, INS-2, POR-12, EVT-11, MEM-14).
  */
 final class TimeEntryOperationsTest extends TimeEntriesTestCase
 {

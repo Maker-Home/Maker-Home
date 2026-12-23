@@ -36,16 +36,9 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\TableText;
 
 /**
- * Email the link (AGR-6, AGR-8, EVT-11, MEM-21, SEC-14, SEC-32): the full set, as for a
- * credential that signs a legal agreement. An instructor of the class and an admin who takes any class's
- * attendance send it; an instructor of another class, the attendee, a personal token and a key are
- * refused. It goes to the address on record, or to one typed for that one message, which changes nothing
- * on the record; for a person under 18 to each guardian on record first. With no address it is refused
- * naming the field. Each person and each guardian on record, for one check-in, and each class are sent at
- * most a set number, the class's with Retry-After, and a typed address is counted under the count every
- * typed address shares. Until the migration that keeps whom a link went to, the way is not offered.
- * An ended request sends nothing; each mail names nobody and carries nothing typed. No address or secret
- * reaches a log line or a job.
+ * Email the link: an instructor of the class and an admin who takes attendance send it to the address on record or one
+ * typed, for a person under 18 to each guardian first, each person and each class sent at most a set number, and no
+ * address or secret reaching a log line or a job (AGR-6, AGR-8, EVT-11, MEM-21, SEC-14, SEC-32).
  */
 final class SignatureRequestEmailTest extends SignatureRequestsTestCase
 {

@@ -20,11 +20,9 @@ use App\Support\Notifications\NotificationTarget;
 use Illuminate\Support\Facades\DB;
 
 /**
- * An unpaid invoice of a household, and the case opened for it, after a change of the household's payer (MEM-2, R207,
- * PAY-33): who pays it is read from the household's present payer, and nothing written is rewritten. The new payer is
- * told from the next step on and given a link of their own, which works; the link sent to the former payer stops
- * working; a retry tries the new payer's saved method; each person's own lists follow; and an invoice of the former
- * payer's own stays theirs.
+ * An unpaid invoice of a household, and its case, after a change of the household's payer: who pays is read from the
+ * present payer, who is told from the next step on with a link of their own, and nothing written is rewritten (MEM-2,
+ * R207, PAY-33).
  */
 final class RecoveryHouseholdPayerTest extends RecoveryTestCase
 {

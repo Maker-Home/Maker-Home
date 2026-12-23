@@ -13,11 +13,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Referrals\ConcurrentReferralWrite;
 
 /**
- * Referrals settled at the same moment, each run in a process of its own, released together from a gate
- * (REF-4): two runs of the daily job at once give a referral's free months or its credit
- * once, under the referral's row.
+ * Referrals settled at the same moment: two runs of the daily job at once give a referral's free months or its credit
+ * once, under the referral's row (REF-4).
  *
- * Races, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class SettleReferralsRacesTest extends ReferralSettlingTestCase

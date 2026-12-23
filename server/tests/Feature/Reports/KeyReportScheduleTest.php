@@ -29,15 +29,11 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 use Tests\Support\Reports\SampleReport;
 
 /**
- * An integration key schedules a report (REP-5, REP-7, API-22, AUD-1, AUD-4): a key given the
- * permission to manage schedules makes one, once for a repeat with the same idempotency key, and the schedule
- * names the key as its maker and no person, with the key as its audit entry's actor, and is announced naming
- * the key. It sends while the key stands and holds what the report asks, as the system for nobody, with its
- * run for a destination and its export to a role naming the key, and stops once the key is revoked, when it reads
- * as having outlived its maker. The key is given only to a reader who may see integration keys.
+ * An integration key schedules a report: the schedule names the key as its maker and no person, sends while the key
+ * stands as the system for nobody with its run and its export naming the key, and stops once the key is revoked, when
+ * it reads as having outlived its maker (REP-5, REP-7, API-22, AUD-1, AUD-4).
  *
- * Its test that sends takes seconds and is in the group slow, which the default run leaves out and a landing
- * runs: `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class KeyReportScheduleTest extends ReportsTestCase
 {

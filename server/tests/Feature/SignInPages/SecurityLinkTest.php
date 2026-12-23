@@ -12,9 +12,9 @@ use App\Support\SignInPages\SignInPagesSettings;
 use Illuminate\Support\Str;
 
 /**
- * The emailed link that proves a change on the security pages (SEC-59, SEC-16, API-13): a person with no second factor,
- * with a password or without one, gets a link for one change; its press in the browser of the session that asked lets
- * that one change through without the password, once; pressed anywhere else it allows nothing.
+ * The emailed link that proves a change on the security pages: a person with no second factor gets a link for one
+ * change, its press in the browser of the session that asked lets that one change through without the password once,
+ * and pressed anywhere else it allows nothing (SEC-59, SEC-16, API-13).
  */
 final class SecurityLinkTest extends SignInPagesTestCase
 {

@@ -28,9 +28,10 @@ use Tests\Support\MailingLists\QueuedJobWithId;
 use Tests\Support\SignInPages\RecordingNotifier;
 
 /**
- * What the tests of session requests share (EVT-17): a program for everyone, a session of it
- * published, asking through the operation, an admin who runs events, the notices pushed, sent as a worker
- * would, and a hook of the events part as a listener is given it.
+ * The base of the tests of session requests (EVT-17).
+ *
+ * It gives each test a program for everyone, a session of it published, asking through the operation, an admin who runs
+ * events, the notices pushed, sent as a worker would, and a hook of the events part as a listener is given it.
  */
 abstract class SessionRequestsTestCase extends SessionsTestCase
 {

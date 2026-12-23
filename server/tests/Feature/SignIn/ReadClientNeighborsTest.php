@@ -17,13 +17,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Roles\GrantsPermissions;
 
 /**
- * readClientNeighbors (ADM-1, API-14): a registered client's place in the list of clients, the
- * newest first, as listing the clients gives it. The clients on either side are those beside it on the list's
- * own pages, with its place and the list's total, each named by its name; every caller the list answers steps
- * through it, a personal token and an integration key as a person holding the permission does; every caller
- * the list refuses is refused here in the same words and counted the same; and the call is refused for a
- * removed client, the client personal tokens are issued through, an id that names no client, and a field,
- * since the list takes no filter.
+ * readClientNeighbors: a registered client's place in the list of clients as listing them gives it, every caller the
+ * list refuses refused in the same words, and a removed client or the client personal tokens are issued through not
+ * found (ADM-1, API-14).
  */
 final class ReadClientNeighborsTest extends SignInTestCase
 {

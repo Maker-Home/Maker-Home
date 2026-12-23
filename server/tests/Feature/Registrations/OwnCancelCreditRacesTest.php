@@ -21,12 +21,10 @@ use Tests\Support\Registrations\ConcurrentRegistrationCancel;
 use Tests\Support\TestClock;
 
 /**
- * A person's own cancel of a seat paid in cash, sent twice at once (EVT-7, PAY-16): each
- * runs in a process of its own, released together from a gate, so they truly meet. The registration's row
- * lets one cancel it and give its money back as credit, and the other waits, finds it canceled and is
- * answered as it stands: one credit, one void.
+ * A person's own cancel of a seat paid in cash, sent twice at once: the registration's row lets one cancel it and give
+ * its money back as credit, and the other finds it canceled and is answered as it stands (EVT-7, PAY-16).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class OwnCancelCreditRacesTest extends RegistrationsTestCase

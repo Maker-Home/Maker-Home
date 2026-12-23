@@ -9,11 +9,8 @@ use App\Enums\Sessions\SessionRegistration;
 use Database\Fixtures\SessionFixture;
 
 /**
- * How many coming events name each category, as the list of categories gives it (EVT-29,
- * EVT-2): the events every caller sees on the calendar, published, not private, not canceled, of any
- * audience, not yet over, a class counted under its program's categories, each event once
- * however it names a category. A draft, a private session, a canceled one and one that is over are not
- * counted, and every caller is answered the same.
+ * How many coming events name each category, as the list of categories gives it: the events every caller sees on the
+ * calendar, each once however it names a category, and every caller answered the same (EVT-29, EVT-2).
  */
 final class ComingSessionCountsTest extends SessionsTestCase
 {

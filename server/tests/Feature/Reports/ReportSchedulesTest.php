@@ -22,11 +22,10 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * Reports sent on a schedule (REP-5, REP-7, SLK-10): made with a reauthentication, to a role whose
- * holders are worked out when it is sent, or to a destination, through the whole API layer.
+ * Reports sent on a schedule: made with a reauthentication, to a role whose holders are worked out when it is sent, or
+ * to a destination, through the whole API layer (REP-5, REP-7, SLK-10).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class ReportSchedulesTest extends ReportsTestCase
 {

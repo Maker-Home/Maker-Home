@@ -63,17 +63,9 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\TableText;
 
 /**
- * A signature request a check-in tablet makes from a badge or a session pass scanned at it
- * (HW-11, HW-12, AGR-6, ACC-30), the clock stopped: it asks the first agreement the tablet's place requires
- * that the person is not current in, nearest area first, and answers what the place still asks; a tablet
- * located nowhere asks what the areas at the top list. A text that is nobody's, an access card, a type the
- * tablet's record does not read, and a pass of a registration not confirmed or of a class over name nobody;
- * a badge's own refusals give their reason; a person with nothing left is answered `alreadySigned`, leaving
- * the code unused. Every refusal counts against the key in the check-in class. Only a key tied to hardware
- * that holds the permission makes one, whatever its type: a wall display's while its screen is Sign an
- * agreement, at its area or at its tool's area. Signed, it is at the place `checkInTablet` with the type shown and nobody who pointed; it
- * stands open while its key holds the permission, and the newest code for a person and agreement ends the
- * one before it, an admin's from onboarding included.
+ * A signature request a check-in tablet makes from a badge or a session pass scanned at it: it asks the first agreement
+ * the tablet's place requires that the person is not current in, nearest area first, is made only by a key tied to
+ * hardware that holds the permission, and stands open while its key holds the permission (HW-11, HW-12, AGR-6, ACC-30).
  */
 final class HardwareSignatureRequestTest extends CheckInTabletTestCase
 {

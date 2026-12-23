@@ -17,14 +17,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 
 /**
- * Repeating a session by a recurrence in the calendar standard's terms (EVT-15): each repeat
- * is a session of its own in the state of the one repeated, naming the first session of its run, at the same
- * time of day on the organization's calendar across a change of the clocks; daily, weekly on chosen
- * weekdays, monthly by date or by numbered weekday, and yearly, ending after a count or on a day; the rule
- * is kept on the run's first session and answered on every session of the run; the run is extended from its
- * last session alone, whose rule replaces the run's; a repeat makes at most 366 sessions; the run ends on the
- * day of its last session that is not canceled; one clash makes none of the repeats; and one key sent twice
- * makes one set.
+ * Repeating a session by a recurrence in the calendar standard's terms: each repeat is a session of its own naming the
+ * first of its run, at the same time of day across a change of the clocks, the rule kept on the run's first session,
+ * the run extended from its last session alone, at most 366 sessions, and one clash making none (EVT-15).
  */
 final class RepeatSessionTest extends SessionsTestCase
 {

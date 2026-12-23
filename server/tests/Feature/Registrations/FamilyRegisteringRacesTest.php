@@ -11,11 +11,10 @@ use Tests\Support\Pricing\ReleasesProcessesTogether;
 use Tests\Support\Registrations\ConcurrentRegistration;
 
 /**
- * Two adults of one household registering the same third person at once (EVT-3): each
- * call runs in a process of its own, released together from a gate, and the session's lock lets one register
- * them and refuses the other that they are registered already.
+ * Two adults of one household registering the same third person at once: the session's lock lets one register them and
+ * refuses the other that they are registered already (EVT-3).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class FamilyRegisteringRacesTest extends SessionPurchasesTestCase

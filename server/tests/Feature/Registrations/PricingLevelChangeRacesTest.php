@@ -15,13 +15,11 @@ use Tests\Support\Pricing\ReleasesProcessesTogether;
 use Tests\Support\Registrations\ConcurrentPricingLevelChange;
 
 /**
- * Changes of pricing level sent together (EVT-44, EVT-43): each change runs in a process of
- * its own, released together from a gate, so they truly meet. Of two registrations changing to the last seat
- * of a level at once, the lock on the session's row lets one take it and the other is refused that the level
- * is sold out, and the level holds no more than its number, whether the difference is paid later or charged
- * to the saved method at once.
+ * Changes of pricing level sent together: of two registrations changing to the last seat of a level at once, one takes
+ * it and the other is refused that the level is sold out, whether the difference is paid later or charged at once
+ * (EVT-44, EVT-43).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class PricingLevelChangeRacesTest extends WalkInsTestCase

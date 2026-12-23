@@ -38,15 +38,12 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The session's share of a cancel past its deadline is worked once for each payment or credit that paid, on
- * all that source has left of the registration's lines together, rounded up to the minor unit in the
- * member's favor, and divided among the lines so that the parts add up to it (EVT-7,
- * PAY-38): a seat of 25.01 and a materials fee of 10.01 at half give back 17.51, as one line of 35.02 does,
- * whether the person or an admin cancels; the refund order's lines add up to its amount and what is given
- * back of each line adds up to that line of the order. At a share of all, every line goes back whole. A
- * registration paid by a card and by credit gives back each source's own share. Payments; the clock stands
- * still. The type of line a test puts in a tax class is put back in the class it was in before, so that no
- * test run after it finds a seat taxed.
+ * The session's share of a cancel past its deadline is worked once for each payment or credit that paid, on all that
+ * source has left of the registration's lines together, rounded up to the minor unit in the member's favor, and divided
+ * among the lines so that the parts add up to it (EVT-7, PAY-38).
+ *
+ * The type of line a test puts in a tax class is put back in the class it was in before, so that no test run after it
+ * finds a seat taxed.
  */
 final class CancelShareRoundedUpTest extends RegistrationsTestCase
 {

@@ -17,16 +17,12 @@ use Tests\Feature\Documents\LinkDocumentsTest;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Who sets the links a session lists of its own (EVT-11, EVT-15, PRM-15): the full set, as
- * permissions are. An instructor of the class adds, edits, orders and removes them, each change audited as a
- * change of the event and nothing announced; an instructor of another session of the same program, an instructor of
- * the program who does not teach this class, a registrant, a former instructor, an instructor after the class's
- * attendance is submitted and the instructor of a canceled session are each refused naming a permission, exactly as
- * for an event that does not exist, and change nothing; the events role sets them after attendance is submitted, and is refused a canceled
- * event; a personal token of the instructor and a key given the permission each set them. A range of a run is set
- * only where the caller may set every session of it, and one refusal changes none. Setting them writes no document
- * and no program's list of documents (section 4 of the class links' design, point 1; an instructor's changeProgram
- * naming documentIds is refused in {@see LinkDocumentsTest}).
+ * Who sets the links a session lists of its own: an instructor of the class while their reach lasts, the events role,
+ * and a personal token or a key as their permissions allow, every other caller refused exactly as for an event that
+ * does not exist, a range set only where the caller may set every session of it, and no document written (EVT-11,
+ * EVT-15, PRM-15).
+ *
+ * An instructor's changeProgram naming documentIds is refused in {@see LinkDocumentsTest}.
  */
 final class SessionLinksSetTest extends InstructorSessionActsTestCase
 {

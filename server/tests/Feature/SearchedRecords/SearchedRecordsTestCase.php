@@ -25,11 +25,12 @@ use Tests\Support\Integrations\TestPluginFolders;
 use Tests\Support\Search\PeopleTestSource;
 
 /**
- * The base of the tests of the sources of money, pages and the system's own records
- * (ADM-13, ADM-14, ADM-15): the search part's own base, with the real sources of those groups searched
- * beside its two test sources, each made as the part's own service provider added it, and a plugin of the
- * test's own in use, in folders of its own, for the source of plugins to find. A test makes the words it
- * searches its own, since the run's database keeps what other tests made.
+ * The base of the tests of the sources of money, documents and the system's own records, on the search part's own base
+ * (ADM-13, ADM-14, ADM-15).
+ *
+ * The real sources of those groups are searched beside its two test sources, each made afresh from the class its part
+ * binds, with a plugin of the test's own in use, in folders of its own, for the source of plugins to find. A test makes
+ * the words it searches its own, since the run's database keeps what other tests made.
  */
 abstract class SearchedRecordsTestCase extends SearchTestCase
 {

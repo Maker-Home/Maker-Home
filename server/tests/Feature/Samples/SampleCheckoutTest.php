@@ -24,16 +24,12 @@ use Tests\Support\Registrations\QuotedRegistrations;
 use Tests\Support\Samples\OnlyTheSamplePaymentPlugin;
 
 /**
- * The sample set at checkout (PAY-9, OPS-6), on a machine whose registry lists the
- * development payment plugin, as a developer's machine's does: the sample member's saved card, which the
- * operation that lists a person's methods reads as a card ending 4242, is charged when she registers for a
- * priced class through the API, and the charge confirms her. The challenge plugin is installed and left off,
- * since nobody gave it its keys, so public checkout asks no challenge. The tests read the development
- * plugins' folder as a developer's machine does; the quick tests of the set loaded so are
- * {@see SampleCardsTest}.
+ * The sample set at checkout: the sample member's saved card is charged when she registers for a priced class and the
+ * charge confirms her, and the challenge plugin is left off so public checkout asks no challenge (PAY-9, OPS-6).
  *
- * They take seconds, so they are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The set is loaded with the development payment plugin, as a developer's machine lists it; the quick tests of the set
+ * loaded so are {@see SampleCardsTest}. The tests marked slow are out of the default run: `mh test phpunit integration
+ * --group slow`.
  */
 #[Group('slow')]
 final class SampleCheckoutTest extends SampleSetTestCase
@@ -90,7 +86,7 @@ final class SampleCheckoutTest extends SampleSetTestCase
     }
 
     /**
-     * The coming sessiones with a member's price above nothing that the caller may register for.
+     * The coming sessions with a member's price above nothing that the caller may register for.
      *
      * @param  array<string, string>  $headers  The caller's headers.
      * @return list<array<string, mixed>>

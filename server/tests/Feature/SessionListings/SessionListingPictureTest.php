@@ -19,12 +19,9 @@ use Tests\ApiTestCase;
 use Tests\Support\Files\LocalStorageInTest;
 
 /**
- * A listing carries its session's picture, its program's (EVT-38, EVT-13, EVT-2, EVT-1): a
- * publisher is handed it by the frontend's URL of it, at the program's address, with its media type, width and
- * height, and a new picture is a change it is posted again; a transport, whose post shows no picture, posts
- * nothing for it; a session for members is listed with its picture as any; a session of a class and of an
- * event alike is listed with its program's; and a listing that waits to be posted by hand gives the picture
- * beside its words. On a local disk store of files in the test's own plugin folders.
+ * A listing carries its session's picture, its program's: a publisher is handed it by the frontend's URL with its media
+ * type and size, a new picture is a change it is posted again, and a transport posts nothing for it (EVT-38, EVT-13,
+ * EVT-2, EVT-1).
  */
 final class SessionListingPictureTest extends SessionListingsTestCase
 {

@@ -26,15 +26,11 @@ use Tests\Support\Registrations\ConcurrentSessionCancel;
 use Tests\Support\TestClock;
 
 /**
- * Registrations sent together (EVT-6, PAY-16; proposal N2 of the plan): each runs in a
- * process of its own, released together from a gate, so they truly meet. Of two members wanting the last
- * seat, the lock on the session's row lets one take it and order its charge, and the other is refused that
- * the session is full before any invoice of theirs is raised; one member registering twice at once holds one
- * registration and is charged once; a canceled session's hook run by two workers at once, with no person
- * behind the cancel, gives one refund, ordered by nobody, and one refund on the ledger; and on a disputed
- * registration it cancels it once, orders nothing and tells its person once.
+ * Registrations sent together: of two members wanting the last seat one takes it and the other is refused before any
+ * invoice, one member registering twice at once holds one registration and is charged once, and a canceled session's
+ * hook run by two workers at once gives one refund (EVT-6, PAY-16).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class RegistrationRacesTest extends RegistrationsTestCase

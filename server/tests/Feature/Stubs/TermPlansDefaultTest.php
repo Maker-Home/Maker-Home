@@ -12,9 +12,8 @@ use Tests\Support\Stubs\FakeTermPlans;
 use Tests\TestCase;
 
 /**
- * The plan of a term until the membership changes part binds its own (MEM-7): every term,
- * whatever day it begins, is billed at the plan on record; the fake a test sets answers a waiting change
- * from its day on and the default before it.
+ * The plan of a term until the membership changes part binds its own: every term is billed at the plan on record, and
+ * the fake a test sets answers a waiting change from its day on (MEM-7).
  */
 final class TermPlansDefaultTest extends TestCase
 {

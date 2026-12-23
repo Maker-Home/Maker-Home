@@ -43,17 +43,10 @@ use Tests\Support\Api\ScriptedReauthentications;
 use Tests\Support\SignInPages\RecordingNotifier;
 
 /**
- * Changing the pricing level of a registration (EVT-44, W-134), a payments path tested
- * whole: a change that costs the same changes at once; one that costs less changes at once and gives the
- * difference back to the card, or as credit where it was paid in cash; one that costs more answers a
- * purchase of the difference, holds a seat of the new level while it is open, and changes the registration
- * only once it is paid, so a failed payment leaves it as it was and nothing is owed. A repeat with the same
- * key does nothing twice. The discount code the registration was priced with is worked again on the new
- * prices. A person changes until the time the event sets, or the organization's setting where it states no
- * time, and not where it allows none; an admin and an
- * instructor of the class change it after that, until attendance is submitted, and the person is told who
- * changed it. Each refusal leaves the registration as it was, and another person's registration is answered
- * as one that does not exist.
+ * Changing the pricing level of a registration: a change that costs the same or less changes at once and gives the
+ * difference back, one that costs more changes only once the difference is paid, a person changes until the time the
+ * event sets and an admin or an instructor after that until attendance is submitted, and each refusal leaves the
+ * registration as it was (EVT-44, W-134).
  */
 final class PricingLevelChangeTest extends WalkInsTestCase
 {

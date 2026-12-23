@@ -25,8 +25,8 @@ use Tests\Feature\System\SystemTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
- * The operation listSettings (OPS-9, OPS-16, SEC-4): every declared setting, the ground's
- * and every part's, in name order, a page at a time; a secret shows only whether it is set.
+ * The operation listSettings: every declared setting, the ground's and every part's, in name order, a page at a time, a
+ * secret showing only whether it is set (OPS-9, OPS-16, SEC-4).
  */
 final class ListSettingsTest extends SystemTestCase
 {

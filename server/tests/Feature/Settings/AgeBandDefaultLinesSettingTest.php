@@ -11,8 +11,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\System\SystemTestCase;
 
 /**
- * The setting of each age band's default line (AGE-3): a list of lines, each with the age
- * its band starts at, is taken; a value that is not such a list is refused, and nothing is stored.
+ * The setting of each age band's default line takes a list of lines, each with the age its band starts at, and refuses
+ * any other value (AGE-3).
  */
 final class AgeBandDefaultLinesSettingTest extends SystemTestCase
 {

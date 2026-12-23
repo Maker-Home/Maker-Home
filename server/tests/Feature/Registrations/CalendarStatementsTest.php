@@ -24,16 +24,14 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * What the calendar costs as a page grows (EVT-2, EVT-3, EVT-12): what registering would
- * answer for each event, told to a signed-in caller as `yours`, is asked of the whole page at once, so the
- * list of a month of classes runs as many statements for fifty classes as for ten, for an admin with All
- * permissions and for a member, the whole month, the classes the member teaches and their own. The month
- * holds classes taught by the member and by another, registrations, a waiting list, a class whose program
- * requires a certification the member lacks, one whose requirement they have on its way, and one that
- * refreshes a certification they do not hold, so every check of registering is asked.
+ * What the calendar costs as a page grows: what registering would answer for each event is asked of the whole page at
+ * once, so a month of classes runs as many statements for fifty classes as for ten, for an admin and for a member
+ * (EVT-2, EVT-3, EVT-12).
  *
- * Its test takes seconds and is in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The month holds classes taught by the member and by another, registrations, a waiting list, a class whose program
+ * requires a certification the member lacks, one whose requirement they have on its way, and one that refreshes a
+ * certification they do not hold, so every check of registering is asked. The tests marked slow are out of the default
+ * run: `mh test phpunit integration --group slow`.
  */
 final class CalendarStatementsTest extends WaitlistTestCase
 {

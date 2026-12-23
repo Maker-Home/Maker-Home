@@ -14,12 +14,9 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key makes a signature request for a person (MEM-22, AGR-6, API-22,
- * AUD-1): a key given the permission to record paper forms shows a code or emails the link as an admin
- * does, and the request names the key as who made it and no person, with the key as its audit entry's
- * actor. A repeat of the same press makes one. The key is given only to a reader who may see integration
- * keys. The request stays open while the key still holds the permission, so the person signs through it,
- * and ends once the key is revoked.
+ * An integration key makes a signature request for a person as an admin does, the request naming the key as who made it
+ * and no person, staying open while the key holds the permission and ending once it is revoked (MEM-22, AGR-6, API-22,
+ * AUD-1).
  */
 final class KeySignatureRequestTest extends PersonSignatureRequestsTestCase
 {

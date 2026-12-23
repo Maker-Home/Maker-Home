@@ -13,9 +13,8 @@ use App\Support\SignInPages\SignInPagesSettings;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Links emailed to one address at strangers' asking are held to an hour's number and a day's, beside
- * the minute's, and a browser that has signed in with the address has a day's number of its own
- * (SEC-14, NTF-7, SEC-63).
+ * Links emailed to one address at strangers' asking are held to an hour's number and a day's, beside the minute's, and
+ * a browser that has signed in with the address has a day's number of its own (SEC-14, NTF-7, SEC-63).
  */
 final class LinksToOneAddressTest extends SignInPagesTestCase
 {

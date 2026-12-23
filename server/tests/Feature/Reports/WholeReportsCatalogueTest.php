@@ -13,12 +13,8 @@ use App\Support\Permissions\GrantLimit;
 use Database\Fixtures\ProgramFixture;
 
 /**
- * The catalogue of reports lists exactly those its caller may run (REP-7, listReports):
- * a report of every record is left out for a caller who holds its permission for some records alone, as
- * the run refuses it, so a list's Export can be drawn disabled from the catalogue. A steward of one area
- * is not listed the tools, the access record, the certification holdings or the certifications, an
- * instructor for one program not the certification holdings, and a member not the programs, though each lists
- * its own of them, and an admin who holds each permission for every record is listed each.
+ * The catalogue of reports, listReports, lists exactly those its caller may run: a report of every record is left out
+ * for a caller who holds its permission for some records alone, as the run refuses it (REP-7).
  */
 final class WholeReportsCatalogueTest extends ReportsTestCase
 {

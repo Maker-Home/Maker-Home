@@ -27,18 +27,13 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\FakeActorContext;
 
 /**
- * The list of certification holdings as a report (REP-3, ADM-1, CERT-6, CERT-13): it gives
- * the holdings the list gives under the same filters, by the same names, in the list's order, each
- * standing as the list says it; a run for a past day holds the holdings on file by its end, each standing
- * on that day; a filter the list refuses finds none; and a run costs the same statements for one holding
- * as for fifty-one. The filter of what a certification carries gives what the list gives, and only to a
- * caller who sees the roles of every person, as the list takes it. Certifications decide access, so the report is refused to a caller without the
- * permission that views holdings, and to an area's steward or a program's instructor who holds it for
- * those alone, whether run, saved as a view or scheduled; and a caller who may not see a holder's name is
- * given no row of them, as the list gives them none.
+ * The list of certification holdings as a report: it gives the holdings the list gives under the same filters, each
+ * standing as the list says it, a run for a past day holding each as it stood that day, refused to a caller who holds
+ * the permission for some records alone, and costing the same statements for one holding as for fifty-one (REP-3,
+ * ADM-1, CERT-6, CERT-13).
  *
- * Holdings are made of certifications of the test's own and looked for by those certifications, since
- * other tests of the run leave holdings of their own.
+ * Holdings are made of certifications of the test's own and looked for by those certifications, since other tests of
+ * the run leave holdings of their own.
  */
 final class CertificationHoldingListReportTest extends ReportsTestCase
 {

@@ -19,13 +19,9 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Purchases\ShownPurchaseTotal;
 
 /**
- * Registering while the migration of the walk-in codes is pending (EVT-40, EVT-3;
- * docs/codingStandards.md, Code survives a pending migration): the columns that name a code are taken
- * away inside a transaction that is rolled back, and the server's code, asked afresh whether they are
- * there, registers as it did before them. A member registers by saved method, and a visitor opens a
- * purchase and pays it, which asks the code a purchase holds; the roster names who let each in, as
- * someone who reads every registration reads it; and a registration made past a requirement is answered
- * as one, which asks whether it was made with a code.
+ * Registering while the migration of the walk-in codes is pending: the server's code, asked afresh whether the columns
+ * that name a code are there, registers as it does without them, by saved method and by a purchase, and the roster
+ * names who let each in (EVT-40, EVT-3; `docs/codingStandards.md`, Code survives a pending migration).
  */
 final class WalkInColumnsPendingTest extends WalkInsTestCase
 {

@@ -50,22 +50,11 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 use Tests\Support\Registrations\ProgramAgreementsAsked;
 
 /**
- * What a class asks to be signed (CNT-7, AGR-4, AGR-5, AGR-6, AGR-8, EVT-12): the agreement, where it
- * asks it, then each agreement its program carries, by the one rule of who is current, in an organization whose
- * time zone is not UTC. Each is named to the person in `yours.toSign` until they are current in it, and again
- * once a new version's day to sign again by comes; registering is offered all of them and holds for none; the
- * roster and the check-in say each that is left, with who still signs it; and a check-in waits until the last is
- * current, however it is signed: through a code or a link that asks one document, on paper, or on their own. It
- * waits so for a document added to the program after the person arrived, for a check-in an integration key or an
- * admin who does not teach the class made, and for a registration an import brought. The program's documents are
- * asked in its order, as it is reordered, and the agreement it also carries once. A request may not name another
- * program's document, and one whose document is retired after it was made reads ended and signs nothing. A
- * session of an event, and a door, ask the agreement alone, and a retired document is asked by nobody. The confirmation
- * names the program's documents, each with its link.
+ * What a class asks to be signed: the agreement, where it asks it, then each agreement its program carries, in its
+ * order, each named in `yours.toSign` until the person is current in it, a check-in waiting until the last is current
+ * however it is signed, and a retired document asked by nobody (CNT-7, AGR-4, AGR-5, AGR-6, AGR-8, EVT-12).
  *
- * Its tests of the statements the roster, the check-in list and a person's list of sessions cost take seconds, so
- * they are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class ProgramAgreementsTest extends SignatureRequestsTestCase
 {

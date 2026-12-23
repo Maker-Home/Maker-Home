@@ -48,14 +48,10 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A registration refunded whole lets nobody in (EVT-35, EVT-36, ACC-2, P5, P6): a seat
- * bought and paid at the test's plugin, refunded through an order on its payment, lets its pass and its
- * person's badge in while the refund is on its way, and neither once it succeeded; a part refund stops
- * nothing, and so does a refund that failed; a dispute lost counts as a refund; a seat voided whole into
- * credit, whether a payment or credit paid it, is given back as well, and a seat waived or free never is;
- * two seats on one payment are each worked out by their own lines; the registration stays confirmed and
- * its seat taken; and the registrations' reader works out whether each is refunded in the same number of
- * statements, pinned, for one registration and for three. The clock is stopped.
+ * A registration refunded whole lets nobody in: its pass and its person's badge go in while the refund is on its way
+ * and neither once it succeeded, a part refund or a failed refund stops nothing, a dispute lost counts as a refund, a
+ * seat voided whole into credit is given back as well, and whether each is refunded is read in the same statements for
+ * one registration and for three (EVT-35, EVT-36, ACC-2, P5, P6).
  */
 final class RefundedRegistrationAccessTest extends SessionPurchasesTestCase
 {

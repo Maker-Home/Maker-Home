@@ -15,13 +15,9 @@ use Database\Fixtures\ProgramFixture;
 use PragmaRX\Google2FA\Google2FA;
 
 /**
- * Who may see what of the certification reports (REP-7, REP-4, CERT-6): each needs the
- * permission that views holdings for every record, so a caller without it, and an area's steward or a
- * program's instructor who holds it for those alone, is refused the run, a saved view and a schedule; the
- * grants name a granter only to a caller who may see their name, the rows that name nobody given to
- * anyone who runs it; an export of the grants needs the permission to export personal data, and one of
- * the holders, which names nobody, does not; a token narrowed to reports alone is refused each, and one
- * that includes certifications runs it; and an integration key that holds the permissions runs each.
+ * Who may see what of the certification reports: each needs the permission that views holdings for every record, the
+ * grants name a granter only to a caller who may see their name, an export of the grants needs the permission to export
+ * personal data, and a token narrowed to reports alone is refused each (REP-7, REP-4, CERT-6).
  */
 final class CertificationReportsVisibilityTest extends CertificationReportsTestCase
 {

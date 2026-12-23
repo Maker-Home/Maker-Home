@@ -20,12 +20,9 @@ use App\Support\Registrations\RegistrationCanceled;
 use Carbon\CarbonImmutable;
 
 /**
- * Where a signature request stands (AGR-6), worked out each time and never stored: each
- * cause of `ended` ends it, so nobody signs through it. Its maker taken off the class or suspended, or an
- * admin's role ended; a signature given another way; the session's attendance submitted, or the class
- * canceled; the registration canceled; the end of the session's day; and the clock. A registration not
- * confirmed, or a class on another day, gets no request, and a canceled registration is checked in by
- * no signature.
+ * Where a signature request stands, worked out each time and never stored: each cause of `ended` ends it, its maker
+ * taken off the class or suspended, a signature given another way, the session's attendance submitted or the class
+ * canceled, the registration canceled, the end of the session's day, and the clock (AGR-6).
  */
 final class SignatureRequestStatusTest extends SignatureRequestsTestCase
 {

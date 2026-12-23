@@ -54,11 +54,9 @@ use Tests\Support\RateLimits\LimiterStore;
 use Tests\Support\SignInPages\CountingHasher;
 
 /**
- * Passport's two addresses, as this system narrows them (API-14, API-15, API-24): the authorization code flow with
- * PKCE, end to end, from a browser signed in at the sign-in pages to a token the API accepts; the hand-off to the
- * sign-in page for a browser that is not; a request without an S256 challenge, with a wrong verifier or to an address
- * not registered, refused; a code or a renewal value presented a second time ending the sign-in session and every token
- * of it; renewal rotating; and a removed client able to do nothing.
+ * Passport's two addresses, as this system narrows them: the authorization code flow with PKCE end to end, a request
+ * without an S256 challenge or to an address not registered refused, a code or a renewal value presented a second time
+ * ending the sign-in session, renewal rotating, and a removed client able to do nothing (API-14, API-15, API-24).
  */
 final class OAuthUrlsTest extends SignInTestCase
 {

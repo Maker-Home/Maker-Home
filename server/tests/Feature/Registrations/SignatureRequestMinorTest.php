@@ -21,15 +21,9 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Agreements\TestAgreements;
 
 /**
- * A person under 18 signed for at the door (AGR-6, AGR-8, AGE-7): the full set, since it
- * decides who is current in the agreement. Through a signature request a parent or guardian signs their part
- * in the name they type, with no guardian on record named, and the signature is marked so. Once the
- * person's own is signed too, through the same request, they are current, so they are checked in, and it
- * stops counting on their eighteenth birthday as a guardian's does.
- * A minor with a guardian on record is signed for the same way, and the guardian's own signing is as it
- * was. The mark is refused from every other way of signing, and the day by which everyone signs again
- * holds for it as for any signature. While the column's migration is pending, signing and who is
- * current are as they were.
+ * A person under 18 signed for at the door: through a signature request a parent or guardian signs their part in the
+ * name they type, the person is current once their own is signed too, the signature stops counting on their eighteenth
+ * birthday, and the mark is refused from every other way of signing (AGR-6, AGR-8, AGE-7).
  */
 final class SignatureRequestMinorTest extends SignatureRequestsTestCase
 {

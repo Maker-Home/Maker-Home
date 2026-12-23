@@ -12,15 +12,12 @@ use Tests\ApiTestCase;
 use Tests\Support\Database\ClassDatabaseOfItsOwn;
 
 /**
- * The small sample set loaded as of each of the next seven days: each load ends well, whatever day of the
- * week it falls on and whichever of the set's classes have ended by then. Each day's load is rolled back, so
- * each is a whole load into the class's empty database, as a first load on that day would be.
+ * The small sample set loaded on each of the next seven days ends well, whatever day of the week it falls on and
+ * whichever of the set's classes have ended by then.
  *
- * Each day is a test of its own, so the integration suite, which deals each test of a slow class as a run
- * of its own, loads the seven days beside each other.
- *
- * It takes seconds, so it is in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * Each day is a test of its own, so the integration suite, which deals each test of a slow class as a run of its own,
+ * loads the seven days beside each other. The tests marked slow are out of the default run: `mh test phpunit
+ * integration --group slow`.
  */
 #[Group('slow')]
 final class SampleSetNextDaysTest extends ApiTestCase
@@ -75,7 +72,7 @@ final class SampleSetNextDaysTest extends ApiTestCase
     }
 
     /**
-     * Load the set as of a number of days on, rolled back after, and hold that the load ended well.
+     * Load the set a number of days on, rolled back after, and hold that the load ended well.
      *
      * @param  int  $days  How many days on.
      */

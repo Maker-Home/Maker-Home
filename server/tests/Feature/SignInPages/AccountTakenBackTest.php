@@ -16,10 +16,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * What one address is, and who may still reach it, once others have spent its counts (SEC-14, SEC-16, SEC-20, SEC-63,
- * MSG-6): a spelling the counts take for another address finds nobody; a new password makes a stranger of a browser
- * that knew the address; a person's own asks for a new sign-in address are held to a day's number; and an address on
- * the do-not-send list is sent a stranger's link once a day at most.
+ * What one address is, and who may still reach it, once others have spent its counts: a spelling the counts take for
+ * another address finds nobody, a new password makes a stranger of a browser that knew the address, a person's own asks
+ * for a new sign-in address are held to a day's number, and an address on the do-not-send list is sent a stranger's
+ * link once a day at most (SEC-14, SEC-16, SEC-20, SEC-63, MSG-6).
  */
 final class AccountTakenBackTest extends SignInPagesTestCase
 {

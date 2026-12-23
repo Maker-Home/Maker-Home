@@ -48,15 +48,12 @@ use Tests\Support\StaticSettings;
 use Tests\TestCase;
 
 /**
- * Jobs a person schedules (OPS-12, AUD-4, OPS-11): each row is added to Laravel's schedule on its schedule; its run is
- * the system's doing at that person's request; a one-off row runs in the background and is then removed; nothing that
- * does not declare itself schedulable ever runs, whatever a row says; and a migration's deferred steps are scheduled as
- * a one-off row that the next tick runs.
+ * Jobs a person schedules: each row is added to the schedule on its schedule and run as the system's doing at that
+ * person's request, a one-off row is removed after its run, nothing that does not declare itself schedulable ever runs,
+ * and a migration's deferred steps are scheduled as a one-off row the next tick runs (OPS-12, AUD-4, OPS-11).
  *
- * A row a test leaves is on a schedule no other test's tick fires, or is removed by the test that made it.
- *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs: `mh test
- * phpunit integration --group slow`.
+ * A row a test leaves is on a schedule no other test's tick fires, or is removed by the test that made it. The tests
+ * marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class ScheduledJobsTest extends TestCase
 {

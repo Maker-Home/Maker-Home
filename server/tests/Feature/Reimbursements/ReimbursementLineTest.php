@@ -18,13 +18,9 @@ use App\Support\Reports\ReportRowValues;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * The step from a reimbursement request on a class to a line paid out (PAY-75 to PAY-77, PAY-79,
- * P6, P7), in full, since it moves money: an approval writes one `reimbursement` line, approved as made, for the amount asked
- * or another amount not below nothing with a reason, in the same transaction; a request answered once is
- * refused every other answer; the working out of what an instructor earned, and the treasurer's figure, read pay
- * alone and leave a reimbursement line as it is; a payment covers reimbursement lines beside pay; a void writes
- * the negating line, refused while the line is paid; a key acts as the treasurer does; the treasurer approves
- * their own; and the reports keep reimbursements apart from earnings.
+ * The step from a reimbursement request on a class to a line paid out: an approval writes one `reimbursement` line in
+ * its transaction, a request answered once is refused every other answer, a payment covers reimbursement lines beside
+ * pay, and the reports keep reimbursements apart from earnings (PAY-75 to PAY-77, PAY-79, P6, P7).
  */
 final class ReimbursementLineTest extends ReimbursementRequestsTestCase
 {
@@ -225,7 +221,6 @@ final class ReimbursementLineTest extends ReimbursementRequestsTestCase
     {
         $teacher = $this->people->withSignIn();
         [$session, $payLine] = $this->taughtLine($teacher, 5000);
-        // The class was submitted some days ahead; the reports are read once it is past.
         $this->travelTo(now()->addDays(5));
         [, $as] = $this->treasurer();
         $this->approve($this->asked($session, $teacher, 1250), [], $as)->assertStatus(200);

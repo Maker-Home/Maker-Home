@@ -16,14 +16,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\IntegrationKeys\IntegrationKeysTestCase;
 
 /**
- * The list of every personal token (API-18, SEC-10, SEC-21, PRM-12, PRM-15): a caller who
- * holds `members.personalToken.delete` apart from any one person is given every live token of the people whose
- * sign-in they are shown, the newest first, each with its person, and never a token's secret. A token
- * ended or revoked is left out; `personId` keeps to one person. A role that carries the permission and not
- * the sight of other people's sign-ins gives its holder only their own tokens, left out before the list is
- * paged, and a payer, a guardian or another adult of the household with that role is given none of the
- * person's. A caller without the permission is refused, a personal token is given what its person is, a
- * key what its permissions give, and a page costs the same statements however many rows it holds.
+ * The list of every personal token: a caller who holds `members.personalToken.delete` apart from any one person is
+ * given every live token of the people whose sign-in they are shown, never a token's secret, and a page costs the same
+ * statements however many rows it holds (API-18, SEC-10, SEC-21, PRM-12, PRM-15).
  */
 final class ListAllPersonalTokensTest extends IntegrationKeysTestCase
 {

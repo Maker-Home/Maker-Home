@@ -18,12 +18,8 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\TableText;
 
 /**
- * setReferralCode (REF-1, SEC-10, PRM-15): a member in good standing or grace gets their own
- * code, made at the first ask and the same at every ask after, with the link that carries it; a person who
- * is not a member, or whose membership lapsed, does not hold the permission; good standing reaches the
- * person's own record alone, so another member, a household's adult among them, is answered as an id that
- * names nobody, while a role or a key that carries the permission reaches anyone. Nothing is given while
- * referrals are off. A permission, so each protection has its test.
+ * setReferralCode: a member in good standing or grace gets their own code, the same at every ask, good standing
+ * reaching their own record alone, and nothing is given while referrals are off (REF-1, SEC-10, PRM-15).
  */
 final class ReferralCodeTest extends MembershipsTestCase
 {

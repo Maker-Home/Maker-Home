@@ -9,6 +9,10 @@ use App\Http\Controllers\Stage\ShowClientReturn;
 use App\Support\Database\RuntimeEnvironment;
 use Tests\TestCase;
 
+/**
+ * A browser sent back to a client on the stage lands on a plain page that keeps nothing, and outside the testing
+ * environment the address answers not found.
+ */
 final class ShowClientReturnTest extends TestCase
 {
     public function test_a_browser_sent_back_to_a_client_on_the_stage_lands_on_a_plain_page_that_keeps_nothing(): void

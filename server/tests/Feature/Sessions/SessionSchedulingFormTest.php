@@ -27,11 +27,9 @@ use Tests\Support\MailingLists\QueuedJobWithId;
 use Tests\Support\SignInPages\RecordingNotifier;
 
 /**
- * What the form that schedules a class reads, the read of who is calling, and the notice to the events
- * role (EVT-11, POR-12, NTF-5): `readSessionScheduling` answers a person's own programs and
- * the areas, and another person's id as one that names nobody; `schedulesSessions` says whether there is a
- * program to offer; and a class scheduled tells the holders of the events role, never the instructor, and
- * nobody once it is canceled.
+ * What the form that schedules a class reads, the read of who is calling, and the notice to the events role:
+ * `readSessionScheduling` answers a person's own programs and the areas, `schedulesSessions` says whether there is a
+ * program to offer, and a class scheduled tells the events role and not the instructor (EVT-11, POR-12, NTF-5).
  */
 final class SessionSchedulingFormTest extends SessionSchedulingTestCase
 {

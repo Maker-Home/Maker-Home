@@ -15,12 +15,10 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * The one export path (REP-3, REP-7): a run of a report given as a file downloaded
- * as one, every export recorded with who, what, how many rows and to whom. A test's own report is given
- * as a file, as the voting roll and the accounting export are; the list of people is not.
+ * The one export path: a run of a report given as a file downloaded as one, every export recorded with who, what, how
+ * many rows and to whom (REP-3, REP-7).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class ReportExportsTest extends ReportsTestCase
 {

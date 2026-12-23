@@ -18,12 +18,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Access\ToolSessionsTestCase;
 
 /**
- * Tool hours (REP-4, ACC-9, REP-9), run through the engine as a client runs it, over
- * sessions opened by real scans at real readers: each tool's sessions, its people once each and the time
- * its sessions ran, each session's length as its own answer gives it, so one scanned off counts to its
- * end, one still open counts so far and one never ended counts to its limit; kept to an area and the areas
- * inside it; refused to a steward of some areas; and read in the same statements for many sessions as for
- * one. Tools are made by the test and looked for by name, since other tests leave sessions of their own.
+ * Tool hours, run through the engine over sessions opened by real scans at real readers: each tool's sessions, its
+ * people once each and the time its sessions ran, kept to an area and the areas inside it, refused to a steward of some
+ * areas, and read in the same statements for many sessions as for one (REP-4, ACC-9, REP-9).
  */
 final class ToolHoursReportTest extends ToolSessionsTestCase
 {

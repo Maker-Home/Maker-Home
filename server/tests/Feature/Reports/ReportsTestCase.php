@@ -56,12 +56,13 @@ use Tests\Support\Reports\RecordingNotifier;
 use Tests\Support\Reports\SampleReport;
 
 /**
- * The base of the reports part's tests, on the memberships part's base: real callers, the real
- * permission function, every setting at its default as values a test can change. The notifier records
- * what it would send, unless a test asks for the real one over a message transport of its own. A test
- * declares reports of its own under keys of its own, and where it exports, a local disk store of its own
- * keeps the files. A test of a scheduled job runs it through the schedule's own event, as a tick does,
- * under the real actor context with nobody acting.
+ * The base of the reports part's tests, on the memberships part's base.
+ *
+ * It gives each test real callers, the real permission function and every setting at its default as values a test can
+ * change; the notifier records what it would send, unless a test asks for the real one over a message transport of its
+ * own; a test declares reports of its own under keys of its own, and where it exports, a local disk store of its own
+ * keeps the files; and a test of a scheduled job runs it through the schedule's own event, as a tick does, under the
+ * real actor context with nobody acting.
  */
 abstract class ReportsTestCase extends MembershipsTestCase
 {

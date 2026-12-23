@@ -18,19 +18,12 @@ use Tests\Support\Sessions\ConcurrentSessionChange;
 use Tests\Support\TestClock;
 
 /**
- * Two writes that take two sessions of one run, sent at once (EVT-15, API-28): each takes the
- * run's first session before any other session of the run, so neither waits on the other reversed and neither
- * is run again. Each call runs in a process of its own, and the test holds the run's first session until both
- * wait for a lock, so the two meet holding what each took before it. Two moves of all sessions named from two
- * sessions of the run both end, one after the other, the second refused as changed since its read; a move of
- * all sessions and a repeat of the run's last session both end, one after the other, the repeat following the
- * times as moved; two cancels of all sessions named from two sessions of the run both end, one after the
- * other, the second refused as changed since its read, and each session is canceled once; a repeat of the
- * run's last session that waited on a cancel of all sessions is refused, and leaves the rule as the cancel ended it;
- * a closure that cancels two sessions of a run, with its announcement, and an edit of all sessions named from
- * the later of them both end, one after the other, each session canceled once.
+ * Two writes that take two sessions of one run, sent at once: each takes the run's first session before any other
+ * session of the run, so neither waits on the other reversed and neither is run again, and the second of two is refused
+ * as changed since its read (EVT-15, API-28).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * The test holds the run's first session until both processes wait for a lock, so the two meet holding what each took
+ * before it. Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class RunLockOrderTest extends SessionsTestCase

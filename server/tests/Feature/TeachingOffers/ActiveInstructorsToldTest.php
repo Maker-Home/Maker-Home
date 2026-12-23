@@ -10,9 +10,8 @@ use App\Services\TeachingOffers\InstructorsOfTeacherNeeded;
 use App\Support\Notifications\NotificationTarget;
 
 /**
- * Who is told that a program or a class needs a teacher (EVT-18, CERT-11): the program's
- * active instructors alone, for both hooks, with the address of the Teaching page. An instructor who is not
- * active is told nothing and still offers to teach.
+ * Who is told that a program or a class needs a teacher: the program's active instructors alone, for both hooks, and an
+ * instructor who is not active is told nothing and still offers to teach (EVT-18, CERT-11).
  */
 final class ActiveInstructorsToldTest extends TeachingOffersTestCase
 {

@@ -13,11 +13,9 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Who is refused a search result's neighbors, and who is told it is not there (SEC-10,
- * ADM-1, API-18), through the whole API layer: the caller is judged before anything is looked for, so a
- * personal token its person narrowed to another area is refused, naming the group's key, for a person on
- * record and for an id of none alike, and the engine is not asked; the same person's token that is not
- * narrowed is given the person and told an id of none is not found.
+ * Who is refused a search result's neighbors, and who is told it is not there: the caller is judged before anything is
+ * looked for, so a narrowed token is refused alike for a person on record and for an id of none (SEC-10, ADM-1,
+ * API-18).
  */
 final class SearchNeighborsRefusalTest extends SearchTestCase
 {

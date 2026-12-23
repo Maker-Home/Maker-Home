@@ -10,11 +10,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Hardware\ConcurrentHardwareAct;
 
 /**
- * Two pointings of one idle check-in tablet at two classes at the same moment, each in a process of its own,
- * released together from a gate (HW-11, AUD-1): one is taken and the other finds the tablet
- * taken, and the tablet is pointed at the class of the one taken, with one audit entry.
+ * Two pointings of one idle check-in tablet at two classes at the same moment: one is taken and the other finds the
+ * tablet taken, with one audit entry (HW-11, AUD-1).
  *
- * Races, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class CheckInTabletRacesTest extends CheckInTabletTestCase

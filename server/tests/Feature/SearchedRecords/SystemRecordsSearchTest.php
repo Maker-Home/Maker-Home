@@ -20,11 +20,9 @@ use App\Support\Search\SearchDocument;
 use Tests\ApiTestCase;
 
 /**
- * Searching plans, roles, registered clients and plugins (ADM-13, ADM-14), through the
- * whole API layer: each found by name by a caller who may view its type, a plugin with its state, past once
- * off; nothing for a caller who may not view the type, and nothing of a retired role or a removed client,
- * whatever the copy holds; an integration key found by no search, where a client of the same name is; and a
- * write through the API, once the queue is drained, leaving the document a rebuild would.
+ * Searching plans, roles, registered clients and plugins: each found by name by a caller who may view its type, a
+ * plugin past once off, nothing of a retired role or a removed client, an integration key found by no search, and a
+ * write through the API leaving the document a rebuild would (ADM-13, ADM-14).
  */
 final class SystemRecordsSearchTest extends SearchedRecordsTestCase
 {

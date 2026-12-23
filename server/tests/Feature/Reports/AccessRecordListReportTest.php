@@ -45,17 +45,13 @@ use Tests\Support\Hardware\DeviceKeys;
 use Tests\Support\Reports\WithheldForEveryRecord;
 
 /**
- * The access record as a report (REP-3, ADM-1, ACC-13, SEC-10): it gives the checks the list
- * gives under each of its filters, by the same names, newest first, a preset of days resolved on the run's
- * day; a run for a past day holds the checks on file by its end; a value the list refuses finds nothing; a
- * filter on a tool, an area or hardware asks what the list asks for it, on a run, a saved view and a
- * schedule; a holder kept to one area is refused all three; a check of a person whose name the caller may not
- * see is in no row, while one of nobody is; a place column is empty to a reader without its permission on a
- * check of nobody as on a person's, and a run grouped by it gives that reader one group with an empty key; an
- * export holds nothing that was scanned; and a run costs the same statements for fifty more checks.
+ * The access record as a report: it gives the checks the list gives under each of its filters, by the same names, a run
+ * for a past day holding the checks on file by its end, a filter on a place asking what the list asks for it, an export
+ * holding nothing that was scanned, and a run costing the same statements for fifty more checks (REP-3, ADM-1, ACC-13,
+ * SEC-10).
  *
- * The clock is stopped at a moment of this test's own, and checks are made in areas of the test's own and
- * looked for by those areas, since other tests of the run leave checks of their own.
+ * The clock is stopped at a moment of this test's own, and checks are made in areas of the test's own and looked for by
+ * those areas, since other tests of the run leave checks of their own.
  */
 final class AccessRecordListReportTest extends ReportsTestCase
 {

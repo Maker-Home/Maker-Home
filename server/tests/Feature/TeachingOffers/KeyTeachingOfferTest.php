@@ -11,10 +11,8 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key accepts and declines an offer to teach (EVT-18, API-22, AUD-1): a key
- * given the permissions ends an offer, and the offer names the key and no person, with the key as its audit
- * entry's actor. A repeat of the same press ends it once. The answer shows nobody who ended it, so it gains
- * no field.
+ * An integration key accepts and declines an offer to teach, the offer naming the key and no person, with the key as
+ * its audit entry's actor, and a repeat ending it once (EVT-18, API-22, AUD-1).
  */
 final class KeyTeachingOfferTest extends TeachingOffersTestCase
 {

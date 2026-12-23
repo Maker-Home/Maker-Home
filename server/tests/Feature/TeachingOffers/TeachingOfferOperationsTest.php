@@ -21,13 +21,9 @@ use Carbon\CarbonImmutable;
 use Database\Fixtures\SessionFixture;
 
 /**
- * The operations of offers to teach (EVT-18, P12, SEC-10, SEC-17): one of a program's
- * instructors offers to teach the program while it needs a teacher, or a session of it that is coming with no
- * instructor; a person who is no instructor, an instructor of another program, a personal token and a key
- * are refused, and so is an offer for what needs no teacher, a second offer and one after the need ended.
- * The instructor lists their own and an admin every one; the instructor withdraws theirs and an admin
- * declines one with a reason. Another person's id, and another person's offer, are refused as one that
- * names nothing. Nothing an offer answers names a person who asked for the program.
+ * The operations of offers to teach: one of a program's instructors offers while the program or a coming session of it
+ * needs a teacher, lists and withdraws their own, an admin lists every one and declines one with a reason, and nothing
+ * an offer answers names a person who asked for the program (EVT-18, P12, SEC-10, SEC-17).
  */
 final class TeachingOfferOperationsTest extends TeachingOffersTestCase
 {

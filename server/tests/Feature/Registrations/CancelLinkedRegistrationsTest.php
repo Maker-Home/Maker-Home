@@ -15,18 +15,10 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * A cancel of a registration that others of the person's are linked to (CERT-5, EVT-7):
- * refused `cancelsLinked`, naming them with how each is linked, with nothing canceled; sent again with
- * `cancelLinked`, it and each linked one, down a chain and up to the earlier seats nothing else needs, are
- * canceled in one transaction, each given back by its own session's terms. A payment still going through on
- * a linked one refuses the whole cancel. One nothing is linked to is canceled as before. An admin and a
- * key are refused and agree the same way, and each linked one is canceled as an admin's cancel, naming
- * them. The answer names each registration canceled with what was given back for each. The link that
- * manages one registration cancels it alone, so it is refused where any is linked. A later seat held
- * unpaid is canceled with the chain, and a guardian cancels a child's chain. An earlier session begun is
- * never canceled with a later one. The set is worked out again once the linked rows are locked: a sibling
- * registered meanwhile keeps the earlier seat, and one that joins the set refuses the cancel anew. A repeat with the same key replays, another key gives nothing twice,
- * and a stale tag writes nothing.
+ * A cancel of a registration that others of the person's are linked to is refused `cancelsLinked` naming them, and sent
+ * again with `cancelLinked` cancels it and each linked one, down a chain and up to the earlier seats nothing else
+ * needs, in one transaction, each given back by its own session's terms, the set worked out again once the linked rows
+ * are locked (CERT-5, EVT-7).
  */
 final class CancelLinkedRegistrationsTest extends OnItsWayTestCase
 {

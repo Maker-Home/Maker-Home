@@ -30,14 +30,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\SignInPages\SampleAdmins;
 
 /**
- * The development sign-in (OPS-37, SEC-21, SEC-59): on a development machine anyone signing in with their password, the
- * sample admin with the sample password among them, has the role's powers live at once, with no second factor asked,
- * recorded as a development sign-in and never as a second factor, and a second factor they set up stays in place; the
- * two timers still run, and signing in again brings the powers back; a reauthentication is given with the password. In
- * a test run as it normally is and in production the sample password is refused outright, as too short, at the sign-in
- * and at the reauthentication (SEC-20), and a person with a second factor is asked for it. The sample password stays
- * too short for anyone but a sample admin, there too. The refusal at the sign-in in a test run and in production is
- * pinned for each sample admin.
+ * The development sign-in: on a development machine anyone signing in with their password has the role's powers live at
+ * once with no second factor asked, recorded as a development sign-in, while in a test run and in production the sample
+ * password is refused as too short (OPS-37, SEC-21, SEC-59, SEC-20).
  *
  * The sample admin is one person for the whole run, so a test that sets a second factor up on them removes it before it
  * ends.

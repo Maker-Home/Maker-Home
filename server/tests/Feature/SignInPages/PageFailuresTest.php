@@ -13,13 +13,10 @@ use Illuminate\Support\Facades\DB;
 use Tests\Feature\SecondFactorPages\SecondFactorPagesTestCase;
 
 /**
- * The failure limit on the sign-in pages, with the clock stopped (SEC-7, SEC-20, SEC-63):
- * a counted page that sends a form back with what was wrong, a wrong password, a wrong one-time or
- * recovery code, or a form with faults, is one failure of the sign-in class against the browser's
- * address, and past the class's number every counted page from that address is answered over the limit
- * with the time to the minute's end, drawn as a page, while another address is answered as ever. Drawing
- * a page counts nothing, the pages' own step of the public reading class reads no mark, and the wait
- * after too many wrong passwords for one account is what it was. Nothing typed is kept or shown.
+ * The failure limit on the sign-in pages: a counted page that sends a form back is one failure of the sign-in class
+ * against the browser's address, past the class's number every counted page from that address is answered over the
+ * limit while another address is answered as ever, drawing a page counts nothing, and nothing typed is kept or shown
+ * (SEC-7, SEC-20, SEC-63).
  */
 final class PageFailuresTest extends SecondFactorPagesTestCase
 {

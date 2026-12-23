@@ -20,10 +20,11 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Once;
 
 /**
- * The base of the tests of the flows the server's pages and a first-party frontend's operations both
- * run: beside the pages through the whole kernel, a call of a flow as a first-party frontend's operation
- * makes it, on the browser session the pages' cookie names, with the frontend's address kept on the
- * request where the first-party step keeps it.
+ * The base of the tests of the flows the server's pages and a first-party frontend's operations both run.
+ *
+ * Beside the pages through the whole kernel, a call of a flow as a first-party frontend's operation makes it, on the
+ * browser session the pages' cookie names, with the frontend's address kept on the request where the first-party step
+ * keeps it.
  */
 abstract class FlowsTestCase extends SecondFactorPagesTestCase
 {

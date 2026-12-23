@@ -10,11 +10,8 @@ use App\Services\Search\SearchResources;
 use App\Support\Search\SearchDocument;
 
 /**
- * One group's pages of lines (ADM-13, API-5), through the whole API layer: the group is
- * read whole to its deepest place and every document found is checked against its record before the page
- * is cut, so every page but the last is full, the lines are exactly those that pass in the engine's order,
- * a document whose record the caller may not be given is on no page, every page's total is the count of
- * the lines the caller is given, and a page asks the engine at most three times.
+ * One group's pages of lines: the group is read whole and every document checked against its record before the page is
+ * cut, so every page but the last is full and a page asks the engine at most three times (ADM-13, API-5).
  */
 final class SearchResultPagesTest extends SearchTestCase
 {

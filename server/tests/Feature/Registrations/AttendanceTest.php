@@ -22,11 +22,9 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Agreements\TestAgreements;
 
 /**
- * Taking a session's attendance, one test for each behavior (EVT-9, EVT-10, AGR-6, POR-12): a
- * check-in and its answer and hook, late and left early, a no-show marked and cleared and a check-in that
- * clears it, the refusals that guard a state, the agreement that holds a check-in until the person signs,
- * the roster's row and counts, the person's own read, submitting with its repeat, an event that holds
- * attendance kept at its times, a canceled session refused, and what the check-ins cost.
+ * Taking a session's attendance: a check-in with its answer and hook, a no-show marked and cleared, the agreement that
+ * holds a check-in until the person signs, the roster's row and counts, submitting with its repeat, and what the
+ * check-ins cost (EVT-9, EVT-10, AGR-6, POR-12).
  */
 final class AttendanceTest extends AttendanceTestCase
 {

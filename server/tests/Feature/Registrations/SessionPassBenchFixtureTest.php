@@ -20,10 +20,9 @@ use Database\Fixtures\SessionPassBenchFixture;
 use Tests\Support\FakeActorContext;
 
 /**
- * The bench's sample session pass (EVT-33, EVT-34), as `mh db load-samples` makes it: a
- * nonmember's pass of the text the samples name, for a class held in no area whose access names the area
- * the bench reader is placed at; let in there from the load through its end, and "Not valid here" at
- * an area the class does not name; made once however often the samples are loaded.
+ * The bench's sample session pass, as `mh db load-samples` makes it: a nonmember's pass of the text the samples name,
+ * let in at the bench reader's area alone inside its window, made once however often the samples are loaded (EVT-33,
+ * EVT-34).
  */
 final class SessionPassBenchFixtureTest extends SessionPurchasesTestCase
 {

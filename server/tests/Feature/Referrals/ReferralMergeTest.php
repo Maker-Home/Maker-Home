@@ -13,10 +13,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Feature\Memberships\MembershipsTestCase;
 
 /**
- * A merge of two people's referrals and codes (MEM-14, REF-1): the referrals each made and the
- * one each joined by move to the person kept; one whose two people become one is removed unless it was
- * settled; of two referrals of the one person left, the settled one is kept, or else the earlier; and the
- * person kept keeps their own code, or takes the merged person's where they had none.
+ * A merge of two people's referrals and codes: each referral moves to the person kept, one whose two people become one
+ * is removed unless settled, and the person kept keeps their own code or takes the merged person's (MEM-14, REF-1).
  */
 final class ReferralMergeTest extends MembershipsTestCase
 {

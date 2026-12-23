@@ -29,14 +29,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * A program or a class that needs a teacher (EVT-18, W-51, QUE-2, QUE-3): the job announces
- * `program.teacherNeeded` or `session.teacherNeeded` once when it begins and not again while it lasts,
- * however often it runs, and again once it ends and begins anew; each of the program's instructors is told
- * by that hook, with the demand as a number and nobody's name. Inside the warning days before a class with
- * no instructor, the events role is told once. The events role's task list holds such a program or class while
- * it needs a teacher. The admin's list of sessions filters on it, in the statements the list already costs.
- * A class's claim is let go once it has an instructor, so it is announced again when it loses them. While
- * the offers' migration is pending, a program is read, the job announces nothing and a merge moves nothing.
+ * A program or a class that needs a teacher: the job announces `program.teacherNeeded` or `session.teacherNeeded` once
+ * when it begins and again once it ends and begins anew, each of the program's instructors is told, the events role's
+ * task list holds it, and the admin's list of sessions filters on it (EVT-18, W-51, QUE-2, QUE-3).
  */
 final class TeacherNeededTest extends TeachingOffersTestCase
 {

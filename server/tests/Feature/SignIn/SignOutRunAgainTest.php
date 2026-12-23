@@ -10,8 +10,8 @@ use Illuminate\Http\Request;
 use Illuminate\Session\SessionManager;
 
 /**
- * A browser signed out inside the try of an API write (API-28, S-21): its session and Laravel's
- * guard change in memory, which a rollback does not undo, so a deadlock after it is never run again.
+ * A browser signed out inside the try of an API write marks its try as one never run again, since its session and
+ * Laravel's guard change in memory, which a rollback does not undo (API-28, SEC-21).
  */
 final class SignOutRunAgainTest extends SignInTestCase
 {

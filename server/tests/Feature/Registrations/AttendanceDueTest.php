@@ -36,15 +36,9 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FirstParty\MarkedFrontends;
 
 /**
- * Attendance that is not submitted is chased (EVT-24, QUE-2, QUE-3): the organization's
- * number of days after a session ends, the job announces `session.attendanceDue` once for it,
- * however often it runs and however late, and each instructor is told by that hook, with the class's
- * title, its day and its roster's address; an event nobody teaches tells nobody. One submitted in time,
- * one canceled, a draft, one that takes no registrations here and one with no confirmed registration are
- * never due. The events role's task list holds such a session from its due moment until its attendance is
- * submitted. The setting moves the day. The migration passes over every session already ended when it
- * runs, which is then never due, while one that ends afterwards is told of once; it is run again inside
- * a transaction the test rolls back.
+ * Attendance that is not submitted is chased: the organization's number of days after a session ends, the job announces
+ * `session.attendanceDue` once for it however often it runs, each instructor is told, and the events role's task list
+ * holds the session until its attendance is submitted (EVT-24, QUE-2, QUE-3).
  */
 final class AttendanceDueTest extends AttendanceTestCase
 {

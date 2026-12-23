@@ -26,13 +26,9 @@ use Tests\ApiTestCase;
 use Tests\Support\Search\SessionsTestSource;
 
 /**
- * A result's neighbors among its group's lines of a search (ADM-1, ADM-14), through the
- * whole API layer: the lines on either side of a result, none past either end, a document the final
- * check drops passed over so the neighbors are lines the caller is given, a result no longer among the
- * lines placed by the place its link carried, a record the caller may not be given and an id that names
- * nothing each not found, a group not asked for the caller refused, the input held to its declaration,
- * search not set up or down unavailable, and the cost of one call to the engine and one read of the lines
- * whatever the number of results.
+ * A result's neighbors among its group's lines of a search: the lines on either side, a document the final check drops
+ * passed over, a result gone from the lines placed by the place its link carried, and one call to the engine whatever
+ * the number of results (ADM-1, ADM-14).
  */
 final class SearchNeighborsTest extends SearchTestCase
 {

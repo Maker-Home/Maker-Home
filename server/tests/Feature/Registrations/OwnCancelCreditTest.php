@@ -65,20 +65,9 @@ use Tests\Support\Integrations\FakePaymentGateway;
 use Tests\Support\Payments\GivenPaymentPluginUses;
 
 /**
- * A person's own cancel whose money cannot go back to the method that paid becomes credit they can spend
- * at once (EVT-7, PAY-10, PAY-32, PAY-41): the cancel goes through and the seat is freed,
- * and the share of a seat paid in cash, by check or by a payment recorded by hand, of a credit spent, of a
- * payment whose plugin is switched off and of a share a whole-only company cannot give back, is held as
- * credit of who paid, shown in the payer's credit and in the answer's `heldAsCredit`, alike in a repeat and
- * a read. A line paid part by card and part in cash gives the card's part back to the card and the cash
- * part as credit. A disputed charge still refuses the cancel, and a late cancel with no share gives
- * nothing. A refund the cancel ordered that the company declines later, or that an admin settles by hand
- * as not given back, becomes credit once, however often it is worked; a success reported after that is
- * recorded without giving the money twice. The credit pays the next invoice by itself and the treasurer
- * pays it out by hand. An admin's cancel of a cash seat, and a refund an admin's cancel ordered that
- * fails, give no credit. A session canceled afterwards gives nothing twice. While the migration that keeps
- * whether a refund that fails becomes credit is pending, a failure gives no credit. Payments, so each
- * protection has its test; the clock stands still.
+ * A person's own cancel whose money cannot go back to the method that paid becomes credit they can spend at once: the
+ * share of a seat paid in cash, by credit or by a plugin switched off is held as credit of who paid, a refund the
+ * company declines later becomes credit once, and an admin's cancel gives no credit (EVT-7, PAY-10, PAY-32, PAY-41).
  */
 final class OwnCancelCreditTest extends RegistrationsTestCase
 {

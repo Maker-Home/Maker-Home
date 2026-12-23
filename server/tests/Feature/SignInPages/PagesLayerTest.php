@@ -13,11 +13,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * The layer every sign-in page passes through (SEC-7, SEC-14, SEC-18, SEC-55): an address
- * under `/signIn` that no page answers, and a page asked with a method it does not take, are answered by
- * the pages' own page with every header the pages carry; every page is limited by source before a
- * browser session is opened; and a page that emails a link from a signed-in browser is counted by the
- * address the link goes to, the new address typed or the person's own, from every source.
+ * The layer every sign-in page passes through: an address under `/signIn` that no page answers and a wrong method are
+ * answered by the pages' own page with every header the pages carry, every page is limited by source before a browser
+ * session is opened, and a page that emails a link is counted by the address the link goes to (SEC-7, SEC-14, SEC-18,
+ * SEC-55).
  */
 final class PagesLayerTest extends SignInPagesTestCase
 {

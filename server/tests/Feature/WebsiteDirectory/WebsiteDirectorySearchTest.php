@@ -16,12 +16,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\People\PersonProfileTestCase;
 
 /**
- * What a search of the website directory tells, and of whom (DIR-1 to DIR-4, SEC-10, API-5): a
- * search reads every listed person and matches the words only against what the website directory shows of
- * each, so neither a page nor its cursor tells of a person who is not shown, or of a value that does
- * not show: a person under 18 or with no date of birth by their name alone, a lapsed or suspended
- * person nowhere, and a value whose field was taken out of the website directory, made admins' alone or
- * retired nowhere. Every page but the last is full, and nobody is lost across them.
+ * What a search of the website directory tells, and of whom: the words are matched only against what the directory
+ * shows of each listed person, so neither a page nor its cursor tells of a person or a value that is not shown, and
+ * every page but the last is full (DIR-1 to DIR-4, SEC-10, API-5).
  */
 final class WebsiteDirectorySearchTest extends PersonProfileTestCase
 {

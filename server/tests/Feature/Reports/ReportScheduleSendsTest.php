@@ -48,18 +48,13 @@ use Tests\Support\Reports\SampleReport;
 use Tests\Support\Reports\SortedSampleReport;
 
 /**
- * The reports part's scheduled jobs (REP-5, REP-7, REP-8, SLK-9, SLK-10, AUD-4), each run
- * as the scheduler runs it, under the real actor context with nobody acting, and with the real notifier
- * over a message transport of the test's own where it tells anyone. The purge collects the old
- * downloads' files and the runs that no longer stand, as the system; a schedule's run stands until the
- * schedule is next due, and no longer once it is removed. Each day a schedule is due is sent once, as
- * the system for its maker; a day missed is sent by the next run for its own period; a send left part
- * way is finished; a schedule that outlived its maker sends nothing; a schedule sends the copy of its
- * view; and a post of a report that holds personal data carries no count. Each test starts from no
- * schedule, so a run sends only what the test made.
+ * The reports part's scheduled jobs, each run as the scheduler runs it with nobody acting: each day a schedule is due
+ * is sent once as the system for its maker, a day missed is sent by the next run, a schedule that outlived its maker
+ * sends nothing, and the purge collects the old downloads' files and the runs that have ended (REP-5, REP-7, REP-8,
+ * SLK-9, SLK-10, AUD-4).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * Each test starts from no schedule, so a run sends only what the test made. The tests marked slow are out of the
+ * default run: `mh test phpunit integration --group slow`.
  */
 final class ReportScheduleSendsTest extends ReportsTestCase
 {

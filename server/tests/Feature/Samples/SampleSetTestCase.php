@@ -28,16 +28,14 @@ use Tests\ApiTestCase;
 use Tests\Support\Database\ClassDatabaseOfItsOwn;
 
 /**
- * The tests of the sample set as `mh db load-samples` loads it in a test run, the small set: each class has
- * a database of its own, and the set is loaded into it before each test, so the class's first test makes
- * the set whole and each later one loads it again over what the earlier ones left. A class whose set is
- * loaded on a machine set up otherwise, as one whose registry lists the development payment plugin, sets
- * the machine up in {@see self::beforeLoad()}.
+ * The base of the tests of the sample set as `mh db load-samples` loads it in a test run, the small set.
  *
- * The integration suite deals each test of a class marked slow as a run of its own, with a database and
- * a whole load of its own, and runs any other session whole. So the quick tests of a set are a class not
- * marked slow, which makes the set whole once, and the tests that take seconds are a class of their own,
- * marked slow.
+ * Each class has a database of its own, and the set is loaded into it before each test, so the class's first test makes
+ * the set whole and each later one loads it again over what the earlier ones left; a class whose set needs the machine
+ * set up otherwise, as one whose registry lists the development payment plugin, does so in {@see self::beforeLoad()}.
+ * The integration suite deals each test of a class marked slow as a run of its own, with a database and a whole load of
+ * its own, and runs any other class whole, so the quick tests of a set are a class not marked slow, which makes the set
+ * whole once, and the tests that take seconds are a class of their own, marked slow.
  */
 abstract class SampleSetTestCase extends ApiTestCase
 {

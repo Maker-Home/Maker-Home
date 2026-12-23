@@ -8,9 +8,8 @@ use App\Enums\Catalogue\HookName;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A person under 18 who arrived at a class waiting on its agreement (AGR-6, AGR-8, EVT-9): the
- * first of the two signatures, theirs or a guardian's, checks in nothing, and the second checks them in,
- * once, however often its hook is delivered.
+ * A person under 18 who arrived at a class waiting on its agreement: the first of the two signatures checks in nothing,
+ * and the second checks them in once, however often its hook is delivered (AGR-6, AGR-8, EVT-9).
  */
 final class MinorAgreementCheckInTest extends SignatureRequestsTestCase
 {

@@ -28,10 +28,11 @@ use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\Registrations\QuotedRegistrations;
 
 /**
- * The base of the tests of registering with a walk-in code (EVT-40, W-127): an
- * instructor's press through the API, and the person's two ways of registering with the code it made, a
- * member's saved method and a purchase paid at the checkout, signed in or not, beside the classes each
- * lifted check needs.
+ * The base of the tests of registering with a walk-in code (EVT-40, W-127).
+ *
+ * It gives each test an instructor's press through the API, and the person's two ways of registering with the code it
+ * made, a member's saved method and a purchase paid at the checkout, signed in or not, beside the classes each lifted
+ * check needs.
  */
 abstract class WalkInsTestCase extends WaitlistTestCase
 {

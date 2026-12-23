@@ -11,11 +11,10 @@ use Tests\Support\Sessions\ConcurrentSessionChange;
 use Tests\Support\TestClock;
 
 /**
- * Two sessions moved into one area at overlapping times, sent at once (EVT-25): each call runs in a process of its own,
- * released together from a gate, so the two truly meet on the real lock of the area's row and the real commit. One is
- * saved; the other waits for it, sees it and is refused with `areaClash`, and saves nothing.
+ * Two sessions moved into one area at overlapping times, sent at once: one is saved, and the other waits for it on the
+ * area's row, sees it and is refused with `areaClash`, saving nothing (EVT-25).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class AreaAtOnceTest extends SessionsTestCase

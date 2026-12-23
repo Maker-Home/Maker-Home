@@ -20,14 +20,10 @@ use Database\Fixtures\FrontendFixture;
 use Tests\ApiTestCase;
 
 /**
- * What a check-in tablet's key reaches (HW-11, HW-2, EVT-9, EVT-35, AGR-5, PRM-12), the clock
- * stopped: pointed at a class, it checks a person in there by a scanned pass and by a registration found by
- * a typed name, and makes an agreement request in its own name that reads open while it reaches the class; it
- * is refused what takes attendance or lists the roster; at another class, before it is pointed, once it is
- * released, once the session's window has closed and at a canceled session it reaches nothing, refused naming the
- * permission, and at the window's last second it still reaches the class; it makes no agreement
- * request at another session's check-in, once released or once the window has closed; and a browser that
- * is the tablet, through a frontend, reaches the class as the key alone does.
+ * What a check-in tablet's key reaches: pointed at a class, it checks a person in there by a scanned pass and by a
+ * typed name and makes an agreement request in its own name, is refused what takes attendance or lists the roster, and
+ * reaches nothing at another class, before it is pointed, once released or once the session's window has closed (HW-11,
+ * HW-2, EVT-9, EVT-35, AGR-5, PRM-12).
  */
 final class CheckInTabletAuthorizationTest extends CheckInTabletTestCase
 {

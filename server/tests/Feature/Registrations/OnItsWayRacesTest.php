@@ -11,12 +11,11 @@ use Tests\Support\Registrations\ConcurrentRegistration;
 use Tests\Support\TestClock;
 
 /**
- * A registration on the strength of a certification on its way, made while the earlier seat it rests on
- * is being canceled (CERT-5): the registration takes the earlier registration's row for
- * share, so it waits for the cancel that holds the row, then sees it canceled and is refused
- * `certificationRequired`. No later registration is left resting on a seat that is gone.
+ * A registration on the strength of a certification on its way, made while the earlier seat it rests on is being
+ * canceled, waits for the cancel that holds the row and is then refused `certificationRequired`, so no later
+ * registration is left resting on a seat that is gone (CERT-5).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class OnItsWayRacesTest extends OnItsWayTestCase

@@ -20,13 +20,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Agreements\TestAgreements;
 
 /**
- * A signature request made at onboarding for a person under 18, and for a person whose age is not on
- * record (MEM-22, AGR-8): the full set, as it decides who is current. A request is made for
- * a person under 18, and takes their own part and a parent's or guardian's in the name typed, at the place
- * `onboarding`, reading signed once both are there. A person with no age on record is refused, with words
- * that say to save their age first; once the admin saves it, the request is made, for both parts where
- * the age saved is under 18 and for the person's alone where it is 18 or older. One request takes each
- * part once, even where the agreement's signatures run out, and a later request takes a renewal.
+ * A signature request made at onboarding for a person under 18 takes their own part and a parent's or guardian's in the
+ * name typed, reading signed once both are there, and a person with no age on record is refused until the admin saves
+ * their age (MEM-22, AGR-8).
  */
 final class PersonSignatureRequestMinorTest extends PersonSignatureRequestsTestCase
 {

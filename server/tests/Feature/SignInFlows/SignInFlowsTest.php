@@ -29,10 +29,9 @@ use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\FirstParty\OnlyFrontends;
 
 /**
- * The flows of signing in and of links (API-13, SEC-2, SEC-16, SEC-20, SSO-13): each outcome a page and an operation
- * share, the state beside the page's next address, and each refusal by its code; a link asked through a frontend lands
- * there; a press made with a handle the store no longer held is known by the handle it stated; and the device a
- * frontend states is the one recorded.
+ * The flows of signing in and of links: each outcome a page and an operation share, the state beside the page's next
+ * address, each refusal by its code, a link asked through a frontend landing there, and the device a frontend states
+ * recorded (API-13, SEC-2, SEC-16, SEC-20, SSO-13).
  */
 final class SignInFlowsTest extends SignInFlowsTestCase
 {

@@ -17,11 +17,9 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * A rule against a real database (INT-10): one whose read fails inside the caller's
- * transaction, where PostgreSQL aborts the transaction at the failed statement, so the rule is asked under
- * a savepoint and that savepoint is rolled back before the denial is answered, and the caller's next
- * statement and its commit still work; and one that writes, whose write is undone whatever it answers,
- * inside a transaction or with none open.
+ * A rule against a real database: one whose read fails inside the caller's transaction is asked under a savepoint
+ * rolled back before the denial is answered, so the caller's next statement and commit still work, and what a rule
+ * writes is undone whatever it answers (INT-10).
  */
 final class RuleCallsInTransactionTest extends TestCase
 {

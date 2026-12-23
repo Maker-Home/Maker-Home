@@ -23,15 +23,13 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\FakeActorContext;
 
 /**
- * The list of tools as a report (REP-3, ADM-1, ACC-29): it gives the tools the list gives
- * under the same filters, by the same names, in the list's order, each in service or not as the list works it
- * out up the tree; a run for a past day holds the tools on file by its end; a filter the list refuses finds
- * none; and a run costs the same statements for one tool as for fifty-one. The tools are access data, so the
- * report is refused to a steward who holds the permission that views them for some areas alone, whether run,
- * saved as a view or scheduled.
+ * The list of tools as a report: it gives the tools the list gives under the same filters, each in service or not as
+ * the list works it out, a run for a past day holding the tools on file by its end, refused to a steward who holds the
+ * permission for some areas alone, and costing the same statements for one tool as for fifty-one (REP-3, ADM-1,
+ * ACC-29).
  *
- * Tools are made in areas of the test's own and looked for by those areas, since other tests of the run leave
- * tools of their own.
+ * Tools are made in areas of the test's own and looked for by those areas, since other tests of the run leave tools of
+ * their own.
  */
 final class ToolListReportTest extends ReportsTestCase
 {

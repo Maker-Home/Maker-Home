@@ -20,11 +20,9 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\TableText;
 
 /**
- * The key pair that signs people's tokens (API-15, SEC-29, SEC-64): replaced in one step,
- * after which every token and personal token issued before stops at once while sign-in sessions go on
- * and a client renews; the private half is never in a log line, an audit entry or an answer; with no
- * sealed pair nothing is signed or checked, and the library's own commands, its key file's among them,
- * are not offered.
+ * The key pair that signs people's tokens: replaced in one step, after which every token issued before stops at once
+ * while sign-in sessions go on, the private half in no log line, audit entry or answer, and nothing signed or checked
+ * with no sealed pair (API-15, SEC-29, SEC-64).
  */
 final class SigningKeysTest extends SignInTestCase
 {

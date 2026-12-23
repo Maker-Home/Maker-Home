@@ -20,12 +20,8 @@ use Database\Fixtures\AreaFixture;
 use Database\Fixtures\SessionFixture;
 
 /**
- * The times areas are taken by private uses (EVT-25, EVT-26): each area a private session
- * books is answered as that area and the times of its part, or of the session, alone, the same to every caller, and nothing
- * else of the session reaches any of them; a canceled private session, a published session, a draft, and a
- * private session online or elsewhere give none; the span is of the organization's days and is held to
- * 92 days; the cursor walks the list once; a retired area's private use is answered; and the calendar and
- * the read by id still leave the private session out.
+ * The times areas are taken by private uses: each area a private session books is answered as that area and the times
+ * of its part alone, the same to every caller, with nothing else of the session reaching any of them (EVT-25, EVT-26).
  */
 final class AreaBusyTimesTest extends SessionsTestCase
 {

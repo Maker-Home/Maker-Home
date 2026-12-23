@@ -14,6 +14,10 @@ use Illuminate\Database\ConnectionInterface;
 use Tests\Support\Api\RecordingHookAnnouncer;
 use Tests\TestCase;
 
+/**
+ * The stage's fixture address builds a person through the people part and sets a setting, answers a fixture that does
+ * not exist with the refusal envelope, and answers not found outside the testing environment (OPS-6).
+ */
 final class RunFixtureTest extends TestCase
 {
     public function test_the_fixture_address_builds_a_person_through_the_people_part_and_answers_its_public_id(): void
@@ -74,7 +78,7 @@ final class RunFixtureTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        // The people part announces each person it makes; the hooks part's announcer is not built yet.
+        // The people part announces each person it makes, so an announcer that records them is bound.
         $this->swap(HookAnnouncer::class, new RecordingHookAnnouncer($this->app->make(ConnectionInterface::class)));
     }
 }

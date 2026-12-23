@@ -28,14 +28,11 @@ use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * What a class presents of its program's documents (CNT-7, EVT-1): a session's page answers the
- * documents its program carries that the caller may read, beside its program's picture, and a person's registration
- * for it, as the portal lists them, answers the same with its program by its id and name, a session of an event as a class, whose program carries none here; a caller outside
- * the audience of a class for members is presented what they may read of it, and every other answer of a registration answers null, its program as its documents. The
- * registration, as the portal lists it, names the areas its session is held in, in the session's order (POR-15). A list costs the same statements however many classes and documents it holds.
+ * What a class presents of its program's documents: a session's page and a person's registration for it answer the
+ * documents its program carries that the caller may read, the registration names its program and the areas its session
+ * is held in, and a list costs the same statements however many classes and documents it holds (CNT-7, EVT-1, POR-15).
  *
- * Its test of the statements takes seconds, so it is in the group slow, which the default run leaves out and a
- * landing runs: `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class PresentedClassDocumentsTest extends AttendanceTestCase
 {

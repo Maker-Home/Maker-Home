@@ -69,19 +69,12 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\Payments\GivenPaymentPluginUses;
 
 /**
- * A refund the system cannot make waits for the treasurer (EVT-8, PAY-10, PAY-11, QUE-2,
- * QUE-3, P6): a session's cancel cancels each registration whatever becomes of its refund, and the money
- * stays on the paid line, worked out each time and never stored. A payment of such a line with something
- * left to give back is an item of the treasurer's task list of payments with no member, with what is owed back
- * and why: a refund failed, a payment made outside this site, or a refund the payment company could not be
- * asked for. A dispute open keeps it out until the dispute closes: won brings it in, lost empties it. A
- * refund under way, a refund on the ledger, a refund recorded outside and a void each take it out. An
- * imported payment is never listed, and a payment the task list lists already as credit awaiting a decision is
- * listed once. The member reads what is owed back on the registration, and is told it in words. An admin's
- * own cancel still refuses where the refund is refused. Payments, so each protection has its test; the
- * clock stands still. What is owed back of many registrations, and a page of the task list with the home's
- * count, are read in the same statements however many there are; making thirty paid registrations takes
- * seconds, so those two tests are in the group `slow`.
+ * A refund the system cannot make waits for the treasurer: a session's cancel cancels each registration whatever
+ * becomes of its refund, the money stays on the paid line worked out each time, and a payment with something left to
+ * give back is an item of the treasurer's task list of payments with no member until a refund, a void or a lost dispute
+ * takes it out (EVT-8, PAY-10, PAY-11, QUE-2, QUE-3, P6).
+ *
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class RefundNotMadeTest extends OnItsWayTestCase
 {
@@ -712,7 +705,7 @@ final class RefundNotMadeTest extends OnItsWayTestCase
 
     /**
      * Switch the fake payment plugin off, as an admin does once its saved methods are ended, so its
-     * payment company can no longer be asked.
+     * payment company cannot be asked.
      */
     private function switchOff(): void
     {

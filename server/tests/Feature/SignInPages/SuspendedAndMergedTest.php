@@ -15,10 +15,8 @@ use App\Support\SignInPages\SignInPagesNotices;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A suspended person, and a person merged into another, on the sign-in pages (MEM-10,
- * MEM-14, SEC-16): each signs in with nothing and is answered exactly as an address nobody has, after
- * the same work. The right password is answered as a wrong one after one check of the hash; asking for
- * a link sends none; a link made before is refused at the press.
+ * A suspended person, and a person merged into another, on the sign-in pages: each signs in with nothing and is
+ * answered exactly as an address nobody has, after the same work (MEM-10, MEM-14, SEC-16).
  */
 final class SuspendedAndMergedTest extends SignInPagesTestCase
 {

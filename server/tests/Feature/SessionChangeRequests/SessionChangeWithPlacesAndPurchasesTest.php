@@ -17,13 +17,9 @@ use Tests\Feature\Registrations\WaitlistTestCase;
 use Tests\Support\Purchases\ShownPurchaseTotal;
 
 /**
- * Who is signed up for a class beyond its registrations (EVT-11, EVT-6, EVT-31): the
- * critical test set of who may cancel a class without an admin. A place on its waiting list that has not
- * ended, and a seat held by an open purchase, paid for yet or not, each make an instructor's request wait
- * for an admin: a purchase being typed, a checkout begun, a charge that failed with the seat still held, a
- * free seat not yet completed, a seat taken from the waiting list by opening a purchase, and a charge not
- * settled. A place that has ended, with the only registration canceled, and a hold that has run out leave
- * nobody signed up, and the cancel is made at once.
+ * Who is signed up for a class beyond its registrations: a place on its waiting list that has not ended and a seat held
+ * by an open purchase each make an instructor's request wait for an admin, and a place that has ended or a hold that
+ * has run out leaves nobody signed up (EVT-11, EVT-6, EVT-31).
  */
 final class SessionChangeWithPlacesAndPurchasesTest extends WaitlistTestCase
 {

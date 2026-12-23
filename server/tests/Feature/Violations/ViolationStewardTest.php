@@ -13,9 +13,8 @@ use App\Support\Permissions\GrantLimit;
 use App\Support\Violations\ViolationPlace;
 
 /**
- * A steward's reach (VIO-9, PRM-5): a holding of the violations' view, create and edit limited to
- * an area reaches the violations whose place is under it, an area inside it or a tool of it, records only there,
- * and reaches none that names no place.
+ * A steward's reach: a holding of the violations' view, create and edit limited to an area reaches the violations whose
+ * place is under it, records only there, and reaches none that names no place (VIO-9, PRM-5).
  */
 final class ViolationStewardTest extends ViolationsTestCase
 {

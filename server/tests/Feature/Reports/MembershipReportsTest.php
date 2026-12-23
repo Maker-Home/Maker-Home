@@ -24,15 +24,13 @@ use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The reports of membership (REP-4, REP-1, REP-2, MEM-6, MEM-17), run through the engine as
- * a client runs them, the heavy ones worked by their job: the joins and departures of each month, a month
- * of them the board summary's figures for it, since both count in one place; how long members stay, each
- * member in good standing by the length of their unbroken run, every band given; and the memberships that
- * lapsed in a period, with whether each holder is a member again. Each reads the same statements for more
- * people as for fewer. Since other tests of the run leave people of their own, the counts of everyone are
- * read before and after a test's own people are made, and a row about a person is looked for by its id.
+ * The reports of membership, run through the engine as a client runs them: the joins and departures of each month,
+ * agreeing with the board summary's figures, how long members stay by the length of their unbroken run, and the
+ * memberships that lapsed in a period, each in the same statements for more people as for fewer (REP-4, REP-1, REP-2,
+ * MEM-6, MEM-17).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * Other tests of the run leave people of their own, so the counts of everyone are read before and after a test's own
+ * people are made, and a row about a person is looked for by its id. The tests marked slow are out of the default run:
  * `mh test phpunit integration --group slow`.
  */
 final class MembershipReportsTest extends ReportsTestCase

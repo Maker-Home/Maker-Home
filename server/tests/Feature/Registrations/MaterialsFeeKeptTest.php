@@ -25,14 +25,9 @@ use Database\Fixtures\PricingFixture;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The materials fee kept at a cancel (EVT-7), a payments path tested whole: where a program
- * or a session of an event keeps it, a cancel after the full-refund deadline gives back the seat less the
- * cancellation fee and nothing of the materials fee, to the card or as credit, whoever cancels; where it
- * does not, the fee comes back less the same percent as the seat; before the deadline, and where the
- * organization moved or canceled the session, everything is given back, and a registration without charge
- * keeps nothing. The registration says from when the fee is kept, before the press and in the cancel's
- * answer. The setting stands whatever the time for changing the pricing level. A program that states none
- * follows the organization's setting sessionKeepsMaterialsFee.
+ * The materials fee kept at a cancel: where a program or a session keeps it, a cancel after the full-refund deadline
+ * gives back the seat less the cancellation fee and nothing of the materials fee, where it does not the fee comes back
+ * less the same percent, and a program that states none follows the organization's setting (EVT-7).
  */
 final class MaterialsFeeKeptTest extends WalkInsTestCase
 {

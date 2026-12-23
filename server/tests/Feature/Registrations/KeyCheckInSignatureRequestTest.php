@@ -14,11 +14,8 @@ use Tests\Support\IntegrationKeys\KeyActs;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key makes a signature request for a person who waits on the agreement at a check-in
- * (AGR-6, API-22, AUD-1): a key given the permission to check people in makes one for any
- * class, and the request names the key and no person, with the key as its audit entry's actor. A repeat
- * of the same press makes one. The key is given only to a reader who may see integration keys. The request
- * reads open while the key holds the permission, and ended once the key is revoked.
+ * An integration key makes a signature request for a person who waits on the agreement at a check-in, the request
+ * naming the key and no person and reading open while the key holds the permission (AGR-6, API-22, AUD-1).
  */
 final class KeyCheckInSignatureRequestTest extends SignatureRequestsTestCase
 {

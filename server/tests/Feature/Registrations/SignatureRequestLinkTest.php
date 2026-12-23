@@ -21,12 +21,9 @@ use Tests\Support\Api\ScriptedCallerIdentifier;
 use Tests\Support\RateLimits\GuessesCountedOnce;
 
 /**
- * The emailed link to sign the agreement (AGR-6, API-19, API-24, SEC-32): the full set, as for
- * a credential that signs a legal agreement. Its token reads and signs its own request with no secret, and
- * is given none of the fields the roster's readers are; the signature names the request at the check-in,
- * and the person is checked in. It reaches no other request and no other operation. Once signed, or once the
- * request ends, the link no longer exchanges and its token stops. A token of another type, a waiting list's
- * link's or a hand-over's, and a signed-in person who does not read the roster, neither read nor sign.
+ * The emailed link to sign the agreement: its token reads and signs its own request with no secret and reaches no other
+ * request and no other operation, and once signed or once the request ends the link stops exchanging and its token
+ * stops (AGR-6, API-19, API-24, SEC-32).
  */
 final class SignatureRequestLinkTest extends SignatureRequestsTestCase
 {

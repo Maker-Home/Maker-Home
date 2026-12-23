@@ -22,15 +22,11 @@ use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The order of a person's registrations and when each one's session starts (ADM-2, POR-8,
- * API-5): the newest first without a sort or with `-createdAt`, and the oldest first with `createdAt`, each in pages that
- * neither repeat nor skip one; a cursor given under one sort is refused under the other; the attendance
- * filter keeps its order under `-createdAt`; two made at one moment come by their row across a page's
- * edge under each sort; each registration answers when its session
- * starts; and a page is read and answered in the same statements
- * whatever its limit.
+ * The order of a person's registrations and when each one's session starts: the newest first without a sort or with
+ * `-createdAt` and the oldest first with `createdAt`, in pages that neither repeat nor skip one, each registration
+ * answering when its session starts, in the same statements whatever the limit (ADM-2, POR-8, API-5).
  *
- * The tests that take seconds, checking people in at classes days apart, are in the group `slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class PersonRegistrationsOrderTest extends AttendanceTestCase
 {

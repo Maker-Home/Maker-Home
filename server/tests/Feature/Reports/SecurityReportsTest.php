@@ -47,20 +47,13 @@ use Tests\ApiTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
- * The two reports of system and security (REP-4, SEC-7, SEC-28, PRM-8): the refusals and
- * limits counted in a period, each type and rate limit class with its refusals added up over the sessions
- * last counted in the period and the sources they came from, naming no subject; and every role given that
- * counts now, then every one stopped by training (PRM-7), with its person, what it is limited to, whether
- * it counts, the training it needs and since when, the day a holding due to stop stops and the training
- * due on it, when it was given and last used, an ended one left out and a holder whose name the caller
- * may not see in no row, stopped or counting; after them every certification held that carries a permission
- * and counts now, with its source, where it gives, its days and its last use, shown only to a caller who
- * sees every holding, and none that carries nothing, has expired or is revoked; the row limit cuts across
- * all, the statements read stay the same for more holdings, and a caller who does not view every role given
- * is refused it.
+ * The two reports of system and security: the refusals and limits counted in a period, naming no subject, and every
+ * role given that counts now, then every one stopped by training, then every certification held that carries a
+ * permission, with the row limit cutting across all and the statements the same for more holdings (REP-4, SEC-7,
+ * SEC-28, PRM-8, PRM-7).
  *
- * The clock is stopped at a moment of this test's own, far from where other tests count, so a period's
- * sessions are this test's alone; holdings are looked for by their person's id.
+ * The clock is stopped at a moment of this test's own, far from where other tests count, so a period's sessions are
+ * this test's alone; holdings are looked for by their person's id.
  */
 final class SecurityReportsTest extends ReportsTestCase
 {

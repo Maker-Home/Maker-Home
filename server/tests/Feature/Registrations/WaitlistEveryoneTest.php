@@ -21,11 +21,9 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * A waiting list that tells everyone (EVT-31, EVT-6): a seat that frees is told once to each
- * person waiting, no offer is made and nothing is held; whoever signs up first by the ordinary registration
- * or purchase has it and leaves the list, the others keep their places and are told again at the next
- * opening; for the setting's minutes the seat is for those waiting alone. A session follows the
- * organization's default unless it states its own way, and a change of way leaves a live offer to its end.
+ * A waiting list that tells everyone: a seat that frees is told once to each person waiting, whoever signs up first has
+ * it, for the setting's minutes the seat is for those waiting alone, and a session follows the organization's default
+ * unless it states its own way (EVT-31, EVT-6).
  */
 final class WaitlistEveryoneTest extends WaitlistTestCase
 {

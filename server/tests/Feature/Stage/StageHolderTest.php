@@ -14,10 +14,11 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
- * The stage's holder for real (`mh:test:stage`): a database, two servers and a worker, both apps keeping
- * their storage in the stage's temp directory, then nothing left once the run ends, and nothing written
- * in either app's storage folder in the checkout. Slow and heavy, so in a group of its own that the
- * default run leaves out (server/phpunit.xml); `mh test stage` runs it.
+ * The stage's holder for real: a database, two servers and a worker, both apps keeping their storage in the stage's
+ * temp directory, with nothing left once the run ends and nothing written in either app's storage folder in the
+ * checkout.
+ *
+ * Out of the default run: `mh test stage`.
  */
 #[Group('stage')]
 final class StageHolderTest extends TestCase

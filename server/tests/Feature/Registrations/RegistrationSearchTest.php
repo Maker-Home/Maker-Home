@@ -10,13 +10,9 @@ use App\Support\Access\AccessWords;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Finding a person registered for a class by a typed name (EVT-9, HW-11), as its instructor
- * and as a tablet pointed at it: fewer than three letters is refused with what to do; a word of the display
- * name that starts with what was typed is found, ignoring case and accents and across words, and a letter
- * inside a word is not; at most five come, by name; a person not registered and a person on the waiting
- * list are not found; each match holds the registration's id and the name shortened, and nothing else; and
- * the answer is not to be stored. Spaces and hyphens are not letters, so they alone list nobody; and a
- * key or a role holder who would not be given a person's name by the roster does not find them.
+ * Finding a person registered for a class by a typed name, as its instructor and as a tablet pointed at it: fewer than
+ * three letters is refused, a word of the display name that starts with what was typed is found ignoring case and
+ * accents, at most five come by name, each holding the registration's id and the name shortened alone (EVT-9, HW-11).
  */
 final class RegistrationSearchTest extends CheckInTabletTestCase
 {

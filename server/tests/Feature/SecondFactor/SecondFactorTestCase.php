@@ -54,14 +54,13 @@ use Tests\Support\SecondFactor\ClockedAppCodes;
 use Tests\Support\StaticSettings;
 
 /**
- * The base of the second factor part's integration tests: every step real, end to end. People sign in
- * through the sign-in part's fixture and carry a token, the permission function is the real one over real
- * roles, and whether a role's powers are live is this part's own answer. Reauthentications are given unless a
- * test takes them back, hooks are recorded, the log is kept in memory, every setting is at its default as
- * a value a test can change, and a person acts for the setup's writes.
+ * The base of the second factor part's integration tests, every step real, end to end.
  *
- * Each test calls from an address of its own, so that one test's refused calls are never counted against
- * another's.
+ * People sign in through the sign-in part's fixture and carry a token, the permission function is the real one over
+ * real roles, and whether a role's powers are live is this part's own answer; reauthentications are given unless a test
+ * takes them back, hooks are recorded, the log is kept in memory, every setting is at its default as a value a test can
+ * change, and a person acts for the setup's writes. Each test calls from an address of its own, so that one test's
+ * refused calls are never counted against another's.
  */
 abstract class SecondFactorTestCase extends ApiTestCase
 {

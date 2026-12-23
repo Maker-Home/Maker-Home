@@ -17,12 +17,10 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\TableText;
 
 /**
- * Signing in with an emailed link (SEC-7, SEC-14, SEC-16, SEC-20, SEC-32, LOG-3): asking
- * answers the same and does the same work for every address, and only the worker decides whether a link
- * goes; opening a link acts on nothing, and the press signs in the browser that makes it, once; a new
- * link leaves an older one working; a link that has run out is refused; links to one address are
- * limited by that address from every source, but for a browser that has signed in as its person before;
- * and the link's secret is kept in no record, log line, audit entry or page.
+ * Signing in with an emailed link: asking answers the same for every address and only the worker decides whether a link
+ * goes, opening a link acts on nothing and the press signs in the browser that makes it once, links to one address are
+ * limited by that address, and the link's secret is kept in no record, log line, audit entry or page (SEC-7, SEC-14,
+ * SEC-16, SEC-20, SEC-32, LOG-3).
  */
 final class EmailedLinkTest extends SignInPagesTestCase
 {

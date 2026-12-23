@@ -14,13 +14,11 @@ use App\Support\Registrations\RegistrationsMade;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A person with no date of birth on record registers as a member of the oldest band
- * (AGE-1, AGE-6): a session that is closed to children takes them, whoever registers them, and the session's
- * read names them as one an adult of their household may register; a session closed to adults refuses them
- * as an adult, and a line that asks a child to come with a guardian asks nobody of them. An age saved in
- * place of a date of birth that says under 18 keeps their band unknown, so a session that asks an age
- * refuses them until a date of birth is added (AGR-8). The access decision at a door or a tool keeps its
- * own refusal, "Birth date needed" (AGE-5), held by AgreementAndAgeCheckTest.
+ * A person with no date of birth on record registers as a member of the oldest band, and an age saved in its place that
+ * says under 18 keeps their band unknown, so a session that asks an age refuses them until a date of birth is added
+ * (AGE-1, AGE-6, AGR-8).
+ *
+ * The access decision at a door or a tool keeps its own refusal (AGE-5), held by AgreementAndAgeCheckTest.
  */
 final class NoDateOfBirthRegistrationTest extends RegistrationsTestCase
 {

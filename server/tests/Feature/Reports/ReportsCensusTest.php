@@ -11,10 +11,9 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Audit\AuditedModelCensus;
 
 /**
- * The reports part's records pass the audit census (AUD-9, AUD-1), and the kept runs are a working table.
+ * The reports part's records pass the audit census, and the kept runs are a working table (AUD-9, AUD-1).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs: `mh test
- * phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class ReportsCensusTest extends ReportsTestCase
 {

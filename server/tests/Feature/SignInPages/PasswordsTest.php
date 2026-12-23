@@ -20,10 +20,11 @@ use Tests\Support\StaticSettings;
 use Tests\TestCase;
 
 /**
- * What a password must be, and the work of checking one (SEC-16, SEC-20): a least length, a setting, shorter beside a
- * second factor, and no rule about types of character; and a check for nobody is made against a stand-in hash of the
- * hasher's own method and parameters, so it takes the same work and says no. It runs with a database because a password
- * chosen is checked against the stored temporary one (SEC-69).
+ * What a password must be, and the work of checking one: a least length, shorter beside a second factor, no rule about
+ * types of character, and a check for nobody made against a stand-in hash of the hasher's own method and parameters, so
+ * it takes the same work and says no (SEC-16, SEC-20).
+ *
+ * It runs with a database because a password chosen is checked against the stored temporary one (SEC-69).
  */
 final class PasswordsTest extends TestCase
 {

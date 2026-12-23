@@ -36,15 +36,12 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Registrations\AttendanceTestCase;
 
 /**
- * The reports of sessions (REP-4, REP-1, REP-2, REP-10), each run through the engine as a
- * client runs it: what each session of a period did, with its income shown only to a reader who lists every
- * payment, narrowed to a program, a category or an instructor and grouped by program, in the same statements
- * for ten sessions as for one; the programs not taught for a while; and the nonmembers who joined after an
- * session, in the same statements for ten sessions as for one. Each run is narrowed to records of the test's own, since other tests of the run leave sessions and
- * programs of their own.
+ * The reports of sessions, each run through the engine as a client runs it: what each session of a period did, with its
+ * income shown only to a reader who lists every payment, the programs not taught for a while, and the nonmembers who
+ * joined after a session, each in the same statements for ten sessions as for one (REP-4, REP-1, REP-2, REP-10).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * Each run is narrowed to records of the test's own, since other tests of the run leave sessions and programs of their
+ * own. The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class SessionReportsTest extends AttendanceTestCase
 {

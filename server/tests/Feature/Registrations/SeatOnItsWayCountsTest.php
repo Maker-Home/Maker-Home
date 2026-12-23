@@ -13,13 +13,9 @@ use App\Services\Registrations\CertificationNotEarnedTaskList;
 use App\Services\Sessions\SessionRepository;
 
 /**
- * Which seat in an earlier session counts toward a certification a later session requires
- * (CERT-5, EVT-12): a registration not canceled, paid or not, in a session of the program that grants it,
- * which ends no later than the later session starts, so classes back to back count.
- * A seat whose session ends after the later one starts does not, and the refusal and what the event says is
- * missing say so in the same words. A canceled seat gives nothing, and neither does a seat in a class of
- * a program that does not grant it. An unpaid earlier seat whose charge fails is canceled alone: the later
- * registration, paid, stands with nothing refunded and is an item under Needs Attention from that moment.
+ * Which seat in an earlier session counts toward a certification a later session requires: a registration not canceled
+ * in a session of the program that grants it, ending no later than the later session starts, and an unpaid earlier seat
+ * whose charge fails leaves the later registration standing as an item (CERT-5, EVT-12).
  */
 final class SeatOnItsWayCountsTest extends OnItsWayTestCase
 {

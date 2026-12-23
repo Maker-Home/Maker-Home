@@ -13,10 +13,8 @@ use App\Support\SettingDeclarations;
 use Tests\Support\StaticSettings;
 
 /**
- * The published specification (API-9): the operation readSpecification answers anyone
- * with the committed contract itself, as JSON, and the page at /specification shows it to a person with
- * no script at all and nothing from another host, with each operation's fields, statuses and the
- * catalogues, counted as public reading.
+ * The published specification: readSpecification answers anyone with the committed contract as JSON, and the page at
+ * /specification shows it with no script and nothing from another host, counted as public reading (API-9).
  */
 final class ReadSpecificationTest extends SystemTestCase
 {

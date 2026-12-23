@@ -23,19 +23,12 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\RateLimits\GuessesCountedOnce;
 
 /**
- * What a walk-in code never lifts, and when it does not let a person in (EVT-40,
- * EVT-12, AGE-8, AGR-6, SEC-13). With a code, a canceled session, a draft, a private one and one not
- * registered for here are refused as ever, and so are the age line, a guardian's part, a date of birth,
- * a person registered already and a suspension, for each person of the party: a child whom the class takes
- * only with a guardian is refused alone and registered with the guardian. A guest with a code is malformed,
- * each way. A code that is wrong, of another event, run out, used, being paid for,
- * replaced, or whose maker no longer teaches the class or whose attendance is submitted, is one refusal in
- * the same words and status, and a wrong one is written as a refused credential and counted once, as a
- * failure of the operation's class: by address to buy a seat, by person to register. The bounds on the seats
- * of one address are not asked of a code.
+ * What a walk-in code never lifts, and when it does not let a person in: a canceled session, a draft, a private one,
+ * the age line, a guardian's part, a suspension and a person registered already are refused with a code as ever, and a
+ * code that is wrong, run out, used, replaced or whose maker has stopped teaching the class is one refusal in the same
+ * words (EVT-40, EVT-12, AGE-8, AGR-6, SEC-13).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 #[Group('slow')]
 final class WalkInKeptTest extends WalkInsTestCase
@@ -47,7 +40,7 @@ final class WalkInKeptTest extends WalkInsTestCase
         $canceled = $this->openClass();
         $code = $this->code($canceled);
         $this->assertInstanceOf(Session::class, $this->app->make(SessionRepository::class)->cancel($canceled, 'The room flooded.'));
-        // Its maker no longer teaches a canceled session, so its code ends, as the code's own rule has it.
+        // Nobody teaches a canceled session, so its code ends, as the code's own rule has it.
         $this->assertRefusedCode($this->registerWith($this->member(), $canceled, $code), 'a canceled event');
         $this->assertRefusedCode($this->buyWith($canceled, $code), 'a canceled event, bought with');
 
