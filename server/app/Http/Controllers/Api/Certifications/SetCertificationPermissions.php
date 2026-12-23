@@ -15,18 +15,16 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Set what a certification carries (PRM-3, PRM-5, PRM-7, CERT-1): a system admin presses
- * Save in the permissions of a certification's page, after its preview. The permissions it holds,
- * one by one, and where they reach are sent whole, and take effect on the next request of everyone
- * who holds it. A certification never carries the global admin permission, and nobody raises what a
- * certification they hold carries; lowering is allowed. Every system admin is told. A deleted
- * certification takes no set.
+ * Set what a certification carries (PRM-3, PRM-5, PRM-7, CERT-1): the permissions it holds, one by one,
+ * and where they reach, sent whole.
+ *
+ * The set takes effect on the next request of everyone who holds the certification. A certification never
+ * carries the global admin permission, and nobody raises what a certification they hold carries; lowering
+ * is allowed. Every holder of the global admin permission is told. A deleted certification takes no set.
  */
 final readonly class SetCertificationPermissions
 {
     /**
-     * @param  CertificationPermissions  $permissions  What certifications carry.
-     * @param  CertificationResources  $resources  The answer.
      * @param  ActedByCaller  $actors  Who sets it: the caller's person, or an integration key.
      */
     public function __construct(
@@ -38,13 +36,12 @@ final readonly class SetCertificationPermissions
     /**
      * Set them.
      *
-     * @param  SetCertificationPermissionsRequest  $request  What it carries.
-     * @param  CertificationRecord  $certificationId  The certification the path named.
      * @return Certification|Refusal A refusal with code `globalAdminOnCertification` for the global admin
      *                               permission among its permissions, `limitNotAllowed` for a reach
      *                               the certification has no area or program for, `ownRoles` for a raise of
-     *                               one the caller holds, `permissionMissing` for a caller who no longer
-     *                               holds the global admin permission, or `notFound` for one deleted.
+     *                               one the caller holds, `permissionMissing` for a caller who does not
+     *                               hold the global admin permission when it is read again under the lock,
+     *                               or `notFound` for one deleted.
      */
     public function __invoke(SetCertificationPermissionsRequest $request, CertificationRecord $certificationId): Certification|Refusal
     {

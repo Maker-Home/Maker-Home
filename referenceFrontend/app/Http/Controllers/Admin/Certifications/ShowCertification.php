@@ -31,23 +31,19 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/certifications/{certificationId}`: one certification's page, which is its form (docs/design.md
- * CERT-1, CERT-2, CERT-4, CERT-6, CERT-7, CERT-9, CERT-13, CERT-15, PRM-3, PRM-7, ADM-1, D317,
- * readCertification), under its head. Opened from the list of certifications, its head steps through that
- * list ({@see Stepping}, with readCertificationNeighbors asked once the certification is given) and Back leads
- * to the list as it was filtered; opened any other way, Back alone leads to the list.
+ * `GET /admin/certifications/{certificationId}`: one certification's page, which is its form (CERT-1, CERT-2,
+ * CERT-4, CERT-6, CERT-7, CERT-9, CERT-13, CERT-15, PRM-3, PRM-7, ADM-1, readCertification).
  *
- * Its fields stand open and filled in, in sections the head's Save sends ({@see ChangeCertification}):
- * Details, its own fields; Requirements, what a person must have before it is granted; Documents, those it
- * carries (CNT-7); and App permissions granted: what it opens and what it carries, its permissions and
- * where they reach (PRM-3), with who may grant it. A Save where what it carries changed leads to the review
- * before anything is saved. Who may change which group, and what each group offers, is
- * {@see CertificationScreen}'s: a list refused closes its group alone. A deleted certification takes no
- * change: its fields are drawn disabled and its head draws no Save. After the form stand its Holders, the list
- * of its holdings ({@see CertificationHoldingList}) under the list's bar, read where the caller may see
- * holdings, with Grant in its head and Revoke on each row, each acting in place on that list alone and
- * leaving the form as typed (neither moves the certification's version tag). Its one act, Delete, stands in
- * More. Times are shown in the organization's time zone.
+ * Opened from the list of certifications, its head steps through that list ({@see Stepping}, with
+ * readCertificationNeighbors asked once the certification is given) and Back leads to the list as it was
+ * filtered; opened any other way, Back alone leads to the list. The head's Save sends every section as one
+ * form ({@see ChangeCertification}), and a Save where what it carries changed leads to the review before
+ * anything is saved; who may change which group, and what each group offers, is {@see CertificationScreen}'s,
+ * and a deleted certification takes no change, its fields drawn disabled and its head without Save. Its
+ * holders ({@see CertificationHoldingList}) are read where the caller may see holdings, as the
+ * certification's include where they are shown unfiltered from the start, and Grant and Revoke act in place
+ * on that list alone and leave the form as typed, since neither moves the certification's version tag. Times
+ * are shown in the organization's time zone.
  */
 final readonly class ShowCertification
 {

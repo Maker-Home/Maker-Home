@@ -44,7 +44,7 @@ final readonly class Certification
      * @param  ?Reference  $program  The program whose completion grants it; null for none.
      * @param  ?Reference  $refresherProgram  The program that refreshes it; null for none.
      * @param  list<Permission>  $permissions  The permissions it holds, as a role does, in the catalogue's order; none for a certification that holds nothing. Only a system admin sets them.
-     * @param  ?GrantedWithin  $permissionsWithin  Where the permissions it carries reach: everywhere, the area it belongs to, or each program whose instructor certification it is. Null for a reach stored under a name the system no longer knows, which gives nothing until a system admin sets it again.
+     * @param  ?GrantedWithin  $permissionsWithin  Where the permissions it carries reach: everywhere, the area it belongs to, or each program whose instructor certification it is. Null for a reach stored under a name the catalogue does not hold, which gives nothing until a system admin sets it again.
      * @param  ?\DateTimeInterface  $retiredAt  When it was deleted; null while it is offered. A deleted certification takes no change and is granted to nobody, and its holdings are kept.
      * @param  \DateTimeInterface  $createdAt  When it was defined.
      * @param  \DateTimeInterface  $updatedAt  When it last changed.
@@ -52,9 +52,9 @@ final readonly class Certification
      * @param  list<Requirement>  $requirements  What a person must have before it is granted to them, in the order shown: an agreement signed, an ID check on record, or a credential; empty for none.
      * @param  ?CertificationRequiredBy  $requiredBy  The tools, the areas and the programs that require it, those the caller may see. Given by the read alone.
      * @param  ?list<Reference>  $instructorPrograms  The programs not retired whose instructor certification it is (CERT-11), by name. Given by the read alone, and only to a caller who holds the permission to read or to manage every program, as a program gives its own instructor certification; null for anyone else, and in every write's answer.
-     * @param  ?array<string, object>  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given.
-     * @param  ?list<CertificationInclude>  $includable  Every include this caller may be given for this certification, asked for or not, one that waits among them (R579). Given only by a read that sent `include`.
-     * @param  ?list<CertificationInclude>  $includeWaiting  The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (R579). Given only by a read that sent `include`.
+     * @param  ?array<string, object>  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (API-25). Given only by a read that sent `include`, and empty where none was given.
+     * @param  ?list<CertificationInclude>  $includable  Every include this caller may be given for this certification, asked for or not, one that waits among them. Given only by a read that sent `include`.
+     * @param  ?list<CertificationInclude>  $includeWaiting  The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication. Given only by a read that sent `include`.
      */
     public function __construct(
         public PublicId $id,
@@ -119,7 +119,7 @@ final readonly class Certification
      *
      * @param  CertificationRecord  $certification  The certification, saved.
      * @param  list<Permission>  $permissions  The permissions it holds.
-     * @param  ?GrantedWithin  $permissionsWithin  Where they reach; null for a reach the system no longer knows.
+     * @param  ?GrantedWithin  $permissionsWithin  Where they reach; null for a reach stored under a name the catalogue does not hold.
      * @param  list<DocumentSummary>  $documents  The documents it carries, in order.
      * @param  list<Requirement>  $requirements  What a person must have before it is granted to them, in order.
      * @param  ?CertificationRequiredBy  $requiredBy  What requires it; null for a row.

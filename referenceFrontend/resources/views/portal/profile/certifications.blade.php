@@ -1,15 +1,11 @@
 {{--
-    What the section Certifications of a profile holds (App\Support\Portal\CertificationLines), the person's
-    own or a child's their guardian reads, to read with no press, the section's card running to its edges
-    (<x-record-section card flush>), as the part $part: one line for each certification held that
-    counts now, with "Expires {day}" or "Does not expire", then each that has stopped counting, muted, with
-    "Expired {day}" or "Revoked {day}". Where it may be renewed now, the line links its refresher program's
-    page, and under one that carries permissions what the person also loses when it expires, one to a line; on the
-    reader's own card, under one that a role of theirs needs, that the role stops working when it expires; and each document it carries that the server gives,
-    a link to its page by its title (portal.documents.carried), while the certification can still be
-    theirs. With none, a sentence and a link to the Classes page. Given $certifications, the lines; $own,
-    whether they are the reader's own; $name, whose they are otherwise; $part, the card's part; and
-    $certificationsRefused, the server's refusal, which the section says in its words.
+    The section Certifications of a profile (App\Support\Portal\CertificationLines, POR-9, CERT-6, CERT-8),
+    the person's own or a child's their guardian reads, as the part $part, its card running to its edges
+    (<x-record-section card flush>). $certifications are the lines, counting first; $own whether they are the
+    reader's own, when the line under a certification a role of theirs needs says the role stops working;
+    $name whose they are otherwise; $certificationsRefused the server's refusal, said in its words. Each
+    document a certification carries is linked by its title (portal.documents.carried) while the certification
+    can still be theirs. With none, a sentence and a link to the Classes page.
 --}}
 <div id="{{ $part }}" data-mh-part data-testid="{{ $part }}">
     @if (($certificationsRefused ?? null) !== null)

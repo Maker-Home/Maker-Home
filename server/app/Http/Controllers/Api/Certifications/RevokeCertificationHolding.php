@@ -16,19 +16,17 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Revoke a person's certification (CERT-9): at once, with a reason, so it counts nowhere
- * from now on. An admin presses Revoke on a person's page or a holding's. The holding is kept with who
- * revoked it, when and why, and a later grant starts a new holding. An area's steward revokes the
- * certifications of their area alone, and an instructor for their own classes those their
- * program grants or refreshes. A holding revoked already is answered as it is.
+ * Revoke a person's certification (CERT-9): at once, with a reason, so it counts nowhere from now on.
+ *
+ * The holding is kept with who revoked it, when and why, and a later grant starts a new holding. A caller
+ * limited to some areas revokes the certifications of those areas alone, and one limited to a program those
+ * the program grants or refreshes. A holding revoked already is answered as it is.
  */
 final readonly class RevokeCertificationHolding
 {
     /**
-     * @param  CertificationHoldings  $holdings  The holdings.
      * @param  ActedByCaller  $actors  Who revokes it: the caller's person, or an integration key.
-     * @param  CertificationResources  $resources  The answer.
-     * @param  KeyColumns  $keyColumns  Whether the holding keeps the key yet.
+     * @param  KeyColumns  $keyColumns  Whether the database keeps the key that revokes.
      */
     public function __construct(
         private CertificationHoldings $holdings,
@@ -40,9 +38,7 @@ final readonly class RevokeCertificationHolding
     /**
      * Revoke it.
      *
-     * @param  RevokeCertificationHoldingRequest  $request  The reason.
-     * @param  HoldingRecord  $certificationHoldingId  The holding the path named.
-     * @return CertificationHolding|Refusal A refusal: `unavailable` for a key while the update that keeps it has not run.
+     * @return CertificationHolding|Refusal A refusal with code `unavailable` for a key while the database change that keeps it is pending.
      */
     public function __invoke(RevokeCertificationHoldingRequest $request, HoldingRecord $certificationHoldingId): CertificationHolding|Refusal
     {

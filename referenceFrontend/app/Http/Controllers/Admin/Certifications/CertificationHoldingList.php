@@ -15,14 +15,12 @@ use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
 
 /**
- * The holders of one certification, as the list on the certification's page declares itself
- * (ADM-1, CERT-6, listCertificationHoldings): the certification, by its id in the page's
- * path, the filter of the record set elsewhere; then where a holding stands today, shown from the start.
- * The contract names no permission on either. Its report, `certificationHoldingList`, takes the same
- * filters by the same names, so its Views menu holds the saved views of that report made on this
- * certification's page. It has no search, no orders, since the
- * operation takes none, no built-in views and no stepping. It asks the API for a page of the list with the
- * query as the list's reader kept it.
+ * The holders of one certification, as the list on the certification's page declares itself (ADM-1, CERT-6,
+ * listCertificationHoldings): the certification, by its id in the page's path, is the filter of the record
+ * set elsewhere, and where a holding stands today is shown from the start. It has no search, no orders and no
+ * stepping, since the operation takes none, and no built-in views; its report, `certificationHoldingList`,
+ * takes the same filters by the same names, so its Views menu holds the saved views of that report made on
+ * this certification's page.
  */
 final readonly class CertificationHoldingList
 {
@@ -46,7 +44,7 @@ final readonly class CertificationHoldingList
     ) {}
 
     /**
-     * The list's declaration, which AdminCertificationsServiceProvider registers.
+     * The list's declaration.
      */
     public static function declaration(): ListDeclaration
     {

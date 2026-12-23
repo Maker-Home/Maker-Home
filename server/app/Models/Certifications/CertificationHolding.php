@@ -28,7 +28,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * last of them, never stored (P6). A person holds at most one that is not revoked of a certification. A
  * revocation is recorded on it with when, by whom and why, and a later grant starts a new holding.
  *
- * It is the person's record, reached by them and an adult of their household (D142), and under the limits
+ * It is the person's record, reached by them and an adult of their household (PRM-15), and under the limits
  * its certification is under, so an area's steward reaches the holdings of their area's certifications
  * and no other. Written only through {@see CertificationHoldings}.
  *

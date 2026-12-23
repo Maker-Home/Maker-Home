@@ -19,7 +19,7 @@ use App\Support\Notifications\Recipient;
  * Who is told that what a certification carries, or how one that carries permissions lasts or is earned,
  * changed (PRM-7, CERT-1, NTF-5): everyone who holds the global admin permission when the
  * hook is worked, the one who changed it included, each once, filled with their own name, who changed it,
- * the certification's name and how many hold it now. Nobody is told of a certification no longer on file.
+ * the certification's name and how many hold it now. Nobody is told of a certification not on file.
  */
 final readonly class PermissionsChangedToSystemAdmins implements NotificationReceivers
 {

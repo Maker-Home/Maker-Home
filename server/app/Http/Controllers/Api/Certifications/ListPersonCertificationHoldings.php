@@ -13,27 +13,23 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List a person's certifications (CERT-6, CERT-10, D142, PRM-5): every holding of theirs
- * the caller may see, revoked ones included, by the certification's name, each as it stands today with
- * its last grant. A person reads their own on the portal, an adult of a household those of its people, and
- * an admin reads them on the person's page. An area's steward is given only the holdings of the
- * certifications of their area, and an instructor for their own classes those their program
- * grants or refreshes. A person the caller may see nothing of here is answered as an id that names nobody.
- * Its first page is also an include of the person's read, `certificationHoldings`, whose cursor this list
- * goes on from.
+ * List a person's certifications (CERT-6, PRM-15, PRM-5): every holding of theirs the caller
+ * may see, revoked ones included, by the certification's name, each as it stands today with its last grant.
+ *
+ * A person reads their own, and an adult of a household those of its people (PRM-15). A caller limited to
+ * some areas is given only the holdings of those areas' certifications, and one limited to a program those
+ * the program grants or refreshes. A person the caller may see nothing of here is answered as an id that
+ * names nobody. Its first page is also the include `certificationHoldings` of the person's read, whose
+ * cursor this list goes on from.
  */
 final readonly class ListPersonCertificationHoldings
 {
-    /**
-     * @param  PersonCertificationHoldingsInclude  $holdings  Builds a page, as the include of the person's read does.
-     */
+    /** The one builder of a page of a person's holdings, which the include of the person's read shares. */
     public function __construct(private PersonCertificationHoldingsInclude $holdings) {}
 
     /**
      * One page of the person's holdings.
      *
-     * @param  PagedListRequest  $request  The page.
-     * @param  Person  $personId  The person the path named.
      * @return Page<CertificationHolding>|Refusal A refusal with code `invalidArgument` for a cursor this list did
      *                                            not give, or `notFound` for a person whose holdings the
      *                                            caller reaches none of.

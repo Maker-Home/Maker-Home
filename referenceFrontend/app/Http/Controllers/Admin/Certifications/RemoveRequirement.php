@@ -20,11 +20,10 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /admin/tools/{toolId}/requirements/{certificationId}` and the same for an area: remove a
- * certification from what the place requires (CERT-2, setToolRequirements,
- * setAreaRequirements), from the "are you sure" on its row of the Requires card. The place is read and its
- * own list sent without that one. One from an area above is that area's, and is not offered here. Where
- * the API asks for a reauthentication, the dialog that confirms it is you is drawn and its one answer sends
- * the act again. Back to the place's page, where a refusal is drawn on the Requires card.
+ * certification from what the place requires (CERT-2, setToolRequirements, setAreaRequirements). The place is
+ * read and its own list sent without that one; one from an area above is that area's, and is not offered
+ * here. The reauthentication the API asks is answered through the kit's dialog, whose one answer sends the
+ * act again, and a refusal is drawn on the place's Requires card.
  */
 final readonly class RemoveRequirement
 {

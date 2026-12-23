@@ -17,10 +17,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /admin/certifications/{certificationId}`: delete a certification (CERT-1,
- * deleteCertification), from the "are you sure" on its page. It is kept on record with its holdings, takes
- * no change and is granted to nobody. One still required by a tool or an area is refused in the API's
- * words, shown on its page beside Delete. Back to the list.
+ * `DELETE /admin/certifications/{certificationId}`: delete a certification (CERT-1, deleteCertification). It
+ * is kept on record with its holdings, takes no change and is granted to nobody; one still required by a tool
+ * or an area is refused in the API's words, drawn on its page beside Delete.
  */
 #[RespondsWith(PageReason::OtherAddress)]
 final readonly class DeleteCertification

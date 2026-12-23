@@ -10,9 +10,8 @@ use App\Support\Api\InputIdNames;
 use Illuminate\Validation\Rule;
 
 /**
- * The fields of a certification as making it and changing it take them (CERT-1, CERT-6,
- * CERT-7, CERT-15), and the words that say what each is for, one set for both. The rules of its list of
- * requirements are stated here once, and both writes check them.
+ * The fields of a certification as a write takes them (CERT-1, CERT-6, CERT-7, CERT-15), with the
+ * words that say what each is for, stated once for every write.
  */
 final class CertificationFields
 {

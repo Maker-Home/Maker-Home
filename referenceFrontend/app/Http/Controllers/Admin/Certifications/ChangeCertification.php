@@ -31,31 +31,24 @@ use Illuminate\Http\Response;
 
 /**
  * `PATCH /admin/certifications/{certificationId}`: the Save of a certification's page, which is its form
- * (CERT-1, CERT-2, CERT-6, CERT-7, CERT-15, PRM-3, PRM-7, D317), and the Save of the review
- * that page's Save leads to where what it carries changed. Each call goes only where its group was typed
- * otherwise than the page drew it, and nothing is called where nothing was ({@see CertificationScreen}
- * decides which group a save reads).
+ * (CERT-1, CERT-2, CERT-6, CERT-7, CERT-15, PRM-3, PRM-7, CNT-7), and the Save of the review that page's Save
+ * leads to where what it carries changed.
  *
- * - Where only the certification's own fields changed (its name, description, area, figures, ways of
- *   renewal, programs, by hand, its requirements and its documents), they are sent in
- *   one changeCertification call with the tag the page was drawn with ({@see CertificationInput}, CNT-7).
- * - Where what it carries changed (its permissions, where they reach), nothing is saved: the answer is the
- *   review ({@see review()}), which shows what holders would gain and lose and carries the whole form as
- *   typed, with the key the page drew, which the page keeps after an answer whose outcome was not known (API-4). Its Save sends it here again, marked {@see REVIEWED}: setCertificationPermissions first, with the
- *   key the review drew, then changeCertification where a field changed too, with the tag the first call
- *   answered ({@see SeveralCallSave}). Its Go back without saving ({@see BACK}) draws the page again with
- *   what was typed, and saves nothing.
- *
- * Both operations ask the person to confirm it is them: the first call's refusal draws the kit's dialog
- * over the page; its Cancel draws the page with what was typed, and its answer sends the kept form once.
- * A group the person is known not to be allowed is refused before anything is sent
- * ({@see FormOutcome::notPermitted()}), and only where the token was read. A figure that is not a whole
- * number is refused on its field before anything is sent. A refusal comes back to the page, the list it was
- * opened from kept, at its field, with what was typed; where the second call is refused after the first
- * saved, the page says which. Of a certification that carries permissions, only a holder of the global
- * admin permission changes how long it lasts or how it is earned (PRM-7): the server refuses another's
- * change in its words. A press of "+ Add requirement" or a row's Remove sent with script off saves nothing
- * and draws the page again with one row more or less.
+ * Each call goes only where its group was typed otherwise than the page drew it, and nothing is called where
+ * nothing was ({@see CertificationScreen} decides which group a save reads). The certification's own fields,
+ * its requirements and its documents go in one changeCertification call with the tag the page was drawn with
+ * ({@see CertificationInput}). Where what it carries changed, nothing is saved at first: the answer is the
+ * review, which carries the whole form as typed and the key the page drew, kept after an answer whose outcome
+ * was not known (API-4); its Save comes back marked {@see REVIEWED} and sends setCertificationPermissions
+ * with that key, then changeCertification where a field changed too, with the tag the first call answered
+ * ({@see SeveralCallSave}), and its {@see BACK} draws the page again with what was typed and saves nothing.
+ * Both operations ask the person to confirm it is them, through the kit's dialog whose answer sends the kept
+ * form once. A group the person is known not to be allowed is refused before anything is sent, and only where
+ * the token was read; a figure that is not a whole number is refused on its field; where the second call is
+ * refused after the first saved, the page says which. Of a certification that carries permissions, only a
+ * holder of the global admin permission changes how long it lasts or how it is earned (PRM-7), and the server
+ * refuses another's change in its words. A press of Add requirement or a row's Remove sent with script off
+ * saves nothing and draws the page again with one row more or less.
  */
 final readonly class ChangeCertification
 {

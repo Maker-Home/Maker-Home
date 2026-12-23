@@ -25,16 +25,13 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/certifications`: the Certifications page (CERT-1, ADM-1): a page of the API's
- * list (listCertifications), by name, deleted ones among them, which keeps to the certifications the
- * caller's limits reach, which the server orders by area, grouped by area ({@see groups()}) under a heading row
- * naming the area. Each row names the certification, which opens its page, how long a period lasts and its status. Over the list stands
- * the list's bar ({@see ListBars}), drawn from what the list declares ({@see CertificationList}): its
- * address is read by the list's reader, which keeps what the operation allows, and an address it had to
- * mend is answered with a redirect to the address as mended. Its Views holds the saved views of the report
- * `certificationList`, and the open one is kept from the address while the bar names it. New certification is drawn where the person may manage
- * certifications. Two calls: the list, and the areas, read beside it where the person may list them, which
- * set the order of the groups.
+ * `GET /admin/certifications`: the Certifications page (CERT-1, ADM-1), a page of the API's list
+ * (listCertifications), by name, deleted ones among them, grouped by area ({@see groups()}). The list's bar
+ * ({@see ListBars}) is drawn from what the list declares ({@see CertificationList}): its address is read by
+ * the list's reader, which keeps what the operation allows, and an address it had to mend is answered with a
+ * redirect to the address as mended; Views holds the saved views of the report `certificationList`, the open
+ * one kept from the address while the bar names it. Two calls: the list, and the areas, read beside it where
+ * the person may list them, which set the order of the groups.
  */
 final readonly class ListCertifications
 {

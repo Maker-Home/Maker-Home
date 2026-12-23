@@ -1,22 +1,16 @@
 {{--
-    The card of the certifications a tool or an area requires (CERT-2), in the section Requires of its page
-    (admin.places.show), drawn with one line: $place as read, whose requirements are its own certifications and
-    those an area above marks as required, and nothing is drawn where the read left them out. Each of its own
-    names the certification, with a link to its page where the caller may see certifications ($links, by the
-    certification's id), and for an area whether it marks it as required; Remove, an "are you sure" on its row,
-    and Add in the head, for a place not deleted, each drawn disabled, with the kit's sentence, where the caller
-    may not set the place's certifications. Each from above names the area that marks it as required, which
-    is that area's to change. The card is a part of the place's page (placeRequires): Add's save and Remove
-    redraw it in place, with the page's head (ShowPlace::REQUIRES), each carrying the place's version tag as it
-    was read (App\Support\Admin\RecordTags), and Remove's refusal is drawn in it, in the server's words. The
-    page renews, so the open form takes the new tag. Remove keeps its "are you sure", since what it takes away
-    is added again only by another form. Every address keeps the list the page was opened from ($kept). It is
-    drawn empty where the read left the requirements out.
-
-    For a tool, the card then lists the requirements it takes from its area, agreements signed and the ID
-    check, where its read gave them, read only: each with its type, for an agreement signed the document's
-    title linked to its page, and "From" and the area's name linked to its page; or None. A tool lists none of
-    its own. An area's own requirements are a group of its page's form, and those from above stand there.
+    The card of the certifications a tool or an area requires (CERT-2, ACC-30), in the section Requires of its
+    page (admin.places.show). $place is the place as read, whose requirements are its own certifications and
+    those an area above marks as required, each of those that area's to change; nothing is drawn where the
+    read left them out, and the card is drawn empty then so that a press can redraw it. $links gives a link to
+    each certification's page, by id, where the caller may see certifications, and $kept is the list the page
+    was opened from, kept in every address. Remove and Add are drawn disabled, with the kit's sentence, where
+    the caller may not set the place's certifications; each carries the place's version tag as it was read
+    (App\Support\Admin\RecordTags), and the card is the part placeRequires, which both redraw in place with
+    the page's head (ShowPlace::REQUIRES), so the open form takes the new tag. Remove keeps its "are you
+    sure", since what it takes away is added again only by another form. For a tool, the card then lists read
+    only the requirements it takes from its area, agreements signed and the ID check, where its read gave
+    them, since a tool lists none of its own; an area's own are a group of its page's form.
 --}}
 @inject('access', 'App\Services\Admin\CurrentPerson')
 @use('App\ApiClient\HardwareLocationType')

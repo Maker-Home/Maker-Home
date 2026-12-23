@@ -9,8 +9,8 @@ use App\Enums\Requirements\RequirementType;
 use App\Support\PublicId;
 
 /**
- * One requirement a person did not meet when a certification was granted to them by hand past it (docs/design.md
- * CERT-15), as it stood then: its type, the agreement for an agreement, and which credential meets it for a
+ * One requirement a person did not meet when a certification was granted to them by hand past it
+ * (CERT-15), as it stood then: its type, the agreement for an agreement, and which credential meets it for a
  * credential. Nothing of the person's records.
  */
 final readonly class UnmetRequirement

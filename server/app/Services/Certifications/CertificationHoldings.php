@@ -38,35 +38,22 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * Who holds each certification (CERT-4, CERT-6, CERT-7, CERT-9, CERT-13): the one place a
- * certification is granted to a person and revoked, and where holdings and their grants are found and
- * listed. Who may do so is the permission function's; each change is audited and announced.
+ * Who holds each certification (CERT-4, CERT-6, CERT-7, CERT-9, CERT-13, CERT-15): the one place a
+ * certification is granted to a person and revoked, and where holdings and their grants are found and listed.
  *
- * A person holds at most one holding of a certification that is not revoked. A grant to a person who holds
- * none starts a holding, whose period starts that day. One to a holder whose holding is due for renewal or
- * expired renews it: the new period starts the day after the old one ends, early or late, and a grant by
- * hand renews only a certification renewed by a new grant. One to a holder whose holding has lapsed gives a
- * period from that day. One to a holder still current, before renewal opens, is refused. Grants are only
- * ever added to. A revocation is recorded on the holding with who, when and why, and the next grant starts
- * a new holding. A grant takes the certification's row for update, and a revocation the holding's, so two
- * at once take turns.
- *
- * A certification is granted only to a person who meets every requirement of its joined list, its own and
- * those it takes from an area that marks it as required (CERT-15, ACC-30): every way of granting asks
- * {@see lackingRequirements()}, the one question of it, at a first grant and at a grant after a lapse or a
- * revocation, and a renewal asks nothing. The import of existing records does not ask it
- * ({@see grantFromImport()}). A grant by hand alone may be sent past what is unmet, by a caller
- * {@see RequirementOverrides} allows, and then records what was unmet as it stood.
- *
- * A certification that carries permissions is granted only as {@see CarriedPermissionGrants} allows
- * (PRM-7): every grant asks it before anything is written, with the certification read again under a
- * shared lock, so a set of what it carries and a grant take turns. A renewal of a holding that still
- * stands is asked only that nobody renews their own. An import grants no such certification, since no
- * person stands behind it.
- *
- * Nobody grants or renews for themselves a certification that a role they hold in date needs, nor a key for
- * its maker (PRM-7): the role stops while it does not count, and only another person who may grant it makes
- * it count again. Every grant asks it beside what a certification carries; the system's own act does not.
+ * Who may grant and revoke is the permission function's; each change is audited and announced. A person holds
+ * at most one holding of a certification that is not revoked: a grant to a person who holds none starts a
+ * holding, one to a holder due for renewal or expired renews it, one to a holder who lapsed starts a new
+ * period, one to a holder still current is refused, and a revocation is recorded on the holding, the next
+ * grant starting a new holding. Grants are only ever added to. A grant takes the certification's row for
+ * update, and a revocation the holding's, so two at once take turns; a certification that carries
+ * permissions is read again under a shared lock, so a set of what it carries and a grant take turns. Every
+ * way of granting asks the one question of the joined list of requirements (CERT-15, ACC-30) at a first grant
+ * and after a lapse or a revocation, never at a renewal, and the import asks nothing; a grant by hand alone
+ * may be sent past what is unmet, by a caller {@see RequirementOverrides} allows, and records it. A
+ * certification that carries permissions is granted only as {@see CarriedPermissionGrants} allows, and never
+ * by an import (PRM-7); nobody grants or renews for themselves, nor a key for its maker, a certification a
+ * role they hold needs (PRM-7), and the system's own act is not asked.
  */
 final readonly class CertificationHoldings
 {

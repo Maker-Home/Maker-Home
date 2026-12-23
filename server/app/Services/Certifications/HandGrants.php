@@ -28,12 +28,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * The certifications part's answer to another part that keeps a list of people as the holders of one
- * certification (CERT-4, CERT-9, CERT-11): through {@see Certifications} it defines one, and
- * through {@see CertificationHoldings} it grants and revokes, asking the one permission function of the
- * caller what granting and revoking ask, so a caller who may not grant a certification on its own page
- * may not grant it here either. Who holds one is read from the holdings each time, a holding current or
- * due for renewal counting (CERT-6).
+ * A certification defined, granted and revoked for a list of people kept as its holders, as the contract
+ * for such a list answers it (CERT-4, CERT-9, CERT-11).
+ *
+ * It defines through {@see Certifications} and grants and revokes through {@see CertificationHoldings},
+ * asking the one permission function of the caller what granting and revoking ask, so a caller who may not
+ * grant a certification on its own page may not grant it here either. Who holds one is read from the
+ * holdings each time, a holding current or due for renewal counting (CERT-6).
  */
 final readonly class HandGrants implements CertificationRepository
 {

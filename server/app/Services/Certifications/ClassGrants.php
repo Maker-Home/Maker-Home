@@ -19,12 +19,13 @@ use App\Support\Refusal;
 use App\Support\Requirements\RequirementWords;
 
 /**
- * The certifications part's answer to a session's attendance ({@see ClassCertifications}; docs/design.md
- * CERT-3, CERT-7): what a program grants and refreshes, and the grant of each, made through
- * {@see CertificationHoldings} as every grant is, by the method of completing a class and with the class
- * as its source. The certification's row is taken for update first, as a grant by hand takes it. Whom a
- * certification is not granted to for want of a requirement is answered by the grant's own question
- * ({@see CertificationHoldings::lackingRequirements()}; CERT-15).
+ * What a program grants and refreshes, and the grant of each for a class completed, as the contract for the
+ * attendance of a session answers it (CERT-3, CERT-7, CERT-15).
+ *
+ * Each grant is made through {@see CertificationHoldings} as every grant is, by the method of completing a
+ * class and with the class as its source, and the certification's row is taken for update first, as a grant
+ * by hand takes it. Whom a certification is not granted to for want of a requirement is answered by the
+ * grant's own question ({@see CertificationHoldings::lackingRequirements()}).
  */
 final readonly class ClassGrants implements ClassCertifications
 {

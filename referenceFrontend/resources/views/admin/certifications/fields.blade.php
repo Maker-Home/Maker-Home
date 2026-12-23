@@ -1,18 +1,14 @@
 {{--
-    A certification's own fields, on its page and on a new one's (admin.certifications.show, CERT-1, CERT-6):
-    the name, the description, its area, drawn as the tree of $areas, how many days a period lasts, left
-    empty for one that never expires, the ways it renews, each program-related way with a hint naming the
-    program that renews by it, how many days before its end renewal opens and how many after its end it can
-    still be renewed, read only Granted by and Refreshed by, the programs that grant and refresh it, each a
-    link to the program's page, which is where they are set. The form asks only what fits (<x-fits>): the ways, the
-    days and Refreshed by only while Valid for holds a figure, the days only while a way is ticked, and a
-    way's hint and Refreshed by only while that way is ticked; a field hidden keeps what it holds and is
-    sent as drawn.
-    Where $areas is null the choice is drawn disabled with what the certification holds now and, as its
-    hint, the refusal of the list in $areasRefused, or else the kit's sentence, and is not sent.
-    $certification is null for a new one. $typed says the form is drawn again with what was typed. Each
-    field is named as App\Http\Controllers\Admin\Certifications\CertificationInput reads it; on an existing
-    certification the validity it was drawn with stands beside it.
+    A certification's own fields, on its page and on a new one's (admin.certifications.show, CERT-1, CERT-6,
+    CERT-7). The programs that grant and refresh it are read only here, each a link to the program's page,
+    since they are set there. The form asks only what fits (<x-fits>): the ways, the days and Refreshed by
+    only while Valid for holds a figure, the days only while a way is ticked, and a way's hint and Refreshed
+    by only while that way is ticked; a field hidden keeps what it holds and is sent as drawn. Each field is
+    named as App\Http\Controllers\Admin\Certifications\CertificationInput reads it, and on an existing
+    certification the validity it was drawn with stands hidden beside it. $certification is null for a new
+    one; $typed says the form is drawn again with what was typed; $areas is the tree of areas, or null, when
+    the choice is drawn disabled with what the certification holds now and, as its hint, the refusal in
+    $areasRefused or else the kit's sentence, and is not sent.
 --}}
 @use('App\ApiClient\RenewalMethod')
 @use('App\Http\Controllers\Admin\Certifications\CertificationInput')

@@ -19,27 +19,24 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Grant a person a certification by hand (CERT-4, CERT-7, SEC-59): after a one-to-one
- * check, with a note. An admin presses Grant on a person's page or on a certification's. It gives a first
- * grant, which starts a holding whose period starts today; a renewal of a holding due for renewal or
- * expired, whose period starts the day after the old one ends, where the certification is renewed by a
- * new grant; or a grant after a lapse, whose period starts today. It is refused for a holder still current
- * before renewal opens, and for a person who does not meet every
- * requirement of its joined list (CERT-15), unless it is sent past them by a caller who grants it through a
- * role, or a key through its own permissions, when the grant records what was unmet. An area's steward
- * grants the certifications of their area alone, and an instructor for their own classes those
- * their program grants or refreshes: any other is refused exactly as one that does not exist is refused them. It asks a recent
- * reauthentication. A repeat with the same idempotency key is answered with the first answer and grants
- * nothing.
+ * Grant a person a certification by hand (CERT-4, CERT-7, SEC-59): after a one-to-one check, with a
+ * note.
+ *
+ * It gives a first grant, which starts a holding whose period starts today; a renewal of a holding due for
+ * renewal or expired, whose period starts the day after the old one ends, where the certification is
+ * renewed by a new grant; or a grant after a lapse, whose period starts today. It is refused for a holder
+ * still current before renewal opens, and for a person who does not meet every requirement of its joined
+ * list (CERT-15), unless it is sent past them by a caller who grants it through a role, or a key through its
+ * own permissions, when the grant records what was unmet. A caller limited to some areas grants the
+ * certifications of those areas alone, and one limited to a program those the program grants or refreshes:
+ * any other is refused exactly as one that does not exist. It asks a recent reauthentication. A repeat with
+ * the same idempotency key is answered with the first answer and grants nothing.
  */
 final readonly class GrantCertification
 {
     /**
-     * @param  CertificationHoldings  $holdings  The holdings.
-     * @param  CertificationReferences  $references  The certification the body names.
-     * @param  CertificationResources  $resources  The answer.
      * @param  ActedByCaller  $actors  Who grants it: the caller's person, or an integration key.
-     * @param  KeyColumns  $keyColumns  Whether the grant keeps the key yet.
+     * @param  KeyColumns  $keyColumns  Whether the database keeps the key that grants.
      */
     public function __construct(
         private CertificationHoldings $holdings,
@@ -52,8 +49,6 @@ final readonly class GrantCertification
     /**
      * Grant it.
      *
-     * @param  GrantCertificationRequest  $request  The certification and the note.
-     * @param  Person  $personId  The person the path named.
      * @return CertificationHolding|Refusal The holding as it now stands, or a refusal with code
      *                                      `unknownReference` for a certification not found,
      *                                      `permissionNotHeld` for a grant past the requirements by a caller
@@ -62,8 +57,8 @@ final readonly class GrantCertification
      *                                      `renewalMethodNotAllowed`; for a certification that carries
      *                                      permissions, `ownRecord` for a grant to the caller or a key's
      *                                      maker and `permissionNotHeld` for a caller who does not hold them
-     *                                      by a role (PRM-7); `unavailable` for a key while the update that
-     *                                      keeps it has not run.
+     *                                      by a role (PRM-7); `unavailable` for a key while the database
+     *                                      change that keeps it is pending.
      */
     public function __invoke(GrantCertificationRequest $request, Person $personId): CertificationHolding|Refusal
     {

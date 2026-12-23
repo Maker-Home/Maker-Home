@@ -17,11 +17,12 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * What the certifications that entering requires ask of a person, and whether they meet each, as an include of their
- * read (API-25, R577, CERT-15, MEM-22): the onboarding tool's read of listPersonRequirements, naming
- * no certification and no program, which is not paged: it is held whole, as the list answers it. Both build it in
- * {@see PersonRequirementsReader}, so the include and the list never disagree. A caller the tool does not open for
- * is not given it, as the list refuses them.
+ * What the certifications that entering requires ask of a person, and whether they meet each, as an include of
+ * their read (API-25, CERT-15, MEM-22): the onboarding tool's read, naming no certification and no program.
+ *
+ * It is not paged: it is held whole, as the list answers it. The include and the list are both built in
+ * {@see PersonRequirementsReader}, so the two never disagree. A caller the tool does not open for is not given
+ * it, as the list refuses them.
  */
 final readonly class PersonRequirementsInclude implements GrantedToSome, RecordInclude
 {

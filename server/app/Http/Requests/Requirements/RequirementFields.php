@@ -14,10 +14,11 @@ use Illuminate\Validation\Validator;
 
 /**
  * The rules of a list of requirements as a write sends it, whatever holds it (CERT-15, ACC-30), and
- * the words that say what each item's field is for, stated once for every write that takes a list: at most
- * {@see Requirements::MOST}, each agreement named once by its document and no other type naming one, a credential
- * saying which it accepts and no other type saying so, and the ID check and a credential asked once each. A holder
- * that lists no credential, an area, refuses one.
+ * the words that say what each item's field is for, stated once for every write that takes a list.
+ *
+ * A list holds at most {@see Requirements::MOST}; an agreement names its document and no other type names
+ * one; a credential says which it accepts and no other type says so; each agreement is named once, and the ID
+ * check and a credential are asked once each. A holder that lists no credential, an area, refuses one.
  */
 final class RequirementFields
 {

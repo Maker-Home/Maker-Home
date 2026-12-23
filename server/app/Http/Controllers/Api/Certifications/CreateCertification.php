@@ -18,24 +18,19 @@ use App\Support\Certifications\CertificationDetails;
 use App\Support\Refusal;
 
 /**
- * Define a certification (CERT-1, CERT-6, CERT-7, CERT-15): its name, the area it belongs
- * to if wanted, its figures, its programs and what a person must have before
- * it is granted to them, and the documents it carries (CNT-7), judged as a change judges them. Any agreement in use may be required by whoever defines it. An admin presses Add
- * certification on the Certifications page. An area's steward defines certifications in their own area,
- * or an area inside it, alone: an area they may not reach is refused exactly as one that does not exist is refused them, and a
- * certification of no area is a system admin's to define. A repeat with the same idempotency key
- * is answered with the first answer and defines nothing.
+ * Define a certification (CERT-1, CERT-6, CERT-7, CERT-15): its name, the area it belongs to if
+ * wanted, its figures, its programs, what a person must have before it is granted to them, and the
+ * documents it carries (CNT-7), judged as a change judges them.
+ *
+ * Any agreement in use may be required by whoever defines it. A caller limited to some areas defines
+ * certifications in their own area, or an area inside it, alone: an area they may not reach is refused
+ * exactly as one that does not exist, and a certification of no area is a holder of the permission for
+ * every record's to define. A repeat with the same idempotency key is answered with the first answer and
+ * defines nothing.
  */
 final readonly class CreateCertification
 {
-    /**
-     * @param  Certifications  $certifications  The certifications.
-     * @param  NamedPlaces  $places  The area the body names.
-     * @param  CertificationReferences  $references  The programs the body names.
-     * @param  CertificationResources  $resources  The answer.
-     * @param  Requirements  $requirements  Checks the agreements it is to require.
-     * @param  AttachedDocuments  $documents  Checks and writes the documents it is to carry.
-     */
+    /** Everything a certification is made of is named by the body and found here. */
     public function __construct(
         private Certifications $certifications,
         private NamedPlaces $places,
@@ -48,7 +43,6 @@ final readonly class CreateCertification
     /**
      * Define it.
      *
-     * @param  CreateCertificationRequest  $request  What it is.
      * @return Certification|Refusal A refusal with code `unknownReference` for an area, a program or an
      *                               agreement it is to require not found, or `permissionMissing` for no area,
      *                               from a caller who may define certifications only in some areas; what

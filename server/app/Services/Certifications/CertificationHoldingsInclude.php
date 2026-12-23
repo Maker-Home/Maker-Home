@@ -23,12 +23,12 @@ use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 
 /**
- * Who holds a certification, as an include of its read (API-25, R577, CERT-6): the first page of
- * the list of holdings with the certification as its filter, revoked ones included, by the holder's name, fifty to a
- * page, which listCertificationHoldings goes on from with the same filter. The page is read as the list reads it,
- * cut by the caller's limits in the list's own query, so a page and its cursor are the same wherever they are read. A
- * caller whose limits name no area and no program, and who does not hold the permission for every record, is not
- * given it, as the list refuses them.
+ * Who holds a certification, as an include of its read (API-25, CERT-6): the first page of the list of holdings
+ * with the certification as its filter, revoked ones included, by the holder's name, fifty to a page.
+ *
+ * The page is read as the list reads it, cut by the caller's limits in the list's own query, so a page and its
+ * cursor are the same wherever they are read. A caller whose limits name no area and no program, and who does
+ * not hold the permission for every record, is not given it, as the list refuses them.
  */
 final readonly class CertificationHoldingsInclude implements GrantedToSome, KeptByFilter, RecordInclude
 {

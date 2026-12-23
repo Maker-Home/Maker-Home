@@ -14,16 +14,12 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List the grants of a holding (CERT-13): each grant of the certification to its holder,
- * the newest first, with how it was made, by whom, its note and the period it gave. A holding's page reads
- * it when its history is opened.
+ * List the grants of a holding (CERT-13): each grant of the certification to its holder, the newest
+ * first, with how it was made, by whom, its note and the period it gave.
  */
 final readonly class ListCertificationGrants
 {
-    /**
-     * @param  CertificationHoldings  $holdings  The grants.
-     * @param  CertificationResources  $resources  Each row.
-     */
+    /** The grants and their answers. */
     public function __construct(
         private CertificationHoldings $holdings,
         private CertificationResources $resources,
@@ -32,8 +28,6 @@ final readonly class ListCertificationGrants
     /**
      * One page of the grants.
      *
-     * @param  PagedListRequest  $request  The page.
-     * @param  HoldingRecord  $certificationHoldingId  The holding the path named.
      * @return Page<CertificationGrant>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(PagedListRequest $request, HoldingRecord $certificationHoldingId): Page|Refusal

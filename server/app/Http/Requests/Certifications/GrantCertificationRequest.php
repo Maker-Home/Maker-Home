@@ -50,7 +50,7 @@ final class GrantCertificationRequest extends ApiRequest
     }
 
     /**
-     * Whether to grant past the requirements the person does not meet: false where it was left out, null or false.
+     * Whether to grant past the requirements the person does not meet: false where the field is left out, null or false.
      */
     public function overrideUnmetRequirements(): bool
     {

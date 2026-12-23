@@ -40,6 +40,7 @@ A proposal carries no mark: it is asked when its requirement is next touched.
 ## Certifications
 
 - **24** (*Setting*) **Certifications.** Answered in part (CERT-4, PRM-7): who may grant one by hand is whoever holds the permission to grant it, within its area or its class, and a certification that carries permissions is granted only by a person who holds them through a role, never to themselves. Still to answer: Which expire, after how long? Does an expired first certification switch off the one built on it? How long before it expires can a certification be renewed, and how long after? Should regular use of a tool count as a refresher? Does the online learning site stay, or do its classes move into the member system once it gives online classes itself (ONL-1)? *Recommend:* renewal opens 60 days before and stays possible for 90 days after, then the full class again; expiry set per certification; an expired prerequisite does not switch off what was built on it; use does not renew at launch; the online learning site stays and reports passes.
+- **116** (*Back end*) **Does switching a certification's requirement off ask a reauthentication?** Taking the ID check off an area's list asks a recent reauthentication, as every change to what an area requires does (ACC-30); taking a requirement off a certification asks the permission to manage it and nothing more (CERT-15). The two acts loosen the same check. *Recommend:* a change to a certification's requirements asks a recent reauthentication, as a change to an area's does, and CERT-15 says so.
 
 ## Access
 

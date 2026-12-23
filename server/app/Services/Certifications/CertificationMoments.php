@@ -19,27 +19,22 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
- * The moments of a certification's period that its holder is told of (CERT-8, D150, P6,
- * MIG-23), each announced once for a period:
+ * The moments of a certification's period that its holder is told of (CERT-8, P6, MIG-23), each announced
+ * once for a period.
  *
- * - renewal opens: `certification.expiring`, from the first day it may be renewed;
- * - it ends soon: `certification.expiring` again, from 14 days before the end, the period's last day
- *   being the 14th; where renewal opens later than that, the two are one moment, announced once;
- * - it expired: `certification.expired`, from the day after its last day, while it can still be renewed.
- *
- * Where a holding stands is worked out by {@see CertificationStatuses} from its last grant and the
- * certification's figures, and the holdings due for renewal or expired today are found by that class's
- * own condition. A run announces the moment a holding is at on the day it runs, so a run after a missed
- * day still announces the moment that is current, and one passed over is not announced late. A revoked
- * holding, one that never expires, one that lapsed and one of a deleted certification are told nothing.
- *
- * History is history: a moment whose day came before the day its period's grant was recorded here is
- * never announced, so a holding an import brings already due or expired tells nobody of what had passed.
- *
- * Which moment of which period was announced is working state, kept in `certification_announcements`:
- * the claim names the grant that gave the period, the moment and the period's last day, and is written in
- * the transaction that announces the hook, so a run tried again, two runs at once and a run by hand
- * announce each once. A renewal is a new grant, and its period has moments of its own.
+ * Three moments: renewal opens, `certification.expiring`, from the first day it may be renewed; it ends soon,
+ * `certification.expiring` again, from 14 days before the end, the period's last day being the 14th, and one
+ * moment with the first where renewal opens later than that; and it expired, `certification.expired`, from
+ * the day after its last day, while it can still be renewed. Where a holding stands is
+ * {@see CertificationStatuses}'s, from its last grant and the certification's figures. A run announces the
+ * moment a holding is at on the day it runs, so a run after a missed day announces the moment that is
+ * current, and one passed over is never announced late; a moment whose day came before the day its period's
+ * grant was recorded is never announced, so a holding an import brings already due or expired tells nobody.
+ * A revoked holding, one that never expires, one that lapsed and one of a deleted certification are told
+ * nothing. Which moment of which period was announced is working state in `certification_announcements`,
+ * claimed by the grant that gave the period, the moment and the period's last day, in the transaction that
+ * announces the hook, so a run tried again, two runs at once and a run by hand announce each once; a renewal
+ * is a new grant with moments of its own.
  */
 final readonly class CertificationMoments
 {
@@ -143,7 +138,7 @@ final readonly class CertificationMoments
      * @param  CertificationGrant  $grant  The grant that gave the period.
      * @param  CertificationStatus  $status  Where the holding stands today.
      * @param  string  $moment  The moment.
-     * @return bool Whether it was announced now; false where it was before.
+     * @return bool Whether it was announced now; false for a moment announced already.
      *
      * @throws \LogicException When the standing has no last day, which a holding that is due or expired has.
      */

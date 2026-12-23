@@ -50,21 +50,23 @@ use App\Support\Permissions\PermissionGrant;
 use App\Support\Programs\ProgramsFor;
 
 /**
- * The answers of the certifications part (CERT-1, CERT-6, CERT-10, SEC-10, R129): a
- * certification with its area and programs, its read with the tools, areas and programs that require it and the programs whose instructors
- * hold it, and a holding with where it stands today, worked out by
- * {@see CertificationStatuses}, its last grant and its refresher program with that program's next class. A
- * page of certifications, and the read of one, is read in a fixed number of statements, and a page of holdings in a fixed
- * number and one more for each refresher program its certifications name. Who granted and who revoked are
- * named only to a caller signed in or an integration key, and null to any other, and so is the holder. A grant by completing a class
+ * The answers of the certifications part (CERT-1, CERT-6, SEC-10): a certification with its area and
+ * programs, its read with the tools, areas and programs that require it and the programs whose instructors
+ * hold it, and a holding with where it stands today, its last grant and its refresher program with that
+ * program's next class.
+ *
+ * Where a holding stands is worked out by {@see CertificationStatuses}. A page of certifications, and the
+ * read of one, is read in a fixed number of statements, and a page of holdings in a fixed number and one more
+ * for each refresher program its certifications name. Who granted and who revoked are named only to a caller
+ * signed in or an integration key, and null to any other, and so is the holder. A grant by completing a class
  * names the class, by its title, read in one statement more. A holding answers the permissions its
  * certification carries and its last use (PRM-8), read for the page in four statements more. A certification
- * answers the documents it carries that the caller may read, every one to whoever manages it, and a holding those
- * of its certification that the caller may read while it can still be the holder's, read for the page in two
- * statements more and one for each audience among them (CNT-7, CNT-2). The requirements a grant was made past
- * (CERT-4, CERT-15) are given only to the holder and to a caller who may grant the certification, the question
- * the read of a person's requirements asks: it is asked only of a grant made past them, once for each such
- * certification, and to anyone else they are null.
+ * answers the documents it carries that the caller may read, every one to whoever manages it, and a holding
+ * those of its certification that the caller may read while it can still be the holder's, read for the page
+ * in two statements more and one for each audience among them (CNT-7, CNT-2). The requirements a grant was
+ * made past (CERT-4, CERT-15) are given only to the holder and to a caller who may grant the certification,
+ * the question the read of a person's requirements asks: it is asked only of a grant made past them, once for
+ * each such certification, and to anyone else they are null.
  */
 final readonly class CertificationResources
 {
@@ -182,8 +184,8 @@ final readonly class CertificationResources
     }
 
     /**
-     * The answer for a certification, with the permissions it holds: none, and everywhere, where it was read
-     * without the column of their reach.
+     * The answer for a certification, with the permissions it holds: none, and everywhere, for a certification
+     * read without the column of their reach.
      *
      * @param  Certification  $certification  The certification, saved.
      * @param  list<Permission>  $held  The permissions it holds.

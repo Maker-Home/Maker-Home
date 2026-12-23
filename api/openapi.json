@@ -90089,7 +90089,7 @@
                     "certifications"
                 ],
                 "summary": "List who holds certifications",
-                "description": "Every holding the caller may see, revoked ones included, by the holder's name, each as it stands today with its last grant. A certification's page reads it, filtered to that certification, to show its holders, and an admin filters it by state to find those due for renewal or expired. An area's steward is given the holdings of the certifications of their area alone, and an instructor for their own classes those their program grants or refreshes. An admin keeps it to the holdings of certifications that carry permissions, each with what it carries and its last use, for the report of every admin's sources. Its rows are the holdings the caller reaches, cut in the list's own query by the caller's limits: under a program limit, only the holdings of that program's students.",
+                "description": "Every holding the caller may see, revoked ones included, by the holder's name, each as it stands today with its last grant.\n\nIt is filtered, if asked, to one certification, to the holdings that stand one way today, and to those of certifications that carry permissions, each with what it carries and its last use. A caller limited to some areas is given the holdings of those areas' certifications alone, and one limited to a program those the program grants or refreshes, of that program's students alone: the rows are cut by the caller's limits in the list's own query.",
                 "operationId": "listCertificationHoldings",
                 "x-permission": "certifications.certificationHolding.view",
                 "x-alsoAsks": [
@@ -90241,7 +90241,7 @@
                     "certifications"
                 ],
                 "summary": "Read a person's holding of a certification",
-                "description": "Who holds what, where it stands today and the days of its latest period, its last grant and, once revoked, its revocation. A holding's page reads it when it opens, and the portal when a member opens one of theirs.",
+                "description": "Who holds what, where it stands today and the days of its latest period, its last grant and, once revoked, its revocation.",
                 "operationId": "readCertificationHolding",
                 "x-permission": "certifications.certificationHolding.view",
                 "x-builtIn": {
@@ -90356,7 +90356,7 @@
                     "certifications"
                 ],
                 "summary": "List the grants of a holding",
-                "description": "Each grant of the certification to its holder, the newest first, with how it was made, by whom, its note and the period it gave. A holding's page reads it when its history is opened.",
+                "description": "Each grant of the certification to its holder, the newest first, with how it was made, by whom, its note and the period it gave.",
                 "operationId": "listCertificationGrants",
                 "x-permission": "certifications.certificationHolding.view",
                 "x-builtIn": {
@@ -90480,7 +90480,7 @@
                     "certifications"
                 ],
                 "summary": "Revoke a person's certification",
-                "description": "At once, with a reason, so it counts nowhere from now on. An admin presses Revoke on a person's page or a holding's. The holding is kept with who revoked it, when and why, and a later grant starts a new holding. An area's steward revokes the certifications of their area alone, and an instructor for their own classes those their program grants or refreshes. A holding revoked already is answered as it is.",
+                "description": "At once, with a reason, so it counts nowhere from now on.\n\nThe holding is kept with who revoked it, when and why, and a later grant starts a new holding. A caller limited to some areas revokes the certifications of those areas alone, and one limited to a program those the program grants or refreshes. A holding revoked already is answered as it is.",
                 "operationId": "revokeCertificationHolding",
                 "x-permission": "certifications.certificationHolding.revoke",
                 "x-rateLimitClass": "admin",
@@ -90648,7 +90648,7 @@
                     "certifications"
                 ],
                 "summary": "List the certifications",
-                "description": "Every one the caller may see, deleted ones included, by name, each with its figures, its programs and the area it belongs to. The Certifications page reads it, and so does the form that grants one. An area's steward is given those of their own area and every area inside it alone, and an instructor for their own classes those their program grants or refreshes. It keeps, if asked, to those whose name holds every word searched for, to those required to enter, as the onboarding tool asks to name what its last step grants, and to those that carry any permission or none, each within that same reach. What it gives a caller is CertificationList's, which a certification's place in it reads too.",
+                "description": "Every one the caller may see, deleted ones included, by name, each with its figures, its programs and the area it belongs to.\n\nA caller limited to some areas is given those of their areas and every area inside them alone, and one limited to a program those the program grants or refreshes. It keeps, if asked, to those whose name holds every word searched for, to those required to enter, and to those that carry any permission or none, each within that same reach.",
                 "operationId": "listCertifications",
                 "x-permission": "certifications.certification.view",
                 "x-rateLimitClass": "admin",
@@ -90795,7 +90795,7 @@
                     "certifications"
                 ],
                 "summary": "Define a certification",
-                "description": "Its name, the area it belongs to if wanted, its figures, its programs and what a person must have before it is granted to them, and the documents it carries, judged as a change judges them. Any agreement in use may be required by whoever defines it. An admin presses Add certification on the Certifications page. An area's steward defines certifications in their own area, or an area inside it, alone: an area they may not reach is refused exactly as one that does not exist is refused them, and a certification of no area is a system admin's to define. A repeat with the same idempotency key is answered with the first answer and defines nothing.",
+                "description": "Its name, the area it belongs to if wanted, its figures, its programs, what a person must have before it is granted to them, and the documents it carries, judged as a change judges them.\n\nAny agreement in use may be required by whoever defines it. A caller limited to some areas defines certifications in their own area, or an area inside it, alone: an area they may not reach is refused exactly as one that does not exist, and a certification of no area is a holder of the permission for every record's to define. A repeat with the same idempotency key is answered with the first answer and defines nothing.",
                 "operationId": "createCertification",
                 "x-permission": "certifications.certification.create",
                 "x-rateLimitClass": "admin",
@@ -90959,7 +90959,7 @@
                     "certifications"
                 ],
                 "summary": "Read a certification",
-                "description": "Its figures, its programs, the area it belongs to, and the tools, areas and programs that require it, those the caller may see; and, to a caller who reads or manages every program, the programs whose instructors hold it. A certification's page reads it when it opens.\n\nA caller names in `include` what to give beside it: who holds it, the first page of the list of holdings kept to it, which listCertificationHoldings goes on from. The answer then carries `included`, `includable` and `includeWaiting`. An include the caller may not be given is left out, and the call is never refused for it.",
+                "description": "Its figures, its programs, the area it belongs to, and the tools, areas and programs that require it, those the caller may see; and, to a caller who reads or manages every program, the programs whose instructors hold it.\n\nA caller names in `include` what to give beside it: who holds it, the first page of the list of holdings kept to it, which listCertificationHoldings goes on from. The answer then carries `included`, `includable` and `includeWaiting`. An include the caller may not be given is left out, and the call is never refused for it.",
                 "operationId": "readCertification",
                 "x-permission": "certifications.certification.view",
                 "x-rateLimitClass": "admin",
@@ -91086,7 +91086,7 @@
                     "certifications"
                 ],
                 "summary": "Change a certification",
-                "description": "Any of its fields. An admin presses Edit on a certification's page. A new area is asked for as well as the certification, so an area's steward moves one only within their own area, and one given no area is a system admin's alone. A new validity period takes effect today, so no holder's runs out at once. A deleted certification takes no change. Of one that carries permissions, only a system admin changes how long it lasts or how it is earned: its validity, its renewal, the programs that grant and refresh it, and its area. A change of any of them asks a reauthentication, as every change does, since one can lengthen what it gives. The documents it carries, where sent, replace its whole; a steward names only those it carries already and those they write. Its requirements, where sent, replace its whole, and any agreement in use may be named.",
+                "description": "Any of its fields, each taken as sent.\n\nA new area is asked for as well as the certification, so a caller limited to some areas moves one only within their own, and one given no area is a holder of the permission for every record alone. A new validity period takes effect today, so no holder's runs out at once. A deleted certification takes no change. Of one that carries permissions, only a holder of the global admin permission changes how long it lasts or how it is earned: its validity, its renewal, the programs that grant and refresh it, and its area. Every change asks a recent reauthentication, since one can lengthen what it gives. The documents it carries, where sent, replace the whole; a caller limited to some areas names only those it carries already and those they write. Its requirements, where sent, replace the whole, and any agreement in use may be named.",
                 "operationId": "changeCertification",
                 "x-permission": "certifications.certification.edit",
                 "x-rateLimitClass": "admin",
@@ -91276,7 +91276,7 @@
                     "certifications"
                 ],
                 "summary": "Delete a certification",
-                "description": "It is granted to nobody from now on and takes no change, and it is kept, read and listed, with every holding of it, since they name it. An admin presses Delete on a certification's page. One deleted already is answered as it is. One a tool or an area still requires, or one an item still includes units with, is refused.",
+                "description": "It is granted to nobody from now on and takes no change, and it is kept, read and listed, with every holding of it, since they name it. One deleted already is answered as it is. One a tool or an area requires, or one an item includes units with, is refused.",
                 "operationId": "deleteCertification",
                 "x-permission": "certifications.certification.delete",
                 "x-rateLimitClass": "admin",
@@ -91460,7 +91460,7 @@
                     "certifications"
                 ],
                 "summary": "Make a document from a certification",
-                "description": "An area's steward writes a tool's procedure for a certification they manage, without being given every document. It is made not in the menu and not signed, for the holders of the certification unless the caller chooses another audience, with its first version under whoever made it, a person or an integration key, and added last to the certification's documents, twenty at most. From then on the certification's stewards write it as well as the admins who manage documents. The idempotency key is required, so a document sent twice is made once.",
+                "description": "A document for the holders of a certification, such as a tool's procedure, made by whoever manages the certification without the permission over every document.\n\nIt is made not in the menu and not signed, for the holders of the certification unless the caller chooses another audience, with its first version under whoever made it, a person or an integration key, and added last to the certification's documents, twenty at most. From then on whoever manages the certification writes it, as the admins who manage documents do. The idempotency key is required, so a document sent twice is made once.",
                 "operationId": "createCertificationDocument",
                 "x-permission": "certifications.certificationDocument.create",
                 "x-rateLimitClass": "admin",
@@ -91653,7 +91653,7 @@
                     "certifications"
                 ],
                 "summary": "Read where a certification stands in the list of certifications",
-                "description": "The certifications before and after it under the list's own search and filters, by name, its place and the total, so that a certification's page can step through the list it was opened from. Each neighbor is named by its name, as the list's row names it. The list is worked out afresh and nothing is kept.\n\nIt is read as the list is, under the list's permission, from the one query both call, which holds the list's sight: a certification a caller whose role is limited to an area or a program does not reach is never a neighbor and never counted. The certification the path names is refused as reading it refuses it, before anything of the list is read, and as an id that names nothing is. One the filters do not keep now holds its place.",
+                "description": "The certifications before and after it under the list's own search and filters, by name, its place and the total, each neighbor named as the list's row names it.\n\nIt is read as the list is, under the list's permission, from the one query both call, which holds the list's sight: a certification a caller limited to an area or a program does not reach is never a neighbor and never counted. The certification the path names is refused as reading it refuses it, before anything of the list is read, and as an id that names nothing is. One the filters do not keep now holds its place. The list is worked out afresh and nothing is kept.",
                 "operationId": "readCertificationNeighbors",
                 "x-permission": "certifications.certification.view",
                 "x-rateLimitClass": "admin",
@@ -91801,7 +91801,7 @@
                     "certifications"
                 ],
                 "summary": "Set what a certification carries",
-                "description": "A system admin presses Save in the permissions of a certification's page, after its preview. The permissions it holds, one by one, and where they reach are sent whole, and take effect on the next request of everyone who holds it. A certification never carries the global admin permission, and nobody raises what a certification they hold carries; lowering is allowed. Every system admin is told. A deleted certification takes no set.",
+                "description": "The permissions it holds, one by one, and where they reach, sent whole.\n\nThe set takes effect on the next request of everyone who holds the certification. A certification never carries the global admin permission, and nobody raises what a certification they hold carries; lowering is allowed. Every holder of the global admin permission is told. A deleted certification takes no set.",
                 "operationId": "setCertificationPermissions",
                 "x-permission": "system.globalAdmin",
                 "x-rateLimitClass": "admin",
@@ -92023,7 +92023,7 @@
                     "certifications"
                 ],
                 "summary": "Ask what setting a certification's permissions would do",
-                "description": "A system admin's page calls it as the permissions are edited, before Save, to show how many hold the certification now and what each of them would gain and lose. Nothing is written. It refuses as the save would.",
+                "description": "How many hold the certification now and what each of them would gain and lose. Nothing is written, and it refuses as the set would.",
                 "operationId": "previewCertificationPermissions",
                 "x-permission": "system.globalAdmin",
                 "x-rateLimitClass": "admin",
@@ -92167,7 +92167,7 @@
                     "certifications"
                 ],
                 "summary": "List a person's certifications",
-                "description": "Every holding of theirs the caller may see, revoked ones included, by the certification's name, each as it stands today with its last grant. A person reads their own on the portal, an adult of a household those of its people, and an admin reads them on the person's page. An area's steward is given only the holdings of the certifications of their area, and an instructor for their own classes those their program grants or refreshes. A person the caller may see nothing of here is answered as an id that names nobody. Its first page is also an include of the person's read, `certificationHoldings`, whose cursor this list goes on from.",
+                "description": "Every holding of theirs the caller may see, revoked ones included, by the certification's name, each as it stands today with its last grant.\n\nA person reads their own, and an adult of a household those of its people. A caller limited to some areas is given only the holdings of those areas' certifications, and one limited to a program those the program grants or refreshes. A person the caller may see nothing of here is answered as an id that names nobody. Its first page is also the include `certificationHoldings` of the person's read, whose cursor this list goes on from.",
                 "operationId": "listPersonCertificationHoldings",
                 "x-permission": "certifications.certificationHolding.view",
                 "x-builtIn": {
@@ -92285,7 +92285,7 @@
                     "certifications"
                 ],
                 "summary": "Grant a person a certification by hand",
-                "description": "After a one-to-one check, with a note. An admin presses Grant on a person's page or on a certification's. It gives a first grant, which starts a holding whose period starts today; a renewal of a holding due for renewal or expired, whose period starts the day after the old one ends, where the certification is renewed by a new grant; or a grant after a lapse, whose period starts today. It is refused for a holder still current before renewal opens, and for a person who does not meet every requirement of its joined list, unless it is sent past them by a caller who grants it through a role, or a key through its own permissions, when the grant records what was unmet. An area's steward grants the certifications of their area alone, and an instructor for their own classes those their program grants or refreshes: any other is refused exactly as one that does not exist is refused them. It asks a recent reauthentication. A repeat with the same idempotency key is answered with the first answer and grants nothing.",
+                "description": "After a one-to-one check, with a note.\n\nIt gives a first grant, which starts a holding whose period starts today; a renewal of a holding due for renewal or expired, whose period starts the day after the old one ends, where the certification is renewed by a new grant; or a grant after a lapse, whose period starts today. It is refused for a holder still current before renewal opens, and for a person who does not meet every requirement of its joined list, unless it is sent past them by a caller who grants it through a role, or a key through its own permissions, when the grant records what was unmet. A caller limited to some areas grants the certifications of those areas alone, and one limited to a program those the program grants or refreshes: any other is refused exactly as one that does not exist. It asks a recent reauthentication. A repeat with the same idempotency key is answered with the first answer and grants nothing.",
                 "operationId": "grantCertification",
                 "x-permission": "certifications.certificationHolding.create",
                 "x-rateLimitClass": "admin",
@@ -139929,7 +139929,7 @@
                     "permission",
                     "summary"
                 ],
-                "description": "A permission a holding's certification gives its holder, with its summary: the permission's short words for a member, which a holder reads on their profile.",
+                "description": "A permission a holding's certification gives its holder, with its summary, the permission's short words for a member.",
                 "properties": {
                     "permission": {
                         "$ref": "#/components/schemas/permissionKey",
@@ -140180,7 +140180,7 @@
                                 "type": "null"
                             }
                         ],
-                        "description": "Where the permissions it carries reach: everywhere, the area it belongs to, or each program whose instructor certification it is. Null for a reach stored under a name the system no longer knows, which gives nothing until a system admin sets it again."
+                        "description": "Where the permissions it carries reach: everywhere, the area it belongs to, or each program whose instructor certification it is. Null for a reach stored under a name the catalogue does not hold, which gives nothing until a system admin sets it again."
                     },
                     "retiredAt": {
                         "type": [
@@ -140681,7 +140681,7 @@
                     "gained",
                     "lost"
                 ],
-                "description": "What setting a certification's permissions would do, as the API gives it: what the page shows before saving, how many hold it now and what each of them would gain and lose, worked out within where its permissions reach now and would reach.",
+                "description": "What setting a certification's permissions would do, as the API gives it: how many hold it now and what each of them would gain and lose, worked out within where its permissions reach now and would reach.",
                 "properties": {
                     "holdersNow": {
                         "type": "integer",

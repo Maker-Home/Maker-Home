@@ -1,52 +1,29 @@
 {{--
     A certification's page, which is its form (App\Http\Controllers\Admin\Certifications\ShowCertification,
-    CERT-1, CERT-2, CERT-4, CERT-6, CERT-7, CERT-9, CERT-13, CERT-15, PRM-3, PRM-7, ADM-1, D317), and a new
-    certification's page ($certification null, App\Http\Controllers\Admin\Certifications\ShowNewCertification),
-    drawn by this one view from the same field views in the same sections.
+    CERT-1, CERT-2, CERT-4, CERT-6, CERT-7, CERT-9, CERT-13, CERT-15, PRM-3, PRM-7, ADM-1), and a new certification's page ($certification null,
+    App\Http\Controllers\Admin\Certifications\ShowNewCertification), drawn by this one view from the same
+    field views in the same sections.
 
-    Under its head (<x-record-head>, the part #certificationHead), which stays in view: the way back and
-    stepping ($steps), the certification's name with "Deleted" beside it where it is, Save, which sends the
-    form, with Discard and "Unsaved changes", drawn disabled with $saveWhyOff where the person may change
-    nothing of it, and More with Delete, behind its box, drawn disabled for a person who may not delete it. A
-    deleted certification takes no change: its head draws no Save and no Delete, and its fields are disabled.
-    The head links to the sections: Details, Requirements, Documents, App permissions granted and Holders.
-
-    The part #certificationFields holds the form (#certificationForm, PATCH to admin.certifications.change,
-    acting in place and redrawing ShowCertification::DETAILS), with $etag, the certification's version tag as
-    the page read it, $idempotencyKey, the key the save of what it carries sends (the one sent before where that
-    sending's outcome was not known) or the one it was sent with where it comes back refused, the form's refusal, and what a
-    save of two calls saved before the second was refused ($othersSaved), outside its sections. Its groups,
-    each open as $open says (App\Http\Controllers\Admin\Certifications\CertificationScreen), each drawn
-    disabled with the kit's sentence where closed:
-    - Details: its own fields (admin.certifications.fields), with $fieldsDrawn, the digest of them as drawn,
-      and beside them, as text, when its validity last changed, its status, and the tools and areas that require it, each a link to its page;
-    - Requirements (admin.certifications.requirementsFields), from $agreements;
-    - Documents, those it carries (admin.documents.carriedFields, $documentRows, or the list's refusal), with
-      New document in its head, which opens the page that writes one for it, drawn disabled where the person
-      may not;
-    - App permissions granted (admin.certifications.permissionsFields), a group of its own, open to a system admin alone
-      ($open['grid']). Its section is marked so that a Save where it holds a change sends the form as a page,
-      and its answer is the review (admin.certifications.review), before anything is saved.
-    Save and Discard redraw the head and the form, drawn again from the certification as it stands. Every
-    address of the page keeps the list it was opened from ($fromList).
-
-    After the form, the section Holders, drawn where $holders is given (the caller may see holdings): a page of
-    who holds it, by name, under the list's bar ($bar, <x-list-bar>: Views and Status) with a refusal of a saved
-    view's form above the bar, or a refusal in the server's words; Apply, a view, Clear all and the list's pages
-    redraw the bar and the rows in place ($holdersKept is the certification and the list's filters, $cursor the
-    list's page). Each row with its state, its last day, its last grant with who made it, what it was granted
-    without, and its note, the reason where it was revoked, and Revoke on each one that can be revoked; Grant in
-    the card's head where it is not deleted, which opens the search for the person in a
-    modal. A grant and a revoke redraw the holders alone, and leave the form as typed. $zone is the
-    organization's time zone. Delete's refusal is drawn above the form, in a part of its own.
-
-    A new certification's page has the head with Back alone to the list, Create where Save stands, and no More
-    and no Discard, and every section but Holders: Details without its facts, Requirements, Documents with
-    none chosen and without New document, which writes one for a certification that exists, and App
-    permissions granted, which carries nothing yet and has no review, since nobody holds it. Its form is sent
-    as a page (data-mh-page) to admin.certifications.add with the idempotency key ($idempotencyKey), and
-    Create can be pressed from the start. Create leads to the new certification's page. The page loads public/assets/recordHead.js,
-    permissions.js, orderRows.js and formFits.js.
+    The head (<x-record-head>, the part #certificationHead) carries $steps, Save with Discard, drawn disabled
+    with $saveWhyOff where the person may change nothing, and Delete in More; a deleted certification takes no
+    change, so its head draws no Save and no Delete and its fields are disabled. The form (#certificationForm,
+    the part #certificationFields) acts in place and redraws ShowCertification::DETAILS, with $etag, the
+    version tag as the page read it, $idempotencyKey, the key the save of what it carries sends, kept from a
+    sending whose outcome was not known or that came back refused, and $othersSaved, what a save of two calls
+    saved before the second was refused. Its groups open as $open says
+    (App\Http\Controllers\Admin\Certifications\CertificationScreen), each drawn disabled with the kit's
+    sentence where closed: Details (admin.certifications.fields, with $fieldsDrawn, the digest of the fields
+    as drawn), Requirements (from $agreements), Documents (admin.documents.carriedFields, $documentRows or the
+    list's refusal) and App permissions granted, whose section is marked so that a Save holding a change of it
+    sends the form as a page and gets the review (admin.certifications.review) before anything is saved. Every
+    address keeps the list the page was opened from ($fromList). Holders is drawn where $holders is given: a
+    page of holdings under its bar ($bar; $holdersKept is the certification and the list's filters, $cursor
+    the list's page), redrawn in place by Apply, a view, Clear all and the pager; a grant and a revoke redraw
+    the holders alone and leave the form as typed. $zone is the organization's time zone. A new
+    certification's form is sent as a page (data-mh-page) to admin.certifications.add with $idempotencyKey,
+    Create can be pressed from the start, and it has every section but Holders, Documents without New
+    document, and App permissions granted without a review, since nobody holds it. The page loads
+    public/assets/recordHead.js, permissions.js, orderRows.js and formFits.js.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @use('App\Http\Controllers\Admin\Certifications\CertificationInput')

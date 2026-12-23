@@ -75,7 +75,7 @@ final class CertificationPermission extends Model implements AuditedRecord
     }
 
     /**
-     * The permission, as the catalogue holds it now; null for a key it no longer holds.
+     * The permission, as the catalogue holds it now; null for a key it does not hold.
      */
     public function catalogued(): ?Permission
     {

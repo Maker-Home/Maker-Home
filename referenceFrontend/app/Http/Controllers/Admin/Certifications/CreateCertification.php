@@ -24,23 +24,22 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/certifications`: the Create of a new certification's page (CERT-1, CERT-6,
- * CERT-15, createCertification, D317), and on to the new certification's page. A figure left empty is the
- * operation's own default; a validity left empty is one that never expires. The area and the programs are sent
- * only where the page drew their choice, its requirements whole where it drew them
- * ({@see CertificationInput}), and the documents it carries, in their order, where any was chosen
- * ({@see CarriedDocuments}). Once it is made, what it carries and where it reaches are set
- * (setCertificationPermissions) where the App permissions granted group was changed from nothing, with the
- * version tag the creation answered and without the review a change of them leads to, since nobody holds it.
- * A refusal of that call leaves the certification made, and the browser goes on to its page, which shows the
- * refusal above its sections as it shows a refusal of its Save, with what was typed, so the person can Save
- * the permissions again there; one that asks the person to confirm it is them draws that dialog, whose answer
- * sends the form again: the create, under the same key, answers the certification it made, and the
- * permissions are set. A figure that is not a whole number is refused on its field, and nothing is sent.
- * It is sent with the idempotency key the page drew, so a second press makes one. A person known not to be
- * allowed to make a certification is refused before anything is sent ({@see FormOutcome::notPermitted()}). A
- * refusal comes back to the new certification's page with what was typed. A press of "+ Add requirement" or a
- * row's Remove sent with script off saves nothing and draws the page again with one row more or less.
+ * `POST /admin/certifications`: the Create of a new certification's page (CERT-1, CERT-6, CERT-15, CNT-7,
+ * createCertification), and on to the new certification's page. A figure left empty is the operation's own
+ * default, and a validity left empty is one that never expires. The area and the programs are sent only where
+ * the page drew their choice, its requirements whole where it drew them ({@see CertificationInput}), and the
+ * documents it carries, in their order, where any was chosen ({@see CarriedDocuments}). Once it is made, what
+ * it carries and where it reaches are set (setCertificationPermissions) where the App permissions granted
+ * group was changed from nothing, with the version tag the creation answered and without the review a change
+ * of them leads to, since nobody holds it; a refusal of that call leaves the certification made, and its page
+ * shows the refusal with what was typed, so the permissions can be saved again there, and one that asks the
+ * person to confirm it is them draws that dialog, whose answer sends the form again under the same key, so
+ * the create answers the certification it made and the permissions are set. It is sent with the idempotency
+ * key the page drew, so a second press makes one. A figure that is not a whole number is refused on its
+ * field, a person known not to be allowed to make a certification is refused before anything is sent ({@see
+ * FormOutcome::notPermitted()}), and a refusal comes back to the new certification's page with what was
+ * typed. A press of Add requirement or a row's Remove sent with script off saves nothing and draws the page
+ * again with one row more or less.
  */
 #[RespondsWith(PageReason::OtherAddress)]
 final readonly class CreateCertification

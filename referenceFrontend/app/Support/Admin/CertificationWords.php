@@ -172,7 +172,7 @@ final class CertificationWords
 
     /**
      * What a row says of a grant beyond its way and day, on one line: its note, then what it was granted
-     * without (`Granted without: Shop rules signed`), for a grant past requirements; null where it
+     * without (`Granted without: Shop rules signed`), for a grant made past requirements; null where it
      * has neither. A view gives the whole of it as the title of the line cut short ({@see noteShown()}).
      */
     public static function note(CertificationGrant $grant): ?string

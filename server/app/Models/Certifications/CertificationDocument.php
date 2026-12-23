@@ -18,10 +18,10 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One document a certification carries (CNT-7), at its place in the certification's list: a document
- * a person needs for as long as they may use the tool, such as its procedure, which they find on the certification's
- * card among their own while it can still be theirs. A certification carries a document once. Written only
- * through {@see AttachedDocuments}.
+ * One document a certification carries (CNT-7), at its place in the certification's list: a document a
+ * person needs for as long as they may use the tool, such as its procedure, given to a holder while the
+ * certification can still be theirs. A certification carries a document once. Written only through
+ * {@see AttachedDocuments}.
  *
  * @property int $id
  * @property string $public_id

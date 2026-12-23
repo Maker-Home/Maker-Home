@@ -20,26 +20,23 @@ use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
 
 /**
- * What a certification's page, and a new certification's, opens to the person and draws (docs/design.md
- * CERT-1, CERT-2, CERT-6, CERT-7, CERT-15, PRM-3, PRM-7), written once for the view and for the save.
+ * What a certification's page, and a new certification's, opens to the person and draws (CERT-1, CERT-2,
+ * CERT-6, CERT-7, CERT-15, PRM-3, PRM-7), written once for the view and for the save.
  *
- * Who may change what ({@see fieldsOpen()}): the certification's own fields, its requirements and its
- * documents to a person who may change a certification (createCertification for a new one), on one not
- * deleted; within them, its area to such a person who may also list the areas, whose choices that list
- * gives; and the app permissions it grants and where they reach, to a person who may set them, the global
- * admin permission's alone, and read the catalogue of permissions, on one not deleted, and on a new one who
- * may also make it. Its two programs are
- * set on the program's page and are only shown here. What it grants decides access, so this is the one
- * place it is decided. A group closed is drawn disabled with the kit's sentence and sends
- * nothing, not even the values it was drawn with, so the save has nothing of it to read. The save leaves a
- * group out by itself only where the token was read and says the person may not make its call
- * ({@see readsAtSave()}): where the token cannot be read, what was typed is sent and the server decides.
- *
- * What the page draws ({@see drawn()}): each list a group offers is read once the certification is given,
- * and a list refused or not read costs its group alone, which is drawn closed with the refusal in it, while
- * the rest of the page draws. What an area requires, agreements signed among it, is the area's own
- * (ACC-30, CERT-15): an agreement that an area not retired requires is offered neither as a requirement
- * nor as a document the certification carries, though one already named is still drawn.
+ * What a certification grants decides access, so this is the one place it is decided who may change which
+ * group: the certification's own fields, its requirements and its documents open to a person who may change
+ * a certification, or make one for a new one, on one not deleted; its area within them to such a person who
+ * may also list the areas; and the app permissions it grants and where they reach to a person who may set
+ * them, which the global admin permission alone gives, and read the catalogue of permissions, and on a new one
+ * who may also make it. A group closed is drawn disabled with the kit's sentence and sends nothing, not even the values it
+ * was drawn with, so the save has nothing of it to read; the save leaves a group out by itself only where the
+ * token was read and says the person may not make its call, and where the token cannot be read, what was
+ * typed is sent and the server decides. Its two programs are set on the program's page and are only shown
+ * here. Each list a group offers is read once the certification is given, and a list refused or not read
+ * costs its group alone, drawn closed with the refusal in it, while the rest of the page draws. What an area
+ * requires, agreements signed among it, is the area's own (ACC-30): an agreement that an area not retired
+ * requires is offered neither as a requirement nor as a document the certification carries, though one
+ * already named is still drawn.
  */
 final readonly class CertificationScreen
 {

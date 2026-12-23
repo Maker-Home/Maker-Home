@@ -21,26 +21,22 @@ use App\Support\Certifications\CertificationChange;
 use App\Support\Refusal;
 
 /**
- * Change a certification (CERT-1, CERT-6, CERT-7, CERT-12): any of its fields. An admin
- * presses Edit on a certification's page. A new area is asked for as well as the certification, so an
- * area's steward moves one only within their own area, and one given no area is a system admin's alone. A
- * new validity period takes effect today, so no holder's runs out at once. A deleted certification takes
- * no change. Of one that carries permissions, only a system admin changes how long it lasts or how it is
- * earned: its validity, its renewal, the programs that grant and refresh it, and its area (PRM-7). A change
- * of any of them asks a reauthentication, as every change does, since one can lengthen what it gives. The
- * documents it carries, where sent, replace its whole; a steward names only those it carries already and those
- * they write (CNT-7). Its requirements, where sent, replace its whole, and any agreement in use may be named (CERT-15).
+ * Change a certification (CERT-1, CERT-6, CERT-7, CERT-12): any of its fields, each taken as sent.
+ *
+ * A new area is asked for as well as the certification, so a caller limited to some areas moves one only
+ * within their own, and one given no area is a holder of the permission for every record alone. A new
+ * validity period takes effect today, so no holder's runs out at once. A deleted certification takes no
+ * change. Of one that carries permissions, only a holder of the global admin permission changes how long it
+ * lasts or how it is earned: its validity, its renewal, the programs that grant and refresh it, and its area
+ * (PRM-7). Every change asks a recent reauthentication, since one can lengthen what it gives. The documents
+ * it carries, where sent, replace the whole; a caller limited to some areas names only those it carries
+ * already and those they write (CNT-7). Its requirements, where sent, replace the whole, and any agreement in
+ * use may be named (CERT-15).
  */
 final readonly class ChangeCertification
 {
     /**
-     * @param  Certifications  $certifications  The certifications.
-     * @param  NamedPlaces  $places  The area the body names.
-     * @param  CertificationReferences  $references  The programs the body names.
-     * @param  CertificationResources  $resources  The answer.
      * @param  ActedByCaller  $actors  Who is changing it: the caller's person, or an integration key.
-     * @param  AttachedDocuments  $documents  Checks the documents it is to carry.
-     * @param  Requirements  $requirements  Checks the agreements it is to require.
      */
     public function __construct(
         private Certifications $certifications,
@@ -55,8 +51,6 @@ final readonly class ChangeCertification
     /**
      * Change it.
      *
-     * @param  ChangeCertificationRequest  $request  What changes.
-     * @param  CertificationRecord  $certificationId  The certification the path named.
      * @return Certification|Refusal A refusal with code `unknownReference` for an area or a program not
      *                               found, `permissionMissing` for no area from a caller who may change
      *                               certifications only in some areas, or for a change of how long one

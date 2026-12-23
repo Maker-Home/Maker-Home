@@ -9,10 +9,9 @@ use App\Services\Certifications\CertificationListFilters;
 use App\Support\Contract\QueryBoolean;
 
 /**
- * The fields that say which certifications the list of them keeps (CERT-1, MEM-22, ADM-1):
- * words to search for in the name, only those that are, or are not, required to enter, and only those that
- * carry any permission, or none, each optional, as the list and a certification's place in it both read them
- * ({@see listFilters()}).
+ * The fields that say which certifications the list of them keeps (CERT-1, MEM-22, ADM-1): words to
+ * search for in the name, only those that are, or are not, required to enter, and only those that carry any
+ * permission, or none, each optional.
  */
 trait CertificationListFields
 {
@@ -32,7 +31,7 @@ trait CertificationListFields
     }
 
     /**
-     * The search and the filters sent, as the list and a certification's place in it both take them.
+     * The search and the filters sent.
      */
     public function listFilters(): CertificationListFilters
     {

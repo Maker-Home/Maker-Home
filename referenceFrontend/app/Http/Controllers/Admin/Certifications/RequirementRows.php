@@ -156,11 +156,11 @@ final class RequirementRows
     }
 
     /**
-     * One of a row's fields as text, or the fallback where it was not sent as text.
+     * One of a row's fields as text, or the fallback for a field not sent as text.
      *
      * @param  array<array-key, mixed>  $row  The row.
      * @param  string  $field  The field.
-     * @param  string  $fallback  What stands where it was not sent.
+     * @param  string  $fallback  What stands for a field not sent.
      */
     private static function text(array $row, string $field, string $fallback = ''): string
     {

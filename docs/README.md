@@ -27,7 +27,9 @@ This folder holds the project's documents: the plan in brief, the specification,
 | `requirements/store.md` | The requirements of the Store, its items, units and recurring items, one row an id. Read to check a rule by its id |
 | `requirements/admin.md` | The requirements of the admin screens, the task lists, the reports and permissions, one row an id. Read to check a rule by its id |
 | `reference/permissions.md` | How permissions work: the endpoint declares and the catalogue follows, roles, certifications, keys and relationships, one request's check, and how a screen draws what a person may not do. Read to learn the mechanism |
-| `workflows/README.md`, `workflows/access.md`, `workflows/store.md`, `workflows/portal.md`, `workflows/admin.md` | The index of every workflow, and the Access, Store, Sign-in, website directory and pages, and Admins workflows step by step. Read to check that a requirement is complete |
+| `requirements/certifications.md` | The requirements of certifications: what one is, what tools and areas require, how one is granted, expires, is renewed and revoked, who may teach, and a certification's requirements, one row an id. Read to check a rule by its id |
+| `workflows/certifications.md` | The Certifications workflows step by step. Read to check that a requirement is complete |
+| `workflows/README.md`, `workflows/access.md`, `workflows/store.md`, `workflows/portal.md`, `workflows/admin.md`, `workflows/certifications.md` | The index of every workflow, and the Access, Store, Sign-in, website directory and pages, Admins and Certifications workflows step by step. Read to check that a requirement is complete |
 
 ## Where each id lives
 
@@ -48,7 +50,7 @@ This folder holds the project's documents: the plan in brief, the specification,
 | `VIO-` | Violations | `design.md` section 7.6 |
 | `PAY-` | Payments | `design.md` sections 8.1 to 8.11 |
 | `QBO-` | The QuickBooks Online plugin | `design.md` section 8.12 |
-| `CERT-` | Certifications | `design.md` section 9 |
+| `CERT-` | Certifications | `requirements/certifications.md` |
 | `ACC-` | Access to tools and areas | `requirements/access.md` |
 | `HW-` | Hardware | `requirements/access.md` |
 | `EVT-` | Events and classes | `design.md` sections 11.1 to 11.7; EVT-42 (Future) is in `futureIdeas.md` |
@@ -76,4 +78,4 @@ This folder holds the project's documents: the plan in brief, the specification,
 | `USE-` | Billing by use (Future) | `futureIdeas.md` |
 | `CAM-` | Cameras linked to activity (Future) | `futureIdeas.md` |
 | `FBK-` | A tip for the instructor (Future) | `futureIdeas.md` |
-| `W-` | Workflows | `workflows.md`; the Access workflows, `workflows/access.md`, the Store's, `workflows/store.md`, the Sign-in, website directory and pages workflows, `workflows/portal.md`, the Admins workflows, `workflows/admin.md`, and the index, `workflows/README.md` |
+| `W-` | Workflows | `workflows.md`; the Access workflows, `workflows/access.md`, the Store's, `workflows/store.md`, the Sign-in, website directory and pages workflows, `workflows/portal.md`, the Admins workflows, `workflows/admin.md`, the Certifications workflows, `workflows/certifications.md`, and the index, `workflows/README.md` |

@@ -1,18 +1,15 @@
 {{--
     What a certification gives, on its page (admin.certifications.show, CERT-2, PRM-3, PRM-5, PRM-7): what it
-    opens, the tools and the areas that require it as the read names them; the programs that require it first,
-    and the programs its instructors teach, each a link to the program's page, where the read names any; then
-    what it carries, a group of the page's form: Within, where its permissions reach, Everywhere, Its area or
-    Its program (<x-choices>), above the permissions component (<x-feature::permissions.permissions>, with Advanced). While the reach
-    is its area or its program, a permission that can't be limited to that type is drawn disabled, and All
-    permissions always is: a certification can't carry it. Beside them stand, hidden, the reach and the
-    permissions as drawn (App\Support\Admin\CertificationPermissionsForm), so a Save sends the group only where
-    it changed, and leads then to the review. $grid is the catalogue; null where it was not read: the line then
-    says what it carries in words, and $gridRefused, where it was refused, is drawn in the server's words.
-    Where it carries something, who may grant it. The group is closed by the page ($open['grid']) for anyone
-    who may not set what it carries, the global admin permission's alone; it is drawn with what was typed where
-    the form comes back ($typed). On a new certification's page ($certification null) it carries nothing,
-    everywhere, and opens nothing yet, and the line under the grid says nothing of a review.
+    opens and what requires it, as the read names them, then what it carries as a group of the page's form,
+    Within (<x-choices>) above the permissions component (<x-feature::permissions.permissions>). While the
+    reach is its area or its program, a permission that can't be limited to that type is drawn disabled, and
+    All permissions always is, since a certification can't carry it. The reach and the permissions as drawn
+    stand hidden beside them (App\Support\Admin\CertificationPermissionsForm), so a Save sends the group only
+    where it changed, and leads then to the review. $grid is the catalogue, null when the catalogue was
+    not read, and the line then says what it carries in words; $gridRefused is the catalogue's refusal, drawn in the server's
+    words; $open['grid'] says whether the group is open, which the page closes for anyone who may not set what
+    it carries; $typed says the form comes back with what was typed; $certification is null on a new
+    certification's page, which carries nothing, everywhere, and says nothing of a review.
 --}}
 @use('App\Support\Admin\CertificationPermissionsForm')
 @use('App\Support\Admin\Roles\PowerWords')

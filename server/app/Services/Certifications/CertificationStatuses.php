@@ -9,21 +9,18 @@ use App\Models\Certifications\Certification;
 use App\Support\Certifications\CertificationStatus;
 
 /**
- * The one place where a holding of a certification stands is worked out (CERT-6, CERT-7,
- * CERT-9, P6): from its last grant's period and the certification's figures, for any day, and never
- * stored. Everything that asks where a holding stands asks this class, and the list's filter by state is
- * the same rule written as SQL here beside it.
+ * The one place where a holding of a certification stands is worked out (CERT-6, CERT-7, CERT-9, P6): from
+ * its last grant's period and the certification's figures, for any day, and never stored.
  *
- * A period of N days counts its first day from the later of the day its grant gives and the day a change
- * of the certification's validity period took effect, and runs N days, both ends included: it is current
- * up to the day renewal opens, `renewal_opens_days` before its last day, then due for renewal to its last
- * day; then expired for `renewable_days_after_expiry` days, while it may still be renewed; then lapsed. A
- * day before the period's first, which only a renewal made early gives, is current, since the period
- * before it runs to the day before. A certification with no validity period is always current. A revoked
- * holding is revoked, whatever its dates.
- *
- * A renewal's period starts the day after the old period's last, early or late (CERT-7); a first grant's,
- * and one after a lapse, the day it is made.
+ * A period of N days counts its first day from the later of the day its grant gives and the day a change of
+ * the certification's validity period took effect, and runs N days, both ends included: current up to the
+ * day renewal opens, `renewal_opens_days` before its last day; due for renewal to its last day; expired for
+ * `renewable_days_after_expiry` days, while it may still be renewed; then lapsed. A day before the period's
+ * first, which only a renewal made early gives, is current, since the period before runs to the day before.
+ * A certification with no validity period is always current, and a revoked holding is revoked whatever its
+ * dates. A renewal's period starts the day after the old period's last, early or late (CERT-7); a first
+ * grant's, and one after a lapse, the day it is made. The list's filter by state is the same rule written as
+ * SQL here beside it.
  */
 final readonly class CertificationStatuses
 {

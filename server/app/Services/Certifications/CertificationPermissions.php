@@ -72,7 +72,7 @@ final readonly class CertificationPermissions
      * @param  CertificationPermissionSet  $set  What it carries from now.
      * @param  ActedBy  $by  Who sets it.
      * @return Certification|Refusal The certification as it now stands, or a refusal: `permissionMissing`
-     *                               when the person or the key no longer holds the global admin permission,
+     *                               when the person or the key does not hold the global admin permission at the set,
      *                               `notFound` for one deleted, `globalAdminOnCertification`,
      *                               `limitNotAllowed` or `ownRoles`.
      */

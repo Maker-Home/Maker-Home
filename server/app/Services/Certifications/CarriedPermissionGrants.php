@@ -22,9 +22,8 @@ use App\Support\Refusal;
 /**
  * Who may make a new holder of a certification that carries permissions (PRM-7, CERT-4,
  * CERT-11, EVT-41): every such power traces back to a person appointed to a role, so no chain of holders
- * forms. {@see CertificationHoldings::grant()} asks it of every grant, before it writes anything, so a
- * grant by hand, adding a program's instructor, accepting an instructor application and a completion that
- * takes effect in a class all meet it. Revoking never does.
+ * forms. It is asked of every grant before anything is written, whichever way the grant is made; revoking
+ * never asks it.
  *
  * Whether a certification is guarded is read from what it carries as stored, never from what it gives at
  * this moment, so one whose area or program is retired, or whose permissions cannot be limited to its

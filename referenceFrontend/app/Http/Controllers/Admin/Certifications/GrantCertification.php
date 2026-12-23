@@ -21,24 +21,22 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/people/{personId}/certifications`: grant the person the path names a certification by
- * hand, with the note of what the check covered (CERT-4, CERT-7, grantCertification). A
- * holder who is due or expired is renewed; one who holds it current is refused in the API's words. The
- * API asks for a recent reauthentication (SEC-59), so the first answer may draw the dialog that confirms it
- * is you over the page, and its one answer sends the kept form again. The form carries the idempotency key
- * its page drew, and the sending after the reauthentication carries the same, so a second press and a
- * retry after an unsure answer each grant once (API-4). Back to the Access section of the person's page, or to the
- * certification's page where the form was opened from there.
+ * `POST /admin/people/{personId}/certifications`: grant the person the path names a certification by hand,
+ * with the note of what the check covered (CERT-4, CERT-7, CERT-15, grantCertification).
  *
- * A grant refused because the person does not meet every requirement (CERT-15) goes back to the form,
- * which then warns of what is missing and offers Grant anyway ({@see ShowGrantCertification}). Grant
- * anyway sends the form again with {@see OVERRIDE} naming the certification it was offered for. The grant
- * is sent with `overrideUnmetRequirements` only where that is the certification sent and the session holds
- * the offer the warning left for this person and that certification ({@see offer()}), so a hand-made first
- * press sends a plain grant. The offer is used once: it goes with the answer, but for a reauthentication
- * asked, after which the kept form is sent again with it. A field not sent is not put back with the form.
- * The server alone decides who may, and a refusal of it goes back to the form in its words. A grant made
- * past them says what it was made without.
+ * A holder who is due or expired is renewed; one who holds it current is refused in the API's words. The API
+ * asks a recent reauthentication (SEC-59), answered through the kit's dialog, whose one answer sends the kept
+ * form again; the form carries the idempotency key its page drew, and the sending after the reauthentication
+ * carries the same, so a second press and a retry after an unsure answer each grant once (API-4). It goes
+ * back to the Access section of the person's page, or to the certification's page where the form was opened
+ * from there. A grant refused because the person does not meet every requirement goes back to the form, which
+ * then warns of what is missing and offers Grant anyway ({@see ShowGrantCertification}); Grant anyway sends
+ * the form again with {@see OVERRIDE} naming the certification it was offered for, and the grant is sent with
+ * `overrideUnmetRequirements` only where that is the certification sent and the session holds the offer the
+ * warning left for this person and that certification ({@see offer()}), so a hand-made first press sends a
+ * plain grant. The offer is used once: it goes with the answer, but for a reauthentication asked, after which
+ * the kept form is sent again with it. A field not sent is not put back with the form. The server alone
+ * decides who may grant past a requirement, and a refusal of it goes back to the form in its words.
  */
 final readonly class GrantCertification
 {

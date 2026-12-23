@@ -1,23 +1,18 @@
 {{--
-    Granting a person a certification by hand (App\Http\Controllers\Admin\Certifications\
-    ShowGrantCertification, CERT-4): $personId is the person it is for, and $personName their name, or null
-    where the admin may grant but may not see the person, who is then named "this person" and nothing else
-    of them is drawn; $certifications are those the API gave
-    that are not deleted, with $certificationsRefusal where it refused. The
-    certification is a choice, $chosen to start with where the form was opened from a certification's page,
-    which it then goes back to and Cancel leads to, and otherwise the Access section of the person's page; then the note of what the one-to-one check covered, which is plain text
-    wherever it is shown. $idempotencyKey is the key the form sends, so a second press grants once. It is a
-    form's own page (<x-modal-page>): the Access section of the person's page opens it in a modal.
-
-    $missing is what the person does not have of the certification the last sending named, each with what
-    asks it (CERT-15), or null, and $anywayFor the certification Grant anyway is drawn for, or null for
-    Grant it. A warning names each missing, in place of the refusal where $refusalReplaced says so, and
-    beside it otherwise, and says which certification it is about. Save is Grant anyway, which sends the
-    form again with the certification it was offered for; where $overrideRefused says the server refused
-    Grant anyway to this caller, it is drawn disabled with a few words. Grant anyway and the warning are
-    shown only while that certification is chosen (<x-fits>), and Grant it, beside them, while another
-    is, so a changed choice reads and sends as a plain grant; $others lists the others for it, and none
-    chosen, as an empty value at the end.
+    Granting a person a certification by hand
+    (App\Http\Controllers\Admin\Certifications\ShowGrantCertification, CERT-4, CERT-15), a form's own page
+    (<x-modal-page>) that the Access section of the person's page opens in a modal. $personId is the person;
+    $personName their name, or null where the admin may grant but may not see the person, who is then "this
+    person" and nothing else of them is drawn. $certifications are those offered, with $certificationsRefusal
+    where the list was refused; $chosen the one chosen to start with, where the form was opened from a
+    certification's page, which it then goes back to. The note is plain text wherever it is shown.
+    $idempotencyKey is the key the form sends, so a second press grants once. $missing is what the person does
+    not have of the certification the last sending named, each with what asks it, or null; $anywayFor the
+    certification Grant anyway is drawn for, or null for Grant it; $refusalReplaced whether the warning stands
+    in place of the refusal; $overrideRefused whether the server refused Grant anyway to this caller, when it
+    is drawn disabled with a few words. Grant anyway and the warning show only while that certification is
+    chosen (<x-fits>), and Grant it while another is, so a changed choice sends a plain grant; $others lists
+    the others for it, with none chosen as an empty value at the end.
 --}}
 @use('App\Http\Controllers\Admin\Certifications\GrantCertification')
 @use('App\Http\Controllers\Admin\Certifications\ShowGrantCertification')

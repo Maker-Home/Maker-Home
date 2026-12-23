@@ -20,10 +20,11 @@ use App\Support\Requirements\JoinedRequirement;
 use Psr\Clock\ClockInterface;
 
 /**
- * What certifications require of a person, and whether they meet each now (CERT-15, ACC-30, MEM-22),
- * as listPersonRequirements answers it and as the include `requirements` of a person's read gives it: each
- * certification's joined list, the one the grant judges, read once, and the onboarding tool's read, which names no
- * certification. Both build it here, so the list and the include never disagree.
+ * What certifications require of a person, and whether they meet each now (CERT-15, ACC-30, MEM-22): each
+ * certification's joined list, the one the grant judges, read once, and the onboarding tool's read, which names
+ * no certification.
+ *
+ * The list operation and the include of a person's read are both built here, so the two never disagree.
  */
 final readonly class PersonRequirementsReader
 {

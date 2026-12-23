@@ -21,13 +21,14 @@ use App\Support\Search\SearchResult;
 use App\Support\Search\SearchWeight;
 
 /**
- * What the certifications part offers search (ADM-13, D212): the group Certifications,
- * found by a caller who may list the certifications. A document holds a certification's name and
- * description, and nothing else. The ask is made for exactly the callers the list's own operation lets in,
- * and the lines are the final check: each certification is read again through the query the list reads,
- * within the reach the list gives that caller (PRM-5), so an area's steward finds only those of
- * their own area and every area inside it, and an instructor only those their program grants or refreshes.
- * One deleted is past, drawn greyed and last.
+ * What the certifications part offers search (ADM-13): the group Certifications, found by a caller who may
+ * list the certifications.
+ *
+ * A document holds a certification's name and description, and nothing else. The ask is made for exactly the
+ * callers the list's own operation lets in, and the lines are the final check: each certification is read
+ * again through the query the list reads, within the reach the list gives that caller (PRM-5), so an area's
+ * steward finds only those of their own area and every area inside it, and an instructor only those their
+ * program grants or refreshes. One deleted is past.
  */
 final readonly class CertificationsSearchSource implements SearchSource
 {

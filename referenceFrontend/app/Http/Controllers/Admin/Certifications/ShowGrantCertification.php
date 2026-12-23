@@ -21,29 +21,25 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/people/{personId}/certifications/new`: the form that grants a person a certification by
- * hand (CERT-4, grantCertification): the person (readPerson), whose name the form gives, or
- * "this person" and nothing else of them where the read is refused for a missing permission, since an admin
- * may grant who may not see the person and the server decides the grant; any other refusal of the read,
- * not found among them, draws the refusal page. Then the certifications to choose
- * from (listCertifications), those not deleted, which the API keeps to the
- * ones the caller's limits reach, and the note of what the one-to-one check covered. Opened from a
- * certification's page with `certificationId` in its query, that one is chosen and the form goes back to
- * that page. Two calls. The form carries an idempotency key ({@see IdempotencyKeys}), the one it last sent
- * where that sending's outcome is not known, so a press after an unsure answer grants once.
+ * `GET /admin/people/{personId}/certifications/new`: the form that grants a person a certification by hand
+ * (CERT-4, CERT-15, grantCertification).
  *
- * Drawn again after the grant was refused because the person does not meet every requirement (CERT-15),
- * it reads what that certification requires of them (listPersonRequirements) and warns of each they do
- * not have, with what asks it, in place of the refusal, and its Save is Grant anyway, which sends the
- * same form past them ({@see GrantCertification::OVERRIDE}); drawing it leaves the offer in the session
- * that lets that sending carry the override ({@see GrantCertification::offer()}). Drawn again after
- * Grant anyway was sent and its outcome is not known, it shows the refusal, warns again of what the read
- * gives, and offers Grant anyway again, so a press repeats the same sending with the same key. Drawn
- * again after Grant anyway was refused because the caller may not grant past them, it shows the refusal
- * in the server's words, still lists what is missing, and draws Grant anyway disabled with a few words.
- * Whether a caller may is never worked out here: the server's answer decides. Where the requirements
- * cannot be read, or the person now has them, after a plain grant, the refusal is shown as it came and
- * Save is Grant it.
+ * The person is read for their name alone: where the read is refused for a missing permission the form names
+ * "this person" and nothing else of them, since an admin may grant who may not see the person and the server
+ * decides the grant, and any other refusal of the read draws the refusal page. The certifications offered are
+ * those not deleted that the API gives the caller; opened from a certification's page with `certificationId`
+ * in its query, that one is chosen and the form goes back to that page. The form carries an idempotency key
+ * ({@see IdempotencyKeys}), the one it last sent where that sending's outcome is not known, so a press after
+ * an unsure answer grants once. Drawn again after a grant was refused for requirements not met, it reads what
+ * that certification requires of the person (listPersonRequirements) and warns of each they do not have, with
+ * what asks it, in place of the refusal, and its Save is Grant anyway, which sends the same form past them
+ * ({@see GrantCertification::OVERRIDE}); drawing it leaves the offer in the session that lets that sending
+ * carry the override ({@see GrantCertification::offer()}). After Grant anyway was sent with an outcome not
+ * known, it shows the refusal, warns again and offers Grant anyway again, so a press repeats the sending with
+ * the same key; after Grant anyway was refused to the caller, it shows the refusal in the server's words,
+ * still lists what is missing, and draws Grant anyway disabled with a few words. Whether a caller may is
+ * never worked out here: the server's answer decides. Where the requirements cannot be read, or the person
+ * now has them, the refusal is shown as it came and Save is Grant it.
  */
 final readonly class ShowGrantCertification
 {
@@ -115,7 +111,7 @@ final readonly class ShowGrantCertification
      * certification that sending named, and which certification Grant anyway is drawn for. There is one
      * where a plain grant was refused for missing requirements and the read names some; where Grant anyway
      * was sent and its outcome is not known, so a press repeats it; and where Grant anyway was refused to
-     * the caller. The override field comes back with the form only where it was sent.
+     * the caller. The override field comes back with the form only from a sending that carried it.
      *
      * @param  Request  $request  The request, with what the last sending of the form left.
      * @param  string  $personId  The person's id, from the path.

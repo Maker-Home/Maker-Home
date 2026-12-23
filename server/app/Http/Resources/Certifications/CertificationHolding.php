@@ -18,12 +18,14 @@ use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
 
 /**
- * A person's holding of a certification, as the API gives it (CERT-6, CERT-7, CERT-9,
- * CERT-10, PRM-8): who holds what, where it stands today and the days of its latest period, worked out when asked
- * and never stored (P6), its last grant, how it is refreshed and, once revoked, its revocation. It is given only to a caller who
- * may see the holder's name. The permissions its certification carries, with their summaries, its last use and the roles that need it are given only
- * to a caller who may see the holder's roles, as a role held is (SEC-10). The documents its certification carries are
- * presented with it while it can still be the holder's (CNT-7). One shape for its read, a row of a list and every write to it.
+ * A person's holding of a certification, as the API gives it (CERT-6, CERT-7, CERT-9, PRM-8):
+ * who holds what, where it stands today and the days of its latest period, worked out when asked and never
+ * stored (P6), its last grant, how it is refreshed and, once revoked, its revocation.
+ *
+ * It is given only to a caller who may see the holder's name. The permissions its certification carries,
+ * with their summaries, its last use and the roles that need it are given only to a caller who may see the
+ * holder's roles, as a role held is (SEC-10). The documents its certification carries come with it while it
+ * can still be the holder's (CNT-7). One shape for its read, a row of a list and every write to it.
  */
 final readonly class CertificationHolding implements ShownForRecord
 {

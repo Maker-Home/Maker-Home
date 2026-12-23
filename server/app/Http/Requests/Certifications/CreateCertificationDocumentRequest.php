@@ -17,8 +17,8 @@ use Illuminate\Validation\Validator;
 
 /**
  * The input of making a document from a certification (CNT-7): its title, its description, its body
- * and who it is for, as making any document takes them. It is not in the menu and is not signed, which only an admin who manages
- * documents, or agreements, sets.
+ * and who it is for, as making any document takes them. Whether it is in the menu or is signed is not
+ * taken: it is neither.
  */
 #[Describes('What the document is called, one line.', field: 'title', checkedBeyondRules: true)]
 #[Describes(DocumentFields::DESCRIPTION_WORDS.' It belongs to the document, so changing it writes no version.', field: 'description')]
@@ -97,7 +97,7 @@ final class CreateCertificationDocumentRequest extends ApiRequest
     }
 
     /**
-     * Who may read it, as sent; null for everyone, or where it was not sent.
+     * Who may read it, as sent; null for everyone, and where none was sent.
      */
     public function audience(): ?PeopleSetChoice
     {

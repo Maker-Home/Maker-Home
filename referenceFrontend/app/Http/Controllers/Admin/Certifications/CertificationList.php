@@ -16,16 +16,13 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The list of certifications as it declares itself (ADM-1, CERT-1, listCertifications): the
- * search by name; whether a certification is required to enter and whether it carries permissions, shown
- * from the start, each yes or no. It has no orders,
- * since the operation takes no `sort`, and no built-in views. A certification's page opened from it steps
- * through it, its neighbors read with the same search and filters (readCertificationNeighbors); the server
- * gives each caller the certifications the list gives them, a role limited to an area among them. Its report, `certificationList`,
- * takes its search and its filters by the same names, so its Views menu holds the person's own saved views
- * and those others share. The contract names no permission on any filter. It asks the
- * API for a page of the list, and for a certification's neighbors in it, with the query as the list's reader
- * kept it.
+ * The list of certifications as it declares itself (ADM-1, CERT-1, listCertifications): the search by name,
+ * and whether a certification is required to enter and whether it carries permissions, shown from the start,
+ * each yes or no. It has no orders, since the operation takes no `sort`, and no built-in views; a
+ * certification's page opened from it steps through it, its neighbors read with the same search and filters
+ * (readCertificationNeighbors), and the server gives each caller the certifications the list gives them, a
+ * role limited to an area among them; its report, `certificationList`, takes its search and its filters by
+ * the same names, so its Views menu holds the person's own saved views and those others share.
  */
 final readonly class CertificationList implements NeighborsRead
 {
@@ -46,7 +43,7 @@ final readonly class CertificationList implements NeighborsRead
     ) {}
 
     /**
-     * The list's declaration, which AdminCertificationsServiceProvider registers.
+     * The list's declaration.
      */
     public static function declaration(): ListDeclaration
     {

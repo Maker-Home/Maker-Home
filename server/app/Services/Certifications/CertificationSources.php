@@ -30,23 +30,20 @@ use Illuminate\Database\QueryException;
 use Psr\Log\LoggerInterface;
 
 /**
- * The certifications part's answer to what its holdings give (PRM-3, PRM-5, CERT-2,
- * CERT-6, CERT-9): a holding gives while it counts, current or due for renewal by the one condition the
- * doors read ({@see CertificationStatuses::countingCondition()}), of a certification not deleted, so an
- * expired, lapsed or revoked holding gives nothing from the next call on, and a renewal gives again.
+ * What the holdings of certifications give their holders, as the contract for the sources of permissions
+ * answers it (PRM-3, PRM-5, CERT-2, CERT-6, CERT-9).
  *
- * What a certification gives is worked out here once ({@see readGrantsByCertification()}), from the permissions it holds
- * ({@see GrantedPermissions::listGrantedBy()}) within its limit ({@see PermissionGrant::within()}):
- * everywhere; the area it belongs to, while that area is not retired; or each program not retired
- * whose instructor certification it is. The limit is derived and never stored (P6). One whose record is
- * gone gives nothing and is logged, and so is a stored limit the code no longer knows: it fails closed. A
- * permission stored that the catalogue no longer holds gives nothing and is logged, as for a role, and a
- * certification never gives the global admin permission (PRM-3, PRM-7), so a stored one gives nothing
- * and is logged.
- *
- * Until the migration that lets a certification carry permissions has run, nothing is given: a read that
- * meets a missing column or table runs under a savepoint of its own inside a transaction, so the
- * transaction stays usable, and once one is found missing this process asks no more.
+ * A holding gives while it counts, current or due for renewal by the one condition the doors read
+ * ({@see CertificationStatuses::countingCondition()}), of a certification not deleted, so an expired, lapsed
+ * or revoked holding gives nothing from the next call on, and a renewal gives again. What a certification
+ * gives is worked out here once, from the permissions it holds within its limit: everywhere; the area it
+ * belongs to, while that area is not retired; or each program not retired whose instructor certification it
+ * is. The limit is derived and never stored (P6). A limit whose record is gone or that the code does not
+ * know, a stored permission the catalogue does not hold, and the global admin permission, which a
+ * certification never gives (PRM-7), each give nothing and are logged: it fails closed. Until the migration
+ * that lets a certification carry permissions has run, nothing is given: a read that meets a missing column
+ * or table runs under a savepoint of its own inside a transaction, so the transaction stays usable, and once
+ * one is found missing this process asks no more.
  */
 final class CertificationSources implements CertificationGrantSources
 {
@@ -198,7 +195,7 @@ final class CertificationSources implements CertificationGrantSources
 
     /**
      * The permissions some certifications hold as stored, for their answer: one statement however
-     * many, each in the catalogue's order, a key the catalogue no longer holds left out; none for any while
+     * many, each in the catalogue's order, a key the catalogue does not hold left out; none for any while
      * the migration is pending.
      *
      * @param  list<int>  $certificationKeys  The certifications' row keys.
@@ -273,7 +270,7 @@ final class CertificationSources implements CertificationGrantSources
     }
 
     /**
-     * The person's holdings that no longer count, of certifications in use that would give the permission,
+     * The person's holdings that have stopped counting, of certifications in use that would give the permission,
      * the one that stopped last first: one statement where there are none, and six at most.
      *
      * @param  int  $personKey  The person's row key.
@@ -351,7 +348,7 @@ final class CertificationSources implements CertificationGrantSources
 
     /**
      * Whether a certification holds anything as stored, whatever it gives now: a permission stored for it, the
-     * global admin permission and a key the catalogue no longer holds
+     * global admin permission and a key the catalogue does not hold
      * included, so a question of who may grant it fails closed. None while the migration is pending.
      *
      * @param  Certification  $certification  The certification, as read.
@@ -589,7 +586,7 @@ final class CertificationSources implements CertificationGrantSources
     }
 
     /**
-     * Log a certification whose limit names no record in use, or a limit the code no longer knows: it
+     * Log a certification whose limit names no record in use, or a limit the code does not know: it
      * gives nothing.
      *
      * @param  Certification  $certification  The certification.

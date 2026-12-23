@@ -19,8 +19,8 @@ use App\Support\Refusal;
  * to it or through the global admin permission. Holding the permission through a certification never counts,
  * so an instructor who grants through their program's certification grants only to a person who meets every
  * requirement. A personal token is its person. A key's maker is not read, as a key keeps what it was given
- * whatever becomes of them (PRM-12). {@see CertificationHoldings::grant()} asks it whenever a grant is sent
- * past the requirements, before anything else, whether or not anything is unmet.
+ * whatever becomes of them (PRM-12). It is asked of every grant sent past the requirements, whether or not
+ * anything is unmet.
  */
 final readonly class RequirementOverrides
 {

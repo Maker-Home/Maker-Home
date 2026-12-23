@@ -20,11 +20,12 @@ use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
 
 /**
- * The holder a hook of the certifications part is about, as its `personId` names them (docs/design.md
- * CERT-4, CERT-9, NTF-1), with the certification's name and how long it is valid, read as the holding
- * named stands now. Nobody is told about a person who no longer stands, or a holding no longer there. The notice
- * of a grant names, one line each, the documents the certification carries that the holder reads, each with a link
- * to it on the frontend, and nothing where it carries none (CNT-7).
+ * The holder a hook of the certifications part is about, as its `personId` names them (CERT-4, CERT-9, NTF-1),
+ * with the certification's name and how long it is valid, read as the holding named stands now.
+ *
+ * Nobody is told about a person or a holding that is not on record. The notice of a grant names, one line
+ * each, the documents the certification carries that the holder reads, each with a link to it on the
+ * frontend, and nothing where it carries none (CNT-7).
  */
 final readonly class HolderOfCertificationHook implements NotificationReceivers
 {

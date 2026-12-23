@@ -1,12 +1,11 @@
 {{--
-    Add, on the Requires card of a tool's or an area's page (App\Http\Controllers\Admin\Certifications\
-    ShowAddRequirement, CERT-2): $place is the tool or the area, $routes its pages' route names, and
-    $certifications those the API gave that are not deleted and that it does not list already, with
-    $certificationsRefusal where it refused. For a tool, a person must hold each one it lists to use it. For
-    an area, a person who holds one attached to it, or to anything inside it, may come in; Required marks
-    one that nobody enters it or uses anything inside it without, meant for the building. It is a form's
-    own page (<x-modal-page>): the place's page opens it in a modal. It carries the place's version tag as
-    it was read (App\Support\Admin\RecordTags).
+    Add, on the Requires card of a tool's or an area's page
+    (App\Http\Controllers\Admin\Certifications\ShowAddRequirement, CERT-2), a form's own page (<x-modal-page>)
+    that the place's page opens in a modal. $place is the tool or the area, $routes its pages' route names,
+    and $certifications those offered, not deleted and not listed already, with $certificationsRefusal where
+    the list was refused. For an area, Required marks one that nobody enters it or uses anything inside it
+    without, meant for the building. It carries the place's version tag as it was read
+    (App\Support\Admin\RecordTags).
 --}}
 @use('App\ApiClient\HardwareLocationType')
 @use('App\Http\Controllers\Admin\Certifications\AddRequirement')

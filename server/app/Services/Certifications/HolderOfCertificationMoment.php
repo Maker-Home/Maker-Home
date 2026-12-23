@@ -33,8 +33,8 @@ use Carbon\CarbonImmutable;
  * (CERT-8).
  *
  * The notice is sent after the hook, so its reason is checked first, as the holding stands now: nobody is
- * told of a person no longer there, of a holding revoked or renewed since, or of one that no longer stands
- * as the hook said, due for renewal or expired.
+ * told of a person not on record, of a holding revoked or renewed since, or of one that does not stand as
+ * the hook said, due for renewal or expired.
  */
 final readonly class HolderOfCertificationMoment implements NotificationReceivers
 {

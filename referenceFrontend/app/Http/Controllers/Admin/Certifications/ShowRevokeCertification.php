@@ -43,7 +43,7 @@ final readonly class ShowRevokeCertification
     /**
      * The page.
      *
-     * @param  Request  $request  The request, with where it was opened from in its query.
+     * @param  Request  $request  The request, whose query says whether the form was opened from the certification's page.
      * @param  string  $certificationHoldingId  The holding's id, from the path.
      */
     public function __invoke(Request $request, string $certificationHoldingId): Response

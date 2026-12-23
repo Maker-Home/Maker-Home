@@ -1,17 +1,14 @@
 {{--
-    The Certifications card of the Access section of a person's page (App\Http\Controllers\Admin\People\PersonAccessReader,
-    CERT-4, CERT-6, CERT-9), drawn by admin.people.show with one line: $holdings is the first page of
-    listPersonCertificationHoldings, by the certification's name, a refusal where it was refused, or null
-    where the admin may not see holdings, which draws nothing. The holdings are the kit's table, one row
-    each: the certification's name, leading to its page; its state as the kit's status, with under it the
-    reason of one revoked, or the refresher program and that program's next class of one not current whose
-    refresher the server names; its last day, or the moment it was revoked; how its last grant was made and
-    the day; and the grant's note with what it was granted without, cut short, its whole as the line's title
-    (App\Support\Admin\CertificationWords::note()). Revoke is drawn on each one not revoked, and Grant in
-    the head; each opens its form in a modal, and is drawn disabled, with the kit's sentence, where the
-    admin lacks its permission. $zone is the organization's time zone, which the day of a grant is told in.
-    The card is a part of the person's page (personCertifications), which the save of either form redraws
-    in place with the Getting started card (personGettingStarted); it is drawn empty where nothing is drawn, so that a press can redraw it.
+    The Certifications card of the Access section of a person's page
+    (App\Http\Controllers\Admin\People\PersonAccessReader, CERT-4, CERT-6, CERT-9). $holdings is the first
+    page of listPersonCertificationHoldings, a refusal where the list was refused, or null where the admin may
+    not see holdings, which draws nothing; $zone is the organization's time zone, which the day of a grant is
+    told in. A grant's note and what it was granted without are one line, cut short, its whole as the line's
+    title (App\Support\Admin\CertificationWords::note()). Revoke is drawn on each holding not revoked and
+    Grant in the head, each opening its form in a modal and drawn disabled, with the kit's sentence, where the
+    admin lacks its permission. The card is the part personCertifications, which the save of either form
+    redraws in place with the Getting started card (personGettingStarted), so it is drawn empty where nothing
+    is drawn, so that a press can redraw it.
 --}}
 @use('App\Enums\CertificationState')
 @use('App\Support\Admin\CertificationWords')

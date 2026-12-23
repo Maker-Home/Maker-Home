@@ -32,28 +32,21 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The certifications as admins define them (CERT-1, CERT-6, CERT-7, CERT-12): the one place
- * a certification is made, changed and deleted, found and listed. Who may do so is the permission
- * function's; each change is audited.
+ * The certifications as admins define them (CERT-1, CERT-6, CERT-7, CERT-12): the one place a certification
+ * is made, changed and deleted, found and listed.
  *
- * A change of the validity period takes effect the day it is made: no period of any holder counts its
- * days from before that day, so nobody's certification runs out the moment its period is shortened. A
- * deleted certification is kept, since its holdings name it: it is still read and listed, takes no change
- * and is granted to nobody. Each change takes the certification's row for update, so two changes of one
- * take turns, and writes nothing where nothing changes. A certification is made holding no permission, and
- * everywhere, once the migration that lets it carry them has run ({@see PermissionsColumns}); what it
- * carries is set by {@see CertificationPermissions} alone.
- *
- * Of a certification that carries permissions, only a holder of the global admin permission changes how
- * long it lasts or how it is earned, since each can lengthen what it gives (PRM-7, CERT-1): its validity
- * period, its renewal window, the days it can still be renewed, its renewal methods, the programs that
- * grant and refresh it, and the area it belongs to. A change that sends any of these takes the lock
- * every change of a role or a holding takes before the certification's row, as a set of its permissions
- * does, so the two take turns; only a value that differs from the stored one is a change, so a form sent
- * whole by an area's steward still changes the name. Such a change is announced as
- * `certification.permissionsChanged`. Every change and deletion forgets what callers' holdings gave. Its
- * requirements, where sent, are written by {@see CertificationRequirements} under its row's lock; a deleted one
- * keeps them.
+ * Who may do so is the permission function's; each change is audited. A change of the validity period takes
+ * effect the day it is made, so no holder's period counts its days from before that day. A deleted
+ * certification is kept, since its holdings name it: it is still read and listed, takes no change and is
+ * granted to nobody. Each change takes the certification's row for update, so two changes of one take turns,
+ * and writes nothing where nothing changes. A certification is made holding no permission, and everywhere,
+ * once the migration that lets it carry them has run ({@see PermissionsColumns}); what it carries is set by
+ * {@see CertificationPermissions} alone, and its requirements are written by {@see CertificationRequirements}
+ * under its row's lock. Of a certification that carries permissions, or that a role in use needs, only a
+ * holder of the global admin permission changes how long it lasts or how it is earned (PRM-7, CERT-1): such a
+ * change takes the lock every change of a role or a holding takes before the certification's row, so it and a
+ * set of its permissions take turns, counts only a value that differs from the stored one, and is announced
+ * as `certification.permissionsChanged`. Every change and deletion forgets what callers' holdings gave.
  */
 final readonly class Certifications
 {
@@ -286,7 +279,7 @@ final readonly class Certifications
      * @param  int  $programKey  The program's row key.
      * @param  list<int>  $namedKeys  The row keys of the certifications it grants from now that it did not grant
      *                                before, each not deleted and one the caller may manage.
-     * @param  list<int>  $clearedKeys  The row keys of those it granted that it grants no longer.
+     * @param  list<int>  $clearedKeys  The row keys of those it granted that it is to stop granting.
      */
     public function setGrantedByProgram(int $programKey, array $namedKeys, array $clearedKeys): void
     {
@@ -313,7 +306,7 @@ final readonly class Certifications
      * @param  int  $programKey  The program's row key.
      * @param  list<int>  $namedKeys  The row keys of the certifications it refreshes from now that it did not refresh
      *                                before, each not deleted and one the caller may manage.
-     * @param  list<int>  $clearedKeys  The row keys of those it refreshed that it refreshes no longer.
+     * @param  list<int>  $clearedKeys  The row keys of those it refreshed that it is to stop refreshing.
      */
     public function setRefreshedByProgram(int $programKey, array $namedKeys, array $clearedKeys): void
     {
@@ -342,8 +335,7 @@ final readonly class Certifications
     }
 
     /**
-     * The first certification by a name that is not deleted; null for none. For the samples, which make
-     * their certifications once.
+     * The first certification by a name that is not deleted; null for none.
      *
      * @param  string  $name  The name.
      */
@@ -390,9 +382,8 @@ final readonly class Certifications
      * caller reaches, grouped by area: the whole organization's first, then each area by its name and its row key,
      * and within an area by name and then by row key, so the order is total and a page holds whole groups where it
      * can. The area's name and row key are columns of the query, `area_sort_name` and `area_sort_key`, empty and 0
-     * for none, so a cursor can page by them. The list pages it
-     * (CertificationList), and the certifications' report reads its rows through it (REP-3), so a view of the list keeps
-     * to what the list does.
+     * for none, so a cursor can page by them. It is the one query of the list and of the certifications' report
+     * (REP-3), so a view of the list keeps to what the list does.
      *
      * @param  ?CertificationAuthorization  $authorization  Only those a caller's limits reach; null for every certification.
      * @param  ?bool  $requiredToEnter  Only those that are, or are not, required to enter ({@see requiredToEnter()}); null for either.

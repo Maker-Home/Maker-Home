@@ -15,16 +15,16 @@ use App\Support\Admin\FormInput;
 use Illuminate\Http\Request;
 
 /**
- * A certification's own fields as its page's form, and a new certification's, sends them (docs/design.md
- * CERT-1, CERT-6, CERT-15): the name, the description, its area where the form drew its choice
- * ({@see AREA_DRAWN}), the three figures of days, the ways it renews, and its requirements where the form
- * drew them (RequirementRows::DRAWN). A figure that is not a whole number is refused on its field before
- * anything is sent ({@see figures()}).
+ * A certification's own fields as its page's form, and a new certification's, sends them (CERT-1, CERT-6,
+ * CERT-15): the name, the description, its area where the form drew its choice ({@see AREA_DRAWN}), the three
+ * figures of days, the ways it renews, and its requirements where the form drew them
+ * (RequirementRows::DRAWN).
  *
- * The page carries, beside the fields, {@see DRAWN} ({@see digest()}): a digest of what its fields held when
- * drawn, worked out from the certification as read by the same steps a save reads what was sent, so a save
- * sends the certification's change only where a field was typed otherwise. Where the two differ for a reason
- * no person typed, the change is sent with the values as they stand, which changes nothing.
+ * A figure that is not a whole number is refused on its field before anything is sent. The page carries
+ * beside its fields a digest of what they held when drawn ({@see DRAWN}), worked out from the certification
+ * as read by the same steps a save reads what was sent, so a save sends the certification's change only where
+ * a field was typed otherwise; where the two differ for a reason no person typed, the change is sent with the
+ * values as they stand, which changes nothing.
  */
 final readonly class CertificationInput
 {

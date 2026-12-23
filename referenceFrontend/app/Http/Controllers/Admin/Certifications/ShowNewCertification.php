@@ -13,13 +13,10 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/certifications/new`: a new certification's page (CERT-1, CERT-6, CERT-15, D317),
- * drawn by the certification's own view with no certification, from the same field views in the same
- * sections: Details, Requirements, Documents, none chosen, and App permissions granted, carrying nothing.
- * Only its holders, and a document written for it, wait until it is made. Its head has Back alone to the list of certifications and Create where Save stands, and
- * no More and no Discard; Create can be pressed from the start. Its form carries an idempotency key
- * ({@see IdempotencyKeys}), and is sent as a page to {@see CreateCertification}, which leads to the new
- * certification's page. Which groups are open is {@see CertificationScreen}'s.
+ * `GET /admin/certifications/new`: a new certification's page (CERT-1, CERT-6, CERT-15), drawn by the
+ * certification's own view with no certification, in the same sections. Only its holders, and a document
+ * written for it, wait until it is made; its form carries an idempotency key ({@see IdempotencyKeys}) and is
+ * sent as a page to {@see CreateCertification}, and which groups are open is {@see CertificationScreen}'s.
  */
 final readonly class ShowNewCertification
 {

@@ -10,11 +10,11 @@ use App\Models\Certifications\CertificationHolding;
 use App\Models\People\Person;
 
 /**
- * The certifications part's answer to what another part reads of a person's holdings (docs/design.md
- * CERT-6, SVC-11): a holding counts on a day where {@see CertificationStatuses::condition()} finds it
- * current or due for renewal ({@see CertificationStatuses::countingCondition()}), the same condition the doors and the lists of holders read, and the last
- * day it is valid is {@see CertificationStatuses::getStatus()}'s for that day. A revoked, expired or
- * lapsed holding does not count.
+ * A person's holdings as the contract for other parts answers them (CERT-6, SVC-11).
+ *
+ * A holding counts on a day where {@see CertificationStatuses::countingCondition()} finds it current or due
+ * for renewal, the one condition the doors and the lists of holders read, and the last day it is valid is
+ * {@see CertificationStatuses::getStatus()}'s for that day. A revoked, expired or lapsed holding does not count.
  */
 final readonly class GrantedCertificationReader implements GrantedCertifications
 {

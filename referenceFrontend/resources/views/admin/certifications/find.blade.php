@@ -1,19 +1,13 @@
 {{--
     Grant, from a certification's page (App\Http\Controllers\Admin\Certifications\FindCertificationHolder,
-    CERT-4): a search of the roll for the person to grant $certification to. Where $maySearch says the
-    caller may search the roll, the box is the kit's combobox, Name or email, whose source is this page: as
-    a person types it asks the page by POST and shows the rows it draws under the box. Each person found
-    ($found, a page of listPeople, null before a search) is a row with their name, a link to their page,
-    their email address where the API answers it, and Grant, which opens the form on their page that grants
-    it, with this certification chosen; its save goes on to the certification's page, so it names no part
-    of this one. A refused search is drawn in place of the rows, in the server's words. Where the caller may
-    not search the roll, the box and Search are drawn disabled, and the box's hint is the kit's sentence and
-    one that says to grant it from the person's page.
-
-    The certification's page opens it in a modal that stays open while a search, a page of the people
-    found, or the form that grants it is drawn in it (data-mh-modal-stays); that form's save closes it and
-    redraws the holders on the page under it. With script off it is a page of its own, Search draws the rows
-    under the box with their pages, and Cancel leads back to the certification.
+    CERT-4): a search of the roll for the person to grant $certification to. The box is the kit's combobox
+    whose source is this page by POST; where $maySearch is false the box and Search are drawn disabled, with
+    the kit's sentence and one that says to grant it from the person's page. $found is a page of listPeople,
+    null before a search, and $refusal a refused search, drawn in place of the rows in the server's words.
+    Each person's Grant opens the form on their page with this certification chosen, whose save goes on to the
+    certification's page and so names no part of this one. The certification's page opens it in a modal that
+    stays open while a search, a page of people or the grant form is drawn in it (data-mh-modal-stays); with
+    script off it is a page of its own.
 --}}
 @use('App\Http\Controllers\Admin\Certifications\FindCertificationHolder')
 @use('App\Http\Controllers\Admin\Certifications\ShowGrantCertification')

@@ -6,7 +6,7 @@ How to read one: the numbered steps are who does what, in order. **Who**, **Star
 
 Marks: *Next* is planned for after launch. *Later* is a good idea with no commitment. *Future* is not planned, and is written up only so the architecture leaves room for it.
 
-The Access workflows are in `access.md`, the Store's in `store.md`, the Sign-in, website directory and pages workflows in `portal.md` and the Admins workflows in `admin.md`. Every other workflow is in `../workflows.md` until its area moves.
+The Access workflows are in `access.md`, the Store's in `store.md`, the Sign-in, website directory and pages workflows in `portal.md`, the Admins workflows in `admin.md` and the Certifications workflows in `certifications.md`. Every other workflow is in `../workflows.md` until its area moves.
 
 ## Index
 
@@ -70,14 +70,14 @@ The Access workflows are in `access.md`, the Store's in `store.md`, the Sign-in,
 | [W-140](access.md#w-140-a-camera-at-a-door-reads-a-badge) | A camera at a door reads a badge | Member, nonmember, admin, system admin |
 | [W-33](access.md#w-33-another-system-asks-whether-a-person-may-use-something) | Another system asks whether a person may use something | Integration |
 | **Certifications** |  |  |
-| W-34 | Setting up a certification, its class and what it unlocks | Events, shop steward |
-| W-35 | Signing a person off by hand | Instructor, shop steward |
-| W-36 | Renewing a certification, before or after it expires | Member, events |
-| W-37 | Earning a certification from an online class (*Next*) | Member |
-| W-128 | Orientation by video, with the ID checked in person (*Next*) | New member, admin |
-| W-129 | Setting up an online class (*Next*) | Events |
-| W-38 | Revoking a certification | Board, shop steward |
-| W-132 | Setting up a trained orientation instructor | System admin, membership, instructor |
+| [W-34](certifications.md#w-34-setting-up-a-certification-its-class-and-what-it-unlocks) | Setting up a certification, its class and what it unlocks | Events, shop steward |
+| [W-35](certifications.md#w-35-signing-a-person-off-by-hand) | Signing a person off by hand | Instructor, shop steward |
+| [W-36](certifications.md#w-36-renewing-a-certification-before-or-after-it-expires) | Renewing a certification, before or after it expires | Member, events |
+| [W-37](certifications.md#w-37-earning-a-certification-from-an-online-class-next) | Earning a certification from an online class (*Next*) | Member |
+| [W-128](certifications.md#w-128-orientation-by-video-with-the-id-checked-in-person-next) | Orientation by video, with the ID checked in person (*Next*) | New member, admin |
+| [W-129](certifications.md#w-129-setting-up-an-online-class-next) | Setting up an online class (*Next*) | Events |
+| [W-38](certifications.md#w-38-revoking-a-certification) | Revoking a certification | Board, shop steward |
+| [W-132](certifications.md#w-132-setting-up-a-trained-orientation-instructor) | Setting up a trained orientation instructor | System admin, membership, instructor |
 | **Events and classes** |  |  |
 | W-39 | Scheduling a session of a class or an event | Events, instructor |
 | W-40 | A member registers | Member |
