@@ -12,8 +12,8 @@ use App\Support\Api\Caller;
  * Who a call acts as, where a record keeps who did it (API-22): the person a token names,
  * alone or beside a key, as that person; a key that calls alone, as the key; and nobody for a call that
  * is neither, which an operation that records its actor refuses. The one place an operation's actor is
- * made from its caller. {@see of()} takes the person any token names, a link's and a hand-over's among them;
- * {@see signedIn()} takes only the person signed in. An operation uses the one that matches what its own
+ * made from its caller. It answers two ways, by the person any token names, a link's and a hand-over's
+ * among them, or by the person signed in alone, and an operation uses the one that matches what its own
  * code read before it recorded a key: `personId` or `signedInPersonId()`.
  */
 final readonly class ActedByCaller
@@ -30,7 +30,6 @@ final readonly class ActedByCaller
     /**
      * Who the caller acts as.
      *
-     * @param  Caller  $caller  Who is calling.
      * @return ?ActedBy Null for a caller that is neither a person nor a key alone, or whose record is not on file.
      */
     public function of(Caller $caller): ?ActedBy
@@ -53,7 +52,6 @@ final readonly class ActedByCaller
      * everything they may do or of a personal token, alone or beside a key, as that person; a key that calls
      * alone, as the key; nobody for a link's or a hand-over's token, which signs nobody in (SEC-32, SEC-33).
      *
-     * @param  Caller  $caller  Who is calling.
      * @return ?ActedBy Null for a caller that is neither a person signed in nor a key alone, or whose record is not on file.
      */
     public function signedIn(Caller $caller): ?ActedBy

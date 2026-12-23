@@ -19,20 +19,18 @@ use Illuminate\Log\Context\Repository as Context;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Step two of an operation (SEC-54): the caller's address, now that the caller is known,
- * so that an address stated by a frontend's key can be believed. Asked of the one caller-address
- * function; the facts replace the connection's on the request and in Laravel's Context.
+ * The caller's address, settled once the caller is known, so that an address stated by a frontend's key
+ * can be believed (SEC-54).
  *
- * The same key's word is taken for one more fact (LOG-2): the id the frontend gave its own request, sent
- * in `MH-Request-Id`, is kept in the Context as a log field beside the server's own id, so one click is
- * followed from the frontend's log into the server's. It is believed only where the stated address is,
- * from a frontend's key, only in the shape of an id, and it replaces nothing: the server's id is still
- * the one every log line, job, hook and audit entry carries.
- *
- * And one more (API-13): the origin a frontend states for itself in `MH-Frontend-Origin`, on any call
- * through its key, is kept beside the key only where it is exactly the origin of one of the return
- * addresses of the client that live marked key names. One that fails is dropped, and a link the call
- * causes lands on that client's home instead.
+ * It is asked of the one caller-address function, and the facts replace the connection's on the request
+ * and in Laravel's Context. The same key's word is taken for two more facts. The id the frontend gave its
+ * own request, sent in `MH-Request-Id`, is kept in the Context as a log field beside the server's own id,
+ * so one click is followed from the frontend's log into the server's (LOG-2); it is believed only where
+ * the stated address is, from a frontend's key, only in the shape of an id, and it replaces nothing: the
+ * server's id is still the one every log line, job, hook and audit entry carries. The origin a frontend
+ * states for itself in `MH-Frontend-Origin`, on any call through its key, is kept beside the key only
+ * where it is exactly the origin of one of the return addresses of the client that live marked key names
+ * (API-13); one that fails is dropped, and a link the call causes lands on that client's home instead.
  */
 final readonly class ResolveCallerAddress
 {
@@ -50,7 +48,6 @@ final readonly class ResolveCallerAddress
     /**
      * Resolve the caller's address.
      *
-     * @param  Request  $request  The request.
      * @param  Closure(Request): Response  $next  The rest of the layer.
      */
     public function handle(Request $request, Closure $next): Response

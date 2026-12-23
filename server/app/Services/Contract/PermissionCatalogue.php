@@ -16,27 +16,26 @@ use App\Support\Permissions\RoutePermission;
 
 /**
  * Generates the catalogue of permissions from what the operations declare (API-1, API-10, PRM-1,
- * PRM-15): the list of every key some operation declares, by its route or by `AlsoAsks`, and from that list,
- * never from the catalogue the process loaded, the text of the two generated enums, `Permission` and
- * `PermissionResource`, and the contract's catalogues `permissions`, `permissionRows` and `verbs`.
+ * PRM-15): the list of every key some operation declares, by its route or by `AlsoAsks`, and from that
+ * list, never from the catalogue the process loaded, the text of the two generated enums, `Permission`
+ * and `PermissionResource`, and the contract's catalogues `permissions`, `permissionRows` and `verbs`.
  *
- * A key is `area.resource.action` for every record, held by whom an admin gives it, or `area.resource.mine.action`
- * for a record that is the caller's, built in for the people its operations name. An operation built in as
- * well declares both; one built in alone declares the mine key alone. A resource's group is the tag of the
- * route that names it by the rule, or the group the facts give it; a verb's permission is drawn in the group of
- * its own operation. The grid a screen draws (rows, cells and extra ticks) is read from the facts
- * ({@see PermissionDetails}): a cell holds only the standard permissions of its column, and every verb a role can
- * be given is a tick of its row.
- *
- * The generation fails, naming each: a fact for a key no operation declares, for a resource no key is of, or
- * for a tag that is none of the API's; a tick whose permissions are of two rows, or of another group than its
- * tag; a tick or a second row that names a built-in permission; a verb's permission a role can be given on no
- * tick; a permission a role can be given in no cell and on
- * no tick, or in two; a second row that names a resource of another group; a row with nothing under it; a
- * sentence for a cell that is not drawn; a resource with no group, or named at its collection or record under
- * two tags; a key whose action is neither a standard one nor a verb; a key built in for nobody; and two
- * operations of one key that say otherwise of who holds it ({@see self::holderDisagreements()}); a pair of
- * relationships the facts give no title; and a heading over a tick that is none.
+ * A key is `area.resource.action` for every record, held by whom an admin gives it, or
+ * `area.resource.mine.action` for a record that is the caller's, built-in for the people its operations
+ * name; an operation built-in as well declares both, and one built-in alone declares the mine key alone.
+ * A resource's group is the tag of the route that names it by the rule, or the group the facts give it; a
+ * verb's permission is drawn in the group of its own operation. The grid of rows, cells and extra ticks
+ * is read from the facts ({@see PermissionDetails}): a cell holds only the standard permissions of its
+ * column, and every verb a role can be given is a tick of its row. The generation fails, naming each: a
+ * fact for a key no operation declares, for a resource no key is of, or for a tag that is none of the
+ * API's; a tick whose permissions are of two rows, or of another group than its tag; a tick or a second
+ * row that names a built-in permission; a verb's permission a role can be given on no tick; a permission
+ * a role can be given in no cell and on no tick, or in two; a second row that names a resource of another
+ * group; a row with nothing under it; a sentence for a cell that is not drawn; a resource with no group,
+ * or named at its collection or record under two tags; a key whose action is neither a standard one nor a
+ * verb; a key built-in for nobody; two operations of one key that say otherwise of who holds it
+ * ({@see self::holderDisagreements()}); a pair of relationships the facts give no title; and a heading
+ * over a tick that is none.
  */
 final readonly class PermissionCatalogue
 {
@@ -47,9 +46,9 @@ final readonly class PermissionCatalogue
     public const array COLUMNS = ['view', 'create', 'edit', 'delete'];
 
     /**
-     * The only operations built in for fewer of their mine key's people than the key's other operations
+     * The only operations built-in for fewer of their mine key's people than the key's other operations
      * (`fewerFor`), each with why: the one place that allows it, so it never spreads unseen. Its own code
-     * refuses the key's other people, which the rule test of built-in holders asks.
+     * refuses the key's other people.
      *
      * @var array<string, string>
      */
@@ -57,7 +56,7 @@ final readonly class PermissionCatalogue
         'readPersonPrivatePhoto' => 'A guardian, a payer and another adult of the household read the person, and never the private photo (MEM-13, PRM-15).',
     ];
 
-    /** The word a screen shows for each standard action. */
+    /** The word of each standard action. */
     private const array ACTION_WORDS = ['view' => 'View', 'create' => 'Create', 'edit' => 'Edit', 'delete' => 'Delete'];
 
     /** The line at the head of a generated enum. */
@@ -166,7 +165,7 @@ final readonly class PermissionCatalogue
             }
             $group = $plain ? $this->details->groups[$key] : ($action !== null && Verb::tryFrom($action) !== null && $found['verbTag'] !== null ? $found['verbTag'] : ($resourceGroup ?? $found['tag']));
             $keys[$key] = ['area' => $parts[0], 'resource' => $resource, 'action' => $action, 'mine' => $mine, 'group' => $group,
-                // Every mine key is built in, and so is an every-record key that nothing a role is given answers.
+                // A mine key is always a built-in one, and so is an every-record key that nothing a role is given answers.
                 'builtIn' => $mine || ($found['held'] !== null && ! $found['held']['roles']), 'holders' => $holders,
                 // Good standing gives an every-record key where it is among its holders, beside a role or alone.
                 'goodStanding' => ! $mine && in_array(BuiltInHolder::GoodStanding->value, $holders, true), 'words' => '', 'row' => null, 'column' => null, 'tick' => null];
@@ -201,7 +200,7 @@ final readonly class PermissionCatalogue
     /**
      * Every key some operation declares, with the tag of the first operation that declares it, the tag of the
      * first whose own path ends in its verb, and who holds it ({@see OperationDeclaration::holdersByKey()}); null
-     * for a key only `AlsoAsks` names. Operations that disagree on who holds one key, and one built in for
+     * for a key only `AlsoAsks` names. Operations that disagree on who holds one key, and one built-in for
      * nobody, are problems.
      *
      * @param  list<OperationDeclaration>  $operations  Every operation.
@@ -220,7 +219,7 @@ final readonly class PermissionCatalogue
                 $keys[$key] ??= ['tag' => $tag, 'verbTag' => null, 'held' => null];
                 $keys[$key]['verbTag'] ??= $verb !== null && str_ends_with($key, '.'.$verb->value) ? $tag : null;
                 if ($key === $operation->fewerKey()) {
-                    // Built in for fewer of the key's people: the key's holders are its other operations'.
+                    // Built-in for fewer of the key's people: the key's holders are its other operations'.
                     $keys[$key]['fewer'] ??= $held;
                 } elseif ($held['roles'] || $held['builtIn'] !== []) {
                     $keys[$key]['held'] ??= $held;
@@ -250,7 +249,7 @@ final readonly class PermissionCatalogue
      * one set of holders (PRM-15). They disagree where one lets a role be given the key and the
      * other builds it in alone, where one says good standing gives it beside a role and the other does not, and
      * where they name other people, a relationship, any signed-in person or good standing. An operation that
-     * builds a key in for nobody is left to its own finding. An operation built in for fewer of its mine key's
+     * builds a key in for nobody is left to its own finding. An operation built-in for fewer of its mine key's
      * people (`fewerFor`) agrees where each it names is one the key's other operations name, and is never the first;
      * it is one {@see self::FEWER_FOR} lists, and an operation that list names is declared so.
      *
@@ -303,7 +302,6 @@ final readonly class PermissionCatalogue
     /**
      * What one operation says otherwise of who holds a key.
      *
-     * @param  string  $key  The key.
      * @param  array{roles: bool, builtIn: list<string|array{forEach: array<string, string>}>}  $held  Who this operation says holds it.
      * @param  string  $by  The operation that declared it first.
      * @param  array{roles: bool, builtIn: list<string|array{forEach: array<string, string>}>}  $was  Who that one says holds it.
@@ -327,7 +325,7 @@ final readonly class PermissionCatalogue
      * order the routes are in, the custom methods apart; where
      * none does, the group the facts give it; where none is given, the tag of the custom methods that name it by
      * their path. Routes of several tags may name one resource at its collection or record only where every key
-     * of it is built in and the facts name the tag, one of those, that its Advanced block stands under, which is
+     * of it a built-in one and the facts name the tag, one of those, that its Advanced block stands under, which is
      * then its group (`members.signIn`). Routes of several tags that name any other resource at its collection or
      * record, custom methods of two tags with no group given, a resource with no group, a group the facts give a
      * resource its routes place already, and one they give a resource no key is of, are problems.
@@ -408,8 +406,6 @@ final readonly class PermissionCatalogue
 
     /**
      * The resource a key is of, as `area.resource`; null for a key that is not a resource and an action.
-     *
-     * @param  string  $key  The key.
      */
     private static function resourceOf(string $key): ?string
     {
@@ -419,10 +415,9 @@ final readonly class PermissionCatalogue
     }
 
     /**
-     * The words a screen shows for a key: its own, where the facts give them; a mine key's twin's otherwise;
+     * The words of a key: its own, where the facts give them; a mine key's twin's otherwise;
      * else the action's word, or the verb's, and the resource's noun in the plural.
      *
-     * @param  string  $key  The key.
      * @param  array{area: string, resource: ?string, action: ?string, mine: bool, group: string, builtIn: bool, holders: list<string|array{forEach: array<string, string>}>, goodStanding: bool, words: string, row: ?string, column: ?string, tick: ?string}  $entry  What is worked out of it.
      */
     private function wordsOf(string $key, array $entry): string
@@ -515,7 +510,7 @@ final readonly class PermissionCatalogue
 
     /**
      * Place every permission a role can be given on its row, in a cell or on a tick, and answer the rows in the
-     * order a screen draws them.
+     * order of the frame's tags, a second row after its tag's.
      *
      * @param  array<string, array{area: string, resource: ?string, action: ?string, mine: bool, group: string, builtIn: bool, holders: list<string|array{forEach: array<string, string>}>, goodStanding: bool, words: string, row: ?string, column: ?string, tick: ?string}>  $keys  Every key, placed here.
      * @param  array<string, string>  $resources  The group of each resource.
@@ -684,8 +679,8 @@ final readonly class PermissionCatalogue
     }
 
     /**
-     * Of whom a built-in key is built in for, the relationships that hold only while a person is not known to be an
-     * adult (PRM-15, AGE-8), each once, in their order: what the page of age bands lists for the key.
+     * Of a built-in key's holders, the relationships that hold only while a person is not known to be an
+     * adult (PRM-15, AGE-8), each once, in their order.
      *
      * @param  list<string|array{forEach: array<string, string>}>  $holders  The people.
      * @return list<string>
@@ -706,8 +701,8 @@ final readonly class PermissionCatalogue
     }
 
     /**
-     * Whom a built-in key is built in for, as the catalogue writes them: each relationship or holder by its name,
-     * and a pair that must hold at once with the title a screen shows for it.
+     * A built-in key's holders, as the catalogue writes them: each relationship or holder by its name, and a
+     * pair that must hold at once with its title.
      *
      * @param  list<string|array{forEach: array<string, string>}>  $holders  The people.
      * @return list<string|array{forEach: array<string, string>, title: string}>
@@ -719,7 +714,7 @@ final readonly class PermissionCatalogue
     }
 
     /**
-     * Whether good standing gives a key: an every-record key beside a role, and a mine key built in for it
+     * Whether good standing gives a key: an every-record key beside a role, and a mine key built-in for it
      * alone, for one's own record. The contract's catalogue and the enum both read it, so they never disagree.
      *
      * @param  array{mine: bool, holders: list<string|array{forEach: array<string, string>}>, goodStanding: bool}  $entry  The key, as it is worked out.
@@ -1007,7 +1002,7 @@ final readonly class PermissionCatalogue
     }
 
     /**
-     * Whom a mine key is built in for, written as PHP.
+     * A mine key's built-in holders, written as PHP.
      *
      * @param  list<string|array{forEach: array<string, string>}>  $holders  The people.
      */
@@ -1032,8 +1027,6 @@ final readonly class PermissionCatalogue
 
     /**
      * A name split into words, in lower case: `programInstructor` is `program instructor`.
-     *
-     * @param  string  $name  The name.
      */
     private static function spoken(string $name): string
     {
@@ -1043,8 +1036,6 @@ final readonly class PermissionCatalogue
     /**
      * Words with the last in the plural: `person` is `people`; a consonant and `y` end `ies`; `s`, `x`, `ch` and
      * `sh` take `es`; any other takes `s`.
-     *
-     * @param  string  $words  The words.
      */
     private static function plural(string $words): string
     {
@@ -1058,8 +1049,6 @@ final readonly class PermissionCatalogue
 
     /**
      * A label or a title in lowerCamelCase: `Check-in` is `checkIn`, `Profile fields` is `profileFields`.
-     *
-     * @param  string  $label  The label.
      */
     private static function lowerCamel(string $label): string
     {

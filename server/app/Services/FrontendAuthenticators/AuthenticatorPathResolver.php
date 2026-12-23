@@ -22,9 +22,6 @@ final readonly class AuthenticatorPathResolver implements PathRecordResolver
     public function __construct(private SecondFactorService $factors) {}
 
     /**
-     * The app an id names.
-     *
-     * @param  string  $value  The path segment.
      * @param  array<string, object>  $resolvedBefore  The person, under `personId`.
      */
     #[\Override]

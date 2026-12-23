@@ -17,9 +17,8 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Who calls when a frontend carries another key for a browser, such as a check-in tablet's (docs/design.md
- * HW-13, API-17, SEC-60): the caller identifier asks this for a request that sends `MH-Caller-Key`, and
- * nothing else reads that header.
+ * Who calls when a frontend carries another key for a browser, such as a check-in tablet's (HW-13,
+ * API-17, SEC-60): the one reader of `MH-Caller-Key`, for a request that sends it.
  *
  * It is read only beside a frontend's key, one that holds `system.callerAddress.state`, in
  * `MH-Integration-Key`, and with no `Authorization` header. The caller is then the carried key, any
@@ -27,8 +26,8 @@ use Illuminate\Http\Request;
  * the address it states ({@see VerifiedIntegrationKey::keepAsVouchingForCallerKey()}), so the carried
  * key is held to its allowed networks against that address. Both keys are checked by the key verifier,
  * so each is stamped as having called, the carried key as its own call would be (HW-7), but with what its
- * own program last said of itself left as it was, since the `User-Agent` is the frontend's (INT-14, HW-15). Sent any other
- * way, or holding anything but a working key, the call is refused as `noCredential`, which the
+ * own program last said of itself kept, since the `User-Agent` is the frontend's (INT-14, HW-15). Sent
+ * any other way, or holding anything but a working key, the call is refused as `noCredential`, which the
  * identifying step counts as a refused credential; where a good key came in `MH-Integration-Key`, it is
  * kept beside the refusal, so the refusal is counted at the address that key may state.
  */
@@ -43,11 +42,7 @@ final readonly class CallerKeyBehindFrontend
         private Authorizer $permissions,
     ) {}
 
-    /**
-     * Whether a request sends a carried key in its own header.
-     *
-     * @param  Request  $request  The request.
-     */
+    /** Whether a request sends a carried key in its own header. */
     public static function asked(Request $request): bool
     {
         return $request->headers->has(KeyOnlyCallerIdentifier::CALLER_KEY_HEADER);
@@ -88,8 +83,6 @@ final readonly class CallerKeyBehindFrontend
     /**
      * Whether a key holds the permission to state a caller's address: a frontend's key. The key is asked
      * alone.
-     *
-     * @param  VerifiedIntegrationKey  $key  The key.
      */
     private function mayState(VerifiedIntegrationKey $key): bool
     {

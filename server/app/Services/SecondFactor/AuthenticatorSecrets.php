@@ -10,8 +10,8 @@ use App\Support\Settings\StoredSecret;
 
 /**
  * The authenticator apps' secrets as a re-encryptable store (SEC-64): each is named by its
- * authenticator's public id and encrypted again through {@see SecondFactorService} under its row's lock,
- * so the person's app goes on working with the same secret.
+ * authenticator's public id and encrypted again under its row's lock, so the person's app goes on working
+ * with the same secret.
  */
 final readonly class AuthenticatorSecrets implements ReencryptableStore
 {
@@ -30,8 +30,6 @@ final readonly class AuthenticatorSecrets implements ReencryptableStore
     }
 
     /**
-     * The secrets under old keys, a chunk of rows at a time.
-     *
      * @return \Generator<int, StoredSecret>
      */
     #[\Override]
@@ -41,8 +39,6 @@ final readonly class AuthenticatorSecrets implements ReencryptableStore
     }
 
     /**
-     * The authenticators' encrypted column.
-     *
      * @return list<string>
      */
     #[\Override]
@@ -61,9 +57,7 @@ final readonly class AuthenticatorSecrets implements ReencryptableStore
     }
 
     /**
-     * Encrypt one secret again. The caller is inside a transaction, with its actor set.
-     *
-     * @param  StoredSecret  $secret  A secret {@see listUnderOldKeys()} named.
+     * Encrypt one secret again, inside the transaction in hand with its actor set.
      *
      * @throws \RuntimeException When it does not decrypt with the keys this process holds.
      */

@@ -10,15 +10,14 @@ use App\Support\Api\RecordTag;
  * Where the contract's files are, and how a contract is written as bytes: the same document always gives
  * the same bytes, so a committed file can be compared with what the code would write.
  *
- * `api/openapi.json` is the contract, written from the code by `mh api generate` and by nothing else.
- * `api/openapi.released.json` is the last released contract, written only by `mh api release`. The
- * reference frontend's client is generated from the contract into `referenceFrontend/app/ApiClient`. The
- * map of the records the reads answer, which the server's version tags read, is generated from the routes
- * into `server/bootstrap/recordResources.php` ({@see RecordTag}).
- *
- * Whether a contract has been released is recorded here, in {@see self::RELEASED}, and not read from
- * whether the released file is there: a deleted released file then fails the breaking-change test and
- * refuses a release, where it would otherwise read as never released.
+ * `api/openapi.json` is the contract, written from the code by `mh api generate` and by nothing else;
+ * `api/openapi.released.json` is the last released contract, written only by `mh api release`; the
+ * reference frontend's client is generated from the contract into `referenceFrontend/app/ApiClient`, and
+ * the map of the records the reads answer, which the server's version tags read, from the routes into
+ * `server/bootstrap/recordResources.php` ({@see RecordTag}). Whether a contract has been released is
+ * recorded in {@see self::RELEASED} and not read from whether the released file is there: a deleted
+ * released file then fails the breaking-change test and refuses a release, where it would otherwise read
+ * as never released.
  */
 final readonly class ContractFiles
 {

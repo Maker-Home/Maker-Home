@@ -42,6 +42,8 @@ This folder holds the project's documents: the plan in brief, the specification,
 | `requirements/events.md` | The requirements of events, classes and sessions, instructors' time and pay, and online classes, one row an id. Read to check a rule by its id |
 | `reference/programsAndSessions.md` | How a program and its sessions work: registration and the nonmember checkout, check-in, no-shows, instructors' pay, closures and publishing to other calendars. Read to learn the mechanism |
 | `requirements/operations.md` | The operating requirements: the machine and its keeping, backups and keys, watching, updates, environments, the command line, what is carried over on top of Laravel, the libraries and the containers, one row an id. Read to check a rule by its id |
+| `requirements/security.md` | The requirements of security, privacy, sign-in, audit and the logs: who may call and how often, the public side, signing in, hardware and the building, plugins and calls out, data and privacy, staying secure, the audit trail and the logs, and reaching the system from the internet, one row an id. Read to check a rule by its id |
+| `reference/identityAndSignIn.md` | How a caller is known and held: who may call and how often, signing in and the second factor, tokens, clients and personal tokens, integration keys and the frontend's key, the public side, the audit trail and the logs, and reaching the system from the internet. Read to learn the mechanism |
 | `workflows/README.md`, `workflows/certifications.md`, `workflows/messages.md`, `workflows/access.md`, `workflows/store.md`, `workflows/portal.md`, `workflows/admin.md`, `workflows/migration.md`, `workflows/members.md`, `workflows/payments.md`, `workflows/events.md` | The index of every workflow, and the moved areas' workflows step by step. Read to check that a requirement is complete |
 
 ## Where each id lives
@@ -66,7 +68,7 @@ This folder holds the project's documents: the plan in brief, the specification,
 | `CERT-` | Certifications | `requirements/certifications.md` |
 | `ACC-` | Access to tools and areas | `requirements/access.md` |
 | `HW-` | Hardware | `requirements/access.md` |
-| `EVT-` | Events and classes | `requirements/events.md`; EVT-42 (Future) is in `futureIdeas.md` |
+| `EVT-` | Events and classes | `design.md` sections 11.1 to 11.7; EVT-42 (Future) is in `futureIdeas.md` |
 | `INS-` | Instructors' time and pay | `requirements/events.md` |
 | `ONL-` | Online classes (Next) | `requirements/events.md` |
 | `POR-` | The member portal and the public pages | `requirements/portal.md` |
@@ -78,9 +80,9 @@ This folder holds the project's documents: the plan in brief, the specification,
 | `MSG-` | Transports, channels, the message record, texts, mailing lists, broadcasts and announcements | `requirements/messages.md` |
 | `NTF-` | Notifications | `requirements/messages.md` |
 | `SLK-` | Slack | `requirements/messages.md` |
-| `SEC-` | Security and privacy | `design.md` sections 15.1 to 15.7 and 15.9 |
-| `AUD-` | Audit | `design.md` section 15.8 |
-| `LOG-` | Logs | `design.md` section 15.8 |
+| `SEC-` | Security and privacy | `requirements/security.md` |
+| `AUD-` | Audit | `requirements/security.md` |
+| `LOG-` | Logs | `requirements/security.md` |
 | `MIG-` | Leaving Wild Apricot | `requirements/migration.md` |
 | `OPS-` | Operating requirements | `requirements/operations.md` |
 | `D` | Decisions left for their areas' packages; every other is written where it belongs | `design.md` section 19 |

@@ -21,8 +21,8 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 
 /**
- * Second-factor answers, counted before they are checked (SEC-2, SEC-20, SEC-63, R97,
- * R98), in Laravel's limiter and the cache every server process shares.
+ * Second-factor answers, counted before they are checked (SEC-2, SEC-20, SEC-63), in Laravel's
+ * limiter and the cache every server process shares.
  *
  * Answers are counted for the person over a day. The first few, a setting, cost nothing; past them each
  * answer claims the wait that follows it, from a minute, doubling, to an hour at most, so the next answer
@@ -30,14 +30,11 @@ use Psr\Clock\ClockInterface;
  * security event. Answers sent together each take their own place in the count, by the limiter's atomic
  * increment, and only the one that claims the wait is checked; the others are refused and their places
  * given back. A right answer clears the count and the wait. The wait is told both in words, in the
- * refusal, and in seconds ({@see WrongAnswers::secondsLeft()}), which an operation answers as
- * `Retry-After`. A sign-in session in which the second factor
- * was already proven has a count of its own, so whoever is guessing at the sign-in step never keeps the
- * owner's signed-in browser from proving again. Nothing sleeps.
- *
- * A count must hold whatever its caller does next, so it is never written inside a transaction: the
- * cache is the database on the request's own connection, and a rollback would take the count along.
- * {@see WrongAnswers::guess()} and {@see WrongAnswers::right()} throw when one is open.
+ * refusal, and in seconds, for `Retry-After`. A sign-in session in which the second factor was already
+ * proven has a count of its own, so whoever is guessing at the sign-in step never keeps the owner's
+ * signed-in browser from proving again. Nothing sleeps. A count must hold whatever is done next, so it is
+ * never written inside a transaction: the cache is the database on the request's own connection, and a
+ * rollback would take the count along.
  */
 final readonly class WrongAnswers
 {
@@ -51,11 +48,8 @@ final readonly class WrongAnswers
     public const int LONGEST_WAIT_SECONDS = 3_600;
 
     /**
-     * @param  RateLimiter  $limiter  Laravel's limiter, which counts.
-     * @param  Repository  $cache  The cache every server process shares, which keeps each wait.
-     * @param  SettingsReader  $settings  How many answers cost nothing.
-     * @param  SecurityEvents  $events  Writes a refusal.
-     * @param  ClockInterface  $clock  The time now.
+     * @param  RateLimiter  $limiter  Counts the answers.
+     * @param  Repository  $cache  Keeps each wait.
      * @param  ConnectionResolverInterface  $connections  Whose transaction a count must not be in. Its default connection is asked at each call.
      */
     public function __construct(
@@ -70,7 +64,6 @@ final readonly class WrongAnswers
     /**
      * Count an answer before it is checked.
      *
-     * @param  Person  $person  The person the answer is meant for.
      * @param  ?SignInSession  $session  The browser's sign-in session it comes in, where there is one.
      * @return Guess|Refusal The answer's place, to clear when it is right; a refusal with code `overLimit`
      *                       and the time left while a wait runs, the answer unchecked.
@@ -108,8 +101,6 @@ final readonly class WrongAnswers
     /**
      * Clear the count an answer that was right was counted in, and its wait.
      *
-     * @param  Guess  $guess  The answer's place.
-     *
      * @throws \LogicException When a transaction is open.
      */
     public function right(Guess $guess): void
@@ -120,11 +111,10 @@ final readonly class WrongAnswers
     }
 
     /**
-     * How long the wait that holds the person's answers still runs, in seconds: what a refusal of
-     * {@see WrongAnswers::guess()} with code `overLimit` waits for, read for the same person and session, so an operation
-     * can answer it as `Retry-After`. Nought where no wait runs, its end passed included.
+     * How long the wait that holds the person's answers still runs, in seconds: what a refusal with code
+     * `overLimit` waits for, read for the same person and session, so an operation can answer it as
+     * `Retry-After`. Nought where no wait runs, its end passed included.
      *
-     * @param  Person  $person  The person the answers are meant for.
      * @param  ?SignInSession  $session  The browser's sign-in session they come in, where there is one.
      */
     public function secondsLeft(Person $person, ?SignInSession $session = null): int
@@ -139,9 +129,8 @@ final readonly class WrongAnswers
      * refusal with code `overLimit` the wait still running, at least one second, since the refusal says to
      * wait; nought for any other refusal, which no wait holds.
      *
-     * @param  Refusal  $refusal  The refusal of an answer counted by {@see WrongAnswers::guess()}, or of its check.
-     * @param  Person  $person  The person the answer was meant for.
-     * @param  ?SignInSession  $session  The browser's sign-in session it came in, as {@see WrongAnswers::guess()} was given it.
+     * @param  Refusal  $refusal  The refusal of a counted answer, or of its check.
+     * @param  ?SignInSession  $session  The browser's sign-in session it came in, as the count was given it.
      */
     public function waitOf(Refusal $refusal, Person $person, ?SignInSession $session = null): int
     {
@@ -161,7 +150,6 @@ final readonly class WrongAnswers
     /**
      * The refusal of an answer while a wait runs, written as a security event.
      *
-     * @param  string  $subject  What the count is kept for.
      * @param  int  $endsAt  When the wait ends, as a Unix time.
      */
     private function refused(string $subject, int $endsAt): Refusal
@@ -213,7 +201,6 @@ final readonly class WrongAnswers
      * What a count is kept for: the sign-in session, where the second factor was proven in it already,
      * and otherwise the person.
      *
-     * @param  Person  $person  The person.
      * @param  ?SignInSession  $session  The browser's sign-in session, where there is one.
      */
     private static function subject(Person $person, ?SignInSession $session): string

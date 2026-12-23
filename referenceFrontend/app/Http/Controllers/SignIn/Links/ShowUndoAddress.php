@@ -12,14 +12,15 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /sign-in/undo-address`: the page the link sent to an old sign-in address leads to once it has
- * landed (MEM-21, SEC-32, API-13, R95). It says that pressing puts this address back as the
- * sign-in address and signs the person out everywhere, and has the one button that does it, which carries
- * the opening's id. It names nobody, since the address may be nobody's now. Opening it does nothing. Straight
- * after its press it says the address is back and offers the link that sets a new password, which the
- * press kept for this one request. With no such link opened in this browser, or after the server said it
- * does not work, it is the page that says the link does not work. Drawn after a
- * press of a page that showed another link, it says that nothing was done and that this is the link open
- * now. Nothing between keeps it.
+ * landed (MEM-21, SEC-32, API-13).
+ *
+ * It says that pressing puts this address back as the sign-in address and signs the person out
+ * everywhere, and offers the one press that does it, which carries the opening's id. It names nobody,
+ * since the address may be nobody's now. Opening it does nothing. Straight after its press it says the
+ * address is back and offers the link that sets a new password, which the press kept for this one request.
+ * With no such link opened in this browser, or after the server said it does not work, it is the page that
+ * says the link does not work. Drawn after a press of a page that showed another link, it says that
+ * nothing was done and that this is the link open now. Nothing between keeps it.
  */
 final readonly class ShowUndoAddress
 {

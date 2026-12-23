@@ -37,7 +37,7 @@ use Illuminate\Database\Eloquent\Model;
  * A development environment or a browser stage registers its frontend with an id and a secret it already
  * names ({@see registerKnown()}); that is refused in production, where an id and a secret come only from
  * the random source. Asked again for an id already registered, it gives that client the secret named
- * where it keeps another, as a client kept from before its secret was a fingerprint does.
+ * where it keeps another.
  */
 final readonly class ClientService
 {
@@ -52,12 +52,6 @@ final readonly class ClientService
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
-     * @param  RandomSource  $random  Makes each secret.
-     * @param  CursorPager  $pager  Pages the list.
-     * @param  NamedLock  $locks  The lock on the personal tokens' client.
-     * @param  RuntimeEnvironment  $environment  Where this runs, for the one registration production refuses.
-     * @param  IntegrationKeyService  $keys  Revokes the keys of a client removed.
-     * @param  AppDataService  $appData  Removes what a client removed kept about people.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -72,7 +66,6 @@ final readonly class ClientService
     /**
      * Register a client.
      *
-     * @param  string  $name  Its name.
      * @param  list<string>  $returnUrls  The exact addresses it may send people back to.
      */
     public function register(string $name, array $returnUrls): RegisteredClientSecret
@@ -90,9 +83,7 @@ final readonly class ClientService
      * of that id is kept as it is, but for its secret, which it is given where it keeps another, and its
      * name and return addresses are left.
      *
-     * @param  PublicId  $id  The client's id.
      * @param  string  $secret  Its secret, kept as its fingerprint.
-     * @param  string  $name  Its name.
      * @param  list<string>  $returnUrls  The exact addresses it may send people back to.
      *
      * @throws \LogicException In production, where every id and secret comes from the random source.
@@ -172,7 +163,6 @@ final readonly class ClientService
      * moment into the cursor to the microsecond, so the next page skips no client made in the same second
      * as the last one shown.
      *
-     * @param  PageRequest  $page  The page asked for.
      * @return Page<Client>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(PageRequest $page): Page|Refusal
@@ -203,7 +193,6 @@ final readonly class ClientService
     /**
      * Change a client's name, its return addresses, or both.
      *
-     * @param  Client  $client  The client.
      * @param  ?string  $name  The new name; null leaves it.
      * @param  ?list<string>  $returnUrls  The new addresses; null leaves them.
      */
@@ -230,8 +219,6 @@ final readonly class ClientService
      * made for it, which holds the row ({@see findHeld()}), commits before the keys are read and is
      * revoked with the others, and a key made after waits and finds the client gone. The caller has its
      * actor set.
-     *
-     * @param  Client  $client  The client.
      */
     public function remove(Client $client): void
     {
@@ -285,7 +272,7 @@ final readonly class ClientService
     }
 
     /**
-     * The client personal tokens are issued through, where it was made; null before the first.
+     * The client personal tokens are issued through, once made; null before the first.
      */
     private function foundPersonalAccessClient(): ?Client
     {
@@ -303,7 +290,6 @@ final readonly class ClientService
      *
      * @param  ?PublicId  $id  Its id; null for one from the random source.
      * @param  string  $secret  Its secret, which the client keeps as its fingerprint.
-     * @param  string  $name  Its name.
      * @param  list<string>  $returnUrls  Its exact return addresses.
      */
     private function saveRegistered(?PublicId $id, #[\SensitiveParameter] string $secret, string $name, array $returnUrls): Client
@@ -328,7 +314,7 @@ final readonly class ClientService
     /**
      * The registered clients that have not been removed, of some public ids.
      *
-     * @param  list<string>  $publicIds  The ids.
+     * @param  list<string>  $publicIds
      * @return array<string, Client> By the client's id; one removed or not registered is left out.
      */
     public function findMany(array $publicIds): array
@@ -349,7 +335,6 @@ final readonly class ClientService
      * at a time.
      *
      * @param  ?string  $after  The last id of the page before; null for the first page.
-     * @param  int  $limit  The most to answer.
      * @return list<string>
      */
     public function registeredIds(?string $after, int $limit): array

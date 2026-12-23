@@ -23,9 +23,9 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The rate limit of a sign-in page that is sent something (SEC-7, SEC-14, SEC-20,
- * SEC-63): the sign-in class, counted by Laravel's limiter through the rate limits part, by source
- * always, and by target for a page that emails a link, where the target is the address typed.
+ * The rate limit of a sign-in page that is sent something: the sign-in class, counted by Laravel's limiter
+ * through the rate limits part, by source always, and by target for a page that emails a link, where the
+ * target is the address typed (SEC-7, SEC-14, SEC-20, SEC-63).
  *
  * Counting links by the address they go to means nobody can flood one inbox from many sources: a minute's
  * number by target, and an hour's and a day's ({@see LinkAddressLimits}). The target is the address's
@@ -33,35 +33,24 @@ use Symfony\Component\HttpFoundation\Response;
  * browser that has signed in before as the person whose address it is is not held to those: it has a
  * day's number of its own, kept under its own mark, so a stranger who knows the address cannot keep its
  * owner from getting a link there; and past the address's numbers one link an interval still goes by the
- * last way in, counted by its source alone. A page that takes a password is counted by source only.
- * Over a limit the answer is the limiter's, with the time to wait, which the pages draw as a page.
- *
- * A counted page that takes a password is held too, by {@see WrongPasswords}, for a short wait after
- * too many wrong ones, and never longer.
- *
- * A counted page also limits failures, as every class does ({@see FailureLimit}): once the page has
+ * last way in, counted by its source alone. A page that takes a password is counted by source only, and
+ * is held too, by {@see WrongPasswords}, for a short wait after too many wrong ones, and never longer.
+ * Over a limit the answer is the limiter's, with the time to wait, which the pages draw as a page. A
+ * counted page also limits failures, as every class does ({@see FailureLimit}): once the page has
  * answered, its call is counted as a failure of the sign-in class against its source when the answer is
  * a refusal of a type that fails, or a form sent back with what was wrong, which the page marks
  * ({@see FailedResponse}): a wrong password, a wrong one-time or recovery code, and a form with faults.
- * The count by source above asks those failures before the page runs, so past the class's number every
- * counted page from that source is answered over the limit, with the time to the minute's end, drawn as a
- * page. A page that is refused for a limit counts no failure, and drawing a page counts nothing. The
- * failures by address are one count with the token address's ({@see TokenEndpointLimiter}).
- *
- * A signed-in page that emails a link to the person's own sign-in address (a reauthentication's link, a
- * security reauthentication's link) is counted by the browser's sign-in session, which only that person's
- * signed-in browser can spend, and held to a day's number kept under the browser's mark and that address
- * ({@see LinkAddressLimits::overOwn()}): never by the address alone, which anyone who knows it could
- * spend from outside and so keep the owner from proving anything (SEC-63).
- *
- * The counts by target are made by {@see SignInLinkLimits}, which an operation that emails a link calls
- * as well, after the API layer has counted its source: this middleware hands it the page's count by source,
- * to be checked and counted with the minute's count by target in one step, so a call over either counts
- * neither.
- *
- * Declared on a route as `LimitSignInPage::class` alone, with the name of the field that holds the
- * address a link goes to (`LimitSignInPage::class.':address'`), or with {@see OWN_ADDRESS} for the
- * signed-in person's own sign-in address.
+ * The count by source asks those failures before the page runs, so past the class's number every counted
+ * page from that source is answered over the limit, with the time to the minute's end, drawn as a page. A
+ * page that is refused for a limit counts no failure, and drawing a page counts nothing. The failures by
+ * address are one count with the token address's ({@see TokenEndpointLimiter}). A signed-in page that
+ * emails a link to the person's own sign-in address is counted by the browser's sign-in session, which
+ * only that person's signed-in browser can spend, and held to a day's number kept under the browser's
+ * mark and that address ({@see LinkAddressLimits::overOwn()}): never by the address alone, which anyone
+ * who knows it could spend from outside and so keep the owner from proving anything (SEC-63). The counts
+ * by target are made by {@see SignInLinkLimits}, which an operation that emails a link calls as well,
+ * after the API layer has counted its source: the step hands it the page's count by source, to be checked
+ * and counted with the minute's count by target in one step, so a call over either counts neither.
  */
 final readonly class LimitSignInPage
 {
@@ -85,10 +74,10 @@ final readonly class LimitSignInPage
      * Count the call: by its source, and, for a page that emails a link, in the same step by the link's
      * targets ({@see SignInLinkLimits}); and once the page has answered, a failure where it failed.
      *
-     * @param  Request  $request  The request, its connection read.
      * @param  Closure(Request): Response  $next  The page.
-     * @param  string  $targetField  The field holding the address a link goes to, {@see OWN_ADDRESS}, or
-     *                               empty for none.
+     * @param  string  $targetField  The field holding the address a link goes to
+     *                               (`LimitSignInPage::class.':address'`), {@see OWN_ADDRESS} for the
+     *                               signed-in person's own sign-in address, or empty for none.
      */
     public function handle(Request $request, Closure $next, string $targetField = ''): Response
     {
@@ -123,8 +112,6 @@ final readonly class LimitSignInPage
      * otherwise by its status, which the pages' layer keeps when it draws the answer as a page
      * ({@see RespondAsPage}), so a page not found, or a form the framework refused, fails as the API's
      * refusal of that status does.
-     *
-     * @param  Response  $response  The page's answer.
      */
     private static function fails(Response $response): bool
     {

@@ -11,11 +11,11 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Asks the database whether the columns that keep a key as who did an act are there yet (docs/design.md
- * API-22; docs/codingStandards.md, Code survives a pending migration), and keeps each answer once it is
- * yes: a migration is never taken back, so a column stays. Until the migration that adds a column has run,
- * a key's act that would write it is refused as unavailable, and a person's act and the system's are
- * written as before, with no word of a key. Once it has run, both columns of the pair are written on every
+ * Asks the database whether the columns that keep a key as who did an act are there yet (API-22;
+ * `docs/codingStandards.md`, Code survives a pending migration), and keeps each answer once it is yes: a
+ * migration is never taken back, so a column stays. Until the migration that adds a column has run, a
+ * key's act that would write it is refused as unavailable, and a person's act and the system's are
+ * written with no word of a key. Once it has run, both columns of the pair are written on every
  * act, so a row whose actor is set again by another type of actor never keeps both.
  */
 final class KeyColumns

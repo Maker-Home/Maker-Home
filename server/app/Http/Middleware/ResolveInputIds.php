@@ -37,29 +37,29 @@ use Illuminate\Routing\Route;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The step that resolves every id the validated input of a call names (API-1, PRM-15, SEC-10):
- * after the input step, the idempotency key and the `If-Match` header are asked for, and before a kept answer, so a
- * repeat with a kept answer is judged again. It walks the input at every depth, arrays and nested objects
- * included, and resolves each key the one table lists ({@see InputIdNames}) by the resolver of its path parameter
- * ({@see PathRecords}), in a fixed order: by the field's full path. A field a request declares in another form (not
- * a record, typed by another field, a part of another record, an entry of a catalogue) is left to the operation's
- * own code.
+ * Every id the validated input of a call names, resolved to its record and judged, an id of none and a
+ * record the caller may not reach answered alike (API-1, PRM-15, SEC-10).
  *
- * A person the input names is one the call addresses, and is judged here by the one person check, unless the
- * request declares the person checked by the operation's own rule ({@see PersonCheckedByOperation}); a field
- * the request declares judged as a record of its path ({@see JudgedAsPath}) is asked of the operation's own
- * permission. A record judged here that the caller may not reach, and an id of none of such a field, are answered
- * alike, `422 unknownReference` on the field by its full path, and counted. An id of none of a field only looked for
- * is held: the operation runs, finds no record where it takes the field's ({@see InputRecords::one()}) and refuses
- * it there, as it refuses a record of it the caller may not use, so every refusal it gives first answers both alike;
- * an operation that answers success all the same is answered the held refusal and rolled back
- * ({@see RefuseUnknownInputIds}). A GET's
- * query is a list's filter, which only narrows the rows the caller reads, and is never looked for. The records found
- * are kept on the request ({@see InputRecords}), so the operation takes them from there.
- *
- * A call on the practice session (EVT-48) looks for none of its ids: each is a practice id or the
- * caller's own person, any other is answered `unknownReference`, and the call is marked for the step that answers
- * the practice session ({@see PracticeCall}).
+ * The step runs after the input step, the idempotency key and the `If-Match` header are asked for, and
+ * before a kept answer, so a repeat with a kept answer is judged again. It walks the input at every depth,
+ * arrays and nested objects included, and resolves each key the one table lists ({@see InputIdNames}) by
+ * the resolver of its path parameter ({@see PathRecords}), in a fixed order: by the field's full path. A
+ * field a request declares in another form (not a record, typed by another field, a part of another record,
+ * an entry of a catalogue) is left to the operation's own code. A person the input names is one the call
+ * addresses, and is judged here by the one person check, unless the request declares the person checked by
+ * the operation's own rule ({@see PersonCheckedByOperation}); a field the request declares judged as a
+ * record of its path ({@see JudgedAsPath}) is asked of the operation's own permission. A record judged here
+ * that the caller may not reach, and an id of none of such a field, are answered alike,
+ * `422 unknownReference` on the field by its full path, and counted. An id of none of a field only looked
+ * for is held: the operation runs, finds no record where it takes the field's ({@see InputRecords::one()})
+ * and refuses it there, as it refuses a record of it the caller may not use, so every refusal it gives
+ * first answers both alike; an operation that answers success all the same is answered the held refusal and
+ * rolled back ({@see RefuseUnknownInputIds}). A GET's query is a list's filter, which only narrows the rows
+ * the caller reads, and is never looked for. The records found are kept on the request
+ * ({@see InputRecords}), so the operation takes them from there. A call on the practice session (EVT-48)
+ * looks for none of its ids: each is a practice id or the caller's own person, any other is answered
+ * `unknownReference`, and the call is marked for the step that answers the practice session
+ * ({@see PracticeCall}).
  */
 final readonly class ResolveInputIds
 {
@@ -89,7 +89,6 @@ final readonly class ResolveInputIds
      * Resolve the input's ids, refusing at the first judged here that the caller may not be given, and holding the
      * answer to the first id of none of a field only looked for.
      *
-     * @param  Request  $request  The request, past the input step.
      * @param  Closure(Request): Response  $next  The rest of the layer.
      */
     public function handle(Request $request, Closure $next): Response
@@ -176,7 +175,6 @@ final readonly class ResolveInputIds
      * The call is marked for the step that answers it. False for any other call, whose practice ids are looked for
      * as any id is, and found nowhere.
      *
-     * @param  Request  $request  The request.
      * @param  array<string, array{0: string, 1: string, 2: string}>  $ids  The input's ids, by their full path.
      * @param  array<string, true>  $declared  The fields the request declares in another form.
      * @param  array<string, object>  $before  The path's records.
@@ -268,7 +266,6 @@ final readonly class ResolveInputIds
      * caller's own; null otherwise. It reads nothing of the id but whether it is the caller's, so a person and
      * an id of none are refused alike.
      *
-     * @param  Request  $request  The request.
      * @param  class-string  $formClass  The request's class.
      * @param  string  $pattern  The field's full path with `*` for an item of a list.
      * @param  string  $value  The id sent.
@@ -346,7 +343,6 @@ final readonly class ResolveInputIds
     /**
      * The form request an operation's controller takes, by its class; null for one that takes none.
      *
-     * @param  Route  $route  The route.
      * @return ?class-string<FormRequest>
      */
     public static function formRequestOf(Route $route): ?string

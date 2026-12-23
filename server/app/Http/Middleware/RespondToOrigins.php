@@ -11,8 +11,8 @@ use Illuminate\Routing\Route;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The origin rule (SEC-49, EVT-16, API-16): a courtesy to browsers, which says whether a
- * page from another site may read an answer, and never a control. It stops no request.
+ * The origin rule, a courtesy to browsers that says whether a page from another site may read an answer,
+ * and never a control (SEC-49, EVT-16, API-16). It stops no request.
  *
  * An answer of a public operation, a refusal included, says that any origin may read it, so another
  * site's page can show what the public operations give without the reference frontend. An answer of an
@@ -26,7 +26,6 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final readonly class RespondToOrigins
 {
-    /** The header that names who may read an answer. */
     public const string HEADER = 'Access-Control-Allow-Origin';
 
     /** Any origin. */
@@ -40,7 +39,6 @@ final readonly class RespondToOrigins
     /**
      * Say who may read the answer.
      *
-     * @param  Request  $request  The request.
      * @param  Closure(Request): Response  $next  The rest of the layer.
      */
     public function handle(Request $request, Closure $next): Response

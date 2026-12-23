@@ -20,29 +20,25 @@ use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Step eight of an operation (SEC-17): the input, checked against the operation's form
- * request before any code acts on it.
+ * The input, checked against the operation's form request before any code acts on it (SEC-17).
  *
  * The form request is the one parameter of the controller's `__invoke` that is a form request. It is made
  * and validated here, in its place in the layer, and handed to the controller as it is, so it is never
  * validated twice. A field it does not declare is refused (`App\Http\Requests\ApiRequest`). An operation
- * with no form request takes no input, so any query field or body is refused.
- *
- * A body is JSON, but for three types of form request: an opaque body, a plugin's outside system calling
- * in, taken as it arrived; a file ({@see FileBodyRequest}), taken as its bytes whatever it is said to be;
- * and a form ({@see FormBodyRequest}), which is refused sent as anything but a form. An operation that
- * takes a body takes its fields there and not in the query, but for the one field a POST declares in its
- * query ({@see InQuery}), which is refused in the body: a field sent in the wrong place is refused by
- * name, so the input is where the contract says. A GET, HEAD or DELETE takes its fields in its query and
- * carries no body, so a body sent with one is refused, naming each field in it, where Laravel would
- * otherwise read the body's value over the query's.
- *
- * Input is read as it was sent, and what PHP reads of a body on its own is never taken in its place. A
- * multipart body is refused, and so are files: PHP reads such a body into fields and files and leaves the
- * body itself empty. Fields PHP read from a body that is not JSON are refused on an operation whose body
- * is not a form. And a form is taken only whole: PHP drops the pairs past its number of fields, all of
- * them past its largest body, and all but the last of a repeated name, so a form whose pairs are not the
- * fields PHP read is refused rather than run on what is left.
+ * with no form request takes no input, so any query field or body is refused. A body is JSON, but for
+ * three types of form request: an opaque body, a plugin's outside system calling in, taken as it arrived;
+ * a file ({@see FileBodyRequest}), taken as its bytes whatever it is said to be; and a form
+ * ({@see FormBodyRequest}), which is refused sent as anything but a form. An operation that takes a body
+ * takes its fields there and not in the query, but for the one field a POST declares in its query
+ * ({@see InQuery}), which is refused in the body: a field sent in the wrong place is refused by name, so
+ * the input is where the contract says. A GET, HEAD or DELETE takes its fields in its query and carries no
+ * body, so a body sent with one is refused, naming each field in it, where Laravel would otherwise read
+ * the body's value over the query's. Input is read as it was sent, and what PHP reads of a body on its own
+ * is never taken in its place. A multipart body is refused, and so are files: PHP reads such a body into
+ * fields and files and leaves the body itself empty. Fields PHP read from a body that is not JSON are
+ * refused on an operation whose body is not a form. And a form is taken only whole: PHP drops the pairs
+ * past its number of fields, all of them past its largest body, and all but the last of a repeated name,
+ * so a form whose pairs are not the fields PHP read is refused rather than run on what is left.
  */
 final readonly class CheckInput
 {
@@ -66,7 +62,6 @@ final readonly class CheckInput
     /**
      * Check the input.
      *
-     * @param  Request  $request  The request.
      * @param  Closure(Request): Response  $next  The rest of the layer.
      *
      * @throws ValidationException When the form request refuses the input.
@@ -135,7 +130,6 @@ final readonly class CheckInput
      * The fields sent where the operation does not take them: a field of the body sent in the query, and
      * the field a POST takes in its query sent in the body.
      *
-     * @param  Request  $request  The request.
      * @param  class-string<FormRequest>  $formRequest  The operation's form request.
      * @param  bool  $form  Whether its body is a form.
      * @return array<string, string> Each such field and what is wrong with it.
@@ -162,8 +156,6 @@ final readonly class CheckInput
     /**
      * Whether a request carries a body: anything but the characters around one that are not taken as
      * part of it. The body is not copied to tell.
-     *
-     * @param  Request  $request  The request.
      */
     private static function carriesBody(Request $request): bool
     {
@@ -180,9 +172,8 @@ final readonly class CheckInput
      * not decoded again: even checking it with `json_validate()` would make a whole copy of each string in
      * it. Laravel decodes to no fields a body that is `{}` or `[]`, one that is not JSON, and one that is
      * JSON only once PHP's `trim()` takes the characters around it that JSON does not allow (a NUL or a
-     * vertical tab): such a body alone is decoded again, trimmed, as the input check has always read it.
+     * vertical tab): such a body alone is decoded again, trimmed.
      *
-     * @param  Request  $request  The request.
      * @return ?array<array-key, mixed>
      */
     private static function jsonFields(Request $request): ?array
@@ -240,7 +231,6 @@ final readonly class CheckInput
      * The fields a body of a GET, HEAD or DELETE names, each refused by name where the body is a JSON
      * object or a form; none where it is neither.
      *
-     * @param  Request  $request  The request.
      * @return array<string, string>
      */
     private function sentInBody(Request $request): array
@@ -259,9 +249,8 @@ final readonly class CheckInput
     }
 
     /**
-     * The form request the operation's controller takes, if any.
+     * The form request the operation's controller takes; null where it takes none or there is no route.
      *
-     * @param  ?Route  $route  The request's route, or null when it has none.
      * @return ?class-string<FormRequest>
      */
     private function formRequestOf(?Route $route): ?string

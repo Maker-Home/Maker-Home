@@ -65,10 +65,8 @@ use Symfony\Component\HttpFoundation\Response;
  * `<name>List`. The published contract, served whole, is a {@see ServedDocument}; a stored file, sent as
  * an attachment, is a {@see StoredFileDownload}, a binary answer; a text document ({@see TextResource}) is
  * text of the media type its class names; and no other response an operation
- * makes itself is an answer.
- *
- * Nothing is guessed: a property with no type, an array with no declared items, or a type an answer
- * cannot carry stops the generator with the class and the property.
+ * makes itself is an answer. Nothing is guessed: a property with no type, an array with no declared items,
+ * or a type an answer cannot carry stops the generator with the class and the property.
  */
 final readonly class TypeSchemas
 {
@@ -646,7 +644,6 @@ final readonly class TypeSchemas
     /**
      * Whether a record of a class may not be given to the caller ({@see self::mayBeWithheld()}).
      *
-     * @param  string  $class  The class.
      * @param  list<string>  $seen  The classes already being asked about.
      */
     private function classMayBeWithheld(string $class, array $seen): bool
@@ -672,7 +669,6 @@ final readonly class TypeSchemas
     /**
      * The schema of one field.
      *
-     * @param  \ReflectionProperty  $property  The property.
      * @param  ?\ReflectionMethod  $constructor  The class's constructor, whose doc comment may describe it.
      * @param  SchemaRegistry  $registry  Where named schemas go.
      * @param  string  $where  The property, for an error.

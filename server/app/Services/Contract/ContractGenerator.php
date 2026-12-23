@@ -17,31 +17,26 @@ use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
 
 /**
- * Writes the API contract from the code (API-1, D153, D171, R45): every operation of the
- * given routes, as {@see OperationDescriber} reads it, inside the {@see ContractFrame}, with the
- * catalogues and the sign-in pages as the two root blocks, and the calls the server makes to outside
- * addresses, as their parts declare them ({@see OutgoingWebhooks}), as the `webhooks` block: every one
- * declared, each of a tag of the frame and with an operation id of its own. Only a contract of some
- * routes, made so on purpose, carries just the webhooks of the tags its operations carry.
+ * Writes the API contract from the code (API-1, API-25): every operation of the given routes, as
+ * {@see OperationDescriber} reads it, inside the {@see ContractFrame}, with the catalogues and the sign-in
+ * pages as the two root blocks and the calls the server makes to outside addresses
+ * ({@see OutgoingWebhooks}) as the `webhooks` block.
  *
  * The order is fixed, so the same code always gives the same bytes: paths by their tag's place in the
  * frame and then by path, methods as GET, PUT, POST, PATCH, DELETE, and every component by name. Each
- * problem found on the way is gathered, and the generator stops with all of them at once. A path
- * parameter is written into `components.parameters` under its own name, so one named like a shared
- * parameter of the frame (`cursor`, `limit`) is a problem: it would replace the one every list refers to.
- * So are two paths that are equal once their parameters' names are taken out, which OpenAPI holds to be
- * one path that a client cannot tell apart.
- *
- * A read that takes includes is written from the includes added for it ({@see RecordIncludes}, R578):
- * its `x-includable`, each include by name in the order of its enum with its type, permission,
- * reauthentication, scopes and largest number of statements, and for a list its size and the operation that goes
- * on from it. The record's schema of its includes, `<record>Included`, is written with the record
- * ({@see TypeSchemas}). The generator stops at a case of the enum that no part added, a list whose
- * operation is not among the routes, a read with includes that takes no `include`, and an operation
- * that takes `include` and has no includes.
- *
- * What each list's filters and orders ask of a caller is written on its query fields from what its form
- * request declares ({@see ListFilterSchemas}).
+ * problem found on the way is gathered, and the generator stops with all of them at once: a tag that is
+ * not the frame's, an operation id given twice, a path parameter named like a shared parameter of the
+ * frame (`cursor`, `limit`), which would replace the one every list refers to, two paths that are equal
+ * once their parameters' names are taken out, which OpenAPI holds to be one path that a client cannot
+ * tell apart, a case of an include enum that no part added, a list include whose operation is not among
+ * the routes, a read with includes that takes no `include`, and an operation that takes `include` and has
+ * no includes. A read's `x-includable` is written from the includes added for it ({@see RecordIncludes}):
+ * each include by name in the order of its enum with its type, permission, reauthentication, scopes and
+ * largest number of statements, and for a list its size and the operation that goes on from it; the
+ * record's schema of its includes, `<record>Included`, is written with the record ({@see TypeSchemas}),
+ * and what each list's filters and orders ask of a caller on its query fields from what its form request
+ * declares ({@see ListFilterSchemas}). Only a contract of some routes, made so on purpose, carries just
+ * the webhooks of the tags its operations carry and none of the catalogues of the permissions.
  */
 final readonly class ContractGenerator
 {

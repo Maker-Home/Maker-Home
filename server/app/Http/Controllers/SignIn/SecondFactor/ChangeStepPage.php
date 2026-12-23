@@ -30,9 +30,9 @@ use Psr\Clock\ClockInterface;
  * The page says what the change is, the one the person asked for when they were sent here; a browser
  * that asked for none is sent back to the security page, and nothing is checked. Once the factor is
  * proven on the browser's sign-in session, it is kept in the browser's session for that one change, for
- * a few minutes ({@see ChangeReauthentication}), and the browser goes back to the page the change is made on, where
- * the person makes it. A second press of the same right answer, arriving while that reauthentication is kept and
- * not yet used, is sent on as the first was, and nothing is checked again (R96, R128).
+ * a few minutes, and the browser goes back to the page the change is made on, where the person makes it.
+ * A second press of the same right answer, arriving while that reauthentication is kept and still unused,
+ * is sent on as the first was, and nothing is checked again (SEC-20, SEC-21).
  */
 final readonly class ChangeStepPage extends StepPageController
 {

@@ -20,7 +20,7 @@ use Laravel\Passport\Client as PassportClient;
 use Laravel\Passport\Scope;
 
 /**
- * A registered client (API-14, API-17, D167): a frontend or an app that may send people
+ * A registered client (API-14, API-17, API-15): a frontend or an app that may send people
  * to the sign-in pages and exchange the code that comes back. Passport's own client, made a record:
  * audited, and named by a public id of ours, which is also its key, because Passport finds a client by
  * its key and the key is what a client sends as `client_id` (Passport's UUID would break the contract's
@@ -28,7 +28,7 @@ use Laravel\Passport\Scope;
  *
  * Every client registered is confidential, with a secret kept as its fingerprint and shown once (API-17:
  * the secret is long and random and made here, so it is kept and compared as a key's secret is, and
- * never under the slow hash a password gets, which would add nothing and could be used to tire the
+ * never under the slow hash a password gets, which would add nothing and could serve to tire the
  * server; a value kept under that slow hash matches no secret, and its client is registered again), and has the
  * authorization code and renewal grants and no other. The one exception is the client Passport issues
  * personal tokens through, which has the personal access grant alone and is never listed. Nobody is
@@ -121,8 +121,7 @@ final class Client extends PassportClient implements AuditedRecord, Referable
     /**
      * A registered client is never asked to be approved (API-14): there is no consent screen.
      *
-     * @param  Authenticatable  $user  The sign-in session.
-     * @param  list<Scope>  $scopes  The scopes asked for.
+     * @param  list<Scope>  $scopes
      */
     #[\Override]
     public function skipsAuthorization(Authenticatable $user, array $scopes): bool

@@ -10,7 +10,7 @@ use App\Support\RateLimits\SecurityEventFold;
 
 /**
  * Resolves `securityEventId` in a path (SEC-10, SEC-28): the fold of security events an item
- * of the security events list names, as it is read back now. One whose counts are no longer read back,
+ * of the security events list names, as it is read back now. One whose counts are not read back any more,
  * like one that never was, is not found.
  */
 final readonly class SecurityEventPathResolver implements PathRecordResolver

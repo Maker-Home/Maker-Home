@@ -49,31 +49,27 @@ use Webauthn\PublicKeyCredential;
 use Webauthn\PublicKeyCredentialCreationOptions;
 
 /**
- * A person's second factors (SEC-2, SEC-61, SEC-21, NTF-9, D117, D118, D170): the one place
- * one is set up, removed or reset, and the one answer to whether a person has one.
+ * A person's second factors (SEC-2, SEC-61, SEC-21, NTF-9): the one place one is set up, removed
+ * or reset, and the one answer to whether a person has one.
  *
- * - An authenticator app is set up in two steps: the secret is made and shown, and only once the person
- *   types a code their app made from it is it stored, encrypted through the keyring. Every code is
- *   checked by Fortify's `TwoFactorAuthenticationProvider` and is good once.
- * - A passkey or security key is registered through the passkeys library's actions: the options are made
- *   for the person, and the browser's answer is verified and stored as the part's own record. It belongs
- *   to the address of the request it was made in ({@see PasskeyOrigin}), a first-party frontend's or the
- *   server's own, and works only there; a person who has one anywhere has a second factor (R274).
- * - Each factor set up comes with a new set of recovery codes, shown that once and kept as fingerprints;
- *   the set it replaces stops working. When the last factor is removed its recovery codes go with it.
- * - A reset removes every factor and every recovery code of the person at once and ends every browser's
- *   sign-in session of theirs, so they sign in again and set up a new one; a person never resets their
- *   own (SEC-61).
- *
- * Each change runs in one transaction, joined to the caller's when one is open, needs somebody known to be
- * acting, and announces `secondFactor.setUp`, `secondFactor.removed` or `secondFactor.reset` inside it,
- * naming the person and, for one factor, its type. Every change takes the person's own named lock first,
- * released with its transaction, so two changes of one person's factors never read each other half done:
- * two removals at once never leave recovery codes with no factor, and a removal never takes the codes a
- * set-up beside it has just shown. Nothing logs or announces a secret or a code.
- *
- * A code typed to set up an app is counted and claimed as an answer to a check is ({@see WrongAnswers}),
- * before any transaction opens, so its set-up refuses to begin inside one.
+ * An authenticator app is set up in two steps: the secret is made and shown, and only once the person
+ * types a code their app made from it is it stored, encrypted through the keyring; every code is checked
+ * by the sign-in package's checker and is good once. A passkey or security key is registered through the
+ * passkeys library's actions, the browser's answer verified and stored as the part's own record; it
+ * belongs to the address of the request it was made in ({@see PasskeyOrigin}), a first-party frontend's
+ * or the server's own, and works only there, and a person who has one anywhere has a second factor. Each
+ * factor set up comes with a new set of recovery codes, shown that once and kept as fingerprints, and the
+ * set it replaces stops working; when the last factor is removed its recovery codes go with it. A reset
+ * removes every factor and every recovery code of the person at once and ends every browser's sign-in
+ * session of theirs, and a person never resets their own (SEC-61). Each change runs in one transaction,
+ * joined to the one in hand when one is open, needs somebody known to be acting, and announces
+ * `secondFactor.setUp`, `secondFactor.removed` or `secondFactor.reset` inside it, naming the person and,
+ * for one factor, its type. Every change takes the person's own named lock first, released with its
+ * transaction, so two changes of one person's factors never read each other half done: two removals at
+ * once never leave recovery codes with no factor, and a removal never takes the codes a set-up beside it
+ * has just shown. Nothing logs or announces a secret or a code. A code typed to set up an app is counted
+ * and claimed as an answer to a check is, before any transaction opens, so its set-up refuses to begin
+ * inside one.
  */
 final readonly class SecondFactorService implements SecondFactorStates
 {
@@ -109,22 +105,8 @@ final readonly class SecondFactorService implements SecondFactorStates
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
-     * @param  Keyring  $keyring  Encrypts and decrypts the apps' secrets.
-     * @param  RandomSource  $random  Each secret and recovery code.
-     * @param  TwoFactorAuthenticationProvider  $codes  Fortify's checker of an app's codes.
-     * @param  SecondFactorRegistrationOptions  $registrationOptions  The options for a new passkey.
-     * @param  StorePasskeyForOrigin  $storePasskey  The library's check and store of a new passkey, for the request's address.
-     * @param  DeletePasskey  $deletePasskey  The library's removal of a passkey.
-     * @param  PasskeyCeremonies  $ceremonies  The registrations this server began.
-     * @param  HookAnnouncer  $hooks  Announces each change.
-     * @param  SignInSessionRepository  $sessions  Ends a reset person's sessions.
      * @param  SettingsReader  $settings  The organization's name, which an app shows beside the account.
-     * @param  WrongAnswers  $wrong  Counts a wrong code against the person.
-     * @param  ClockInterface  $clock  The time now.
-     * @param  LoggerInterface  $log  The log.
      * @param  Repository  $cache  The cache every server process shares, which keeps each code used.
-     * @param  NamedLock  $locks  The person's lock for a change.
-     * @param  PasskeyOrigin  $address  The address of the request in hand, where a passkey works.
      * @param  ResponsiblePerson  $responsible  Whether a reset is of the resetter's own, or a key's maker's.
      */
     public function __construct(
@@ -151,8 +133,6 @@ final readonly class SecondFactorService implements SecondFactorStates
     /**
      * Whether the person has a second factor set up: an authenticator app, or a passkey or security key.
      * Recovery codes alone are not one.
-     *
-     * @param  Person  $person  The person.
      */
     #[\Override]
     public function isSetUp(Person $person): bool
@@ -165,7 +145,7 @@ final readonly class SecondFactorService implements SecondFactorStates
      * Which of some people have a second factor set up: an authenticator app, or a passkey or security
      * key, read in two statements.
      *
-     * @param  list<Person>  $people  The people.
+     * @param  list<Person>  $people
      * @return array<int, true> By the row keys of those who have one.
      */
     #[\Override]
@@ -186,7 +166,6 @@ final readonly class SecondFactorService implements SecondFactorStates
     /**
      * The person's authenticator apps, the oldest first.
      *
-     * @param  Person  $person  The person.
      * @return list<Authenticator>
      */
     public function authenticatorsOf(Person $person): array
@@ -197,7 +176,6 @@ final readonly class SecondFactorService implements SecondFactorStates
     /**
      * The person's passkeys and security keys, the oldest first, whatever address each belongs to.
      *
-     * @param  Person  $person  The person.
      * @return list<Passkey>
      */
     public function passkeysOf(Person $person): array
@@ -209,7 +187,6 @@ final readonly class SecondFactorService implements SecondFactorStates
      * The person's passkeys and security keys that belong to the address of the request in hand, the
      * oldest first: the ones a check there offers and accepts.
      *
-     * @param  Person  $person  The person.
      * @return list<Passkey>
      */
     public function passkeysHere(Person $person): array
@@ -218,10 +195,8 @@ final readonly class SecondFactorService implements SecondFactorStates
     }
 
     /**
-     * Whether a passkey is still on record: read in the caller's transaction, under the person's lock, it
+     * Whether a passkey is still on record: read in the transaction in hand, under the person's lock, it
      * says that no removal or reset took it away first.
-     *
-     * @param  Passkey  $passkey  One of a person's passkeys, as it was read.
      */
     public function holdsPasskey(Passkey $passkey): bool
     {
@@ -231,8 +206,6 @@ final readonly class SecondFactorService implements SecondFactorStates
     /**
      * Whether a passkey belongs to the address of the request in hand, and so works here. One that does
      * not still counts as a second factor and can be removed.
-     *
-     * @param  Passkey  $passkey  One of a person's passkeys.
      */
     public function worksHere(Passkey $passkey): bool
     {
@@ -252,9 +225,6 @@ final readonly class SecondFactorService implements SecondFactorStates
     /**
      * One of the person's authenticator apps, by its id; null for an id of the wrong shape or one that
      * is not theirs.
-     *
-     * @param  Person  $person  The person.
-     * @param  string  $publicId  The id as it arrived.
      */
     public function findAuthenticator(Person $person, string $publicId): ?Authenticator
     {
@@ -293,9 +263,8 @@ final readonly class SecondFactorService implements SecondFactorStates
     /**
      * Set up an authenticator app, once the person has typed a code it made from the secret.
      *
-     * @param  Person  $person  The person.
-     * @param  string  $name  What they call it.
-     * @param  string  $secret  The secret {@see NewAuthenticator()} made.
+     * @param  string  $name  What the person calls it.
+     * @param  string  $secret  The secret the app was given, as this server made it.
      * @param  string  $code  The code the app shows now.
      * @param  ?SignInSession  $provenIn  The browser's sign-in session it is set up in, where the code is
      *                                    recorded as proven in the same transaction; none from a fixture.
@@ -351,8 +320,6 @@ final readonly class SecondFactorService implements SecondFactorStates
     /**
      * Begin registering a passkey or security key for a person: the options the browser hands their
      * authenticator, which leave out the ones they have registered already.
-     *
-     * @param  Person  $person  The person.
      */
     public function beginPasskey(Person $person): PasskeyCeremony
     {
@@ -360,10 +327,9 @@ final readonly class SecondFactorService implements SecondFactorStates
     }
 
     /**
-     * Register the passkey or security key the browser made for options {@see beginPasskey()} gave.
+     * Register the passkey or security key the browser made for options this server gave.
      *
-     * @param  Person  $person  The person.
-     * @param  string  $name  What they call it.
+     * @param  string  $name  What the person calls it.
      * @param  string  $ceremony  What the server kept of the options.
      * @param  string  $answer  The browser's public-key credential, as JSON.
      * @param  ?SignInSession  $provenIn  The browser's sign-in session it is registered in, where the key is
@@ -414,8 +380,6 @@ final readonly class SecondFactorService implements SecondFactorStates
     /**
      * Remove one authenticator app. Its row is read again under the person's lock, so one removed by
      * another request meanwhile is removed once: the second writes no entry and announces nothing.
-     *
-     * @param  Authenticator  $authenticator  One of the person's.
      */
     public function removeAuthenticator(Authenticator $authenticator): void
     {
@@ -432,9 +396,7 @@ final readonly class SecondFactorService implements SecondFactorStates
 
     /**
      * Remove one passkey or security key, through the library's action. Its row is read again under the
-     * person's lock, as {@see removeAuthenticator()} reads an app's.
-     *
-     * @param  Passkey  $passkey  One of the person's.
+     * person's lock, so one removed by another request meanwhile is removed once.
      */
     public function removePasskey(Passkey $passkey): void
     {
@@ -452,7 +414,6 @@ final readonly class SecondFactorService implements SecondFactorStates
     /**
      * Give the person a new set of recovery codes, in place of the set they had.
      *
-     * @param  Person  $person  A person with a second factor set up.
      * @return list<string> The codes, as they are shown, this once.
      *
      * @throws \LogicException For a person with no second factor, for whom a recovery code recovers nothing.
@@ -473,7 +434,6 @@ final readonly class SecondFactorService implements SecondFactorStates
      * Give the person a new set of recovery codes, in place of the set they had, where they have a second
      * factor: the answer to a person asking for new codes for themselves, which may come with none.
      *
-     * @param  Person  $person  The person.
      * @return list<string>|Refusal The codes, as they are shown, this once; a refusal with code
      *                              `noSecondFactor` for a person with no second factor, read under their
      *                              lock, for whom a recovery code recovers nothing.
@@ -489,10 +449,9 @@ final readonly class SecondFactorService implements SecondFactorStates
 
     /**
      * Why the person may not be given recovery codes, the one rule of it: a person with no second factor
-     * is given none, since a recovery code recovers nothing for them. Read under the person's lock by
-     * {@see ownRecoveryCodes()}, and before a reauthentication is asked by a page that would ask it for nothing.
+     * is given none, since a recovery code recovers nothing for them. Read under the person's lock where
+     * codes are given, and before a reauthentication that would be asked for nothing.
      *
-     * @param  Person  $person  The person.
      * @return ?Refusal A refusal with code `noSecondFactor` for a person with no second factor; null for one who has one.
      */
     public function recoveryCodesRefusal(Person $person): ?Refusal
@@ -508,7 +467,6 @@ final readonly class SecondFactorService implements SecondFactorStates
      * Reset a person's lost second factor, at once (SEC-61): every factor and recovery code of theirs is
      * removed and every browser's sign-in session of theirs ends.
      *
-     * @param  Person  $person  The person whose factor is reset.
      * @param  ActedBy  $by  Who resets it: a person, or an integration key, which acts within its maker's
      *                       authority.
      * @return true|Refusal A refusal with code `ownSecondFactor` when the two are one person, or the person
@@ -542,12 +500,10 @@ final readonly class SecondFactorService implements SecondFactorStates
     }
 
     /**
-     * Reset a person's second factor from the server's command line, as `mh admin add` restores a system
-     * admin who lost theirs (SEC-61, OPS-31): the same removals, session ends and hook as {@see reset()},
-     * written as the command line for the person it names, in one transaction joined to the caller's.
-     * A person with no second factor has nothing reset.
+     * Reset a person's second factor from the server's command line (SEC-61, OPS-31): the same removals,
+     * session ends and hook as a reset by an admin, written as the command line for the person it names, in
+     * one transaction joined to the one in hand. A person with no second factor has nothing reset.
      *
-     * @param  Person  $person  The person.
      * @return bool Whether anything was reset.
      */
     public function resetFromCommandLine(Person $person): bool
@@ -565,9 +521,7 @@ final readonly class SecondFactorService implements SecondFactorStates
 
     /**
      * Remove every factor and recovery code of a person, end every browser's session of theirs and
-     * announce the reset, inside the caller's transaction, which holds the person's lock.
-     *
-     * @param  Person  $person  The person.
+     * announce the reset, inside the transaction in hand, which holds the person's lock.
      */
     private function removeEverything(Person $person): void
     {
@@ -588,9 +542,8 @@ final readonly class SecondFactorService implements SecondFactorStates
      * Check an authenticator code against the person's apps, each code good once, and record on the app
      * that accepted it when it was used: the moment of the clock, written under its row's lock after the
      * code is claimed, in a transaction of its own, and skipped where the app was removed meanwhile. A
-     * wrong code writes nothing and is not counted here: the caller counts it.
+     * wrong code writes nothing and is not counted here.
      *
-     * @param  Person  $person  The person.
      * @param  string  $code  Six digits.
      */
     public function codeMatches(Person $person, #[\SensitiveParameter] string $code): bool
@@ -616,9 +569,6 @@ final readonly class SecondFactorService implements SecondFactorStates
     /**
      * Use up one of the person's recovery codes, if it is one of theirs and unused and they still have a
      * second factor set up: recovery codes left behind with no factor recover nothing.
-     *
-     * @param  Person  $person  The person.
-     * @param  string  $code  The code as typed.
      */
     public function useRecoveryCode(Person $person, #[\SensitiveParameter] string $code): bool
     {
@@ -665,10 +615,9 @@ final readonly class SecondFactorService implements SecondFactorStates
     }
 
     /**
-     * Encrypt one app's secret again under the current keys, read fresh under its row's lock. The caller
-     * is inside a transaction, with its actor set.
+     * Encrypt one app's secret again under the current keys, read fresh under its row's lock, inside the
+     * transaction in hand with its actor set.
      *
-     * @param  string  $publicId  The authenticator's id.
      * @return bool Whether it was encrypted again; false when it is gone or already under the current keys.
      *
      * @throws \RuntimeException When it does not decrypt with the keys this process holds.
@@ -692,7 +641,6 @@ final readonly class SecondFactorService implements SecondFactorStates
      * guard against a code used twice. The claim is never made inside a transaction, whose rollback would
      * take it along.
      *
-     * @param  string  $secret  The app's secret.
      * @param  string  $code  Six digits.
      */
     private function accepts(#[\SensitiveParameter] string $secret, #[\SensitiveParameter] string $code): bool
@@ -702,11 +650,8 @@ final readonly class SecondFactorService implements SecondFactorStates
     }
 
     /**
-     * Take the person's lock on their factors inside the caller's transaction, so what the caller reads of
-     * them under it is not changed by a set-up, a removal or a reset before the transaction ends: the
-     * finish of a sign-in reads whether the person still has a second factor under it.
-     *
-     * @param  Person  $person  The person.
+     * Take the person's lock on their factors inside the transaction in hand, so what is read of them
+     * under it is not changed by a set-up, a removal or a reset before the transaction ends.
      *
      * @throws \RuntimeException When another change of theirs holds it for longer than the wait.
      * @throws \LogicException Outside a transaction.
@@ -746,7 +691,7 @@ final readonly class SecondFactorService implements SecondFactorStates
 
     /**
      * The refusal of a set-up begun on the password alone, for a person who has a second factor now: the
-     * reauthentication it began with no longer counts, and the second factor is given first.
+     * reauthentication it began with does not count, and the second factor is given first.
      */
     private static function reauthenticationNoLongerCounts(): Refusal
     {
@@ -759,8 +704,6 @@ final readonly class SecondFactorService implements SecondFactorStates
 
     /**
      * Take the person's lock for a change of their factors, until the transaction ends.
-     *
-     * @param  int  $personKey  The person's row key.
      *
      * @throws \RuntimeException When another change of theirs holds it for longer than the wait.
      */
@@ -790,9 +733,6 @@ final readonly class SecondFactorService implements SecondFactorStates
     /**
      * What follows a factor being removed, in its transaction: the person's recovery codes go when no
      * factor is left, and the hook.
-     *
-     * @param  int  $personKey  The person's row key.
-     * @param  SecondFactorType  $type  The type removed.
      */
     private function removed(int $personKey, SecondFactorType $type): void
     {
@@ -805,9 +745,8 @@ final readonly class SecondFactorService implements SecondFactorStates
     }
 
     /**
-     * Remove the person's recovery codes and make a new set, inside the caller's transaction.
+     * Remove the person's recovery codes and make a new set, inside the transaction in hand.
      *
-     * @param  Person  $person  The person.
      * @return list<string> The new codes, as they are shown.
      */
     private function replaceRecoveryCodes(Person $person): array
@@ -851,8 +790,6 @@ final readonly class SecondFactorService implements SecondFactorStates
     /**
      * The person of a row key.
      *
-     * @param  int  $personKey  The row key.
-     *
      * @throws \LogicException When no such person is on record.
      */
     private function personOf(int $personKey): Person
@@ -888,8 +825,6 @@ final readonly class SecondFactorService implements SecondFactorStates
      * Whether a browser's answer to registration options says its credential is discoverable, by the
      * `credProps` extension's `rk` (W3C Web Authentication, level 3, section 10.1.3); null where it does
      * not say, as a browser that does not know the extension leaves it out.
-     *
-     * @param  string  $answer  The browser's public-key credential, as JSON.
      */
     public static function discoverableOf(#[\SensitiveParameter] string $answer): ?bool
     {
@@ -904,7 +839,6 @@ final readonly class SecondFactorService implements SecondFactorStates
      * The refusal for a wrong answer to a check, naming what was wrong.
      *
      * @param  string  $field  What was answered: `code`, `passkey` or `recoveryCode`.
-     * @param  string  $message  What the person is told.
      */
     public static function wrongAnswer(string $field, string $message): Refusal
     {

@@ -11,17 +11,16 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * What the authorization address asks of every client before Passport sees the request (docs/design.md
- * API-14, API-24, R56): a PKCE challenge made with SHA-256, and the one scope a client asks for there.
+ * What the authorization address asks of every client before Passport sees the request: a PKCE challenge
+ * made with SHA-256, and the one scope a client asks for there (API-14, API-24).
  *
  * Passport demands PKCE only of a public client and accepts the `plain` method, and every client here is
  * confidential, so the check is here: a request with no `code_challenge`, or with a method other than
- * `S256`, is refused. A client asks only for the scope of everything the person may do; every other
- * scope is given by the operation that issues its token. A request that carries `prompt` is refused:
- * the library would act on `prompt=login` by signing the browser out of the sign-in pages, and a GET
- * that any site can link to must change nothing. A refusal is OAuth's, `error` and
- * `error_description`, answered to the browser and never sent to the return address, which is not yet
- * known to be the client's.
+ * `S256`, is refused. A client asks only for the scope of everything the person may do; every other scope
+ * is given by the operation that issues its token. A request that carries `prompt` is refused: the library
+ * would act on `prompt=login` by signing the browser out of the sign-in pages, and a GET that any site can
+ * link to must change nothing. A refusal is OAuth's, `error` and `error_description`, answered to the
+ * browser and never sent to the return address, which is still to be proven the client's.
  */
 final readonly class RequireS256Challenge
 {
@@ -31,7 +30,6 @@ final readonly class RequireS256Challenge
     /**
      * Refuse a request without an S256 challenge, with another scope, or with a prompt.
      *
-     * @param  Request  $request  The request to the authorization address.
      * @param  Closure(Request): Response  $next  Passport's authorization.
      */
     public function handle(Request $request, Closure $next): Response

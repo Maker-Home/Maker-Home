@@ -34,7 +34,7 @@ use Illuminate\Database\Eloquent\Model;
  * sign-in session in which the person asked for their own; the change on the security page a reauthentication's
  * link allows, with the session that asked; or the change of a sign-in address an undo's link undoes.
  * Once used by a press it keeps the fingerprint of the browser session that pressed and the sign-in
- * session the press started with where it sent the browser, so a second press from that browser is answered as the first (R96).
+ * session the press started with where it sent the browser, so a second press from that browser is answered as the first.
  *
  * @property int $id
  * @property string $public_id

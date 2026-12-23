@@ -32,16 +32,14 @@ use Illuminate\Routing\Redirector;
  * A passkey's challenge is made each time the page is drawn, kept in the browser's session for its one
  * answer and handed to the pages' passkey script in an attribute of its form; on a page reached by an IP
  * address, where a browser refuses passkeys, no button is drawn and no challenge made. The forms are
- * offered to every address alike, and each runs its flow ({@see SignInFlows}), which a
- * first-party frontend's operations run too: a password is checked with the same work whether or not the
- * address is on file, and a refusal never says which part was wrong; a right password shorter than the
- * account now asks signs nobody in, and the page says so and offers the link that sets a new one. Asking
- * for a link answers at once, the same for every address; the link signs in the browser that opens it,
- * and lands on the first-party frontend that sent the browser here, where one did ({@see LinkLandings}).
- * Once signed in, the browser goes back to the authorization address that sent it here, which returns
- * the code to the client. While a step of signing in asks a check of the caller (SEC-15), the password
- * form and the form that asks for a link draw it, and the flow refuses either without a passing answer
- * ({@see SignInPageChallenges}).
+ * offered to every address alike: a password is checked with the same work whether or not the address is
+ * on file, and a refusal never says which part was wrong; a right password shorter than the account now
+ * asks signs nobody in, and the page says so and offers the link that sets a new one. Asking for a link
+ * answers at once, the same for every address; the link signs in the browser that opens it, and lands on
+ * the first-party frontend that sent the browser here, where one did. Once signed in, the browser goes
+ * back to the authorization address that sent it here, which returns the code to the client. While a
+ * step of signing in asks a check of the caller (SEC-15), the password form and the form that asks for a
+ * link draw it, and either is refused without a passing answer.
  */
 final readonly class SignInPage extends SignInPageController
 {
@@ -68,9 +66,7 @@ final readonly class SignInPage extends SignInPageController
     }
 
     /**
-     * The page; a browser already signed in goes on where it was sent from.
-     *
-     * @param  Request  $request  The request, with the browser's session.
+     * The page; a browser already signed in goes on to the address that sent it.
      *
      * @throws \JsonException When the passkey options cannot be written as JSON.
      */
@@ -102,8 +98,6 @@ final readonly class SignInPage extends SignInPageController
 
     /**
      * Sign in with a passkey, answering the challenge the page made.
-     *
-     * @param  PasskeyAnswerRequest  $form  The browser's answer.
      *
      * @throws \RuntimeException When a change of the person's factors holds their lock past the wait.
      */
@@ -169,9 +163,7 @@ final readonly class SignInPage extends SignInPageController
 
     /**
      * Whether a host is an IP address, where a browser refuses passkeys (a development machine reached
-     * by its address).
-     *
-     * @param  string  $host  The host the browser used, an IPv6 address within brackets.
+     * by its address). An IPv6 address comes within brackets.
      */
     private static function isNumberAddress(string $host): bool
     {

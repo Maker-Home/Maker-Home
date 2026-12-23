@@ -17,12 +17,13 @@ use Illuminate\Log\Context\Repository as Context;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Who acts at the token address (AUD-1, AUD-4, API-14, API-15, SEC-54): the system, for
- * the client's call, with the request id and where the call came from as the limit step worked it out:
- * the address a frontend's key stated, the connection's, and what vouched, in the trail and in the log's
- * context alike. The address is not an operation, so
- * no caller is identified; what it can change in a record, ending a sign-in session whose code or
- * renewal value came back a second time, is recorded as the system's doing at that call.
+ * The system acts at the token address, for the client's call (AUD-1, AUD-4, API-14, API-15, SEC-54).
+ *
+ * The actor carries the request id and where the call came from as the limit step worked it out: the
+ * address a frontend's key stated, the connection's, and what vouched, in the trail and in the log's
+ * context alike. The address is not an operation, so no caller is identified; what it can change in a
+ * record, ending a sign-in session whose code or renewal value came back a second time, is recorded as the
+ * system's doing at that call.
  */
 final readonly class ActAtTokenEndpoint
 {
@@ -41,7 +42,6 @@ final readonly class ActAtTokenEndpoint
     /**
      * Run the token address as the system.
      *
-     * @param  Request  $request  The request.
      * @param  Closure(Request): Response  $next  Passport's token address.
      */
     public function handle(Request $request, Closure $next): Response

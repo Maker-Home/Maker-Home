@@ -27,13 +27,13 @@ use Laravel\Passport\AccessToken;
 use Laravel\Passport\Guards\TokenGuard;
 
 /**
- * Who is calling (SSO-14, API-15, API-17, API-24, R54): the one check of a credential.
+ * Who is calling (SSO-14, API-15, API-17, API-24): the one check of a credential.
  *
  * A bearer token is checked by Passport's token guard, which verifies its signature and its end, asks
  * Passport's record whether it was revoked, refuses one whose client was removed, and finds the sign-in
  * session it names through the user provider over live sessions; so a token whose session has ended, or
  * whose person is suspended, is refused at once although its signature is good. The session gives the
- * person, or for a link's session that stands for an address, no person (R56). A token's scopes must be
+ * person, or for a link's session that stands for an address, no person (API-19). A token's scopes must be
  * exactly what its session's type issues ({@see SignInSessionTypes}): everything for a browser's session
  * and for a personal token's, the link's type's scope alone for a link's, so a token that carries a scope no
  * type issues now, such as one made before its type's scope changed, is refused;
@@ -43,7 +43,7 @@ use Laravel\Passport\Guards\TokenGuard;
  * empty one included, so the cookie Passport's guard would accept names nobody (API-16). A plugin's
  * outside system calling in is nobody, and neither header is read for it: what it sends there is its own
  * proof, for the plugin's code (INT-9, SEC-26). Each good call stamps its session as used. A good key
- * beside a refused token is kept on the request, so the refusal is counted where the key's caller is.
+ * beside a token that is refused is kept on the request, so the refusal is counted where the key's caller is.
  */
 final readonly class PassportCallerIdentifier implements CallerIdentifier
 {
@@ -70,7 +70,6 @@ final readonly class PassportCallerIdentifier implements CallerIdentifier
     /**
      * The caller of a request, with its token kept on the request.
      *
-     * @param  Request  $request  The request.
      * @return Caller|Refusal A refusal with code `noCredential` for a credential that is not good, an
      *                        Authorization header that carries no bearer token among them.
      */
@@ -156,7 +155,6 @@ final readonly class PassportCallerIdentifier implements CallerIdentifier
      * type with no rule.
      *
      * @param  AccessToken<mixed>  $accessToken  The token as the guard found it.
-     * @param  SignInSession  $session  Its session.
      * @return ?list<TokenScope>
      */
     private function scopesOf(AccessToken $accessToken, SignInSession $session): ?array

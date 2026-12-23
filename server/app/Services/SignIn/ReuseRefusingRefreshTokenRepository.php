@@ -15,11 +15,10 @@ use Illuminate\Database\Query\Builder;
 use Laravel\Passport\Bridge\RefreshTokenRepository;
 
 /**
- * Passport's store of renewal values, with what the library does not do (API-15, R60,
- * D167): an old renewal value presented again after tokens were issued for it ends the whole sign-in
- * session, because it means the value was copied; a value whose session has ended is refused; and a
- * session renewing faster than its brake is refused. The other of the two overrides of Passport's
- * internals.
+ * Passport's store of renewal values, with what the library does not do (API-14, API-15): an old
+ * renewal value presented again after tokens were issued for it ends the whole sign-in session,
+ * because it means the value was copied; a value whose session has ended is refused; and a session
+ * renewing faster than its brake is refused.
  *
  * The library rotates: each renewal revokes the old token and the old value and issues new ones. It asks
  * whether a value is revoked once, after checking its client, its end and its seal, and the answer

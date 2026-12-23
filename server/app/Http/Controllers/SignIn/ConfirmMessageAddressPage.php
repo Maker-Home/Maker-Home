@@ -18,11 +18,10 @@ use Illuminate\Routing\Redirector;
 
 /**
  * The page the link sent to an address for messages opens, where no first-party frontend is registered
- * (SEC-14, NTF-7, API-13, R80, R242): it says in plain words what pressing does, that
- * notices about a member's record will come to the address, and names nobody, since the address may be
- * somebody else's; the press confirms it, in any browser, signed in or not. A second press from the same
- * browser moments later says it is done. The press is the flow's
- * ({@see SignInFlows::confirmMessageAddress()}), which a first-party frontend's operation runs too.
+ * (SEC-14, NTF-7, API-13): it says in plain words what pressing does, that notices about a
+ * member's record will come to the address, and names nobody, since the address may be somebody else's;
+ * the press confirms it, in any browser, signed in or not. A second press from the same browser moments
+ * later says it is done.
  */
 final readonly class ConfirmMessageAddressPage extends SignInPageController
 {

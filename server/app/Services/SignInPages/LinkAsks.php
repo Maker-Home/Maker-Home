@@ -13,12 +13,12 @@ use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Http\Request;
 
 /**
- * A sign-in link or a reset link asked for an address typed on the sign-in pages (SEC-16,
- * SEC-20, MSG-6, R79): the page asks here and answers at once, the same for every address, and whether a
- * link goes is decided in the worker ({@see SendSignInLink}).
+ * A sign-in link or a reset link asked for an address typed on the sign-in pages (SEC-16, SEC-20,
+ * MSG-6): the page asks here and answers at once, the same for every address, and whether a link goes
+ * is decided in the worker ({@see SendSignInLink}).
  *
  * The job carries whether the asking browser has signed in with the address before. An address on the
- * do-not-send list is still sent a link its owner asks for (R79), and the worker cannot tell the owner
+ * do-not-send list is still sent a link its owner asks for, and the worker cannot tell the owner
  * from a stranger but by that: a listed address is sent at most one link a day asked from anywhere but
  * a browser it signed in from before, so a stranger cannot bring a complaint or a bounce back to it day
  * after day. The page answers the same either way.
@@ -48,8 +48,6 @@ final readonly class LinkAsks
     /**
      * Ask for a link, pushing the job that decides whether to send it.
      *
-     * @param  Request  $request  The page's request, with the browser's session.
-     * @param  string  $address  The address typed.
      * @param  LinkType  $type  {@see LinkType::SignIn} or {@see LinkType::Reset}.
      * @param  ?string  $askedFrom  The origin of the first-party frontend it was asked from; null for none.
      */
@@ -62,9 +60,6 @@ final readonly class LinkAsks
      * Whether a link asked for an address may go to it, as the worker decides: always from a browser that
      * signed in with it before, or to an address not on the do-not-send list; otherwise once a day, and
      * this call takes that day's one. Run outside any transaction, as the worker runs it.
-     *
-     * @param  string  $address  The address the link would go to.
-     * @param  bool  $fromKnownBrowser  Whether the asking browser had signed in with it before.
      */
     public function mayGoTo(string $address, bool $fromKnownBrowser): bool
     {

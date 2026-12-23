@@ -40,50 +40,27 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * The flows of signing in with a password and of the links of the sign-in pages (API-13,
- * SEC-2, SEC-14, SEC-16, SEC-20, SEC-32, SEC-63, MEM-21, R96, R99, R141, R270): each rule written once,
+ * The flows of signing in with a password and of the links of the sign-in pages (API-13, SEC-2,
+ * SEC-14, SEC-16, SEC-20, SEC-32, SEC-63, SEC-69, SEC-70, MEM-21, SSO-13): each rule written once,
  * for the server's pages and for the operations by which a first-party frontend passes on what a person
- * typed or pressed. A page redirects
- * to the address an outcome carries; an operation answers its state. No controller holds a rule.
+ * typed or pressed.
  *
- * A password is counted, slowed and checked by {@see PasswordChecks}, with the same work whether or not
- * the address is on file, and a refusal never says which part was wrong. A right password shorter than
- * the account now asks signs nobody in (R99). A link asked is answered at once, the same for every
+ * A page redirects to the address an outcome carries and an operation answers its state, so no
+ * controller holds a rule, and a flow keeps no state and is not a singleton. A password is counted,
+ * slowed and checked by {@see PasswordChecks}, with the same work whether or not the address is on file,
+ * and a refusal never says which part was wrong. A link asked is answered at once, the same for every
  * address, and whether one goes is the worker's to decide. Opening a link never acts: it is kept in the
- * browser's session by its public id, and a press uses it up and goes on from the factor it proved in one
- * transaction, so a link signs in once. Each opening has an id of its own; a press that names one, as a
- * first-party frontend's does, acts only on that opening, so a link opened in the browser after the page
- * was drawn is never pressed in its place (S-13). A link that sets a password, for a person who has a second
- * factor, changes nothing until that factor is given in the same browser for that link (SEC-2, R141).
- * A temporary password an admin set signs nobody in: it opens, in the browser, a link of its own that
- * sets a new password, as a reset link does, and the person goes on from there (SEC-69).
- * A passkey alone signs a person in too (SEC-70): its challenge is begun for nobody and kept in the
- * browser's session for its one answer, and the answer is counted by its source before it is checked, as
- * a wrong password is, and refused in the same one way, never saying which part was wrong. A right answer
- * signs the browser in whole, with the passkey recorded as the way, and asks no second factor after it.
- * A second press from the same browser moments later, after the first or crossing it, is signed in to
- * the session the first started and goes where the first went (R96); the flow, and never a controller,
- * notes the session and the address for it.
- *
- * A link that acts and signs nobody in, one that confirms a new sign-in address, undoes a change of it,
- * or confirms an address for messages, is pressed the same way: the opening checked, its service run,
- * the link forgotten, and the press answered with the page that says it is done, as is a second press
- * moments later. The undo and the address for messages name nobody, so what they say before the press is
- * read from the opened link alone, and their person is checked at the press (R242).
- *
- * Where a call came through a first-party frontend's key and the browser is not known to the address
- * typed, it is held to the key's own numbers as well ({@see KeyAttemptLimits}), which refuse only a call
- * from a connection address new to the key; and a link asked through one is counted by its targets here
- * ({@see SignInLinkLimits}), its source having been counted by the API layer, and counted by the key only
- * once the address's own numbers let it go. Past the key's number of links, a call the key's count
- * refuses still gets the address's last way in, one link an interval (R296). A call of the server's pages
- * names no key: their middleware counted its link's targets, and nothing more is counted. A flow keeps no
- * state and is not a singleton.
- *
- * While a challenge plugin is on, a password, a request for a link and a new password from a caller who
- * is nobody are sent with a passing answer to the challenge of signing in, judged here before anything
- * else, once for a page and an operation alike ({@see SignInChallenges}); a press of a link answered as
- * the first was is not asked again.
+ * browser's session by its public id, each opening has an id of its own, and a press that names one acts
+ * only on that opening and uses it up in one transaction, so a link signs in once and a link opened after
+ * the page was drawn is never pressed in its place. A second press from the same browser moments later
+ * is signed in to the session the first started and goes where the first went. Where a call came
+ * through a first-party frontend's key and the browser is not known to the address typed, it is held to
+ * the key's own numbers as well ({@see KeyAttemptLimits}), which refuse only a call from a connection
+ * address new to the key, and a link asked through one is counted by its targets here
+ * ({@see SignInLinkLimits}) and by the key only once the address's own numbers let it go; past the key's
+ * number the address's last way in, one link an interval, still goes. While a challenge plugin is on, a
+ * caller who is nobody sends a passing answer with a password, a request for a link and a new password,
+ * judged here before anything else ({@see SignInChallenges}).
  */
 final readonly class SignInFlows
 {
@@ -106,31 +83,7 @@ final readonly class SignInFlows
     public const string ANOTHER_LINK_OPENED = 'Another emailed link was opened in this browser since this page was shown, so nothing was done. Look at whose link is open now before you continue.';
 
     /**
-     * @param  SignInAccounts  $accounts  Who an address or a link names, as a person who may sign in.
-     * @param  PasswordChecks  $passwordChecks  Checks a password, counting and slowing guesses at one address.
-     * @param  WrongPasswords  $wrongPasswords  How long a held password waits.
-     * @param  SignIns  $signIns  Signs the browser in.
-     * @param  LinkAsks  $asks  Asks for a link.
-     * @param  SampleAdmin  $sampleAdmin  The short name a developer's machine takes for its sample admin.
-     * @param  DevelopmentSignIns  $development  Whether a sign-in by password is a development sign-in here.
-     * @param  KnownBrowsers  $known  Whether the browser has signed in with an address before.
-     * @param  KeyAttemptLimits  $keyLimits  The numbers a frontend's key is held to.
-     * @param  SignInLinkLimits  $linkLimits  The counts by target of a link asked through a key.
-     * @param  SignInLinks  $links  The links.
-     * @param  SignInAddressRepository  $signInAddresses  The address a link's page names.
-     * @param  Passwords  $passwords  What a password must be.
-     * @param  PasswordChanges  $changes  Sets a password.
-     * @param  SecondFactorStep  $secondFactor  The step after the first factor.
      * @param  ConnectionResolverInterface  $connections  The one transaction of a press. Its default connection is asked at each call.
-     * @param  ClockInterface  $clock  When a link was proven.
-     * @param  PublicIdGenerator  $ids  The id of each opening of a link.
-     * @param  SecondFactorService  $factors  Whether a person has a second factor, read again under their lock.
-     * @param  SignInAddressRequests  $addressRequests  Confirms a new sign-in address.
-     * @param  SignInAddressUndos  $undos  Undoes a change of it.
-     * @param  MessageAddressConfirmations  $messageAddresses  Confirms an address for messages.
-     * @param  PasskeySignIns  $passkeys  The challenge of a sign-in by a passkey alone, and the check of its answer.
-     * @param  SecurityEvents  $events  Counts a refused passkey against the caller's address, as a wrong password is.
-     * @param  SignInChallenges  $challenges  The challenge a caller who is nobody answers first.
      */
     public function __construct(
         private SignInAccounts $accounts,
@@ -163,8 +116,6 @@ final readonly class SignInFlows
     /**
      * The address a typed address stands for, as {@see byPassword()} looks it up and counts it: what a
      * form puts back after a refusal.
-     *
-     * @param  string  $typed  The address typed, trimmed.
      */
     public function addressOf(string $typed): string
     {
@@ -174,9 +125,7 @@ final readonly class SignInFlows
     /**
      * Sign in with a password. Run outside any transaction, as the count of guesses asks.
      *
-     * @param  Request  $request  The request, with the browser's session.
      * @param  string  $typed  The address typed, trimmed.
-     * @param  string  $password  The password typed.
      * @param  ?string  $challengeAnswer  The answer to the challenge of signing in, as sent; null for none.
      * @return SignInOutcome|Refusal|RefusalResponse Signed in, or the second factor next, or for a temporary password
      *                                               that stands, a new password next, from the link it opened; a refusal with code
@@ -228,7 +177,6 @@ final readonly class SignInFlows
      * Begin a sign-in by a passkey alone: its challenge kept in the browser's session for its one answer,
      * in place of one begun before, and its options for the browser's passkey call.
      *
-     * @param  Request  $request  The request, with the browser's session.
      * @return array<array-key, mixed> The challenge's options for the browser.
      */
     public function beginPasskey(Request $request): array
@@ -248,9 +196,9 @@ final readonly class SignInFlows
      * held to the key's number of password checks a minute as well, as a password from a browser not known
      * to the address is. A right answer, from a person who may sign in and still holds the passkey, read
      * again under their lock, starts the browser's sign-in session with the passkey as its way, which stands
-     * for both factors, signs the browser in and goes on where it was on its way; no second factor is asked.
+     * for both factors, signs the browser in and goes on to the address it was bound for; no second factor
+     * is asked.
      *
-     * @param  Request  $request  The request, with the browser's session.
      * @param  string  $answer  The browser's public-key credential, as JSON.
      * @return SignInOutcome|Refusal|RefusalResponse Signed in; a refusal with code `signInRefused` for any answer that does
      *                                               not sign anyone in, the same for each reason; `overLimit` while a wait after
@@ -304,8 +252,6 @@ final readonly class SignInFlows
     /**
      * The refusal of a passkey that signs nobody in, the same for each reason, counted as a wrong password
      * is against the caller's address (SEC-28), which the report of security events reads.
-     *
-     * @param  Request  $request  The request, for the caller's address.
      */
     private function passkeyRefused(Request $request): Refusal
     {
@@ -318,8 +264,6 @@ final readonly class SignInFlows
      * Ask for a sign-in link or a link that sets a new password, for an address typed: the job that
      * decides whether one goes is pushed, the same for every address.
      *
-     * @param  Request  $request  The request, with the browser's session.
-     * @param  string  $address  The address typed.
      * @param  LinkType  $type  {@see LinkType::SignIn} or {@see LinkType::Reset}.
      * @param  ?string  $askedFrom  The origin of the first-party frontend it was asked from, through its
      *                              call or by sending the browser to the server's pages, where the link
@@ -360,8 +304,6 @@ final readonly class SignInFlows
      * Open a link: while it still works, it is kept in the browser's session by its public id, with a new
      * id for this opening in place of any before, and nothing else is done.
      *
-     * @param  Request  $request  The request, with the browser's session.
-     * @param  string  $secret  The link's secret, as its address carried it.
      * @param  LinkType  ...$types  The types the caller opens; none, for every type.
      * @return LinkOpened|Refusal The link's type, its page and the opening's id; a refusal with code `linkNotWorking` for a
      *                            link that was never given, has been used, has run out, or is of another type, the same for
@@ -393,11 +335,9 @@ final readonly class SignInFlows
      * What the link the browser opened says before it is pressed, while it still works and names a
      * person who may sign in. Nothing is changed.
      *
-     * @param  Request  $request  The request, with the browser's session.
-     * @param  LinkType  ...$types  The types the caller takes.
      * @return LinkDetails|Refusal A refusal with code `linkNotWorking` when no such link is open in the
-     *                             browser, or, for a link that names its person, that person may no longer
-     *                             sign in.
+     *                             browser, or, for a link that names its person, that person may not sign
+     *                             in now.
      */
     public function getOpenedDetails(Request $request, LinkType ...$types): LinkDetails|Refusal
     {
@@ -436,7 +376,6 @@ final readonly class SignInFlows
      * to an address another person signs in with is answered as one that was made. Run outside any
      * transaction.
      *
-     * @param  Request  $request  The request, with the browser's session.
      * @param  ?string  $openingId  The opening the press is for; null for a press of the server's pages.
      * @param  ?string  $statedOrigin  The origin of the first-party frontend whose call confirms it, where
      *                                 the undo's link lands ({@see FirstPartyLanding}); null
@@ -456,12 +395,11 @@ final readonly class SignInFlows
      * Undo the change of sign-in address the undo's link the browser opened names: the old address back,
      * every sign-in session of the person ended (MEM-21). It signs nobody in. Run outside any transaction.
      *
-     * @param  Request  $request  The request, with the browser's session.
      * @param  ?string  $openingId  The opening the press is for; null for a press of the server's pages.
      * @return LinkActOutcome|Refusal Done, or the same press again moments later; a refusal with code
      *                                `anotherLinkOpened`, with nothing changed; `linkNotWorking` when no such
-     *                                link works in this browser, its person may no longer sign in, or the
-     *                                change can no longer be undone.
+     *                                link works in this browser, its person may not sign in now, or the
+     *                                change cannot be undone any more.
      */
     public function undoSignInAddress(Request $request, ?string $openingId): LinkActOutcome|Refusal
     {
@@ -473,11 +411,10 @@ final readonly class SignInFlows
      * Confirm the address for messages the link the browser opened names (SEC-14). It signs nobody in.
      * Run outside any transaction.
      *
-     * @param  Request  $request  The request, with the browser's session.
      * @param  ?string  $openingId  The opening the press is for; null for a press of the server's pages.
      * @return LinkActOutcome|Refusal Done, or the same press again moments later; a refusal with code
      *                                `anotherLinkOpened`, with nothing changed; `linkNotWorking` when no such
-     *                                link works in this browser, its person may no longer sign in, or the
+     *                                link works in this browser, its person may not sign in now, or the
      *                                address changed since it was sent.
      */
     public function confirmMessageAddress(Request $request, ?string $openingId): LinkActOutcome|Refusal
@@ -491,13 +428,12 @@ final readonly class SignInFlows
      * proved, in one transaction. A second press from the same browser moments later is answered as the
      * first. Run outside any transaction.
      *
-     * @param  Request  $request  The request, with the browser's session.
      * @param  ?string  $openingId  The opening the press is for, as opening the link answered it; null for a
      *                              press of the server's pages, which names none.
      * @return SignInOutcome|Refusal Signed in, or the second factor next; a refusal with code
      *                               `anotherLinkOpened`, with nothing changed, when the press names an opening and another link was
      *                               opened in this browser since; `linkNotWorking` when no sign-in link works in this browser and
-     *                               none was pressed in it moments ago, or its person may no longer sign in.
+     *                               none was pressed in it moments ago, or its person may not sign in now.
      */
     public function pressLink(Request $request, ?string $openingId = null): SignInOutcome|Refusal
     {
@@ -534,11 +470,9 @@ final readonly class SignInFlows
      * that transaction, the address it was sent to, while that is still the person's sign-in address; one
      * sent nowhere confirms nothing (MEM-4). Until that factor is given nothing is
      * changed and the link stays unused: whether the person has one is read again under their lock in the
-     * press's transaction, so a factor set up meanwhile is asked for, with nothing changed (R141). A second press moments later sets nothing again and is answered
-     * as the first. Run outside any transaction.
+     * press's transaction, so a factor set up meanwhile is asked for, with nothing changed. A second press
+     * moments later sets nothing again and is answered as the first. Run outside any transaction.
      *
-     * @param  Request  $request  The request, with the browser's session.
-     * @param  string  $password  The new password.
      * @param  ?string  $openingId  The opening the press is for, as opening the link answered it; null for a
      *                              press of the server's pages, which names none.
      * @param  ?string  $challengeAnswer  The answer to the challenge of signing in, as sent; null for none.
@@ -547,8 +481,8 @@ final readonly class SignInFlows
      *                               nothing changed. A refusal with code `anotherLinkOpened`, with nothing changed, when the press
      *                               names an opening and another link was opened in this browser since; `invalidArgument` naming
      *                               `password` for one the account does not take; `linkNotWorking` when no such link works in this
-     *                               browser and none was pressed in it moments ago, its person may no longer sign in, or the step
-     *                               refused to finish. Where the challenge is asked, a link that still works sets nothing
+     *                               browser and none was pressed in it moments ago, its person may not sign in now, or the step
+     *                               would not finish. Where the challenge is asked, a link that still works sets nothing
      *                               without a passing answer: `challengeNeeded`, or `unavailable` where it cannot be judged.
      *
      * @throws \RuntimeException When a change of the person's factors holds their lock past the wait.
@@ -619,11 +553,9 @@ final readonly class SignInFlows
     /**
      * Press a link that acts and signs nobody in: the opening checked, the press made by its service and
      * the link forgotten. A press that finds no link it can use, or whose service did nothing, is the same
-     * press again where this browser pressed such a link moments ago, after this press or crossing it (R96).
+     * press again where this browser pressed such a link moments ago, after this press or crossing it (SEC-20).
      *
-     * @param  Request  $request  The press, with the browser's session.
      * @param  ?string  $openingId  The opening the press names; null for none.
-     * @param  LinkType  $type  The type of link it presses.
      * @param  string  $done  The page that says it is done.
      * @param  \Closure(SignInLink, Session): bool  $press  The service's press, true once it acted.
      */
@@ -653,12 +585,11 @@ final readonly class SignInFlows
     }
 
     /**
-     * The refusal of a press that names an opening the browser no longer holds, another link having been
+     * The refusal of a press that names an opening the browser has replaced, another link having been
      * opened in it since; null where the press names none, or the one held, or the browser holds no
      * opening, as after the press it repeats.
      *
-     * @param  Request  $request  The press, with the browser's session.
-     * @param  ?string  $openingId  The opening the press names.
+     * @param  ?string  $openingId  The opening the press names; null for none.
      */
     private function replacedOpening(Request $request, ?string $openingId): ?Refusal
     {
@@ -674,7 +605,6 @@ final readonly class SignInFlows
      * The answer to a password held unchecked: the words the pages say, with the seconds to wait where a
      * wait after wrong passwords runs, and none past the day's ceiling, which waits for a link.
      *
-     * @param  Request  $request  The request.
      * @param  string  $address  The address the guess was counted against.
      */
     private function held(Request $request, string $address): RefusalResponse
@@ -690,13 +620,8 @@ final readonly class SignInFlows
 
     /**
      * Note, in a press's transaction, the sign-in session the press signed the browser in to and where it
-     * went, so a second press is answered as this one was (R96): only where the browser is signed in now
+     * went, so a second press is answered as this one was (SEC-20): only where the browser is signed in now
      * as the link's person, and not part way through a sign-in.
-     *
-     * @param  Request  $request  The press.
-     * @param  SignInLink  $link  The link, just claimed.
-     * @param  Person  $person  Its person.
-     * @param  SignInOutcome  $outcome  Where the press went.
      */
     private function noteStarted(Request $request, SignInLink $link, Person $person, SignInOutcome $outcome): void
     {
@@ -710,14 +635,12 @@ final readonly class SignInFlows
      * Where a second press of a link this browser pressed moments ago goes, setting nothing again,
      * whether it came after the first or crossed it and lost the claim: signed in to the session the
      * first started, where the first went; to the step after the first factor, when the first went there;
-     * null when there was no such press (R96). A second press of a link that set a password is the same
+     * null when there was no such press (SEC-20). A second press of a link that set a password is the same
      * press only where it carries the password the first set: its password is checked as a guess at the
      * person's, counted before it is checked, and any other ends the note, so the old handle with another
-     * answer signs nobody in (SEC-2, R128).
+     * answer signs nobody in (SEC-2, SEC-21).
      *
-     * @param  Request  $request  The press.
      * @param  ?string  $password  The password the press carries, for a link that sets one; null for a sign-in link.
-     * @param  LinkType  ...$types  The types the press takes.
      *
      * @throws \LogicException When a transaction is open and a password is to be checked.
      */
@@ -756,10 +679,7 @@ final readonly class SignInFlows
      * is checked against the person's as a guess, counted before it is checked. Where it is not, the note
      * that answers a second press is ended ({@see SignInLinks::endPressNote()}).
      *
-     * @param  Request  $request  The press.
-     * @param  SignInLink  $link  The link the first press used.
-     * @param  Person  $person  Its person.
-     * @param  ?string  $password  The password this press carries.
+     * @param  ?string  $password  The password this press carries; null where it carries none.
      *
      * @throws \LogicException When a transaction is open.
      */
@@ -777,12 +697,9 @@ final readonly class SignInFlows
     /**
      * Sign the browser in with the link's first factor and the second factor given for the link.
      *
-     * @param  Request  $request  The request.
-     * @param  Person  $person  The person, who may sign in.
      * @param  SignInFactor  $firstFactor  What the link stands for ({@see firstFactorOf()}).
-     * @param  SignInFactor  $secondFactor  The second factor given for the link.
      *
-     * @throws StepRefused When the step refuses, as `noCredential`, a person who may no longer sign in:
+     * @throws StepRefused When the step refuses, as `noCredential`, a person who may not sign in now:
      *                     the press's transaction rolls back, so no password is set and the link is left
      *                     unused.
      */
@@ -801,10 +718,6 @@ final readonly class SignInFlows
     /**
      * Where a press goes once signed in: a person signed in from a set-up link who must set up a second
      * factor is led there first.
-     *
-     * @param  SignInLink  $link  The link pressed.
-     * @param  Person  $person  Its person.
-     * @param  SignInOutcome  $outcome  Where the sign-in goes otherwise.
      */
     private function onward(SignInLink $link, Person $person, SignInOutcome $outcome): SignInOutcome
     {
@@ -814,8 +727,6 @@ final readonly class SignInFlows
     /**
      * The address a press goes on to once signed in ({@see onward()}).
      *
-     * @param  SignInLink  $link  The link pressed.
-     * @param  Person  $person  Its person.
      * @param  string  $next  Where the sign-in goes otherwise.
      */
     private function onwardUrl(SignInLink $link, Person $person, string $next): string
@@ -836,8 +747,6 @@ final readonly class SignInFlows
     /**
      * The first factor a press of a link that sets a password signs in with: the password, for the link a
      * temporary password opened, since the person typed it (SEC-69, AUD-3); otherwise the emailed link.
-     *
-     * @param  SignInLink  $link  The link pressed.
      */
     private static function firstFactorOf(SignInLink $link): SignInFactor
     {
@@ -852,7 +761,6 @@ final readonly class SignInFlows
      * temporary password stands until the new password is set, so a press made twice, or a page left, is
      * mended by signing in with it again while it lasts.
      *
-     * @param  Request  $request  The request, with the browser's session.
      * @param  Person  $person  The person the temporary password is for, who may sign in.
      */
     private function toNewPassword(Request $request, Person $person): SignInOutcome

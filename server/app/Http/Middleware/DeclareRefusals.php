@@ -15,12 +15,11 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Declared by an operation whose own code can refuse (API-3, API-1): the refusal codes it
- * can answer, beyond the ones the API layer gives for its declarations. An operation that answers a code
- * it did not declare has a defect, which is logged as an error; the answer still leaves as it is, since
- * the caller is owed the refusal.
+ * The declaration of the refusal codes an operation's own code can answer, beyond the ones the API layer
+ * gives for its declarations (API-3, API-1).
  *
- * Declared on a route as `DeclareRefusals::using(RefusalCode::InChargeElsewhere)`.
+ * An operation that answers a code it did not declare has a defect, which is logged as an error; the
+ * answer still leaves as it is, since the caller is owed the refusal.
  */
 final readonly class DeclareRefusals
 {
@@ -34,9 +33,8 @@ final readonly class DeclareRefusals
     ) {}
 
     /**
-     * The declaration of the refusals a route's operation can answer.
-     *
-     * @param  RefusalCode  ...$codes  The codes.
+     * The declaration of the refusals a route's operation can answer,
+     * `DeclareRefusals::using(RefusalCode::InChargeElsewhere)`.
      */
     public static function using(RefusalCode ...$codes): string
     {
@@ -46,7 +44,6 @@ final readonly class DeclareRefusals
     /**
      * Log an answer the operation did not declare.
      *
-     * @param  Request  $request  The request.
      * @param  Closure(Request): Response  $next  The operation.
      * @param  string  ...$codes  The declared codes.
      */

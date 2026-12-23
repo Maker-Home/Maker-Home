@@ -15,27 +15,27 @@ use App\Support\Contract\SchemaRegistry;
 use App\Support\Contract\ShownWith;
 
 /**
- * What a list's filters and orders ask of a caller, written into the contract (API-5,
- * SEC-10): on each query field of a list, and of a neighbors read, that filters on a field shown with a
- * permission, `x-shownWith`, the list of the keys of the permissions that show that field for every
- * record, any one of them enough; and on `sort`, `x-shownWith` as a map of each of its values that
- * orders by such a field to the same list.
+ * What a list's filters and orders ask of a caller, written into the contract (API-5, SEC-10): on each
+ * query field of a list, and of a neighbors read, that filters on a field shown with a permission,
+ * `x-shownWith`, the keys of the permissions that show that field for every record, any one of them
+ * enough; and on `sort`, `x-shownWith` as a map of each of its values that orders by such a field to the
+ * same list.
  *
  * A list is an operation whose answer holds `items`, a list of one resource class, as a page does with
- * its `nextCursor`, and a list of what is due over some days does without one. A neighbors read is one that answers {@see ListNeighbors}, at `<list>/{id}/neighbors`
- * beside its list, and its filters read its list's row. What a filter reads is its form request's
- * {@see Filter}; what a value of `sort` orders by is the field it names, a leading minus aside. The
- * permission of a field is its {@see ShownWith}, or on a person's record the permission its
- * {@see Visibility} class is seen with for every person; a field with neither asks none. A permission is
- * written only where a caller who may call the list need not hold it: none is written where the list's
- * own permission is among those that show the field.
- *
- * It stops at a filter that names a field the request does not take or names one twice, at one that
- * both reads a field and says a permission of its own, at a field or an order that a row does not carry,
- * at a field shown both by a visibility class and by a permission, at a request that declares filters
- * and answers no list, and at a neighbors read with no list beside it or with other filters than its
- * list's, the place its record's link carried ({@see PLACE}) aside. It stops too at a range of days ({@see DayRange}) that names a field the request does not take,
- * at one whose preset has no filter reading what its bounds read, and at a request with two ranges.
+ * its `nextCursor` and a list of what is due over some days does without one; a neighbors read is one
+ * that answers {@see ListNeighbors}, at `<list>/{id}/neighbors` beside its list, and its filters read its
+ * list's row. What a filter reads is its form request's {@see Filter}; what a value of `sort` orders by
+ * is the field it names, a leading minus aside. The permission of a field is its {@see ShownWith}, or on
+ * a person's record the permission its {@see Visibility} class is seen with for every person; a field
+ * with neither asks none. A permission is written only where a caller who may call the list need not
+ * hold it: none is written where the list's own permission is among those that show the field. It stops
+ * at a filter that names a field the request does not take or names one twice, at one that both reads a
+ * field and says a permission of its own, at a field or an order that a row does not carry, at a field
+ * shown both by a visibility class and by a permission, at a request that declares filters and answers
+ * no list, at a neighbors read with no list beside it or with other filters than its list's, the place
+ * its record's link carried ({@see PLACE}) aside, at a range of days ({@see DayRange}) that names a field
+ * the request does not take, at one whose preset has no filter reading what its bounds read, and at a
+ * request with two ranges.
  */
 final readonly class ListFilterSchemas
 {
@@ -346,7 +346,6 @@ final readonly class ListFilterSchemas
      * every caller who is given the row sees it.
      *
      * @param  class-string  $row  The resource class of one row.
-     * @param  string  $field  The field.
      * @return list<Permission>
      *
      * @throws ContractError For a field the row does not carry, or one shown both by its class and by a permission.

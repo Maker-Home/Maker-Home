@@ -18,28 +18,24 @@ use Illuminate\Routing\Route;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Step three, and one of the four declarations (SEC-7, API-10): the operation's rate
- * limit class, counted by Laravel's own limiter, the named limiter of the class's value. Over the limit,
- * or past the class's failure limit, the answer is `overLimit` with `Retry-After`, given before anything
- * the caller sent is looked at.
+ * The declaration of the operation's rate limit class, counted by Laravel's own limiter, the named limiter
+ * of the class's value (SEC-7, API-10).
  *
- * The limiter counts every call it lets through as a failure of its source before the operation runs
- * ({@see PendingFailure}), so calls sent side by side are held at the failure number however many are
- * in flight. On the way out the step settles it ({@see FailureLimit}): kept when the answer is a refusal
- * of a type that fails, or, on an operation that declares it counts marked answers, an answer its code
- * marked as a failure ({@see FailedResponse}); taken back for any other answer and for a call that ends in
- * something thrown. A mark on an operation that does not declare it is a fault of the code, never passed
- * over in silence: the step throws, and the call is answered `unexpected`. On a route that is not an
- * operation (the sign-in pages' layer, the specification page, the security contact file) no mark is
- * read, and refusals are counted by their type alone. Every refusal that leaves the layer after this step
- * reaches it as a {@see RefusalResponse}: one a later step answers, one a controller returns, which the
- * answer writer turns into one, and an exception, which Laravel's pipeline renders through the layer's
- * exception answers before it comes back here. A refusal over a limit, an unexpected failure and an
- * answer of an unavailable server are never counted, and nothing is counted for the class of the
- * webhook door, whose operation proves a call before any count is asked (SEC-26).
- *
- * Declared on a route as `RateLimit::using(RateLimitClass::Admin)`, or, by an operation whose ordinary
- * answers may be failures, as `RateLimit::countingMarkedResponses(RateLimitClass::AccessCheck)`.
+ * Over the limit, or past the class's failure limit, the answer is `overLimit` with `Retry-After`, given
+ * before anything the caller sent is looked at. The limiter counts every call it lets through as a failure
+ * of its source before the operation runs ({@see PendingFailure}), so calls sent side by side are held at
+ * the failure number however many are in flight. On the way out the step settles it ({@see FailureLimit}):
+ * kept when the answer is a refusal of a type that fails, or, on an operation that declares it counts
+ * marked answers, an answer its code marked as a failure ({@see FailedResponse}); taken back for any other
+ * answer and for a call that ends in something thrown. A mark on an operation that does not declare it is
+ * a fault of the code, never passed over in silence: the step throws, and the call is answered
+ * `unexpected`. On a route that is not an operation (the sign-in pages' layer, the specification page, the
+ * security contact file) no mark is read, and refusals are counted by their type alone. Every refusal that
+ * leaves the layer after this step reaches it as a {@see RefusalResponse}: one a later step answers, one a
+ * controller returns, which the answer writer turns into one, and an exception, which Laravel's pipeline
+ * renders through the layer's exception answers before it comes back here. A refusal over a limit, an
+ * unexpected failure and an answer of an unavailable server are never counted, and nothing is counted for
+ * the class of the webhook door, whose operation proves a call before any count is asked (SEC-26).
  */
 final readonly class RateLimit
 {
@@ -64,10 +60,9 @@ final readonly class RateLimit
     }
 
     /**
-     * The declaration of an operation's rate limit class, by which the step also counts an answer the
-     * operation's code marks as a failure ({@see FailedResponse}).
-     *
-     * @param  RateLimitClass  $class  The class.
+     * The declaration of an operation's rate limit class by which the step also counts an answer the
+     * operation's code marks as a failure ({@see FailedResponse}), for an operation whose ordinary answers
+     * may be failures: `RateLimit::countingMarkedResponses(RateLimitClass::AccessCheck)`.
      */
     public static function countingMarkedResponses(RateLimitClass $class): string
     {
@@ -77,8 +72,6 @@ final readonly class RateLimit
     /**
      * The rate limit class a route declares, read from its middleware as the operations' declarations are
      * read; null when it declares none.
-     *
-     * @param  Route  $route  The route.
      */
     public static function classOf(Route $route): ?RateLimitClass
     {
@@ -94,7 +87,6 @@ final readonly class RateLimit
     /**
      * Count the call against its class, and settle the failure counted for it before it ran.
      *
-     * @param  Request  $request  The request.
      * @param  Closure(Request): Response  $next  The rest of the layer.
      * @param  string  $class  The class's value.
      * @param  string  $marked  {@see COUNTS_MARKED_RESPONSES} where the route declares it; empty otherwise.
@@ -135,7 +127,6 @@ final readonly class RateLimit
      * Whether a mark on the call's answer makes it a failure: on an operation that declares it counts
      * marked answers, yes; on a route that is not an operation, the mark is not read.
      *
-     * @param  Request  $request  The call.
      * @param  bool  $countsMarked  Whether the route declares that it counts marked answers.
      * @param  ?PendingFailure  $pending  The failure counted for the call before it ran, taken back before a throw.
      *

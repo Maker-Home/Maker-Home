@@ -33,7 +33,7 @@ use Psr\Log\LoggerInterface;
  * address; a confirming link goes to the address it confirms, a sign-in address or one for messages,
  * and nowhere else; an undo's link goes
  * to the address a person's own change replaced, carrying no name, since that address may be nobody's
- * now (R80, R95). A person with no sign-in address is sent no sign-in, reset or reauthentication link. A set-up link
+ * now (SEC-14). A person with no sign-in address is sent no sign-in, reset or reauthentication link. A set-up link
  * goes to the sign-in address it sets a first password for (MEM-4, W-4). It lives for days, so its
  * message says days.
  *
@@ -43,7 +43,7 @@ use Psr\Log\LoggerInterface;
  * link asked through a first-party frontend on that frontend, at its path for a reauthentication's link,
  * so it is never answered by the page that signs a browser in. A link given no landing lands on the
  * server's own pages: a reauthentication's link asked there, which is pressed in the browser signed in
- * there, and any while no first-party frontend is registered (API-13, SEC-20, R271).
+ * there, and any while no first-party frontend is registered (API-13, SEC-20).
  */
 final readonly class LinkMessages
 {
@@ -90,7 +90,6 @@ final readonly class LinkMessages
      * Send a person an emailed link that gives a reauthentication.
      *
      * @param  Person  $person  The person whose session asked for the reauthentication.
-     * @param  Reauthentication  $reauthentication  The reauthentication.
      * @param  ?string  $landsAt  Where the link lands, for one asked through a first-party frontend, as
      *                            {@see SignInPagesUrls::frontendLanding()} gives it for
      *                            {@see SignInPagesUrls::FRONTEND_REAUTHENTICATION_LINK}; null for the server's pages.
@@ -108,9 +107,7 @@ final readonly class LinkMessages
     /**
      * Send a person an emailed link that allows one change on the security pages, in the session that asked.
      *
-     * @param  Person  $person  The person, signed in.
      * @param  SignInSession  $session  The sign-in session that asked, the only one the press counts in.
-     * @param  SecurityChange  $change  The change it allows.
      */
     public function sendSecurityReauthentication(Person $person, SignInSession $session, SecurityChange $change): void
     {
@@ -128,8 +125,6 @@ final readonly class LinkMessages
      * Send the link that undoes a person's own change of sign-in address to the address it replaced, once
      * the change is committed. Its message names nobody.
      *
-     * @param  Person  $person  The person whose address changed.
-     * @param  string  $oldAddress  The address the change replaced.
      * @param  IssuedLink  $issued  The undo's link, made in the change's transaction.
      * @param  ?string  $landsAt  Where the link lands, as {@see LinkLandings::landing()} gives it; null for
      *                            the server's page.
@@ -148,10 +143,8 @@ final readonly class LinkMessages
     /**
      * Send the link that confirms a new sign-in address, to that address.
      *
-     * @param  Person  $person  The person whose sign-in address is to change.
-     * @param  string  $newAddress  The new address.
-     * @param  ?SignInAddressCheck  $check  The ID check, for a change made for them.
-     * @param  ?SignInSession  $session  The session they asked in, for their own change.
+     * @param  ?SignInAddressCheck  $check  The ID check, for a change made for them; null for their own change.
+     * @param  ?SignInSession  $session  The session they asked in, for their own change; null for one made for them.
      * @param  ?string  $landsAt  Where the link lands, as {@see LinkLandings::landing()} gives it; null for
      *                            the server's page.
      */
@@ -166,7 +159,6 @@ final readonly class LinkMessages
      * theirs: not their sign-in address, not confirmed. The address is read from the record now, so one
      * confirmed or removed meanwhile is sent nothing.
      *
-     * @param  Person  $person  The person.
      * @param  string  $ask  The id of the ask, the same on every try of it.
      * @param  ?string  $landsAt  Where the link lands, as {@see LinkLandings::landing()} gives it; null for
      *                            the server's page.
@@ -182,14 +174,13 @@ final readonly class LinkMessages
 
     /**
      * Send the link that confirms an address a person's messages go to, to that address. Its message
-     * names nobody: the address may be somebody else's (R242). Nothing is sent past the day's number of
+     * names nobody: the address may be somebody else's. Nothing is sent past the day's number of
      * asks for such links for one person, a setting, so nobody can have the system mail address after
-     * address (SEC-14), nor for an address another person signs in with (R242), which is asked after the
+     * address (SEC-14), nor for an address another person signs in with, which is asked after the
      * ask is counted, so it costs what any other address does and the number tells nobody who is on file
      * ({@see MessageAddressAsks}); either is logged. A try of the same ask again spends nothing more.
      *
-     * @param  Person  $person  The person.
-     * @param  string  $address  The address their messages go to, not yet confirmed.
+     * @param  string  $address  The address their messages go to, still unconfirmed.
      * @param  string  $ask  The id of the ask, the same on every try of it.
      * @param  ?string  $landsAt  Where the link lands, as {@see LinkLandings::landing()} gives it; null for
      *                            the server's page.
@@ -241,10 +232,8 @@ final readonly class LinkMessages
     /**
      * Make a link of a type and send it to the person's sign-in address.
      *
-     * @param  Person  $person  The person.
-     * @param  LinkType  $type  The type.
      * @param  string  $key  The notice.
-     * @param  ?Reauthentication  $reauthentication  The reauthentication, for that type.
+     * @param  ?Reauthentication  $reauthentication  The reauthentication, for that type; null for any other.
      * @param  ?string  $landsAt  Where the link lands; null for the server's pages.
      */
     private function send(Person $person, LinkType $type, string $key, ?Reauthentication $reauthentication = null, ?string $landsAt = null): void
@@ -263,9 +252,6 @@ final readonly class LinkMessages
      * Hand the message of a link that lives for days to the notifications part.
      *
      * @param  string  $key  The notice.
-     * @param  Recipient  $recipient  Where it goes.
-     * @param  Person  $person  Whom it is about.
-     * @param  LinkType  $type  The link's type.
      * @param  IssuedLink  $issued  The link, whose public id makes a repeat a repeat.
      * @param  ?string  $landsAt  Where the link lands; null for the server's page.
      */
@@ -284,9 +270,6 @@ final readonly class LinkMessages
      * Hand the message to the notifications part.
      *
      * @param  string  $key  The notice.
-     * @param  Recipient  $recipient  Where it goes.
-     * @param  Person  $person  Whom it is about.
-     * @param  LinkType  $type  The link's type.
      * @param  string  $link  The link's address, with its secret.
      * @param  string  $origin  The link's public id, which makes a repeat a repeat.
      */

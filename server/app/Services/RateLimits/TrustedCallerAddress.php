@@ -22,8 +22,8 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * The one function that decides the address a request is counted and logged under (docs/design.md
- * SEC-54, SEC-7, AUD-1).
+ * The one function that decides the address a request is counted and logged under (SEC-54, SEC-7,
+ * AUD-1).
  *
  * The connection speaks for itself: its address is the connection's own. The front's header (its name a
  * setting) is believed only on the connector's own listener, which the web server names in
@@ -35,8 +35,8 @@ use Illuminate\Http\Request;
  * state an address is kept as the frontend the request came through whether or not it stated one. A
  * believed address that is not an address is refused as invalidArgument: what vouched for it is broken. Every
  * address is in its canonical text. A request whose caller's address, or whose connection's, is in a
- * block that holds is refused as `addressBlocked`, and the refusal is counted. The test cases are
- * `api/callerAddressCases.json`, which the reference frontend's own function passes too.
+ * block that holds is refused as `addressBlocked`, and the refusal is counted. Its cases are
+ * `api/callerAddressCases.json`, part of the contract.
  */
 final readonly class TrustedCallerAddress implements CallerAddress
 {
@@ -66,7 +66,6 @@ final readonly class TrustedCallerAddress implements CallerAddress
      * The connection's details: its own address, and on the connector's listener that it came there and the
      * front's address.
      *
-     * @param  Request  $request  The request, as it arrived.
      * @return AddressDetails|Refusal A refusal with code `invalidArgument` when the front's header is not an
      *                                address, or `addressBlocked` when the address is blocked.
      */
@@ -94,9 +93,7 @@ final readonly class TrustedCallerAddress implements CallerAddress
      * The facts once the caller is known: a stated address is believed from a key that may state one,
      * the caller's or, for a key carried for a browser, the frontend's that carries it.
      *
-     * @param  Request  $request  The request, as it arrived.
      * @param  AddressDetails  $connection  What {@see getConnectionAddress()} gave.
-     * @param  Caller  $caller  Who is calling.
      * @return AddressDetails|Refusal A refusal with code `invalidArgument` when a key that may state an address
      *                                states something else, or `addressBlocked` when the address is blocked.
      */
@@ -135,8 +132,6 @@ final readonly class TrustedCallerAddress implements CallerAddress
     /**
      * The facts, or the refusal of a blocked address, counted against the address the block holds: the
      * caller's, or the connection's when only that one is blocked.
-     *
-     * @param  AddressDetails  $facts  The facts.
      */
     private function unlessBlocked(AddressDetails $facts): AddressDetails|Refusal
     {
@@ -159,8 +154,6 @@ final readonly class TrustedCallerAddress implements CallerAddress
     /**
      * The connection's own address, canonical where it is a network address: on a unix socket it is the
      * socket's word, such as `unix:`.
-     *
-     * @param  Request  $request  The request.
      */
     private function connectionAddress(Request $request): string
     {

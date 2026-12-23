@@ -7,40 +7,34 @@ namespace App\Services\Contract;
 use App\Support\Contract\ClientType;
 
 /**
- * Writes the reference frontend's client from the contract (API-1, R45), the way any
- * client could be generated from the same file: `referenceFrontend/app/ApiClient`, namespace
- * `App\ApiClient`.
+ * Writes the reference frontend's client from the contract (API-1), the way any client could be
+ * generated from the same file: `referenceFrontend/app/ApiClient`, namespace `App\ApiClient`.
  *
- * - `ApiClient`: one typed method per operation, in the contract's order. It answers the success's
- *   class, `true` for a success with no body, or the text of a body that is not JSON; any other status
- *   answers the `Refusal` the envelope holds.
- * - One `final readonly` class per object schema, with `fromArray()` and `toArray()`, and one per object
- *   written inside another, named for where it is. A field of a request that may be left out is
- *   `Omitted::Field` until it is given; a field of an answer that may be missing is null.
- * - One enum per schema of values and per catalogue a client needs, unless a schema already holds the
- *   catalogue's values.
- * - `ApiTransport`, the PHP interface the frontend implements over Laravel's HTTP client, which adds the
- *   frontend's key, the person's token, the stated address and the request id to each call. A method of
- *   an operation the contract marks `x-firstParty` hands it the marker `MH-First-Party`, and one that is
- *   also key-only, permission `public`, the marker `MH-Key-Only` beside it, so the transport sends the
- *   browser's handle, device and the frontend's address only where they belong and no person's token
- *   where none belongs (API-13, API-16). The headers the transport states itself are
- *   never a method's arguments.
- * - `ApiPool`: one method for each read (GET) that is not first-party, with the client method's name,
- *   arguments and document, built from the same lines, giving a `PendingCall` in place of the answer;
- *   the pool sends the calls waiting at once through the transport's `sendTogether()`, and each call's
- *   `answer()` is what the client's method answers. A write and a first-party read are sent alone.
- * - `OperationReauthentications`: the reauthentication each operation asks, by its id, as the contract declares it, so a
- *   screen knows before it sends whether a reauthentication will be asked (D200).
- * - `OperationPermissions`: what the contract states of each operation's permission, by its id
- *   (`x-permission`, `x-builtIn`, `x-alsoAsks`), typed by the catalogues' enums, so a screen draws a
- *   control disabled for a person who lacks what its operation asks (PRM-1, API-10).
- * - A field the contract marks `x-secret`, and every body that carries one, is a parameter marked
- *   `#[\SensitiveParameter]`, as is the body the transport sends, so a trace never prints a secret
- *   (LOG-3, R269).
- *
- * Every file is typed throughout and carries a doc comment on every function, as the standards ask of
- * code written by hand. The same contract always gives the same files.
+ * `ApiClient` has one typed method per operation, in the contract's order, answering the success's
+ * class, `true` for a success with no body, or the text of a body that is not JSON, and for any other
+ * status the `Refusal` the envelope holds. Each object schema, and each object written inside another,
+ * named for where it is, is one `final readonly` class with `fromArray()` and `toArray()`; a field of a
+ * request that may be left out is `Omitted::Field` until it is given, and a field of an answer that may
+ * be missing is null. Each schema of values and each catalogue a client needs is one enum, unless a
+ * schema already holds the catalogue's values. `ApiTransport` is the PHP interface the frontend
+ * implements over Laravel's HTTP client, which adds the frontend's key, the person's token, the stated
+ * address and the request id to each call; a method of an operation the contract marks `x-firstParty`
+ * hands it the marker `MH-First-Party`, and one that is also key-only, permission `public`, the marker
+ * `MH-Key-Only` beside it, so the transport sends the browser's handle, device and the frontend's address
+ * only where they belong and no person's token where none belongs (API-13, API-16); the headers the
+ * transport states itself are never a method's arguments. `ApiPool` has one method for each read (GET)
+ * that is not first-party, with the client method's name, arguments and document, built from the same
+ * lines, giving a `PendingCall` in place of the answer; the pool sends the calls waiting at once through
+ * the transport's `sendTogether()`, and each call's `answer()` is what the client's method answers; a
+ * write and a first-party read are sent alone. `OperationReauthentications` is the reauthentication each
+ * operation asks, by its id, as the contract declares it, so a client knows before it sends whether a
+ * reauthentication will be asked (SEC-59); `OperationPermissions` is what the contract states of each
+ * operation's permission, by its id (`x-permission`, `x-builtIn`, `x-alsoAsks`), typed by the
+ * catalogues' enums, so a client can disable a control for a person who lacks what its operation asks
+ * (PRM-1, API-10). A field the contract marks `x-secret`, and every body that carries one, is a
+ * parameter marked `#[\SensitiveParameter]`, as is the body the transport sends, so a trace never prints
+ * a secret (LOG-3). Every file is typed throughout and carries a doc comment on every function, as the
+ * standards ask of code written by hand, and the same contract always gives the same files.
  */
 final class ClientGenerator
 {
@@ -67,7 +61,7 @@ final class ClientGenerator
 
     /**
      * The marks of a catalogue's rows that a client reads, each a method of the catalogue's enum that
-     * answers whether a value's row carries it (R190, R283): a screen then tells a permission held by
+     * answers whether a value's row carries it (API-10): a client then tells a permission held by
      * standing alone from one a role gives, offers releases only for a type of hardware that takes them
      * (HW-15), marks legacy hardware, which may call over plain HTTP (SEC-68), and offers as a door only a
      * type that holds a latch (HW-16, HW-17).
@@ -80,7 +74,7 @@ final class ClientGenerator
     /**
      * The lists of a catalogue's rows that a client reads, each naming the catalogue its values are of:
      * a method of the catalogue's enum that answers a value's list as cases of that catalogue's enum, or
-     * null where its row has none. A screen then offers a type of hardware's layouts by name (HW-9).
+     * null where its row has none. A client then offers a type of hardware's layouts by name (HW-9).
      */
     private const array LISTS = [
         'hardwareTypes' => ['layouts' => 'hardwareLayouts'],
@@ -89,9 +83,9 @@ final class ClientGenerator
     /**
      * The fields of a catalogue's rows that a client reads whole, each a method of the catalogue's enum
      * that answers a value's field as the catalogue gives it, a text as a string and an object as an array:
-     * Set up then sends a type of hardware's preset with no read of the contract, and shows a key or sends it
-     * as the type's key delivery says (HW-4), a piece's page draws its settings' form (HW-17), New hardware offers
-     * only the types of credential a type may read and the places it may be located at (ACC-24), and the permission screens name an area, a
+     * a client then sends a type of hardware's preset with no read of the contract, shows a key or sends it
+     * as the type's key delivery says (HW-4), draws a piece's settings' form (HW-17), offers only the types
+     * of credential a type may read and the places it may be located at (ACC-24), and names an area, a
      * relationship, a built-in holder and a verb by their words (PRM-1).
      */
     private const array FIELDS = [
@@ -105,8 +99,8 @@ final class ClientGenerator
     /**
      * The tables a client reads whole, each a generated class whose one static method answers its rows as
      * typed arrays: by class, where the rows are in the contract (a path of keys from its top), the
-     * method's name, and the fields kept, each renamed, or null for every field. The permission screens
-     * draw their rows and their cards from these (PRM-1, API-10).
+     * method's name, and the fields kept, each renamed, or null for every field. A client draws the
+     * permission grid from these (PRM-1, API-10).
      *
      * @var array<string, array{path: list<string>, method: string, fields: ?array<string, string>, about: string}>
      */
@@ -426,7 +420,6 @@ final class ClientGenerator
     /**
      * How the client carries a schema of one type.
      *
-     * @param  string  $type  The type.
      * @param  array<mixed>  $schema  The schema.
      * @param  string  $context  The class name an inner class or enum takes.
      * @param  bool  $requestSide  Whether a request carries it.
@@ -495,8 +488,6 @@ final class ClientGenerator
 
     /**
      * A generated class.
-     *
-     * @param  string  $class  The class.
      */
     private function classType(string $class): ClientType
     {
@@ -564,8 +555,6 @@ final class ClientGenerator
 
     /**
      * The name a reference points at.
-     *
-     * @param  string  $reference  The reference.
      */
     private function refName(string $reference): string
     {
@@ -604,11 +593,10 @@ final class ClientGenerator
 
     /**
      * The method of a catalogue's enum that answers whether a value's row carries one mark. A row
-     * without the mark reads as not having it (R283).
+     * without the mark reads as not having it (API-10).
      *
      * @param  string  $key  The catalogue's key.
      * @param  array<mixed>  $catalogue  Its rows, by value.
-     * @param  string  $mark  The mark.
      */
     private function markMethod(string $key, array $catalogue, string $mark): string
     {
@@ -696,7 +684,6 @@ final class ClientGenerator
      * The text of a table's class: one static method that answers the table's rows as the contract gives
      * them, each with the fields the table keeps, renamed, typed by the shape the rows share.
      *
-     * @param  string  $class  The class.
      * @param  array{path: list<string>, method: string, fields: ?array<string, string>, about: string}  $table  The table.
      *
      * @throws \LogicException When the contract holds something other than a list of objects at the table's path.
@@ -833,7 +820,6 @@ final class ClientGenerator
     /**
      * The text of an object schema's class.
      *
-     * @param  string  $class  The class.
      * @param  array<mixed>  $schema  The schema.
      * @param  bool  $requestSide  Whether a request carries it, so a field may be left out.
      */
@@ -1231,7 +1217,6 @@ final class ClientGenerator
     /**
      * How a query value is sent as text.
      *
-     * @param  ClientType  $type  Its type.
      * @param  string  $value  Its expression.
      */
     private function queryText(ClientType $type, string $value): string
@@ -1247,7 +1232,7 @@ final class ClientGenerator
     /**
      * What an operation asks of a caller, in words: a first-party operation says so, and one that is
      * key-only says that it is called with the frontend's key and no person's token, where any other
-     * public operation is public; one built in alone names whom it is built in for.
+     * public operation is public; one built-in alone names its built-in holders.
      *
      * @param  array<string, mixed>  $operation  The operation.
      */
@@ -1278,7 +1263,7 @@ final class ClientGenerator
 
     /**
      * Whether an operation is first-party and called with the frontend's key alone: its permission is
-     * `public`, so no person's token goes with it (API-13). An operation built in alone carries
+     * `public`, so no person's token goes with it (API-13). An operation built-in alone carries
      * no `x-permission` and is called with the person's token, since it is the person's own.
      *
      * @param  array<string, mixed>  $operation  The operation.
@@ -1289,7 +1274,7 @@ final class ClientGenerator
     }
 
     /**
-     * Whom an operation built in alone is built in for, in words: its holders, or each path parameter's relationship.
+     * The built-in holders of an operation built-in alone, in words: its holders, or each path parameter's relationship.
      *
      * @param  array<string, mixed>  $operation  The operation.
      */
@@ -1362,8 +1347,6 @@ final class ClientGenerator
 
     /**
      * A field's or parameter's name as a PHP variable: `Idempotency-Key` is `idempotencyKey`.
-     *
-     * @param  string  $name  The name.
      */
     private function variable(string $name): string
     {
@@ -1375,8 +1358,6 @@ final class ClientGenerator
 
     /**
      * A value's case name: `members.person.view` is `MembersPersonView`, `-name` is `MinusName`.
-     *
-     * @param  string  $value  The value.
      */
     private function caseName(string $value): string
     {
@@ -1392,8 +1373,6 @@ final class ClientGenerator
 
     /**
      * Text for a doc comment, on one line and unable to close the comment.
-     *
-     * @param  string  $text  The text.
      */
     private function oneLine(string $text): string
     {
@@ -1620,8 +1599,8 @@ PHP);
 
         return $this->fixed($this->head().<<<PHP
 /**
- * The reauthentication each operation asks, by its id, as the contract declares it (SEC-59,
- * D200): a screen reads it to know, before an action is sent, whether the action asks a reauthentication.
+ * The reauthentication each operation asks, by its id, as the contract declares it (SEC-59): a client
+ * reads it to know, before an action is sent, whether the action asks a reauthentication.
  *
  * GENERATED
  */
@@ -1648,7 +1627,7 @@ PHP);
 
     /**
      * The table of what each operation's permission is, in the contract's order: its `x-permission` (a
-     * key, `public`, or absent where it is built in alone), its `x-builtIn` (`for`, a list of relationships
+     * key, `public`, or absent for one built-in alone), its `x-builtIn` (`for`, a list of relationships
      * and built-in holders, or `forEach`, a relationship by path parameter) and its `x-alsoAsks`.
      *
      * @throws \LogicException When an operation names a value its catalogue does not hold.
@@ -1811,7 +1790,6 @@ PHP);
      * (`signedIn`, `goodStanding`).
      *
      * @param  string  $id  The operation's id.
-     * @param  string  $holder  The holder.
      *
      * @throws \LogicException When neither catalogue holds it.
      */
@@ -1827,7 +1805,6 @@ PHP);
      *
      * @param  string  $id  The operation's id.
      * @param  string  $enum  The catalogue's enum class.
-     * @param  string  $value  The value.
      *
      * @throws \LogicException When the catalogue does not hold it.
      */

@@ -13,21 +13,19 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * An operation that does not yet record a key as the one who did it (PRM-14, API-22): its own
- * code names a person as the actor, so a key that calls alone, which may hold its permission, is answered
- * `noCredential` ({@see StandardRefusals::noKeyYet()}) after the permission step and before its path's
- * records, its input or anything else is read, and nothing is written. A person's token, alone or beside a
- * key, passes. Every operation that declares it is a row of the census the route walk holds, and the row
- * and this declaration go together when the operation records the key.
+ * The refusal of a key calling alone, for an operation whose own code names a person and never a key as the
+ * one who did it (PRM-14, API-22).
  *
- * Declared on a route as `NoKeyYet::class`.
+ * Such a key may hold the operation's permission and is still answered `noCredential`, after the
+ * permission step and before the path's records, the input or anything else is read, so nothing is
+ * written. A person's token, alone or beside a key, passes. Every operation that declares it is a row
+ * of the census the route walk holds, and the row and the declaration go together.
  */
 final readonly class NoKeyYet
 {
     /**
      * Answer a key alone, and let every other caller through.
      *
-     * @param  Request  $request  The request.
      * @param  Closure(Request): Response  $next  The rest of the layer.
      */
     public function handle(Request $request, Closure $next): Response

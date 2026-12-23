@@ -32,7 +32,7 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * Giving a reauthentication (SEC-59, API-13, R91, R96, R128, D199): the one flow the server's
+ * Giving a reauthentication (SEC-59, API-13, SEC-20, SEC-21): the one flow the server's
  * reauthentication pages and a first-party frontend's operations both run, so each rule of a reauthentication has one home. It
  * answers a {@see ReauthenticationOutcome}: the reauthentication or the refusal, and the page's next address beside it.
  *
@@ -59,9 +59,9 @@ use Psr\Clock\ClockInterface;
  * one is asked for a second factor ({@see DevelopmentSignIns}), so every person proves as one who has
  * none does, and on a call through a first-party frontend their password also records the development
  * sign-in again, so the one answer of the frontend's dialog brings the role's powers back too, as the
- * step of the second factor again does on the pages (R127).
+ * step of the second factor again does on the pages (SEC-21).
  *
- * Each guess is counted before it is checked, outside any transaction (R97), so these steps are called
+ * Each guess is counted before it is checked, outside any transaction (SEC-20), so these steps are called
  * outside one and open their own. It keeps no state and is made anew for each request.
  */
 final readonly class Reauthenticating
@@ -91,20 +91,6 @@ final readonly class Reauthenticating
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction a link's reauthentication is given in. Its default connection is asked at each call.
-     * @param  ReauthenticationRepository  $reauthentications  Finds and gives the reauthentication.
-     * @param  SignInAccounts  $accounts  The person who proves, while they may sign in.
-     * @param  PasswordChecks  $passwords  Checks a password, counting and slowing guesses.
-     * @param  Passwords  $storedPasswords  Whether the person has a password.
-     * @param  SecurityReauthentications  $security  Checks the password in use, and what guesses are counted against.
-     * @param  SecondFactorStep  $secondFactor  The step for a person who has a second factor.
-     * @param  SecondFactorPagesStep  $step  Checks a second factor and gives the reauthentication with it.
-     * @param  LinkMessages  $messages  Sends a reauthentication's link.
-     * @param  SignInLinks  $links  The link the browser opened.
-     * @param  SignIns  $signIns  The session the browser is signed in to.
-     * @param  DevelopmentSignIns  $development  Whether the second factor is stood in for here.
-     * @param  SignInSessionRepository  $sessions  Records the development sign-in again.
-     * @param  ClockInterface  $clock  The time now.
-     * @param  WrongAnswers  $wrongAnswers  How long a wait after too many wrong second-factor answers still runs.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -140,8 +126,6 @@ final readonly class Reauthenticating
     /**
      * Whether a reauthentication also asks the password in use: it is for one of {@see PASSWORD_IN_USE} and its
      * person has a password.
-     *
-     * @param  Reauthentication  $reauthentication  The reauthentication.
      */
     public function asksPasswordInUse(Reauthentication $reauthentication): bool
     {
@@ -154,9 +138,8 @@ final readonly class Reauthenticating
      * The ways a person who has no second factor may give a reauthentication, as the server's reauthentication page and a
      * first-party frontend's dialog both offer them: their password, where they have one, and an emailed
      * link where a link may give it ({@see linkProves()}). None for a person who has a second factor, whom
-     * the step offers its own ways, nor for one who may no longer sign in.
+     * the step offers its own ways, nor for one who may not sign in now.
      *
-     * @param  Reauthentication  $reauthentication  The reauthentication.
      * @return list<SignInFactor> Of {@see SignInFactor::Password} and {@see SignInFactor::EmailedLink}, in that order.
      */
     public function waysFor(Reauthentication $reauthentication): array
@@ -176,8 +159,6 @@ final readonly class Reauthenticating
     /**
      * Whether an emailed link may give a reauthentication: never one that also asks the password in use (SEC-59), so
      * a person who has a password changes it, or their sign-in address, only with it.
-     *
-     * @param  Reauthentication  $reauthentication  The reauthentication.
      */
     public function linkProves(Reauthentication $reauthentication): bool
     {
@@ -187,9 +168,6 @@ final readonly class Reauthenticating
     /**
      * Give the reauthentication with the password, for a person who has no second factor.
      *
-     * @param  Request  $request  The request, with the browser's session.
-     * @param  string  $reauthenticationId  The reauthentication's id.
-     * @param  string  $password  The password as typed.
      * @return ReauthenticationOutcome Given, back to the client; or, back at the form, `overLimit` while guesses at the
      *                                 address are held, `invalidArgument` naming `password` for a wrong one, and
      *                                 `passwordTooShort` for a right one shorter than the account now asks; or
@@ -234,9 +212,6 @@ final readonly class Reauthenticating
     /**
      * Give the reauthentication with a second factor, and with the password in use where the reauthentication asks it.
      *
-     * @param  Request  $request  The request, with the browser's session.
-     * @param  string  $reauthenticationId  The reauthentication's id.
-     * @param  SecondFactorType  $way  What the person answered with.
      * @param  string  $answer  The code as typed, or the browser's credential as JSON.
      * @param  ?string  $ceremony  What the server kept of the passkey's challenge, for a passkey.
      * @param  string  $passwordInUse  The password in use as typed; empty where none was sent.
@@ -281,8 +256,6 @@ final readonly class Reauthenticating
     /**
      * Send a new emailed link that gives the reauthentication, for a person who has no second factor.
      *
-     * @param  Request  $request  The request, with the browser's session.
-     * @param  string  $reauthenticationId  The reauthentication's id.
      * @return ReauthenticationOutcome Still waiting, back at the reauthentication's page, once the link is sent; or
      *                                 `secondFactorNeeded`, on to the step, and no link, since a link never proves
      *                                 a person who has a second factor; or `linkNotWorking`, and no link, for a reauthentication
@@ -312,8 +285,6 @@ final readonly class Reauthenticating
      * the pages' link address does: what a first-party frontend's landing page passes on. Opening gives
      * nothing.
      *
-     * @param  Request  $request  The request, with the browser's session.
-     * @param  string  $secret  The link's secret.
      * @return ReauthenticationOutcome As {@see opened()} answers.
      */
     public function openLink(Request $request, #[\SensitiveParameter] string $secret): ReauthenticationOutcome
@@ -332,7 +303,6 @@ final readonly class Reauthenticating
     /**
      * The reauthentication the link this browser opened gives, while both can still be used.
      *
-     * @param  Request  $request  The request, with the browser's session.
      * @return ReauthenticationOutcome Waiting, for the page to say what is about to be done; otherwise `linkNotWorking`,
      *                                 or `signInNeeded` where the reauthentication waits for a session this browser is not
      *                                 signed in to, each on to the page that says a link does not work.
@@ -347,9 +317,8 @@ final readonly class Reauthenticating
     /**
      * Give the reauthentication with the link this browser opened, using it up.
      *
-     * @param  Request  $request  The request, with the browser's session.
      * @return ReauthenticationOutcome Given, back to the client, also for a second press of the link within seconds,
-     *                                 which gives nothing again (R96); `secondFactorNeeded`, on to the step, for a
+     *                                 which gives nothing again (SEC-20); `secondFactorNeeded`, on to the step, for a
      *                                 person who has a second factor; `linkNotWorking`, the link left unused, for a
      *                                 reauthentication that also asks the password in use ({@see linkProves()}); otherwise as
      *                                 {@see opened()} refuses.
@@ -380,10 +349,7 @@ final readonly class Reauthenticating
 
     /**
      * The answer to a press of a reauthentication this browser's sign-in session was given moments ago with a
-     * password or a second factor: given, where the first went; null when there was no such press (R128).
-     *
-     * @param  Request  $request  The request, with the browser's session.
-     * @param  string  $reauthenticationId  The reauthentication's id.
+     * password or a second factor: given, where the first went; null when there was no such press (SEC-21).
      */
     private function pressedBefore(Request $request, string $reauthenticationId): ?ReauthenticationOutcome
     {
@@ -401,8 +367,6 @@ final readonly class Reauthenticating
      * A reauthentication waiting to be given by this browser's own sign-in session, where it may be given, with the
      * person who gives it and that session; otherwise the outcome that says why not.
      *
-     * @param  Request  $request  The request, with the browser's session.
-     * @param  string  $reauthenticationId  The reauthentication's id.
      * @return ReauthenticationOutcome|array{0: Reauthentication, 1: Person, 2: SignInSession}
      */
     private function awaiting(Request $request, string $reauthenticationId): ReauthenticationOutcome|array
@@ -420,9 +384,6 @@ final readonly class Reauthenticating
     /**
      * Why a reauthentication cannot be given by this browser: `signInNeeded` while it waits on another session than
      * the browser's, so the person signs in again there; otherwise not found.
-     *
-     * @param  Request  $request  The request.
-     * @param  string  $reauthenticationId  The reauthentication's id.
      */
     private function refuseGrant(Request $request, string $reauthenticationId): ReauthenticationOutcome
     {
@@ -438,7 +399,6 @@ final readonly class Reauthenticating
      * The reauthentication the link this browser opened gives, with the link and the browser's session; otherwise
      * the outcome that says why not.
      *
-     * @param  Request  $request  The request, with the browser's session.
      * @return ReauthenticationOutcome|array{0: Reauthentication, 1: SignInLink, 2: SignInSession}
      */
     private function openedReauthentication(Request $request): ReauthenticationOutcome|array
@@ -464,9 +424,7 @@ final readonly class Reauthenticating
 
     /**
      * The reauthentication a press of a reauthentication's link this browser made moments ago gave, answered as the first
-     * press was; null when there was no such press (R96).
-     *
-     * @param  Request  $request  The request, with the browser's session.
+     * press was; null when there was no such press (SEC-20).
      */
     private function pressedAgain(Request $request): ?ReauthenticationOutcome
     {
@@ -481,10 +439,7 @@ final readonly class Reauthenticating
      * and a new forgery secret first, as at a sign-in (SEC-19). On a call through a first-party frontend
      * the handle is kept: the call carries the person's own token beside the key, so the handle alone
      * opens nothing, and a second press, or a call already on its way, that states the handle it was sent
-     * with still finds the browser signed in (R96).
-     *
-     * @param  Request  $request  The request, with the browser's session.
-     * @param  Reauthentication  $reauthentication  The reauthentication given.
+     * with still finds the browser signed in (SEC-20).
      */
     private function grantIn(Request $request, Reauthentication $reauthentication): ReauthenticationOutcome
     {
@@ -499,9 +454,6 @@ final readonly class Reauthenticating
     /**
      * Why the password in use does not let the reauthentication go on; null when it is right.
      *
-     * @param  Request  $request  The request, with the browser's session.
-     * @param  SignInSession  $session  The browser's sign-in session.
-     * @param  SecurityChange  $change  The change the reauthentication is for.
      * @param  string  $passwordInUse  The password in use as typed; empty where none was sent.
      *
      * @throws \LogicException When a transaction is open, since a guess is counted outside any.
@@ -519,9 +471,7 @@ final readonly class Reauthenticating
     /**
      * The refusal for a password that did not prove the person, naming the field it was typed in.
      *
-     * @param  Request  $request  The request.
      * @param  PasswordCheck  $checked  What the check answered: held, wrong or too short.
-     * @param  string  $field  The field.
      * @param  string  $countedAs  What the guess was counted against.
      */
     private function passwordRefused(Request $request, PasswordCheck $checked, string $field, string $countedAs): Refusal
@@ -547,9 +497,6 @@ final readonly class Reauthenticating
     /**
      * Whether a reauthentication may be given on this call: one asked with a return address anywhere, one asked
      * with none only on a call through a first-party frontend.
-     *
-     * @param  Request  $request  The request.
-     * @param  Reauthentication  $reauthentication  The reauthentication.
      */
     private function canGrantHere(Request $request, Reauthentication $reauthentication): bool
     {
@@ -569,8 +516,6 @@ final readonly class Reauthenticating
     /**
      * Where a reauthentication's link sent on this call lands: on the first-party frontend whose call it is, at its
      * path for a reauthentication's link; null for the server's pages.
-     *
-     * @param  Request  $request  The request.
      */
     private function linkLanding(Request $request): ?string
     {
@@ -583,7 +528,6 @@ final readonly class Reauthenticating
      * The client's address for a reauthentication, with its state and anything else it is told; null for a reauthentication
      * asked with no return address.
      *
-     * @param  Reauthentication  $reauthentication  The reauthentication.
      * @param  array<string, string>  $more  What else the address carries, such as an error.
      */
     private static function toClient(Reauthentication $reauthentication, array $more = []): ?string

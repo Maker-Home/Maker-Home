@@ -24,29 +24,25 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Laravel\Passkeys\Passkey as LibraryPasskey;
 
 /**
- * One passkey or security key a person registered as a second factor (SEC-2, D117, D170):
- * the public-key credential the passkeys library verified and keeps, named by the credential's id, with
- * what the person calls it and when it was last used. Registered and removed only through
- * {@see SecondFactorService}; the library's actions write it when it verifies an assertion, which keeps
- * the authenticator's signature counter, inside the transaction of the check.
+ * One passkey or security key a person registered as a second factor (SEC-2): the public-key
+ * credential the passkeys library verified and keeps, named by the credential's id, with what the person
+ * calls it and when it was last used. Registered and removed only through {@see SecondFactorService};
+ * the library's actions write it when it verifies an assertion, which keeps the authenticator's signature
+ * counter, inside the transaction of the check.
  *
- * It is the library's model made a record: the library reads and writes it through this class (the
- * second factor part's service provider names it), so every write goes through the audit path. The
- * library's owner column is `user_id`; here the owner is the person, in `person_id`, and the library's
- * name for it reads that column, so the library's own relation to the owner finds the person. Nothing in the credential is secret: it holds the public key.
- *
- * A passkey belongs to the address it was made at (R274), kept in `origin` as an origin in canonical
- * form ({@see FrontendOrigin}): a first-party frontend's, or the server's own. It is set
- * when the passkey is stored and never changed. A check offers and accepts only the passkeys of the
- * address it is made at; whether a person has a second factor counts every passkey, wherever it belongs.
- *
- * How it was registered is kept beside it (SEC-70): whether the authenticator verified the person when it
- * made the credential, and whether the credential is discoverable as far as the browser said. A passkey
- * signs a person in by itself only where the first is true and the second is not false
- * ({@see signsIn()}); one registered before these were recorded holds null in both, and stays a second
- * factor alone.
- *
- * It belongs to one person, so the permission function reaches it through that person (PRM-15).
+ * It is the library's model made a record: the library reads and writes it through this class, so every
+ * write goes through the audit path. The library's owner column is `user_id`; here the owner is the
+ * person, in `person_id`, and the library's name for it reads that column, so the library's own relation
+ * to the owner finds the person. Nothing in the credential is secret: it holds the public key. A passkey
+ * belongs to the address it was made at, kept in `origin` as an origin in canonical form
+ * ({@see FrontendOrigin}): a first-party frontend's, or the server's own, set when the passkey is stored
+ * and never changed. A check offers and accepts only the passkeys of the address it is made at; whether a
+ * person has a second factor counts every passkey, wherever it belongs. How it was registered is kept
+ * beside it (SEC-70): whether the authenticator verified the person when it made the credential, and
+ * whether the credential is discoverable as far as the browser said. A passkey signs a person in by
+ * itself only where the first is true and the second is not false; one that holds null in both stays a
+ * second factor alone. It belongs to one person, so the permission function reaches it through that
+ * person (PRM-15).
  *
  * @property int $id
  * @property string $public_id
@@ -55,7 +51,7 @@ use Laravel\Passkeys\Passkey as LibraryPasskey;
  * @property string $credential_id The credential's id, base64url without padding.
  * @property array<string, mixed> $credential The credential record as the library writes it.
  * @property string $origin The address it was made at and is checked for, as an origin.
- * @property ?bool $registered_with_user_verification Whether the authenticator verified the person at registration; null for one registered before it was recorded.
+ * @property ?bool $registered_with_user_verification Whether the authenticator verified the person at registration; null where nothing was recorded.
  * @property ?bool $discoverable Whether the credential is discoverable, as the browser said at registration; null where it did not say.
  * @property ?CarbonImmutable $last_used_at
  * @property CarbonImmutable $created_at
@@ -138,8 +134,6 @@ final class Passkey extends LibraryPasskey implements AuditedRecord, RecordOfPer
     }
 
     /**
-     * The columns' PHP types.
-     *
      * @return array<string, string>
      */
     #[\Override]

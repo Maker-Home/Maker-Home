@@ -16,35 +16,27 @@ use Webauthn\AuthenticatorAssertionResponse;
 use Webauthn\Exception\WebauthnException;
 
 /**
- * Signing a person in with a passkey alone (SEC-70, SEC-2, SEC-16, D170): the challenge,
- * begun for nobody, and the check of its answer, which names the passkey that signs the person in.
+ * Signing a person in with a passkey alone (SEC-70, SEC-2, SEC-16): the challenge, begun for
+ * nobody, and the check of its answer, which names the passkey that signs the person in.
  *
- * The challenge allows every credential and requires user verification ({@see PasskeySignInOptions}),
- * and is noted by the server as a sign-in's for one answer ({@see PasskeyCeremonies::beginSignIn()}). An
- * answer passes only when all of these hold: the challenge is one this server began as a sign-in's and
- * it is taken back now, for the first time and within its time; the credential is a passkey on record of
- * the request's address; that passkey signs a person in by itself, registered with user verification and
- * not said to be other than discoverable ({@see Passkey::signsIn()}); the answer's user handle is there
- * and is the handle of the passkey's own person, so the credential is that person's; and the passkeys
- * library's check passes, which verifies the signature over the challenge from the address's origin, the
- * user verification flag that the challenge requires, and the authenticator's counter, which it keeps.
- * Any other answer passes nothing, and its caller refuses it as it refuses a wrong password, never
- * saying which part was wrong.
- *
- * It counts nothing and signs nobody in: the sign-in flow counts the answer by its source before it is
- * checked, decides whether the person may sign in, and starts the sign-in session. Taking the challenge
- * back is a claim, so a check runs outside any transaction and opens the library's own for the counter.
+ * The challenge allows every credential and requires user verification, and is noted by the server as a
+ * sign-in's for one answer. An answer passes only when all of these hold: the challenge is one this
+ * server began as a sign-in's and it is taken back now, for the first time and within its time; the
+ * credential is a passkey on record of the request's address; that passkey signs a person in by itself,
+ * registered with user verification and not said to be other than discoverable; the answer's user handle
+ * is there and is the handle of the passkey's own person, so the credential is that person's; and the
+ * passkeys library's check passes, which verifies the signature over the challenge from the address's
+ * origin, the user verification flag that the challenge requires, and the authenticator's counter, which
+ * it keeps. Any other answer passes nothing, and which part was wrong is said in the log alone. It counts
+ * nothing and signs nobody in: the answer is counted by its source before it is checked, and whether the
+ * person may sign in is decided after. Taking the challenge back is a claim, so a check runs outside any
+ * transaction and opens the library's own for the counter.
  */
 final readonly class PasskeySignIns
 {
     /**
-     * @param  PasskeySignInOptions  $options  The sign-in's challenge.
-     * @param  PasskeyCeremonies  $ceremonies  The challenges this server began.
-     * @param  VerifyPasskeyForOrigin  $verifyPasskey  The library's check of an answer, for the request's address.
      * @param  SecondFactorService  $factors  The handle of a person, as their passkeys hold it.
-     * @param  PasskeyOrigin  $address  The address of the request in hand.
      * @param  ConnectionResolverInterface  $connections  Whether a transaction is open. Its default connection is asked at each call.
-     * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
         private PasskeySignInOptions $options,
@@ -65,7 +57,7 @@ final readonly class PasskeySignIns
     }
 
     /**
-     * Check an answer to a sign-in's challenge, as the class says.
+     * Check an answer to a sign-in's challenge.
      *
      * @param  ?string  $kept  What the browser's session kept of the challenge; null where it kept none.
      * @param  string  $answer  The browser's public-key credential, as JSON.
@@ -115,7 +107,6 @@ final readonly class PasskeySignIns
      * Log an answer that did not pass, and pass nothing.
      *
      * @param  string  $why  What did not hold, for the log alone.
-     * @param  ?Passkey  $passkey  The passkey it named, where one was found.
      */
     private function refused(string $why, ?Passkey $passkey): null
     {

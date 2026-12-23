@@ -10,10 +10,10 @@ use Illuminate\Http\Response;
 
 /**
  * The server's root, `/` (API-13): a person does not use a service through its API, so a
- * browser given the server's host name is sent on, with a 303, to the first-party frontend's home
- * ({@see FrontendHome}), the earliest registered where there are more. While none is registered it is
- * not found, answered by the pages' own page. It opens no browser session, sets no cookie and keeps
- * nothing, so nothing between keeps the answer and no address is remembered as the previous one.
+ * browser given the server's host name is sent on, with a 303, to the first-party frontend's home, the
+ * earliest registered where there are more. While none is registered it is not found, answered by the
+ * pages' own page. It opens no browser session, sets no cookie and keeps nothing, so nothing between
+ * keeps the answer and no address is remembered as the previous one.
  */
 final readonly class RootPage
 {

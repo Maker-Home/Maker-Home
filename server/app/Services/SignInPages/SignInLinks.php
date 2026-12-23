@@ -40,17 +40,17 @@ use Psr\Clock\ClockInterface;
  * asking again never cancels a link that has not run out, so a person who knows only someone's address
  * cannot keep them from signing in.
  *
- * A change that ends a person's sessions uses up their unused links of every type in its transaction
- * (R94): a new password, a new sign-in address, an undo of one, a merge; signing everyone out uses up
+ * A change that ends a person's sessions uses up their unused links of every type in its transaction:
+ * a new password, a new sign-in address, an undo of one, a merge; signing everyone out uses up
  * everyone's. A link asked for afterwards works as any other.
  *
  * A press that uses a link records the fingerprint of the browser session it came with, and the sign-in
  * session it started with the address it sent the browser on to. A second press of that link from the same browser, within a few seconds, is found
  * by {@see recentPress()} and answered as the first was, so a double press neither signs the browser out
- * nor does anything twice (R96). From any other browser, or later, a used link does not work.
+ * nor does anything twice. From any other browser, or later, a used link does not work.
  *
  * Using a link that was sent to an address takes that address off the do-not-send list, in the same
- * transaction (MSG-6, R79): the address has shown that it receives and that its owner wants the mail. A
+ * transaction (MSG-6): the address has shown that it receives and that its owner wants the mail. A
  * confirming link was sent to the address it confirms; an undo's link to the address the change replaced; a sign-in, reset or reauthentication link to the
  * person's sign-in address. A set-up link the command line prints is sent to no address, and one sent by
  * email goes to the sign-in address it sets a password for, which the person signs in with from then
@@ -67,13 +67,6 @@ final readonly class SignInLinks
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction each change runs in. Its default connection is asked at each call.
-     * @param  ClockInterface  $clock  The time now.
-     * @param  SettingsReader  $settings  How long each type lives.
-     * @param  RandomSource  $random  The secrets.
-     * @param  SignInPagesUrls  $addresses  The link's address.
-     * @param  SuppressionList  $doNotSend  The list a used link's address leaves.
-     * @param  SignInAddressRepository  $signInAddresses  The address a link of most types was sent to.
-     * @param  BulkEnd  $bulkEnd  Uses up everyone's, a link at a time.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -89,9 +82,7 @@ final readonly class SignInLinks
     /**
      * Make a link for a person.
      *
-     * @param  Person  $person  Whom it signs in, proves or asks to confirm.
-     * @param  LinkType  $type  What it does.
-     * @param  ?Reauthentication  $reauthentication  The reauthentication a reauthentication's link gives.
+     * @param  ?Reauthentication  $reauthentication  The reauthentication a reauthentication's link gives; null for any other type.
      * @param  ?string  $newAddress  The address a confirming link confirms, a sign-in address or one for messages,
      *                               or the sign-in address
      *                               a set-up link is sent to, which its use confirms; null for a set-up link
@@ -179,8 +170,6 @@ final readonly class SignInLinks
     /**
      * Whether a person's set-up link is still on its way or can still be used: none was made for them yet,
      * or one is neither used nor run out.
-     *
-     * @param  Person  $person  The person.
      */
     public function setUpOutstanding(Person $person): bool
     {
@@ -192,9 +181,6 @@ final readonly class SignInLinks
     /**
      * The link a browser opened, kept in its session, while it can still be used and is of one of the
      * types a page takes; null otherwise.
-     *
-     * @param  Session  $session  The browser's session on the sign-in pages.
-     * @param  LinkType  ...$types  The types the page takes.
      */
     public function openedIn(Session $session, LinkType ...$types): ?SignInLink
     {
@@ -222,8 +208,6 @@ final readonly class SignInLinks
     /**
      * The reauthentication a link gives, once it has been given; null for a link of another type, or one whose
      * reauthentication waits still.
-     *
-     * @param  SignInLink  $link  The link.
      */
     public function findGrantedReauthentication(SignInLink $link): ?Reauthentication
     {
@@ -236,7 +220,6 @@ final readonly class SignInLinks
      * Use a link up, now, in one transaction joined to the caller's, and take the address it was sent
      * to off the do-not-send list.
      *
-     * @param  SignInLink  $link  The link.
      * @param  ?Session  $pressedIn  The browser's session of the press that uses it, whose fingerprint the
      *                               link keeps so a second press from it is answered as the first; null
      *                               for a use that no browser made.
@@ -265,10 +248,9 @@ final readonly class SignInLinks
     /**
      * Note the sign-in session the press that used a link started, and the address the press sent the
      * browser on to, in the press's transaction, so a second press is signed in to that session and
-     * sent where the first went (R96).
+     * sent where the first went (SEC-20).
      *
      * @param  SignInLink  $link  The link, just claimed.
-     * @param  SignInSession  $session  The session the press signed the browser in to.
      * @param  string  $wentTo  The path and query the press sent the browser on to.
      */
     public function recordStarted(SignInLink $link, SignInSession $session, string $wentTo): void
@@ -283,11 +265,9 @@ final readonly class SignInLinks
     }
 
     /**
-     * End the note that answers a second press of a link as its first (R96): the sign-in session the press
+     * End the note that answers a second press of a link as its first (SEC-20): the sign-in session the press
      * started and where it went are forgotten, so no later press is signed in by it. A press that carried
      * another answer than the first ends it.
-     *
-     * @param  SignInLink  $link  The link a press used.
      */
     public function endPressNote(SignInLink $link): void
     {
@@ -302,10 +282,7 @@ final readonly class SignInLinks
 
     /**
      * The link of one of a page's types that this browser pressed within the last few seconds, whose
-     * second press is answered as the first was; null when there is none (R96).
-     *
-     * @param  Session  $session  The browser's session on the sign-in pages.
-     * @param  LinkType  ...$types  The types the page takes.
+     * second press is answered as the first was; null when there is none (SEC-20).
      */
     public function recentPress(Session $session, LinkType ...$types): ?SignInLink
     {
@@ -323,9 +300,8 @@ final readonly class SignInLinks
 
     /**
      * Use up every unused link of a person, in one transaction joined to the caller's: a change that ends
-     * their sessions makes every link sent before it stop working (R94), but for the types it leaves.
+     * their sessions makes every link sent before it stop working (SEC-20), but for the types it leaves.
      *
-     * @param  Person  $person  The person.
      * @param  LinkType  ...$left  The types left working; none, for every type.
      * @return int How many were used up.
      */
@@ -343,7 +319,7 @@ final readonly class SignInLinks
 
     /**
      * One pass over every unused link of everyone, run out or not, since a link the clock says has run out
-     * works again once the clock is set back: what signing everyone out does to links (R94). A link the
+     * works again once the clock is set back: what signing everyone out does to links (SEC-29). A link the
      * database refuses is counted as refused and the rest go on ({@see BulkEnd}).
      *
      * @param  list<array{table: string, id: int}>  $skip  The rows refused earlier in the run, not tried again.
@@ -357,7 +333,7 @@ final readonly class SignInLinks
      * Use up the unused links a query finds that have not run out, in row order, inside the caller's
      * transaction.
      *
-     * @param  Builder<SignInLink>  $links  The links.
+     * @param  Builder<SignInLink>  $links
      * @return int How many were used up.
      */
     private function useUp(Builder $links): int
@@ -374,7 +350,7 @@ final readonly class SignInLinks
     /**
      * The unused links a query finds that have not run out, in row order, locked.
      *
-     * @param  Builder<SignInLink>  $links  The links.
+     * @param  Builder<SignInLink>  $links
      * @return iterable<SignInLink>
      */
     private function toUseUp(Builder $links): iterable
@@ -397,8 +373,6 @@ final readonly class SignInLinks
      * The address a link was sent to; null for a set-up link, which the command line prints and is sent
      * to no address, or which goes to the sign-in address it sets a password for, and for the link of a
      * sign-in with a temporary password, which is sent nowhere.
-     *
-     * @param  SignInLink  $link  The link.
      */
     private function sentTo(SignInLink $link): ?string
     {

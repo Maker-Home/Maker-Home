@@ -22,9 +22,7 @@ use Illuminate\Routing\Redirector;
  * and the press confirms it from that address, which makes the change, and sends the undo's link to the
  * old address once it is made. It signs nobody in. It says that messages will go to the new address too
  * only where the change will move them, which is read from the person's record alone, so it reads the
- * same whether or not another person has the address. What it says and what the press does are the
- * flow's ({@see SignInFlows::getOpenedDetails()}, {@see SignInFlows::confirmSignInAddress()}), which a
- * first-party frontend's operations run too.
+ * same whether or not another person has the address.
  */
 final readonly class ConfirmAddressPage extends SignInPageController
 {

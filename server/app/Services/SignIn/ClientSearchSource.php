@@ -81,7 +81,6 @@ final readonly class ClientSearchSource implements SearchSource
     /**
      * The client itself.
      *
-     * @param  ChangedRecord  $record  A client.
      * @return list<string>
      */
     #[\Override]
@@ -93,8 +92,7 @@ final readonly class ClientSearchSource implements SearchSource
     /**
      * Every client registered and not removed, in the byte order of the ids.
      *
-     * @param  ?string  $after  The last id of the page before.
-     * @param  int  $limit  The most to answer.
+     * @param  ?string  $after  The last id of the page before; null for the first page.
      * @return list<string>
      */
     #[\Override]
@@ -106,7 +104,7 @@ final readonly class ClientSearchSource implements SearchSource
     /**
      * Each client's name, while it is registered.
      *
-     * @param  list<string>  $ids  The ids.
+     * @param  list<string>  $ids
      * @return list<SearchDocument>
      */
     #[\Override]
@@ -143,8 +141,7 @@ final readonly class ClientSearchSource implements SearchSource
     /**
      * A line for each client found that is registered, by its name as it is now, which works.
      *
-     * @param  Caller  $caller  Who asked.
-     * @param  list<SearchHit>  $hits  The hits.
+     * @param  list<SearchHit>  $hits
      * @return list<SearchResult>
      */
     #[\Override]

@@ -28,17 +28,20 @@ use Illuminate\Routing\Route;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The step that answers the practice session (EVT-48), right after the ids of the input are
- * resolved and before an idempotency key's kept answer is looked for: by then who calls, their rate limit, their
- * scope, the operation's permission, the input and every id are judged as for any session, so a refusal of those is
- * the real one. A call marked as one on the practice session ({@see PracticeCall}), and a list's call whose filter
- * names it, for a caller it is given ({@see PracticeAuthorization}) whose path names no record but their own person, is
- * answered here, by the one practice answerer ({@see PracticeAnswerer}): the operation's own code never runs, no
- * transaction is opened, and no answer is kept for an idempotency key. A write that takes the version a client
- * drew is held to it as any write is, `If-Match` and all. Its answer is written by the practice session's answer
- * writer ({@see PracticeWriter}) with the operation's own status. An operation the card does not make on a session
- * is answered as an id that names nothing: on the path's practice id as the path step answers one, on the
- * input's as the step of the input's ids does, and a list whose filter alone names it lists as for any id.
+ * A call on the practice session is answered by the one practice answerer, and the operation's own code
+ * never runs (EVT-48).
+ *
+ * The step stands right after the ids of the input are resolved and before an idempotency key's kept answer
+ * is looked for: by then who calls, their rate limit, their scope, the operation's permission, the input
+ * and every id are judged as for any session, so a refusal of those is the real one. A call marked as one
+ * on the practice session ({@see PracticeCall}), and a list's call whose filter names it, for a caller it is
+ * given ({@see PracticeAuthorization}) whose path names no record but their own person, is answered here
+ * ({@see PracticeAnswerer}): no transaction is opened, and no answer is kept for an idempotency key. A write
+ * that takes the version a client drew is held to it as any write is, `If-Match` and all. Its answer is
+ * written by the practice session's answer writer ({@see PracticeWriter}) with the operation's own status. An
+ * operation the answerer does not make on a session is answered as an id that names nothing: on the path's
+ * practice id as the path step answers one, on the input's as the step of the input's ids does, and a list
+ * whose filter alone names it lists as for any id.
  */
 final readonly class RespondToPracticeSession
 {
@@ -64,7 +67,6 @@ final readonly class RespondToPracticeSession
     /**
      * Answer a call on the practice session, and pass any other on.
      *
-     * @param  Request  $request  The request, past the step that resolves the input's ids.
      * @param  Closure(Request): Response  $next  The rest of the layer.
      */
     public function handle(Request $request, Closure $next): Response
@@ -113,7 +115,6 @@ final readonly class RespondToPracticeSession
      * declares and the table of ids names ({@see InputIdNames}) is a filter of an id: any other field that holds
      * words shaped as a practice id is no practice call.
      *
-     * @param  Request  $request  The request.
      * @param  array<string, mixed>  $input  The query, as the operation's request validated it.
      */
     private function filtered(Request $request, array $input): ?PracticeCall
@@ -139,9 +140,7 @@ final readonly class RespondToPracticeSession
      * The refusal of a write whose `If-Match` is not the version of the practice record it takes, as the
      * transaction's first act refuses one on a real record; null where it is, or where the write takes none.
      *
-     * @param  Request  $request  The request.
      * @param  array<string, string>  $path  The path's ids.
-     * @param  Caller  $caller  Who is calling.
      */
     private function stale(Request $request, array $path, Caller $caller): ?Refusal
     {
@@ -164,7 +163,6 @@ final readonly class RespondToPracticeSession
     /**
      * The path's ids by parameter: a practice id as it arrived, and a record resolved by its public id.
      *
-     * @param  Route  $route  The route.
      * @return array<string, string>
      */
     private static function pathOf(Route $route): array
@@ -183,8 +181,6 @@ final readonly class RespondToPracticeSession
     /**
      * The input as the operation's form request validated it; none for an operation that takes none.
      *
-     * @param  Request  $request  The request.
-     * @param  Route  $route  The route.
      * @return array<string, mixed>
      */
     private function inputOf(Request $request, Route $route): array

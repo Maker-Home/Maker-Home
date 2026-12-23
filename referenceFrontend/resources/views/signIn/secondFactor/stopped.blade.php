@@ -1,8 +1,8 @@
 {{--
     A step after the first factor that cannot go on (App\Services\SignIn\SecondFactorStepPage::stopped()):
-    the server's words, and the way to start again. A sign-in that waited too long, or a link that no
-    longer works, can only be started again; any other refusal, a wait among them, can also be tried
-    again from the step's own address.
+    the server's words, and the way to start again. A sign-in that waited too long, or a link that does
+    not work, can only be started again; any other refusal, a wait among them, can also be tried again
+    from the step's own address.
 --}}
 <x-layouts.public title="Your second factor" width="reading">
     <x-page-header title="Your second factor" />

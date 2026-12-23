@@ -13,20 +13,19 @@ use Illuminate\Routing\Route;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The step that ends refused a call whose input names, by a field the step that resolves the input's ids only looks
- * for, an id of none (SEC-10, API-1; docs/codingStandards.md, the order of steps). The operation runs
- * first, inside its transaction ({@see WrapInTransaction}): it takes that field's record where it takes it
- * ({@see InputRecords::one()}), finds none there, and refuses it as it refuses a record of it the caller may not use,
- * so every refusal it gives before it takes the record (who the caller is, what the request asks, the state of
- * the path's record) answers an id of none as it answers a real record, and the two are answered alike
- * ({@see ResolveInputIds}).
+ * A call whose input names an id of none, by a field the step that resolves the input's ids only looks for,
+ * ends refused, and an id of none is answered exactly as a record the caller may not use (SEC-10, API-1).
  *
- * An operation that answers success all the same, having never taken the record it named, is answered the held
- * refusal in its place, and the transaction is rolled back, since its answer is no longer a success: nothing it wrote
- * is kept, and the job it queued and the hook it announced are rows of that transaction. While the operation runs
- * it may call no plugin and may not commit before a call out ({@see TransactionTry::holdCallsOut()}), so nothing
- * leaves the server. An operation that keeps its own transactions has none to roll back, and is answered the
- * refusal before it runs.
+ * The operation runs first, inside its transaction ({@see WrapInTransaction}): it takes that field's record
+ * where it takes it ({@see InputRecords::one()}), finds none there, and refuses it as it refuses a record the
+ * caller may not use, so every refusal it gives before it takes the record (who the caller is, what the
+ * request asks, the state of the path's record) answers an id of none as it answers a real record
+ * ({@see ResolveInputIds}). An operation that answers success all the same, having never taken the record it
+ * named, is answered the held refusal in its place, and the transaction is rolled back, since its answer is
+ * not a success: nothing it wrote is kept, and the job it queued and the hook it announced are rows of that
+ * transaction. While the operation runs it may call no plugin and may not commit before a call out
+ * ({@see TransactionTry::holdCallsOut()}), so nothing leaves the server. An operation that keeps its own
+ * transactions has none to roll back, and is answered the refusal before it runs.
  */
 final readonly class RefuseUnknownInputIds
 {
@@ -38,7 +37,6 @@ final readonly class RefuseUnknownInputIds
     /**
      * Run the operation, and answer the id of none held where it answered success.
      *
-     * @param  Request  $request  The request, inside its transaction.
      * @param  Closure(Request): Response  $next  The rest of the layer.
      */
     public function handle(Request $request, Closure $next): Response

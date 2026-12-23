@@ -18,17 +18,17 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /sign-in/link`: press the sign-in link this browser opened (SEC-20, SEC-32, R96), by
- * `pressSignInLink`, which names the opening the form carried: the server's session for this browser knows the
- * link, and refuses a press that names another opening than the one it holds (`anotherLinkOpened`), which
- * comes back to the press page in its words. Signed in, the browser goes on to the finish of a sign-in; with a
- * second factor to give, to its step for the link. A link that does not work comes back to the press page,
- * which says so; any other refusal comes back to the press page in the API's words. A second press moments
- * later is the server's to answer as the first.
+ * `POST /sign-in/link`: press the sign-in link this browser opened, by `pressSignInLink`, which names the
+ * opening the form carried (SEC-20, SEC-32).
  *
- * The form carries the id of the opening its page was drawn for ({@see OpenedLink::FIELD}). Where that is not
- * the opening of the link open in this browser now, another link landed after the page was drawn, and nothing
- * is sent: the browser goes to the page of the link that is open, which names it (SEC-32, S-13).
+ * The server's session for this browser knows the link, and refuses a press that names another opening
+ * than the one it holds (`anotherLinkOpened`), which comes back to the press page in its words. Signed in,
+ * the browser goes on to the finish of a sign-in; with a second factor to give, to its step for the link.
+ * A link that does not work comes back to the press page, which says so; any other refusal comes back to
+ * the press page in the API's words. A second press moments later is the server's to answer as the first.
+ * The form carries the id of the opening its page was drawn for ({@see OpenedLink::FIELD}). Where that is
+ * not the opening of the link open in this browser now, another link landed after the page was drawn, and
+ * nothing is sent: the browser goes to the page of the link that is open, which names it (SEC-32).
  */
 #[RespondsWith(PageReason::FlowStep)]
 final readonly class PressLink

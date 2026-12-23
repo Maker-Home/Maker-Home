@@ -18,18 +18,16 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Checks a key sent in `MH-Integration-Key` against the stored keys (API-22, INT-14): the
- * API layer's caller-identifying step asks it, for a key alone and for a frontend's key beside a
- * person's token alike (API-17).
+ * Checks a key sent in `MH-Integration-Key` against the stored keys (API-22, INT-14), for a key alone and
+ * for a frontend's key beside a person's token alike (API-17).
  *
  * A live key is stamped as having called, at most once a minute ({@see KeyHealth}), with what its
  * program said of itself in its `User-Agent` ({@see StatedClient}), and its call is
  * counted against the address it came from, which raises a security event when the key has not called
  * from there before ({@see KeyAddresses}). A value that is no
  * key, a wrong secret behind a right short id, and a key revoked or past its end are all the same
- * answer, none, which the step refuses as `noCredential` and counts as a refused credential.
- *
- * A first-party frontend's key, one that holds `system.signIn.pass` and so passes on what people type to
+ * answer, none, which is refused as `noCredential` and counted as a refused credential. A first-party
+ * frontend's key, one that holds `system.signIn.pass` and so passes on what people type to
  * sign in (API-13, SEC-28), is watched more closely, since whoever holds it can try passwords for every
  * browser it speaks for. Its first call, from the first address it ever calls from, alerts at once, as an
  * error, once for each key: a key that signs people in went into use, and from where. A call of one from
@@ -37,13 +35,11 @@ use Psr\Log\LoggerInterface;
  * every key raises. Each alert is about the key and the address, as they are counted
  * ({@see KeyAddresses::countedAs()}: a private network is one address), so two keys or two addresses
  * are two alerts. The address is the connection's, read before any address the key states is believed,
- * so a thief who states the frontend's usual address still alerts.
- *
- * Such a key that has outlived its maker, who is gone, suspended or no longer holds every permission it
- * was given, goes on working, so that nobody is locked out of signing in, and is reported once for each
+ * so a thief who states the frontend's usual address still alerts. Such a key that has outlived its
+ * maker, who is gone, suspended or does not hold every permission it was given any more, goes on working, so that nobody is locked out of signing in, and is reported once for each
  * spell of outliving its maker: one security event naming the key and its maker, which reaches the
  * security events list, and one alert about the key. The claim to report is taken under a lock on the
- * key, so two calls at once report once. Once the key no longer outlives its maker, because the maker's
+ * key, so two calls at once report once. Once the key has stopped outliving its maker, because the maker's
  * holding was given again or another admin replaced the key and so became its maker, the claim is
  * forgotten, and the next spell is reported again; a new maker is a claim of its own. The answer is a new
  * key made by a current system admin, and this one revoked.
@@ -105,7 +101,7 @@ final readonly class StoredKeyVerifier implements IntegrationKeyVerifier
 
     /**
      * The key a frontend carries for a browser, when it is a live key, stamped with what its own program
-     * last said of itself left as it was.
+     * last said of itself kept.
      *
      * @param  string  $presentedKey  The header's value, exactly as sent.
      * @param  string  $calledFrom  The address the frontend states for the browser.

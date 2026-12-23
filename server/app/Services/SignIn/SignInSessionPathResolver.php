@@ -24,7 +24,6 @@ final readonly class SignInSessionPathResolver implements PathRecordResolver
     /**
      * The session an id names.
      *
-     * @param  string  $value  The path segment.
      * @param  array<string, object>  $resolvedBefore  The records before it: `personId`, the person.
      */
     #[\Override]

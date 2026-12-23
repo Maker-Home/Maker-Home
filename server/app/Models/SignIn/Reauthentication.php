@@ -33,7 +33,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property list<string> $record_ids The public ids its path names, in order.
  * @property ?string $redirect_uri Null for a reauthentication a first-party frontend asked, which the server's pages never give.
  * @property ?string $state The client's value, sent back with the browser; null exactly when the address is.
- * @property CarbonImmutable $expires_at When the reauthentication can no longer be given.
+ * @property CarbonImmutable $expires_at The moment from which the reauthentication cannot be given.
  * @property ?CarbonImmutable $given_at
  * @property ?SignInFactor $given_with The factor the person proved again with.
  * @property CarbonImmutable $created_at

@@ -26,9 +26,9 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The limits of the token address, under the sign-in rate limit class (SEC-7, SEC-54,
- * SEC-55, API-14, API-17, R109, R203): counted by the browser a call is made for, never by the frontend
- * that makes it, so one browser cannot spend what everyone signed in through that frontend shares.
+ * The limits of the token address, under the sign-in rate limit class (SEC-7, SEC-54, SEC-55, API-14,
+ * API-17): counted by the browser a call is made for, never by the frontend that makes it, so one
+ * browser cannot spend what everyone signed in through that frontend shares.
  *
  * A frontend presents its integration key there, beside its client secret, and states the browser's
  * address in `MH-Caller-Address`. The address a call is counted by is the caller's, as the one
@@ -37,7 +37,7 @@ use Symfony\Component\HttpFoundation\Response;
  * since a client's id is public.
  *
  * Nothing about the address is checked before the credential, nor before the library has judged the
- * call (R203). A call the library answers with tokens is counted against no address and is never
+ * call (API-14). A call the library answers with tokens is counted against no address and is never
  * refused by one, so what a stranger at a shared address spends, on the pages or here, does not stop a
  * browser there from exchanging its code or renewing its token. A call answered without tokens is
  * counted against its address by the sign-in class's number for a source, under a name of its own apart
@@ -96,7 +96,6 @@ final readonly class TokenEndpointLimiter
      * Work out the address a call to the token address is counted by, and keep it on the request; nothing
      * is counted against the address yet.
      *
-     * @param  Request  $request  The call, whose connection the layer has read.
      * @return ?RefusalResponse The answer when the call goes no further: `noCredential` for a key that is
      *                          not live, `invalidArgument` for a stated address that is not one, `addressBlocked`
      *                          for a blocked one, and `overLimit` with `Retry-After` for a key that is not
@@ -122,7 +121,6 @@ final readonly class TokenEndpointLimiter
      * given its own answer.
      *
      * @param  Request  $request  The call, which {@see prepareCall()} let go on.
-     * @param  Response  $response  What the token address answered.
      * @return Response The answer, or `overLimit` with `Retry-After` in place of an answer without tokens
      *                  once the address is past the sign-in class's number of calls or of failures;
      *                  `invalid_grant` to a call a live frontend's key vouched for is given as it is.
@@ -189,11 +187,10 @@ final readonly class TokenEndpointLimiter
     }
 
     /**
-     * Count a code or a renewal value against its sign-in session.
+     * Count a code or a renewal value against its sign-in session. The count is written once the call's
+     * transaction has ended; a failure to write it is logged and throws nothing, so tokens already
+     * committed are still given.
      *
-     * @param  SignInSession  $session  The session the value was issued under.
-     *                                  The count is written once the call's transaction has ended; a failure to write it is logged and
-     *                                  throws nothing, so tokens already committed are still given.
      * @return ?RefusalResponse The answer `overLimit` with `Retry-After` when the session is over its
      *                          brake; null when it may go on, already counted.
      */

@@ -25,51 +25,44 @@ use Illuminate\Contracts\Container\Container;
 use Illuminate\Validation\Rules\Enum;
 
 /**
- * The schemas of an operation's input, from its form request's rules (API-1, SEC-17):
- * the query parameters of a GET or DELETE, or the JSON body of a POST, PUT or PATCH.
+ * The schemas of an operation's input, from its form request's rules (API-1, SEC-17): the query
+ * parameters of a GET or DELETE, or the JSON body of a POST, PUT or PATCH.
  *
  * Each field's rules are translated one by one, and a rule without a translation stops the generator
- * with the field and the rule, so the contract never says less than the validator checks.
- *
- * - Presence: `required`, `present` (there, though it may be empty), `sometimes`, `nullable`; `bail`
- *   says nothing a caller sees. `required` and `required_with` refuse null, so either beside `nullable`
- *   stops the generator; a list of values that may be null takes null among its values. Both `required` and `present` are a required field. Laravel reads
- *   `required` on a named child as required whatever its parent, so it is taken only where the parent
- *   is surely there; under a parent that may be left out or null, a field that must be there whenever
- *   its parent is says `required_with:<its parent>`, and the parent says `min:1`, since an empty parent
- *   would pass it. `present_with:<its parent>` is the same for a field that must be there and may be
- *   null. `required_without:<field>`, a field needed where another is not sent, may be left out as far
- *   as a schema can say, so its description says when it is needed.
- * - Type: exactly one of `string`, `integer`, `numeric`, `boolean` (in a body; a query's is
- *   {@see QueryBoolean}, since the rule refuses the text `true`), `list` (items under `field.*`), or
- *   `array` (named fields under `field.name`, or values under `field.*`, which make a map), or an enum
- *   rule (`Rule::enum(MembershipStatus::class)`), or a rule object that {@see DeclaresSchema}, where a free-form
- *   object (`x-freeForm`) declares no fields.
- * - Bounds: `min`, `max`, `between`, `size`, read as lengths, numbers, items or fields by the type. A
- *   body that must carry some of its fields says so with {@see MinimumFields} on the form request.
- * - Values: `in` (and `Rule::in`), `email`, `url`, `regex:/.../` without flags, `distinct` on a list's
- *   items and nowhere else, `date_format:Y-m-d` (a day) and every ISO 8601 format of a moment at once. Each but
- *   `distinct` is kept by text alone, so it names the type where no other rule does.
- * - Blanks: the API layer refuses a blank string in any field but the caller's own values, and
- *   `required` and `required_with` refuse an empty text, list or object, so such a field is written with
- *   a least length, number of items or number of fields of one. `sometimes` beside `required` stops it.
- * - Words: what a field means, which no rule can say, is {@see Describes} on the form request, for a
- *   field of the query or the body, a key inside it, or the body as a whole. A request that checks its
- *   input in `after()` keys each check by the field it can fail, and says what it checks of each such
- *   field, or stops the generator.
- * - Defaults and examples: {@see InputDefault} is a field's `default`, and {@see Example} the body's
- *   `examples`.
- * - Names: an object the request names with {@see NamedInput} is written once as a named schema, and
- *   referred to wherever an operation takes it.
- * - Secrets: a field the request declares a secret with {@see SecretInput}, or a token an outside system
- *   gave with {@see ExternalTokenInput}, is marked `x-secret`, on the
- *   field's outermost schema, so a client can keep it out of its traces and logs (LOG-3,
- *   R269). A secret travels in a JSON body and never in a query, and is said once, of a key the rules
- *   declare.
- * - Types of body: a JSON body, an opaque body ({@see OpaqueBodyRequest}), a file ({@see FileBodyRequest},
- *   sent by a PUT or a POST, which declares no field), or a form ({@see FormBodyRequest}, sent by a POST,
- *   each of whose fields is text). A POST may take one field in its query and not its body
- *   ({@see InQuery}): a text or a number its rules declare at the top of its input.
+ * with the field and the rule, so the contract never says less than the validator checks. Presence:
+ * `required`, `present` (there, though it may be empty), `sometimes`, `nullable`; `bail` says nothing a
+ * caller sees; `required` and `present` are a required field; `required` and `required_with` refuse null,
+ * so either beside `nullable` stops the generator, and a list of values that may be null takes null among
+ * its values. Laravel reads `required` on a named child as required whatever its parent, so it is taken
+ * only where the parent is surely there; under a parent that may be left out or null, a field that must
+ * be there whenever its parent is says `required_with:<its parent>`, and the parent says `min:1`, since
+ * an empty parent would pass it; `present_with:<its parent>` is the same for a field that must be there
+ * and may be null; `required_without:<field>`, a field needed where another is not sent, may be left out
+ * as far as a schema can say, so its description says when it is needed. Type: exactly one of `string`,
+ * `integer`, `numeric`, `boolean` (in a body; a query's is {@see QueryBoolean}, since the rule refuses
+ * the text `true`), `list` (items under `field.*`), `array` (named fields under `field.name`, or values
+ * under `field.*`, which make a map), an enum rule (`Rule::enum(MembershipStatus::class)`), or a rule
+ * object that {@see DeclaresSchema}, where a free-form object (`x-freeForm`) declares no fields. Bounds:
+ * `min`, `max`, `between`, `size`, read as lengths, numbers, items or fields by the type; a body that must
+ * carry some of its fields says so with {@see MinimumFields} on the form request. Values: `in` (and
+ * `Rule::in`), `email`, `url`, `regex:/.../` without flags, `distinct` on a list's items and nowhere
+ * else, `date_format:Y-m-d` (a day) and every ISO 8601 format of a moment at once; each but `distinct` is
+ * kept by text alone, so it names the type where no other rule does. Blanks: the API layer refuses a
+ * blank string in any field but the caller's own values, and `required` and `required_with` refuse an
+ * empty text, list or object, so such a field is written with a least length, number of items or number
+ * of fields of one; `sometimes` beside `required` stops it. Words: what a field means, which no rule can
+ * say, is {@see Describes} on the form request, for a field of the query or the body, a key inside it, or
+ * the body as a whole; a request that checks its input in `after()` keys each check by the field it can
+ * fail, and says what it checks of each such field, or stops the generator. {@see InputDefault} is a
+ * field's `default`, and {@see Example} the body's `examples`; an object the request names with
+ * {@see NamedInput} is written once as a named schema, and referred to wherever an operation takes it. A
+ * field the request declares a secret with {@see SecretInput}, or a token an outside system gave with
+ * {@see ExternalTokenInput}, is marked `x-secret` on the field's outermost schema, so a client can keep it
+ * out of its traces and logs (LOG-3); a secret travels in a JSON body and never in a query, and is said
+ * once, of a key the rules declare. The body is JSON, an opaque body ({@see OpaqueBodyRequest}), a file
+ * ({@see FileBodyRequest}, sent by a PUT or a POST, which declares no field), or a form
+ * ({@see FormBodyRequest}, sent by a POST, each of whose fields is text); a POST may take one field in its
+ * query and not its body ({@see InQuery}): a text or a number its rules declare at the top of its input.
  */
 final readonly class RuleSchemas
 {
@@ -921,7 +914,6 @@ final readonly class RuleSchemas
     /**
      * The schema of an enum rule: the enum's own schema, or the values it is narrowed to.
      *
-     * @param  Enum  $rule  The rule.
      * @param  SchemaRegistry  $registry  Where named schemas go.
      * @param  string  $where  The field, for an error.
      * @return array<string, mixed>

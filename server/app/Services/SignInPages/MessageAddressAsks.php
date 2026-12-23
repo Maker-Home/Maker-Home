@@ -11,8 +11,8 @@ use Illuminate\Cache\RateLimiter;
 use Illuminate\Contracts\Cache\Repository;
 
 /**
- * The day's number of asks for a link that confirms an address a person's messages go to (docs/design.md
- * SEC-14, SEC-16, R242, R249): asks are counted, never links made, so an ask for an address another
+ * The day's number of asks for a link that confirms an address a person's messages go to (SEC-14,
+ * SEC-16, NTF-7): asks are counted, never links made, so an ask for an address another
  * person signs in with, which makes no link, spends one of the person's number as any other does, and
  * the answer never tells who is on file; and a try of the same ask again, after a transport could not take
  * it, spends nothing more, so a transport that fails for a while never uses up the person's day.
@@ -41,7 +41,6 @@ final readonly class MessageAddressAsks
     /**
      * Whether an ask is within the person's day's number, counting it the first time it is seen.
      *
-     * @param  Person  $person  The person whose address it is.
      * @param  string  $ask  The ask's id, the same on every try of it.
      */
     public function within(Person $person, string $ask): bool

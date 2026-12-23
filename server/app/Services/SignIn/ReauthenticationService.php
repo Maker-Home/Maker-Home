@@ -47,9 +47,9 @@ use Psr\Clock\ClockInterface;
  * script cannot answer a prompt and the token is its person's own sign-in (API-18), and so does a key that
  * calls alone, which does whatever its permissions allow (API-22, PRM-14); nothing is recorded or claimed
  * for either. A key beside a person's token is that person's call, and is asked as the token is. A link's token and a hand-over's never have one. One asked for an operation
- * that asks for a recent reauthentication, and given within the setting's seconds, is a recent reauthentication for every such
+ * that asks for a standing reauthentication, and given within the setting's seconds, is a standing reauthentication for every such
  * operation. One asked for an operation that asks each time counts for one call of that operation on
- * exactly the records it was asked for, once, within its own shorter setting, and never as a recent
+ * exactly the records it was asked for, once, within its own shorter setting, and never as a standing
  * reauthentication: the API layer's step names it here, and the call claims it as the first statement of its own
  * transaction ({@see claim()}), so a call
  * refused or failed afterwards rolls the claim back and leaves the reauthentication unused. Of two calls racing for
@@ -70,17 +70,6 @@ final readonly class ReauthenticationService implements ReauthenticationReposito
 {
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
-     * @param  ClockInterface  $clock  The time now.
-     * @param  SettingsReader  $settings  How long a reauthentication counts and waits.
-     * @param  SignInSessionRepository  $sessions  Whether the reauthentication's session is live.
-     * @param  WorkingStore  $working  The claims that a reauthentication was used.
-     * @param  PendingReauthenticationUses  $pending  The reauthentications the current call will use.
-     * @param  Router  $router  The operations, to find the one a reauthentication is asked for.
-     * @param  OperationDeclarations  $operations  What each operation declares.
-     * @param  SignInPageUrls  $pages  Where a reauthentication is given.
-     * @param  SecondFactorStates  $secondFactors  Whether a person proves with a second factor.
-     * @param  ReauthenticationSwitch  $switch  Whether a reauthentication is asked at all.
-     * @param  DevelopmentSignIns  $development  Whether the second factor is stood in for here.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -101,9 +90,7 @@ final readonly class ReauthenticationService implements ReauthenticationReposito
      * Whether a reauthentication that counts is there for this call; one for `each` is named to be used. Always
      * there, and nothing named, while no reauthentication is asked.
      *
-     * @param  Caller  $caller  Who is calling.
-     * @param  ReauthenticationAsked  $asked  `each`, or `recent` and `recentForOthers` alike: a recent one.
-     * @param  string  $operationId  The operation.
+     * @param  ReauthenticationAsked  $asked  `each`, or `recent` and `recentForOthers` alike: a standing one.
      * @param  list<string>  $recordIds  The ids in its path, in order.
      */
     #[\Override]
@@ -184,11 +171,9 @@ final readonly class ReauthenticationService implements ReauthenticationReposito
     }
 
     /**
-     * Ask for a reauthentication, for an operation that declares one or that asks a recent one in its own
+     * Ask for a reauthentication, for an operation that declares one or that asks a standing one in its own
      * code in some cases ({@see OperationDeclaration::mayAskReauthentication()}).
      *
-     * @param  CurrentAccessToken  $token  The token the call is made with.
-     * @param  string  $operationId  The operation.
      * @param  array<string, string>  $pathParameters  Its path parameters, by name.
      * @param  ?string  $returnUrl  Where to send the browser back; null for a first-party frontend's own dialog.
      * @param  ?string  $state  The client's value; null exactly when the address is.
@@ -253,7 +238,6 @@ final readonly class ReauthenticationService implements ReauthenticationReposito
     /**
      * A reauthentication waiting to be given, on the browser's own session.
      *
-     * @param  string  $publicId  The reauthentication's id.
      * @param  SignInSession  $browser  The session the browser is signed in to at the sign-in pages.
      */
     #[\Override]
@@ -291,9 +275,7 @@ final readonly class ReauthenticationService implements ReauthenticationReposito
      * Record that the person has proven again, after checking once more, under the reauthentication's lock, that it
      * still waits on the browser's own session.
      *
-     * @param  Reauthentication  $reauthentication  The reauthentication.
      * @param  SignInSession  $browser  The session the browser is signed in to at the sign-in pages.
-     * @param  SignInFactor  $factor  What they proved with.
      */
     #[\Override]
     public function grant(Reauthentication $reauthentication, SignInSession $browser, SignInFactor $factor): Reauthentication|Refusal
@@ -349,10 +331,8 @@ final readonly class ReauthenticationService implements ReauthenticationReposito
     /**
      * The newest reauthentication a first-party frontend asked with no return address that still waits on the
      * session, for the same operation and records: what asking again answers, so a dialog drawn again
-     * keeps its reauthentication (S-21). Null where none waits.
+     * keeps its reauthentication (SEC-59). Null where none waits.
      *
-     * @param  SignInSession  $session  The token's sign-in session.
-     * @param  string  $operationId  The operation.
      * @param  list<string>  $recordIds  The ids its path names, in order.
      */
     private function waitingInDialog(SignInSession $session, string $operationId, array $recordIds): ?Reauthentication
@@ -371,11 +351,10 @@ final readonly class ReauthenticationService implements ReauthenticationReposito
 
     /**
      * The operations that ask for a type of reauthentication, by the names the contract gives them. Those that ask
-     * a recent one of others alone are counted with those that ask a recent one, since what they are given is one,
-     * and so are those that ask a recent one in their own code in some cases
+     * a standing one of others alone are counted with those that ask a standing one, since what they are given is one,
+     * and so are those that ask a standing one in their own code in some cases
      * ({@see OperationDeclaration::asksRecentInSomeCases()}).
      *
-     * @param  ReauthenticationAsked  $asked  The type.
      * @return list<string>
      */
     private function operationsAsking(ReauthenticationAsked $asked): array
@@ -387,7 +366,7 @@ final readonly class ReauthenticationService implements ReauthenticationReposito
                 continue;
             }
             $declared = $this->operations->read($route);
-            // An operation that asks a recent one in its own code in some cases is given a recent one.
+            // An operation that asks a standing one in its own code in some cases is given a standing one.
             if (in_array($declared->reauthentication, $asking, true) || ($asked === ReauthenticationAsked::Recent && $declared->asksRecentInSomeCases())) {
                 $operationIds[] = $declared->operationId;
             }

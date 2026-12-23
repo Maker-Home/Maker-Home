@@ -14,9 +14,9 @@ use Carbon\CarbonImmutable;
 use Psr\Clock\ClockInterface;
 
 /**
- * The first-party frontend on file, and its home page (docs/design.md section 5, API-13, OPS-31): where
- * Done on the recovery codes of a first set-up leads when nothing kept leads on, and where a link that no
- * call caused lands. The first-party frontend is the registered client a live key holding the mark names
+ * The first-party frontend on file, and its home page (`reference/architecture.md`, API-13, OPS-31):
+ * where a first set-up leads when nothing kept leads on, and where a link that no call caused lands.
+ * The first-party frontend is the registered client a live key holding the mark names
  * (API-17); where more than one is so named, the earliest registered. Its home is the origin of the first
  * of its return addresses that has one ({@see FrontendOrigin}), with the path `/`. The frontend whose
  * key a call came through is read here too: the origin the call stated, checked against that key's
@@ -72,7 +72,6 @@ final readonly class FrontendHome implements FrontendOrigins
      * first of its return addresses that has one. Null for any other key: one revoked or run out, one
      * without the mark, or one whose client was removed ({@see LinkLandings}).
      *
-     * @param  string  $keyId  The key's public id.
      * @return ?string As `https://host[:port]`, with no path.
      */
     public function originThrough(string $keyId): ?string
@@ -87,7 +86,6 @@ final readonly class FrontendHome implements FrontendOrigins
      * of the return addresses of the registered client that live marked key names; null otherwise, so an
      * origin that fails is dropped and never trusted.
      *
-     * @param  string  $keyId  The key's public id.
      * @param  string  $stated  What the call stated in `MH-Frontend-Origin`.
      * @return ?string As `https://host[:port]`, in canonical form.
      */
@@ -107,8 +105,6 @@ final readonly class FrontendHome implements FrontendOrigins
      * Whether an origin is still that of a first-party frontend: of a return address of a registered client
      * that a live key holding the mark names. An origin a call stated, kept until a worker sends a link, is
      * asked again here, since the key or the client may be gone by then.
-     *
-     * @param  string  $origin  The origin as text.
      */
     public function isFirstParty(string $origin): bool
     {
@@ -131,7 +127,6 @@ final readonly class FrontendHome implements FrontendOrigins
      * asked on the pages lands on ({@see LinkLandings::sentFrom()}).
      *
      * @param  string  $clientId  The client's id, as the authorization address was given it.
-     * @param  string  $returnUrl  The return address it was given.
      * @return ?string As `https://host[:port]`, with no path.
      */
     public function originOf(string $clientId, string $returnUrl): ?string
@@ -148,7 +143,6 @@ final readonly class FrontendHome implements FrontendOrigins
     /**
      * The origin of the first of a client's return addresses that has one.
      *
-     * @param  Client  $client  The client.
      * @return ?string As `https://host[:port]`, with no path.
      */
     private static function homeOf(Client $client): ?string

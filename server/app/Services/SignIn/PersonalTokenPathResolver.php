@@ -23,7 +23,6 @@ final readonly class PersonalTokenPathResolver implements PathRecordResolver
     /**
      * The personal token an id names.
      *
-     * @param  string  $value  The path segment.
      * @param  array<string, object>  $resolvedBefore  The records before it: `personId`, the person.
      */
     #[\Override]

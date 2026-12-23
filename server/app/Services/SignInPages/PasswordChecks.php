@@ -13,16 +13,15 @@ use Illuminate\Http\Request;
 use Psr\Log\LoggerInterface;
 
 /**
- * A password typed on a sign-in page, as every page that takes one checks it (SEC-7,
- * SEC-20, SEC-28, SEC-63, AUD-3, R97, R99): the sign-in page, the reauthentication's page and the security
- * pages.
+ * A password typed on a sign-in page, as every page that takes one checks it (SEC-7, SEC-20, SEC-28,
+ * SEC-63, AUD-3).
  *
  * The guess is counted against the address it is for, with its source, before it is checked ({@see
  * WrongPasswords}); while a wait after that source's wrong guesses runs, or past the address's day of
  * wrong guesses from strangers, it is held, unchecked, and the page answers as it does a wrong password,
  * with the time left to wait or the words that say to use a link, the same for an address on file and
- * one that is not (R202, R240). A
- * right password, and a right one that is too short, are taken back off the count. A wrong one is recorded: a warning in the log naming the person's id where
+ * one that is not. A right password, and a right one that is too short, are taken back off the count. A
+ * wrong one is recorded: a warning in the log naming the person's id where
  * the address named one and the keyed fingerprint of the address ({@see AddressFingerprints}), never the
  * address or the password; and a
  * security event of its own type against the caller's address, and another against the fingerprint of the
@@ -57,10 +56,8 @@ final readonly class PasswordChecks
     /**
      * Check a password typed for an address.
      *
-     * @param  Request  $request  The page's request, for the caller's address.
      * @param  ?Person  $person  The person the address named, who may sign in; null for nobody.
      * @param  string  $countedAs  What guesses are counted against: the address typed, or the person's sign-in address.
-     * @param  string  $password  The password typed.
      * @param  bool  $takesTemporary  Whether a temporary password an admin set is answered as one, as signing in
      *                                takes it ({@see Passwords::check()}).
      *
@@ -92,7 +89,6 @@ final readonly class PasswordChecks
     /**
      * What a page tells a person whose password was held: how long to wait before trying again.
      *
-     * @param  Request  $request  The page's request.
      * @param  string  $countedAs  What the guess was counted against, as given to {@see check()}.
      */
     public function heldWords(Request $request, string $countedAs): string

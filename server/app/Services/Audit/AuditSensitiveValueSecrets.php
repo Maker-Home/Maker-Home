@@ -13,9 +13,9 @@ use App\Support\Settings\StoredSecret;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The values the audit trail keeps apart from its entries, as a re-encryptable store (docs/design.md
- * SEC-64, AUD-6, AUD-9): each one is named by its public id, the id its entry holds, and is encrypted
- * again under the current keys so that a retired master key can leave the environment.
+ * The values the audit trail keeps apart from its entries, as a re-encryptable store (SEC-64, AUD-6,
+ * AUD-9): each one is named by its public id, the id its entry holds, and is encrypted again under the
+ * current keys so that a retired master key can leave the environment.
  *
  * A kept-apart value is only ever added or removed: the database refuses an UPDATE of its table. So a
  * value is encrypted again by removing its row and adding it back, in the one transaction, with the same
@@ -25,13 +25,12 @@ use Illuminate\Database\ConnectionResolverInterface;
  * lets the trail delete a kept-apart value and insert one, and nothing else. The lock on the record's
  * kept-apart values ({@see AuditPath::keptApartValuesLock()}) is taken first, and a removal of that
  * record's values takes it before it reads them: so a removal at the same moment either ran first, and
- * there is nothing to encrypt, or waits until the value is back, and removes it.
- *
- * The lock is held until the caller's transaction ends, one for each record whose value it encrypts
- * again, so the caller commits a bounded number at a time: the database's table of locks is shared by
- * every connection and holds a few thousand. Each value names its lock, and the caller takes a batch's
- * in the order of their names, as a removal of several records' values does, so neither holds a lock the
- * other waits for. It is first asked for without waiting, and waited for only when another holds it.
+ * there is nothing to encrypt, or waits until the value is back, and removes it. The lock is held until
+ * the caller's transaction ends, one for each record whose value it encrypts again, so the caller commits
+ * a bounded number at a time: the database's table of locks is shared by every connection and holds a
+ * few thousand. Each value names its lock, and the caller takes a batch's in the order of their names, as
+ * a removal of several records' values does, so neither holds a lock the other waits for. It is first
+ * asked for without waiting, and waited for only when another holds it.
  */
 final readonly class AuditSensitiveValueSecrets implements ReencryptableStore
 {
@@ -101,7 +100,6 @@ final readonly class AuditSensitiveValueSecrets implements ReencryptableStore
      * locked, it is read under the lock on its record's kept-apart values, taken as {@see reencrypt()}
      * takes it, so what it says holds until the caller's transaction ends.
      *
-     * @param  string  $valueId  The value's public id.
      * @param  bool  $locked  Whether to read it under the lock, inside the caller's transaction.
      * @return ?KeptValueReading Null when there is no such value.
      *
@@ -151,7 +149,6 @@ final readonly class AuditSensitiveValueSecrets implements ReencryptableStore
     /**
      * Encrypt one kept-apart value again, read under the lock on its record's kept-apart values.
      *
-     * @param  StoredSecret  $secret  A value {@see listUnderOldKeys()} named.
      * @return bool False when it was removed meanwhile or is already under the current keys.
      *
      * @throws UnreadableSecret When it does not decrypt with the keys this process holds.

@@ -37,32 +37,30 @@ use Psr\Log\LoggerInterface;
  * time, or any mix of the contract's filters, newest first, a page at a time.
  *
  * A page ends where the next begins: it is paged by the shared pager on the entries' positions, and the
- * caller passes back the cursor the page gave. The reader decides nothing about permission. The operation's permission
- * has already let the caller read the trail. A sensitive field's kept-apart values are shown only where
- * the field is a person's ({@see PersonFieldRecords}) and the allowance it is handed says the caller may
- * see that field on that person, as the record stood at that entry: those are decrypted and shown, and
- * every other sensitive change is shown without values, as one whose values were removed is. A value of
- * an entry that moved its record from one person to another belonged to both, and is shown only to a
- * caller who may see it on each. A secret field never has values to show.
- *
- * What is about a person is their own record, what they did, what was done for them, and every record
- * of theirs: one whose `personId` named them at any entry (a contact point, a membership, a role given,
- * a suspension, a second factor), or another field its model declares names a person it belongs to (a
+ * caller passes back the cursor the page gave. The reader decides nothing about permission: the
+ * operation's permission has already let the caller read the trail. A sensitive field's kept-apart values
+ * are shown only where the field is a person's ({@see PersonFieldRecords}) and the allowance it is handed
+ * says the caller may see that field on that person, as the record stood at that entry: those are
+ * decrypted and shown, and every other sensitive change is shown without values, as one whose values were
+ * removed is. A value of an entry that moved its record from one person to another belonged to both, and
+ * is shown only to a caller who may see it on each. A secret field never has values to show. What is
+ * about a person is their own record, what they did, what was done for them, and every record of theirs:
+ * one whose `personId` named them at any entry (a contact point, a membership, a role given, a
+ * suspension, a second factor), or another field its model declares names a person it belongs to (a
  * household or a membership they pay for, a guardianship of theirs as guardian), one their household
  * member's place names (the household), and one that refers to a record of theirs, followed a few steps
- * down (the household's memberships, a membership's paid period, a period's correction). An entry keeps a reference as the
- * referred record's public id and keeps no other value that is one, so a record refers to another when
- * one of its entries holds that id as a field's before or after. The person's records are found first,
- * through the index on what entries changed, and the page is then read from each type of their records,
- * from what they did and from what was done for them, each through its own index, newest first.
- *
- * The trail is also read by transaction (AUD-1): every entry one commit wrote carries the transaction's
- * id, and a page of transactions is paged on the first entry of each that the filter finds, an entry no
- * entry of its transaction before it matches, so each transaction is found once and the page is read
- * through the same indexes as a page of entries, whatever the trail holds. The transactions found are then
- * read in one query, each to as many entries as the page's limit, those the filter matched first, so what
- * was asked for is always among them, with the count of all it holds. An entry
- * written before the trail kept the id is a transaction of its own.
+ * down (the household's memberships, a membership's paid period, a period's correction). An entry keeps a
+ * reference as the referred record's public id and keeps no other value that is one, so a record refers
+ * to another when one of its entries holds that id as a field's before or after. The person's records are
+ * found first, through the index on what entries changed, and the page is then read from each type of
+ * their records, from what they did and from what was done for them, each through its own index, newest
+ * first. The trail is also read by transaction (AUD-1): every entry one commit wrote carries the
+ * transaction's id, and a page of transactions is paged on the first entry of each that the filter finds,
+ * an entry no entry of its transaction before it matches, so each transaction is found once and the page
+ * is read through the same indexes as a page of entries, whatever the trail holds. The transactions found
+ * are then read in one query, each to as many entries as the page's limit, those the filter matched
+ * first, so what was asked for is always among them, with the count of all it holds. An entry with no
+ * transaction id is a transaction of its own.
  */
 final readonly class AuditReader
 {
@@ -321,8 +319,6 @@ final readonly class AuditReader
      * One page of the entries a filter asks for, newest first, paged by the shared pager on the
      * entries' positions.
      *
-     * @param  AuditFilter  $filter  Which entries.
-     * @param  AuditReadAllowance  $allowance  What the caller may see.
      * @param  PageRequest  $page  The page asked for: its cursor, its limit, and whether it carries how many
      *                             entries the filter asks for on every page, counted to one past the count's
      *                             limit ({@see CursorPager::countUpTo()}).
@@ -365,12 +361,12 @@ final readonly class AuditReader
     /**
      * One page of the transactions a filter finds, newest first: a transaction is found where any of its
      * entries matches, and is answered with the entries it committed, those the filter matched first and
-     * then the rest, each part oldest first, as many as the page's limit, with how many it holds in all, so a longer one is read on under its own filter. It is paged
-     * by the shared pager on the position of the first entry of each transaction the filter finds, and a
-     * person's history keeps its ceiling of the records it follows.
+     * then the rest, each part oldest first, as many as the page's limit, with how many it holds in all, so
+     * a longer one is read on under its own filter. It is paged by the shared pager on the position of the
+     * first entry of each transaction the filter finds, and a person's history keeps its ceiling of the
+     * records it follows.
      *
      * @param  AuditFilter  $filter  Which transactions: those holding an entry it asks for.
-     * @param  AuditReadAllowance  $allowance  What the caller may see.
      * @param  PageRequest  $page  The page asked for, as {@see read()} takes it; the total counts transactions.
      * @return AuditTransactionPage|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      *
@@ -454,8 +450,8 @@ final readonly class AuditReader
     }
 
     /**
-     * Narrow a query of matching entries to the first of each transaction: an entry written before the
-     * trail kept the transaction's id, or one that no entry of its transaction before it matches. Each
+     * Narrow a query of matching entries to the first of each transaction: an entry with no transaction
+     * id, or one that no entry of its transaction before it matches. Each
      * transaction is then found once, and the test is one look in the index of a transaction's entries.
      *
      * @param  Builder  $query  The query over the entries, already narrowed to the filter.
@@ -485,14 +481,13 @@ final readonly class AuditReader
      * Narrow a query of entries under an alias to those about a person: done by them, done for them, or about
      * one of their records.
      *
-     * @param  Builder  $query  The query.
      * @param  list<string>  $ids  The person's ids: theirs and those merged into theirs.
      * @param  array<string, list<string>>  $records  Their records' ids, by type.
      * @param  'earlier'|'matched'  $alias  The alias the entries are read under in the query.
      */
     private function wherePerson(Builder $query, array $ids, array $records, string $alias): void
     {
-        // The statements are written out for each alias, so no text of a statement is built from a value.
+        // The statements are written out for each alias, so no value goes into the text of a statement.
         [$actor, $for, $record] = $alias === 'earlier'
             ? ['earlier.actor_person_id = ANY(?::text[])', 'earlier.for_person_id = ANY(?::text[])', 'earlier.record_type = ? AND earlier.record_public_id = ANY(?::text[])']
             : ['matched.actor_person_id = ANY(?::text[])', 'matched.for_person_id = ANY(?::text[])', 'matched.record_type = ? AND matched.record_public_id = ANY(?::text[])'];
@@ -509,7 +504,6 @@ final readonly class AuditReader
      * records, each through its own index, newest first and cut at one more than the limit; the pager
      * adds the cursor's condition to every branch.
      *
-     * @param  AuditFilter  $filter  Which entries.
      * @param  list<string>  $ids  The person's ids: theirs and those merged into theirs.
      * @param  array<string, list<string>>  $records  Their records' ids, by type.
      * @param  int  $limit  How many each branch is cut at, less one.
@@ -535,8 +529,6 @@ final readonly class AuditReader
      * page, the entry's row key, position and transaction only. The caller narrows it to the branch's own
      * index.
      *
-     * @param  AuditFilter  $filter  The conditions.
-     * @param  int  $limit  The page size.
      * @param  ?array{0: list<string>, 1: array<string, list<string>>}  $person  Where only the first entry of each transaction is kept, the person's ids and their records' ids by type.
      *
      * @throws \JsonException When a value cannot be written as JSON.
@@ -662,7 +654,7 @@ final readonly class AuditReader
 
     /**
      * The records with an entry whose changes hold any of the patterns, in one statement however many
-     * patterns there are (R583). Each pattern is looked up on its own in the index on what entries changed,
+     * patterns there are (AUD-7, SEC-48). Each pattern is looked up on its own in the index on what entries changed,
      * joined to the list of patterns, so the database never weighs a long list of alternatives against
      * every entry: what the search costs follows the patterns and the entries they find, never the size
      * of the trail, and does not hang on what the database last learned of the table.
@@ -694,9 +686,6 @@ final readonly class AuditReader
 
     /**
      * Narrow a query to a filter's conditions, but for the person it is about.
-     *
-     * @param  Builder  $query  The query over the entries.
-     * @param  AuditFilter  $filter  The conditions.
      *
      * @throws \JsonException When a named record's value cannot be written as JSON.
      */
@@ -768,7 +757,6 @@ final readonly class AuditReader
      * shown without values, as a removed one is.
      *
      * @param  list<object>  $rows  The page's entries.
-     * @param  AuditReadAllowance  $allowance  What the caller may see.
      * @return array<string, array<string, string|int|bool|null>> Value id to its `before` and `after`.
      *
      * @throws \JsonException When a decrypted value or an entry's changes are not JSON.
@@ -867,7 +855,6 @@ final readonly class AuditReader
                 ->where('sequence', '<=', $latest[$type])->orderBy('sequence')->get(['record_public_id', 'sequence', 'changes']);
             $byEntry = [];
             foreach ($history as $entry) {
-                /** @var object{record_public_id: string, sequence: int|string, changes: string} $entry */
                 /** @var list<array{field: string, before?: mixed, after?: mixed}> $changes */
                 $changes = json_decode($entry->changes, true, 8, JSON_THROW_ON_ERROR);
                 $made = [];
@@ -906,7 +893,6 @@ final readonly class AuditReader
     /**
      * One row as a reader is shown it.
      *
-     * @param  object  $row  The entry's row.
      * @param  array<string, array<string, string|int|bool|null>>  $values  The kept-apart values the caller may see.
      *
      * @throws \JsonException When its changes are not JSON.
@@ -975,8 +961,6 @@ final readonly class AuditReader
 
     /**
      * A moment as the database compares it.
-     *
-     * @param  \DateTimeImmutable  $moment  The moment.
      */
     private function moment(\DateTimeImmutable $moment): string
     {

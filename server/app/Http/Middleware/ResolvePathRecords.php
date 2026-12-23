@@ -25,37 +25,34 @@ use Illuminate\Routing\Route;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Step six of an operation (SEC-10, PRM-15): each id in the path resolved to its record, in path
- * order, by the resolver its part registered, and each record judged as it is resolved, the parent first, so a
- * part is never looked for under a parent the caller does not reach. The record takes the parameter's place, so
- * the controller is given the record and never the id.
+ * Each id in the path resolved to its record, in path order, by the resolver its part registered, and each
+ * record judged as it is resolved, the parent first, so a part is never looked for under a parent the caller
+ * does not reach (SEC-10, PRM-15).
  *
- * A record that exists is judged by {@see RecordPermissions::refusalFor()}, by the operation's every-record key
- * and, where it is built in as well, its mine twin, either one answering; a caller it does not reach is refused
- * at the records, whether the record is not theirs or does not exist. An id that names nothing is answered as
- * {@see RecordPermissions::missing()} says: not found only to a caller permitted to be told it, as one who holds
- * the operation's every-record key, or who reached the record a part is under; any other caller is refused
- * exactly as for a record that is not theirs, so nobody tells the two apart by the answer. A public operation
- * asks nothing of a record, and answers an id of none not found, unless its route declares its own answer to a
- * missing record (Laravel's `missing()`), as the record's own read answers it.
- *
- * An operation about the person its path names ({@see OperationDeclaration::$namesPathPerson}) is given only to
- * a caller who may see what its answer needs of that person (R129), before the input, the reauthentication and
- * the operation's own refusals are reached, so nothing is written. An entry of a fixed catalogue that a path
- * names ({@see CatalogueEntryInPath}) is no record and is not judged, nor is an id the operation's own code reads
- * for the caller ({@see ReadByOperationInPath}). A record billed to a person of its own
- * ({@see PathPersonIds::getPayerId()}) is judged for that payer as their own record.
- *
- * Every refusal here but an audience's, and an id that names nothing, is counted as a security event against
- * the caller of an operation that is not public (SEC-28): a caller trying record after record is refused each
- * time, and the count is what shows it, whether the ids name records or not. A record for a set of people the
- * caller is not in names the set and hides nothing (R168), so it is not counted.
- *
- * An id of the practice session (EVT-48) is no record and is not looked for. A caller it is given
- * ({@see PracticeAuthorization}) is marked ({@see PracticeCall}), with the caller's own person beside it and no other
- * record, and refused only as a real session refuses its instructor whose second factor is not live; the step that
- * answers the practice session answers the call. Any other caller, and a practice id beside another record, is
- * answered exactly as an id that names nothing.
+ * The record takes the parameter's place, so the controller is given the record and never the id. A record
+ * that exists is judged by {@see RecordPermissions::refusalFor()}, by the operation's every-record key and,
+ * where it is built-in as well, its mine twin, either one answering; a caller it does not reach is refused
+ * at the records, whether the record is not theirs or does not exist. An id that names nothing is answered
+ * as {@see RecordPermissions::missing()} says: not found only to a caller permitted to be told it, as one who
+ * holds the operation's every-record key, or who reached the record a part is under; any other caller is
+ * refused exactly as for a record that is not theirs, so nobody tells the two apart by the answer. A public
+ * operation asks nothing of a record, and answers an id of none not found, unless its route declares its own
+ * answer to a missing record (Laravel's `missing()`), as the record's own read answers it. An operation
+ * about the person its path names ({@see OperationDeclaration::$namesPathPerson}) is given only to a caller
+ * who may see what its answer needs of that person, before the input, the reauthentication and the
+ * operation's own refusals are reached, so nothing is written. An entry of a fixed catalogue that a path
+ * names ({@see CatalogueEntryInPath}) is no record and is not judged, nor is an id the operation's own code
+ * reads for the caller ({@see ReadByOperationInPath}). A record billed to a person of its own
+ * ({@see PathPersonIds::getPayerId()}) is judged for that payer as their own record. Every refusal here but
+ * an audience's, and an id that names nothing, is counted as a security event against the caller of an
+ * operation that is not public (SEC-28): a caller trying record after record is refused each time, and the
+ * count is what shows it, whether the ids name records or not. A record for a set of people the caller is
+ * not in names the set and hides nothing (CNT-2), so it is not counted. An id of the practice session
+ * (EVT-48) is no record and is not looked for. A caller it is given ({@see PracticeAuthorization}) is marked
+ * ({@see PracticeCall}), with the caller's own person beside it and no other record, and refused only as a
+ * real session refuses its instructor whose second factor is not live; the step that answers the practice
+ * session answers the call. Any other caller, and a practice id beside another record, is answered exactly
+ * as an id that names nothing.
  */
 final readonly class ResolvePathRecords
 {
@@ -77,7 +74,6 @@ final readonly class ResolvePathRecords
     /**
      * Resolve the path's records, judging each as it is resolved.
      *
-     * @param  Request  $request  The request.
      * @param  Closure(Request): Response  $next  The rest of the layer.
      *
      * @throws \LogicException When a path parameter has no resolver, or a route's answer to a missing record is
@@ -154,7 +150,6 @@ final readonly class ResolvePathRecords
      * own person.
      *
      * @param  array<string, object>  $records  The records resolved so far, by parameter.
-     * @param  Caller  $caller  Who is calling.
      */
     private function beside(array $records, Caller $caller): bool
     {

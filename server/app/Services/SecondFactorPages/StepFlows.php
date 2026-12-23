@@ -30,30 +30,28 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Http\Request;
 
 /**
- * The step after the first factor, for a sign-in and for a set-up or reset link (SEC-2,
- * SEC-20, SEC-61, API-13, D117, D199, R96, R128, R270): the one home of its rules, which the step's pages
- * and the first-party operations both call. Each answers a typed outcome, never a page: a {@see StepOffer}
- * where the step is to be shown, and a {@see StepOutcome} that carries the state an operation answers
- * and the address a page sends the browser to. It works on the request's own browser session, which is
- * the pages' session for a page and the session a browser handle names for an operation.
+ * The step after the first factor, for a sign-in and for a set-up or reset link (SEC-2, SEC-20,
+ * SEC-21, SEC-61, API-13, SSO-13): the one home of its rules, run on the server's pages and through a
+ * first-party frontend alike. Each answers a typed outcome, never a page: a {@see StepOffer} where the
+ * step is to be shown, and a {@see StepOutcome} that carries the state an operation answers and the
+ * address a page sends the browser to. It works on the request's own browser session, which is the
+ * pages' session for a page and the session a browser handle names for an operation.
  *
  * A sign-in in progress is finished only once its answer is right: the answer is checked first, since a
  * check counts and claims outside any transaction, and then one transaction of the flow's own starts the
  * sign-in session with both factors, signs the browser in, which gives its session a new id, ends the
  * one it held before and announces a new device. The flow then writes the note that answers a second
- * press of the same answer ({@see SignInPresses}), under the fingerprint the press came with and the one
- * of the new session id. A press is known by the SHA-256 of its session id, or, where the first-party
- * step did not know the handle a press stated and gave it a new one, by the SHA-256 of the handle as
- * stated, which the step keeps on the request under {@see PRESSED_AS}: so a press that arrives twice
- * with the old handle finds the note, and no handle is adopted. At a link's step the right answer is
- * kept in the browser's session for that link, and the link stays unused until the new password is set;
- * an answer pressed again while it is kept goes on with nothing checked or counted.
- *
- * While a challenge plugin is on, an answer from a caller who is nobody is sent with a passing answer to
- * the challenge of signing in, judged before the answer is checked or counted, as every public step of
- * signing in is ({@see SignInChallenges}); a press answered as the first was is not asked again.
- *
- * The flow keeps no state and is made afresh for each request: it is not registered as a singleton.
+ * press of the same answer, under the fingerprint the press came with and the one of the new session id.
+ * A press is known by the SHA-256 of its session id, or, where the first-party step did not know the
+ * handle a press stated and gave it a new one, by the SHA-256 of the handle as stated, kept on the
+ * request under {@see PRESSED_AS}: so a press that arrives twice with the old handle finds the note, and
+ * no handle is adopted. At a link's step the right answer is kept in the browser's session for that link,
+ * and the link stays unused until the new password is set; an answer pressed again while it is kept goes
+ * on with nothing checked or counted. While a challenge plugin is on, an answer from a caller who is
+ * nobody is sent with a passing answer to the challenge of signing in, judged before the answer is
+ * checked or counted, as every public step of signing in is; a press answered as the first was is not
+ * asked again. The flow keeps no state and is made afresh for each request: it is not registered as a
+ * singleton.
  */
 final readonly class StepFlows
 {
@@ -66,19 +64,12 @@ final readonly class StepFlows
     /** What a person is told who has a second factor and no way to give it at this address. */
     public const string NO_WAY_HERE = 'Your second factor cannot be verified here: your passkey works only at the address where you created it, and you have no recovery code left. Sign in there, or ask an admin to reset your second factor.';
 
-    /** What the person is told when the link the step was for no longer works. */
+    /** What the person is told when the link the step was for is used up or expired. */
     private const string LINK_GONE = 'That link has already been used or has expired. Ask for a new one.';
 
     /**
-     * @param  SecondFactorChecks  $checks  The ways a person can prove, and a passkey's challenge.
-     * @param  SecondFactorPagesStep  $step  Checks the answer, finishes the sign-in and keeps a link's reauthentication.
-     * @param  SignIns  $signIns  Signs the browser in.
-     * @param  SignInPresses  $presses  The note a first press leaves, and its look-up.
-     * @param  SignInLinks  $links  The link the browser opened.
      * @param  SignInAccounts  $accounts  The person a link names, while they may sign in.
      * @param  ConnectionResolverInterface  $connections  The one transaction a sign-in is finished in. Its default connection is asked at each call.
-     * @param  WrongAnswers  $wrongAnswers  How long a wait after too many wrong answers still runs.
-     * @param  SignInChallenges  $challenges  The challenge a caller who is nobody answers first.
      */
     public function __construct(
         private SecondFactorChecks $checks,
@@ -95,14 +86,11 @@ final readonly class StepFlows
     /**
      * Begin a step: what it offers, its passkey challenge kept in the browser's session; or, where it
      * cannot be shown, where the browser goes instead. A sign-in in progress that is gone, has run out,
-     * or whose person may no longer sign in is ended and taken out of the browser's session. A link step
-     * whose link no longer works is ended; one whose person has no second factor set up needs no step and
-     * goes on to the new password. A person who has one set up and no way to give it here, at either step,
-     * is answered `signInRanOut` in words that say why and what to do ({@see NO_WAY_HERE}), and the step
-     * ends: never read as having none.
-     *
-     * @param  Request  $request  The request, with the browser's session.
-     * @param  SecondFactorStepType  $step  Which step.
+     * or whose person may not sign in now is ended and taken out of the browser's session. A link step
+     * whose link is used up or expired is ended; one whose person has no second factor set up needs no
+     * step and goes on to the new password. A person who has one set up and no way to give it here, at
+     * either step, is answered `signInRanOut` in words that say why and what to do ({@see NO_WAY_HERE}),
+     * and the step ends: never read as having none.
      */
     public function begin(Request $request, SecondFactorStepType $step): StepOffer|StepOutcome
     {
@@ -121,13 +109,10 @@ final readonly class StepFlows
      * signs the browser in again to the session the first press started, and any other answer ends it.
      *
      * At a link's step: the new password needed, with its page; the answer wrong; or the step ended with
-     * `signInRanOut` where the link no longer works.
+     * `signInRanOut` where the link is used up or expired.
      *
-     * @param  Request  $request  The request, with the browser's session.
-     * @param  SecondFactorStepType  $step  Which step.
-     * @param  SecondFactorType  $way  What the person answered with.
      * @param  string  $answer  The code as typed, or the browser's credential as JSON.
-     * @param  ?string  $ceremony  What the server kept of the passkey's challenge, for a passkey ({@see takeCeremony()}).
+     * @param  ?string  $ceremony  What the server kept of the passkey's challenge, for a passkey; null for another way.
      * @param  ?string  $challengeAnswer  The answer to the challenge of signing in, as sent; null for none. Without
      *                                    a passing one, where it is asked, the step is answered wrong with a
      *                                    refusal with code `challengeNeeded`, or `unavailable` where it cannot be judged.
@@ -145,9 +130,6 @@ final readonly class StepFlows
     /**
      * The passkey challenge a step's offer kept in the browser's session, taken out for its one answer;
      * null when none is kept.
-     *
-     * @param  Request  $request  The request, with the browser's session.
-     * @param  SecondFactorStepType  $step  Which step.
      */
     public function takeCeremony(Request $request, SecondFactorStepType $step): ?string
     {
@@ -201,10 +183,7 @@ final readonly class StepFlows
     /**
      * The sign-in step answered.
      *
-     * @param  Request  $request  The request, with the browser's session.
-     * @param  SecondFactorType  $way  What the person answered with.
-     * @param  string  $answer  The code, or the browser's credential.
-     * @param  ?string  $ceremony  The passkey's challenge, as kept.
+     * @param  ?string  $ceremony  The passkey's challenge, as kept; null for another way.
      * @param  ?string  $challengeAnswer  The answer to the challenge of signing in; null for none.
      *
      * @throws \RuntimeException When a change of the person's factors holds their lock past the wait.
@@ -255,10 +234,7 @@ final readonly class StepFlows
     /**
      * The link's step answered.
      *
-     * @param  Request  $request  The request, with the browser's session.
-     * @param  SecondFactorType  $way  What the person answered with.
-     * @param  string  $answer  The code, or the browser's credential.
-     * @param  ?string  $ceremony  The passkey's challenge, as kept.
+     * @param  ?string  $ceremony  The passkey's challenge, as kept; null for another way.
      * @param  ?string  $challengeAnswer  The answer to the challenge of signing in; null for none.
      */
     private function answerLink(Request $request, SecondFactorType $way, #[\SensitiveParameter] string $answer, ?string $ceremony, #[\SensitiveParameter] ?string $challengeAnswer): StepOutcome
@@ -287,8 +263,6 @@ final readonly class StepFlows
     /**
      * End the sign-in in progress: take it out of the browser's session, with the line that says it ran
      * out where one was there to run out.
-     *
-     * @param  Request  $request  The request, with the browser's session.
      */
     private function ranOut(Request $request): StepOutcome
     {
@@ -318,7 +292,7 @@ final readonly class StepFlows
     }
 
     /**
-     * The end of a link's step whose link no longer works.
+     * The end of a link's step whose link does not work.
      */
     private static function linkGone(): StepOutcome
     {
@@ -332,7 +306,6 @@ final readonly class StepFlows
     /**
      * The set-up or reset link the browser opened, with its person; nulls when either is not there.
      *
-     * @param  Request  $request  The request, with the browser's session.
      * @return array{0: ?SignInLink, 1: ?Person}
      */
     private function opened(Request $request): array
@@ -345,8 +318,6 @@ final readonly class StepFlows
     /**
      * The fingerprint a press is known by: the one the first-party step kept for a handle it did not
      * know, or else that of the session id the press came with.
-     *
-     * @param  Request  $request  The request, with the browser's session.
      */
     private static function pressedAs(Request $request): string
     {

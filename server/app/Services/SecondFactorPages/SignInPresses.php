@@ -11,23 +11,20 @@ use App\Support\SecondFactorPages\SecondPress;
 use Illuminate\Contracts\Cache\Repository;
 
 /**
- * The right answer to the sign-in step pressed twice (SEC-2, R96, R98, R128): a press that
- * finishes a sign-in leaves a note, in the cache every server process shares and for
- * {@see SecondPress::SECONDS}, under the SHA-256 of each pages' session id the browser held, the one the
- * press came with and the one the browser was given, never an id itself. The note holds the sign-in
- * session the press started, where it sent the browser, and the SHA-256 of the way and the answer it
- * carried.
+ * The right answer to the sign-in step pressed twice (SEC-2, SEC-20, SEC-21): a press that finishes
+ * a sign-in leaves a note, in the cache every server process shares and for {@see SecondPress::SECONDS},
+ * under the SHA-256 of each pages' session id the browser held, the one the press came with and the one
+ * the browser was given, never an id itself. The note holds the sign-in session the press started, where
+ * it sent the browser, and the SHA-256 of the way and the answer it carried.
  *
  * A press that came through a first-party frontend with a browser handle the server did not know is
- * known by the SHA-256 of that handle as stated ({@see StepFlows::PRESSED_AS}), which is the fingerprint
- * the first press's note was kept under when that handle was its own: so the notes are kept and found by
- * fingerprint ({@see noteAs()}, {@see recallAs()}), and a session id is one way of coming to one.
- *
- * A later press with no sign-in in progress is looked up by its session id alone. The same answer finds
- * the note, and the browser is signed in again to that session. Any other answer forgets both notes and
- * is counted as a bad credential against the caller's address: so whoever holds the cookie of before the
- * sign-in has one guess at the first press's answer, never ten seconds of guesses unchecked, and nothing
- * signs them in.
+ * known by the SHA-256 of that handle as stated, which is the fingerprint the first press's note was kept
+ * under when that handle was its own: so the notes are kept and found by fingerprint, and a session id
+ * is one way of coming to one. A later press with no sign-in in progress is looked up by its session id
+ * alone. The same answer finds the note, and the browser is signed in again to that session. Any other
+ * answer forgets both notes and is counted as a bad credential against the caller's address: so whoever
+ * holds the cookie of before the sign-in has one guess at the first press's answer, never ten seconds of
+ * guesses unchecked, and nothing signs them in.
  */
 final readonly class SignInPresses
 {
@@ -47,7 +44,6 @@ final readonly class SignInPresses
      * Note a press that finished a sign-in, once its transaction has committed.
      *
      * @param  list<string>  $sessionIds  The pages' session ids the browser held: the one the press came with, and the one it was given.
-     * @param  SecondFactorType  $way  What the person answered with.
      * @param  string  $answer  The code as typed, or the browser's credential.
      * @param  int  $sessionKey  The row key of the sign-in session the press started.
      * @param  string  $url  Where the press sent the browser.
@@ -62,7 +58,6 @@ final readonly class SignInPresses
      * was given, once its transaction has committed.
      *
      * @param  list<string>  $fingerprints  The SHA-256 of each session id or handle the browser held, as hex.
-     * @param  SecondFactorType  $way  What the person answered with.
      * @param  string  $answer  The code as typed, or the browser's credential.
      * @param  int  $sessionKey  The row key of the sign-in session the press started.
      * @param  string  $url  Where the press sent the browser.
@@ -82,7 +77,6 @@ final readonly class SignInPresses
      * with another answer forgets the note under both ids and is counted as a bad credential.
      *
      * @param  string  $sessionId  The pages' session id the press came with.
-     * @param  SecondFactorType  $way  What it answered with.
      * @param  string  $answer  The code as typed, or the browser's credential.
      * @param  string  $callerAddress  The caller's address, as the caller-address function gave it.
      * @return ?array{session: int, address: string}
@@ -99,7 +93,6 @@ final readonly class SignInPresses
      * a bad credential.
      *
      * @param  string  $fingerprint  The SHA-256 of the session id or handle the press came with, as hex.
-     * @param  SecondFactorType  $way  What it answered with.
      * @param  string  $answer  The code as typed, or the browser's credential.
      * @param  string  $callerAddress  The caller's address, as the caller-address function gave it.
      * @return ?array{session: int, address: string}

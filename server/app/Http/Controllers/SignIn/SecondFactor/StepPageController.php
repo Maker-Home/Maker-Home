@@ -26,20 +26,19 @@ use Illuminate\Http\Response;
 use Illuminate\Routing\Redirector;
 
 /**
- * The base of the step after the first factor (SEC-2, SEC-59, D117): one page that asks a
- * person for their second factor, in the ways they can give it, and three forms that answer it.
+ * The base of the step after the first factor (SEC-2, SEC-59): one page that asks a person for
+ * their second factor, in the ways they can give it, and three forms that answer it.
  *
  * The page offers only the ways the person has set up: a passkey or security key, a code from an
- * authenticator app, and a recovery code while they have one unused, whose form opens in place of the
- * code's at the page's fragment `#recoveryCode`. A wrong answer sends the browser
+ * authenticator app, and a recovery code while they have one unused. A wrong answer sends the browser
  * back to the page saying what was not right, in the same words whichever way it was given, so nothing
  * is told about the person beyond the ways the page offered. A passkey's challenge is made each time the
  * page is drawn, kept in the browser's server-side session for its one answer, and handed to the pages'
- * one script in an attribute of its form. A person whose passkeys were all made at a first-party
- * frontend's address, where they alone work, is told so beside the recovery code the page offers them,
- * so nobody is let through on one factor or left with no way they understand. What a step offers is one {@see StepOffer}, made in one place
- * for a page and for an operation; the rules of the sign-in's step and of a link's are in their flow
- * ({@see StepFlows}), and a page only draws an offer or goes where an outcome says.
+ * one script. A person whose passkeys were all made at a first-party frontend's address, where they
+ * alone work, is told so beside the recovery code the page offers them, so nobody is let through on one
+ * factor or left with no way they understand. What a step offers is one {@see StepOffer}, made in one
+ * place for a page and for an operation; the rules of the sign-in's step and of a link's are
+ * {@see StepFlows}'s, and a page only draws an offer or goes where an outcome says.
  */
 abstract readonly class StepPageController extends SignInPageController
 {
@@ -92,10 +91,8 @@ abstract readonly class StepPageController extends SignInPageController
     /**
      * Go on from an answer.
      *
-     * @param  PageRequest  $form  The form, with the browser's session and the route's parameters.
-     * @param  SecondFactorType  $way  What the person answered with.
      * @param  string  $answer  The code as typed, or the browser's credential as JSON.
-     * @param  ?string  $ceremony  What the server kept of the passkey's challenge, for a passkey.
+     * @param  ?string  $ceremony  What the server kept of the passkey's challenge, for a passkey; null for another way.
      */
     abstract protected function answered(PageRequest $form, SecondFactorType $way, #[\SensitiveParameter] string $answer, ?string $ceremony): RedirectResponse;
 
@@ -107,9 +104,6 @@ abstract readonly class StepPageController extends SignInPageController
     /**
      * The page that asks the person for their second factor.
      *
-     * @param  Session  $browser  The browser's session, where a passkey's challenge is kept.
-     * @param  Person  $person  The person proving.
-     * @param  string  $title  The page's title.
      * @param  string  $intro  What the page says first.
      * @param  string  $base  The path the page's forms post to, before the way.
      * @param  ?string  $action  What is about to be done, for a reauthentication or a change.
@@ -125,8 +119,6 @@ abstract readonly class StepPageController extends SignInPageController
      * The page that asks the person for their second factor, drawn from what the step offers them, its
      * passkey challenge already kept.
      *
-     * @param  StepOffer  $offer  The ways offered, and the passkey challenge's options.
-     * @param  string  $title  The page's title.
      * @param  string  $intro  What the page says first.
      * @param  string  $base  The path the page's forms post to, before the way.
      * @param  ?string  $action  What is about to be done, for a reauthentication or a change.
@@ -155,11 +147,8 @@ abstract readonly class StepPageController extends SignInPageController
     }
 
     /**
-     * Send the browser where a step's flow left it: back to the step's page with what was not right, or
-     * on to the outcome's address with its line, where it has one.
-     *
-     * @param  Request  $request  The request, with the browser's session.
-     * @param  StepOutcome  $outcome  What the flow answered.
+     * Send the browser where a step's outcome left it: back to the step's page with what was not right,
+     * or on to the outcome's address with its line, where it has one.
      */
     protected function goOn(Request $request, StepOutcome $outcome): RedirectResponse
     {
@@ -176,9 +165,6 @@ abstract readonly class StepPageController extends SignInPageController
     /**
      * Send the browser back to the step's page with what was not right: after a wrong recovery code, at
      * the fragment that opens the recovery code's form.
-     *
-     * @param  string  $url  The step's page.
-     * @param  Refusal  $refusal  The check's refusal.
      */
     protected function wrong(string $url, Refusal $refusal): RedirectResponse
     {

@@ -17,8 +17,8 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * Wrong passwords for one address, counted before they are checked (SEC-7, SEC-20,
- * SEC-63, R97, R202, R240), in Laravel's limiter and the cache every server process shares. Nothing sleeps.
+ * Wrong passwords for one address, counted before they are checked (SEC-7, SEC-20, SEC-63), in
+ * Laravel's limiter and the cache every server process shares. Nothing sleeps.
  *
  * A guess is counted for the address and the source together: the browser's own mark ({@see
  * KnownBrowsers}) where it has signed in with the address before, and otherwise the caller's address,
@@ -63,14 +63,7 @@ final readonly class WrongPasswords
     public const int FIRST_WAIT_SECONDS = 2;
 
     /**
-     * @param  RateLimiter  $limiter  Laravel's limiter, which counts.
-     * @param  Repository  $cache  The cache every server process shares, which keeps each wait.
-     * @param  SettingsReader  $settings  How many guesses cost nothing, the longest wait and the day's ceiling.
-     * @param  KnownBrowsers  $known  Whether the browser has signed in with the address before, and its mark.
-     * @param  GuessHolds  $heldGuesses  Writes a guess held.
-     * @param  ClockInterface  $clock  The time now.
      * @param  ConnectionResolverInterface  $connections  Whether a transaction is open. Its default connection is asked at each call.
-     * @param  AddressFingerprints  $fingerprints  The one form an address is counted by.
      */
     public function __construct(
         private RateLimiter $limiter,
@@ -86,7 +79,6 @@ final readonly class WrongPasswords
     /**
      * Count a guess at an address's password before it is checked.
      *
-     * @param  Request  $request  The page's request, with the browser's session and its caller's address.
      * @param  string  $address  The address typed, or the person's sign-in address.
      * @return bool True when the guess may be checked; false when it is held, unchecked, while a wait
      *              runs or past the day's ceiling ({@see secondsLeft()}, {@see pastCeiling()}).
@@ -132,9 +124,6 @@ final readonly class WrongPasswords
     /**
      * Take back the counts of a guess found right.
      *
-     * @param  Request  $request  The page's request, with the browser's session.
-     * @param  string  $address  The address the guess was counted against.
-     *
      * @throws \LogicException When a transaction is open.
      */
     public function wasRight(Request $request, string $address): void
@@ -153,7 +142,6 @@ final readonly class WrongPasswords
      * Count a guess of a way that names no address, by its source alone, before it is checked: the
      * caller's address as a limit counts it, with the way's name.
      *
-     * @param  Request  $request  The request, with its caller's address.
      * @param  string  $way  The way's name, such as `passkey`.
      * @return bool True when the guess may be checked; false when it is held, unchecked, while a wait
      *              runs ({@see secondsLeftFromSource()}).
@@ -186,9 +174,6 @@ final readonly class WrongPasswords
     /**
      * Take back the count of a guess of a way that names no address, found right.
      *
-     * @param  Request  $request  The request, with its caller's address.
-     * @param  string  $way  The way's name.
-     *
      * @throws \LogicException When a transaction is open.
      */
     public function wasRightFromSource(Request $request, string $way): void
@@ -202,9 +187,6 @@ final readonly class WrongPasswords
     /**
      * How many seconds are left of the wait a held guess of a way that names no address waits out; at
      * least one.
-     *
-     * @param  Request  $request  The request, with its caller's address.
-     * @param  string  $way  The way's name.
      */
     public function secondsLeftFromSource(Request $request, string $way): int
     {
@@ -227,9 +209,6 @@ final readonly class WrongPasswords
     /**
      * Whether the address is past the day's ceiling of wrong guesses for this browser, which has not
      * signed in with it before: its passwords there are not checked until the day's count runs down.
-     *
-     * @param  Request  $request  The page's request, with the browser's session.
-     * @param  string  $address  The address the guess was counted against.
      */
     public function pastCeiling(Request $request, string $address): bool
     {
@@ -252,7 +231,6 @@ final readonly class WrongPasswords
     /**
      * Hold a guess, written as a security event.
      *
-     * @param  string  $subject  What the count is kept for.
      * @param  int  $endsAt  When the wait ends, as a Unix time.
      */
     private function held(string $subject, int $endsAt): bool
@@ -265,10 +243,6 @@ final readonly class WrongPasswords
     /**
      * What a guess is counted for: the address with the browser's own mark, where it has signed in with
      * the address before, and otherwise with the source, the caller's address as a limit counts it.
-     *
-     * @param  Request  $request  The page's request.
-     * @param  string  $address  The address.
-     * @param  bool  $known  Whether the browser has signed in with it before.
      */
     private function subject(Request $request, string $address, bool $known): string
     {
@@ -294,7 +268,6 @@ final readonly class WrongPasswords
     /**
      * Take one back off a count, where there is one.
      *
-     * @param  string  $key  The limiter's key.
      * @param  int  $window  The count's window, in seconds.
      */
     private function takeBack(string $key, int $window): void

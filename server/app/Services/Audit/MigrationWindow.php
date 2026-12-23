@@ -11,12 +11,11 @@ use Closure;
  * statement through (docs/codingStandards.md, Database and data: a raw statement is written only in a
  * migration or a working store).
  *
- * Laravel's migrator opens it as a run of migrations starts and closes it when the run ends (the audit
- * service provider listens for both, and closes it too when any command finishes, so a run that failed
- * part way leaves nothing open). It stays open across Laravel's own `MigrationEnded`, so what listens for
- * that inside the migration's transaction is still the migration's work. A deferred step or cleanup runs
- * later, outside the migrator, and is run inside {@see during()}. One window serves every connection of
- * the process.
+ * It is opened as a run of migrations starts and closed when the run ends, and closed too when any
+ * command finishes, so a run that failed part way leaves nothing open. It stays open across Laravel's own
+ * `MigrationEnded`, so what listens for that inside the migration's transaction is still the migration's
+ * work. A deferred step or cleanup runs later, outside the migrator, and is run with the window opened for
+ * that work alone. One window serves every connection of the process.
  */
 final class MigrationWindow
 {

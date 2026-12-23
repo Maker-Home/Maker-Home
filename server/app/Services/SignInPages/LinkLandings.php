@@ -10,8 +10,8 @@ use App\Support\SignInPages\SignInPagesUrls;
 use Illuminate\Http\Request;
 
 /**
- * Where a link of the sign-in pages lands (API-13, SEC-20, OPS-31): decided once, here. A
- * link lands where it was asked from. Asked through a first-party frontend's call, it lands on that
+ * Where a link of the sign-in pages lands (API-13, SEC-20, OPS-31): decided once, here. A link lands
+ * at the place it was asked from. Asked through a first-party frontend's call, it lands on that
  * frontend's origin ({@see FirstPartyLanding}). Asked on the server's pages, it lands on the first-party
  * frontend that sent the browser there, at the origin of the return address the browser's sign-in state
  * holds ({@see sentFrom()}). Caused by any other call through a first-party frontend's key, for the
@@ -40,7 +40,7 @@ final readonly class LinkLandings
      *
      * @param  ?string  $askedFrom  The origin the link was asked from: of the first-party frontend whose
      *                              marked key made the call that caused it ({@see FirstPartyLanding}), or
-     *                              that sent the browser to the server's pages where it was asked
+     *                              that sent the browser to the server's pages at which it was asked
      *                              ({@see sentFrom()}); null where nothing did: the command line, a
      *                              scheduled job, a call through no first-party frontend's key.
      * @return ?string The landing on a frontend, as {@see SignInPagesUrls::frontendLanding()} gives it,
@@ -60,7 +60,6 @@ final readonly class LinkLandings
      * that client is a first-party frontend and registered that address exactly. Null where the browser
      * came by no such request, or its client is not first-party.
      *
-     * @param  Request  $request  The page's request, with the browser's session.
      * @return ?string As `https://host[:port]`, with no path.
      */
     public function sentFrom(Request $request): ?string

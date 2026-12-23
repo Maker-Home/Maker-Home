@@ -49,39 +49,24 @@ use Illuminate\Database\QueryException;
 use Psr\Clock\ClockInterface;
 
 /**
- * The integration keys (API-22, API-17, PRM-12, SEC-29): the one place they are made,
- * changed, replaced, revoked, found and listed, and where a presented key is checked.
+ * The integration keys (API-22, API-17, PRM-12, SEC-29): the one place they are made, changed,
+ * replaced, revoked, found and listed, and where a presented key is checked.
  *
- * A key's text is made from the system's random source and shown once; the record keeps the short id
- * and the secret's hash, and a presented key is found by its short id and compared by the hash, in
- * constant time, with the same work done for a short id that names no key. Replacing a key gives it a
- * new secret in one step, so the old text stops working at once, and makes the replacer its maker.
- * Revoking it ends it now, and every tool session it opened that is still open; a revoked key, like one
- * past its end, is refused at its next call. Making a
- * key announces `integrationKey.created`, replacing it `integrationKey.replaced` and revoking it
- * `integrationKey.revoked`, each in the transaction of the change and each naming the key's maker; a key
- * made is announced with whether it signs people in (`firstParty`), of which the board is told (D127).
- * Revoking, replacing and changing read the key again under a lock inside their transaction and decide
- * from that copy, so two at once never both act on a key. What a maker may give a key is
- * {@see KeyGrantRules}' answer, asked before these write.
- *
- * A key's type follows from its permissions ({@see IntegrationKeyType::of()}), and is never stored apart.
- * A key may be tied to a piece of hardware when it is made, a device's key ({@see makeTied()}), which a
- * piece holds one of at a time while it works; the link is kept when the key is replaced. What a
- * key holds, and whether it has outlived its maker, are derived at each call (R71, R239) and decided in
- * {@see KeyStatus} alone, from what this service reads of the key and its maker: a working key that has
- * outlived its maker goes on working with what it was given and is listed for a system admin to replace or
- * revoke (PRM-8, PRM-12); a key that can no longer be used has outlived nobody.
- *
- * A frontend's key that holds the mark of a first-party frontend names the one registered client it
- * serves, given when it is made and never changed, and no other key names one (API-17, API-13): making a
- * key that breaks that throws, since the rules a maker answers to ({@see KeyGrantRules}) come first.
- *
- * A development environment or a browser stage makes its frontend's key with a text it already names
- * ({@see makeKnown()}); that is refused in production, where a key's text comes only from the random
- * source. Outside development a development key, whose text the repository holds, is no live key
- * whatever its row says ({@see DevelopmentCredentials}), so a database that had the samples loaded and is
- * later served as production keeps no key anyone can read.
+ * A key's text comes from the system's random source and is shown once; the record keeps the short id
+ * and the secret's hash, and a presented key is found by its short id and compared by the hash in
+ * constant time, with the same work for a short id that names no key. Revoking, replacing and changing
+ * read the key again under a lock inside their transaction, so two at once never both act on a key;
+ * replacing gives a new secret in one step and makes the replacer the maker, and revoking ends the key
+ * and every tool session it opened. Each change is announced in its own transaction, naming the maker,
+ * and a key made is announced with whether it signs people in, of which the board is told (SEC-59). What
+ * a maker may give is {@see KeyGrantRules}' answer, asked before any write; a key's type follows from its
+ * permissions and is never stored apart; what a key holds, and whether it has outlived its maker, are
+ * derived at each call in {@see KeyStatus} alone. A key that holds the mark of a first-party frontend
+ * names the one registered client it serves, given when it is made and never changed, and no other key
+ * names one (API-17, API-13). A key's text is given in by the caller only in development or a browser
+ * stage, and a development key is no live key outside development whatever its row says
+ * ({@see DevelopmentCredentials}), so a database that had the samples loaded and is later served as
+ * production keeps no key anyone can read.
  */
 final readonly class IntegrationKeyService
 {
@@ -415,7 +400,7 @@ final readonly class IntegrationKeyService
 
     /**
      * Give a key a new secret: its old text stops working at once, and the replacer becomes its maker
-     * (R71). Everything else is kept, the hardware it is tied to and its networks among them, so replacing
+     * (PRM-12). Everything else is kept, the hardware it is tied to and its networks among them, so replacing
      * a device's key is how the device is set up again. What the replacer may hold has passed
      * {@see KeyGrantRules}; the caller has its actor set.
      *
@@ -423,7 +408,7 @@ final readonly class IntegrationKeyService
      * @param  PublicId  $replacedBy  The person replacing it.
      * @return MadeKey|Refusal The key with its new text, or a refusal with code `notFound` for a key
      *                         that is revoked or past its end, by the time it is locked: its end is not
-     *                         changed (R131), so a new text would never work.
+     *                         changed (API-22), so a new text would never work.
      */
     public function replace(IntegrationKey $key, PublicId $replacedBy): MadeKey|Refusal
     {
@@ -453,7 +438,7 @@ final readonly class IntegrationKeyService
     /**
      * Revoke a key now: it is refused from its next call. A key already revoked, by the time it is
      * locked, is left as it is and not announced again. Every tool session the key opened that is still
-     * open ends now, as stopped, in the same transaction, since a reader whose key no longer works cannot
+     * open ends now, as stopped, in the same transaction, since a reader whose key does not work any more cannot
      * end it itself (ACC-9): the sessions are ended before the key's row is locked, the tools' rows first,
      * in the order the access check takes them. The caller has its actor set.
      *
@@ -491,8 +476,6 @@ final readonly class IntegrationKeyService
 
     /**
      * A key by its public id, revoked or not.
-     *
-     * @param  string  $publicId  The id as a path gave it.
      */
     public function find(string $publicId): ?IntegrationKey
     {
@@ -632,7 +615,7 @@ final readonly class IntegrationKeyService
     }
 
     /**
-     * What a key holds now (R71), as {@see KeyStatus} decides it: nothing once it is revoked or past its
+     * What a key holds now (PRM-12), as {@see KeyStatus} decides it: nothing once it is revoked or past its
      * end; while it is live, what it was given, whatever becomes of its maker (PRM-12), narrowed by the
      * hardware it is tied to where it is.
      *
@@ -705,14 +688,14 @@ final readonly class IntegrationKeyService
 
     /**
      * Where each of some keys stands now ({@see KeyStatus}), each distinct maker read once: who they
-     * are now, where they were merged into another record (MEM-14, R73), whether they are suspended, and
+     * are now, where they were merged into another record (MEM-14), whether they are suspended, and
      * what their roles give. What a working key's maker holds is read once for the request or the job
      * ({@see KeyMakerGrantsMemo}), however many layers ask; whether the key is live is worked out at
      * each ask.
      *
      * @param  list<IntegrationKey>  $keys  The keys, revoked or not.
-     * @param  ?array<int, ?Person>  $makers  Each key's maker, as {@see makersOf()} answers, where it was
-     *                                        read already; null to read it.
+     * @param  ?array<int, ?Person>  $makers  Each key's maker, as {@see makersOf()} answers, where read
+     *                                        already; null to read it.
      * @return array<int, KeyStatus> By the key's row key.
      */
     public function getStatuses(array $keys, ?array $makers = null): array
@@ -744,7 +727,7 @@ final readonly class IntegrationKeyService
      * nothing where the maker is gone or suspended.
      *
      * @param  list<IntegrationKey>  $keys  The working keys whose makers are not kept yet.
-     * @param  ?array<int, ?Person>  $makers  Each key's maker, where it was read already; null to read it.
+     * @param  ?array<int, ?Person>  $makers  Each key's maker, where read already; null to read it.
      */
     private function readMakerGrants(array $keys, ?array $makers): void
     {
@@ -765,9 +748,6 @@ final readonly class IntegrationKeyService
 
     /**
      * Whether a key is accepted at a moment: revoked, past its end, or working.
-     *
-     * @param  IntegrationKey  $key  The key.
-     * @param  CarbonImmutable  $now  The moment.
      */
     private static function stateOf(IntegrationKey $key, CarbonImmutable $now): IntegrationKeyState
     {
@@ -801,8 +781,8 @@ final readonly class IntegrationKeyService
     }
 
     /**
-     * Who made each of some keys, as the person kept where they were merged into another record (MEM-14,
-     * R73), each distinct maker read once.
+     * Who made each of some keys, as the person kept where they were merged into another record (MEM-14),
+     * each distinct maker read once.
      *
      * @param  list<IntegrationKey>  $keys  The keys.
      * @return array<int, ?Person> By the key's row key; null where the maker is gone.
@@ -826,7 +806,6 @@ final readonly class IntegrationKeyService
     /**
      * One page of the keys, the newest first.
      *
-     * @param  PageRequest  $page  The page asked for.
      * @param  ?bool  $quiet  Only keys that have, or have not, gone quiet; null for both.
      * @param  ?bool  $revoked  Only keys that are, or are not, revoked; null for both.
      * @param  ?bool  $outlivesMaker  Only keys that have, or have not, outlived their maker; null for both.
@@ -846,7 +825,6 @@ final readonly class IntegrationKeyService
      * ({@see self::page()}): the keys on either side of it, its place and the total. A key the filters do not
      * keep keeps its place by its row key and is answered as not in the list.
      *
-     * @param  IntegrationKey  $key  The key.
      * @param  ?bool  $quiet  Only keys that have, or have not, gone quiet; null for both.
      * @param  ?bool  $revoked  Only keys that are, or are not, revoked; null for both.
      * @param  ?bool  $outlivesMaker  Only keys that have, or have not, outlived their maker; null for both.
@@ -965,7 +943,7 @@ final readonly class IntegrationKeyService
 
     /**
      * The person kept for each maker of some keys who was merged into another record, as an answer names
-     * them (R73).
+     * them (MEM-14).
      *
      * @param  list<IntegrationKey>  $keys  The keys.
      * @return array<string, string> A merged maker's id to the kept person's id.

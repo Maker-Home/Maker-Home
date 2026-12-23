@@ -12,15 +12,15 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Every answer says where its time went, in the standard `Server-Timing` header
  * (https://www.w3.org/TR/server-timing/), which browsers show in their network tools and the development
- * bar reads (docs/design.md section 5.4). Four metrics and nothing else (LOG-3): `boot`, from the
- * request's start to this step; `app`, from this step's entry to its exit; `db`, the time of every
- * statement run in between on any connection, with their count; and `mem`, the process's peak memory in
- * whole megabytes. It is the outermost step, so `app` holds every other step. It holds no secret and is
- * sent to every caller.
+ * bar reads (`reference/architecture.md`).
+ *
+ * Four metrics and nothing else (LOG-3): `boot`, from the request's start to this step; `app`, from this
+ * step's entry to its exit; `db`, the time of every statement run in between on any connection, with their
+ * count; and `mem`, the process's peak memory in whole megabytes. It is the outermost step, so `app` holds
+ * every other step. It holds no secret and is sent to every caller.
  */
 final readonly class AddServerTiming
 {
-    /** The header the metrics leave in. */
     public const string HEADER = 'Server-Timing';
 
     /**
@@ -33,7 +33,6 @@ final readonly class AddServerTiming
     /**
      * Time one request.
      *
-     * @param  Request  $request  The request.
      * @param  Closure(Request): Response  $next  The rest of the layer.
      */
     public function handle(Request $request, Closure $next): Response

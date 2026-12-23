@@ -16,7 +16,7 @@ use Carbon\CarbonImmutable;
  * up on the real host, which a developer testing as one of them cannot give.
  *
  * It answers only where the environment is named as a development machine ({@see SampleAdmin::isOffered()},
- * the one check of the environment, never a test run), so a real host asks as before. There a sign-in by
+ * the one check of the environment, never a test run), so a real host asks for it. There a sign-in by
  * password, by anyone whose password was just checked, is recorded on its session as a development
  * sign-in ({@see SignInFactor::DevelopmentSignIn}), never as a second factor, whether or not the person has
  * a second factor set up, and that factor stays in place. The two timers of a role's powers run from it as
@@ -47,8 +47,6 @@ final readonly class DevelopmentSignIns
     /**
      * When a session's development sign-in was last recorded, while it stands for the second factor here;
      * null where none was recorded, and anywhere but a development machine.
-     *
-     * @param  SignInSession  $session  A sign-in session.
      */
     public function provenAt(SignInSession $session): ?CarbonImmutable
     {
@@ -59,8 +57,6 @@ final readonly class DevelopmentSignIns
      * Whether a session's development sign-in makes its person's role powers live now: it is a browser's,
      * one was recorded on it, and this is a development machine. A session of any other type proves
      * nothing.
-     *
-     * @param  SignInSession  $session  A browser's live session, with its person.
      */
     public function counts(SignInSession $session): bool
     {

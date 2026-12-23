@@ -22,16 +22,16 @@ use Illuminate\Routing\Route;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Step one of an operation (SSO-14, SEC-7): who the caller is, asked of the one caller
- * identifier. A credential that is not good is refused here, written as a security event and counted as
- * a failure of the class the route declares against the caller's address, the only source a call with
- * no proven caller has, so that one address guessing credentials is answered `overLimit` once it is past
- * the class's failure number; no credential at all is nobody, whom the permission step refuses when the
- * operation is not public.
+ * Who the caller is, asked of the one caller identifier before any other step of the operation (SSO-14,
+ * SEC-7).
  *
- * The address a refusal is counted against is the caller-address function's (SEC-54, API-17): where a
- * good key came beside the refused token, the address that key may state, so a frontend calling for
- * a person whose token has ended is not limited at its own address for that person; otherwise the
+ * A credential that is not good is refused here, written as a security event and counted as a failure of
+ * the class the route declares against the caller's address, the only source a call with no proven caller
+ * has, so that one address guessing credentials is answered `overLimit` once it is past the class's
+ * failure number; no credential at all is nobody, whom the permission step refuses when the operation is
+ * not public. The address a refusal is counted against is the caller-address function's (SEC-54, API-17):
+ * where a good key came beside the refused token, the address that key may state, so a frontend calling
+ * for a person whose token has ended is not limited at its own address for that person; otherwise the
  * connection's.
  */
 final readonly class IdentifyCaller
@@ -52,7 +52,6 @@ final readonly class IdentifyCaller
     /**
      * Identify the caller.
      *
-     * @param  Request  $request  The request.
      * @param  Closure(Request): Response  $next  The rest of the layer.
      *
      * @throws \LogicException When the route declares no rate limit class to count a refused credential in.
@@ -71,8 +70,6 @@ final readonly class IdentifyCaller
 
     /**
      * The rate limit class the request's route declares, which a refused credential is counted in.
-     *
-     * @param  Request  $request  The request.
      *
      * @throws \LogicException When the route declares none: every route that identifies its caller does.
      */

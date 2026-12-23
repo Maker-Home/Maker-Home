@@ -22,8 +22,8 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Str;
 
 /**
- * The change lines of a person's activity (ADM-2, R525, AUD-1, AUD-7, MEM-14): each write
- * to the person's own record, its making, a change of its fields, and a merge of another record into it,
+ * The change lines of a person's activity (ADM-2, AUD-1, AUD-7, MEM-14): each write to the
+ * person's own record, its making, a change of its fields, and a merge of another record into it,
  * read from the audit trail as a read of the trail about the person reads their own record: under their
  * id and the ids of the records merged into theirs. A reading of the record is never a line. Lines at one
  * moment come by the entry's id, the greater first, compared byte by byte.
@@ -77,8 +77,6 @@ final readonly class ChangeActivitySource implements ActivitySource
 
     /**
      * The writes to the person's record, counted in one statement.
-     *
-     * @param  Person  $person  The person.
      */
     #[\Override]
     public function count(Person $person): int
@@ -88,8 +86,6 @@ final readonly class ChangeActivitySource implements ActivitySource
 
     /**
      * The entries of the writes to the person's record and the records merged into it, in no order.
-     *
-     * @param  Person  $person  The person.
      */
     private function entries(Person $person): Builder
     {
@@ -106,7 +102,6 @@ final readonly class ChangeActivitySource implements ActivitySource
      * The writes to the person's record that the bound lets through, in its direction, at most the limit,
      * in a fixed number of statements: the records merged in, the entries, and the people who made them.
      *
-     * @param  Person  $person  The person.
      * @param  MergedBound  $bound  Where the lines begin.
      * @param  int  $limit  The most lines to give.
      *

@@ -17,23 +17,20 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /sign-out`: sign this browser out at the server and forget its session here, then go to the
- * public home page (SEC-21). The server is asked every time, whether or not anyone is
- * signed in here. It is a form, so the forgery check stands in front of it. Where the server could not
- * be told, the browser goes instead to the sign-in page, which says so, kept for that one request
- * ({@see SignInFormPage::SIGN_OUT_NOT_FINISHED}); the browser's handle is forgotten then, so it is not
- * signed back in by itself. Each address it sends the
- * browser to is a path, so no Host the request named reaches it.
+ * public home page (SEC-21).
  *
- * A form that names a page to come back to in `returnTo`, a path on the frontend, goes on to the sign-in
- * form instead, which comes back to that page: the way on from a page the server refused because it no
- * longer knows the browser's sign-in (`signInNeeded`, the refusal component).
- *
- * A form that names this phone's badge enrollment has it revoked first ({@see BadgeSignOut}).
- *
- * Every answer tells the browser to clear what it kept of this site (`Clear-Site-Data: "cache"`,
- * SEC-62), so the pages one person read are not left for the next person at a shared
- * computer. It clears the cache alone: the sign-out deals with its own cookies and with what the portal
- * keeps on the device.
+ * The server is asked every time, whether or not anyone is signed in here. It is a form, so the forgery
+ * check stands in front of it. Where the server could not be told, the browser goes instead to the sign-in
+ * page, which says so, kept for that one request ({@see SignInFormPage::SIGN_OUT_NOT_FINISHED}); the
+ * browser's handle is forgotten then, so it is not signed back in by itself. Each address it sends the
+ * browser to is a path, so no Host the request named reaches it. A form that names a page to come back to
+ * in `returnTo`, a path on the frontend, goes on to the sign-in form instead, which comes back to that
+ * page: the way on from a page the server refused because it does not know the browser's sign-in
+ * (`signInNeeded`). A form that names this phone's badge enrollment has it revoked first
+ * ({@see BadgeSignOut}). Every answer tells the browser to clear what it kept of this site
+ * (`Clear-Site-Data: "cache"`, SEC-62), so the pages one person read are not left for the next person at a
+ * shared computer. It clears the cache alone: the sign-out deals with its own cookies and with what the
+ * portal keeps on the device.
  */
 #[RespondsWith(PageReason::SignOut)]
 final readonly class SignOut

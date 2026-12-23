@@ -30,8 +30,6 @@ final class CurrentActorContext implements ActorContext
 
     /**
      * Set the actor until {@see forget()}.
-     *
-     * @param  Actor  $actor  Who is acting.
      */
     #[\Override]
     public function actAs(Actor $actor): void

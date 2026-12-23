@@ -309,7 +309,6 @@ final readonly class CatalogueBlock
      * The meaning of one case: its doc comment.
      *
      * @param  class-string<\BackedEnum>  $enum  The enum.
-     * @param  \BackedEnum  $case  The case.
      *
      * @throws ContractError When the case has no doc comment, so the meaning would be written empty.
      */

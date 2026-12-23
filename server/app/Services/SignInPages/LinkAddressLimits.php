@@ -18,8 +18,8 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * The longer brakes on links emailed to one address at a page's asking (SEC-14, NTF-7,
- * SEC-63, R240): beside the sign-in class's count a minute, links asked by strangers for one address are
+ * The longer brakes on links emailed to one address at a page's asking (SEC-14, NTF-7, SEC-63,
+ * SEC-20): beside the sign-in class's count a minute, links asked by strangers for one address are
  * held to a number an hour and a number a day, both settings, kept for the address whatever source asks,
  * so nobody can flood one inbox all day from many sources. A browser that has signed in with the address
  * before is held to none of those: it has a day's number of its own, larger, kept under its own mark
@@ -74,9 +74,6 @@ final readonly class LinkAddressLimits
     /**
      * The answer to a call over one of the numbers for an address typed; null while it is under them all,
      * or while the last way in is open. Nothing is counted.
-     *
-     * @param  Request  $request  The page's request, with the browser's session.
-     * @param  string  $address  The address the link would go to.
      */
     public function over(Request $request, string $address): ?RefusalResponse
     {
@@ -92,9 +89,6 @@ final readonly class LinkAddressLimits
      * Whether a link asked for an address typed goes by the last way in: the browser has not signed in
      * with the address, the address is past its hour's or day's number, and this interval's one link has
      * not gone yet. Such a link is counted by its source alone.
-     *
-     * @param  Request  $request  The page's request, with the browser's session.
-     * @param  string  $address  The address the link would go to.
      */
     public function byLastWay(Request $request, string $address): bool
     {
@@ -106,10 +100,8 @@ final readonly class LinkAddressLimits
     /**
      * Count one link asked for an address typed. A link that goes by the last way in takes the interval's
      * one place first, by the limiter's atomic increment, and is answered over the limit where another
-     * call took it meanwhile. Called by the pages' layer, where no transaction is open.
+     * call took it meanwhile. Run where no transaction is open.
      *
-     * @param  Request  $request  The page's request, with the browser's session.
-     * @param  string  $address  The address the link would go to.
      * @return ?RefusalResponse Null once counted.
      */
     public function count(Request $request, string $address): ?RefusalResponse
@@ -132,7 +124,6 @@ final readonly class LinkAddressLimits
      * goes to the address whatever the key's count says, whether or not the address is past its own
      * numbers, by the same one place {@see count()} takes. Such a link is counted by its source alone.
      *
-     * @param  string  $address  The address the link would go to.
      * @return ?RefusalResponse Null once the interval's place is taken; `overLimit` with the seconds to wait
      *                          where this interval's link has gone.
      */
@@ -149,9 +140,6 @@ final readonly class LinkAddressLimits
     /**
      * The answer to a call over the day's number of links a signed-in browser has asked for its person's
      * own sign-in address; null while it is under it. Nothing is counted.
-     *
-     * @param  Request  $request  The page's request, with the browser's session.
-     * @param  string  $address  The person's sign-in address.
      */
     public function overOwn(Request $request, string $address): ?RefusalResponse
     {
@@ -175,8 +163,6 @@ final readonly class LinkAddressLimits
      * What a link asked for the address is counted against: the browser's own day where it has signed in
      * with the address, and otherwise the address's hour and day.
      *
-     * @param  Request  $request  The page's request.
-     * @param  string  $address  The address.
      * @return list<array{0: string, 1: int, 2: int}> Each count's key, its window in seconds and its number.
      */
     private function counts(Request $request, string $address): array
@@ -196,8 +182,6 @@ final readonly class LinkAddressLimits
      * What a link a signed-in browser asks for its person's own address is counted against: the browser's
      * own day for that address.
      *
-     * @param  Request  $request  The page's request.
-     * @param  string  $address  The person's sign-in address.
      * @return list<array{0: string, 1: int, 2: int}> Each count's key, its window in seconds and its number.
      */
     private function ownCounts(Request $request, string $address): array
@@ -208,7 +192,7 @@ final readonly class LinkAddressLimits
     /**
      * The seconds to wait of each count that is at its number.
      *
-     * @param  list<array{0: string, 1: int, 2: int}>  $counts  The counts.
+     * @param  list<array{0: string, 1: int, 2: int}>  $counts
      * @return list<int>
      */
     private function overCounts(array $counts): array
@@ -226,7 +210,7 @@ final readonly class LinkAddressLimits
     /**
      * Hit each count, outside any transaction.
      *
-     * @param  list<array{0: string, 1: int, 2: int}>  $counts  The counts.
+     * @param  list<array{0: string, 1: int, 2: int}>  $counts
      */
     private function hit(array $counts): void
     {
@@ -240,7 +224,6 @@ final readonly class LinkAddressLimits
     /**
      * The answer over a number, counted as a security event against the address's fingerprint.
      *
-     * @param  string  $address  The address.
      * @param  int  $seconds  The seconds to wait.
      */
     private function refuse(string $address, int $seconds): RefusalResponse
@@ -268,7 +251,6 @@ final readonly class LinkAddressLimits
     /**
      * The limiter's key of one count.
      *
-     * @param  string  $subject  What it counts.
      * @param  int  $window  Its window, in seconds.
      */
     private static function key(string $subject, int $window): string

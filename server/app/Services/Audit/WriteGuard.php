@@ -8,45 +8,28 @@ use App\Enums\StatementType;
 use App\Enums\WorkingTable;
 use App\Enums\WorkingTableWriter;
 use App\Enums\WriteVerb;
-use App\Services\Backups\RestoreTester;
-use App\Services\Database\DiskProbeInstaller;
-use App\Services\System\PublicIdRewrite;
 use App\Support\Audit\RecordWriteRefused;
 use App\Support\Audit\WriteTarget;
 use Closure;
 
 /**
- * The guard that makes the audit path the only way a record is written (AUD-1, D154).
+ * The guard that makes the audit path the only way a record is written (AUD-1).
  *
  * One guard belongs to each database connection, and the connection hands it the text of every
  * statement before the statement is sent, whichever way it was made: the query builder, an Eloquent
  * builder's mass update, `DB::statement()`, `DB::unprepared()`. A statement that only reads, or only
  * sets something for the session (SET, SHOW, LOCK and the like), passes. A statement that changes the
- * schema passes only while a migration runs, so no `ALTER ... USING`, `DROP` or `CREATE ... AS` changes
- * a record or the trail around the audit path. A statement that writes passes only when every table it
- * writes may be written that way:
- *
- * - a record table (every table that is neither a working table nor the trail's own) only by the one
- *   statement an audited model's save or delete opened, for that table and that verb, and only as the
- *   only table the statement writes. The opening is used up by the first statement that matches it;
- * - a working table that the framework writes, always; one that this system writes, only while
- *   {@see WorkingStore} has it open;
- * - the trail's own tables only while the trail writes them, and then only by insert, or by delete of a
- *   kept-apart value (AUD-8);
- * - anything at all while a migration runs ({@see MigrationWindow}).
- *
- * A statement whose writes cannot be read from its text is refused outside a migration, and so is a
- * transaction statement sent as text (Laravel's own go to the driver and never come here). A refusal is a
- * {@see RecordWriteRefused} thrown before the statement reaches the database.
- *
- * The few places that must change the schema outside the migrator run as a migration's work, inside
- * {@see MigrationWindow::during()}, and are these: making a database (`mh db create`); the `mh db`
- * commands' own runs of Laravel's `migrate`, whose record of migrations is made before Laravel says
- * migrating has started; a deferred step and a cleanup; the disk probe's install and removal
- * ({@see DiskProbeInstaller}); making and dropping the restore test's scratch database
- * (`mh backup restore-test`, {@see RestoreTester}); the one rewrite of every public id
- * (`mh oneoff rewrite-public-ids`, {@see PublicIdRewrite}); and, in the tests, the run's own migration and the
- * tables of the tests' own records.
+ * schema passes only while a migration runs ({@see MigrationWindow}), so no `ALTER ... USING`, `DROP` or
+ * `CREATE ... AS` changes a record or the trail around the audit path; so does anything at all. Outside
+ * one a statement that writes passes only when every table it writes may be written that way: a record
+ * table (every table that is neither a working table nor the trail's own) only by the one statement an
+ * audited model's save or delete opened, for that table and that verb, and only as the only table the
+ * statement writes, the opening used up by the first statement that matches it; a working table that
+ * the framework writes, always, and one that this system writes only while {@see WorkingStore} has it
+ * open; the trail's own tables only while the trail writes them, and then only by insert, or by delete
+ * of a kept-apart value (AUD-8). A statement whose writes cannot be read from its text is refused outside
+ * a migration, and so is a transaction statement sent as text (Laravel's own go to the driver and never
+ * come here). A refusal is a {@see RecordWriteRefused} thrown before the statement reaches the database.
  */
 final class WriteGuard
 {
@@ -78,8 +61,6 @@ final class WriteGuard
 
     /**
      * Let a statement through, or refuse it.
-     *
-     * @param  string  $sql  The statement's text.
      *
      * @throws RecordWriteRefused When it would write a table it may not write that way.
      */
@@ -178,7 +159,6 @@ final class WriteGuard
      *
      * @template TResult
      *
-     * @param  WorkingTable  $table  The table.
      * @param  Closure(): TResult  $write  The writing.
      * @return TResult What it returned.
      */
@@ -196,8 +176,6 @@ final class WriteGuard
 
     /**
      * Refuse a write of the trail's own tables but the trail's inserts and a kept-apart value's removal.
-     *
-     * @param  WriteTarget  $target  The table and verb.
      *
      * @throws RecordWriteRefused When it is not one of those.
      */

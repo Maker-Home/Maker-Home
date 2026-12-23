@@ -24,31 +24,26 @@ use Illuminate\Routing\Route;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Step nine, declared by an operation that takes one (API-4, R64): an `Idempotency-Key`,
- * and a repeat of the call with the same key answered with the first answer. It runs ahead of the
- * reauthentication, so a repeat of a call that asked for a reauthentication each time is answered with the first answer and
- * not refused for a reauthentication already used.
+ * An `Idempotency-Key`, declared by an operation that takes one, and a repeat of the call with the same key
+ * answered with the first answer (API-4).
  *
- * A key is the caller's own: two callers never share one. A repeat must be the same request (method,
- * path, query and body), or it is refused. Two uses of one key at once wait for each other on a named
- * lock, so the operation runs once. The first successful answer is kept inside the operation's own
- * transaction ({@see WrapInTransaction}), so it is kept exactly when the change is; a refusal changes
- * nothing and is not kept, so a repeat of a refused call is tried afresh. Without the header the call is
- * an ordinary one.
- *
- * A kept answer that held people's records is answered again only while the permission function still
- * shows the caller every session of each person that it showed (R129, SEC-10), and while the rule that
- * named a person to the caller beside those sessions, as the roster names its people to an instructor
+ * The step runs ahead of the reauthentication, so a repeat of a call that asked for a reauthentication each
+ * time is answered with the first answer and not refused for a reauthentication already used. A key is the
+ * caller's own: two callers never share one. A repeat must be the same request (method, path, query and
+ * body), or it is refused. Two uses of one key at once wait for each other on a named lock, so the
+ * operation runs once. The first successful answer is kept inside the operation's own transaction
+ * ({@see WrapInTransaction}), so it is kept exactly when the change is; a refusal changes nothing and is not
+ * kept, so a repeat of a refused call is tried afresh. Without the header the call is an ordinary one. A
+ * kept answer that held people's records is answered again only while the permission function still shows
+ * the caller every class of each person that it showed (SEC-10), and while the rule that named a person to
+ * the caller beside those classes, as the roster names its people to an instructor
  * ({@see Reference::onRoster()}), still gives them: a caller who has since lost the view of a name is never
- * answered with it. Their repeat is passed on as a fresh call, whose own
- * check answers as for nobody, and whose answer, if it still held the person, would be withheld and its
- * change rolled back by the answer writer.
- *
- * Declared on a route as `KeepIdempotency::class`.
+ * answered with it. Their repeat is passed on as a fresh call, whose own check answers as for nobody, and
+ * whose answer, if it still held the person, would be withheld and its change rolled back by the answer
+ * writer.
  */
 final readonly class KeepIdempotency
 {
-    /** The header. */
     public const string HEADER = 'Idempotency-Key';
 
     /** What a key is: 16 to 128 printable ASCII characters, no space among them. */
@@ -75,7 +70,6 @@ final readonly class KeepIdempotency
     /**
      * Answer a repeat with the first answer.
      *
-     * @param  Request  $request  The request.
      * @param  Closure(Request): Response  $next  The rest of the layer.
      */
     public function handle(Request $request, Closure $next): Response
@@ -115,10 +109,8 @@ final readonly class KeepIdempotency
 
     /**
      * What makes a repeat the same request: the SHA-256 of its method, path, query and body as sent, one
-     * to a line. The body is hashed where the request keeps it, never joined into a second copy of it.
-     *
-     * @param  Request  $request  The request.
-     * @return string The digest, in hexadecimal.
+     * to a line, in hexadecimal. The body is hashed where the request keeps it, never joined into a second
+     * copy of it.
      */
     private static function fingerprint(Request $request): string
     {
@@ -133,9 +125,6 @@ final readonly class KeepIdempotency
      * Whether the caller may still see, of each person a kept answer held, every class it showed of them,
      * and is still given each person it named by a rule of their part, by that rule. A person the call
      * addresses by its path or its body is judged again by the steps before this one.
-     *
-     * @param  StoredResponse  $first  The kept answer.
-     * @param  Caller  $caller  Who repeats the call.
      */
     private function stillShown(StoredResponse $first, Caller $caller): bool
     {

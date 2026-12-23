@@ -57,7 +57,6 @@ final class PersonalTokenScopes
      * Every value a person may choose, everything first and then the entries in the catalogue's order, each
      * with whether the person could use it now.
      *
-     * @param  Person  $person  The person the token would be for.
      * @return array<string, bool> Whether each is usable, by its value.
      */
     public function usable(Person $person): array
@@ -81,7 +80,6 @@ final class PersonalTokenScopes
      * The scopes a token is made with from what the person chose: everything where nothing was chosen, or
      * the entries kept as {@see TokenChoice::kept()} says; or why the choice is refused.
      *
-     * @param  Person  $person  The person the token is for.
      * @param  ?list<TokenScope>  $chosen  What was chosen; null where nothing was sent.
      * @return list<TokenScope>|Refusal A refusal with code `permissionNotHeld` for an entry the person could
      *                                  not use now, or `unavailable` for a narrowed token while its column is

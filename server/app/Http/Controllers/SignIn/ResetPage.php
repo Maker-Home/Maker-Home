@@ -19,12 +19,11 @@ use Illuminate\Http\Response;
 use Illuminate\Routing\Redirector;
 
 /**
- * The page that asks for a link to set a new password (SEC-16, SEC-20): it answers at
- * once, and the same for every address, and leaves whether to send the link to a job, so the page does
- * the same work whether or not the address is on file. A new link leaves any older one working, and lands
- * on the first-party frontend that sent the browser here, where one did ({@see LinkLandings}). The ask
- * is the flow's ({@see SignInFlows}), which a first-party frontend's operation runs too. While a step of
- * signing in asks a check of the caller (SEC-15), the form draws it ({@see SignInPageChallenges}).
+ * The page that asks for a link to set a new password (SEC-16, SEC-20): it answers at once, and
+ * the same for every address, and leaves whether to send the link to a job, so the page does the same
+ * work whether or not the address is on file. A new link leaves any older one working, and lands on the
+ * first-party frontend that sent the browser here, where one did. While a step of signing in asks a
+ * check of the caller (SEC-15), the form draws it.
  */
 final readonly class ResetPage extends SignInPageController
 {

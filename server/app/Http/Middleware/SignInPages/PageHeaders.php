@@ -11,25 +11,23 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The headers every answer of the sign-in pages carries, error pages included (SEC-18,
- * SEC-32, SEC-62).
+ * The headers every answer of the sign-in pages carries, error pages included (SEC-18, SEC-32, SEC-62).
  *
  * The content security policy allows no image and no stylesheet but the server's own, and no script but
  * the server's own files: the pages are plain server pages, drawn by the server's own copy of the kit's
- * stylesheet and its own (D190), with no inline style, and the one script is the file that talks to the
+ * stylesheet and its own, with no inline style, and the only scripts are the file that talks to the
  * browser's passkeys (`public/assets/signIn/passkey.js`) and the one that writes the challenge's answer
  * (`public/assets/signIn/challenge.js`), never a script in a page. A page that draws the challenge of a
  * step of signing in allows the challenge service's host for scripts and frames, on its own answer alone
- * ({@see SignInPageChallenges}). A form posts only to the server itself, and to the
- * origins of the registered clients' return addresses, because a browser holds a form's post to the
- * policy through the redirects that follow it, and a sign-in or a reauthentication ends by sending the
- * browser back to its client. No page may be framed. A page opened from a link sends no referrer, so a
- * link's secret never leaves in one, and nothing is stored along the way (the API layer's `no-store`
- * is on every answer already). A browser is told to reach the server only over HTTPS for a year.
+ * ({@see SignInPageChallenges}). A form posts only to the server itself, and to the origins of the
+ * registered clients' return addresses, because a browser holds a form's post to the policy through the
+ * redirects that follow it, and a sign-in or a reauthentication ends by sending the browser back to its
+ * client. No page may be framed. A page opened from a link sends no referrer, so a link's secret never
+ * leaves in one, and nothing is stored along the way (the API layer's `no-store` is on every answer
+ * already). A browser is told to reach the server only over HTTPS for a year.
  */
 final readonly class PageHeaders
 {
-    /** The header. */
     public const string POLICY_HEADER = 'Content-Security-Policy';
 
     /** The policy, but for where a form may post. */
@@ -46,7 +44,6 @@ final readonly class PageHeaders
     /**
      * Set the headers on the answer.
      *
-     * @param  Request  $request  The request.
      * @param  Closure(Request): Response  $next  The rest of the pages' layer.
      */
     public function handle(Request $request, Closure $next): Response

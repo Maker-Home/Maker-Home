@@ -13,9 +13,10 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /sign-in`: the sign-in page, drawn by the frontend itself (API-13, SEC-70, D199): Sign
- * in with a passkey, then an address and a password, and the ways to a reset and to the page that sends a
- * sign-in link ({@see SignInFormPage}). `returnTo`, a path on the frontend, is kept as the page to go to
+ * `GET /sign-in`: the sign-in page, drawn by the frontend itself (API-13, SEC-70).
+ *
+ * It offers a passkey, then an address and a password, and the ways to a reset and to the page that sends
+ * a sign-in link ({@see SignInFormPage}). `returnTo`, a path on the frontend, is kept as the page to go to
  * once signed in. A person already signed in here goes there at once. The form asks for no shape of an
  * address, since on a developer's machine the sample admin signs in with a short name.
  */

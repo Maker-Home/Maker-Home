@@ -19,13 +19,12 @@ use Webauthn\PublicKeyCredentialCreationOptions;
 
 /**
  * The passkeys library's check and store of a new passkey or security key, for the address of the
- * request in hand (SEC-2, R274): the answer is accepted only from that address's origin,
- * to options made for it, and the record names that origin as the address the passkey belongs to. The
- * address is {@see PasskeyOrigin}'s at each call, never the library's shared configuration.
- *
- * The record also says how the passkey was registered (SEC-70): whether the authenticator verified the
- * person, which the library's check of the answer reads from its flags, and whether the credential is
- * discoverable, as the browser said in its answer ({@see store()}).
+ * request in hand (SEC-2): the answer is accepted only from that address's origin, to options made for
+ * it, and the record names that origin as the address the passkey belongs to. The address is
+ * {@see PasskeyOrigin}'s at each call, never the library's shared configuration. The record also says
+ * how the passkey was registered (SEC-70): whether the authenticator verified the person, which the
+ * library's check of the answer reads from its flags, and whether the credential is discoverable, as the
+ * browser said in its answer.
  */
 final class StorePasskeyForOrigin extends StorePasskey
 {
@@ -38,10 +37,7 @@ final class StorePasskeyForOrigin extends StorePasskey
      * Check and store a new passkey, as the library's own action does, recording whether the browser said
      * its credential is discoverable.
      *
-     * @param  PasskeyUser  $user  The person, as the library sees the owner of a passkey.
-     * @param  string  $name  What they call it.
-     * @param  PublicKeyCredential  $credential  The browser's answer.
-     * @param  PublicKeyCredentialCreationOptions  $options  The options this server gave.
+     * @param  string  $name  What the person calls it.
      * @param  ?bool  $discoverable  Whether the browser said the credential is discoverable; null where it did not say.
      *
      * @throws InvalidPasskeyException For an answer that does not verify, or a credential registered already.
@@ -59,9 +55,6 @@ final class StorePasskeyForOrigin extends StorePasskey
     /**
      * Check the authenticator's answer against the options, from the request's origin alone; options made
      * for another address register nothing here.
-     *
-     * @param  AuthenticatorAttestationResponse  $response  The authenticator's answer.
-     * @param  PublicKeyCredentialCreationOptions  $options  The options this server gave.
      *
      * @throws InvalidPasskeyException For options made for another address.
      */
@@ -95,8 +88,6 @@ final class StorePasskeyForOrigin extends StorePasskey
     /**
      * Store the passkey for its owner, naming the address it was made at and how it was registered.
      *
-     * @param  PasskeyUser  $user  The person, as the library sees the owner of a passkey.
-     * @param  string  $name  What they call it.
      * @param  CredentialRecord  $source  The credential the check gave, whose flag of user verification is the registration's.
      * @param  ?bool  $discoverable  Whether the browser said the credential is discoverable; null where it did not say.
      */

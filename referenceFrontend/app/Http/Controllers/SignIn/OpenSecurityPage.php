@@ -7,10 +7,9 @@ namespace App\Http\Controllers\SignIn;
 use Illuminate\Http\RedirectResponse;
 
 /**
- * `GET /sign-in-and-security`: the way from every signed-in layout to the portal's own security pages, where
- * a person changes their password, their sign-in address and their second factors (SEC-2,
- * POR-16, D199). The frontend no longer sends anyone to the server's security page. The address the
- * layouts give stays, so every link to it still leads there.
+ * `GET /sign-in-and-security`: the one address every signed-in layout links to for a person's sign-in
+ * security, which sends the browser to the portal's own security pages, where a person changes their
+ * password, their sign-in address and their second factors (SEC-2, POR-16, API-13).
  */
 final readonly class OpenSecurityPage
 {

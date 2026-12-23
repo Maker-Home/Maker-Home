@@ -19,9 +19,8 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * Whether a signed-in browser has proven again for one change on the security pages (docs/design.md
- * SEC-59, SEC-16, API-13, R91, R99): the one answer both the security page and the second factor's page
- * ask.
+ * Whether a signed-in browser has proven again for one change on the security pages (SEC-59, SEC-16,
+ * API-13, SEC-20): the one answer for every page that asks it.
  *
  * A person proves with the password in use, sent with the form, or, whether or not they have a password,
  * with an emailed security reauthentication's link pressed in this browser, signed in to the session that asked,
@@ -53,9 +52,7 @@ final readonly class SecurityReauthentications
      * which it uses up, or by the password the form sent. A form with no password and no mark waiting
      * is answered wrong at once, and nothing is counted, checked or logged.
      *
-     * @param  Request  $request  The form's request, with the browser's session.
      * @param  SignInSession  $session  The browser's live sign-in session.
-     * @param  SecurityChange  $change  The change asked.
      * @param  string  $password  The password in use, as typed; empty when the form sent none.
      *
      * @throws \LogicException When a transaction is open, since a guess is counted outside any.
@@ -100,9 +97,7 @@ final readonly class SecurityReauthentications
 
     /**
      * What guesses at a person's password are counted against: their sign-in address, as on the sign-in
-     * page, so guessing is slowed the same wherever it is tried.
-     *
-     * @param  Person  $person  The person.
+     * page, so guessing is slowed the same wherever it is tried; their public id where they have none.
      */
     public function countedAs(Person $person): string
     {

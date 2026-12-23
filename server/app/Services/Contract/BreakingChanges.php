@@ -10,46 +10,41 @@ use App\Http\Middleware\CheckPermission;
 use App\Support\Contract\BreakingChange;
 
 /**
- * Finds the changes from the released contract that would break a client built on it (docs/design.md
- * API-2, D171), on both contracts read as a caller depends on them ({@see CallerView}).
+ * Finds the changes from the released contract that would break a client built on it (API-2), on both
+ * contracts read as a caller depends on them ({@see CallerView}).
  *
  * Breaking: an operation removed, or kept at its method and path under another id; a parameter, a body
  * field or an answer field removed; a type or format changed, a map's values among them; an input made
- * required; a field every answer carried made optional; a value removed from a list of allowed values,
- * or a key from one of the catalogues of `x-catalogues` (a refusal code, a permission, a scope, a task list
+ * required; a field every answer carried made optional; a value removed from a list of allowed values, or
+ * a key from one of the catalogues of `x-catalogues` (a refusal code, a permission, a scope, a task list
  * and the rest), which callers send and switch on; the permission, a scope, the reauthentication, the
- * credentials taken or a field's visibility made stricter, an operation that acted on the caller's
- * own records alone (`x-ownRecords`) no longer doing so, and one made to answer a person the caller may
- * not see as not found, or to ask more of that person (`x-namesPerson`); a holder the operation was built in
- * for taken away, or a relationship asked of a path parameter's record that was not (`x-builtIn`); a filter or an order of a list
- * made to ask a permission, or one that not every caller who could use it holds (`x-shownWith`); a status no longer answered, or a header of an answer no longer
- * sent; an input's default changed, gone or newly given, and an input list made to take each value once.
- *
- * Beyond the operations: a webhook the server sends removed, a header of it removed, or its body judged
- * as an answer is (a field removed, a type changed, a field made optional); a named schema removed, or
- * renamed, which is the old name removed, since a client generated from the file has a type of that
- * name; a catalogue entry asking more of a caller (a permission taken from a holder, a
- * relationship taken from a permission or from a visibility class, a permission no longer held in good
- * standing or one whose holding may be limited to another type of record, a visibility class seen with another permission, a scope that no
- * longer carries roles or can no longer give a reauthentication, a rate limit class counted by more, a
- * refusal code answered with another status, a relationship made to reach only a person under 18, a hook
- * moved to another area); and a sign-in page or a security scheme removed, or its address, a query name,
- * what it returns to or what it returns changed. A sign-in page's address and what it returns to are
- * compared only where each is an address or a parameter's name: its words are in `purpose` and `note`,
- * which a client does not depend on.
- *
- * An input may grow (another type, value or optional field) and an answer may grow (another field or
- * value) without breaking anyone, and so may a new operation, webhook, schema or catalogue key, and an
- * operation made public. A refusal code no longer named under a status asks less of a caller, and is not
- * a break.
- *
- * A read's includes (`x-includable`) break a client when one is removed, its type or the operation that
- * goes on from it changes, its permission changes, a scope is taken from it, its reauthentication is made stricter
- * or its size smaller; one added, a size grown, a scope added or what it costs changed does not. The
- * pattern of the query field `include` is not compared, since every include added changes it.
- *
- * The check also fails an operation whose protection is made weaker, which breaks no client
- * ({@see self::loosened()}).
+ * credentials taken or a field's visibility made stricter, an operation that acted on the caller's own
+ * records alone (`x-ownRecords`) ceasing to, and one made to answer a person the caller may not see as
+ * not found, or to ask more of that person (`x-namesPerson`); a built-in holder of the operation taken
+ * away, or a relationship asked of a path parameter's record that was not (`x-builtIn`); a filter or an
+ * order of a list made to ask a permission, or one that not every caller who could use it holds
+ * (`x-shownWith`); a status dropped, or a header of an answer dropped; an input's default changed, gone
+ * or newly given, and an input list made to take each value once. Beyond the operations: a webhook the
+ * server sends removed, a header of it removed, or its body judged as an answer is (a field removed, a
+ * type changed, a field made optional); a named schema removed, or renamed, which is the old name
+ * removed, since a client generated from the file has a type of that name; a catalogue entry asking more
+ * of a caller (a permission taken from a holder, a relationship taken from a permission or from a
+ * visibility class, a permission that good standing ceases to give or whose holding may be limited to
+ * another type of record, a visibility class seen with another permission, a scope that ceases to carry
+ * roles or to give a reauthentication, a rate limit class counted by more, a refusal code answered with
+ * another status, a relationship made to reach only a person under 18, a hook moved to another area); and
+ * a sign-in page or a security scheme removed, or its address, a query name, what it returns to or what
+ * it returns changed, where a page's address and what it returns to are compared only where each is an
+ * address or a parameter's name, since its words are in `purpose` and `note`, which a client does not
+ * depend on. A read's includes (`x-includable`) break a client when one is removed, its type or the
+ * operation that goes on from it changes, its permission changes, a scope is taken from it, its
+ * reauthentication is made stricter or its size smaller; the pattern of the query field `include` is not
+ * compared, since every include added changes it. An input may grow (another type, value or optional
+ * field) and an answer may grow (another field or value) without breaking anyone, and so may a new
+ * operation, webhook, schema, catalogue key or include, a size grown, a scope added, what an include
+ * costs changed, and an operation made public; a refusal code dropped from under a status asks less of a
+ * caller, and is not a break. The check also fails an operation whose protection is made weaker, which
+ * breaks no client ({@see self::loosened()}).
  */
 final readonly class BreakingChanges
 {
@@ -88,10 +83,11 @@ final readonly class BreakingChanges
     }
 
     /**
-     * Every protection of an operation made weaker since the released contract: a permission no longer
-     * asked, a reauthentication lower than it was, a scope that reaches an operation it did not, a
-     * rate limit class changed or whether it counts marked answers, a holder the operation is built in for added or a
-     * relationship to a path parameter's record no longer asked (`x-builtIn`), and a filter or an order of a list that asks less than it did. None breaks a client, and each fails the check all the same, so that a
+     * Every protection of an operation made weaker since the released contract: a permission dropped, a
+     * reauthentication lower than it was, a scope that reaches an operation it did not, a rate limit class
+     * changed or whether it counts marked answers, a built-in holder added or a relationship to a path
+     * parameter's record dropped (`x-builtIn`), and a filter or an order of a list that asks less than it
+     * did. None breaks a client, and each fails the check all the same, so that a
      * protection is never loosened unseen. A loosening that is meant is accepted by releasing the contract
      * that makes it (`mh api release`). A permission changed to another is a stricter change, which
      * {@see self::find()} reports, and an operation removed or renamed is reported there too.
@@ -131,7 +127,7 @@ final readonly class BreakingChanges
             if ($is['x-countsMarkedResponses'] !== $was['x-countsMarkedResponses']) {
                 $changes[] = $this->change(BreakingType::Looser, $label, 'x-countsMarkedResponses', $was['x-countsMarkedResponses'], $is['x-countsMarkedResponses']);
             }
-            // A holder the operation is built in for more, or a record of a path parameter no longer asked of whom it is built in for each, answers whom it refused.
+            // A built-in holder added, or a path parameter's record whose relationship is dropped, answers whom it refused.
             [$wasFor, $wasForEach] = self::builtInOf($was);
             [$for, $forEach] = self::builtInOf($is);
             if (! $public && ! $wasPublic && (array_diff($for, $wasFor) !== [] || array_diff_assoc($wasForEach, $forEach) !== [])) {
@@ -144,7 +140,7 @@ final readonly class BreakingChanges
     }
 
     /**
-     * Where a filter or an order of a list asks less than it did: a permission no longer asked for it, or
+     * Where a filter or an order of a list asks less than it did: a permission dropped from it, or
      * another that now lets a caller use it beside the ones that did. A permission changed to another is
      * a stricter change, which {@see self::inputs()} reports.
      *
@@ -287,8 +283,9 @@ final readonly class BreakingChanges
     }
 
     /**
-     * Where a permission asks more of whoever holds it: its area changed, made built in where a role gave it,
-     * one it was built in for taken from it, no longer held by being in good standing, or a type of record a holding of it may be limited to added.
+     * Where a permission asks more of whoever holds it: its area changed, made built-in where a role gave it,
+     * a built-in holder taken from it, good standing ceasing to give it, or a type of record a holding of it
+     * may be limited to added.
      *
      * @param  string  $where  The entry.
      * @param  array<mixed>  $was  The released entry.
@@ -466,7 +463,6 @@ final readonly class BreakingChanges
      * A change where a value is not what it was.
      *
      * @param  BreakingType  $type  What type of change it is.
-     * @param  string  $where  Where.
      * @param  array<mixed>|scalar|null  $was  The released value.
      * @param  array<mixed>|scalar|null  $is  The generated value.
      * @param  string  $label  What the place belongs to.
@@ -481,7 +477,6 @@ final readonly class BreakingChanges
      * A change where a list that gives a caller something lost a value, or, where more values ask more
      * of a caller, gained one.
      *
-     * @param  string  $where  Where.
      * @param  array<mixed>|scalar|null  $was  The released list.
      * @param  array<mixed>|scalar|null  $is  The generated list.
      * @param  bool  $gained  Whether a value added is what asks more.
@@ -501,7 +496,6 @@ final readonly class BreakingChanges
      * A change where an object lost a key.
      *
      * @param  string  $label  What the place belongs to.
-     * @param  string  $where  Where.
      * @param  array<mixed>|scalar|null  $was  The released object.
      * @param  array<mixed>|scalar|null  $is  The generated object.
      * @return list<BreakingChange>
@@ -520,9 +514,8 @@ final readonly class BreakingChanges
     }
 
     /**
-     * A change where a flag that gave a caller something no longer does.
+     * A change where a flag that gave a caller something is cleared.
      *
-     * @param  string  $where  Where.
      * @param  array<mixed>|scalar|null  $was  Whether it gave it in the released contract.
      * @param  array<mixed>|scalar|null  $is  Whether it gives it now.
      * @return list<BreakingChange>
@@ -535,7 +528,6 @@ final readonly class BreakingChanges
     /**
      * A change where a flag that asks more of a caller is now set.
      *
-     * @param  string  $where  Where.
      * @param  array<mixed>|scalar|null  $was  Whether it was set in the released contract.
      * @param  array<mixed>|scalar|null  $is  Whether it is set now.
      * @return list<BreakingChange>
@@ -645,7 +637,7 @@ final readonly class BreakingChanges
         if (array_diff($naming, $named) !== [] && ! $public) {
             $changes[] = $this->change(BreakingType::Stricter, $label, 'x-namesPerson', $named, $naming);
         }
-        // A holder the operation is no longer built in for, or a relationship asked of a path parameter's record that was not, refuses whom it answered.
+        // A built-in holder taken away, or a relationship asked of a path parameter's record that was not, refuses whom it answered.
         [$wasFor, $wasForEach] = self::builtInOf($was);
         [$for, $forEach] = self::builtInOf($is);
         if (! $public && (array_diff($wasFor, $for) !== [] || array_diff_assoc($forEach, $wasForEach) !== [])) {
@@ -661,7 +653,7 @@ final readonly class BreakingChanges
     }
 
     /**
-     * What a read's includes ask of a caller (R578): an include removed, its type or the operation that
+     * What a read's includes ask of a caller (API-25): an include removed, its type or the operation that
      * goes on from it changed, its permission changed, a scope taken away, its reauthentication made stricter, or
      * its size made smaller breaks a client. One added, a size grown, a scope added or what it costs
      * changed does not.
@@ -714,7 +706,7 @@ final readonly class BreakingChanges
     }
 
     /**
-     * Whom an operation is built in for, as {@see CallerView} reads `x-builtIn`: the holders of `for`, and the
+     * An operation's built-in holders, as {@see CallerView} reads `x-builtIn`: the holders of `for`, and the
      * relationship of `forEach` to each path parameter's record.
      *
      * @param  array<string, mixed>  $operation  The operation, as {@see CallerView} reads it.
@@ -926,7 +918,7 @@ final readonly class BreakingChanges
 
     /**
      * Where a map's values break a client: their schema changed, or an answer's map now open to any
-     * value, or an input's map no longer taking any.
+     * value, or an input's map closed to any.
      *
      * @param  string  $label  The operation.
      * @param  string  $where  Where the map is.
@@ -943,7 +935,6 @@ final readonly class BreakingChanges
         $before = $was['additionalProperties'];
         $after = $is['additionalProperties'];
         if (is_array($before) && is_array($after)) {
-            /** @var array<string, mixed> $before */
             /** @var array<string, mixed> $after */
             return $this->schema($label, $where.'{}', $before, $after, $input);
         }
@@ -1056,7 +1047,6 @@ final readonly class BreakingChanges
      *
      * @param  BreakingType  $type  What type.
      * @param  string  $label  The operation.
-     * @param  string  $where  Where.
      * @param  array<mixed>|scalar|null  $released  What the released contract says.
      * @param  array<mixed>|scalar|null  $generated  What the code now declares; null for nothing.
      */

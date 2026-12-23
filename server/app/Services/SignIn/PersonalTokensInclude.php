@@ -17,10 +17,10 @@ use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 
 /**
- * A person's personal tokens as an include of their read (API-25, R577, API-18, SEC-21): the
- * first page of the list of them, the newest first, at the list's own default size, which listPersonalTokens
- * goes on from. Both build their page here, so a page and its cursor are the same wherever they are read. It
- * names the private class of the person as its list does, so a caller not shown that class is not given it.
+ * A person's personal tokens as an include of their read (API-25, API-18, SEC-21): the first page of
+ * the list of them, the newest first, at the list's own default size, built by the one path the list's
+ * own operation goes on from, so a page and its cursor are the same wherever they are read. It names
+ * the private class of the person as its list does, so a caller not shown that class is not given it.
  */
 final readonly class PersonalTokensInclude implements RecordInclude
 {
@@ -36,8 +36,6 @@ final readonly class PersonalTokensInclude implements RecordInclude
     /**
      * One page of the person's personal tokens.
      *
-     * @param  Person  $person  The person.
-     * @param  PageRequest  $page  The page asked for.
      * @return PersonalTokenList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(Person $person, PageRequest $page): PersonalTokenList|Refusal
@@ -139,7 +137,6 @@ final readonly class PersonalTokensInclude implements RecordInclude
      * The first page of the person's personal tokens, with the list's total.
      *
      * @param  object  $record  The person, a {@see Person}.
-     * @param  Caller  $caller  Who is calling.
      *
      * @throws \LogicException When the record is not a person.
      */

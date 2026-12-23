@@ -131,7 +131,6 @@ final readonly class IdempotentResponseSecrets implements ReencryptableStore
      * Encrypt one kept answer again, read under its row's lock, so a new first answer written to the
      * same row meanwhile is not overwritten.
      *
-     * @param  StoredSecret  $secret  A row {@see listUnderOldKeys()} named.
      * @return bool False when the row is gone or already under the current keys.
      *
      * @throws UnreadableSecret When it does not decrypt with the keys this process holds.

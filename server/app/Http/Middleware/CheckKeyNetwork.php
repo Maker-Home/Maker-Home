@@ -21,27 +21,24 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The rule by network (API-22, SEC-60), straight after the caller's address: a key whose
- * allowed networks are set works only from them. It is the one place the rule is made, it never asks what
- * type a key is, and it takes away and never gives (D104). A key with none set, a person's token and a
- * call with no credential are not held.
+ * The rule by network: a key whose allowed networks are set works only from them (API-22, SEC-60).
  *
- * A call passes a key where either of its networks holds. Its own ranges: the address the key is held to
- * is inside one. The building's network: the key names it, the call did not come on the connector's
- * listener, and the connection's own address is inside a range of the setting `buildingNetworkRanges`,
- * since the building is reached straight. A key that names an empty building's network, and no range that
- * holds, is refused. The address a key is held to is the caller's as it was settled (SEC-54): through the
- * tunnel, the front's; and for a frontend's key that states an address for the person it calls for, its
- * own connection's, not the person's.
- *
- * Every key on a call is held. Where a frontend carries another key for a browser (HW-13), the
- * frontend's own key is held against its connection, and the key it carries for the browser against the
- * address the frontend stated for it: the call passes that key where an address was stated and it is
- * inside one of its networks, the building's included, and is refused where none was stated.
- *
- * A call refused is answered `addressNotAllowed`, and counted as a security event against the key and the
- * address it was held to, so the alert says why the key does not work. The key is kept, and its call was
- * stamped already, so hardware refused still reads as online.
+ * It is the one place the rule is made, it never asks what type a key is, and it takes away and never
+ * gives. A key with none set, a person's token and a call with no credential are not held. A call passes
+ * a key where either of its networks holds. Its own ranges: the address the key is held to is inside one.
+ * The building's network: the key names it, the call did not come on the connector's listener, and the
+ * connection's own address is inside a range of the setting `buildingNetworkRanges`, since the building
+ * is reached straight. A key that names an empty building's network, and no range that holds, is refused.
+ * The address a key is held to is the caller's as it was settled (SEC-54), so the step runs once the
+ * caller's address is: through the tunnel, the front's; and for a frontend's key that states an address
+ * for the person it calls for, its own connection's, not the person's. Every key on a call is held. Where
+ * a frontend carries another key for a browser (HW-13), the frontend's own key is held against its
+ * connection, and the key it carries for the browser against the address the frontend stated for it: the
+ * call passes that key where an address was stated and it is inside one of its networks, the building's
+ * included, and is refused where none was stated. A call refused is answered `addressNotAllowed`, and
+ * counted as a security event against the key and the address it was held to, so the alert says why the
+ * key does not work. The key is kept, and its call was stamped already, so hardware refused still reads as
+ * online.
  */
 final readonly class CheckKeyNetwork
 {
@@ -59,7 +56,6 @@ final readonly class CheckKeyNetwork
     /**
      * Pass a call, or refuse a key used from outside its allowed networks.
      *
-     * @param  Request  $request  The request, its caller and its address resolved.
      * @param  Closure(Request): Response  $next  The rest of the layer.
      */
     public function handle(Request $request, Closure $next): Response

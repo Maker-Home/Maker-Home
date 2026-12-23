@@ -20,30 +20,23 @@ use App\Support\Audit\WriteTarget;
  * searched for every place a table is written: INSERT INTO, UPDATE (not FOR UPDATE, DO UPDATE SET or
  * THEN UPDATE SET), DELETE FROM, MERGE INTO, TRUNCATE with its list, COPY ... FROM, and SELECT ... INTO.
  * So a write inside a WITH or a PREPARE is found too. An EXPLAIN is classed as the statement it
- * explains, past its options, so an explained CREATE is schema and an explained EXECUTE opaque.
- *
- * A schema statement (CREATE, ALTER, DROP and the like) is schema, but one that creates something from
- * a query (`CREATE TABLE ... AS`, `CREATE MATERIALIZED VIEW ... AS`) is also searched from its first AS,
- * and is classed by what that query writes: a writing WITH there makes it a write of the tables it names.
- * The rest of a schema statement is not searched, since `ON UPDATE CASCADE` or `BEFORE UPDATE ON` there
- * are not writes.
- *
- * It fails closed. A statement it cannot read is opaque: DO, CALL and EXECUTE, whose writes the text
- * does not show; a statement of transaction control (BEGIN, COMMIT, SAVEPOINT and the rest), since
- * sent as text it would move the transaction under the audit path's feet, while Laravel's own
- * transactions never come this way; a TRUNCATE ... CASCADE, which empties every table that refers to
- * the ones it names; a first word it does not know; a write whose table it cannot name, or whose table
- * is named in a schema other than `public`; an unterminated literal or comment; and a plain string
- * (bare, or after any word but E, as in N'..' or a type name's text'..') holding a backslash before a
- * quote, which ends elsewhere when a session turns
- * `standard_conforming_strings` off.
- *
- * Two writes no text shows: a function called from a SELECT that writes, and the rows that a foreign
- * key's action changes. The second is ruled out where it matters, since no record table has a foreign
- * key that acts by itself (the tests' census fails one).
- *
- * What it has read is kept by text, up to a thousand texts unless told otherwise, since the query
- * builder sends the same few texts again and again.
+ * explains, past its options, so an explained CREATE is schema and an explained EXECUTE opaque. A schema
+ * statement (CREATE, ALTER, DROP and the like) is schema, but one that creates something from a query
+ * (`CREATE TABLE ... AS`, `CREATE MATERIALIZED VIEW ... AS`) is also searched from its first AS, and is
+ * classed by what that query writes: a writing WITH there makes it a write of the tables it names. The
+ * rest of a schema statement is not searched, since `ON UPDATE CASCADE` or `BEFORE UPDATE ON` there are
+ * not writes. It fails closed: a statement it cannot read is opaque, which is DO, CALL and EXECUTE, whose
+ * writes the text does not show; a statement of transaction control (BEGIN, COMMIT, SAVEPOINT and the
+ * rest), since sent as text it would move the transaction under the audit path's feet, while Laravel's
+ * own transactions never come this way; a TRUNCATE ... CASCADE, which empties every table that refers to
+ * the ones it names; a first word it does not know; a write whose table it cannot name, or whose table is
+ * named in a schema other than `public`; an unterminated literal or comment; and a plain string (bare, or
+ * after any word but E, as in N'..' or a type name's text'..') holding a backslash before a quote, which
+ * ends elsewhere when a session turns `standard_conforming_strings` off. Two writes no text shows: a
+ * function called from a SELECT that writes, and the rows that a foreign key's action changes; the second
+ * is ruled out where it matters, since no record table has a foreign key that acts by itself (the tests'
+ * census fails one). What it has read is kept by text, up to a thousand texts unless told otherwise,
+ * since the query builder sends the same few texts again and again.
  */
 final class StatementClassifier
 {
@@ -104,8 +97,6 @@ final class StatementClassifier
 
     /**
      * Take a text apart and classify each of its statements.
-     *
-     * @param  string  $sql  The text.
      */
     private function analyse(string $sql): StatementTargets
     {
@@ -377,7 +368,6 @@ final class StatementClassifier
      * The text as tokens: words lower-cased, quoted names as written, punctuation, and literals in place
      * of their contents. Comments are dropped.
      *
-     * @param  string  $sql  The text.
      * @return ?list<array{0: string, 1: string}> Null when a literal, a quoted name or a comment is not closed.
      */
     private function tokens(string $sql): ?array
@@ -457,7 +447,6 @@ final class StatementClassifier
     /**
      * The position after a quoted literal or name that starts at a position.
      *
-     * @param  string  $sql  The text.
      * @param  int  $position  Where the opening quote is.
      * @param  string  $quote  The quote character.
      * @param  bool  $backslashEscapes  Whether a backslash escapes the next character, as in E'...'.
@@ -483,7 +472,6 @@ final class StatementClassifier
     /**
      * The position after a block comment, which may nest.
      *
-     * @param  string  $sql  The text.
      * @param  int  $position  Where it opens.
      * @return ?int Null when it is not closed.
      */

@@ -24,7 +24,6 @@ final readonly class ResponsiblePerson
     /**
      * The person answerable for an act.
      *
-     * @param  ActedBy  $by  Who acts.
      * @return ?Person The person, the key's maker, or null for the system or a key whose maker is gone.
      */
     public function of(ActedBy $by): ?Person
@@ -42,7 +41,6 @@ final readonly class ResponsiblePerson
     /**
      * Whether a person is the one answerable for an act: the person who did it, or the maker of the key.
      *
-     * @param  ActedBy  $by  Who acts.
      * @param  int  $personKey  The row key of the person whose record is acted on.
      */
     public function is(ActedBy $by, int $personKey): bool

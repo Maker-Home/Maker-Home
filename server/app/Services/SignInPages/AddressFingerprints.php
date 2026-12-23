@@ -8,9 +8,9 @@ use App\Support\Secrets\KeyPurpose;
 use App\Support\Secrets\Keyring;
 
 /**
- * The one form an email address is counted and named by where it must not be read (docs/design.md
- * SEC-14, SEC-20, SEC-28, LOG-3): the address trimmed and in lower case, then hashed under a key derived
- * from the master key for this purpose alone.
+ * The one form an email address is counted and named by where it must not be read (SEC-14, SEC-20,
+ * SEC-28, LOG-3): the address trimmed and in lower case, then hashed under a key derived from the
+ * master key for this purpose alone.
  *
  * Every count kept for an address (wrong passwords, links emailed to it), every security event whose
  * subject is an address, every browser's note of an address it signed in with and every log line that

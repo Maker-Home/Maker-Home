@@ -27,9 +27,9 @@ use Illuminate\Routing\Redirector;
 use Psr\Clock\ClockInterface;
 
 /**
- * Registering a passkey or security key (SEC-2, D117, D170): the page hands the
- * registration's options to the pages' one script, which asks the browser to make the credential and
- * sends it back in the form, with what the person calls it.
+ * Registering a passkey or security key (SEC-2): the page hands the registration's options to
+ * the pages' one script, which asks the browser to make the credential and sends it back in the form,
+ * with what the person calls it.
  *
  * The options are made each time the page is drawn, for the person, leaving out what they have
  * registered already, and kept in the browser's server-side session for their one answer. Once the
@@ -38,23 +38,15 @@ use Psr\Clock\ClockInterface;
  * registration that a newer set-up in another tab replaced is sent back, its answer not checked.
  *
  * The same form pressed again once the set-up is done goes to the page that shows the new recovery codes
- * (R128). A set-up begun while the person had no second factor, on the password alone, is not finished
+ * (SEC-21). A set-up begun while the person had no second factor, on the password alone, is not finished
  * once they have one, set up meanwhile elsewhere, which the set-up reads under the person's lock as it
  * stores the factor: it is forgotten and the browser goes to the step before a change, where the second
- * factor is given first (SEC-59).
- *
- * Every step of making the passkey is {@see PasskeySetUpFlows}', which the first-party operations call
- * too: the page keeps only its return addresses and the codes it shows once.
+ * factor is given first (SEC-59). The page keeps only its return addresses and the codes it shows once.
  */
 final readonly class PasskeyPage extends SignInPageController
 {
     /**
-     * @param  Factory  $views  Draws the pages.
-     * @param  Redirector  $redirect  Sends the browser on.
-     * @param  SignIns  $signIns  The browser's sign-in.
-     * @param  PasskeySetUpFlows  $setUps  Makes the options and registers the passkey.
      * @param  SecondFactorStep  $step  The step before a change, where a set-up begun on the password alone goes once the person has a factor.
-     * @param  ClockInterface  $clock  The time now.
      */
     public function __construct(
         Factory $views,
@@ -121,10 +113,7 @@ final readonly class PasskeyPage extends SignInPageController
     /**
      * Where a press of the form that arrives once the set-up is done goes: to the page that shows the new
      * recovery codes, while no set-up waits and they wait to be shown to this sign-in session or were shown
-     * to it moments ago, so a double press shows them and the same Done (R128); null otherwise.
-     *
-     * @param  Request  $form  The form's request, with the browser's session.
-     * @param  SignInSession  $session  The browser's sign-in session.
+     * to it moments ago, so a double press shows them and the same Done (SEC-21); null otherwise.
      */
     private function pressedAgain(Request $form, SignInSession $session): ?RedirectResponse
     {
@@ -138,11 +127,6 @@ final readonly class PasskeyPage extends SignInPageController
      * the name kept; to the step before the change, for a set-up begun on the password alone by a person
      * who has a second factor now (SEC-59); or on to the set-up that waits, saying a newer one replaced
      * the one the form was drawn for where one did, or to the factors page.
-     *
-     * @param  NewPasskeyRequest  $form  The form, with the browser's session.
-     * @param  SignInSession  $session  The browser's sign-in session.
-     * @param  PasskeySetUpOutcome  $outcome  The flow's outcome.
-     * @param  Refusal  $refusal  Its refusal.
      */
     private function refused(NewPasskeyRequest $form, SignInSession $session, PasskeySetUpOutcome $outcome, Refusal $refusal): RedirectResponse
     {

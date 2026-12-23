@@ -19,32 +19,30 @@ use Psr\Clock\ClockInterface;
 
 /**
  * An authenticator app set up, on the server's own pages and through a first-party frontend alike
- * (SEC-2, SEC-59, R128, R270, API-13): the one home of its steps, which the pages' factors
- * and app pages and the operations beginAuthenticatorSetUp and confirmAuthenticatorSetUp all call. It is
- * begun once the reauthentication for it was given, and confirmed in the same browser, for the same sign-in session,
- * while the set-up waits there ({@see WaitingSetUp}).
+ * (SEC-2, SEC-59, SEC-21, SSO-13, API-13): the one home of its steps. It is begun once the
+ * reauthentication for it was given, and confirmed in the same browser, for the same sign-in session,
+ * while the set-up waits there.
  *
  * Beginning makes the app's new secret and notes it in the browser's session with whether the person had
  * a second factor then, replacing any set-up of either type that waited. Confirming takes the first code
- * the app makes: the second factor part counts it as an answer before it checks it, outside any
- * transaction, and stores the app with the person's new recovery codes in a transaction of its own.
- *
- * A confirm whose set-up a newer one replaced, one for which none waits, and one begun on the password
- * alone by a person who has a second factor now, read under their lock, are each answered not found, and
- * the set-up is begun again (SEC-59). A wrong code leaves the set-up waiting, with the seconds of any wait
- * after too many wrong answers. The same confirm pressed again once it went through, in the same browser
- * and sign-in session while the set-up would still have waited, is answered as the first with the app it
- * stored, checking and counting nothing (R128); the recovery codes are answered once, to the first press,
- * and never kept for an operation. An outcome carries the address a page goes to beside what an operation
- * answers ({@see AuthenticatorSetUpOutcome}); the return addresses, and the codes a page keeps to show
- * once, stay the page's. It keeps no state and is made anew for each request.
+ * the app makes: it is counted as an answer before it is checked, outside any transaction, and the app
+ * is stored with the person's new recovery codes in a transaction of its own. A confirm whose set-up a
+ * newer one replaced, one for which none waits, and one begun on the password alone by a person who has
+ * a second factor now, read under their lock, are each answered not found, and the set-up is begun again
+ * (SEC-59). A wrong code leaves the set-up waiting, with the seconds of any wait after too many wrong
+ * answers. The same confirm pressed again once it went through, in the same browser and sign-in session
+ * while the set-up would still have waited, is answered as the first with the app it stored, checking
+ * and counting nothing; the recovery codes are answered once, to the first press, and never kept for an
+ * operation. An outcome carries the address a page goes to beside what an operation answers; the return
+ * addresses, and the codes a page keeps to show once, stay the page's. It keeps no state and is made anew
+ * for each request.
  */
 final readonly class AuthenticatorSetUpFlows
 {
     /** Where the note of a confirm that went through is kept in the browser's session. */
     private const string CONFIRMED_KEY = 'secondFactorPages.authenticatorConfirmed';
 
-    /** What a person whose set-up no longer waits is told. */
+    /** What a person is told when no set-up waits for their confirm. */
     public const string NOT_WAITING = 'That set-up is no longer waiting. Begin setting up the app again.';
 
     /** What a person whose set-up began before they had a second factor, and who has one now, is told. */
@@ -65,9 +63,6 @@ final readonly class AuthenticatorSetUpFlows
      * Begin a set-up in the browser the request names, for the sign-in session it is signed in to: the
      * app's new secret, noted there with whether the person has a second factor now. A set-up that waited
      * there before, of either type, is replaced.
-     *
-     * @param  Request  $request  The request, with the browser's session.
-     * @param  SignInSession  $session  The sign-in session the browser is signed in to.
      */
     public function begin(Request $request, SignInSession $session): NewAuthenticator
     {
@@ -80,11 +75,8 @@ final readonly class AuthenticatorSetUpFlows
     /**
      * Confirm the app that waits with its first code, and say where a page goes next.
      *
-     * @param  Request  $request  The request, with the browser's session.
-     * @param  SignInSession  $session  The sign-in session the browser is signed in to.
-     * @param  string  $setUpId  The set-up the form or the call names.
+     * @param  string  $setUpId  The set-up the press names.
      * @param  string  $name  What the person calls the app.
-     * @param  string  $code  The code the app made, as typed.
      * @return AuthenticatorSetUpOutcome Confirmed; pressed again; not waiting, the set-up named replaced by
      *                                   a newer one or none waiting, with code `notFound`; the factor to be
      *                                   given first, for a set-up begun on the password alone by a person
@@ -135,10 +127,6 @@ final readonly class AuthenticatorSetUpFlows
     /**
      * The answer to a confirm of a set-up this browser's sign-in session confirmed already, while no
      * set-up waits for it and the set-up would still have waited; null otherwise.
-     *
-     * @param  Request  $request  The request, with the browser's session.
-     * @param  SignInSession  $session  The sign-in session the browser is signed in to.
-     * @param  string  $setUpId  The set-up the press names.
      */
     private function confirmedBefore(Request $request, SignInSession $session, string $setUpId): ?AuthenticatorSetUpOutcome
     {
@@ -156,9 +144,7 @@ final readonly class AuthenticatorSetUpFlows
 
     /**
      * The refusal of a confirm for which no set-up waits: not found, as the set-up is a thing the browser
-     * no longer holds, and begun again.
-     *
-     * @param  string  $words  What the person is told.
+     * does not hold, and begun again.
      */
     private static function notWaiting(string $words): Refusal
     {

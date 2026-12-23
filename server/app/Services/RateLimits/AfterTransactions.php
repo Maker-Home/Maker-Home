@@ -18,16 +18,16 @@ use Illuminate\Database\ConnectionResolverInterface;
  * any other (the cache's array store, a store of its own) it is counted twice. So a write asked for
  * outside any transaction runs at once, and one asked for inside runs once the outermost transaction
  * has ended, committed or rolled back, and only then. What a call is answered is read before, from the
- * counts as they stand. A count of something made ({@see runOnceCommitted()}) is written only once the
- * transaction that made it commits.
+ * counts as they stand. A count of something made is written only once the transaction that made it
+ * commits.
  *
  * A count waiting on the try of an API write that the transaction step rolls back to run again is dropped,
  * since the next try asks it again and would otherwise count the one call twice ({@see TransactionTry},
- * API-28). Anything else that waits for the transaction's end and must stand however many tries there are
- * waits with {@see runAfterEnd()}. Any other write marks the try as one never run again before it runs
- * ({@see TransactionTry::markUnrepeatable()}): it runs once the database has committed, or once a rollback
- * inside the commit has run what waited for it, and a try is run again only while its transaction is known to
- * have been rolled back whole by the step, with nothing done after.
+ * API-28). What must stand however many tries there are, such as an alert posted for a line logged, waits
+ * for the transaction's end whatever the try. Any other write marks the try as one never run again before
+ * it runs: it runs once the database has committed, or once a rollback inside the commit has run what
+ * waited for it, and a try is run again only while its transaction is known to have been rolled back whole
+ * by the step, with nothing done after.
  */
 final readonly class AfterTransactions
 {
@@ -149,7 +149,6 @@ final readonly class AfterTransactions
     /**
      * Run a write when the transaction open now ends, or wait again for the one around it.
      *
-     * @param  Connection  $connection  The connection.
      * @param  \Closure(): void  $write  The write.
      * @param  \ArrayObject<string, bool>  $state  Whether it ran, shared by both ends so it runs once.
      * @param  bool  $droppedWhenRunAgain  Whether it is dropped where the end is a try that will be run again.

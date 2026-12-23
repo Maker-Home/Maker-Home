@@ -38,10 +38,10 @@ use Psr\Clock\ClockInterface;
  * a resolution makes the item again, a new moment that is posted, marked as come back. A key calling from an
  * address it has not called from before, or calling far more on a day than its norm, is such an item too,
  * whose subject names the key and the address, so each new address is an item of its own, and its record is
- * the key, which a person opens to revoke it. Any other item's record is the fold itself, read by its id at
- * `/securityEvents/{id}` ({@see fold()}). An item's id is made from its fingerprint and says nothing of its
- * subject. Such an item carries the fold's type, class, what it counts and its subject, and how many events
- * its counts hold, so a person can act on it where it stands.
+ * the key, which a person opens to revoke it. Any other item's record is the fold itself, read by its id. An
+ * item's id is made from its fingerprint and says nothing of its subject. Such an item carries the fold's
+ * type, class, what it counts and its subject, and how many events its counts hold, so a person can act on
+ * it where it stands.
  */
 final readonly class SecurityAlerts implements TaskListReader
 {
@@ -81,8 +81,6 @@ final readonly class SecurityAlerts implements TaskListReader
     /**
      * The item an id names, while it is in the task list. The items are worked out from their counts, so the
      * task list is read to find it.
-     *
-     * @param  PublicId  $recordId  The item's id.
      */
     #[\Override]
     public function find(PublicId $recordId): ?TaskDetails
@@ -101,7 +99,6 @@ final readonly class SecurityAlerts implements TaskListReader
      * person reads to know which address or caller to block (SEC-28). The folds about a key are its own
      * record's, and none of them.
      *
-     * @param  PublicId  $id  The item's id.
      * @return ?SecurityEventFold Null when no fold read back is named by it.
      */
     public function fold(PublicId $id): ?SecurityEventFold
@@ -128,7 +125,6 @@ final readonly class SecurityAlerts implements TaskListReader
      * The id the counts of one type, class and subject are an item under, whether or not the item is in the
      * task list now.
      *
-     * @param  SecurityEventType  $type  The type.
      * @param  ?string  $rateLimitClass  The limit's class, for a limit.
      * @param  ?string  $countedBy  What the limit counts, for a limit.
      * @param  string  $subject  What the counts are against.
@@ -192,8 +188,6 @@ final readonly class SecurityAlerts implements TaskListReader
      * The item a fold of counts makes: about its key, for counts about a key, and otherwise about the fold
      * itself, with what it says for a person to act on.
      *
-     * @param  TaskRecordType  $type  The type of record of the item.
-     * @param  FoldedFault  $folded  The fold.
      * @param  SecurityEventDetails  $details  The type, class and subject of its counts.
      */
     private function itemOf(TaskRecordType $type, FoldedFault $folded, SecurityEventDetails $details): ?TaskDetails
@@ -216,8 +210,6 @@ final readonly class SecurityAlerts implements TaskListReader
 
     /**
      * The type of record an item of counts of a type is about: the key, for a type whose subject is a key.
-     *
-     * @param  string  $type  The type of the counts.
      */
     private static function recordType(string $type): TaskRecordType
     {

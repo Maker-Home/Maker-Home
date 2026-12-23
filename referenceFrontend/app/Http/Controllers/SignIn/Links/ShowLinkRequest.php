@@ -12,13 +12,15 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /sign-in/link-request`: ask for a sign-in link (SEC-16, SEC-20), the sign-in page's
- * other way, a page of its own. One field, the address, and Send me a sign-in link; the answer is the same
- * whether or not the address is on file. `returnTo`, a path on the frontend, is kept as the page to go to once
- * signed in, as the sign-in page keeps it. A request that was refused comes back here, its refusal in the
- * server's words with the address typed put back ({@see AskForLink::SIGN_IN_FORM}). Straight after a request
- * it says what every request is told, in place of the form, kept for that one request
- * ({@see LinkPages::sent()}): one sentence, which says what to do next and names no address (SEC-16).
+ * `GET /sign-in/link-request`: ask for a sign-in link, the sign-in page's other way, a page of its own
+ * (SEC-16, SEC-20).
+ *
+ * One field, the address; the answer is the same whether or not the address is on file. `returnTo`, a path
+ * on the frontend, is kept as the page to go to once signed in, as the sign-in page keeps it. A request
+ * that was refused comes back here, its refusal in the server's words with the address typed put back
+ * ({@see AskForLink::SIGN_IN_FORM}). Straight after a request it says what every request is told, in place
+ * of the form, kept for that one request ({@see LinkPages::sent()}): one sentence, which says what to do
+ * next and names no address (SEC-16).
  */
 final readonly class ShowLinkRequest
 {

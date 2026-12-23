@@ -24,11 +24,11 @@ use Illuminate\Routing\Redirector;
 use Psr\Clock\ClockInterface;
 
 /**
- * The page an emailed security reauthentication's link opens (SEC-59, R91): it says which one change
- * the press allows, and the press allows it, only in the browser signed in to the sign-in session that
- * asked for the link. The press uses the link up and leaves its mark in that browser
- * ({@see SecurityLinkMark}), and the browser goes back to the page where the change is made. Pressed in
- * any other browser it allows nothing and the link is left as it was.
+ * The page an emailed security reauthentication's link opens (SEC-59): it says which one change the
+ * press allows, and the press allows it, only in the browser signed in to the sign-in session that asked
+ * for the link. The press uses the link up and leaves its mark in that browser, and the browser goes back
+ * to the page where the change is made. Pressed in any other browser it allows nothing and the link is
+ * left as it was.
  */
 final readonly class SecurityReauthenticationPage extends SignInPageController
 {
@@ -52,8 +52,6 @@ final readonly class SecurityReauthenticationPage extends SignInPageController
     /**
      * The page, while the link the browser opened still works and the browser is signed in to the
      * session that asked.
-     *
-     * @param  Request  $request  The request, with the browser's session.
      */
     public function show(Request $request): Response|RedirectResponse
     {
@@ -89,8 +87,6 @@ final readonly class SecurityReauthenticationPage extends SignInPageController
     /**
      * The link the browser opened, when it is a security reauthentication's link asked in the session this browser
      * is signed in to; null otherwise.
-     *
-     * @param  Session  $session  The browser's session.
      */
     private function ownLink(Session $session): ?SignInLink
     {

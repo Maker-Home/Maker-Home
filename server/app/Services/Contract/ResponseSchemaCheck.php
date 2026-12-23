@@ -13,14 +13,11 @@ use App\Support\Contract\SchemaRegistry;
 use Illuminate\Routing\Route;
 
 /**
- * Checks an answer against what its operation declares in the contract (API-1,
- * codingStandards.md Tests): a success has a status the operation answers, and its body is that
- * answer's schema; a refusal is the one envelope, with a code the answer for its status names. Every
- * refusal an operation can give, the API layer's among them, is written under the operation
- * ({@see OperationDeclaration::answerableRefusals()}), so a code passes only where its status names it.
- *
- * `ApiTestCase` applies it to every answer a test receives, so a test of an operation fails when the
- * operation answers something its contract does not say.
+ * Checks an answer against what its operation declares in the contract (API-1): a success has a status
+ * the operation answers, and its body is that answer's schema; a refusal is the one envelope, with a
+ * code the answer for its status names. Every refusal an operation can give, the API layer's among them,
+ * is written under the operation ({@see OperationDeclaration::answerableRefusals()}), so a code passes
+ * only where its status names it.
  */
 final readonly class ResponseSchemaCheck
 {

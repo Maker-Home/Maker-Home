@@ -35,21 +35,17 @@ use Illuminate\Database\PostgresConnection;
  * savepoint of its own; and then the held entries are written to the trail inside the transaction
  * ({@see AuditChainWriter}), each carrying the one id made for that commit, so every entry the outermost
  * transaction commits shares it, those of the savepoints released inside it included. Nothing runs
- * between that write and the commit itself.
- *
- * One record is one entry per transaction where it is made: an entry of a record updated whose newest
- * held entry is the same record's creation, at the same level and by the same actor, is folded into
- * that one, each field the update holds taking the place of the field's value after in the creation, or
- * added to it, so the record is recorded once, as created with the values that committed, at the moment
- * it was created. At another level, as inside a savepoint that may yet be rolled back, or by another
- * actor, the two stay two, and once another entry of the record is held after its creation, as a
- * released savepoint's update is, every later update stays its own entry. A removal is never folded.
- *
- * A record write whose statement was sent but whose entry was never held (the save failed after its
- * statement, or something else used the statement's opening) marks its level, and a mark is dropped with
- * a rolled-back savepoint like an entry. A mark still standing at commit fails the commit.
- *
- * When a committing listener fails, the entries cannot be written, or a mark stands, the whole
+ * between that write and the commit itself. One record is one entry per transaction where it is made: an
+ * entry of a record updated whose newest held entry is the same record's creation, at the same level and
+ * by the same actor, is folded into that one, each field the update holds taking the place of the
+ * field's value after in the creation, or added to it, so the record is recorded once, as created with
+ * the values that committed, at the moment it was created. At another level, as inside a savepoint that
+ * may yet be rolled back, or by another actor, the two stay two, and once another entry of the record is
+ * held after its creation, as a released savepoint's update is, every later update stays its own entry.
+ * A removal is never folded. A record write whose statement was sent but whose entry was never held (the
+ * save failed after its statement, or something else used the statement's opening) marks its level, and
+ * a mark is dropped with a rolled-back savepoint like an entry. A mark still standing at commit fails the
+ * commit. When a committing listener fails, the entries cannot be written, or a mark stands, the whole
  * transaction is rolled back through Laravel's own rollback, which also sets its count of open
  * transactions back to none, before the failure is thrown: so a change never commits without its
  * entries, no transaction is left open on the session, and the next save on the connection is refused
@@ -116,8 +112,6 @@ final class AuditedConnection extends PostgresConnection
      * (see the class). The newest held entry is found through an index, so holding costs the same however
      * many entries the transaction holds.
      *
-     * @param  PendingEntry  $entry  The entry.
-     *
      * @throws \LogicException When no transaction is open.
      */
     public function holdAuditEntry(PendingEntry $entry): void
@@ -146,8 +140,6 @@ final class AuditedConnection extends PostgresConnection
 
     /**
      * The key a held entry's record is found by in the index of the newest held entry of each record.
-     *
-     * @param  PendingEntry  $entry  The entry.
      */
     private static function recordKey(PendingEntry $entry): string
     {
@@ -204,8 +196,6 @@ final class AuditedConnection extends PostgresConnection
      * Hold a record that a write changed with no entry, as a write of its excluded columns alone does,
      * until the transaction commits: it is handed to the listeners of changed records with those the
      * entries name, and is dropped with a rolled-back savepoint like an entry.
-     *
-     * @param  ChangedRecord  $record  The record.
      *
      * @throws \LogicException When no transaction is open.
      */

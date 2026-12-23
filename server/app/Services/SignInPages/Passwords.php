@@ -20,14 +20,14 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 
 /**
- * People's passwords (SEC-20, SEC-16, R28): the one place a password is set and checked,
- * through Laravel's hasher, which is Argon2id.
+ * People's passwords (SEC-20, SEC-16): the one place a password is set and checked, through Laravel's
+ * hasher, which is Argon2id.
  *
  * A check does the same work whether or not the person is known and has a password: where there is no
  * hash to check against, the password is checked against a stand-in hash made with the same method and
  * parameters, and the answer is no. So the time of an answer does not tell who is on file. A password
  * has a least length, a setting, shorter where the person has a second factor, and no rule about types
- * of character; one that is too long to be a password is refused too, and so is one chosen that is
+ * of character; one that is too long to be a password is refused as well, and so is one chosen that is
  * known to have been breached ({@see BreachedPasswords}), which is asked only of a password chosen,
  * never of one typed to sign in. A password checked and found
  * right whose hash the hasher's parameters have since outgrown is hashed again, which is not setting it:
@@ -35,7 +35,7 @@ use Psr\Clock\ClockInterface;
  * only a person sets one. A password can be forgotten, so that it signs nobody in until a new one is set
  * from an emailed link.
  *
- * The least length is asked again at every check, for the person as they are now (R99): a right
+ * The least length is asked again at every check, for the person as they are now: a right
  * password shorter than it is answered {@see PasswordCheck::TooShort}, which signs nobody in and proves
  * nothing, so raising a length, or removing the second factor a shorter length was chosen beside, never
  * leaves a short password as somebody's only factor. The sample admins of a developer's machine are the
@@ -58,18 +58,11 @@ final readonly class Passwords
     /** The most characters a password may have. */
     public const int GREATEST_LENGTH = 1000;
 
-    /** The length the pages suggest, where the least length asks for less (SEC-20, D191). */
+    /** The length the pages suggest, where the least length asks for less (SEC-20). */
     public const int SUGGESTED_LENGTH = 15;
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction a change runs in. Its default connection is asked at each call.
-     * @param  Hasher  $hasher  Laravel's hasher.
-     * @param  SettingsReader  $settings  The least lengths.
-     * @param  SecondFactorStates  $secondFactors  Whether the person has a second factor.
-     * @param  SignInAddressRepository  $signInAddresses  The person's sign-in address, for the sample admins.
-     * @param  SampleAdmin  $sampleAdmin  Whether a short password is a sample admin's on a developer's machine, and whether a sample password is refused here.
-     * @param  BreachedPasswords  $breached  Whether a password chosen is known to have been breached.
-     * @param  ClockInterface  $clock  Whether a temporary password has ended.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -86,7 +79,6 @@ final readonly class Passwords
      * What a password typed is for a person.
      *
      * @param  ?Person  $person  The person the address named; null when it named nobody.
-     * @param  string  $password  The password typed.
      * @param  bool  $takesTemporary  Whether a temporary password an admin set is answered as one, as signing
      *                                in takes it; otherwise it is answered as a wrong password.
      * @return PasswordCheck Wrong for nobody, a person with no password, or a wrong one, each after the
@@ -118,11 +110,10 @@ final readonly class Passwords
     }
 
     /**
-     * Whether a password is the one stored for the person, long enough or not: what the sample data asks
-     * before it sets one. It is never what signs a person in or proves them, which is {@see check()}.
+     * Whether a password is the one stored for the person, long enough or not. It is never what signs a
+     * person in or proves them, which is {@see check()}.
      *
      * @param  ?Person  $person  The person the address named; null when it named nobody.
-     * @param  string  $password  The password typed.
      */
     public function matches(?Person $person, #[\SensitiveParameter] string $password): bool
     {
@@ -142,8 +133,6 @@ final readonly class Passwords
     /**
      * Whether the person has a password they chose: one that is not a temporary password an admin set
      * (SEC-69), what ends an import's charge of their details (MIG-25).
-     *
-     * @param  Person  $person  The person.
      */
     public function hasChosen(Person $person): bool
     {
@@ -154,8 +143,6 @@ final readonly class Passwords
      * Whether the person has set up a way to sign in: a password, or a second factor, on record. A sign-in
      * address that is not confirmed does not say they have not: a person who changed theirs holds the new
      * one unconfirmed and still signs in.
-     *
-     * @param  Person  $person  The person.
      */
     public function hasSetUpSignIn(Person $person): bool
     {
@@ -165,7 +152,7 @@ final readonly class Passwords
     /**
      * Which of some people have a password, in one read.
      *
-     * @param  list<int>  $personKeys  The people's row keys.
+     * @param  list<int>  $personKeys
      * @return array<int, true> By the row keys of those who have one.
      */
     public function holdersAmong(array $personKeys): array
@@ -180,7 +167,7 @@ final readonly class Passwords
     /**
      * Which of some people have a password they chose, in one read ({@see hasChosen()}).
      *
-     * @param  list<int>  $personKeys  The people's row keys.
+     * @param  list<int>  $personKeys
      * @return array<int, true> By the row keys of those who have one.
      */
     public function choosersAmong(array $personKeys): array
@@ -195,8 +182,6 @@ final readonly class Passwords
     /**
      * What is wrong with a password the person chose; null when nothing is.
      *
-     * @param  Person  $person  The person.
-     * @param  string  $password  The password chosen.
      * @return ?string The reason, for the person.
      */
     public function refusalOf(Person $person, #[\SensitiveParameter] string $password): ?string
@@ -235,8 +220,6 @@ final readonly class Passwords
     /**
      * The length the pages suggest for the person's password; null where the least length already asks
      * as much.
-     *
-     * @param  Person  $person  The person.
      */
     public function suggestedPasswordLength(Person $person): ?int
     {
@@ -246,9 +229,8 @@ final readonly class Passwords
     /**
      * Forget the person's password, so that nothing typed signs them in or proves them until a new one is
      * set from an emailed link: what an undo of a moved sign-in address does to the password whoever
-     * moved it may have chosen (MEM-21, R241). In the caller's transaction, through the audit path.
+     * moved it may have chosen (MEM-21). In the caller's transaction, through the audit path.
      *
-     * @param  Person  $person  The person.
      * @return bool Whether there was one.
      */
     public function forget(Person $person): bool
@@ -265,7 +247,6 @@ final readonly class Passwords
      * Hash a right password again under the hasher's present parameters, leaving when it was set as it
      * was.
      *
-     * @param  Password  $stored  The stored password, just checked.
      * @param  string  $password  The password, found right.
      */
     private function rehash(Password $stored, #[\SensitiveParameter] string $password): void
@@ -282,7 +263,6 @@ final readonly class Passwords
     /**
      * Set the person's password, in place of any they had, in one transaction joined to the caller's.
      *
-     * @param  Person  $person  The person.
      * @param  string  $password  The password, which {@see refusalOf()} found nothing wrong with.
      */
     public function set(Person $person, #[\SensitiveParameter] string $password): Password
@@ -302,10 +282,6 @@ final readonly class Passwords
     /**
      * Set a temporary password an admin gave the person, in place of any password they had, with the moment
      * it ends (SEC-69), in one transaction joined to the caller's.
-     *
-     * @param  Person  $person  The person.
-     * @param  string  $password  The password the server made.
-     * @param  CarbonImmutable  $until  When it ends.
      */
     public function setTemporary(Person $person, #[\SensitiveParameter] string $password, CarbonImmutable $until): Password
     {

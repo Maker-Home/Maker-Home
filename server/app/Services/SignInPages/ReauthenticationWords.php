@@ -35,7 +35,7 @@ use Illuminate\Routing\Router;
  * only where the permission function says that caller may do the operation on that record and may be given
  * every person and every amount the words name. Otherwise it answers null, exactly as it does for an id
  * that names nothing, so the page names the record by its id for both and tells nobody whether the id is
- * a record's (SEC-10, R129). Where the reauthentication's session or person is gone, no describer is asked.
+ * a record's (SEC-10). Where the reauthentication's session or person is gone, no describer is asked.
  *
  * One per process, so what the parts gave is kept.
  */
@@ -100,7 +100,6 @@ final class ReauthenticationWords
     /**
      * The records it is for, each in its part's words or by its id; empty for an action on no one record.
      *
-     * @param  Reauthentication  $reauthentication  The reauthentication.
      * @return list<string>
      */
     public function records(Reauthentication $reauthentication): array
@@ -120,8 +119,6 @@ final class ReauthenticationWords
      * The person a reauthentication is for, as a caller on the sign-in session that asked for it, with the scope that
      * session's type gives its tokens; null where the session or a person who may sign in is not there, or
      * the session is neither a browser's nor a personal token's, since no other type asks for a reauthentication.
-     *
-     * @param  Reauthentication  $reauthentication  The reauthentication.
      */
     private function callerOf(Reauthentication $reauthentication): ?Caller
     {

@@ -30,8 +30,7 @@ use Psr\Clock\ClockInterface;
  * window has not ended is a source or target that is over its limit now; for any other type it is the
  * hour. Each row has a random id of its own, made when the row is, which the list names its task by.
  * Rows are purged by age. While the table's migration, or that of its id, is pending nothing is counted
- * or read, so a refusal still leaves as it should. The security events list reads the rows whose count reached its type's
- * number ({@see SecurityAlerts}).
+ * or read, so a refusal still leaves as it should.
  */
 final readonly class SecurityEvents implements RefusedPermissions
 {
@@ -126,8 +125,8 @@ final readonly class SecurityEvents implements RefusedPermissions
     }
 
     /**
-     * Forget what was counted of one type against one subject, in every window: what a fact that is no
-     * longer true was counted as, so that it is counted again when it is next true.
+     * Forget what was counted of one type against one subject, in every window: what a fact that has
+     * stopped being true was counted as, so that it is counted again when it is next true.
      *
      * @param  SecurityEventType  $type  The type, never a limit's.
      * @param  string  $subject  What it was counted against.
@@ -192,8 +191,8 @@ final readonly class SecurityEvents implements RefusedPermissions
      * public id, a space and what was counted, at most some for each key, the newest first. Each key is
      * read by itself, through the index on the first part of the subject and the row's id, newest first,
      * and the read stops at its most, so a key counted from many addresses costs no more than its most
-     * rows of those types, however many it has. Until the index is built each key's rows are read more
-     * slowly, and the answer is the same.
+     * rows of those types, however many it has. While the migration that adds the index is pending each
+     * key's rows are read more slowly, and the answer is the same.
      *
      * @param  list<SecurityEventType>  $types  The types, each counted about a key.
      * @param  list<string>  $keyIds  The keys' public ids.
@@ -314,7 +313,6 @@ final readonly class SecurityEvents implements RefusedPermissions
     /**
      * Read rows of the table; while its migration is pending, none.
      *
-     * @param  string  $sql  The statement, with its values bound.
      * @param  list<string|int>  $bindings  The values.
      * @return list<\stdClass>
      *
@@ -337,8 +335,6 @@ final readonly class SecurityEvents implements RefusedPermissions
     /**
      * A moment as the database is given it: with its microseconds and its offset, so the session's own
      * time zone cannot change it.
-     *
-     * @param  CarbonImmutable  $moment  The moment.
      */
     private static function stamp(CarbonImmutable $moment): string
     {

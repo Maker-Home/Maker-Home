@@ -19,22 +19,19 @@ use Illuminate\Routing\Route;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Step ten, and one of the four declarations (SEC-59, API-10, R64): whether the operation
- * asks for a reauthentication, `none`, `each` time or `recent`. The sign-in part's records answer whether a
- * reauthentication that counts is there. It comes after the input step and after a repeat with a kept answer has
- * been answered, so a repeat is answered and not refused, and a reauthentication given for `each` is named only for
- * a call that is otherwise good; that call claims it at the start of its transaction
- * ({@see WrapInTransaction}).
+ * The declaration of whether the operation asks for a reauthentication, `none`, `each` time or `recent`,
+ * and the refusal of a call that lacks it (SEC-59, API-10, API-4).
  *
- * A key that calls alone stands for a reauthentication of either type, as a personal token does, since
- * neither can answer a prompt (API-22, PRM-14); the verifier answers so.
- *
- * `recentForOthers` is a recent reauthentication asked only of a caller who reaches none of the path's records
- * through a relationship the permission's catalogue row names, so one who passes by a role: a member acting on
- * their own record, or the payer on the record of a person they pay for, is asked none, and an admin acting
- * for them is asked a recent one, as the permission function says how each record was reached.
- *
- * Declared on a route as `CheckReauthentication::using(Reauthentication::Each)`.
+ * The sign-in part's records answer whether a reauthentication that counts is there. The step comes after
+ * the input step and after a repeat with a kept answer has been answered, so a repeat is answered and not
+ * refused, and a reauthentication given for `each` is named only for a call that is otherwise good; that
+ * call claims it at the start of its transaction ({@see WrapInTransaction}). A key that calls alone stands
+ * for a reauthentication of either type, as a personal token does, since neither can answer a prompt
+ * (API-22, PRM-14); the verifier answers so. `recentForOthers` is a recent reauthentication asked only of a
+ * caller who reaches none of the path's records through a relationship the permission's catalogue row
+ * names, so one who passes by a role: a member acting on their own record, or the payer on the record of a
+ * person they pay for, is asked none, and an admin acting for them is asked a recent one, as the permission
+ * function says how each record was reached.
  */
 final readonly class CheckReauthentication
 {
@@ -50,9 +47,8 @@ final readonly class CheckReauthentication
     ) {}
 
     /**
-     * The declaration of the reauthentication a route asks for.
-     *
-     * @param  Reauthentication  $reauthentication  What it asks for.
+     * The declaration of the reauthentication a route asks for,
+     * `CheckReauthentication::using(Reauthentication::Each)`.
      */
     public static function using(Reauthentication $reauthentication): string
     {
@@ -62,7 +58,6 @@ final readonly class CheckReauthentication
     /**
      * Refuse a call that lacks the reauthentication asked for.
      *
-     * @param  Request  $request  The request.
      * @param  Closure(Request): Response  $next  The rest of the layer.
      * @param  string  $reauthentication  The declared value.
      */
@@ -85,9 +80,6 @@ final readonly class CheckReauthentication
      * Whether the caller reaches a record of the path through a relationship, as its holder or the person who
      * pays for them, and not only by a role. A path that names no record, and an operation that declares no
      * permission, give no relationship anything to reach.
-     *
-     * @param  Request  $request  The request, its path resolved.
-     * @param  Route  $route  Its route.
      */
     private function isAuthorizedAsOwn(Request $request, Route $route): bool
     {

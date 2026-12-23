@@ -19,10 +19,10 @@ use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 
 /**
- * A person's sign-in sessions as an include of their read (API-25, R577, SEC-21, POR-16): the
- * first page of the list of where they are signed in, at the list's own default size, which listSignInSessions
- * goes on from. Both build their page here, so a page and its cursor are the same wherever they are read. It
- * names the private class of the person as its list does, so a caller not shown that class is not given it.
+ * A person's sign-in sessions as an include of their read (API-25, SEC-21, POR-16): the first page of
+ * the list of where they are signed in, at the list's own default size, built by the one path the list's
+ * own operation goes on from, so a page and its cursor are the same wherever they are read. It names
+ * the private class of the person as its list does, so a caller not shown that class is not given it.
  */
 final readonly class SignInSessionsInclude implements RecordInclude
 {
@@ -36,9 +36,6 @@ final readonly class SignInSessionsInclude implements RecordInclude
     /**
      * One page of the person's sign-in sessions, the one the caller signed in with marked.
      *
-     * @param  Person  $person  The person.
-     * @param  PageRequest  $page  The page asked for.
-     * @param  Caller  $caller  Who is calling.
      * @return SignInSessionList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(Person $person, PageRequest $page, Caller $caller): SignInSessionList|Refusal
@@ -150,7 +147,6 @@ final readonly class SignInSessionsInclude implements RecordInclude
      * The first page of the person's sign-in sessions, with the list's total.
      *
      * @param  object  $record  The person, a {@see Person}.
-     * @param  Caller  $caller  Who is calling.
      *
      * @throws \LogicException When the record is not a person.
      */

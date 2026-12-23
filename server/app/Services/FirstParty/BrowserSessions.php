@@ -26,20 +26,16 @@ use Illuminate\Support\Arr;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The session of the browser a first-party call is made for (API-16, SEC-21, R128): a
- * session of the session manager's default store, the store the sign-in pages run on, started from the
+ * The session of the browser a first-party call is made for (API-16, SEC-21): a session of the
+ * session manager's default store, the store the sign-in pages run on, started from the
  * handle stated in `MH-Browser-Session` alone and reached by `$request->session()`, so the services of
  * the sign-in part and the `signIn` guard find it with no change. No cookie is read and none is set: the
  * answer carries the handle to keep in the same header. The row the database store keeps names no person
- * and no address ({@see BrowserSessionRows}).
- *
- * A session knows the key it was opened through: its public id is kept in the session under
+ * and no address ({@see BrowserSessionRows}). A session knows the key it was opened through: its public id is kept in the session under
  * {@see FirstPartyCall::OPENED_THROUGH}. A handle stated under another key, a handle the store holds no
  * row for, and a session born at the server's pages are unknown alike, and unknown is never adopted: a
  * new session is started under a new handle, and the fingerprint of the handle as it was stated is kept on
- * the request ({@see FirstPartyCall::PRESSED_AS_ATTRIBUTE}).
- *
- * A new session is kept only where the call left something in it and did not fail: only then is its row
+ * the request ({@see FirstPartyCall::PRESSED_AS_ATTRIBUTE}). A new session is kept only where the call left something in it and did not fail: only then is its row
  * written, its handle answered and it counted against the key ({@see KeyBrowserLimit}). A call that
  * fails, or that can only be answered that nobody is signed in, leaves no row and is answered no handle,
  * so a visitor who has done nothing yet costs nothing. Whether the key may open one at all is asked
@@ -47,9 +43,7 @@ use Symfony\Component\HttpFoundation\Response;
  * a call from an address new to the key is ever refused on the key's count. A sign-in gives the browser
  * a new handle and the old one is dead: a call that states it is never signed in to the new session.
  * After each row written, the store's lottery purges the rows past their life, as Laravel's session
- * start does on the server's pages.
- *
- * One browser's calls are answered one at a time, as its pages are: the call holds the lock the pages
+ * start does on the server's pages. One browser's calls are answered one at a time, as its pages are: the call holds the lock the pages
  * hold, on the handle as stated, in the cache store the session configuration names, from before the
  * session is read until after it is written. A call that cannot get it in the configured wait is answered
  * `unavailable` with the seconds to wait, and nothing is read. While the lock is held, a step in
@@ -152,7 +146,6 @@ final readonly class BrowserSessions
     /**
      * Whether the call came from a connection address the key is established at.
      *
-     * @param  Request  $request  The call.
      * @param  PublicId  $integrationKeyId  The key it came through.
      */
     private function isEstablished(Request $request, PublicId $integrationKeyId): bool

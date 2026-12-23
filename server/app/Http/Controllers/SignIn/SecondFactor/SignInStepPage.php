@@ -23,26 +23,25 @@ use Illuminate\Http\Response;
 use Illuminate\Routing\Redirector;
 
 /**
- * The second factor in a sign-in (SEC-2, API-13, API-14, D117): the page a browser is sent
- * to once a password or an emailed link has proven a person who has a second factor.
+ * The second factor in a sign-in (SEC-2, API-13, API-14): the page a browser is sent to once a
+ * password or an emailed link has proven a person who has a second factor.
  *
  * Until the second factor is given the browser is not signed in: no sign-in session exists for it, and
  * the authorization address returns no code to a client. Only the browser whose first factor began the
  * sign-in can finish it, within a few minutes. Once it is given, the browser's sign-in session starts
- * with both factors and the browser goes back where it was sent from, as a sign-in with one factor does.
+ * with both factors and the browser goes back to the address that sent it, as a sign-in with one factor does.
  * The answer is checked first, since a check counts and claims outside any transaction; then one
  * transaction starts the sign-in session, ends the one the browser held before and announces a new
  * device, so a failure anywhere in it leaves no session and the person is never left untold (MSG-2).
  *
- * A second press of the right answer within seconds (R96, R128) finds no sign-in in progress. The first
- * press, once that transaction has committed, leaves a note for those seconds ({@see SignInPresses}),
+ * A second press of the right answer within seconds (SEC-20, SEC-21) finds no sign-in in progress. The
+ * first press, once that transaction has committed, leaves a note for those seconds ({@see SignInPresses}),
  * under the id the browser's session came with and the one it was given. A press that finds no sign-in
  * in progress looks for that note under its own session id, whether its cookie is the old one or the
  * new; where the note's answer is its own and that sign-in session is live, the browser is signed in to
  * it and sent to the same address. So only the same answer arriving twice is one answer: the old cookie
  * with any other answer signs nobody in, ends the note and is counted. Nothing is checked, counted or
- * started a second time. Those rules are the step's flow ({@see StepFlows}), which a first-party
- * operation calls as well: the page draws what the flow offers and goes where its outcome says.
+ * started a second time.
  */
 final readonly class SignInStepPage extends StepPageController
 {
@@ -81,8 +80,6 @@ final readonly class SignInStepPage extends StepPageController
     /**
      * Drop the sign-in in progress and go back to the sign-in page, for a person who cannot give their
      * second factor now. It tells nobody anything the sign-in page does not.
-     *
-     * @param  PressRequest  $form  The press.
      */
     public function startAgain(PressRequest $form): RedirectResponse
     {
@@ -93,11 +90,6 @@ final readonly class SignInStepPage extends StepPageController
 
     /**
      * Finish the sign-in with the answer.
-     *
-     * @param  PageRequest  $form  The form.
-     * @param  SecondFactorType  $way  What the person answered with.
-     * @param  string  $answer  The code, or the browser's credential.
-     * @param  ?string  $ceremony  The passkey's challenge, as kept.
      *
      * @throws \RuntimeException When a change of the person's factors holds their lock past the wait.
      */

@@ -23,11 +23,9 @@ use Symfony\Component\HttpFoundation\Response;
  * A failure thrown behind it, which Laravel has already logged and drawn as its own page, is answered
  * `server_error` with status 500, saying nothing of what went wrong. A browser that waited out the lock
  * on its session at the authorization address is no failure: the page that says to try again, which
- * carries the lock's exception, leaves as it is (R128).
- *
- * It is the first of the layer's global steps, so it sees every answer that leaves either OAuth address,
- * a refusal by a global step (a blocked address, a request too large, the time limit) included; for any
- * other address it does nothing.
+ * carries the lock's exception, leaves as it is (SEC-21). It is the first of the layer's global steps, so
+ * it sees every answer that leaves either OAuth address, a refusal by a global step (a blocked address, a
+ * request too large, the time limit) included; for any other address it does nothing.
  */
 final readonly class RespondInOAuthTerms
 {
@@ -37,7 +35,6 @@ final readonly class RespondInOAuthTerms
     /**
      * Write a refusal of the steps behind it, or a failure thrown behind it, as OAuth's.
      *
-     * @param  Request  $request  The request to the token address.
      * @param  Closure(Request): Response  $next  The rate limit, and Passport's token address.
      */
     public function handle(Request $request, Closure $next): Response

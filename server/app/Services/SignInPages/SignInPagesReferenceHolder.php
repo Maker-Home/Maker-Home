@@ -15,7 +15,7 @@ use Psr\Clock\ClockInterface;
 /**
  * The sign-in pages' references to people, for a merge (MEM-14, MEM-20): passwords and
  * links. The password that goes with the sign-in the merge keeps is the kept person's, and the other is
- * removed; a merge that keeps no sign-in keeps no password. Every link of either person not yet used is
+ * removed; a merge that keeps no sign-in keeps no password. Every link of either person still unused is
  * used up, so no link sent before the merge opens the kept record, and the merged person's links are
  * moved to the person kept, all through the audit path.
  */

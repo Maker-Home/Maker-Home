@@ -30,31 +30,26 @@ use Illuminate\Routing\Route;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The first-party step, and the declaration that an operation is first-party only (docs/design.md
- * API-13, API-16, API-17, SEC-54, SEC-21): the one door between an unknown caller and an operation that
- * passes on what a person typed. It comes after the limit by source and before scope and permission.
+ * The declaration that an operation is first-party only, and the one door between an unknown caller and
+ * an operation that passes on what a person typed (API-13, API-16, API-17, SEC-54, SEC-21).
  *
- * It passes a call only where all of this holds, and refuses it before a session is opened, an address
- * is looked up, a secret is read or anything beyond the limit by source is counted:
- *
- * - the call came with a working integration key, which the first step checked;
- * - that key, asked alone, is a frontend's key and holds `system.signIn.pass`. The caller's own
- *   permissions are never read: the person a token names may hold the mark by a role, to give it to a key;
- * - the client the key names is registered and not removed, read at every call;
- * - the call states the caller's address, which only a frontend's key may, and the frontend's own
- *   address, which passes only where it is the origin of one of that client's return addresses.
- *
- * Any of the first three failing is `permissionMissing` naming the mark, so a key learns nothing of which.
- * A missing or wrong address is `invalidArgument` naming its header. An operation that takes the key alone
- * (its permission is public) is refused `invalidArgument` when a person's token came with it, so nothing is ever
- * done as the person that token names. The step then starts the browser's session the stated handle names
- * and holds it for the rest of the call ({@see BrowserSessions}), keeps the device and the frontend's
- * address on the request ({@see FirstPartyCall}), and, for an operation that takes the person's token
- * beside the key, refuses `signInNeeded` where the browser is not signed in to the sign-in session the
- * token names. No cookie a call carries is read.
- *
- * Declared on a route as `FirstPartyOnly::class`; a route file named `routes/api/frontend*.php` is loaded
- * under a group that applies it ({@see ApiRouteFiles}).
+ * It passes a call only where all of this holds, and refuses it before a session is opened, an address is
+ * looked up, a secret is read or anything beyond the limit by source is counted: the call came with a
+ * working integration key, which the first step checked; that key, asked alone, is a frontend's key and
+ * holds `system.signIn.pass`, and the caller's own permissions are never read, since the person a token
+ * names may hold the mark by a role, to give it to a key; the client the key names is registered and not
+ * removed, read at every call; and the call states the caller's address, which only a frontend's key may,
+ * and the frontend's own address, which passes only where it is the origin of one of that client's return
+ * addresses. Any of the first three failing is `permissionMissing` naming the mark, so a key learns nothing
+ * of which. A missing or wrong address is `invalidArgument` naming its header. An operation that takes the
+ * key alone (its permission is public) is refused `invalidArgument` when a person's token came with it, so
+ * nothing is ever done as the person that token names. The step then starts the browser's session the
+ * stated handle names and holds it for the rest of the call ({@see BrowserSessions}), keeps the device and
+ * the frontend's address on the request ({@see FirstPartyCall}), and, for an operation that takes the
+ * person's token beside the key, refuses `signInNeeded` where the browser is not signed in to the sign-in
+ * session the token names. No cookie a call carries is read. The step stands after the limit by source and
+ * before scope and permission. A route file named `routes/api/frontend*.php` is loaded under a group that
+ * applies it ({@see ApiRouteFiles}).
  */
 final readonly class FirstPartyOnly
 {
@@ -88,7 +83,6 @@ final readonly class FirstPartyOnly
     /**
      * Pass a first-party call, or refuse it.
      *
-     * @param  Request  $request  The request.
      * @param  Closure(Request): Response  $next  The rest of the layer.
      */
     public function handle(Request $request, Closure $next): Response
@@ -130,8 +124,6 @@ final readonly class FirstPartyOnly
      * The registered client the key the call came through serves, where that key is a working
      * frontend's key that holds the mark, asked alone, and the client is not removed; null otherwise, and
      * for a call with no key.
-     *
-     * @param  Caller  $caller  The caller the first step found.
      */
     private function clientOfMarkedKey(Caller $caller): ?Client
     {

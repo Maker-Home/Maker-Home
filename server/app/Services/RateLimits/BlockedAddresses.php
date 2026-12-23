@@ -109,7 +109,6 @@ final readonly class BlockedAddresses
     /**
      * Block an address or a range. The caller is inside the operation's transaction, with its actor set.
      *
-     * @param  IpRange  $range  What to block.
      * @param  string  $reason  Why, as the person wrote it.
      * @param  ?\DateTimeImmutable  $endsAt  When it lifts by itself; null to hold until lifted.
      * @param  ActedBy  $by  Who blocks it: a person, or an integration key.
@@ -137,8 +136,6 @@ final readonly class BlockedAddresses
 
     /**
      * A block that holds, by its public id.
-     *
-     * @param  string  $publicId  The id as a path gave it.
      */
     public function find(string $publicId): ?BlockedAddress
     {
@@ -159,7 +156,6 @@ final readonly class BlockedAddresses
     /**
      * One page of the blocks that hold, the newest first.
      *
-     * @param  PageRequest  $page  The page asked for.
      * @return Page<BlockedAddress>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(PageRequest $page): Page|Refusal

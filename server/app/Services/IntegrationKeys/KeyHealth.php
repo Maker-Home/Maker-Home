@@ -22,12 +22,12 @@ use Psr\Clock\ClockInterface;
  * every {@see STAMP_EVERY_SECONDS} seconds for a key, so a busy key writes one small row a few times a
  * minute and a call writes no audit entry. What the program that made the call said of itself
  * ({@see StatedClient}) is written by the same statement, so it is as fresh as the stamp and costs no
- * write of its own. A call a frontend makes for the browser that carries a key is stamped and leaves what
- * the key's own program said as it was. A key has gone quiet when it is expected to call at least every so often, is live,
- * and has not called (or, never having called, was made) longer ago than that and the ten seconds a
- * stamp may lag the call it records. Quiet is derived when asked, from the stamp, and
- * {@see quietCondition()} is the one statement of it: the list's filter, each answer and the daily
- * announcement all read it, so they cannot disagree. Hardware is offline by the same lag (R589).
+ * write of its own. A call a frontend makes for the browser that carries a key is stamped and keeps what
+ * the key's own program said. A key has gone quiet when it is expected to call at least every so often,
+ * is live, and has not called (or, never having called, was made) longer ago than that and the ten
+ * seconds a stamp may lag the call it records. Quiet is derived when asked, from the stamp, by one
+ * statement of it that the list's filter, each answer and the daily announcement all read, so they cannot
+ * disagree. Hardware is offline by the same lag (HW-7).
  */
 final readonly class KeyHealth
 {
@@ -76,8 +76,8 @@ final readonly class KeyHealth
 
     /**
      * Stamp a call of a key now that its own program did not make, as a frontend's call for the browser
-     * that carries the key (HW-13), leaving what the key's program last said of itself as
-     * it was, unless it was stamped in the last ten seconds.
+     * that carries the key (HW-13), keeping what the key's program last said of itself, unless it was
+     * stamped in the last ten seconds.
      *
      * @param  IntegrationKey  $key  The key that called.
      */
@@ -130,8 +130,6 @@ final readonly class KeyHealth
 
     /**
      * The facts of one key.
-     *
-     * @param  IntegrationKey  $key  The key.
      */
     public function ofOne(IntegrationKey $key): KeyHealthDetails
     {
@@ -154,7 +152,6 @@ final readonly class KeyHealth
      * Limit a query over the keys to those that are, or are not, quiet now.
      *
      * @param  Builder<IntegrationKey>  $query  The query.
-     * @param  bool  $quiet  Which.
      * @return Builder<IntegrationKey>
      */
     public function whereQuiet(Builder $query, bool $quiet): Builder
@@ -165,9 +162,7 @@ final readonly class KeyHealth
     }
 
     /**
-     * When a key's going quiet was announced and not yet answered by a heard, if it was.
-     *
-     * @param  IntegrationKey  $key  The key.
+     * When a key's going quiet was announced and is still to be answered by a heard, if it was.
      */
     public function quietAnnouncedAt(IntegrationKey $key): ?CarbonImmutable
     {
@@ -180,7 +175,6 @@ final readonly class KeyHealth
      * Claim the announcement that a key has gone quiet, at a moment: true only for the one caller that
      * finds it not claimed.
      *
-     * @param  IntegrationKey  $key  The key.
      * @param  CarbonImmutable  $at  The moment of the claim.
      */
     public function claimQuiet(IntegrationKey $key, CarbonImmutable $at): bool
@@ -198,7 +192,6 @@ final readonly class KeyHealth
      * Release the claim of a quiet key, made at a moment: true only for the one caller that finds that
      * claim still there.
      *
-     * @param  IntegrationKey  $key  The key.
      * @param  CarbonImmutable  $claimedAt  When the claim was made.
      */
     public function releaseQuiet(IntegrationKey $key, CarbonImmutable $claimedAt): bool
@@ -210,7 +203,7 @@ final readonly class KeyHealth
     }
 
     /**
-     * The keys whose going quiet was announced and not yet answered.
+     * The keys whose going quiet was announced and is still to be answered.
      *
      * @return list<int> Their row keys.
      */

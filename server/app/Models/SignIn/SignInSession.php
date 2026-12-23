@@ -30,8 +30,8 @@ use Laravel\Passport\Contracts\OAuthenticatable;
 use Laravel\Passport\HasApiTokens;
 
 /**
- * One sign-in session (SEC-21, API-15, API-18, API-19, R54, R56): a browser signed in as
- * one person at the server's sign-in pages, or the record of a token that was issued and not signed in
+ * One sign-in session (SEC-21, API-15, API-18, API-19): a browser signed in as one person at the
+ * server's sign-in pages, or the record of a token that was issued and not signed in
  * for, where no factor is ever proven: a personal token, or a single-purpose link's token
  * ({@see SignInSessionType}). Made, proven and ended only through {@see SignInSessionService}, but a
  * link's, which its exchange makes. A link's session names the person the link was sent to or, where it
@@ -49,7 +49,7 @@ use Laravel\Passport\HasApiTokens;
  * @property int $id
  * @property string $public_id
  * @property ?int $person_id Null only for a link's session that stands for an address.
- * @property ?string $address The address a link's session stands for, where it names no person (R56).
+ * @property ?string $address The address a link's session stands for, where it names no person.
  * @property SignInSessionType $type
  * @property ?string $name A personal token's name; null for a browser.
  * @property string $device A few words naming the device and browser, or that it is a personal token.
@@ -137,7 +137,7 @@ final class SignInSession extends Model implements AuditedRecord, OAuthenticatab
     /**
      * A personal token's name and the device a session was made on are fields of the person signed in,
      * read in the trail by whoever may see how that person signs in today (AUD-7, AUD-9). The network
-     * address it was made from is in no answer, so its values are shown to nobody (R159).
+     * address it was made from is in no answer, so its values are shown to nobody.
      */
     #[\Override]
     public static function auditPersonFields(): PersonFields
@@ -200,7 +200,7 @@ final class SignInSession extends Model implements AuditedRecord, OAuthenticatab
     /**
      * What a personal token may do, as its person chose it when it was made (API-18): the scopes its record
      * keeps, in the catalogue's order, or everything for a token whose record keeps none, made before the
-     * choice was kept. A value the catalogue no longer holds is left out, so a token whose record names none
+     * choice was kept. A value the catalogue does not hold is left out, so a token whose record names none
      * the catalogue holds carries nothing, and is refused.
      *
      * @return list<TokenScope>
@@ -225,7 +225,7 @@ final class SignInSession extends Model implements AuditedRecord, OAuthenticatab
     }
 
     /**
-     * The guards' user provider (D167): the one over the sign-in sessions.
+     * The guards' user provider (API-15): the one over the sign-in sessions.
      */
     #[\Override]
     public function getProviderName(): string

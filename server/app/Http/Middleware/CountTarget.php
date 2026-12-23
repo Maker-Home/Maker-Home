@@ -24,9 +24,9 @@ use Illuminate\Routing\Route;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Declared by an operation whose limit is also counted by what it is aimed at (SEC-7,
- * SEC-10, SEC-63, API-10, R47, R181): the value the call names, counted against the operation's rate
- * limit class in a step of its own, apart from its source, which the rate limit step counts.
+ * The declaration of a limit counted by what the call is aimed at: the value the call names, counted
+ * against the operation's rate limit class in a step of its own, apart from its source, which the rate
+ * limit step counts (SEC-7, SEC-10, SEC-63, API-10).
  *
  * The step comes once the caller is known to be allowed: after the first-party step, the scope, the
  * permission, the path's records and the permission for each. So a call refused for its credential, its
@@ -35,27 +35,20 @@ use Symfony\Component\HttpFoundation\Response;
  * calling about it or not. It comes before the input is checked, so the value is read as it was sent: a
  * field of the body (JSON, or a form's fields) or the query, or the id a parameter of the path names. A
  * field left out is counted as the value its form request declares it is taken to be
- * ({@see InputDefault}), and the walk refuses a target on a field that may be left out and declares
- * none; a field sent as no text or number is counted as one target of its own, which the input then
- * refuses, so no call goes uncounted. Over its number the call is answered `overLimit` with
- * `Retry-After`.
- *
- * A target is named by its type, its field and a keyed digest of its value, so what a caller typed, or a
- * link's secret, is never kept or shown in the open and a value of any length or byte is one short
- * subject (LOG-3, SEC-28); a path's record by its id, which is a public id once the record is resolved.
- *
- * Declared on a route beside its rate limit class, and only for a class that counts a target, as
- * `CountTarget::field('code')`, `CountTarget::pathRecord('sessionId')`, `CountTarget::caller()`, the
- * caller counted by a setting of its own as `CountTarget::caller('websiteDirectorySearchesPerMinute')`, or, for
- * an address a person typed for their own messages, `CountTarget::typedAddress('address')`. A typed
+ * ({@see InputDefault}), and the walk refuses a target on a field that may be left out and declares none;
+ * a field sent as no text or number is counted as one target of its own, which the input then refuses, so
+ * no call goes uncounted. Over its number the call is answered `overLimit` with `Retry-After`. A target is
+ * named by its type, its field and a keyed digest of its value, so what a caller typed, or a link's
+ * secret, is never kept or shown in the open and a value of any length or byte is one short subject
+ * (LOG-3, SEC-28); a path's record by its id, which is a public id once the record is resolved. The
+ * declaration stands beside the rate limit class, and only for a class that counts a target. A typed
  * address is counted by its own setting under one count every class shares, the count
- * {@see RateLimitTarget::typedAddress()} keeps for any mail to that address (SEC-14), so a declared
- * target and a target the code keeps add to the same count. The numbers are settings.
- *
- * The caller is counted by their person; a key alone by the key, so one key has one count wherever it
- * calls from and keys behind one address do not share one (D105); and a call with no credential, or a
- * first-party frontend's key stating the address of the person it calls for, by the address the API
- * layer works out for the call, the one the first-party step reads (SEC-54).
+ * {@see RateLimitTarget::typedAddress()} keeps for any mail to that address (SEC-14), so a declared target
+ * and a target the code keeps add to the same count. The numbers are settings. The caller is counted by
+ * their person; a key alone by the key, so one key has one count wherever it calls from and keys behind
+ * one address do not share one (API-22); and a call with no credential, or a first-party frontend's key
+ * stating the address of the person it calls for, by the address the API layer works out for the call,
+ * the one the first-party step reads (SEC-54).
  */
 final readonly class CountTarget
 {
@@ -76,7 +69,7 @@ final readonly class CountTarget
     ) {}
 
     /**
-     * The declaration of a limit counted by the value of a field of the input.
+     * The declaration of a limit counted by the value of a field of the input, `CountTarget::field('code')`.
      *
      * @param  string  $field  The field, at the top of the body or the query, as the rules write its key.
      */
@@ -86,9 +79,8 @@ final readonly class CountTarget
     }
 
     /**
-     * The declaration of a limit counted by the id one parameter of the path names.
-     *
-     * @param  string  $parameter  The path's parameter, such as `sessionId`.
+     * The declaration of a limit counted by the id one parameter of the path names,
+     * `CountTarget::pathRecord('sessionId')`.
      */
     public static function pathRecord(string $parameter): string
     {
@@ -96,7 +88,8 @@ final readonly class CountTarget
     }
 
     /**
-     * The declaration of a limit counted by the caller.
+     * The declaration of a limit counted by the caller, `CountTarget::caller()`, or by a setting of its
+     * own, `CountTarget::caller('websiteDirectorySearchesPerMinute')`.
      *
      * @param  ?string  $setting  The setting whose number the caller is counted by, under one count of
      *                            its own, in place of the class's; null for the class's number.
@@ -108,9 +101,7 @@ final readonly class CountTarget
 
     /**
      * The declaration of a limit counted by an address a person typed for their own messages, the value
-     * of a field of the input (SEC-14).
-     *
-     * @param  string  $field  The field that holds the address.
+     * of a field of the input, `CountTarget::typedAddress('address')` (SEC-14).
      */
     public static function typedAddress(string $field): string
     {
@@ -120,7 +111,6 @@ final readonly class CountTarget
     /**
      * Count the call against its target, and refuse it when the target is over its number.
      *
-     * @param  Request  $request  The request.
      * @param  Closure(Request): Response  $next  The rest of the layer.
      * @param  string  $type  What the target is, a {@see RateLimitTargetType} value.
      * @param  string  $name  The field or the path's parameter; for the caller, the setting it is counted
@@ -144,9 +134,6 @@ final readonly class CountTarget
     /**
      * The target a call names.
      *
-     * @param  Request  $request  The request.
-     * @param  Route  $route  Its route.
-     * @param  RateLimitTargetType  $type  What the target is.
      * @param  string  $name  The field or the path's parameter; for the caller, the setting it is counted
      *                        by, or empty.
      */
@@ -170,8 +157,6 @@ final readonly class CountTarget
     /**
      * The caller as a target: their person; a key alone by the key; otherwise the caller's address, an
      * IPv6 address by its /64.
-     *
-     * @param  Request  $request  The request.
      */
     private function callerSubject(Request $request): string
     {
@@ -213,11 +198,8 @@ final readonly class CountTarget
 
     /**
      * The text a field holds, as it was sent: in a JSON body, a form's fields or the query; for a field
-     * left out, the value the form request declares it is taken to be, where it declares one.
-     *
-     * @param  Request  $request  The request.
-     * @param  Route  $route  Its route.
-     * @param  string  $field  The field.
+     * left out, the value the form request declares it is taken to be, where it declares one. Null where
+     * the field holds no text or number.
      */
     private function fieldValue(Request $request, Route $route, string $field): ?string
     {

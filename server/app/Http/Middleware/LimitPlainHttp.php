@@ -12,25 +12,23 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The first rule for plain HTTP from legacy hardware (SEC-68, SEC-54), for every request,
- * once the request has its id and its log line and before anything of it is read: after the steps that
- * only shape every answer (the origin rule, the time limit, no-store), so its refusal is answered as every
- * answer is. This is not secure, it is known not to be, and
- * it is kept only until the legacy hardware is removed.
+ * Plain HTTP carries the three calls of legacy hardware and nothing else (SEC-68, SEC-54).
  *
  * A request held to the rule ({@see PlainHttp::holds()}) is passed on only where its method and its
  * address, as they were sent and whole, are exactly one of the three calls ({@see PlainHttp::CALLS}).
  * Anything else is refused at once, `httpsRequired`: another path or method, HEAD among them, a POST that
- * asks the framework for another method by a header or a form field, an encoded,
- * dotted or doubled form of a path, a trailing slash, any query string. No key is looked up, no page is
- * drawn and no route is matched. The web server is a first line and this the exact one.
+ * asks the framework for another method by a header or a form field, an encoded, dotted or doubled form
+ * of a path, a trailing slash, any query string. The step runs once the request has its id and its log
+ * line and before anything of it is read, so no key is looked up, no page is drawn and no route is
+ * matched, and after the steps that shape every answer, so its refusal is answered as every answer is.
+ * The web server is a first line and this the exact one. Plain HTTP is not secure and is kept only until
+ * the legacy hardware is removed.
  */
 final readonly class LimitPlainHttp
 {
     /**
      * Pass a request taken whole, or one of the three calls; refuse any other held to the rule.
      *
-     * @param  Request  $request  The request, as it arrived.
      * @param  Closure(Request): Response  $next  The rest of the layer.
      */
     public function handle(Request $request, Closure $next): Response

@@ -17,15 +17,14 @@ use Webauthn\PublicKeyCredentialDescriptor;
 use Webauthn\PublicKeyCredentialRpEntity;
 
 /**
- * The options a new passkey or security key is registered with (SEC-2, SEC-70, D117, D170,
- * R274): the library's own, but preferring, never requiring, a discoverable credential and user
- * verification, and asking the browser to say whether the credential it made is discoverable (the
- * `credProps` extension of WebAuthn). A passkey made discoverable and with the person verified signs them
- * in by itself; a plain security key with no room for a credential and no PIN still registers, as a
- * second factor alone, since a second factor always follows a first.
- *
- * The relying party is the address of the request in hand ({@see PasskeyOrigin}), and the keys left out
- * are the person's keys of that address, the only ones an authenticator could make again there.
+ * The options a new passkey or security key is registered with (SEC-2, SEC-70): the library's
+ * own, but preferring, never requiring, a discoverable credential and user verification, and asking the
+ * browser to say whether the credential it made is discoverable (the `credProps` extension of WebAuthn).
+ * A passkey made discoverable and with the person verified signs them in by itself; a plain security key
+ * with no room for a credential and no PIN still registers, as a second factor alone, since a second
+ * factor always follows a first. The relying party is the address of the request in hand
+ * ({@see PasskeyOrigin}), and the keys left out are the person's keys of that address, the only ones an
+ * authenticator could make again there.
  */
 final class SecondFactorRegistrationOptions extends GenerateRegistrationOptions
 {
@@ -75,7 +74,6 @@ final class SecondFactorRegistrationOptions extends GenerateRegistrationOptions
     /**
      * The person's keys of the request's address, which an authenticator is not to register twice.
      *
-     * @param  PasskeyUser  $user  The person, as the library sees the owner of a passkey.
      * @return array<PublicKeyCredentialDescriptor>
      */
     #[\Override]

@@ -36,7 +36,6 @@ abstract readonly class SignInPageController
      *
      * @param  view-string  $view  The view's name, under `signIn.`.
      * @param  array<string, mixed>  $data  What it shows.
-     * @param  int  $status  The answer's status.
      */
     protected function page(string $view, array $data = [], int $status = 200): Response
     {
@@ -70,7 +69,7 @@ abstract readonly class SignInPageController
     }
 
     /**
-     * Send the browser back to a form whose right password is too short to count now (R99): it says so
+     * Send the browser back to a form whose right password is too short to count now (SEC-20): it says so
      * and offers the link that sets a new one.
      *
      * @param  string  $url  The form's page.

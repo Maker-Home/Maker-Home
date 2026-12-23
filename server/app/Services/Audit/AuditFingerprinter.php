@@ -13,13 +13,12 @@ namespace App\Services\Audit;
  * removing or reordering any entry breaks every link after it. A value kept apart (AUD-9) is not a column
  * of the entry, only its id is, so removing a person's details breaks nothing (AUD-8). The same function
  * reads a row as it is about to be inserted and as it is read back, so the writer and the verifier
- * cannot disagree. A column added to the trail later is chained only where it holds a value, so an entry
- * written before it keeps its fingerprint, and setting or clearing the value still breaks the link.
- *
- * Four columns were renamed after entries were written under them: the word kind became type. The hash
- * covers each column's name, so those four are hashed under the names they had, whatever the columns are
- * called now, and a row is read under either name: an entry written on a fresh install before the rename
- * carries the old names (AuditTrailColumns).
+ * cannot disagree. A column whose migration comes after entries are written is chained only where it
+ * holds a value, so an entry written without it keeps its fingerprint, and setting or clearing the value
+ * still breaks the link. The hash covers each column's name, and four columns are hashed under the names
+ * the migrations before their rename to `type` give them (`kind` and its three compounds), whatever the
+ * database calls them, since on a fresh install those migrations write entries under them; a row is read
+ * under either name ({@see AuditTrailColumns}).
  */
 final readonly class AuditFingerprinter
 {
@@ -37,11 +36,11 @@ final readonly class AuditFingerprinter
 
     /**
      * The columns a fingerprint covers where they hold a value, and leaves out where they are empty:
-     * those added to the trail after entries were already written, whose fingerprints did not cover them.
+     * those whose migration comes after entries are written, which those entries' fingerprints do not cover.
      */
     public const array CHAINED_WHEN_SET = ['sign_in_session_id', 'transaction_id'];
 
-    /** @var array<string, string> The columns hashed under the names they had when the first entries were written: column to that name. */
+    /** @var array<string, string> The columns hashed under the names the first migrations give them: column to that name. */
     public const array HASHED_AS = [
         'type' => 'kind',
         'actor_type' => 'actor_kind',

@@ -32,9 +32,8 @@ use Illuminate\Support\Str;
 use Psr\Clock\ClockInterface;
 
 /**
- * The one audit path (AUD-1, AUD-9; docs/codingStandards.md, Answers, failures and
- * guards): every save and delete of a record model comes through here, from the
- * {@see Audited} trait.
+ * The one audit path (AUD-1, AUD-9; `docs/codingStandards.md`, Answers, failures and guards): every save
+ * and delete of a record model comes through here.
  *
  * Before the write it refuses, by throwing, a write outside a transaction, a write with nobody acting,
  * a model whose table is a working table or the trail's own, a model without a public id, a column with
@@ -43,9 +42,9 @@ use Psr\Clock\ClockInterface;
  * (a raw expression, a stream). For an update or a delete it reads the stored row by its key, locked
  * until the transaction ends (FOR NO KEY UPDATE for an update, which writes no key column and so does
  * not wait on a row being inserted that refers to this one; FOR UPDATE for a delete), and takes every
- * value before from it: what the database holds, never what
- * the model held when it was loaded, which another caller may since have changed. A row no longer stored
- * is {@see RecordGone}, and nothing is written. A delete then asks its type's guards, under that lock
+ * value before from it: what the database holds, never what the model held when it was loaded, which
+ * another caller may since have changed. A row not stored any more is {@see RecordGone}, and nothing is
+ * written. A delete then asks its type's guards, under that lock
  * ({@see DeleteGuards}). It then opens the guard for the one statement the save
  * sends, and after it, holds an entry on the connection with each field's change: every column for a
  * record made, every stored column for one removed, only the columns written that the write really
@@ -54,14 +53,13 @@ use Psr\Clock\ClockInterface;
  * excluded columns, holds no entry and still writes; one that wrote an excluded column is still handed to
  * the listeners of changed records, so a touch of a record tells them it changed. When the
  * statement was sent but the save then failed or was cancelled, or its entry could not be made, so no
- * entry is held, the connection is told, and the transaction cannot commit at that level. Every field is named by the camelCase of its column, the name
- * the API gives it (`secret_hash` is `secretHash`). A column that refers to another row is kept as the
- * referred record's public id, never as a row key ({@see AuditReference}). The entries are written at commit by {@see AuditChainWriter}, so a
- * rolled-back change leaves none.
- *
- * It also removes the values kept apart from a record's entries (AUD-8), which is itself recorded, and
- * records where something of a record was sent and how it was answered, never what was sent
- * ({@see recordSent()}).
+ * entry is held, the connection is told, and the transaction cannot commit at that level. Every field is
+ * named by the camelCase of its column, the name the API gives it (`secret_hash` is `secretHash`). A
+ * column that refers to another row is kept as the referred record's public id, never as a row key
+ * ({@see AuditReference}). The entries are written at commit by {@see AuditChainWriter}, so a rolled-back
+ * change leaves none. The removal of the values kept apart from a record's entries (AUD-8) is itself
+ * recorded, and where something of a record was sent and how it was answered is recorded, never what was
+ * sent.
  */
 final readonly class AuditPath
 {
@@ -94,9 +92,6 @@ final readonly class AuditPath
      * The name of the lock on one record's kept-apart values (AUD-8, SEC-64): their removal takes it
      * before it reads them, and so does each encryption again of one of them, which takes the value's row
      * out and puts it back. So a removal never runs between the two and misses the value put back.
-     *
-     * @param  string  $recordType  The type of record.
-     * @param  string  $recordPublicId  The record's public id.
      */
     public static function keptApartValuesLock(string $recordType, string $recordPublicId): string
     {
@@ -112,7 +107,7 @@ final readonly class AuditPath
      * @return bool What Eloquent's write returned: false when a model event cancelled it.
      *
      * @throws AuditPathViolation When the write cannot be recorded.
-     * @throws RecordGone When the row to update or delete is no longer stored.
+     * @throws RecordGone When the row to update or delete is not stored any more.
      */
     public function write(Model $model, AuditAction $action, Closure $write): bool
     {
@@ -214,8 +209,6 @@ final readonly class AuditPath
      * Whether an update wrote a new value to an excluded column: a write of bookkeeping alone, which
      * holds no entry.
      *
-     * @param  Model  $model  The record, after its statement.
-     * @param  AuditedRecord  $record  The same record, as a record.
      * @param  ?array<string, mixed>  $stored  The row as stored before the update.
      *
      * @throws \InvalidArgumentException When a value has no stored form.
@@ -236,12 +229,7 @@ final readonly class AuditPath
      * The entry of a write whose statement was sent, with each field's change; null when it changed
      * nothing.
      *
-     * @param  Model  $model  The record.
-     * @param  AuditedRecord  $record  The same record, as a record.
-     * @param  AuditAction  $action  Created, Updated or Deleted.
-     * @param  Actor  $actor  Who acted.
      * @param  AuditedConnection  $connection  The connection, inside the transaction.
-     * @param  string  $table  The record's table.
      * @param  ?array<string, mixed>  $stored  The row as stored before an update or a delete.
      *
      * @throws \InvalidArgumentException When a value has no stored form.
@@ -394,8 +382,6 @@ final readonly class AuditPath
      * written, or a value stored before, that has no form in the trail, such as a raw expression or a
      * stream.
      *
-     * @param  Model  $model  The record.
-     * @param  AuditAction  $action  Created, Updated or Deleted.
      * @param  ?array<string, mixed>  $stored  The row as stored before an update or a delete.
      *
      * @throws AuditPathViolation When a value has no stored form.
@@ -425,8 +411,6 @@ final readonly class AuditPath
      * one transaction removes them in the order of their locks' names, as the re-encryption takes a
      * batch's, so neither holds a lock the other waits for.
      *
-     * @param  string  $recordType  The type of record.
-     * @param  string  $recordPublicId  The record's public id.
      * @return int How many kept-apart values were removed; none, and no entry, when it had none.
      *
      * @throws AuditPathViolation Outside a transaction or with nobody acting.
@@ -671,13 +655,12 @@ final readonly class AuditPath
      * other caller changes them before the write.
      *
      * @param  AuditedConnection  $connection  The connection, inside the transaction.
-     * @param  string  $table  The record's table.
      * @param  string  $keyName  Its row key's column.
      * @param  int|string  $key  The row key, as the model was loaded with it.
      * @param  AuditAction  $action  Updated, locked FOR NO KEY UPDATE; or Deleted, locked FOR UPDATE.
      * @return array<string, mixed> Each column's stored value.
      *
-     * @throws RecordGone When the row is no longer stored.
+     * @throws RecordGone When the row is not stored any more.
      */
     private function lockedRow(AuditedConnection $connection, string $table, string $keyName, int|string $key, AuditAction $action): array
     {
@@ -698,9 +681,6 @@ final readonly class AuditPath
      * public id. The lookup runs in the transaction that made the change, so it sees that change.
      *
      * @param  AuditedConnection  $connection  The connection, inside the transaction.
-     * @param  string  $field  The column.
-     * @param  AuditClass  $class  Its audit class.
-     * @param  AuditReference  $reference  What it refers to.
      * @param  bool  $hasBefore  Whether there was a value before.
      * @param  string|int|bool|null  $before  The row key before.
      * @param  bool  $hasAfter  Whether there is a value after.
@@ -733,8 +713,6 @@ final readonly class AuditPath
 
     /**
      * Whether a column is named as a reference to another table's row: `<thing>_id`, but `public_id`.
-     *
-     * @param  string  $column  The column.
      */
     private static function looksLikeAReference(string $column): bool
     {
@@ -745,8 +723,6 @@ final readonly class AuditPath
      * The model as a record. A model that uses the Audited trait without implementing
      * {@see AuditedRecord} cannot be declared at all: the trait's methods carry `#[\Override]`, so PHP
      * refuses the class when it is loaded. The `instanceof` here only narrows the type.
-     *
-     * @param  Model  $model  The model.
      *
      * @throws AuditPathViolation When it does not use {@see HasPublicId}.
      */
@@ -761,8 +737,6 @@ final readonly class AuditPath
 
     /**
      * The guarded connection a model is saved on.
-     *
-     * @param  Model  $model  The model.
      *
      * @throws AuditPathViolation When it is not a guarded connection.
      */
@@ -779,8 +753,6 @@ final readonly class AuditPath
     /**
      * Who is acting, after checking a transaction is open.
      *
-     * @param  AuditedConnection  $connection  The connection written on.
-     *
      * @throws AuditPathViolation Outside a transaction, or with nobody acting.
      */
     private function requireContext(AuditedConnection $connection): Actor
@@ -795,8 +767,6 @@ final readonly class AuditPath
 
     /**
      * The model's table, unqualified.
-     *
-     * @param  Model  $model  The model.
      *
      * @throws AuditPathViolation When it is a working table or one of the trail's own.
      */

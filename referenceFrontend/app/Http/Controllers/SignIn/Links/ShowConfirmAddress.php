@@ -11,14 +11,16 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /sign-in/confirm-address`: the page the link sent to a new sign-in address leads to once it has landed
- * (MEM-21, SEC-16, SEC-32, API-13). It says which address is about to become the sign-in
- * address, and that messages go there too only where the server said confirming moves them, and has the one
- * button that confirms it, which carries the opening's id. Opening it does nothing, and it signs nobody in.
- * Straight after its press it says the address is confirmed, which the press kept for this one request. With
- * no such link opened in this browser, or after the server said it does not work, it is the page that says the
- * link does not work. Drawn after a press of a page that showed another link, it says that nothing was done
- * and that this is the link open now. It names an address, so nothing between keeps it.
+ * `GET /sign-in/confirm-address`: the page the link sent to a new sign-in address leads to once it has
+ * landed (MEM-21, SEC-16, SEC-32, API-13).
+ *
+ * It says which address is about to become the sign-in address, and that messages go there too only where
+ * the server said confirming moves them, and offers the one press that confirms it, which carries the
+ * opening's id. Opening it does nothing, and it signs nobody in. Straight after its press it says the
+ * address is confirmed, which the press kept for this one request. With no such link opened in this
+ * browser, or after the server said it does not work, it is the page that says the link does not work.
+ * Drawn after a press of a page that showed another link, it says that nothing was done and that this is
+ * the link open now. It names an address, so nothing between keeps it.
  */
 final readonly class ShowConfirmAddress
 {

@@ -12,20 +12,18 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The token address runs in one transaction (API-14, API-15, R60): the claim on a code
- * or a renewal value and the tokens issued for it commit together, and any answer but tokens issued, an
- * OAuth refusal or a server fault alike, rolls both back, so the client can present the value again.
+ * The token address runs in one transaction: the claim on a code or a renewal value and the tokens issued
+ * for it commit together, and any answer but tokens issued, an OAuth refusal or a server fault alike,
+ * rolls both back, so the client can present the value again (API-14, API-15).
  *
  * The transaction is bounded by the wall clock as well as by the request's time limit, which counts no
  * wait on the database: each statement in it, and each wait for a lock, ends after
  * {@see DATABASE_WAIT_SECONDS}, local to the transaction, so a call stuck on the database rolls back and
- * spends nothing long before the frontend stops waiting for its answer, and the renewal value it sent
- * is still the one to send again.
- *
- * What must outlast a refused call is done after the rollback, each in a transaction of its own: the
- * end of a sign-in session whose code or renewal value came back after tokens were committed for it.
- * When the library's store found the value's session over its brake, that answer replaces the library's
- * ({@see TokenEndpointCall}).
+ * spends nothing long before the frontend stops waiting for its answer, and the renewal value it sent is
+ * still the one to send again. What must outlast a refused call is done after the rollback, each in a
+ * transaction of its own: the end of a sign-in session whose code or renewal value came back after tokens
+ * were committed for it. When the library's store found the value's session over its brake, that answer
+ * replaces the library's ({@see TokenEndpointCall}).
  */
 final readonly class IssueInOneTransaction
 {
@@ -49,7 +47,6 @@ final readonly class IssueInOneTransaction
     /**
      * Run the token address in one transaction.
      *
-     * @param  Request  $request  The call to the token address.
      * @param  Closure(Request): Response  $next  Passport's token address.
      *
      * @throws \Throwable What the library, the commit or the rollback threw.

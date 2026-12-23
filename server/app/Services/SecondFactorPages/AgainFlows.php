@@ -34,28 +34,24 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * The second factor given again (SEC-21, SEC-2, R127, R270): the one flow the server's
- * step page and a first-party frontend's operations both run, when a call was refused as
- * `secondFactorNeeded` because a role's powers lapsed. It answers an {@see AgainOutcome}: what is asked,
- * that it was given, or why not, and the page's next address beside it.
+ * The second factor given again (SEC-21, SEC-2, API-13, SSO-13): the one flow run on the server's
+ * pages and through a first-party frontend alike when a call was refused as `secondFactorNeeded` because
+ * a role's powers lapsed. It answers an {@see AgainOutcome}: what is asked, that it was given, or why
+ * not, and the page's next address beside it.
  *
  * It proves the sign-in session the browser is signed in to; a browser signed in to none is told that it
  * must sign in again. On the pages a client sent the browser with a return address it registered and its
- * state, kept in the browser's session ({@see AgainReturn}), and that way back is the page's gate: with
- * none waiting nothing is asked or proven, and once given the browser goes back by it. A call through a
- * first-party frontend (the request carries the frontend's address under
- * {@see Reauthenticating::FIRST_PARTY_ORIGIN}) has no way back, and nothing gates it but the sign-in.
- *
- * A right answer is recorded on the browser's sign-in session by the check, as on every step, and a
- * wrong one counted on that session's count (R98); a right one pressed twice within seconds is one answer
- * ({@see SecondPress}). A person who holds a role and has no second factor is told that one is to be set
- * up first, which proves it; one who holds no role and has none is asked nothing. On a development
- * machine no one is asked for a second factor: there, and only where {@see DevelopmentSignIns} says the
- * second factor is stood in for, the one way for every person is their password, whether or not they
- * have a second factor set up, and the password records the development sign-in on the session again,
- * which brings the powers back as the sign-in did.
- *
- * It keeps no state and is made anew for each request.
+ * state, kept in the browser's session, and that way back is the page's gate: with none waiting nothing
+ * is asked or proven, and once given the browser goes back by it. A call through a first-party frontend,
+ * whose request carries the frontend's address, has no way back, and nothing gates it but the sign-in. A
+ * right answer is recorded on the browser's sign-in session by the check, as on every step, and a wrong
+ * one counted on that session's count; a right one pressed twice within seconds is one answer. A person
+ * who holds a role and has no second factor is told that one is to be set up first, which proves it; one
+ * who holds no role and has none is asked nothing. On a development machine no one is asked for a second
+ * factor: there, and only where the second factor is stood in for, the one way for every person is their
+ * password, whether or not they have a second factor set up, and the password records the development
+ * sign-in on the session again, which brings the powers back as the sign-in did. It keeps no state and
+ * is made anew for each request.
  */
 final readonly class AgainFlows
 {
@@ -63,18 +59,8 @@ final readonly class AgainFlows
     public const string STEP = 'again';
 
     /**
-     * @param  SecondFactorPagesStep  $step  Checks the answer, recording it on the session.
      * @param  SecondFactorStep  $setUp  Whether a person who has no second factor must set one up.
-     * @param  SecondFactorStates  $factors  Whether the person has a second factor.
-     * @param  SecondFactorChecks  $checks  The ways a person can give it.
-     * @param  SignIns  $signIns  The session the browser is signed in to.
-     * @param  ClientService  $clients  The registered clients.
-     * @param  DevelopmentSignIns  $development  Whether the second factor is stood in for here.
-     * @param  PasswordChecks  $passwords  Checks the password given in its place, counting guesses.
      * @param  SignInAddressRepository  $signInAddresses  What a wrong password counts against.
-     * @param  SignInSessionRepository  $sessions  Records the development sign-in again.
-     * @param  ClockInterface  $clock  The time now.
-     * @param  WrongAnswers  $wrongAnswers  How long a wait after too many wrong answers still runs.
      */
     public function __construct(
         private SecondFactorPagesStep $step,
@@ -94,10 +80,6 @@ final readonly class AgainFlows
     /**
      * Keep the way back a client sent the browser with, for the browser's sign-in session.
      *
-     * @param  Request  $request  The page's request, with the browser's session.
-     * @param  string  $clientId  The client's id.
-     * @param  string  $returnUrl  The address it gave to come back to.
-     * @param  string  $state  Its state.
      * @return ?AgainOutcome Null once it is kept; otherwise not found, for a client that is not registered
      *                       or an address it did not register exactly, and `signInNeeded`, back to the
      *                       client with that error, for a browser not signed in at the pages.
@@ -120,7 +102,6 @@ final readonly class AgainFlows
     /**
      * What is asked of the browser's person.
      *
-     * @param  Request  $request  The request, with the browser's session.
      * @return AgainOutcome `ask` with the ways, the password alone for anyone on a development machine;
      *                      `setUpDue`, on to the set-up, for a person who holds a role or teaches a class with no second factor;
      *                      nothing asked, back by the way back, for anyone else with none; or a refusal on
@@ -152,8 +133,6 @@ final readonly class AgainFlows
     /**
      * Give the second factor again.
      *
-     * @param  Request  $request  The request, with the browser's session.
-     * @param  SecondFactorType  $way  What the person answered with.
      * @param  string  $answer  The code as typed, or the browser's credential as JSON.
      * @param  ?string  $ceremony  What the server kept of the passkey's challenge, for a passkey.
      * @return AgainOutcome Given, by the way back where there is one, also for a second press of a right
@@ -189,10 +168,8 @@ final readonly class AgainFlows
 
     /**
      * The password on a development machine, in place of the second factor, which is stood in for there
-     * ({@see DevelopmentSignIns}) whether or not the person has one set up.
+     * whether or not the person has one set up.
      *
-     * @param  Request  $request  The request, with the browser's session.
-     * @param  string  $password  The password as typed.
      * @return AgainOutcome Given, by the way back where there is one; back at the form, `overLimit` while
      *                      guesses are held and `invalidArgument` naming `password` for a wrong password or a
      *                      right one shorter than the account now asks; or not found, on to the page that
@@ -234,7 +211,6 @@ final readonly class AgainFlows
      * The browser's sign-in session and the way back, where the step may go on: on the pages only while a
      * way back a client sent waits for that session, through a first-party frontend with none.
      *
-     * @param  Request  $request  The request, with the browser's session.
      * @return AgainOutcome|array{0: SignInSession, 1: ?string} The session and the way back; otherwise a
      *                                                          refusal on to the page that says a link does not work.
      */

@@ -31,31 +31,30 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Single-purpose links (SEC-32, API-19, API-24, R56): the one place a link is made and
- * exchanged, the one reader of what a link's token was issued for, and the one decider of whether a link
- * still works.
+ * Single-purpose links (SEC-32, API-19, API-24): the one place a link is made and exchanged, the one
+ * reader of what a link's token was issued for, and the one decider of whether a link still works.
  *
  * A link is issued for one record of its type's subject, which the record's own part finds
  * ({@see LinkSubjects}) and says still stands ({@see SinglePurposeLinkTypes}), and goes to the person or
  * the address that part names. Its secret is 256 random bits from the system's random source, written in
  * base64url and handed back this once; the link keeps only its SHA-256. It is made in a transaction of
  * its own, by the worker that sends the message, which puts the secret into the notification's secret
- * parameter and nowhere else (R42).
+ * parameter and nowhere else (MSG-8).
  *
  * A link works while it has not run out, the person it went to is neither merged away nor suspended, and
  * its record is found, still goes to the person or the address the link was sent to, and stands
  * ({@see works()}). That one answer is asked when a secret is exchanged and whenever a link's session is
  * asked whether it is live, so a token stops the moment its record stops standing or changes hands. Once
  * means one completed act and never one opening: a type that works once is used up because its owner
- * answers that the record no longer stands from the act's own transaction on, so a mail scanner that
+ * answers that the record has stopped standing from the act's own transaction on, so a mail scanner that
  * opens the link first spends nothing. Each exchange is recorded all the same, which is how a screen says
  * a link was opened (PAY-26).
  *
  * Exchanging a secret takes the link's row lock, so two exchanges of one link are one after the other,
  * and both are given a token. It makes a sign-in session of the type `link` for the person or the
  * address the link went to, records the exchange, and issues on that session a token that carries the
- * type's scope alone. The session lives to the earliest of a setting from
- * then, the link's own end and the signed token's own end, and ends sooner when it sits idle (R33). Any
+ * type's scope alone. The session lives to the earliest of a setting from then, the link's own end and
+ * the signed token's own end, and ends sooner when it sits idle. Any
  * secret that does not work is one answer, `linkRefused`, in the same words, whichever reason it is. No
  * secret, and no token, is written to the log or to any record.
  */
@@ -69,16 +68,6 @@ final readonly class SinglePurposeLinkService implements SinglePurposeLinkReposi
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction a link is made in. Its default connection is asked at each call.
-     * @param  ClockInterface  $clock  The time now.
-     * @param  SettingsReader  $settings  How long each type lives, and its token's life.
-     * @param  RandomSource  $random  The secrets.
-     * @param  LinkSubjects  $subjects  Finds the record a link is for.
-     * @param  SinglePurposeLinkTypes  $types  Whether that record still stands.
-     * @param  SignInSessionRepository  $sessions  Stamps and checks the session an exchange makes.
-     * @param  ClientService  $clients  The client a link's token is issued through.
-     * @param  SuspensionRepository  $suspensions  Whether the person a link went to is suspended.
-     * @param  PersonRepository  $people  The person kept where the record's person was merged into another.
-     * @param  LoggerInterface  $log  Notes each link made and exchanged, by its id.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -97,11 +86,10 @@ final readonly class SinglePurposeLinkService implements SinglePurposeLinkReposi
     /**
      * Issue a link of a type for a record.
      *
-     * @param  SinglePurposeLinkType  $type  The type.
      * @param  string  $recordId  The public id of the record it is for.
      * @return string|Refusal The secret. Refused with `unavailable` where no part finds the type's records or
      *                        answers whether one stands, and `notFound` where the record is not there or
-     *                        no longer stands.
+     *                        has stopped standing.
      */
     #[\Override]
     public function issue(SinglePurposeLinkType $type, string $recordId): string|Refusal
@@ -191,7 +179,6 @@ final readonly class SinglePurposeLinkService implements SinglePurposeLinkReposi
      * an exchange does, and makes no session, records no exchange and issues no token, so the link is used
      * up by nothing here. No secret is logged.
      *
-     * @param  SinglePurposeLinkType  $type  The type the request takes.
      * @param  string  $secret  The secret, as it arrived.
      * @return ?string Null for a secret that names no link of the type, or one that does not work now, as
      *                 an exchange would refuse it.
@@ -210,9 +197,6 @@ final readonly class SinglePurposeLinkService implements SinglePurposeLinkReposi
      * that names no link of the type. It reads, takes no lock, and uses nothing up: what made the link
      * asks it to tell later which of its messages a link came in (MSG-4), and the one-click unsubscribe
      * asks it which link it was given. No secret is logged.
-     *
-     * @param  SinglePurposeLinkType  $type  The type.
-     * @param  string  $secret  The secret.
      */
     public function linkIdOfSecret(SinglePurposeLinkType $type, #[\SensitiveParameter] string $secret): ?PublicId
     {
@@ -252,8 +236,6 @@ final readonly class SinglePurposeLinkService implements SinglePurposeLinkReposi
      * Whether the link a link's session was exchanged from still works ({@see works()}): asked whenever the
      * session is asked whether it is live, so its tokens stop the moment the link would be refused at an
      * exchange. False for a session that no link was exchanged for.
-     *
-     * @param  SignInSession  $session  A link's session.
      */
     public function stillWorks(SignInSession $session): bool
     {
@@ -265,8 +247,6 @@ final readonly class SinglePurposeLinkService implements SinglePurposeLinkReposi
     /**
      * The public id of the link a session was made by exchanging; null for a session no link was
      * exchanged for, or one that is not there.
-     *
-     * @param  PublicId  $signInSessionId  The session's public id.
      */
     #[\Override]
     public function findLinkId(PublicId $signInSessionId): ?PublicId
@@ -284,9 +264,7 @@ final readonly class SinglePurposeLinkService implements SinglePurposeLinkReposi
      * Make a record's links of one type, and the link sessions exchanged from them, go to another person,
      * each row locked in turn and saved through the audit path.
      *
-     * @param  SinglePurposeLinkType  $type  The type.
      * @param  string  $recordId  The public id of the record.
-     * @param  Person  $person  The person they go to now.
      */
     #[\Override]
     public function moveToPerson(SinglePurposeLinkType $type, string $recordId, Person $person): void
@@ -308,7 +286,6 @@ final readonly class SinglePurposeLinkService implements SinglePurposeLinkReposi
      * When the last link of a type for a record was exchanged, which is how a screen says a link was
      * opened (PAY-26); null where none was.
      *
-     * @param  SinglePurposeLinkType  $type  The type.
      * @param  string  $recordId  The public id of the record.
      */
     public function lastExchangedAt(SinglePurposeLinkType $type, string $recordId): ?CarbonImmutable
@@ -324,7 +301,6 @@ final readonly class SinglePurposeLinkService implements SinglePurposeLinkReposi
      * When the last link of a type for each of some records was exchanged, read for them all in one
      * statement, for a list that shows when each was opened; a record none was opened for is left out.
      *
-     * @param  SinglePurposeLinkType  $type  The type.
      * @param  list<string>  $recordIds  The public ids of the records.
      * @return array<string, CarbonImmutable> By the record's public id.
      */
@@ -361,9 +337,7 @@ final readonly class SinglePurposeLinkService implements SinglePurposeLinkReposi
      * record is still found, still goes to whom the link was sent, and stands. A record goes to the person
      * the link was sent to where its part names that person, or a person since merged into them, and to
      * the address the link was sent to where its part names that same address and no person. A link that
-     * works once stops here because its record no longer stands once its act is done.
-     *
-     * @param  SinglePurposeLink  $link  The link.
+     * works once stops here because its record stops standing once its act is done.
      */
     private function works(SinglePurposeLink $link): bool
     {
@@ -387,7 +361,6 @@ final readonly class SinglePurposeLinkService implements SinglePurposeLinkReposi
      * Whether a record, as its part finds it now, still goes to whom a link for it was sent.
      *
      * @param  LinkSubject  $subject  The record and whom it goes to now.
-     * @param  SinglePurposeLink  $link  The link.
      * @param  ?Person  $person  The person the link was sent to, as it stands; null for a link to an address.
      */
     private function goesTo(LinkSubject $subject, SinglePurposeLink $link, ?Person $person): bool

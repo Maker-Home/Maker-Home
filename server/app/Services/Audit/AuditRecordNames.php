@@ -23,8 +23,8 @@ use Illuminate\Support\Str;
  * parent record, which declares the column that refers to it ({@see AuditedRecord::auditParent()}), is named
  * through that parent: its parent is given beside it, named by the parent type's own registration, one level
  * up. A row of a type with a name of its own that declares a parent is given that parent beside its name: a
- * message is named by its notification and its channel, under its person. A type nobody registered gives no names. A record that is gone, or whose type has no name of its own, is
- * named by the values of its naming fields its entry holds, where its type has any. Each type's names cost one
+ * message is named by its notification and its channel, under its person. A type nobody registered gives no
+ * names. A record that is gone, or whose type has no name of its own, is named by the values of its naming fields its entry holds, where its type has any. Each type's names cost one
  * statement for its rows, and what its part's reader, or its parents' type, asks for all of them, however many
  * entries name it. One per process, bound as a singleton.
  */
@@ -334,7 +334,8 @@ final class AuditRecordNames
     }
 
     /**
-     * A day in the words a name in the trail gives it: `3 Dec 2026`.
+     * A day in the words a name in the trail gives it: the day of the month, the month's short name and the
+     * year.
      *
      * @param  string  $day  The day, `Y-m-d`.
      */
@@ -445,7 +446,6 @@ final class AuditRecordNames
      * The row keys a column of some records holds, each once; a record whose column is empty is passed over.
      *
      * @param  list<Model>  $records  The records.
-     * @param  string  $column  The column.
      * @return list<int>
      */
     private static function keysIn(array $records, string $column): array
@@ -464,8 +464,8 @@ final class AuditRecordNames
     /**
      * Rows of a model by their row keys, in one statement.
      *
-     * @param  class-string<Model&AuditedRecord>  $model  The model.
      * @param  list<int>  $rowKeys  The row keys.
+     * @param  class-string<Model&AuditedRecord>  $model  The model.
      * @return list<Model&AuditedRecord>
      */
     private function rows(string $model, array $rowKeys): array
@@ -483,7 +483,6 @@ final class AuditRecordNames
      * The model a column of a model refers to.
      *
      * @param  class-string<Model&AuditedRecord>  $model  The model whose column it is.
-     * @param  string  $column  The column.
      * @return class-string<Model&AuditedRecord>
      *
      * @throws \LogicException When the column is not one of the model's references to a record, or is not
@@ -515,9 +514,9 @@ final class AuditRecordNames
     /**
      * Register one model under its type.
      *
-     * @param  class-string<Model&AuditedRecord>  $model  The model.
      * @param  ?\Closure(list<Model>): array<string, string>  $names  Its part's reader; null where it is referable or named through its parent.
      * @param  bool  $throughParent  Whether it is named through its parent.
+     * @param  class-string<Model&AuditedRecord>  $model  The model.
      *
      * @throws \LogicException When its type is registered already.
      */

@@ -21,22 +21,22 @@ use League\OAuth2\Server\AuthorizationServer;
 use League\OAuth2\Server\Exception\OAuthServerException;
 
 /**
- * The one-time code for a browser that is signed in (API-13, API-14, D167, D199): what
- * the authorization address would send back to a client, issued without sending the browser anywhere,
- * so that a first-party frontend that signed the person in on its own pages makes the same exchange at
- * the token address as any other client.
+ * The one-time code for a browser that is signed in (API-13, API-14, API-15): what the authorization
+ * address would send back to a client, issued without sending the browser anywhere, so that a
+ * first-party frontend that signed the person in on its own pages makes the same exchange at the token
+ * address as any other client.
  *
  * The code is made by the library's own two calls, the check of an authorization request and its
  * completion for the sign-in session, exactly as the authorization address makes them, and by no code
  * written here: the token it is exchanged for names that sign-in session (API-15). It is the one place
- * those two calls are made outside the authorization address; the callers fixture asks it too.
+ * those two calls are made outside the authorization address.
  *
  * A code is issued only for a sign-in session that is live now (not ended, not idle or past its age,
  * its person neither suspended nor merged away), for a client a system admin registered and has not
  * removed, to one of that client's return addresses exactly, and for a challenge made with SHA-256: the
- * library would accept a plain one, and every client here uses S256 (R56). The code is asked for the
- * scopes the authorization address accepts, and no other. Nothing is written for a
- * refusal. The answer says too whether the person is to be led to set up a second factor first, by the
+ * library would accept a plain one, and every client here uses S256 (API-14). The code is asked for the
+ * scopes the authorization address accepts, and no other. Nothing is written for a refusal. The
+ * answer says too whether the person is to be led to set up a second factor first, by the
  * same question the sign-in pages ask after a sign-in ({@see SecondFactorStep::getSetUpStep()}), which leads
  * no one on a development machine (OPS-37).
  *
@@ -67,7 +67,6 @@ final readonly class FrontendCodes
     /**
      * A code for the browser of this request, signed in to a live sign-in session.
      *
-     * @param  Client  $client  The client the code is for.
      * @param  string  $returnUrl  One of the client's return addresses, which the exchange names again.
      * @param  string  $codeChallenge  The challenge, made with S256 from the verifier the exchange sends.
      * @return IssuedSignInCode|Refusal A refusal with code `signInNeeded` when the browser is not signed in
@@ -87,13 +86,9 @@ final readonly class FrontendCodes
     }
 
     /**
-     * A code for a sign-in session the caller already holds, as a browser signed in to it would get it:
-     * for a fixture that signs a person in as the sign-in pages do and then plays the client.
+     * A code for a sign-in session the caller already holds, as a browser signed in to it would get it.
      *
      * @param  SignInSession  $session  A browser's sign-in session.
-     * @param  Client  $client  The client the code is for.
-     * @param  string  $returnUrl  One of the client's return addresses.
-     * @param  string  $codeChallenge  The challenge, made with S256.
      * @return IssuedSignInCode|Refusal The refusals of {@see issue()}; `signInNeeded` when the session is
      *                                  not live now.
      *
@@ -140,8 +135,6 @@ final readonly class FrontendCodes
      * Whether the person is to be led to set up a second factor first, as the sign-in pages lead them
      * after a sign-in: a person who holds a role or teaches a class and has none, and no one on a development
      * machine, where the second factor is stood in for (OPS-37).
-     *
-     * @param  SignInSession  $session  The live sign-in session.
      */
     private function setUpDue(SignInSession $session): bool
     {
@@ -152,10 +145,6 @@ final readonly class FrontendCodes
      * The library's two calls: the check of the authorization request, and its completion for the
      * session, approved, since a registered client is never asked to be approved (API-14).
      *
-     * @param  SignInSession  $session  The live sign-in session.
-     * @param  Client  $client  The client.
-     * @param  string  $returnUrl  The return address.
-     * @param  string  $codeChallenge  The S256 challenge.
      * @return string|Refusal A refusal with code `redirectUriRefused` when the library finds the client
      *                        gone between the check above and its own.
      *
@@ -212,8 +201,6 @@ final readonly class FrontendCodes
     /**
      * Whether a challenge is one made with S256: exactly a SHA-256 digest, base64url-encoded with no
      * padding, in the one spelling that encoding gives it.
-     *
-     * @param  string  $challenge  The challenge sent.
      */
     private static function isS256(string $challenge): bool
     {

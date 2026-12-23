@@ -18,21 +18,21 @@ use Illuminate\Session\SessionManager;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Laravel's session for the sign-in pages (SEC-32, LOG-3), but for one thing: the address
- * of a page opened is kept in the session, as Laravel keeps every GET's to send a browser back, except
- * the address that opens a link, which carries its secret. That page sends the browser on at once, so
- * nothing would ever replace it, and a secret would sit in the session's row.
+ * Laravel's session for the sign-in pages, which keeps no link's secret and frees its lock when the
+ * process ends (SEC-32, LOG-3, SEC-48, SEC-21).
  *
- * It is handed the cache, as Laravel hands its own, since its lock on the browser's session is taken there
+ * The address of a page opened is kept in the session, as Laravel keeps every GET's to send a browser
+ * back, except the address that opens a link, which carries its secret: that page sends the browser on at
+ * once, so nothing would ever replace it, and a secret would sit in the session's row. The session is
+ * handed the cache, as Laravel hands its own, since its lock on the browser's session is taken there
  * (config/session.php). While a request holds that lock, a step in {@see ShutdownSteps} lets it go, so a
  * request PHP stops at its time limit frees its browser at once, where Laravel's own release is never
- * reached and the browser would wait out the lock's whole time (R128, SEC-48). A request the web server
- * ends from outside is still covered by the lock's own time.
- *
- * A session opened through a frontend's key ({@see FirstPartyCall::openedThroughAKey()}) is unknown here:
- * its cookie is answered as one the pages never gave, with a new, empty session under a new id, and the
- * session it named is left as it was. So a handle read on a frontend's host is of no use at the pages or
- * at the authorization address, which starts its session here too (API-16, SEC-21).
+ * reached and the browser would wait out the lock's whole time. A request the web server ends from outside
+ * is still covered by the lock's own time. A session opened through a frontend's key
+ * ({@see FirstPartyCall::openedThroughAKey()}) is unknown here: its cookie is answered as one the pages
+ * never gave, with a new, empty session under a new id, and the session it named is left as it was. So a
+ * handle read on a frontend's host is of no use at the pages or at the authorization address, which starts
+ * its session here too (API-16).
  */
 final class StartPagesSession extends StartSession
 {
@@ -53,7 +53,6 @@ final class StartPagesSession extends StartSession
      * Laravel's handling of a request under the lock on its browser's session, with the lock also let go
      * when the process ends while it is held.
      *
-     * @param  Request  $request  The request.
      * @param  Session  $session  The browser's session; Laravel declares it with no type.
      * @param  Closure(Request): Response  $next  The rest of the layer.
      * @return ?Response Null only for a request with no route, as Laravel answers it.
@@ -95,7 +94,6 @@ final class StartPagesSession extends StartSession
      * Laravel's start of the browser's session, but for a session opened through a frontend's key, which
      * is replaced by a new one and never adopted.
      *
-     * @param  Request  $request  The request.
      * @param  Session  $session  The browser's session; Laravel declares it with no type.
      */
     #[\Override]
@@ -114,7 +112,6 @@ final class StartPagesSession extends StartSession
     /**
      * Keep the page's address, unless it carries a link's secret.
      *
-     * @param  Request  $request  The request.
      * @param  Session  $session  The browser's session; Laravel declares it with no type.
      */
     #[\Override]

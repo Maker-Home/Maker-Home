@@ -29,26 +29,21 @@ use Closure;
  * is held alone or with the mark of a first-party frontend, `system.signIn.pass`, and the mark beside
  * nothing else); and the maker holds each one for every record, by a live role, as the permission
  * function answers, so a key is never given more than its maker holds, the mark included. An end date is
- * the maker's choice. No permission is for a person only (PRM-14): a maker may give
- * a key any permission a role gives that they hold. A permission no role gives, held only through a
- * relationship such as `own` or by being in good standing, is held by no maker for every record by a
- * role, so no key is given it (PRM-12).
- *
- * A key that holds the mark names the one registered client it serves, and no other key names one
- * (API-17, API-13): {@see clientFor()} is that rule, asked by whoever makes a key for a client on file,
- * after the rules of what the maker may give. A client is named by the public id it is registered under,
- * and one that is not registered, or was removed, is no client a key can serve.
- *
- * A key is made from the command line for a person named there ({@see typeForNamedMaker()}), who has no
- * caller and so no live powers to ask about: the same rules are answered from the roles the person holds
- * now, with the permission to make keys among them, and a suspended person may make none. There a person
- * who holds global admin with no limit may be named as the maker of a frontend's key, the mark among its
- * permissions, whatever their role's other permissions: the operator at the server's own terminal is the
- * root of trust, and a role edited to lose the mark must not leave an install that nobody can sign in to
- * ({@see KeyStatus::isGrantedToMaker()}).
- *
- * Only a holding with no limit gives a permission to a key, on either path (PRM-5): a holding limited to
- * one type of record never gives the mark, nor stating callers' addresses, nor anything else.
+ * the maker's choice. No permission is for a person only (PRM-14): a maker may give a key any permission
+ * a role gives that they hold. A permission no role gives, held only through a relationship such as
+ * `own` or by being in good standing, is held by no maker for every record by a role, so no key is given
+ * it (PRM-12). A key that holds the mark names the one registered client it serves, and no other key
+ * names one (API-17, API-13), a rule asked after the rules of what the maker may give: a client is named
+ * by the public id it is registered under, and one that is not registered, or was removed, is no client
+ * a key can serve. A key made from the command line for a person named there, who has no caller and so
+ * no live powers to ask about, is held to the same rules answered from the roles the person holds now,
+ * with the permission to make keys among them, and a suspended person may make none; there a person who
+ * holds global admin with no limit may be named as the maker of a frontend's key, the mark among its
+ * permissions, whatever their role's other permissions, since the operator at the server's own terminal
+ * is the root of trust, and a role edited to lose the mark must not leave an install that nobody can
+ * sign in to ({@see KeyStatus::isGrantedToMaker()}). Only a holding with no limit gives a permission to
+ * a key, on either path (PRM-5): a holding limited to one type of record never gives the mark, nor
+ * stating callers' addresses, nor anything else.
  */
 final readonly class KeyGrantRules
 {

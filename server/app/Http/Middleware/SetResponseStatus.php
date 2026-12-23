@@ -9,16 +9,13 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Declared by an operation whose success is not 200 with a body or 204 without (API-1):
- * 201 for something made, 202 for something taken to be done later. It sets the status of a successful
- * answer and leaves a refusal's alone.
- *
- * Declared on a route as `SetResponseStatus::using(201)`.
+ * The status of a successful answer where it is not 200 with a body or 204 without (API-1): 201 for
+ * something made, 202 for something taken to be done later. A refusal's status is left alone.
  */
 final readonly class SetResponseStatus
 {
     /**
-     * The declaration of a route's answer status.
+     * The declaration of a route's answer status, `SetResponseStatus::using(201)`.
      *
      * @param  int  $status  201, 202 or 204.
      */
@@ -30,9 +27,7 @@ final readonly class SetResponseStatus
     /**
      * Give a success its declared status.
      *
-     * @param  Request  $request  The request.
      * @param  Closure(Request): Response  $next  The operation.
-     * @param  string  $status  The declared status.
      */
     public function handle(Request $request, Closure $next, string $status): Response
     {

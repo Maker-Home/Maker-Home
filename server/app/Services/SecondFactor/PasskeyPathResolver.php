@@ -11,7 +11,7 @@ use App\Models\SecondFactor\Passkey;
 /**
  * Resolves `passkeyId` in a path (SEC-10, SEC-2): a passkey or security key of the person
  * the path named before it, whatever address it belongs to, so one of another address can still be
- * removed (R274). Anyone else's, and one removed, like one that never was, is not found.
+ * removed. Anyone else's, and one removed, like one that never was, is not found.
  */
 final readonly class PasskeyPathResolver implements PathRecordResolver
 {
@@ -21,9 +21,6 @@ final readonly class PasskeyPathResolver implements PathRecordResolver
     public function __construct(private SecondFactorService $factors) {}
 
     /**
-     * The passkey an id names.
-     *
-     * @param  string  $value  The path segment.
      * @param  array<string, object>  $resolvedBefore  The records before it: `personId`, the person.
      */
     #[\Override]

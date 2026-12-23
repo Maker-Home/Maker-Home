@@ -10,9 +10,9 @@ use Illuminate\Contracts\Session\Session;
 use Illuminate\Http\Request;
 
 /**
- * Whether a browser has signed in before as the person whose sign-in address is typed (docs/design.md
- * SEC-20, SEC-63, R202): such a browser is counted apart from strangers, by counts of its own, for the
- * links emailed to that address and for wrong passwords at it.
+ * Whether a browser has signed in before as the person whose sign-in address is typed (SEC-20,
+ * SEC-63): such a browser is counted apart from strangers, by counts of its own, for the links emailed
+ * to that address and for wrong passwords at it.
  *
  * The browser's session on the sign-in pages keeps the fingerprints of the sign-in addresses it signed
  * in with, and only those: never an address, never who the person is; and a mark of its own, a random
@@ -65,9 +65,6 @@ final readonly class KnownBrowsers
     /**
      * Note that the browser has signed in with an address, or is signed in as the person whose sign-in
      * address it is now.
-     *
-     * @param  Session  $session  The browser's session.
-     * @param  string  $address  The person's sign-in address.
      */
     public function remember(Session $session, string $address): void
     {
@@ -81,7 +78,6 @@ final readonly class KnownBrowsers
     /**
      * The fingerprints a session keeps.
      *
-     * @param  Session  $session  The browser's session.
      * @return list<string>
      */
     public function kept(Session $session): array
@@ -112,7 +108,6 @@ final readonly class KnownBrowsers
      * What a browser's session keeps that outlasts signing out: the fingerprints and the mark, to be put
      * back into the session that replaces it ({@see carryInto()}).
      *
-     * @param  Session  $session  The browser's session, before it is started afresh.
      * @return array<string, mixed>
      */
     public function carried(Session $session): array
@@ -123,7 +118,6 @@ final readonly class KnownBrowsers
     /**
      * Put back what a session kept that outlasts signing out.
      *
-     * @param  Session  $session  The browser's session, started afresh.
      * @param  array<string, mixed>  $carried  What {@see carried()} answered.
      */
     public function carryInto(Session $session, array $carried): void

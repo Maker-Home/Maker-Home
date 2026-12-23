@@ -23,7 +23,6 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final readonly class TraceRequest
 {
-    /** The header the request id leaves in. */
     public const string HEADER = 'MH-Request-Id';
 
     /**
@@ -42,7 +41,6 @@ final readonly class TraceRequest
     /**
      * Trace one request.
      *
-     * @param  Request  $request  The request.
      * @param  Closure(Request): Response  $next  The rest of the layer.
      */
     public function handle(Request $request, Closure $next): Response

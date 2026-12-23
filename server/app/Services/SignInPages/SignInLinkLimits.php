@@ -14,9 +14,9 @@ use App\Support\RateLimits\RateLimitSettings;
 use Illuminate\Http\Request;
 
 /**
- * The counts by target of a link emailed at someone's asking (SEC-7, SEC-14, SEC-63,
- * R240), apart from the count by source: so a page and an operation hold one link to the same numbers,
- * under the same keys, and neither counts its source twice.
+ * The counts by target of a link emailed at someone's asking (SEC-7, SEC-14, SEC-63, SEC-20), apart
+ * from the count by source: so a page and an operation hold one link to the same numbers, under the
+ * same keys, and neither counts its source twice.
  *
  * The count by source is the sign-in class's, which the pages' middleware makes and, for an operation,
  * the API layer's own limit step makes before the operation runs. What is counted here is the rest. For
@@ -27,7 +27,7 @@ use Illuminate\Http\Request;
  * day for that address. A known browser and the last way in are not counted by the address's minute.
  *
  * A page passes its count by source in, to be checked and counted in the same step as the minute's count
- * by target, as it always was: a call over either is refused and counts neither. An operation passes none.
+ * by target: a call over either is refused and counts neither. An operation passes none.
  * Every count is written outside any transaction, and a call over a number is answered `overLimit` with
  * the seconds to wait, the same for an address on file and one that is not. It keeps no state and is not
  * a singleton.
@@ -56,8 +56,6 @@ final readonly class SignInLinkLimits
     /**
      * Count a link asked for an address typed; null once it is counted and may go.
      *
-     * @param  Request  $request  The request, with the browser's session.
-     * @param  string  $address  The address the link would go to.
      * @param  list<array{0: CountedBy, 1: string, 2: int}>  $beside  The counts by source checked and
      *                                                                counted with the minute's, as {@see SourceLimiter::countsFor()} gives them; none for an operation.
      */
@@ -83,8 +81,6 @@ final readonly class SignInLinkLimits
      * Count a link asked through a frontend's key that a connection address new to the key asks past the
      * key's own number: only the address's last way in goes, one link an interval, counted by its source
      * alone ({@see LinkAddressLimits::takeLastWay()}); null once it may go.
-     *
-     * @param  string  $address  The address the link would go to.
      */
     public function byLastWayPastKey(string $address): ?RefusalResponse
     {
@@ -95,8 +91,6 @@ final readonly class SignInLinkLimits
      * Count a link a signed-in browser asked for its person's own sign-in address; null once it is
      * counted and may go.
      *
-     * @param  Request  $request  The request, with the browser's session.
-     * @param  SignInSession  $session  The browser's live sign-in session.
      * @param  ?string  $ownAddress  The person's sign-in address; null where they have none, and then only
      *                               the session's minute is counted.
      * @param  list<array{0: CountedBy, 1: string, 2: int}>  $beside  The counts by source checked and
@@ -124,7 +118,6 @@ final readonly class SignInLinkLimits
     /**
      * The sign-in class's minute's count for one target, where the class counts targets.
      *
-     * @param  string  $subject  The target's words.
      * @return list<array{0: CountedBy, 1: string, 2: int}>
      */
     private function minuteOf(string $subject): array

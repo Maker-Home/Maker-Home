@@ -35,47 +35,39 @@ use Illuminate\Routing\Route;
  *
  * The route gives the method, the path and the declarations; the controller's folder gives the tag and
  * its name the id; its class header gives the summary, its first sentence up to a colon, and the
- * description, the rest of it. The form request gives the query or the body, the return type of
- * `__invoke` the answer. The rest follows from those by the API's own rules:
- *
- * - Security. A public operation takes no credential or a key; another takes a person's token, with or
- *   without a frontend's key, and a key alone, which does whatever its permissions allow and stands for a
- *   reauthentication (PRM-14), unless the operation is closed to delegated credentials. A public operation with an opaque body is a plugin's outside system calling in, and has no key. An
- *   operation that only a first-party frontend may call requires the key: alone where it is public, and
- *   beside the person's token where it is not (API-13).
- * - Refusals. Every refusal the operation can answer, the API layer's and its own, as
- *   {@see OperationDeclaration::answerableRefusals()} lists them, each under the status of its type; a
- *   status whose one code is a shared answer's refers to it ({@see ContractFrame::SHARED_REFUSALS}).
- * - Headers. Every answer carries its request id; every answer that is not public carries no-store, and
- *   so does every answer of a first-party operation, which may also carry the browser's handle. A
- *   first-party operation takes the three values a marked key states beside the caller's address, which
- *   it must state ({@see ContractFrame::FIRST_PARTY_PARAMETERS}).
- * - Own records. A permission the route declares for the caller's own records alone is `x-ownRecords`.
- * - The person a path names. An operation about the person its path names, which answers a caller who
- *   may not see what it needs of that person as not found ({@see OperationDeclaration::$namesPathPerson}),
- *   is `x-namesPerson`, which lists the visibility classes of that person a caller must see to be
- *   answered ({@see OperationDeclaration::$pathPersonClasses}).
- * - First party. An operation that only a first-party frontend's marked key may call is `x-firstParty`.
- * - Closed to delegated credentials. An operation that changes how its caller's own person signs in, or makes
- *   a personal token or a key, is `x-credentialChange`, a value of `x-catalogues.credentialChanges`.
- * - Target. A limit also counted by what the call is aimed at is `x-rateLimitTarget`: what it is counted
- *   by, and the field or the path's parameter that names it ({@see CountedTarget::contract()}).
- * - Marked answers. A limit that also counts as a failure an ordinary answer the operation's code marks
- *   as one is `x-countsMarkedResponses` ({@see OperationDeclaration::$countsMarkedResponses}).
- * - Bodies. A file body is `application/octet-stream`, its bytes as they are; a form body is
- *   `application/x-www-form-urlencoded`, the form's fields; any other is JSON. A stored file answered is
- *   any type, its bytes as an attachment, with the headers that say so. A text document answered is text
- *   of the media type its class names.
- * - Idempotency. An operation refused without an `Idempotency-Key` takes it as a required parameter.
- * - Version tag. A write that takes its record's version tag ({@see RequireIfMatch::of()}) takes `If-Match`
- *   as a required parameter, and is `x-ifMatch` with the name it is of, and, for a record given in several
- *   shapes, the schemas of those shapes, any of whose tags it takes, in the order they are tried; one that
- *   takes none is `x-ifMatch` with its reason (API-26). Its refusals of a missing and a stale tag are among its
- *   refusals.
- *
- * It stops, rather than write a guess, at a controller with no header, a body under 204, a page of a
- * list whose request has no page fields, and an answer that may not be given, so is not found, where the
- * operation cannot answer not found.
+ * description, the rest of it; the form request gives the query or the body, and the return type of
+ * `__invoke` the answer. The rest follows by the API's own rules. Security: a public operation takes no
+ * credential or a key; another takes a person's token, with or without a frontend's key, and a key
+ * alone, which does whatever its permissions allow and stands for a reauthentication (PRM-14), unless the
+ * operation is closed to delegated credentials, `x-credentialChange`, a value of
+ * `x-catalogues.credentialChanges`, because it changes how its caller's own person signs in or makes a
+ * personal token or a key; a public operation with an opaque body is a plugin's outside system calling
+ * in, and has no key; an operation that only a first-party frontend's marked key may call, `x-firstParty`,
+ * requires the key, alone where it is public and beside the person's token where it is not (API-13), and
+ * takes the three values a marked key states beside the caller's address, which it must state
+ * ({@see ContractFrame::FIRST_PARTY_PARAMETERS}). Refusals: every one the operation can answer, the API
+ * layer's and its own, as {@see OperationDeclaration::answerableRefusals()} lists them, each under the
+ * status of its type; a status whose one code is a shared answer's refers to it
+ * ({@see ContractFrame::SHARED_REFUSALS}). Headers: every answer carries its request id; every answer
+ * that is not public carries no-store, and so does every answer of a first-party operation, which may
+ * also carry the browser's handle. A permission the route declares for the caller's own records alone is
+ * `x-ownRecords`; an operation about the person its path names, which answers a caller who may not see
+ * what it needs of that person as not found, is `x-namesPerson`, the visibility classes of that person a
+ * caller must see to be answered; a limit also counted by what the call is aimed at is
+ * `x-rateLimitTarget`, what it is counted by and the field or the path's parameter that names it
+ * ({@see CountedTarget::contract()}); a limit that also counts as a failure an ordinary answer the
+ * operation's code marks as one is `x-countsMarkedResponses`. Bodies: a file body is
+ * `application/octet-stream`, its bytes as they are; a form body is `application/x-www-form-urlencoded`,
+ * the form's fields; any other is JSON; a stored file answered is any type, its bytes as an attachment,
+ * with the headers that say so; a text document answered is text of the media type its class names. An
+ * operation refused without an `Idempotency-Key` takes it as a required parameter. A write that takes its
+ * record's version tag ({@see RequireIfMatch::of()}) takes `If-Match` as a required parameter and is
+ * `x-ifMatch` with the name it is of and, for a record given in several shapes, the schemas of those
+ * shapes, any of whose tags it takes, in the order they are tried, its refusals of a missing and a stale
+ * tag among its refusals; one that takes none is `x-ifMatch` with its reason (API-26). It stops, rather
+ * than write a guess, at a controller with no header, a body under 204, a page of a list whose request
+ * has no page fields, and an answer that may not be given, so is not found, where the operation cannot
+ * answer not found.
  */
 final readonly class OperationDescriber
 {
@@ -120,8 +112,6 @@ final readonly class OperationDescriber
 
     /**
      * How a route names its operation in a message: `<operationId> (<METHOD> <path>)`.
-     *
-     * @param  Route  $route  The route.
      */
     public function label(Route $route): string
     {
@@ -152,7 +142,6 @@ final readonly class OperationDescriber
     /**
      * The operation, once its declarations are read.
      *
-     * @param  Route  $route  The route.
      * @param  OperationDeclaration  $declared  What it declares.
      * @param  SchemaRegistry  $registry  Where named schemas go.
      * @return array{method: string, path: string, tag: string, operationId: string, operation: array<string, mixed>, pathParameters: array<string, array<string, mixed>>}
@@ -221,9 +210,9 @@ final readonly class OperationDescriber
         }
         $operation += [
             'operationId' => $declared->operationId,
-            // The key it asks, worked out from its route or named on it; absent where it is built in alone.
+            // The key it asks, worked out from its route or named on it; absent for one built-in alone.
             ...($declared->builtInAlone ? [] : ['x-permission' => $declared->permissionKey ?? 'public']),
-            // Whom it is built in for: any one of them, or each to the record of its path parameter.
+            // Its built-in holders: any one of them, or each to the record of its path parameter.
             ...self::builtIn($declared),
             // The keys its own code asks a second time, and those only a field, a report or a page reads.
             ...($declared->alsoAsks !== [] ? ['x-alsoAsks' => $declared->alsoAsks] : []),
@@ -239,7 +228,7 @@ final readonly class OperationDescriber
             ]))),
             // A permission held through a relationship reaches the caller's own records alone.
             ...($declared->ownRecordsOnly ? ['x-ownRecords' => true] : []),
-            // A person the caller may not see is answered as not found, as an id that names nobody (R129):
+            // A person the caller may not see is answered as not found, as an id that names nobody (SEC-10):
             // the classes of that person a caller must see to be answered.
             ...($declared->namesPathPerson ? ['x-namesPerson' => self::classValues($declared->pathPersonClasses)] : []),
             // Only a marked key may call it, whatever its permission (API-13).
@@ -247,7 +236,7 @@ final readonly class OperationDescriber
             // It changes how its caller's own person signs in, or makes a credential, and shuts out a personal
             // token and a key alone (PRM-14).
             ...($declared->credentialChange !== null ? ['x-credentialChange' => $declared->credentialChange->value] : []),
-            // Its limit is also counted by what the call is aimed at (SEC-7, R47).
+            // Its limit is also counted by what the call is aimed at (SEC-7).
             ...($declared->rateLimitTarget !== null ? ['x-rateLimitTarget' => $declared->rateLimitTarget->contract()] : []),
             // Its limit also counts as a failure an ordinary answer its code marks as one (SEC-7).
             ...($declared->countsMarkedResponses ? ['x-countsMarkedResponses' => true] : []),
@@ -312,9 +301,9 @@ final readonly class OperationDescriber
     }
 
     /**
-     * The contract's `x-builtIn` of an operation built in for somebody: `for`, whom any one of answers, with
+     * The contract's `x-builtIn` of an operation built-in for somebody: `for`, whom any one of answers, with
      * `goodStanding` among them where good standing gives it, or `forEach`, the relationship to the record of
-     * each path parameter, all of which a caller must stand in; nothing for one built in for nobody.
+     * each path parameter, all of which a caller must stand in; nothing for one built-in for nobody.
      *
      * @param  OperationDeclaration  $declared  What the operation declares.
      * @return array{}|array{'x-builtIn': array{for?: list<string>, forEach?: array<string, string>}}
@@ -593,7 +582,6 @@ final readonly class OperationDescriber
     /**
      * The answer for one refusal status: the shared one where its one code is all it carries, else its own.
      *
-     * @param  int  $status  The status.
      * @param  list<string>  $codes  The codes it carries.
      * @return array<string, mixed>
      */

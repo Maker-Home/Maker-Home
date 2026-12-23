@@ -34,22 +34,20 @@ use Psr\Log\LoggerInterface;
  * to its key's row for that address and that UTC day, which keeps the count of calls for each key and day
  * that the alert on a volume far from a key's norm reads. The first address a key ever calls from is
  * recorded and raises no event, and is answered as the key's first, once for each key, so that a key
- * that signs people in can say it went into use ({@see StoredKeyVerifier}). Whether a key called before
+ * that signs people in can say it went into use. Whether a key called before
  * is read under a lock on the key, taken once its new row is written, so of two first calls at once from
  * two addresses the later sees the earlier and raises its event, and neither address is ever seen without
  * one, nor is either key's first answered twice. While the table's migration is pending nothing is
- * counted, so a key still works.
- *
- * An address a key has not called from within the days a setting says
- * ({@see IntegrationKeySettings::ADDRESS_KEEP_DAYS}) is forgotten (SEC-28, R136): a call from it
+ * counted, so a key still works. An address a key has not called from within the days a setting says
+ * ({@see IntegrationKeySettings::ADDRESS_KEEP_DAYS}) is forgotten (SEC-28): a call from it
  * afterwards, by a key that has called before, is a call from a new address. It counts as seen only where
  * the key's newest earlier row for it is within those days. Each new address is written to the log at
  * warning, with the key's public id and the address. Rows older than those days are purged by the day
  * they count, but for two that are never purged: a key's newest rows before the days the alert on volume
  * still judges, so a key quiet for longer than the setting keeps rows is still one that called before and
  * its next run is judged against its last, and its rows of the first day it called, with the history it
- * has (R231). The same rows give the calls of each key and day that {@see KeyVolumes}
- * judges, which keeps them longer where it reads them.
+ * has (SEC-28, AUD-1). The same rows give the calls of each key and day that the alert on volume judges,
+ * which keeps them longer where it reads them.
  */
 final readonly class KeyAddresses
 {
@@ -120,7 +118,7 @@ final readonly class KeyAddresses
 
                     return KeyAddressSeen::Known;
                 }
-                // Another new address of the key, written in a transaction not yet committed, is not seen
+                // Another new address of the key, written in a transaction still to commit, is not seen
                 // here: held one after the other, the later reads the earlier's row once it commits.
                 if (! $this->locks->acquireForTransaction('integrationKey.addresses.'.$key->id, self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
                     $this->log->warning('A new address of an integration key was judged while another was still being judged', ['integrationKeyId' => $key->public_id, 'address' => $address]);
@@ -182,7 +180,6 @@ final readonly class KeyAddresses
      * by the day. The address is counted as {@see count()} counts it ({@see countedAs()}), so every address
      * of a private network is one. While the table's migration is pending no address is established.
      *
-     * @param  IntegrationKey  $key  The key.
      * @param  string  $calledFrom  The address of the call, as the API layer read the connection.
      *
      * @throws QueryException When the read fails for any reason but a pending migration.
@@ -211,7 +208,6 @@ final readonly class KeyAddresses
     /**
      * The addresses a key has called from, as they are counted, in the order first seen.
      *
-     * @param  IntegrationKey  $key  The key.
      * @return list<string>
      */
     public function of(IntegrationKey $key): array
@@ -225,7 +221,6 @@ final readonly class KeyAddresses
     /**
      * How many calls a key made on a UTC day, from every address.
      *
-     * @param  IntegrationKey  $key  The key.
      * @param  \DateTimeInterface  $day  A moment on the day.
      */
     public function callsOn(IntegrationKey $key, \DateTimeInterface $day): int
@@ -313,7 +308,6 @@ final readonly class KeyAddresses
     /**
      * Add one to the row of a key, an address and a day, if it is there.
      *
-     * @param  IntegrationKey  $key  The key.
      * @param  string  $address  The address as counted.
      * @param  string  $day  The day, `Y-m-d`.
      * @param  string  $at  The moment of the call.

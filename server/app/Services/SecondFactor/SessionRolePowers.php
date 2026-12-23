@@ -18,15 +18,14 @@ use App\Support\Api\Caller;
  *
  * They are live for a token a browser's session was given, where that session is live and is the
  * caller's person's, the person has a second factor set up, and the sign-in part says the two timers
- * still run ({@see SignInSessionRepository::getRolePowersUntil()}): a set time after a second factor was last proven
- * in that session, and a shorter set time idle. On a development machine a development sign-in stands
- * for the second factor, for any person, whether or not they have one set up ({@see DevelopmentSignIns},
- * OPS-37). They are live for a personal
- * token whose session is live and is the caller's person's while that person has a second factor set up
- * now, read at each call, with no timer: the token stands for the second factor, since a script cannot
- * answer a prompt (API-18), and a reset of the factor takes its powers at the next call. A key alone, a
- * link's session or a hand-over's, and a session that cannot be found have none. The answer is kept for the caller's life, one request, so the permission function's
- * several questions read the session once.
+ * still run: a set time after a second factor was last proven in that session, and a shorter set time
+ * idle. On a development machine a development sign-in stands for the second factor, for any person,
+ * whether or not they have one set up (OPS-37). They are live for a personal token whose session is live
+ * and is the caller's person's while that person has a second factor set up now, read at each call, with
+ * no timer: the token stands for the second factor, since a script cannot answer a prompt (API-18), and
+ * a reset of the factor takes its powers at the next call. A key alone, a link's session or a hand-over's,
+ * and a session that cannot be found have none. The answer is kept for the caller's life, one request, so
+ * several questions about one caller read the session once.
  */
 final readonly class SessionRolePowers implements RolePowers
 {

@@ -38,17 +38,17 @@ use Psr\Clock\ClockInterface;
  * OPS-31): where a signed-in person sets up an authenticator app or a passkey or security key, removes
  * one, and makes new recovery codes. A browser that is not signed in is sent to sign in first.
  *
- * Each change asks for a reauthentication, each time: a person who has no second factor types the password in
- * use with the change, or presses an emailed link for it in this browser ({@see SecurityReauthentications}); one who has a second factor gives it on the step's page first, and then makes the
- * change. Setting a factor up goes on, in the same browser, to the page that sets it up, with no second
- * reauthentication. Each change is told to the person through the security notices, by the hook the second factor
- * part announces. A person who holds a role and has no second factor is told that their role's powers
- * start once one is set up; removing the last one leaves those powers off until another is.
- *
- * While a first-party frontend's marked key works, people sign in on that frontend's own pages, where a
- * passkey made here does not work: a passkey belongs to the address it was made at (R274). The page then
- * says so beside the passkey's button, and says to make one on the frontend's security pages after signing
- * in there. The button stays, since another client may still send people to these pages.
+ * Each change asks for a reauthentication, each time: a person who has no second factor types the
+ * password in use with the change, or presses an emailed link for it in this browser; one who has a
+ * second factor gives it on the step's page first, and then makes the change. Setting a factor up goes
+ * on, in the same browser, to the page that sets it up, with no second reauthentication. Each change is
+ * told to the person through the security notices, by the hook the second factor part announces. A
+ * person who holds a role and has no second factor is told that their role's powers start once one is
+ * set up; removing the last one leaves those powers off until another is. While a first-party frontend's
+ * marked key works, people sign in on that frontend's own pages, where a passkey made here does not
+ * work: a passkey belongs to the address it was made at. The page then says so beside the passkey's
+ * button, and says to make one on the frontend's security pages after signing in there. The button
+ * stays, since another client may still send people to these pages.
  */
 final readonly class FactorsPage extends SignInPageController
 {
@@ -56,16 +56,7 @@ final readonly class FactorsPage extends SignInPageController
     private const string WRONG = 'That is not your password.';
 
     /**
-     * @param  Factory  $views  Draws the pages.
-     * @param  Redirector  $redirect  Sends the browser on.
-     * @param  SignIns  $signIns  The browser's sign-in.
-     * @param  SecondFactorService  $factors  The person's second factors.
-     * @param  SecondFactorStep  $step  The step before a change, for a person who has a second factor.
-     * @param  SecurityReauthentications  $reauthentications  Whether the browser has proven for the change, by password or emailed link.
-     * @param  ClockInterface  $clock  The time now.
      * @param  IntegrationKeyService  $keys  Whether a first-party frontend's marked key works.
-     * @param  PasskeySetUpFlows  $passkeys  Notes a passkey's set-up, as the first-party operations do.
-     * @param  AuthenticatorSetUpFlows  $authenticators  Begins an authenticator app's set-up, as the first-party operations do.
      * @param  RoleGrantReader  $grants  Whether a person led to set one up holds a role, or only teaches a session.
      * @param  FrontendHome  $frontendHome  Where Done on a first set-up's recovery codes leads when nothing kept leads on.
      */
@@ -190,16 +181,12 @@ final readonly class FactorsPage extends SignInPageController
      * The person's new recovery codes, shown this once. Where a client sent the person to give their
      * second factor again and they set one up instead, Done leads back to the client; where a sign-in led
      * them here to set up their first one on the way to a client or another sign-in page, and these codes
-     * come with that first one, Done leads on there ({@see SetUpReturn}); where these codes come with a
-     * first set-up and nothing kept leads on, as after the one-time link of `mh admin add` or an emailed
-     * set-up link, Done leads to the first-party frontend's home, where they sign in ({@see FrontendHome}),
-     * or to the factors page where no frontend is registered yet; where the way back to a client ran out
-     * meanwhile, Done leads to the factors page, which says to go back to where they came from. Any other
-     * Done leads to the factors page.
-     * A set-up's confirm pressed again within seconds draws the same codes and the same Done once more
-     * ({@see KeptInBrowser::recoveryCodesPressedAgain()}).
-     *
-     * @param  Request  $request  The request, with the browser's session.
+     * come with that first one, Done leads on there; where these codes come with a first set-up and
+     * nothing kept leads on, as after a set-up link, Done leads to the first-party frontend's home, where
+     * they sign in, or to the factors page where no frontend is registered; where the way back to a client
+     * ran out meanwhile, Done leads to the factors page, which says to go back to where they came from. Any
+     * other Done leads to the factors page. A set-up's confirm pressed again within seconds draws the same
+     * codes and the same Done once more.
      */
     public function recoveryCodes(Request $request): Response|RedirectResponse
     {
@@ -285,11 +272,7 @@ final readonly class FactorsPage extends SignInPageController
 
     /**
      * Back to the page once a factor is removed, saying what follows; the removal is noted for a second
-     * press of the same form ({@see RemovedFactor}).
-     *
-     * @param  ChangeFactorRequest  $form  The form.
-     * @param  SignInSession  $session  The browser's sign-in session.
-     * @param  string  $factorId  The removed factor's id, from the address.
+     * press of the same form.
      */
     private function removed(ChangeFactorRequest $form, SignInSession $session, string $factorId): RedirectResponse
     {
@@ -308,12 +291,8 @@ final readonly class FactorsPage extends SignInPageController
 
     /**
      * The answer for a factor the person does not have: a removal of it pressed again within seconds of
-     * the first, in this browser and sign-in session, goes where the first did and says the same (R128);
+     * the first, in this browser and sign-in session, goes where the first did and says the same (SEC-21);
      * any other is not found, as another person's factor is.
-     *
-     * @param  ChangeFactorRequest  $form  The form.
-     * @param  SignInSession  $session  The browser's sign-in session.
-     * @param  string  $factorId  The factor's id, from the address.
      */
     private function removedAlready(ChangeFactorRequest $form, SignInSession $session, string $factorId): Response|RedirectResponse
     {
@@ -330,8 +309,6 @@ final readonly class FactorsPage extends SignInPageController
      * Whether a change may go on: the person gave their second factor for it on the step's page, or has
      * none and typed their password in use.
      *
-     * @param  ChangeFactorRequest  $form  The form.
-     * @param  SignInSession  $session  The browser's sign-in session.
      * @return ?RedirectResponse Where to send the browser instead; null to go on.
      */
     private function reauthenticationRefusal(ChangeFactorRequest $form, SignInSession $session): ?RedirectResponse

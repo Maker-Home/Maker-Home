@@ -7,8 +7,7 @@ namespace App\Services\Contract;
 /**
  * A contract's operations as a caller depends on them, with wording, examples and order taken out, so two
  * contracts can be compared on what matters: method, path, id, tag, the four declarations, the
- * security, the parameters, the body, and each answer's status, shape and refusal codes (docs/design.md
- * API-1, API-2).
+ * security, the parameters, the body, and each answer's status, shape and refusal codes (API-1, API-2).
  *
  * A schema is resolved through its references and written as its types (null among them where it may be
  * null), enum values, format, fields, required fields, extra fields, items and visibility. An input also
@@ -16,7 +15,7 @@ namespace App\Services\Contract;
  * the server does with an input left out. An answer keeps the names of its headers, in lower case. A person's record keeps its
  * required fields like any other: the fields every caller who reaches it sees. `x-ownRecords` is read
  * as true where it is written true and false otherwise, and `x-namesPerson` as the classes it lists,
- * sorted, none where it is not written. `x-builtIn` is whom the operation is built in for: `for`, sorted, and
+ * sorted, none where it is not written. `x-builtIn` is the operation's built-in holders: `for`, sorted, and
  * `forEach`, by parameter, each empty where it is not written. `x-includable` is each include by name, without what it costs.
  * A query field's `x-shownWith` is the permissions that let a caller use it, by the value of `sort` they
  * are asked for, or under the empty name for a filter, and is left out where it asks none.

@@ -7,7 +7,6 @@ namespace App\Services\IntegrationKeys;
 use App\Enums\RateLimits\SecurityEventType;
 use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
-use App\Services\RateLimits\SecurityAlerts;
 use App\Services\RateLimits\SecurityEvents;
 use App\Support\IntegrationKeys\IntegrationKeySettings;
 use Carbon\CarbonImmutable;
@@ -16,8 +15,8 @@ use Illuminate\Database\QueryException;
 use Psr\Clock\ClockInterface;
 
 /**
- * The alert on a volume far from a key's norm (SEC-28, PRM-12, D105): the one place a
- * key's calls on a day are judged against its own recent days.
+ * The alert on a volume far from a key's norm (SEC-28, PRM-12, API-22): the one place a key's calls on
+ * a day are judged against its own recent days.
  *
  * Each run judges every complete UTC day of the {@see CATCH_UP_DAYS} before today, oldest first, so a day
  * on which the job did not run, or a run that stopped part way, is judged by the next run. A day is
@@ -29,11 +28,9 @@ use Psr\Clock\ClockInterface;
  * its newest earlier day that had one, among the rows the purge keeps, so it is held to its last run.
  * Its day is far from its norm when its calls pass the factor the setting gives times the norm, and times
  * one call a day when the norm is less, so a key that is nearly never used does not alert on a handful of
- * calls. Only a volume above the norm alerts: a key that falls silent is the quiet of INT-14.
- *
- * Such a day counts a security event of its own type, `keyUnusualVolume`, subject the key's public id
- * and the day, which the security events list gives a system admin as an item about that key
- * ({@see SecurityAlerts}). It is claimed in `key_activity` (`volume_alerted_on`) in the same transaction,
+ * calls. Only a volume above the norm alerts: a key that falls silent is the quiet of INT-14. Such a day
+ * counts a security event of its own type, `keyUnusualVolume`, subject the key's public id and the day,
+ * which the security events list gives a system admin as an item about that key. It is claimed in `key_activity` (`volume_alerted_on`) in the same transaction,
  * and a claim is taken only for a day later than the last one claimed, so two runs at once, or a run
  * repeated, or a day judged again, count it once for that key and day. Revoking the key is a person's
  * step. While the claim's migration is pending nothing is raised.
@@ -132,7 +129,6 @@ final readonly class KeyVolumes
      * @param  int  $earlierCalls  The calls of the days of history.
      * @param  int  $earlierDays  How many of the days of history had a call.
      * @param  int  $historyDays  How many days of history the key has.
-     * @param  int  $factor  The factor.
      * @param  int  $lastEarlierCalls  The calls of its newest earlier day that had one; 0 for none.
      */
     public static function isFarAbove(int $calls, int $earlierCalls, int $earlierDays, int $historyDays, int $factor, int $lastEarlierCalls): bool

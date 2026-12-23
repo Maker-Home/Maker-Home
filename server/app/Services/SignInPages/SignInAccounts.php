@@ -29,8 +29,6 @@ final readonly class SignInAccounts
      * the database's own lower case folds some letters the counts keep apart (an İ typed for an i), and a
      * spelling the counts take for another address must find nobody, or it would bring fresh counts to
      * the person's door.
-     *
-     * @param  string  $address  The address typed.
      */
     public function byAddress(string $address): ?Person
     {

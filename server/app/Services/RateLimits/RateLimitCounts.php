@@ -44,7 +44,7 @@ final readonly class RateLimitCounts
 
     /**
      * Count one call under a key where the count is below its number, in one statement on the database:
-     * the count it reached, or null where it was at the number already and nothing was counted.
+     * the count it reached, or null where the count stood at the number already and nothing was counted.
      *
      * @param  string  $key  The count's key, as Laravel's limiter takes it.
      * @param  int  $maximum  The most calls the window allows.
@@ -89,7 +89,6 @@ final readonly class RateLimitCounts
     {
         $table = $this->table();
         if ($table !== null) {
-            // One statement of the table: the count less one, never below nothing.
             $table[0]->update(
                 'update '.$table[1].' set "value" = \'i:\' || greatest('.self::storedCount($table[1]).' - 1, 0) || \';\' where "key" = ?',
                 [$table[2].$key],
@@ -157,7 +156,7 @@ final readonly class RateLimitCounts
      * @param  string  $key  The count's key, as Laravel's limiter takes it.
      * @param  int  $window  The window, in seconds, of a count made now.
      * @param  ?int  $maximum  The most calls the window allows; null to count whatever the number.
-     * @return ?int The count reached; null where it was at the number and nothing was counted.
+     * @return ?int The count reached; null where the count stood at the number and nothing was counted.
      *
      * @throws \LogicException When the store answers a count that is not a whole number.
      */

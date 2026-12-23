@@ -10,18 +10,16 @@ use App\Enums\Permissions\BuiltInHolder;
 use App\Support\Permissions\RoutePermission;
 
 /**
- * One form by which a route declares the permission it asks (API-10, PRM-11, PRM-15), as
- * {@see CheckPermission::byPath()}, {@see CheckPermission::partOf()}, {@see CheckPermission::preview()} and
- * {@see CheckPermission::allPermissions()} make it, with who it is built in for and what the route says
- * beside it today. It never names a case of the permissions' catalogue: the key follows from the route by
- * rule ({@see RoutePermission}).
+ * One form by which a route declares the permission it asks, with who it is built-in for and what the
+ * route says beside it today (API-10, PRM-11, PRM-15).
  *
- * A route never holds it: each form's static method returns the string the route's middleware list holds
- * ({@see self::middleware()}), and the readers parse it back. That string is this middleware's session, a colon,
- * and its parts joined by commas: the form's word first, then each part as `name=value`, a list's values joined
- * by `|`, and a pair of a path's parameter and a relationship written `parameter:relationship`. The first part
- * is a form's word and never a key, which is how {@see CheckPermission::handle()} tells it from the declarations
- * that name a key.
+ * It never names a case of the permissions' catalogue: the key follows from the route by rule
+ * ({@see RoutePermission}). A route never holds it: each form's static method returns the string the
+ * route's middleware list holds ({@see self::middleware()}), and the readers parse it back. That string is
+ * the permission step's class name, a colon, and its parts joined by commas: the form's word first, then
+ * each part as `name=value`, a list's values joined by `|`, and a pair of a path's parameter and a
+ * relationship written `parameter:relationship`. The first part is a form's word and never a key, which is
+ * how the permission step tells it from the declarations that name a key.
  */
 final readonly class PermissionRoute
 {
@@ -31,7 +29,7 @@ final readonly class PermissionRoute
     /** The form of a part of a record: the record's view for a GET, its edit otherwise. */
     public const string PART_OF = 'partOf';
 
-    /** The form of a preview that is a read: what the operation it names asks, with who that is built in for. */
+    /** The form of a preview that is a read: what the operation it names asks, with who that is built-in for. */
     public const string PREVIEW = 'preview';
 
     /** The form that asks All permissions. */
@@ -86,7 +84,7 @@ final readonly class PermissionRoute
     public const string EACH_RECORD = 'eachRecord';
 
     /**
-     * That the operation is built in for fewer of the people its mine key names than the key's other operations are,
+     * That the operation is built-in for fewer of the people its mine key names than the key's other operations are,
      * as `byPath(fewerFor: true)` says: its `alsoFor` names exactly those, each one the key's others name too.
      */
     public const string FEWER_FOR = 'fewerFor';
@@ -153,7 +151,6 @@ final readonly class PermissionRoute
     /**
      * The parts a form takes.
      *
-     * @param  string  $form  The form's word.
      * @return list<string>
      */
     private static function partsOf(string $form): array
@@ -161,7 +158,7 @@ final readonly class PermissionRoute
         $today = [self::OWN_RECORDS, self::EACH_RECORD, self::ADDRESSES_PERSON];
         $builtIn = [self::ALSO_FOR, self::ONLY_FOR, self::ALSO_FOR_EACH, self::ONLY_FOR_EACH, self::IN_GOOD_STANDING, ...$today];
 
-        // A preview asks what the operation it names asks, so it is built in only beside that key, and for no one
+        // A preview asks what the operation it names asks, so it is built-in only beside that key, and for no one
         // that operation is not: the route walk holds a preview's holders to at most its operation's.
         return match ($form) {
             self::BY_PATH => [self::RESOURCE, self::ACTION, ...$builtIn, self::FEWER_FOR],
@@ -174,7 +171,6 @@ final readonly class PermissionRoute
     /**
      * The parts a form must name.
      *
-     * @param  string  $form  The form's word.
      * @return list<string>
      */
     private static function requiredOf(string $form): array
@@ -188,21 +184,21 @@ final readonly class PermissionRoute
 
     /**
      * A form with the parts named beside it, as the form's static method on {@see CheckPermission} takes them by
-     * name. A list left null is not written; one given empty is written empty, which the route walk finds as built
-     * in for nobody.
+     * name. A list left null is not written; one given empty is written empty, which the route walk finds as
+     * built-in for nobody.
      *
      * @param  string  $form  The form's word.
      * @param  array<string, list<string>>  $parts  The form's own parts.
-     * @param  ?list<Relationship|BuiltInHolder>  $alsoFor  Built in as well, for any one of these.
-     * @param  ?list<Relationship|BuiltInHolder>  $onlyFor  Built in alone, for any one of these.
-     * @param  ?array<string, Relationship>  $alsoForEach  Built in as well, for the relationship to each path parameter's record.
-     * @param  ?array<string, Relationship>  $onlyForEach  Built in alone, for the relationship to each path parameter's record.
+     * @param  ?list<Relationship|BuiltInHolder>  $alsoFor  Built-in as well, for any one of these.
+     * @param  ?list<Relationship|BuiltInHolder>  $onlyFor  Built-in alone, for any one of these.
+     * @param  ?array<string, Relationship>  $alsoForEach  Built-in as well, for the relationship to each path parameter's record.
+     * @param  ?array<string, Relationship>  $onlyForEach  Built-in alone, for the relationship to each path parameter's record.
      * @param  bool  $inGoodStanding  Whether good standing gives the every-record key the route asks.
      * @param  bool  $ownRecords  Today's mark of an operation on the caller's own records alone.
      * @param  bool  $eachRecord  Today's mark of an operation whose own code asks each record.
      * @param  ?list<VisibilityClass>  $addressesPerson  Today's mark of an operation that addresses its path's person, with
      *                                                   the private classes of theirs it needs besides; none when empty.
-     * @param  bool  $fewerFor  That it is built in for fewer of its mine key's people than the key's other operations.
+     * @param  bool  $fewerFor  That it is built-in for fewer of its mine key's people than the key's other operations.
      */
     public static function declare(
         string $form,
@@ -245,8 +241,6 @@ final readonly class PermissionRoute
     /**
      * Read a form back from the whole of a route's middleware entry, `CheckPermission:<form>,<parts>`.
      *
-     * @param  string  $middleware  The entry.
-     *
      * @throws \InvalidArgumentException When it is no entry of {@see CheckPermission}, or no form, or a form badly written.
      */
     public static function of(string $middleware): self
@@ -261,7 +255,6 @@ final readonly class PermissionRoute
     /**
      * The values of a part; none where the part is not named.
      *
-     * @param  string  $name  The part's name.
      * @return list<string>
      */
     public function part(string $name): array
@@ -280,7 +273,7 @@ final readonly class PermissionRoute
     }
 
     /**
-     * Whether it is built in alone: nothing a role is given answers it.
+     * Whether it is built-in alone: nothing a role is given answers it.
      */
     public function isBuiltInAlone(): bool
     {
@@ -288,8 +281,8 @@ final readonly class PermissionRoute
     }
 
     /**
-     * Whether it asks the mine key, `area.resource.mine.action`: built in alone, for a record that is the caller's.
-     * Built in alone for good standing and nobody else, it asks the every-record key, since good standing alone
+     * Whether it asks the mine key, `area.resource.mine.action`: built-in alone, for a record that is the caller's.
+     * Built-in alone for good standing and nobody else, it asks the every-record key, since good standing alone
      * reaches every record, as the website directory's search does.
      */
     public function asksMineKey(): bool
@@ -298,7 +291,7 @@ final readonly class PermissionRoute
     }
 
     /**
-     * Whom the built-in key is built in for, any one of whom is answered: the holders of `alsoFor` or `onlyFor`,
+     * Whom the built-in key is built-in for, any one of whom is answered: the holders of `alsoFor` or `onlyFor`,
      * each a relationship's value or a {@see BuiltInHolder}'s.
      *
      * @return list<string>

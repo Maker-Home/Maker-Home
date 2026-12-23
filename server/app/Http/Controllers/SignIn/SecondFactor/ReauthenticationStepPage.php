@@ -32,11 +32,10 @@ use Illuminate\Routing\Redirector;
  * on that session the reauthentication is given, on the session the pages' guard holds for the browser, and the
  * browser goes back to the address the client gave, with its state. A browser that is not signed in to
  * the reauthentication's session, while the reauthentication still waits, is sent back to the client with the state and
- * `error=signInNeeded`, so the person signs in again there and the client asks again (SEC-59, R91); a
- * reauthentication that does not wait any more is answered with the page that says a link does not work. A second
- * press of the right answer, within seconds, is sent back to the client as the first was ({@see SecondPress}).
- * A reauthentication a first-party frontend asked with no address to come back to is not given here. Every rule of
- * it is {@see Reauthenticating}'s.
+ * `error=signInNeeded`, so the person signs in again there and the client asks again; a reauthentication
+ * that does not wait any more is answered with the page that says a link does not work. A second press of
+ * the right answer, within seconds, is sent back to the client as the first was ({@see SecondPress}). A reauthentication a
+ * first-party frontend asked with no address to come back to is not given here.
  */
 final readonly class ReauthenticationStepPage extends StepPageController
 {
@@ -119,10 +118,8 @@ final readonly class ReauthenticationStepPage extends StepPageController
     }
 
     /**
-     * Where the flow's outcome sends the browser: back to the step with what was not right, where it
-     * says so, and otherwise on to its address.
-     *
-     * @param  ReauthenticationOutcome  $outcome  The flow's outcome.
+     * Where an outcome sends the browser: back to the step with what was not right, where it says so,
+     * and otherwise on to its address.
      */
     private function respond(ReauthenticationOutcome $outcome): RedirectResponse
     {

@@ -20,30 +20,24 @@ use Psr\Clock\ClockInterface;
 
 /**
  * A passkey or security key set up, on the server's own pages and through a first-party frontend alike
- * (SEC-2, SEC-59, R270, R274, API-13): the one home of its steps. It is begun once the
- * reauthentication for it was given, and registered in the same browser, for the same sign-in session, while
- * the set-up waits there ({@see WaitingSetUp}).
+ * (SEC-2, SEC-59, SSO-13, API-13): the one home of its steps. It is begun once the reauthentication
+ * for it was given, and registered in the same browser, for the same sign-in session, while the set-up
+ * waits there.
  *
  * Beginning notes the set-up in the browser's session with whether the person had a second factor then,
- * and keeps what the server keeps of the registration's options there for the one answer
- * ({@see KeptInBrowser}); the options themselves are made by the second factor part for the address of
- * the request ({@see SecondFactorService::beginPasskey()}), so a passkey made through a frontend belongs
- * to that frontend's address. Registering takes the options back, used once, and hands the answer to the
- * second factor part, which verifies and stores it and makes the person's new recovery codes. Those are
- * answered to the caller and never kept in the session.
- *
- * A registration where no set-up waits, its time past, begun in another sign-in session, already
+ * and keeps what the server keeps of the registration's options there for the one answer; the options
+ * themselves are made for the address of the request, so a passkey made through a frontend belongs to
+ * that frontend's address. Registering takes the options back, used once, and the answer is verified and
+ * stored with the person's new recovery codes, which are answered and never kept in the session. A
+ * registration where no set-up waits, its time past, begun in another sign-in session, already
  * registered, or begun on the password alone by a person who has a second factor now (read under their
- * lock), is answered as not found: the set-up is begun again, with its reauthentication (SEC-59). A wrong answer
- * leaves the set-up waiting with its options used, so the next try begins again too.
- *
- * The server's pages take the two halves of beginning apart: the press that asks for a passkey notes the
- * set-up ({@see note()}), and each drawing of the page makes the options anew ({@see options()}). A page's
- * form names the set-up it was drawn for, and a form drawn for one that a newer set-up replaced is sent
- * on to the one that waits, its answer not checked. A registration answers a {@see PasskeySetUpOutcome},
- * which carries the address a page goes to beside what an operation answers; the return addresses, and
- * the recovery codes a page keeps to show once, stay the page's. It keeps no state and is made anew for
- * each request.
+ * lock), is answered as not found: the set-up is begun again, with its reauthentication (SEC-59). A wrong
+ * answer leaves the set-up waiting with its options used, so the next try begins again too. The two
+ * halves of beginning can be taken apart: the set-up noted once, and the options made anew for each
+ * drawing. A form drawn for a set-up that a newer one replaced is sent on to the one that waits, its
+ * answer not checked. A registration answers a {@see PasskeySetUpOutcome}, which carries the address a
+ * page goes to beside what an operation answers; the return addresses, and the recovery codes a page
+ * keeps to show once, stay the page's. It keeps no state and is made anew for each request.
  */
 final readonly class PasskeySetUpFlows
 {
@@ -64,9 +58,6 @@ final readonly class PasskeySetUpFlows
      * options for the browser's call, leaving out the passkeys the person has at this address. A set-up
      * that waited there before, of either type, is replaced.
      *
-     * @param  Request  $request  The request, with the browser's session.
-     * @param  SignInSession  $session  The sign-in session the browser is signed in to.
-     *
      * @throws \LogicException When the set-up just noted does not wait, which it always does.
      */
     public function begin(Request $request, SignInSession $session): PasskeyCeremony
@@ -80,9 +71,6 @@ final readonly class PasskeySetUpFlows
      * Note a set-up in the browser the request names, for the sign-in session it is signed in to, with
      * whether the person has a second factor now. A set-up that waited there before, of either type, is
      * replaced.
-     *
-     * @param  Request  $request  The request, with the browser's session.
-     * @param  SignInSession  $session  The sign-in session the browser is signed in to.
      */
     public function note(Request $request, SignInSession $session): void
     {
@@ -94,8 +82,6 @@ final readonly class PasskeySetUpFlows
      * the person has at this address, and kept in the browser's session for the one answer in place of
      * any made before.
      *
-     * @param  Request  $request  The request, with the browser's session.
-     * @param  SignInSession  $session  The sign-in session the browser is signed in to.
      * @return ?PasskeyCeremony The options; null where no passkey set-up waits for this sign-in session.
      */
     public function options(Request $request, SignInSession $session): ?PasskeyCeremony
@@ -111,10 +97,8 @@ final readonly class PasskeySetUpFlows
     }
 
     /**
-     * Register the passkey the browser made for the options {@see begin()} gave, in the same browser.
+     * Register the passkey the browser made for the options it was given, in the same browser.
      *
-     * @param  Request  $request  The request, with the browser's session.
-     * @param  SignInSession  $session  The sign-in session the browser is signed in to.
      * @param  string  $name  What the person calls it.
      * @param  string  $answer  The browser's public-key credential, as JSON.
      * @return FactorSetUp|Refusal A refusal with code `notFound` where no set-up waits for it (the set-up
@@ -131,8 +115,6 @@ final readonly class PasskeySetUpFlows
     /**
      * Register the passkey the browser made, and say where a page goes next.
      *
-     * @param  Request  $request  The request, with the browser's session.
-     * @param  SignInSession  $session  The sign-in session the browser is signed in to.
      * @param  string  $name  What the person calls it.
      * @param  string  $answer  The browser's public-key credential, as JSON.
      * @param  ?string  $setUpId  The set-up a page's form was drawn for; null where the caller names none,
@@ -173,7 +155,7 @@ final readonly class PasskeySetUpFlows
 
     /**
      * The refusal of a registration for which no set-up waits: not found, as the set-up is a thing the
-     * browser no longer holds, and begun again.
+     * browser does not hold, and begun again.
      */
     private static function noneWaits(): Refusal
     {

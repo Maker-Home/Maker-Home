@@ -55,8 +55,6 @@ final class RecoveryCode extends Model implements AuditedRecord
     }
 
     /**
-     * What each reference column refers to.
-     *
      * @return array<string, AuditReference>
      */
     #[\Override]
@@ -75,8 +73,6 @@ final class RecoveryCode extends Model implements AuditedRecord
     }
 
     /**
-     * The columns' PHP types.
-     *
      * @return array<string, string>
      */
     #[\Override]

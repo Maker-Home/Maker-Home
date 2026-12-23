@@ -34,25 +34,22 @@ use Illuminate\Http\Response;
 use Illuminate\Routing\Redirector;
 
 /**
- * The security page, `/signIn/security` (API-13, R37, SEC-20, SEC-21, MEM-21): where a
- * signed-in person changes their own password and their own sign-in address, and nowhere else. A browser
- * that is not signed in is sent to sign in first, and comes back.
+ * The security page, `/signIn/security` (API-13, SEC-20, SEC-21, MEM-21): where a signed-in person
+ * changes their own password and their own sign-in address, and nowhere else. A browser that is not
+ * signed in is sent to sign in first, and comes back.
  *
  * Each change asks for a reauthentication, each time: the password in use, sent with the form, or, for a
  * person who has no second factor, whether or not they have a password, an emailed link pressed in this
- * browser for that one change (SEC-59, R91). A person who has a second factor is also sent to the step
- * after the first factor, and nothing changes until they have given it there for the change. A right
- * password shorter than the account now asks proves nothing: the page says so and offers the reset
- * link. The person's second factors are set up and removed on a page of their
- * own, which this page links to. A new password
- * ends every other browser's sign-in session of the person and keeps this one. A new sign-in address is
- * asked to confirm first, by a link sent to it, and replaces the old only once it is opened there,
- * naming this session, which is kept when the others end.
- *
- * A client that sent the person here names itself and the address to come back to; when it registered
- * that address exactly, the page offers the way back. The way back is kept in the browser's session
- * while the person is on the page, and the link that confirms a new sign-in address lands on its origin
- * where that is a first-party frontend's (API-13).
+ * browser for that one change (SEC-59). A person who has a second factor is also sent to the step after
+ * the first factor, and nothing changes until they have given it there for the change. A right password
+ * shorter than the account now asks proves nothing: the page says so and offers the reset link. The
+ * person's second factors are set up and removed on a page of their own. A new password ends every other
+ * browser's sign-in session of the person and keeps this one. A new sign-in address is asked to confirm
+ * first, by a link sent to it, and replaces the old only once it is opened there, naming this session,
+ * which is kept when the others end. A client that sent the person here names itself and the address to
+ * come back to; when it registered that address exactly, the page offers the way back. The way back is
+ * kept in the browser's session while the person is on the page, and the link that confirms a new
+ * sign-in address lands on its origin where that is a first-party frontend's (API-13).
  */
 final readonly class SecurityPage extends SignInPageController
 {
@@ -66,18 +63,6 @@ final readonly class SecurityPage extends SignInPageController
     private const string NO_REAUTHENTICATION = 'Type your password, or get a link by email to confirm it is you.';
 
     /**
-     * @param  Factory  $views  Draws the pages.
-     * @param  Redirector  $redirect  Sends the browser on.
-     * @param  SignIns  $signIns  The browser's sign-in.
-     * @param  Passwords  $passwords  Judges new passwords.
-     * @param  SecurityReauthentications  $reauthentications  Whether the browser has proven for a change.
-     * @param  PasswordChanges  $changes  Sets a new password.
-     * @param  SignInAddressRepository  $signInAddresses  The person's sign-in address.
-     * @param  SignInAddressRequests  $addressRequests  Asks a new address to confirm.
-     * @param  SecondFactorStep  $secondFactor  The step for a person who has a second factor.
-     * @param  ClientService  $clients  The client that sent the person here.
-     * @param  LinkMessages  $messages  Sends a security reauthentication's link.
-     * @param  SecondFactorStates  $secondFactors  Whether the person has a second factor.
      * @param  SignInAddressUndos  $undos  Whether an undo of the person's own last change can still be pressed.
      */
     public function __construct(
@@ -136,8 +121,6 @@ final readonly class SecurityPage extends SignInPageController
     /**
      * Change the password. The new password is judged before the reauthentication is taken, so a link's mark is
      * spent only on a change that is made.
-     *
-     * @param  ChangePasswordRequest  $form  The password in use and the new one, twice.
      */
     public function password(ChangePasswordRequest $form): RedirectResponse
     {
@@ -217,13 +200,10 @@ final readonly class SecurityPage extends SignInPageController
 
     /**
      * Whether a change may go on as far as its first reauthentication: the browser has proven for it, by the password
-     * in use or an emailed link. It is asked before {@see secondFactorRefusal()}, and so is anything else
-     * that can refuse the change, so a mistyped password or a new one refused does not use up the second
-     * factor given for the change.
+     * in use or an emailed link. It is asked before the second factor, and so is anything else that can
+     * refuse the change, so a mistyped password or a new one refused does not use up the second factor
+     * given for the change.
      *
-     * @param  Request  $request  The form's request.
-     * @param  SignInSession  $session  The browser's sign-in session.
-     * @param  SecurityChange  $change  The change.
      * @param  string  $password  The password in use, as typed; empty when the form sent none.
      * @param  string  $field  The form's field for it.
      * @return ?RedirectResponse Where to send the browser instead; null to go on.
@@ -246,10 +226,9 @@ final readonly class SecurityPage extends SignInPageController
 
     /**
      * Whether a change may go on as far as the second factor: the person has none, or has just given it
-     * for this change, which this uses up; otherwise the step, which names the change.
+     * for this change, which this uses up; otherwise the step, which names the change. The request's
+     * address names the change.
      *
-     * @param  Request  $request  The form's request, whose address names the change.
-     * @param  SignInSession  $session  The browser's sign-in session.
      * @return ?RedirectResponse Where to send the browser instead; null to go on.
      */
     private function secondFactorRefusal(Request $request, SignInSession $session): ?RedirectResponse
@@ -262,7 +241,6 @@ final readonly class SecurityPage extends SignInPageController
     /**
      * The way back to the client kept for the browser, or null.
      *
-     * @param  Session  $session  The browser's session.
      * @return ?array{client: string, address: string}
      */
     private function backOf(Session $session): ?array

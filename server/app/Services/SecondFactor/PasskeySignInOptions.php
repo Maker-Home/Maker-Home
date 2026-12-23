@@ -13,13 +13,11 @@ use Webauthn\PublicKeyCredentialDescriptor;
 use Webauthn\PublicKeyCredentialRequestOptions;
 
 /**
- * The challenge a passkey answers to sign a person in by itself (SEC-70, SEC-2, D170):
- * nobody is named before it is answered, so it allows every credential, and the browser offers the
- * discoverable passkeys it holds for the site; and it requires user verification, so the authenticator
- * verified the person before it answered, and the passkey stands for both factors.
- *
- * The relying party is the address of the request in hand ({@see PasskeyOrigin}), as a second factor's
- * challenge has it.
+ * The challenge a passkey answers to sign a person in by itself (SEC-70, SEC-2): nobody is named
+ * before it is answered, so it allows every credential and the browser offers the discoverable passkeys
+ * it holds for the site; and it requires user verification, so the authenticator verified the person
+ * before it answered, and the passkey stands for both factors. The relying party is the address of the
+ * request in hand ({@see PasskeyOrigin}).
  */
 final class PasskeySignInOptions extends GenerateVerificationOptions
 {
@@ -48,7 +46,6 @@ final class PasskeySignInOptions extends GenerateVerificationOptions
     /**
      * None: the browser offers the discoverable passkeys it holds.
      *
-     * @param  ?PasskeyUser  $user  Nobody.
      * @return array<PublicKeyCredentialDescriptor>
      */
     #[\Override]

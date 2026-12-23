@@ -13,14 +13,15 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /sign-in/finish`: finish the sign-in of a browser the server says is signed in, with no page of its
- * own (API-14, D199). The link's pages and the second factor's step send the browser here
- * once a step answers that it is signed in. The one-time code is asked for and exchanged, and the browser
- * goes to the page kept under `signIn.returnTo`, or to set up a second factor first. A browser that is not
- * signed in at the server is shown the sign-in form, and so is one that holds no handle, for which the
- * server is asked nothing, since nothing can wait there for it; anything else that keeps the sign-in
- * from finishing is the plain page that says so. It has no limit of its own: the server's limits,
- * counted by the browser's address, are complete (SEC-55, R109). Every address it sends the browser to
- * is a path, so no Host the request named reaches it.
+ * own (API-14, API-13).
+ *
+ * The browser arrives here once a step answers that it is signed in. The one-time code is asked for and
+ * exchanged, and the browser goes to the page kept under `signIn.returnTo`, or to set up a second factor
+ * first. A browser that is not signed in at the server is shown the sign-in form, and so is one that holds
+ * no handle, for which the server is asked nothing, since nothing can wait there for it; anything else
+ * that keeps the sign-in from finishing is the plain page that says so. It has no limit of its own: the
+ * server's limits, counted by the browser's address, are complete (SEC-55, API-17). Every address it sends
+ * the browser to is a path, so no Host the request named reaches it.
  */
 final readonly class CompleteSignIn
 {

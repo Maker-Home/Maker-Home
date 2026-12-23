@@ -18,16 +18,14 @@ use Illuminate\Log\Context\Repository as Context;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Who acts on a sign-in page (AUD-1, AUD-3, AUD-4, API-13), with the request id and the
- * connection's address.
+ * Who acts on a sign-in page, with the request id and the connection's address (AUD-1, AUD-3, AUD-4,
+ * API-13).
  *
- * On a page a signed-in person uses as themselves (the security pages, signing out, giving a reauthentication
- * by password or by its emailed link and the step for either, the step before a change, the step where
- * the second factor is given again, and pressing a security reauthentication's link), where the browser is signed in to a
- * live sign-in session, the person of that session acts, naming it: a password changed, an address
- * change asked, a sign-out or a reauthentication given is theirs in the trail. Everywhere else, where nobody has
- * signed in yet or a link is acting for its person, the system acts at that page, each record naming the
- * person it is about. A sign-in page is not an operation, and no credential comes with it.
+ * On a page a signed-in person uses as themselves, where the browser is signed in to a live sign-in
+ * session, the person of that session acts, naming it: a password changed, an address change asked, a
+ * sign-out or a reauthentication given is theirs in the trail. Everywhere else, where nobody is signed in
+ * or a link is acting for its person, the system acts at that page, each record naming the person it is
+ * about. A sign-in page is not an operation, and no credential comes with it.
  */
 final readonly class ActOnSignInPage
 {
@@ -51,7 +49,6 @@ final readonly class ActOnSignInPage
     /**
      * Run the page as the person signed in on it, or as the system.
      *
-     * @param  Request  $request  The request.
      * @param  Closure(Request): Response  $next  The page.
      */
     public function handle(Request $request, Closure $next): Response

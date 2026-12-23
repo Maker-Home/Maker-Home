@@ -14,15 +14,12 @@ use App\Support\PublicId;
  * Resolves `reauthenticationId` in a path (SEC-10, SEC-59): a reauthentication by its public id, with the
  * person whose sign-in session asked for it. A reauthentication is found whether it waits, was given or ran out,
  * since a second press of a reauthentication just given is answered as the first: whether it can still be given,
- * and by this browser, is the reauthentication's flow to answer. An id of the wrong shape, or one that names no
- * reauthentication, is not found.
+ * and by this browser, is answered after. An id of the wrong shape, or one that names no reauthentication, is
+ * not found.
  */
 final readonly class ReauthenticationPathResolver implements PathRecordResolver
 {
     /**
-     * The reauthentication an id names.
-     *
-     * @param  string  $value  The path segment.
      * @param  array<string, object>  $resolvedBefore  Nothing comes before it in a path.
      */
     #[\Override]

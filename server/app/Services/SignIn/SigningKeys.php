@@ -43,7 +43,6 @@ final readonly class SigningKeys implements ReencryptableStore
     private const int LOCK_ASK_MICROSECONDS = 50_000;
 
     /**
-     * @param  Keyring  $keyring  Seals and opens the file.
      * @param  string  $path  Where the sealed file is kept.
      * @param  float  $lockWaitSeconds  How long a writer waits for another to let go of the pair's lock.
      */
@@ -119,7 +118,7 @@ final readonly class SigningKeys implements ReencryptableStore
     }
 
     /**
-     * Whether the pair in place was sealed under a master key that is no longer the current one.
+     * Whether the pair in place was sealed under a retired master key.
      *
      * @throws \RuntimeException When the file cannot be read.
      */
@@ -156,7 +155,7 @@ final readonly class SigningKeys implements ReencryptableStore
      * Run a write while holding the lock on the file beside the pair, which every writer of the pair
      * takes.
      *
-     * @param  \Closure(): bool  $write  The write.
+     * @param  \Closure(): bool  $write
      *
      * @throws \RuntimeException When the lock file cannot be opened, or another writer holds the lock for
      *                           longer than the wait.
@@ -268,7 +267,6 @@ final readonly class SigningKeys implements ReencryptableStore
     /**
      * Write a pair, sealed, whole, readable by its owner alone. The caller holds the pair's lock.
      *
-     * @param  SigningKeyPair  $pair  The pair.
      * @return true It was written.
      *
      * @throws \RuntimeException When the file cannot be written.

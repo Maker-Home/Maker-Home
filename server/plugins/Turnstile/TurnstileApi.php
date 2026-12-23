@@ -108,7 +108,6 @@ final readonly class TurnstileApi
     /**
      * An answer's status, and its body where it is a JSON object within the size limit.
      *
-     * @param  Response  $response  The answer.
      * @return array{0: int, 1: ?array<array-key, mixed>}
      */
     private static function readResponse(Response $response): array

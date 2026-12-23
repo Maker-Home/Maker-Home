@@ -19,14 +19,12 @@ use App\Support\Secrets\Keyring;
  * chain is locked only for the commit, never for the work before it: two transactions committing at once
  * take turns here, and each finds the other's entries already committed. Under the lock it reads the
  * last entry's place and fingerprint, then inserts each entry in turn with the next place, the
- * fingerprint of the one before, and its own. `sequence` is unique, so a transaction that read a stale
- * head (one at REPEATABLE READ or above, whose snapshot is older than the lock) fails on the insert and
- * never forks the chain. Every entry of the one commit carries the transaction's id, which the connection
- * makes for it, so the trail reads one act that changed several records as one.
- *
- * What an entry holds of each field is decided here by its class: an ordinary field's values are in the
- * entry; a sensitive field's are encrypted through the keyring into a row of `audit_sensitive_values`,
- * and the entry holds only that row's id; a secret field is named and nothing more.
+ * fingerprint of the one before, and its own; `sequence` is unique, so a transaction that read a stale
+ * head fails on the insert and never forks the chain. Every entry of the one commit carries the
+ * transaction's id, so the trail reads one act that changed several records as one, and what an entry
+ * holds of each field is decided by its class: an ordinary field's values are in the entry, a sensitive
+ * field's are encrypted through the keyring into a row of `audit_sensitive_values` whose id the entry
+ * holds, and a secret field is named and nothing more.
  */
 final readonly class AuditChainWriter
 {
@@ -108,8 +106,8 @@ final readonly class AuditChainWriter
                     'vouching_integration_key_id' => $entry->actor->vouchingIntegrationKeyId,
                     'previous_fingerprint' => $previous,
                 ];
-                // A column added to the trail later is written only where it holds a value, so the
-                // migrations that run before the one that adds it can still write their entries.
+                // A column whose migration comes after entries are written is written only where it holds a
+                // value, so the migrations that run before it can still write their entries.
                 if ($entry->actor->signInSessionId !== null) {
                     $row['sign_in_session_id'] = $entry->actor->signInSessionId;
                 }
@@ -134,7 +132,6 @@ final readonly class AuditChainWriter
     /**
      * An entry's changes as the entry holds them, and the rows of the values kept apart.
      *
-     * @param  PendingEntry  $entry  The entry.
      * @return array{0: list<array<string, mixed>>, 1: list<array<string, mixed>>}
      *
      * @throws \JsonException When a value cannot be written as JSON.

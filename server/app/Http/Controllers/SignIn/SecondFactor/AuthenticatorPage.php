@@ -26,8 +26,8 @@ use Illuminate\Routing\Redirector;
 use Psr\Clock\ClockInterface;
 
 /**
- * Setting up an authenticator app (SEC-2, D170): the page shows the new secret, as text
- * and as a QR code the server draws, and takes the first code the app makes from it.
+ * Setting up an authenticator app (SEC-2): the page shows the new secret, as text and as a QR
+ * code the server draws, and takes the first code the app makes from it.
  *
  * The secret is shown only in the browser that began the set-up, while it waits there, and only the
  * first time the page is drawn: a later load, and the page after a wrong code, show the form for the code
@@ -38,22 +38,15 @@ use Psr\Clock\ClockInterface;
  * checked or counted.
  *
  * The same form pressed again once the set-up is done goes to the page that shows the new recovery codes
- * (R128). A set-up begun while the person had no second factor, on the password alone, is not finished
+ * (SEC-21). A set-up begun while the person had no second factor, on the password alone, is not finished
  * once they have one, set up meanwhile elsewhere, which the set-up reads under the person's lock as it
  * stores the factor: it is forgotten and the browser goes to the step before a change, where the second
- * factor is given first (SEC-59). Each of these rules is the flow's ({@see AuthenticatorSetUpFlows}),
- * which the operations of a first-party frontend call too; the page keeps the return addresses and the
- * codes it shows once.
+ * factor is given first (SEC-59). The page keeps the return addresses and the codes it shows once.
  */
 final readonly class AuthenticatorPage extends SignInPageController
 {
     /**
-     * @param  Factory  $views  Draws the pages.
-     * @param  Redirector  $redirect  Sends the browser on.
-     * @param  SignIns  $signIns  The browser's sign-in.
-     * @param  AuthenticatorSetUpFlows  $flows  The set-up's steps.
      * @param  SecondFactorStep  $step  The step before a change, where a set-up begun on the password alone goes once the person has a factor.
-     * @param  ClockInterface  $clock  The time now.
      */
     public function __construct(
         Factory $views,
@@ -130,8 +123,6 @@ final readonly class AuthenticatorPage extends SignInPageController
      * Send a form drawn for a set-up that is not the one waiting to the page of the one that waits,
      * saying a newer one replaced it, or to the factors page when none waits.
      *
-     * @param  Request  $form  The form's request, with the browser's session.
-     * @param  string  $url  Where the flow sends it.
      * @param  ?string  $notice  The line that says a newer set-up replaced it; null where none waits.
      */
     private function replacedBy(Request $form, string $url, ?string $notice): RedirectResponse

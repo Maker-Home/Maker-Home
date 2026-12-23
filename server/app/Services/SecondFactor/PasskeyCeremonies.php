@@ -14,20 +14,19 @@ use Webauthn\PublicKeyCredentialCreationOptions;
 use Webauthn\PublicKeyCredentialRequestOptions;
 
 /**
- * The passkey ceremonies this server began (SEC-2, D170): each one is noted in the cache
- * shared by every server process when it begins, with its type (a registration or a check) and the
- * person it was begun for, and is taken back once, by that person, as that type. The note lasts as long
- * as the page that began it waits for its answer and the passkeys' timeout after that, apart from the
- * timeout handed to the browser, so a person who takes their time on the page is not refused. So an answer is checked only against a challenge this server made for the same person and the
- * same ceremony, within its time, and a challenge answered once cannot be answered again: the library
- * checks the answer against the options it is handed and keeps no record of which it made, and its
- * reader of options would build a check out of a registration's.
+ * The passkey ceremonies this server began (SEC-2): each is noted in the cache shared by every
+ * server process when it begins, with its type (a registration or a check) and the person it was begun
+ * for, and is taken back once, by that person, as that type.
  *
- * A sign-in by a passkey alone (SEC-70) is a ceremony begun for nobody, since the passkey names its person
- * only when it answers: it is noted as a sign-in's, and taken back once, as one ({@see beginSignIn()}).
- *
- * Taking a ceremony back is a claim that must hold whatever the caller does next, so it is never made
- * inside a transaction, whose rollback would take it along: {@see take()} throws when one is open.
+ * An answer is checked only against a challenge this server made for the same person and the same type
+ * of ceremony, within its time, and a challenge answered once cannot be answered again: the library checks
+ * an answer against the options it is handed, keeps no record of which it made, and its reader of options
+ * would build a check out of a registration's. The note lasts as long as the page that began it waits for
+ * its answer and the passkeys' timeout after that, apart from the timeout handed to the browser, so a
+ * person who takes their time on the page is not refused. A sign-in by a passkey alone (SEC-70) is a
+ * ceremony begun for nobody, since the passkey names its person only when it answers: it is noted as a
+ * sign-in's and taken back once, as one. Taking a ceremony back is a claim that must hold whatever is
+ * done next, so it is never made inside a transaction, whose rollback would take it along.
  */
 final readonly class PasskeyCeremonies
 {
@@ -66,8 +65,6 @@ final readonly class PasskeyCeremonies
     /**
      * Note the start of a sign-in by a passkey alone, begun for nobody, and give its options to keep and
      * to hand to the browser.
-     *
-     * @param  PublicKeyCredentialRequestOptions  $options  The options of the sign-in's challenge.
      */
     public function beginSignIn(PublicKeyCredentialRequestOptions $options): PasskeyCeremony
     {
@@ -78,7 +75,7 @@ final readonly class PasskeyCeremonies
      * Take back a sign-in's ceremony for its one answer; null when this server did not begin it as a
      * sign-in's, its time is past, or it was taken already.
      *
-     * @param  string  $kept  The options as {@see beginSignIn()} gave them to keep.
+     * @param  string  $kept  The options as they were given to keep.
      *
      * @throws \LogicException When a transaction is open.
      */
@@ -93,9 +90,8 @@ final readonly class PasskeyCeremonies
      *
      * @template TOptions of PublicKeyCredentialCreationOptions|PublicKeyCredentialRequestOptions
      *
-     * @param  string  $kept  The options as {@see begin()} gave them to keep.
+     * @param  string  $kept  The options as they were given to keep.
      * @param  class-string<TOptions>  $class  The type of ceremony.
-     * @param  Person  $person  Who answers it.
      * @return ?TOptions
      *
      * @throws \LogicException When a transaction is open.
@@ -125,9 +121,7 @@ final readonly class PasskeyCeremonies
      *
      * @template TOptions of PublicKeyCredentialCreationOptions|PublicKeyCredentialRequestOptions
      *
-     * @param  string  $kept  The options as they were given to keep.
      * @param  class-string<TOptions>  $class  The type of ceremony.
-     * @param  string  $note  What it must have been noted as ({@see note()}).
      * @return ?TOptions
      *
      * @throws \LogicException When a transaction is open.
@@ -154,13 +148,12 @@ final readonly class PasskeyCeremonies
 
     /**
      * Whether an answer is to a ceremony that still waits: one this server began for the person as this
-     * type, not yet taken and within its time, whose challenge the answer names. It claims nothing, so an
-     * answer to a challenge that is gone or was replaced by the page drawn again can be told apart from a
-     * wrong one, before anything is counted.
+     * type, untaken and within its time, whose challenge the answer names. It claims nothing, so an answer
+     * to a challenge that is gone or was replaced by the page drawn again can be told apart from a wrong
+     * one, before anything is counted.
      *
-     * @param  string  $kept  The options as {@see begin()} gave them to keep.
+     * @param  string  $kept  The options as they were given to keep.
      * @param  class-string<PublicKeyCredentialCreationOptions|PublicKeyCredentialRequestOptions>  $class  The type of ceremony.
-     * @param  Person  $person  Who answers it.
      * @param  string  $answer  The browser's public-key credential, as JSON.
      */
     public function waitsFor(string $kept, string $class, Person $person, #[\SensitiveParameter] string $answer): bool
@@ -194,7 +187,6 @@ final readonly class PasskeyCeremonies
     /**
      * What a ceremony is noted as: its type and its person, or that it is a sign-in's.
      *
-     * @param  class-string  $class  The type of options.
      * @param  string  $for  The person's public id, or {@see SIGN_IN}.
      */
     private static function note(string $class, string $for): string

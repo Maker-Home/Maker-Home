@@ -29,8 +29,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * Where a browser goes once a person has proven a factor on the sign-in pages, and the browser's sign-in
- * (API-13, API-14, SEC-2, SEC-20, SEC-21, D167): the one place the pages sign a browser
- * in or out.
+ * (API-13, API-14, SEC-2, SEC-20, SEC-21, API-15): the one place the pages sign a browser in or out.
  *
  * Once a password or an emailed link has proven the person, the step after the first factor is asked:
  * where it names a page, the sign-in in progress is kept in the browser's session and the browser goes
@@ -39,7 +38,7 @@ use Psr\Clock\ClockInterface;
  * the browser held before is ended, and the browser keeps a fingerprint of the address it signed in
  * with ({@see KnownBrowsers}), even once it signs out. A browser that had not signed in with that
  * address before announces `signIn.newDevice`, which tells the person (MSG-2), in the transaction that
- * starts the session. The browser then goes back where it was sent from, which is the authorization
+ * starts the session. The browser then goes back to the address it was sent from, which is the authorization
  * address when a client sent it, or else to the security page; but a person who holds a role and has
  * no second factor is led first to set one up, since the role's powers are live only with one (SEC-2),
  * and the address they were sent from is kept by the step for that set-up's end, for that sign-in
@@ -63,13 +62,6 @@ final readonly class SignIns
     public const string GUARD = 'signIn';
 
     /**
-     * @param  SignInSessionRepository  $sessions  Starts and ends sign-in sessions.
-     * @param  SecondFactorStep  $secondFactor  The step after the first factor.
-     * @param  AuthFactory  $auth  Laravel's guards.
-     * @param  ClockInterface  $clock  The time now.
-     * @param  SignInAddressRepository  $signInAddresses  The address a browser signs in with, to know it again.
-     * @param  KnownBrowsers  $known  What a browser has signed in as.
-     * @param  HookAnnouncer  $hooks  Announces a sign-in from a new device.
      * @param  ConnectionResolverInterface  $connections  The transaction a session is started and announced in. Its default connection is asked at each call.
      * @param  TransactionTry  $tries  The try of an API write open now, marked by a sign-out made in it.
      */
@@ -88,7 +80,6 @@ final readonly class SignIns
     /**
      * Go on from a first factor proven: the address to send the browser to ({@see firstFactor()}).
      *
-     * @param  Request  $request  The page's request, with its browser session.
      * @param  Person  $person  The person proven, who may sign in.
      * @param  SignInFactor  $factor  A password or an emailed link.
      */
@@ -100,10 +91,9 @@ final readonly class SignIns
     /**
      * Go on from a first factor proven, for a page and an operation alike: where the person has a second
      * factor, the sign-in in progress is kept in the browser's session and the step comes next, with
-     * nothing signed in; otherwise the browser is signed in with that factor, and goes where it was on its
-     * way to, or first to set up a second factor where the person holds a role and has none.
+     * nothing signed in; otherwise the browser is signed in with that factor, and goes on to the address
+     * it was bound for, or first to set up a second factor where the person holds a role and has none.
      *
-     * @param  Request  $request  The request, with its browser session.
      * @param  Person  $person  The person proven, who may sign in.
      * @param  SignInFactor  $factor  A password or an emailed link.
      */
@@ -140,8 +130,6 @@ final readonly class SignIns
      * person in by itself (SEC-70), and sign the browser in, in the caller's transaction where one is open:
      * no second factor is asked and no one is led to set one up, since the factor is one.
      *
-     * @param  Request  $request  The request, with its browser session.
-     * @param  Person  $person  The person proven, who may sign in.
      * @param  SignInFactor  $factor  A second factor that signed the person in by itself.
      *
      * @throws \LogicException For a factor that is not a second factor.
@@ -164,10 +152,9 @@ final readonly class SignIns
      * Go on from a password just checked on a development machine ({@see DevelopmentSignIns}), for a page
      * and an operation alike: the browser's sign-in session, started with the password and recording the
      * development sign-in, which stands for the second factor there, whether or not the person has one set
-     * up; no second factor is asked and no one is led to set one up; signed in, and on to where it was on
-     * its way.
+     * up; no second factor is asked and no one is led to set one up; signed in, and on to the address it
+     * was bound for.
      *
-     * @param  Request  $request  The request, with its browser session.
      * @param  Person  $person  The person whose password was just checked, who may sign in.
      */
     public function developmentSignIn(Request $request, Person $person): SignInOutcome
@@ -186,7 +173,6 @@ final readonly class SignIns
      * address announces it in the caller's transaction, which a caller that starts the session opens
      * around both, so no sign-in from a new browser is kept unannounced (MSG-2).
      *
-     * @param  Request  $request  The page's request.
      * @param  SignInSession  $session  The session just started.
      */
     public function signIn(Request $request, SignInSession $session): void
@@ -211,11 +197,10 @@ final readonly class SignIns
 
     /**
      * Sign a browser in again to the sign-in session a press it made moments ago started, when that
-     * session is still live and the browser is not signed in to it already (R96). The browser is known to
+     * session is still live and the browser is not signed in to it already (SEC-20). The browser is known to
      * have signed in with that session's address, since the first press did, even where it came with a
      * browser session the first press ended.
      *
-     * @param  Request  $request  The page's request.
      * @param  ?int  $sessionKey  The row key of the session the first press started; null when it started none.
      * @return bool Whether the browser is signed in to that session now.
      */
@@ -241,9 +226,6 @@ final readonly class SignIns
      * Note that this browser, signed in as a person, is known to their sign-in address as it is now, before
      * a guess at their password is counted on a signed-in page: a browser that changed the address is
      * then counted apart from strangers at the new one, as at the old (SEC-20, SEC-63).
-     *
-     * @param  Request  $request  The page's request, with its browser session.
-     * @param  Person  $person  The person the browser is signed in as.
      */
     public function knowAsSignedIn(Request $request, Person $person): void
     {
@@ -257,8 +239,6 @@ final readonly class SignIns
      * Sign the browser out: end its sign-in session and start its browser session afresh. The browser's session
      * and Laravel's guard are changed in memory, which a rollback does not undo, so the try of an API write this is
      * done in is never run again (API-28): a second would find the browser signed out and end nothing.
-     *
-     * @param  Request  $request  The page's request.
      */
     public function signOut(Request $request): void
     {
@@ -287,8 +267,6 @@ final readonly class SignIns
     /**
      * Where the browser goes once signed in: the address the pages were sent from, when it is the
      * authorization address or another sign-in page, or else the security page.
-     *
-     * @param  Request  $request  The page's request.
      */
     public function returnUrl(Request $request): string
     {
@@ -312,8 +290,6 @@ final readonly class SignIns
      * it to the pages itself. On a call that came through the first-party step the request's own
      * User-Agent is the frontend's server and is never read: a browser the frontend stated nothing for is
      * one that did not say what it is. Shown to the person as text, and used for nothing else.
-     *
-     * @param  Request  $request  The request.
      */
     public function deviceOf(Request $request): string
     {

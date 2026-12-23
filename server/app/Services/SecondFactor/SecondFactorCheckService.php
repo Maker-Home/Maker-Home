@@ -21,28 +21,25 @@ use Webauthn\Exception\WebauthnException;
 use Webauthn\PublicKeyCredentialRequestOptions;
 
 /**
- * The checks of a second factor on the sign-in pages (SEC-2, SEC-7, SEC-21, SEC-63, D170,
- * R97, R98): the one implementation of {@see SecondFactorChecks}.
+ * The checks of a second factor on the sign-in pages (SEC-2, SEC-7, SEC-21, SEC-63, SEC-20): the
+ * one implementation of {@see SecondFactorChecks}.
  *
- * Each answer is counted before it is checked ({@see WrongAnswers}), and the count is cleared when it is
- * right. An authenticator code is checked by Fortify's `TwoFactorAuthenticationProvider` against each of the person's apps, and
- * claimed once by the part ({@see SecondFactorService::codeMatches()}). A passkey's challenge is made with
- * the part's own options and its answer verified by the passkeys library's action, against a challenge
- * this server began for the same person as a check and has not had answered ({@see PasskeyCeremonies});
- * the library keeps the authenticator's counter. A recovery code is used up under its row's lock. The
- * count, the code's claim and the ceremony's claim are written before any transaction opens, so none is
- * undone by a rollback; a check therefore refuses to run inside an open transaction, and opens its own for
- * what it records: the passkey's counter, the recovery code's use, and for a session the reauthentication
- * ({@see SignInSessionRepository::verifyFactor()}). One made for a person whose sign-in no session holds yet records no
- * reauthentication. A passkey's answer to a challenge that no longer waits for it (gone, answered, or replaced by
- * the page drawn again) is no guess, and is refused before anything is counted, so the page is drawn
- * again with a new challenge. An answer whose signature the library cannot even read is a wrong answer,
- * as one it reads and rejects is.
- *
- * A passkey is offered, challenged and accepted only at the address it belongs to: the address of the
- * request in hand, a first-party frontend's or the server's own (R274). A person whose passkeys all
- * belong elsewhere is offered no passkey here, still has a second factor, and is told so
- * ({@see hasPasskeysElsewhere()}).
+ * Each answer is counted before it is checked, and the count is cleared when it is right. An
+ * authenticator code is checked by the sign-in package's checker against each of the person's apps and
+ * claimed once. A passkey's challenge is made with the part's own options and its answer verified by the
+ * passkeys library's action, against a challenge this server began for the same person as a check and
+ * has not had answered; the library keeps the authenticator's counter. A recovery code is used up under
+ * its row's lock. The count, the code's claim and the ceremony's claim are written before any transaction
+ * opens, so none is undone by a rollback; a check therefore refuses to run inside an open transaction, and
+ * opens its own for what it records: the passkey's counter, the recovery code's use, and for a session
+ * the reauthentication. One made for a person whose sign-in no session holds yet records no
+ * reauthentication. A passkey's answer to a challenge that waits for it no more (gone, answered, or
+ * replaced by the page drawn again) is no guess, and is refused before anything is counted, so the page
+ * is drawn again with a new challenge. An answer whose signature the library cannot even read is a wrong
+ * answer, as one it reads and rejects is. A passkey is offered, challenged and accepted only at the
+ * address it belongs to: the address of the request in hand, a first-party frontend's or the server's
+ * own. A person whose passkeys all belong elsewhere is offered no passkey here, and still has a second
+ * factor.
  */
 final readonly class SecondFactorCheckService implements SecondFactorChecks
 {
@@ -51,14 +48,7 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction a check's records are written in. Its default connection is asked at each call.
-     * @param  SecondFactorService  $factors  The person's factors.
-     * @param  SignInSessionRepository  $sessions  Records the reauthentication on the session.
-     * @param  SecondFactorVerificationOptions  $verificationOptions  The challenge.
-     * @param  VerifyPasskeyForOrigin  $verifyPasskey  The library's check of an answer, for the request's address.
-     * @param  PasskeyCeremonies  $ceremonies  The challenges this server began.
-     * @param  WrongAnswers  $wrong  Counts each answer for the person.
      * @param  SignInSessionTypes  $types  Whether a factor is ever proven in a session of each type.
-     * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -76,7 +66,6 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
      * The ways the person can prove a second factor now: a passkey only where one belongs to the
      * request's address.
      *
-     * @param  Person  $person  The person.
      * @return list<SecondFactorType>
      */
     #[\Override]
@@ -122,7 +111,6 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
      * Check a code from an authenticator app.
      *
      * @param  SignInSession|Person  $prover  The browser's live session, or the person signing in.
-     * @param  string  $code  The code as typed.
      */
     #[\Override]
     public function checkCode(SignInSession|Person $prover, #[\SensitiveParameter] string $code): true|Refusal
@@ -150,6 +138,8 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
      * @param  SignInSession|Person  $prover  The browser's live session, or the person signing in.
      * @param  string  $challenge  What the server kept of the challenge.
      * @param  string  $answer  The browser's public-key credential, as JSON.
+     *
+     * @throws \LogicException When a transaction is open, since the ceremony's claim is made before it.
      */
     #[\Override]
     public function checkPasskey(SignInSession|Person $prover, string $challenge, #[\SensitiveParameter] string $answer): true|Refusal
@@ -192,7 +182,6 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
      * Check a recovery code, and use it up.
      *
      * @param  SignInSession|Person  $prover  The browser's live session, or the person signing in.
-     * @param  string  $code  The code as typed.
      */
     #[\Override]
     public function checkRecoveryCode(SignInSession|Person $prover, #[\SensitiveParameter] string $code): true|Refusal
@@ -214,7 +203,6 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
     /**
      * The person proving, unless their session is not live; asked before any guess is counted.
      *
-     * @param  SignInSession|Person  $prover  The session, or the person signing in.
      * @return Person|Refusal A refusal with code `noCredential` for a session that is not live.
      *
      * @throws \LogicException For a session of a type whose rule proves no factor, a personal token's,
@@ -236,10 +224,6 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
     /**
      * Record the reauthentication on the session, inside the check's transaction; for a person whose sign-in no
      * session holds yet, only log it.
-     *
-     * @param  SignInSession|Person  $prover  The session, or the person signing in.
-     * @param  Person  $person  The person.
-     * @param  SecondFactorType  $type  What they proved with.
      */
     private function proven(SignInSession|Person $prover, Person $person, SecondFactorType $type): true
     {

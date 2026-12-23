@@ -14,14 +14,12 @@ use Laravel\Passkeys\Passkey as LibraryPasskey;
 use Laravel\Passkeys\Passkeys;
 
 /**
- * A person as the passkeys library sees the owner of a passkey (D170): the library's
- * actions ask their owner for its passkeys, a stable handle, and the names an authenticator shows. It
- * reads the person's row and is never written: a person is changed only as {@see Person}, through the
- * audit path, and every write of this class throws.
- *
- * The handle is an HMAC of the row key under a key derived from the master key for this purpose alone,
- * which the second factor part hands it when it makes one, so the handle names nobody outside the
- * server. An authenticator shows the person's name.
+ * A person as the passkeys library sees the owner of a passkey (SEC-2): the library's actions
+ * ask their owner for its passkeys, a stable handle, and the names an authenticator shows. It reads the
+ * person's row and is never written: a person is changed only as {@see Person}, through the audit path,
+ * and every write of this class throws. The handle is an HMAC of the row key under a key derived from the
+ * master key for this purpose alone, handed in when an owner is made, so the handle names nobody outside
+ * the server. An authenticator shows the person's name.
  *
  * @property int $id
  * @property string $public_id
@@ -36,7 +34,6 @@ final class PasskeyOwner extends Model implements PasskeyUser
     /**
      * The owner as the library reads it, for a person.
      *
-     * @param  Person  $person  The person.
      * @param  string  $handleKey  The key the handle is made with, 32 raw bytes.
      */
     public static function of(Person $person, #[\SensitiveParameter] string $handleKey): self
@@ -51,7 +48,7 @@ final class PasskeyOwner extends Model implements PasskeyUser
 
     /**
      * The person's passkeys, as the library's contract types them: of the passkey model the second
-     * factor part names to the library, which is {@see Passkey}.
+     * factor part names to the library.
      *
      * @return HasMany<LibraryPasskey, Model>
      */
@@ -178,7 +175,7 @@ final class PasskeyOwner extends Model implements PasskeyUser
     /**
      * Never: a person is written as a person.
      *
-     * @param  Builder<static>  $query  The model's query.
+     * @param  Builder<static>  $query
      *
      * @throws \LogicException Always.
      */
@@ -191,7 +188,7 @@ final class PasskeyOwner extends Model implements PasskeyUser
     /**
      * Never: a person is written as a person.
      *
-     * @param  Builder<static>  $query  The model's query.
+     * @param  Builder<static>  $query
      *
      * @throws \LogicException Always.
      */

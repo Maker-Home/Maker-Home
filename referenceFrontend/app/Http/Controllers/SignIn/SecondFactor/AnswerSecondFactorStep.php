@@ -23,15 +23,15 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /sign-in/second-factor`: pass the person's second factor on to the step (SEC-2,
- * SEC-59, D199, `answerSecondFactorStep`): the form's `step`, the `way` exactly as the step offered it
- * and the `answer` as typed, or as the browser's passkey call gave it.
+ * `POST /sign-in/second-factor`: pass the person's second factor on to the step, by
+ * `answerSecondFactorStep`, with the form's `step`, the `way` exactly as the step offered it and the
+ * `answer` as typed, or as the browser's passkey call gave it (SEC-2, SEC-59, API-13).
  *
- * The answer is a secret: it goes to the server in the body of the call and is kept nowhere here, put
- * in no session and drawn on no page. The browser is sent on only on the state the answer gives: to
- * finish the sign-in when it is signed in, to the new password page for a link that needs one.
- * Anything else draws the step again with its fields empty: a refusal in the server's words above it,
- * and for a sign-in that ran out, or a form that names no step, the page that says to start again.
+ * The answer is a secret: it goes to the server in the body of the call and is kept nowhere here, put in
+ * no session and drawn on no page. The browser is sent on only on the state the answer gives: to finish
+ * the sign-in when it is signed in, to the new password page for a link that needs one. Anything else
+ * draws the step again with its fields empty: a refusal in the server's words above it, and for a sign-in
+ * that ran out, or a form that names no step, the page that says to start again.
  */
 #[RespondsWith(PageReason::SignInSecret)]
 final readonly class AnswerSecondFactorStep
@@ -52,8 +52,6 @@ final readonly class AnswerSecondFactorStep
 
     /**
      * Answer the step.
-     *
-     * @param  Request  $request  The form.
      *
      * @throws UnexpectedAnswer When the API answers outside its contract.
      */

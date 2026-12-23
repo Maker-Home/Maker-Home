@@ -23,7 +23,6 @@ final class DeclaredTypes
     /**
      * The type and description a function's doc comment gives one parameter.
      *
-     * @param  \ReflectionFunctionAbstract  $function  The function.
      * @param  string  $parameter  The parameter's name, without `$`.
      * @return ?array{type: string, description: string} Null when no `@param` line names it.
      */
@@ -41,8 +40,6 @@ final class DeclaredTypes
 
     /**
      * The type a function's doc comment gives its return.
-     *
-     * @param  \ReflectionFunctionAbstract  $function  The function.
      */
     public function returned(\ReflectionFunctionAbstract $function): ?string
     {
@@ -56,7 +53,6 @@ final class DeclaredTypes
     /**
      * The type and description a property's own doc comment gives it (`@var`).
      *
-     * @param  \ReflectionProperty  $property  The property.
      * @return ?array{type: string, description: string}
      */
     public function property(\ReflectionProperty $property): ?array
@@ -74,8 +70,6 @@ final class DeclaredTypes
      * Whether a property's own doc comment (`@var`) lets it hold null: the type an answer holds for a
      * field whose PHP type may be null for another reason, as a field read alone is in a row. A property
      * with no `@var`, or one whose type cannot be read, holds null as its PHP type says.
-     *
-     * @param  \ReflectionProperty  $property  The property.
      */
     public function allowsNull(\ReflectionProperty $property): bool
     {
@@ -179,7 +173,6 @@ final class DeclaredTypes
     /**
      * A paragraph's first sentence, and the rest of it.
      *
-     * @param  string  $paragraph  The paragraph.
      * @return array{0: string, 1: string}
      */
     private static function splitSentence(string $paragraph): array
@@ -193,8 +186,9 @@ final class DeclaredTypes
 
     /**
      * The paragraphs of a doc comment's prose, each on one line, as a caller reads them: a reference into
-     * the project's own documents in brackets, a citation by bare id (`ACC-8`, `D266`, `R592`, `P6`, `W-3`) with
-     * whatever follows it in the brackets, or a class in brackets, means nothing to a caller and is left out;
+     * the project's own documents in brackets, a citation by bare id (`ACC-8`, `W-3`, `P6`, or a decision's
+     * `D` or a proposal's `R` with its number) with whatever follows it in the brackets, or a class in
+     * brackets, means nothing to a caller and is left out;
      * a reference to Google's API guide (`AIP-234`) stays, since a client may follow it,
      * and a class named in the text is named by its short name.
      *
@@ -223,8 +217,6 @@ final class DeclaredTypes
 
     /**
      * What an enum case's doc comment says: the meaning of a catalogue's value.
-     *
-     * @param  \ReflectionEnumBackedCase  $case  The case.
      */
     public function meaning(\ReflectionEnumBackedCase $case): ?string
     {

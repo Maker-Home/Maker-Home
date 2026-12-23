@@ -17,11 +17,13 @@ use Illuminate\Http\Response;
 
 /**
  * `POST /sign-in/passkey`: pass the browser's answer to the sign-in page's passkey challenge on to the
- * server (SEC-70, API-13, D199). It checks nothing and keeps nothing: the server decides.
- * Signed in, the passkey stands for both factors, so no second factor's step follows: the sign-in is
- * finished and the browser goes to the page asked for. Refused, the sign-in page is drawn again with the
- * server's own words above the passkey's button, and a new challenge. A refusal of this site's own (its
- * key may not pass sign-ins on, the server unavailable) is the plain page that says so.
+ * server (SEC-70, API-13).
+ *
+ * It checks nothing and keeps nothing: the server decides. Signed in, the passkey stands for both factors,
+ * so no second factor's step follows: the sign-in is finished and the browser goes to the page asked for.
+ * Refused, the sign-in page is drawn again with the server's own words and a new challenge. A refusal of
+ * this site's own (its key may not pass sign-ins on, the server unavailable) is the plain page that says
+ * so.
  */
 #[RespondsWith(PageReason::SignInSecret)]
 final readonly class SignInWithPasskey

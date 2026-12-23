@@ -14,9 +14,9 @@ use Illuminate\Log\Context\Repository as Context;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The last of the steps every request takes (SEC-54): the listener and the connection's
- * address, read by the one caller-address function, which refuses a blocked address. The facts are kept
- * on the request and in Laravel's Context.
+ * The listener and the connection's address, read by the one caller-address function, which refuses a
+ * blocked address (SEC-54). The facts are kept on the request and in Laravel's Context for every later
+ * step and log line.
  */
 final readonly class CheckConnection
 {
@@ -32,7 +32,6 @@ final readonly class CheckConnection
     /**
      * Read the connection.
      *
-     * @param  Request  $request  The request.
      * @param  Closure(Request): Response  $next  The rest of the layer.
      */
     public function handle(Request $request, Closure $next): Response

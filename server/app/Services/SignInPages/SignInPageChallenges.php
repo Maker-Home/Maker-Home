@@ -9,10 +9,8 @@ use App\Support\SignInPages\PageChallenge;
 use Illuminate\Http\Request;
 
 /**
- * The check the server's own sign-in pages draw (SEC-15, SEC-18), on the sign-in page's
- * password form, the pages that ask for an emailed link or a reset link, the page that sets a new
- * password from a link and the second factor's step of a sign-in or a link: wherever the step asks one of
- * its caller ({@see SignInChallenges}), as a first-party frontend's sign-in pages draw it. The challenge
+ * The check the server's own sign-in pages draw (SEC-15, SEC-18), wherever the step asks one of its
+ * caller ({@see SignInChallenges}), as a first-party frontend's sign-in pages draw it. The challenge
  * carries what the page draws its widget with, by the challenge plugin's own names: the script's address,
  * the class of the element the widget is drawn into, the script's function that draws a widget into an
  * element and, where it has one, the one that removes it; every other parameter is one of the widget's
@@ -68,8 +66,6 @@ final readonly class SignInPageChallenges
      * The check a page draws for this request: null where the step asks none; one that cannot be drawn
      * where no challenge can be issued or it is not of its form; otherwise the challenge, and the answer to
      * this request then allows the widget's host.
-     *
-     * @param  Request  $request  The page's request.
      */
     public function for(Request $request): ?PageChallenge
     {
@@ -108,9 +104,6 @@ final readonly class SignInPageChallenges
     /**
      * The policy for the answer to a request: the pages' policy, with the widget's host added for scripts
      * and frames where the answer draws a check, and as it is for any other answer.
-     *
-     * @param  Request  $request  The request answered.
-     * @param  string  $policy  The pages' policy.
      */
     public static function policyFor(Request $request, string $policy): string
     {
@@ -134,8 +127,6 @@ final readonly class SignInPageChallenges
     /**
      * The host of a script's address, where it is an https address of a host's name with no port, user or
      * fragment; null otherwise. A query is kept, since a service's script may be asked for a way of drawing.
-     *
-     * @param  string  $url  The address.
      */
     private static function hostOf(string $url): ?string
     {

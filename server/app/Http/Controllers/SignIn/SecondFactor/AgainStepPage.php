@@ -24,8 +24,8 @@ use Illuminate\Http\Response;
 use Illuminate\Routing\Redirector;
 
 /**
- * The second factor given again (SEC-21, SEC-2, R127): a client sends a signed-in person
- * here, with its id, a return address it registered and its state, when a call was refused as
+ * The second factor given again (SEC-21, SEC-2, API-13): a client sends a signed-in person here,
+ * with its id, a return address it registered and its state, when a call was refused as
  * `secondFactorNeeded`. A client that is not registered, or an address it did not register exactly, gets
  * the page that says a link does not work: nothing is asked and nothing is sent back.
  *
@@ -37,13 +37,12 @@ use Illuminate\Routing\Redirector;
  * A browser signed in is shown the step's page, which says that giving the second factor brings the
  * role's powers back. A right answer is recorded on the browser's sign-in session by the check, as on
  * every step, and the browser goes back with the state; a wrong one is counted on that session's count
- * where the factor was proven before (R98). A person who holds a role and has no second factor is sent
- * to set one up, the way back waiting in the browser's session ({@see AgainReturn}), and setting it up
- * proves it on the session; one who holds no role and has none is sent back at once. On a development
- * machine no one is asked for a second factor: there, and only where {@see DevelopmentSignIns} says the
- * second factor is stood in for, the page asks every person for their password, and the password records
- * the development sign-in on the session again, which brings the powers back as the sign-in did. Every rule of it is
- * {@see AgainFlows}'s; the page draws, and goes where the flow's outcome says.
+ * where the factor was proven before. A person who holds a role and has no second factor is sent to set
+ * one up, the way back waiting in the browser's session ({@see AgainReturn}), and setting it up proves it
+ * on the session; one who holds no role and has none is sent back at once. On a development machine no
+ * one is asked for a second factor: there, and only where {@see DevelopmentSignIns} says the second
+ * factor is stood in for, the page asks every person for their password, and the password records the
+ * development sign-in on the session again, which brings the powers back as the sign-in did.
  */
 final readonly class AgainStepPage extends StepPageController
 {
@@ -134,10 +133,8 @@ final readonly class AgainStepPage extends StepPageController
     }
 
     /**
-     * Where the flow's outcome sends the browser: back to the form with what was not right, where it
-     * says so, and otherwise on to its address.
-     *
-     * @param  AgainOutcome  $outcome  The flow's outcome.
+     * Where an outcome sends the browser: back to the form with what was not right, where it says so,
+     * and otherwise on to its address.
      */
     private function respond(AgainOutcome $outcome): RedirectResponse
     {

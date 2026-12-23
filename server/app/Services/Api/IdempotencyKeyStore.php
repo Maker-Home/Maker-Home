@@ -20,18 +20,18 @@ use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The working store of `idempotency_keys` (API-4, D154): the first answer to each
- * caller's `Idempotency-Key` on each operation, kept so a repeat is answered with it.
+ * The working store of `idempotency_keys` (API-4, AUD-1): the first answer to each caller's
+ * `Idempotency-Key` on each operation, kept so a repeat is answered with it.
  *
- * A row is working state, not a record: it is written here, through the working store, and nowhere else. An answer's body can carry
- * a secret shown once, so it is kept encrypted under its own derived key. A key is answered from its row
- * for `idempotencyKeyHours`; after that the key is free, its next use writes its row again, and the
- * daily purge removes the row ({@see purge()}). A row also names the people whose records the answer held,
- * with the visibility classes of each that it showed, so a repeat is answered from it only while the
- * caller may still see as much (R129); a row kept before that was recorded names nobody. It names too
- * the people the answer named by a rule of their part, the roster's among them, each with the rule and
- * the record it asks about, so a repeat is answered from it only while that rule still gives them; while
- * the migration that adds that column is pending, a row is kept and answered as it was before.
+ * A row is working state, not a record: it is written here, through the working store, and nowhere else.
+ * An answer's body can carry a secret shown once, so it is kept encrypted under its own derived key. A key
+ * is answered from its row for `idempotencyKeyHours`; after that the key is free, its next use writes its
+ * row again, and the daily purge removes the row. A row also names the people whose records the answer
+ * held, with the visibility classes of each that it showed, so a repeat is answered from it only while the
+ * caller may still see as much (SEC-10); a row without them names nobody. It names too the people the
+ * answer named by a rule of their part, the roster's among them, each with the rule and the record it asks
+ * about, so a repeat is answered from it only while that rule still gives them; while the migration that
+ * adds that column is pending, a row is kept without them and answered from the rest.
  */
 final readonly class IdempotencyKeyStore
 {
@@ -62,7 +62,6 @@ final readonly class IdempotencyKeyStore
     /**
      * The first answer to a claimed key, while it is kept.
      *
-     * @param  IdempotencyClaim  $claim  The caller, operation and key.
      * @return ?StoredResponse Null when the key has no live answer, or one whose people named by a rule cannot be read.
      */
     public function find(IdempotencyClaim $claim): ?StoredResponse
@@ -91,7 +90,7 @@ final readonly class IdempotencyKeyStore
     /**
      * The people a kept answer held, as its row writes them.
      *
-     * @param  ?string  $written  The column's text, a JSON object of lists of class values, or null for a row kept before it was recorded.
+     * @param  ?string  $written  The column's text, a JSON object of lists of class values, or null for a row without it.
      * @return array<string, list<string>>
      */
     private static function people(?string $written): array
@@ -110,7 +109,7 @@ final readonly class IdempotencyKeyStore
      * names a rule there is not, or is not whole, so the repeat is answered afresh and never from a row
      * whose people cannot be asked about.
      *
-     * @param  ?string  $written  The column's text, a JSON list of objects, or null for a row kept before it was recorded.
+     * @param  ?string  $written  The column's text, a JSON list of objects, or null for a row without it.
      * @return ?list<AuthorizedPerson>
      */
     private static function reached(?string $written): ?array
@@ -134,8 +133,6 @@ final readonly class IdempotencyKeyStore
      * Keep the first answer to a claimed key, inside the operation's own transaction, so that the answer
      * is kept exactly when the operation's change is.
      *
-     * @param  IdempotencyClaim  $claim  The caller, operation, key and request.
-     * @param  Response  $response  The answer.
      * @param  array<string, list<VisibilityClass>>  $people  The people whose records it held, by their public
      *                                                        id, with the classes of their fields it showed.
      * @param  list<AuthorizedPerson>  $reached  The people it named whom a rule of their part gave the caller.
@@ -150,7 +147,7 @@ final readonly class IdempotencyKeyStore
             throw new \LogicException('An answer whose body cannot be read, such as a streamed file, is never kept under an idempotency key.');
         }
         $contentType = $response->headers->get('Content-Type');
-        // While the column's migration is pending, the row is kept as it was before.
+        // The column is absent while its migration is pending.
         $reachesKept = $this->reaches->isThere();
         $row = [
             'caller' => $claim->caller,
@@ -173,7 +170,7 @@ final readonly class IdempotencyKeyStore
 
     /**
      * Remove the kept answers no repeat is answered from any more: those kept `idempotencyKeyHours` ago or
-     * longer. A kept answer can carry a secret shown once, so it is kept no longer than it serves (SEC-64).
+     * longer. A kept answer can carry a secret shown once, so it is kept only while it serves (SEC-64).
      *
      * @return int How many went.
      */

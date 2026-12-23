@@ -24,24 +24,22 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /sign-in/password`: pass the address and the password a person typed on to the server
- * (API-13, D199). It checks nothing and keeps nothing: the server decides. Signed in, the
- * browser goes to the page asked for, or to set up a second factor first; with a second factor to give,
- * to the step's page. A temporary password an admin set leads to the page that sets a new password, or to
- * the second factor's step for it first, the link it opened at the server kept as an opened link's page
- * keeps one (SEC-69). Refused on the sign-in page, the form is drawn again with the server's own words,
- * the address put back and the password field empty, and nothing flashed into the session. A refusal of this site's own (its
- * key may not pass sign-ins on, the server unavailable) is the plain page that says so.
+ * `POST /sign-in/password`: pass the address and the password a person typed on to the server (API-13).
  *
- * The form may carry `returnTo`, a path on the frontend: the registration panel's form does
- * (<x-feature::sessions.register.sign-in>), so that a sign-in comes back to the page the panel is on. That path is kept as
- * the page to go to once signed in, through the second factor's step where there is one, and a refusal
- * goes back to it, 303, with the server's words kept for that page under {@see FORM}; the panel draws
- * them above its form, which is empty, since nothing typed is kept. A `returnTo` that is not a path on
- * the frontend is not used, and the form is answered as the sign-in page's own.
- *
- * The form sends the answer to the check it drew while a challenge plugin is on ({@see ChallengePages}),
- * passed on as it came; a missing or failed one is the server's refusal, drawn as any other.
+ * It checks nothing and keeps nothing: the server decides. Signed in, the browser goes to the page asked
+ * for, or to set up a second factor first; with a second factor to give, to the step's page. A temporary
+ * password an admin set leads to the page that sets a new password, or to the second factor's step for it
+ * first, the link it opened at the server kept as an opened link's page keeps one (SEC-69). Refused on the
+ * sign-in page, the form is drawn again with the server's own words, the address put back and the password
+ * field empty, and nothing flashed into the session. A refusal of this site's own (its key may not pass
+ * sign-ins on, the server unavailable) is the plain page that says so. The form may carry `returnTo`, a
+ * path on the frontend, so that a sign-in from a form on another page comes back to that page: the path is
+ * kept as the page to go to once signed in, through the second factor's step where there is one, and a
+ * refusal goes back to it, 303, with the server's words kept for that page under {@see FORM}, where the
+ * form that sent it draws them above itself, empty, since nothing typed is kept. A `returnTo` that is not
+ * a path on the frontend is not used, and the form is answered as the sign-in page's own. The form sends
+ * the answer to the check it drew while a challenge plugin is on ({@see ChallengePages}), passed on as it
+ * came; a missing or failed one is the server's refusal, drawn as any other.
  */
 #[RespondsWith(PageReason::SignInSecret)]
 final readonly class SignInWithPassword
@@ -117,7 +115,6 @@ final readonly class SignInWithPassword
     /**
      * The page the form names to come back to, where it names a path on the frontend.
      *
-     * @param  Request  $request  The form.
      * @return ?string Null when the form names none, or names an address that is not a path here.
      */
     private static function returnTo(Request $request): ?string

@@ -35,7 +35,7 @@ use Psr\Log\LoggerInterface;
  * and type. It is kept as a hash in place of the person's password, with the moment it ends, which the
  * setting `temporaryPasswordDays` gives, and handed back once; nothing keeps it. In the same transaction every
  * sign-in session of the person ends and every unused link of theirs is used up, as a change of password
- * does but the two that a change leaves (R201), and `temporaryPassword.set` is announced, which tells the
+ * does but the two that a change leaves, and `temporaryPassword.set` is announced, which tells the
  * person on every channel they have. The trail records the password's change, by whom, and never its value,
  * since the hash is of the secret class.
  *
@@ -54,17 +54,6 @@ final readonly class TemporaryPasswords
 
     /**
      * @param  ConnectionResolverInterface  $connections  The one transaction. Its default connection is asked at each call.
-     * @param  Passwords  $passwords  Keeps it, and the person's least length.
-     * @param  SignInSessionRepository  $sessions  Ends the person's sessions.
-     * @param  SignInLinks  $links  Uses up the person's links.
-     * @param  SignInAddressRepository  $signInAddresses  Whether the person has a sign-in address.
-     * @param  RoleGrantReader  $grants  Whether the person is a system admin or holds a role.
-     * @param  ResponsiblePerson  $responsible  Whether the caller names their own record.
-     * @param  HookAnnouncer  $hooks  Announces it.
-     * @param  RandomSource  $random  Makes it.
-     * @param  SettingsReader  $settings  How long it lasts.
-     * @param  ClockInterface  $clock  The time now.
-     * @param  LoggerInterface  $log  Where it is logged, without the value.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -84,8 +73,6 @@ final readonly class TemporaryPasswords
     /**
      * Set a temporary password for the person, in one transaction joined to the caller's.
      *
-     * @param  Person  $person  The person.
-     * @param  ActedBy  $by  Who sets it.
      * @param  bool  $bySystemAdmin  Whether the caller holds the global admin permission.
      * @return MadeTemporaryPassword|Refusal The password and when it ends; a refusal with code `ownRecord` for the
      *                                       caller's own record, `noSignInAddress` for a person with none,
@@ -116,8 +103,6 @@ final readonly class TemporaryPasswords
     /**
      * Why a temporary password may not be set for the person; null where it may.
      *
-     * @param  Person  $person  The person.
-     * @param  ActedBy  $by  Who sets it.
      * @param  bool  $bySystemAdmin  Whether the caller holds the global admin permission.
      */
     private function refusalFor(Person $person, ActedBy $by, bool $bySystemAdmin): ?Refusal
@@ -142,8 +127,6 @@ final readonly class TemporaryPasswords
     /**
      * A new temporary password for the person: random characters of the alphabet, as many as the length, or
      * the person's least length where that is longer.
-     *
-     * @param  Person  $person  The person.
      */
     private function make(Person $person): string
     {

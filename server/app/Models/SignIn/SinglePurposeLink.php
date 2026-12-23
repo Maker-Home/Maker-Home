@@ -19,8 +19,8 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A single-purpose link sent in a message (SEC-32, API-19, R56): made and exchanged only
- * through {@see SinglePurposeLinkService}.
+ * A single-purpose link sent in a message (SEC-32, API-19): made and exchanged only through
+ * {@see SinglePurposeLinkService}.
  *
  * It is of one type, for one record of that type's subject, named by the record's public id, and was
  * sent to a person or to an address that belongs to no person on record. It keeps the fingerprint of its

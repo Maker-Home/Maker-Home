@@ -10,11 +10,11 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The first step of an operation (P6): for an operation that only reads, called with a safe method, what
- * its steps read is kept for the request ({@see RequestMemo}), so a fact asked by the caller's
- * identification, the permission function and the answer is read once. The memo is emptied when the
- * answer has been written, and for any other method nothing is kept at all, so a write, its locks and
- * what it reads under them are never answered from before.
+ * What the steps of a read read is kept for the request, so a fact is read once (P6).
+ *
+ * The memo ({@see RequestMemo}) is open only for a request with a safe method, from before any other
+ * step of the operation until the answer has been written. For any other method nothing is kept at all,
+ * so a write, its locks and what it reads under them are never answered from before.
  */
 final readonly class KeepRequestMemo
 {
@@ -26,7 +26,6 @@ final readonly class KeepRequestMemo
     /**
      * Keep what is read while the operation is answered, when it only reads.
      *
-     * @param  Request  $request  The request.
      * @param  Closure(Request): Response  $next  The rest of the layer.
      */
     public function handle(Request $request, Closure $next): Response

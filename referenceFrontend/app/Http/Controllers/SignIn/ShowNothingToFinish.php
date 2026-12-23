@@ -9,7 +9,8 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /sign-in/return`: the return address the frontend is registered with as a client, which a code is
- * asked for and exchanged with, and which no browser is sent to any more (API-14, D199).
+ * asked for and exchanged with, and which no browser is sent to (API-14, API-13).
+ *
  * A browser that arrives here anyway is shown a plain page with the way to sign in. It reads nothing from
  * the query and the API.
  */

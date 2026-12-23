@@ -22,10 +22,10 @@ use Illuminate\Contracts\Config\Repository;
  * a key's answer is put together for a caller, each fact read once for all the keys of an answer. Its
  * health is {@see KeyHealth}'s, where it stands {@see IntegrationKeyService::getStatuses()}'s, and its
  * recent unusual uses {@see KeyUnusualUses}'. Its maker is named as a person summary, the person kept
- * where they were merged into another record (R73), and only to a caller who may see that person's name:
- * whole or not at all (R129), so no answer about a key brings its maker's record. A key just made or
- * replaced is answered with its text, the server's own address and the fingerprint of the server's
- * certificate where it is self-signed, as text and as a QR code, the same for every key ({@see made()}).
+ * where they were merged into another record (MEM-14), and only to a caller who may see that person's
+ * name: whole or not at all (SEC-10), so no answer about a key brings its maker's record. A key just made
+ * or replaced is answered with its text, the server's own address and the fingerprint of the server's
+ * certificate where it is self-signed, as text and as a QR code, the same for every key.
  */
 final readonly class KeyResources
 {
@@ -51,7 +51,7 @@ final readonly class KeyResources
      *
      * @param  MadeKey  $made  The key and its text.
      * @param  Caller  $caller  Who made or replaced it.
-     * @param  ?KeySend  $send  Whether the hardware it was sent to took it; null where it was not sent.
+     * @param  ?KeySend  $send  Whether the hardware it was sent to took it; null for a key not sent.
      */
     public function made(MadeKey $made, Caller $caller, ?KeySend $send = null): MadeIntegrationKey
     {
@@ -64,7 +64,6 @@ final readonly class KeyResources
      * The answer for one key.
      *
      * @param  IntegrationKey  $key  The key, saved.
-     * @param  Caller  $caller  Who is asking.
      */
     public function one(IntegrationKey $key, Caller $caller): IntegrationKeyResource
     {
@@ -75,7 +74,6 @@ final readonly class KeyResources
      * The answers for some keys, in their order.
      *
      * @param  list<IntegrationKey>  $keys  The keys, saved.
-     * @param  Caller  $caller  Who is asking.
      * @return list<IntegrationKeyResource>
      */
     public function of(array $keys, Caller $caller): array

@@ -20,27 +20,25 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The check in front of a public sign-in step and a public paying page, by Cloudflare Turnstile
- * (SEC-12, SEC-15).
+ * The check in front of a public sign-in step and a public paying page, by Cloudflare Turnstile (SEC-12,
+ * SEC-15).
+ *
  * Every fact of Cloudflare's here is from its own pages on client-side rendering and server-side
- * validation; what is still to confirm is listed in the comment of its sandbox test.
- *
- * A challenge keeps nothing. It is a fresh random id of 22 letters and digits, and what the page needs to
- * draw the widget by Cloudflare's explicit rendering: the address of Cloudflare's script for it, the class
- * of the element the widget is drawn into, the function that draws a widget into an element and the one
- * that removes it, and the widget's options by Cloudflare's own names: the site key, the action, which is
- * the type of form the check is drawn on ({@see ChallengeForm}), and the id itself as the widget's custom
- * data. The widget gives the page a token,
- * and Cloudflare's answer about it carries the action and the custom data back, so the token is bound to
- * the id with no store.
- *
- * An answer is checked with one call to Cloudflare, with the secret key, the caller's address and a fresh
- * idempotency key. It passes only where Cloudflare says it succeeded, its custom data is the id answered
- * and its action is the type of form the answer was sent from, and it says when it was solved, not longer ago than a token
- * lasts. Cloudflare takes a token once, so an answer passes once. A token Cloudflare refuses, expired or
- * used, or one for another check or another form, is a verdict that did not pass. Cloudflare out of
- * reach, failing, or refusing the secret key is `unavailable`, logged for an admin with Cloudflare's code
- * alone. Neither the token nor the secret reaches the log, a refusal, a verdict or a fault.
+ * validation; what is still to confirm is listed in the comment of its sandbox test. A challenge keeps
+ * nothing. It is a fresh random id of 22 letters and digits, and what the page needs to draw the widget by
+ * Cloudflare's explicit rendering: the address of Cloudflare's script for it, the class of the element the
+ * widget is drawn into, the function that draws a widget into an element and the one that removes it, and
+ * the widget's options by Cloudflare's own names: the site key, the action, which is the type of form the
+ * check is drawn on ({@see ChallengeForm}), and the id itself as the widget's custom data. The widget gives
+ * the page a token, and Cloudflare's answer about it carries the action and the custom data back, so the
+ * token is bound to the id with no store. An answer is checked with one call to Cloudflare, with the secret
+ * key, the caller's address and a fresh idempotency key. It passes only where Cloudflare says it succeeded,
+ * its custom data is the id answered and its action is the type of form the answer was sent from, and it
+ * says when it was solved, not longer ago than a token lasts. Cloudflare takes a token once, so an answer
+ * passes once. A token Cloudflare refuses, expired or used, or one for another check or another form, is a
+ * verdict that did not pass. Cloudflare out of reach, failing, or refusing the secret key is `unavailable`,
+ * logged for an admin with Cloudflare's code alone. Neither the token nor the secret reaches the log, a
+ * refusal, a verdict or a fault.
  */
 final readonly class TurnstilePlugin implements ChallengeInterface
 {
@@ -198,7 +196,6 @@ final readonly class TurnstilePlugin implements ChallengeInterface
     /**
      * What Cloudflare's answer about a token means.
      *
-     * @param  int  $status  The answer's status.
      * @param  ?array<array-key, mixed>  $body  Its body, where it is JSON.
      * @param  string  $challengeId  The id the answer was sent for.
      * @param  ChallengeForm  $form  The type of form the answer was sent from, which must be the widget's action.

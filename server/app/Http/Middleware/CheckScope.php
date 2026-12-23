@@ -19,20 +19,17 @@ use Illuminate\Routing\Route;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Step four, and one of the four declarations (API-24, API-10): the scopes of token that
- * include the operation. A token must carry one of them, whether it names a person or, as a link's may,
- * only an address (R56). A public operation consults no scope and lists none, and a call made with a key
- * alone consults none.
+ * The declaration of the scopes of token that include the operation, and the refusal of a token that
+ * carries none of them (API-24, API-10).
  *
- * A personal token its person narrowed as they made it (API-18) carries entries of that choice and not
+ * A token must carry one of them, whether it names a person or, as a link's may, only an address (API-19).
+ * A public operation consults no scope and lists none, and a call made with a key alone consults none. A
+ * personal token its person narrowed as they made it (API-18) carries entries of that choice and not
  * everything. An operation that takes everything is open to it where its choice includes the operation's
  * permission's area, for reading or changing, with the admin work where only a role gives the permission
  * ({@see TokenChoice}): the declaration is read only for such a token, so a token of everything costs
  * nothing more. Only the operations that read and end the token in use declare every entry, so any token
- * can see and end what it holds: `CheckScope::everyPersonalToken()`.
- *
- * Declared on a route as `CheckScope::using(TokenScope::Everything, TokenScope::PayLink)`, or
- * `CheckScope::none()` for a public operation.
+ * can see and end what it holds.
  */
 final readonly class CheckScope
 {
@@ -43,7 +40,7 @@ final readonly class CheckScope
     public function __construct(private OperationDeclarations $operations, private StudentAuthorization $students) {}
 
     /**
-     * The declaration of a route's scopes.
+     * The declaration of a route's scopes, `CheckScope::using(TokenScope::Everything, TokenScope::PayLink)`.
      *
      * @param  TokenScope  ...$scopes  The scopes that include the operation.
      */
@@ -72,7 +69,6 @@ final readonly class CheckScope
     /**
      * Refuse a token whose scopes do not include the operation.
      *
-     * @param  Request  $request  The request.
      * @param  Closure(Request): Response  $next  The rest of the layer.
      * @param  string  ...$scopes  The declared scopes' values.
      */
@@ -93,7 +89,6 @@ final readonly class CheckScope
      * operation its choice decides where the choice includes it, or, for a permission the relationship
      * `student` gives, where its person has students. Any other token is refused.
      *
-     * @param  Caller  $caller  Who is calling.
      * @param  list<TokenScope>  $declared  The scopes the operation declares.
      * @param  ?Route  $route  The operation's route, read only for a narrowed token; none where there is no route, and a token not otherwise admitted is then refused.
      */
@@ -123,7 +118,6 @@ final readonly class CheckScope
      * of them, and any caller with no token, whom no scope consults. No scope declared shuts no one out.
      * A service asks {@see TokenChoice::admits()}, which reads a narrowed token's choice too, and never this.
      *
-     * @param  Caller  $caller  Who is calling.
      * @param  list<TokenScope>  $scopes  The scopes that include it.
      */
     public static function admits(Caller $caller, array $scopes): bool

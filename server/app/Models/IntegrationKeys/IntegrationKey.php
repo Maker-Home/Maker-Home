@@ -30,7 +30,7 @@ use Illuminate\Database\Eloquent\Model;
  * The key's text is `mhk_<short id>_<secret>`. The record keeps the short id, by which a presented key is
  * found, and the secret's SHA-256 hash, a secret to the audit trail, which says only that it changed. It
  * is live while it is not revoked and its end, if it has one, is still to come. Its type follows from
- * its permissions and is not stored. A stored permission the catalogue no longer holds is left out of
+ * its permissions and is not stored. A stored permission the catalogue does not hold any more is left out of
  * what it was given, so such a key holds less and never more; a renamed permission is a migration of
  * the column. A frontend's key that holds the mark of a first-party frontend names the one registered
  * client it serves, set when it is made and never changed; no other key names one (API-17, API-13).
@@ -116,7 +116,7 @@ final class IntegrationKey extends Model implements AuditedRecord, Referable
 
     /**
      * What it was given, as the catalogue's cases, in the order given, leaving out a value the catalogue
-     * no longer holds.
+     * does not hold any more.
      *
      * @return list<Permission>
      */
@@ -154,8 +154,6 @@ final class IntegrationKey extends Model implements AuditedRecord, Referable
 
     /**
      * Whether it works at a moment: not revoked, and not past its end.
-     *
-     * @param  CarbonImmutable  $now  The moment.
      */
     public function isLiveAt(CarbonImmutable $now): bool
     {

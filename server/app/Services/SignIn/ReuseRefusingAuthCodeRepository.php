@@ -14,14 +14,14 @@ use Illuminate\Database\Query\Builder;
 use Laravel\Passport\Bridge\AuthCodeRepository;
 
 /**
- * Passport's store of one-time codes, with what the library does not do (API-14, R60,
- * D167): a code presented again after tokens were issued for it ends the sign-in session it came from,
- * and every token of it; a code whose session has ended is refused; and a session presenting codes and
- * renewal values faster than its brake is refused. One of the two overrides of Passport's internals.
+ * Passport's store of one-time codes, with what the library does not do (API-14, API-15): a code
+ * presented again after tokens were issued for it ends the sign-in session it came from, and every
+ * token of it; a code whose session has ended is refused; and a session presenting codes and renewal
+ * values faster than its brake is refused.
  *
  * The library asks whether a code is revoked once, after it has checked the client, the code's end and
  * its seal, and before anything is issued. The answer claims the code in the same statement (revoked
- * becomes true only where it was false), inside the one transaction the token address runs in
+ * becomes true only on a row that holds false), inside the one transaction the token address runs in
  * ({@see IssueInOneTransaction}): the claim commits with the tokens issued
  * for it, and any refusal or fault after it rolls it back, so the client can present the code again. Of
  * two exchanges at once, the second waits on the first one's claim; it finds the code unused when the

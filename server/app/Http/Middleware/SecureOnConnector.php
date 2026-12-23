@@ -13,17 +13,19 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * A request on the connector's own listener reaches PHP over a socket with no TLS, whatever scheme the
- * browser used to reach the front (SEC-18, SEC-53, SEC-54, SEC-55). The web server names
- * that listener in `MH_LISTENER`, which no caller can set, and the front states the browser's scheme in a
- * header whose name is a setting (`frontSchemeHeader`). So, first of all the steps, before anything reads
- * the request: one the front states came over HTTPS is marked secure, and every address the server makes
- * from it (a sign-in page's redirect, the return to the authorization address) is the https one the
- * browser holds; any other is answered at once with a redirect to the same address over https, which
- * keeps its method, and nothing of it is served, so no page where a password is typed is loaded over
- * plain HTTP and no form posted over it is taken. Nothing here relies on the front to redirect, though
- * the written install has it do so too. On any other listener the request says itself whether it is
- * secure, and no header a caller sends is believed about it.
+ * A request on the connector's listener is secure only where the front states it came over HTTPS, and
+ * any other is sent to the https address (SEC-18, SEC-53, SEC-54, SEC-55).
+ *
+ * A request on that listener reaches PHP over a socket with no TLS, whatever scheme the browser used in reaching
+ * the front. The web server names the listener in `MH_LISTENER`, which no caller can set, and the
+ * front states the browser's scheme in a header whose name is a setting (`frontSchemeHeader`). The step
+ * runs before any step reads the request: a request the front states came over HTTPS is
+ * marked secure, so every address the server makes from it is the https one the browser holds; any other
+ * is answered at once with a redirect to the same address over https, which keeps its method, and nothing
+ * of it is served, so no page where a password is typed is loaded over plain HTTP and no form posted over
+ * it is taken. Nothing here relies on the front to redirect, though the written install has it do so too.
+ * On any other listener the request says itself whether it is secure, and no header a caller sends is
+ * believed about it.
  */
 final readonly class SecureOnConnector
 {
@@ -39,7 +41,6 @@ final readonly class SecureOnConnector
      * Mark a request on the connector's listener that came over HTTPS as secure, and send any other one
      * to the https address.
      *
-     * @param  Request  $request  The request, as it arrived.
      * @param  Closure(Request): Response  $next  The rest of the layer.
      */
     public function handle(Request $request, Closure $next): Response

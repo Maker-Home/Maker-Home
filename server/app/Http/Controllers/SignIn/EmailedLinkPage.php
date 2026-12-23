@@ -17,12 +17,11 @@ use Illuminate\Http\Response;
 use Illuminate\Routing\Redirector;
 
 /**
- * The page an emailed sign-in link opens (SEC-20, SEC-32, R96): it says whose sign-in it
- * is, by name and sign-in address, and, where the browser is signed in as somebody else, that pressing
- * replaces that sign-in; it signs in the browser that presses it, never the one that asked for the link.
- * The press is the flow's ({@see SignInFlows::pressLink()}), which a first-party frontend's operation
- * runs too: it uses the link up and goes on from the factor it proved in one transaction, so a link
- * signs in once, and a second press from the same browser moments later goes where the first went.
+ * The page an emailed sign-in link opens (SEC-20, SEC-32): it says whose sign-in it is, by name
+ * and sign-in address, and, where the browser is signed in as somebody else, that pressing replaces that
+ * sign-in; it signs in the browser that presses it, never the one that asked for the link. The press uses
+ * the link up and goes on from the factor it proved in one transaction, so a link signs in once, and a
+ * second press from the same browser moments later goes where the first went.
  */
 final readonly class EmailedLinkPage extends SignInPageController
 {

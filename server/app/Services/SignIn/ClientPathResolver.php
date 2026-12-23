@@ -26,7 +26,6 @@ final readonly class ClientPathResolver implements PathRecordResolver
     /**
      * The client an id names.
      *
-     * @param  string  $value  The path segment.
      * @param  array<string, object>  $resolvedBefore  The person, where one comes before it in the path.
      */
     #[\Override]

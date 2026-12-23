@@ -13,9 +13,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\ChallengeForm;
 use App\Http\Resources\Challenges\Challenge;
-use App\Services\CheckoutGuard\CheckoutChallenges;
 use App\Services\Integrations\PluginRegistry;
-use App\Services\SignInPages\SignInChallenges;
 use App\Support\Challenges\ChallengeSettings;
 use App\Support\Challenges\SentChallengeAnswer;
 use App\Support\Integrations\InstalledPlugin;
@@ -24,9 +22,7 @@ use App\Support\Refusal;
 /**
  * The one way the core asks a challenge on a public form (SEC-15): issued and judged by the
  * challenge plugin the setting names, or, with the setting empty, by the one challenge plugin in use. The
- * core never names one, and asks it only through {@see ChallengeInterface}, guarded. A checkout asks it
- * through {@see CheckoutChallenges} and a step of signing in through
- * {@see SignInChallenges}, each for its own type of form.
+ * core never names one, and asks it only through {@see ChallengeInterface}, guarded.
  *
  * A challenge is issued for one type of form and the caller's address. A caller is given the server's own
  * id for it ({@see SentChallengeAnswer}) and answers with that id and the response, and the answer passes
@@ -105,7 +101,6 @@ final readonly class Challenges
      * none, and no public form would draw a check: that is a problem too. With none in use there is no
      * plugin to name, and the empty value is no problem of this setting's.
      *
-     * @param  string  $value  The value.
      * @return ?string Null when it names a challenge plugin in use, or is empty while at most one is.
      */
     public function settingProblem(string $value): ?string
@@ -127,8 +122,6 @@ final readonly class Challenges
 
     /**
      * Whether a plugin is one the public forms are asked through.
-     *
-     * @param  InstalledPlugin  $plugin  The plugin.
      */
     public static function serves(InstalledPlugin $plugin): bool
     {

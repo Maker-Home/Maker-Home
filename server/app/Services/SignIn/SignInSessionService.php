@@ -35,8 +35,8 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Clock\ClockInterface;
 
 /**
- * Sign-in sessions (SEC-21, API-15, API-18, SSO-13, D177): the one decider of whether a
- * session is live, and the one place one is made, proven, stamped and ended.
+ * Sign-in sessions (SEC-21, API-15, API-18, SSO-13): the one decider of whether a session is live, and
+ * the one place one is made, proven, stamped and ended.
  *
  * Live is derived at the moment asked from the record, the stamp and the clock, by the rule of the
  * session's type ({@see SignInSessionTypes}): not ended; before its end, where it has one; used within
@@ -47,7 +47,7 @@ use Psr\Clock\ClockInterface;
  * made after the person's latest change of sign-in address that ends sessions, unless it is the session
  * that change was made in, so a change whose listener failed for good still ends the others (SEC-21). A
  * type with no rule has no live session. A link's session that stands for an address names no person,
- * and only its own limits end it (R56). Only a browser's session is listed as where a person is signed
+ * and only its own limits end it (API-19). Only a browser's session is listed as where a person is signed
  * in, and only a browser's ends with a change of sign-in address.
  * Ending writes the end on the record, through the audit path, and in the same transaction revokes
  * every token, renewal value and one-time code Passport issued under the session, by their subject, so
@@ -68,16 +68,6 @@ final readonly class SignInSessionService implements SignInSessionRepository
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
-     * @param  ClockInterface  $clock  The time now.
-     * @param  SettingsReader  $settings  The limits.
-     * @param  SuspensionRepository  $suspensions  Whether a person is suspended.
-     * @param  WorkingStore  $working  Writes the stamps and Passport's tables.
-     * @param  CursorPager  $pager  Pages the list.
-     * @param  SignInAddressRepository  $addresses  The person's latest change of sign-in address.
-     * @param  DevelopmentSignIns  $development  Whether a development sign-in starts the timers here.
-     * @param  RuntimeEnvironment  $environment  Whether this is a developer's machine or a test run, where role powers may be lapsed by hand.
-     * @param  SignInSessionTypes  $types  What keeps each type of session alive.
-     * @param  BulkEnd  $bulkEnd  Ends everyone's, a session at a time.
      * @param  RequestMemo  $memo  Keeps a session and its stamp for a request that only reads, so that its several questions read each once.
      */
     public function __construct(
@@ -99,8 +89,6 @@ final readonly class SignInSessionService implements SignInSessionRepository
      * One page of the browsers a person is signed in on, live now, the newest first: what the person
      * sees as where they are signed in (SEC-21). Their personal tokens are listed apart.
      *
-     * @param  Person  $person  The person.
-     * @param  PageRequest  $page  The page asked for.
      * @return Page<SignInSession>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(Person $person, PageRequest $page): Page|Refusal
@@ -126,10 +114,8 @@ final readonly class SignInSessionService implements SignInSessionRepository
     /**
      * Make a browser's session.
      *
-     * @param  Person  $person  The person.
-     * @param  SignInFactor  $factor  The factor proven.
      * @param  string  $device  The device and browser.
-     * @param  string  $address  The caller's address.
+     * @param  string  $address  The caller's address, kept as the address the session is made from.
      */
     #[\Override]
     public function start(Person $person, SignInFactor $factor, string $device, string $address): SignInSession
@@ -162,9 +148,6 @@ final readonly class SignInSessionService implements SignInSessionRepository
 
     /**
      * Prove a factor again.
-     *
-     * @param  SignInSession  $session  The session.
-     * @param  SignInFactor  $factor  The factor.
      *
      * @throws \LogicException For a session of a type where no factor is ever proven: a personal
      *                         token's, a link's.
@@ -251,8 +234,6 @@ final readonly class SignInSessionService implements SignInSessionRepository
      * Whether a session is live now: within every limit of its type's rule, its person still reachable,
      * and, last, what its type says it was issued for still standing, which for a link's session is
      * whether its link still works.
-     *
-     * @param  SignInSession  $session  The session.
      */
     #[\Override]
     public function isLive(SignInSession $session): bool
@@ -300,8 +281,6 @@ final readonly class SignInSessionService implements SignInSessionRepository
     /**
      * Stamp the session as used now, noting when a role's powers lapsed if it sat idle past their limit
      * since it was last used, or since it was made when it has not been used.
-     *
-     * @param  SignInSession  $session  The session.
      */
     #[\Override]
     public function touch(SignInSession $session): void
@@ -337,7 +316,7 @@ final readonly class SignInSessionService implements SignInSessionRepository
     /**
      * When each of some sessions was last used, in one statement however many there are: a list's page.
      *
-     * @param  list<SignInSession>  $sessions  The sessions.
+     * @param  list<SignInSession>  $sessions
      * @return array<int, CarbonImmutable> By each session's row key; a session never used is left out.
      */
     public function usedAtOfMany(array $sessions): array
@@ -360,9 +339,7 @@ final readonly class SignInSessionService implements SignInSessionRepository
     /**
      * Until when the person's roles count in this session. On a development machine a development sign-in
      * starts the two timers where no second factor was proven ({@see DevelopmentSignIns}); whether it may is
-     * the role powers' answer.
-     *
-     * @param  SignInSession  $session  The session.
+     * the role powers' answer. Null where the powers are not live.
      */
     #[\Override]
     public function getRolePowersUntil(SignInSession $session): ?CarbonImmutable
@@ -387,7 +364,7 @@ final readonly class SignInSessionService implements SignInSessionRepository
      * Lapse a person's role powers now in every live browser's session of theirs, keeping when each was
      * last used. It refuses by itself outside a developer's machine and a test run, whoever calls it.
      *
-     * @param  Person  $person  The person.
+     * @return int How many sessions were lapsed.
      *
      * @throws \LogicException Outside a developer's machine and a test run, with nothing changed.
      */
@@ -454,10 +431,9 @@ final readonly class SignInSessionService implements SignInSessionRepository
     /**
      * End every browser's session of a person but one.
      *
-     * @param  Person  $person  The person.
-     * @param  SignInSessionEnd  $reason  Why.
-     * @param  ?SignInSession  $except  The session to keep.
+     * @param  ?SignInSession  $except  The session to keep; null keeps none.
      * @param  ?\DateTimeInterface  $madeBy  End only sessions made at or before this moment; null for all.
+     * @return int How many were ended.
      */
     #[\Override]
     public function endPersonBrowserSessions(Person $person, SignInSessionEnd $reason, ?SignInSession $except = null, ?\DateTimeInterface $madeBy = null): int
@@ -473,9 +449,8 @@ final readonly class SignInSessionService implements SignInSessionRepository
     /**
      * End every session of a person, their personal tokens included.
      *
-     * @param  Person  $person  The person.
-     * @param  SignInSessionEnd  $reason  Why.
      * @param  ?\DateTimeInterface  $madeBy  End only sessions made at or before this moment; null for all.
+     * @return int How many were ended.
      */
     #[\Override]
     public function endPersonSessions(Person $person, SignInSessionEnd $reason, ?\DateTimeInterface $madeBy = null): int
@@ -528,8 +503,8 @@ final readonly class SignInSessionService implements SignInSessionRepository
     /**
      * End each session a query finds, in row order, in one transaction.
      *
-     * @param  Builder<SignInSession>  $query  The sessions.
-     * @param  SignInSessionEnd  $reason  Why.
+     * @param  Builder<SignInSession>  $query
+     * @return int How many were ended.
      */
     private function endAll(Builder $query, SignInSessionEnd $reason): int
     {
@@ -551,8 +526,7 @@ final readonly class SignInSessionService implements SignInSessionRepository
      * End one session, locked by the caller's transaction: at now, or at the moment it was made where the
      * clock was set back past it.
      *
-     * @param  SignInSession  $session  The session, not ended yet.
-     * @param  SignInSessionEnd  $reason  Why.
+     * @param  SignInSession  $session  The session, still to be ended.
      */
     private function endOne(SignInSession $session, SignInSessionEnd $reason): void
     {
@@ -564,7 +538,6 @@ final readonly class SignInSessionService implements SignInSessionRepository
     /**
      * A person's sessions that have not ended.
      *
-     * @param  Person  $person  The person.
      * @param  ?\DateTimeInterface  $madeBy  Only those made at or before this moment; null for all.
      * @return Builder<SignInSession>
      */
@@ -596,7 +569,6 @@ final readonly class SignInSessionService implements SignInSessionRepository
     /**
      * The session's working stamp: when it was last used, and when its role's powers last lapsed.
      *
-     * @param  SignInSession  $session  The session.
      * @return array{last_used_at: ?CarbonImmutable, powers_lapsed_at: ?CarbonImmutable}
      */
     private function stamp(SignInSession $session): array

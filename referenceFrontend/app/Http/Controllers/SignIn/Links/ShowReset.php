@@ -10,11 +10,12 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /sign-in/reset`: ask for a link that sets a new password (SEC-16, SEC-20). One
- * field, the address, which is put back after a refusal; the answer is the same whether or not the
+ * `GET /sign-in/reset`: ask for a link that sets a new password (SEC-16, SEC-20).
+ *
+ * One field, the address, which is put back after a refusal; the answer is the same whether or not the
  * address is on file. Straight after a request it says what every request is told, in place of the form,
- * kept for that one request ({@see LinkPages::sent()}): one sentence, which says what to do next and
- * names no address (SEC-16).
+ * kept for that one request ({@see LinkPages::sent()}): one sentence, which says what to do next and names
+ * no address (SEC-16).
  */
 final readonly class ShowReset
 {

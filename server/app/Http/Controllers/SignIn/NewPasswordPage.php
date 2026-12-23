@@ -24,8 +24,7 @@ use Illuminate\Routing\Redirector;
  * (SEC-20, SEC-21, SEC-69, OPS-31): the person chooses a password, of the least length their
  * account asks and with no rule about types of character.
  *
- * Setting it is the flow's ({@see SignInFlows::setPassword()}), which a first-party frontend's operation
- * runs too. A person who has a second factor gives it first, in this browser, for this link: until they
+ * A person who has a second factor gives it first, in this browser, for this link: until they
  * have, the page sends the browser to the step after the first factor and changes nothing, the link
  * staying unused, so the mailbox alone never replaces their password and signs them out everywhere
  * (SEC-2). Choosing it then uses the link up, sets the password, ends every other browser's sign-in
@@ -54,8 +53,6 @@ final readonly class NewPasswordPage extends SignInPageController
     /**
      * The page, while the link the browser opened still works; the second factor's step first, where the
      * link asks it.
-     *
-     * @param  Request  $request  The request, with the browser's session.
      */
     public function show(Request $request): Response|RedirectResponse
     {

@@ -19,16 +19,16 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /sign-in/undo-address`: put back the sign-in address of the undo's link this browser opened
- * (MEM-21, SEC-32, API-13, R95, R96), by `undoSignInAddressFromLink`, which names the opening
- * the form carried. Done, the browser goes back to this page, which says the address is back and offers the
- * link that sets a new password. A link that does not work comes back to this page, which says so; any other
- * refusal, `anotherLinkOpened` among them, comes back to this page in the API's words. A second press moments
- * later is the server's to answer as the first.
+ * `POST /sign-in/undo-address`: put back the sign-in address of the undo's link this browser opened, by
+ * `undoSignInAddressFromLink`, which names the opening the form carried (MEM-21, SEC-32, API-13, SEC-20).
  *
- * The form carries the id of the opening its page was drawn for ({@see OpenedLink::FIELD}). Where that is not
- * the opening of the link open in this browser now, another link landed after the page was drawn, and nothing
- * is sent: the browser goes to the page of the link that is open, which names it (SEC-32, S-13).
+ * Done, the browser goes back to this page, which says the address is back and offers the link that sets
+ * a new password. A link that does not work comes back to this page, which says so; any other refusal,
+ * `anotherLinkOpened` among them, comes back to this page in the API's words. A second press moments later
+ * is the server's to answer as the first. The form carries the id of the opening its page was drawn for
+ * ({@see OpenedLink::FIELD}). Where that is not the opening of the link open in this browser now, another
+ * link landed after the page was drawn, and nothing is sent: the browser goes to the page of the link that
+ * is open, which names it (SEC-32).
  */
 #[RespondsWith(PageReason::FlowStep)]
 final readonly class UndoAddress

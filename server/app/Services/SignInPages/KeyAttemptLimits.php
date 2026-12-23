@@ -25,7 +25,7 @@ use Psr\Log\LoggerInterface;
 /**
  * The numbers a first-party frontend's key is held to whatever it states (SEC-28, SEC-63):
  * the password checks it passes on a minute, and the sign-in and reset links it asks an hour, each for a
- * browser not yet known to the address typed.
+ * browser not known to the address typed.
  *
  * Every browser of a site comes through the site's one key, so a number that refused every call through
  * the key would be a brake any stranger at the frontend's forms could pull for everybody. Where the call
@@ -44,7 +44,7 @@ use Psr\Log\LoggerInterface;
  * calls do not lengthen the count. Each call past a number is a security event of a type of its own,
  * counted against the key's public id. The first in a window writes one error line for the key, which
  * alerts, and the rest of that window a warning, so a stranger past the number cannot fill the faults
- * list (SEC-28, R266). A call refused is answered `overLimit` with the seconds to wait. The numbers are
+ * list (SEC-28). A call refused is answered `overLimit` with the seconds to wait. The numbers are
  * settings ({@see KeyAttemptSettings}). It keeps no state and is not a
  * singleton.
  */
@@ -63,14 +63,6 @@ final readonly class KeyAttemptLimits
     private const string LINK_REQUESTS = 'linkRequests';
 
     /**
-     * @param  RateLimiter  $limiter  Laravel's limiter, which counts.
-     * @param  Repository  $cache  The cache every server process shares, which holds a window's one error line.
-     * @param  SettingsReader  $settings  The numbers.
-     * @param  SecurityEvents  $events  Counts a call over a number.
-     * @param  AfterTransactions  $after  Writes each security event and its line outside any transaction.
-     * @param  IntegrationKeyService  $keys  Finds the key a call came through.
-     * @param  KeyAddresses  $addresses  Whether the key is established at the call's connection address.
-     * @param  LoggerInterface  $log  Where a key over a number is reported.
      * @param  ConnectionResolverInterface  $connections  Whose transactions a count is never made inside. Its default connection is asked at each call.
      */
     public function __construct(
@@ -88,8 +80,6 @@ final readonly class KeyAttemptLimits
     /**
      * The public id of the integration key a call came through, alone or beside a token; null for a call
      * that came through none, as a call of the server's pages does.
-     *
-     * @param  Request  $request  The call.
      */
     public function keyOf(Request $request): ?string
     {
@@ -110,7 +100,6 @@ final readonly class KeyAttemptLimits
      * it is counted, and always for a call that came through no key. Past the number, a call from an
      * address the key is established at is reported and goes on.
      *
-     * @param  Request  $request  The call.
      * @return ?RefusalResponse A refusal with code `overLimit` and the seconds to wait for a call from a
      *                          connection address new to the key, past its number.
      *
@@ -128,7 +117,6 @@ final readonly class KeyAttemptLimits
      * refuse the ask, the flow gives its place back ({@see giveBackLinkRequest()}), so the key is counted
      * only for asks those numbers let go.
      *
-     * @param  Request  $request  The call.
      * @return ?RefusalResponse A refusal with code `overLimit` and the seconds to wait for a call from a
      *                          connection address new to the key, past its number, which holds no place;
      *                          the flow still lets the address's last way in go.
@@ -143,8 +131,6 @@ final readonly class KeyAttemptLimits
     /**
      * Give back the place a link request took ({@see linkRequest()} answered null) when the address's
      * own numbers refused the ask; nothing for a call that came through no key.
-     *
-     * @param  Request  $request  The call.
      */
     public function giveBackLinkRequest(Request $request): void
     {
@@ -159,11 +145,8 @@ final readonly class KeyAttemptLimits
      * event and reported, and refused, giving its place back, only where it comes from a connection
      * address new to the key.
      *
-     * @param  Request  $request  The call.
-     * @param  string  $what  The count's name.
      * @param  int  $window  Its window, in seconds.
      * @param  string  $setting  The setting that holds its number.
-     * @param  SecurityEventType  $type  The security event a call over it is.
      * @param  string  $words  The line a call over it writes.
      *
      * @throws \LogicException When a transaction is open.
@@ -207,9 +190,6 @@ final readonly class KeyAttemptLimits
     /**
      * Whether the key a call came through is established at the call's connection address. A key that is
      * not stored, or a call whose connection was not read, is not.
-     *
-     * @param  Request  $request  The call.
-     * @param  string  $keyId  The key's public id.
      */
     private function isEstablished(Request $request, string $keyId): bool
     {
@@ -231,7 +211,6 @@ final readonly class KeyAttemptLimits
      * key's public id.
      *
      * @param  string  $what  The count's name: `passwordChecks` or `linkRequests`.
-     * @param  string  $keyId  The key's public id.
      */
     public static function limiterKey(string $what, string $keyId): string
     {

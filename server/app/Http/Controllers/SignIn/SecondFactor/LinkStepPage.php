@@ -27,9 +27,7 @@ use Illuminate\Routing\Redirector;
  * kept in the browser's session for that link, for a few minutes, and the browser goes back to the page
  * that chooses the password, which sets it, uses the link up and signs the person in with both factors.
  * The answer is counted against the person, as at the sign-in step. While the factor is kept for the
- * link, an answer pressed again goes on to that page with nothing checked or counted (R128). Those rules
- * are the step's flow ({@see StepFlows}), which a first-party operation calls as well: the page draws
- * what the flow offers and goes where its outcome says.
+ * link, an answer pressed again goes on to that page with nothing checked or counted (SEC-21).
  */
 final readonly class LinkStepPage extends StepPageController
 {

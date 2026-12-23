@@ -14,12 +14,10 @@ use Webauthn\PublicKeyCredentialDescriptor;
 use Webauthn\PublicKeyCredentialRequestOptions;
 
 /**
- * The challenge a person's passkey or security key answers as a second factor (SEC-2,
- * D117, D170, R274): the library's own, but preferring, never requiring, user verification, so an answer
- * without it is accepted, as {@see SecondFactorRegistrationOptions} has it.
- *
- * The relying party is the address of the request in hand ({@see PasskeyOrigin}), and the keys allowed
- * are the person's keys of that address alone.
+ * The challenge a person's passkey or security key answers as a second factor (SEC-2): the
+ * library's own, but preferring, never requiring, user verification, so an answer without it is accepted
+ * and a plain security key works. The relying party is the address of the request in hand
+ * ({@see PasskeyOrigin}), and the keys allowed are the person's keys of that address alone.
  */
 final class SecondFactorVerificationOptions extends GenerateVerificationOptions
 {
@@ -48,7 +46,6 @@ final class SecondFactorVerificationOptions extends GenerateVerificationOptions
     /**
      * The person's keys of the request's address; none without a person.
      *
-     * @param  ?PasskeyUser  $user  The person, as the library sees the owner of a passkey.
      * @return array<PublicKeyCredentialDescriptor>
      */
     #[\Override]

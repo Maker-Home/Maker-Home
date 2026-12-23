@@ -13,11 +13,12 @@ use Illuminate\Support\ViewErrorBag;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Every refusal or failure on the sign-in pages answered as a plain page of the pages' own (docs/design.md
- * SEC-7, SEC-18): over a limit, a forged request, a page that does not exist, anything unexpected. The
- * status and the time to wait are kept; the body is replaced, so no answer of the framework's or the
- * limiter's, with its own styles or its JSON, reaches a person here. A page the pages drew themselves
- * is left as it is.
+ * Every refusal or failure on the sign-in pages answered as a plain page of the pages' own (SEC-7,
+ * SEC-18): over a limit, a forged request, a page that does not exist, anything unexpected.
+ *
+ * The status and the time to wait are kept; the body is replaced, so no answer of the framework's or the
+ * limiter's, with its own styles or its JSON, reaches a person here. A page the pages drew themselves is
+ * left as it is.
  */
 final readonly class RespondAsPage
 {
@@ -29,7 +30,6 @@ final readonly class RespondAsPage
     /**
      * Answer a refusal or a failure as a page.
      *
-     * @param  Request  $request  The request.
      * @param  Closure(Request): Response  $next  The rest of the pages' layer.
      */
     public function handle(Request $request, Closure $next): Response

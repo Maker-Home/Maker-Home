@@ -51,8 +51,6 @@ final readonly class SignInChallenges
     /**
      * Whether a step of signing in asks this caller the challenge: while a challenge plugin is on, of a
      * caller who is nobody.
-     *
-     * @param  Request  $request  The request, with the caller's address.
      */
     public function asks(Request $request): bool
     {
@@ -62,7 +60,6 @@ final readonly class SignInChallenges
     /**
      * Issue a challenge for a step of signing in.
      *
-     * @param  Request  $request  The request, with the caller's address.
      * @return Challenge|Refusal A refusal with code `unavailable` when no challenge plugin can be had, or
      *                           its own when it cannot issue one now.
      */
@@ -74,7 +71,6 @@ final readonly class SignInChallenges
     /**
      * Judge the answer a step was sent with, where the step asks one.
      *
-     * @param  Request  $request  The request, with the caller's address.
      * @param  ?string  $answer  The answer as sent: the challenge's id, a full stop and the response; null for none.
      * @return ?Refusal Null where the step asks none or the answer passed. A refusal with code
      *                  `challengeNeeded`, naming the field `challengeAnswer`, for no answer or one that did

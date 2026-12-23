@@ -41,49 +41,46 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Step eleven of an operation (AUD-1, API-4, SEC-59): one database transaction around
- * the operation's code, with the caller set as the actor for the audit path.
+ * One database transaction around the operation's code, with the caller set as the actor for the audit
+ * path (AUD-1, API-4, SEC-59).
  *
- * The transaction's first statement claims the reauthentication given each time that the reauthentication step named
- * for this call ({@see ReauthenticationVerifier::claim()}). A second call holding the same reauthentication waits on that
- * claim, finds it taken once the first commits, and is answered `reauthenticationNeeded` before its code runs.
- * Its first act after the claim compares the version tag a write that declares {@see RequireIfMatch::of()}
- * sent with its record as the caller now reads it, under the record's lock held to the commit
- * ({@see IfMatchCheck}): a record changed since is refused `changedSinceRead` and the transaction rolled back
- * before the operation's code runs, so nothing is written, charged or sent (API-26).
- * The operation and its answer then run inside the transaction. A successful answer commits, keeping the
- * first answer to an idempotency key in the same transaction; any other answer, a refusal or a failure,
- * rolls everything back, the claim on a reauthentication included, so a refused call changes nothing. An
- * operation that must call out once its change is saved commits it itself ({@see CommitBeforeCallOut}), after
- * every refusal it can give first; its answer is then given as it is, with no commit and no rollback. Where the
- * answer writer withheld the whole answer of an operation that is not public, the refusal is counted
- * against the caller once the transaction has ended ({@see ResponseWithheld}, SEC-28).
- *
- * A caller with a person is the person acting, through the token it came with, named by its sign-in
- * session. A link's token that stands for an address and no person is the link acting (R56): the entry
- * names the link's sign-in session, which names the link, and no person.
- *
- * A try is everything above, from the transaction's start to its commit. One the database ended for a deadlock
- * or a serialization failure, thrown here, carried on the answer the router made of a failure thrown inside,
- * or at the commit, is rolled back and run again whole, up to {@see TransactionTry::TRIES} tries and with no
- * wait (API-28), unless it called a plugin or wrote what a rollback keeps, which a second try would repeat,
- * or work ran once the database committed ({@see TransactionTry}): a try is run again only while its
- * transaction is known to have been rolled back whole. Before a try run again the request is put back as it
- * stood before the first: its attributes, the mark of a failed answer, the caller, whose kept permissions are
- * asked again, and the path's records as they were resolved, whether each exists among them, with each model a
- * record that is not one holds and each model a loaded relation holds. A pending reauthentication is claimed
- * again, and a count asked in the try that was rolled back is dropped. Each try run again is one warning in the
- * log. The last try's failure, a refusal, any other failure and a wait for a lock that ran out are answered as
- * they are. Whether work after the commit failed is forgotten as the call begins and once it has ended, so no
- * later call in the same process reads it.
- *
- * An operation that keeps its own transactions ({@see KeepsOwnTransactions}) is run with the actor set
- * and no transaction opened: it claims no reauthentication and keeps no answer, since it may declare neither, and
- * its service opens its own after its check. An operation that is first-party only
- * ({@see FirstPartyOnly}) and takes the key alone is the system's doing, with no credential, for the
- * cause `frontendSignIn`, with the address the key stated, the connection's and the key that vouched:
- * the key passes on what a person typed and is not who acted, and the first-party step refuses such a
- * call that states no address, so the key is always named (API-13, AUD-1).
+ * The transaction's first statement claims the reauthentication given each time that the reauthentication
+ * step named for this call ({@see ReauthenticationVerifier::claim()}); a second call holding the same
+ * reauthentication waits on that claim, finds it taken once the first commits, and is answered
+ * `reauthenticationNeeded` before its code runs. Its first act after the claim compares the version tag a
+ * write that declares {@see RequireIfMatch::of()} sent with its record as the caller now reads it, under
+ * the record's lock held to the commit ({@see IfMatchCheck}): a record changed since is refused
+ * `changedSinceRead` and the transaction rolled back before the operation's code runs, so nothing is
+ * written, charged or sent (API-26). The operation and its answer then run inside the transaction. A
+ * successful answer commits, keeping the first answer to an idempotency key in the same transaction; any
+ * other answer, a refusal or a failure, rolls everything back, the claim on a reauthentication included, so
+ * a refused call changes nothing. An operation that must call out once its change is saved commits it
+ * itself ({@see CommitBeforeCallOut}), after every refusal it can give first; its answer is then given as
+ * it is, with no commit and no rollback. Where the answer writer withheld the whole answer of an operation
+ * that is not public, the refusal is counted against the caller once the transaction has ended
+ * ({@see ResponseWithheld}, SEC-28). A caller with a person is the person acting, through the token it came
+ * with, named by its sign-in session; a link's token that stands for an address and no person is the link
+ * acting (API-19), and the entry names the link's sign-in session, which names the link, and no person. A
+ * try is everything above, from the transaction's start to its commit. One the database ended for a
+ * deadlock or a serialization failure, thrown here, carried on the answer the router made of a failure
+ * thrown inside, or at the commit, is rolled back and run again whole, up to {@see TransactionTry::TRIES}
+ * tries and with no wait (API-28), unless it called a plugin or wrote what a rollback keeps, which a second
+ * try would repeat, or work ran once the database committed ({@see TransactionTry}): a try is run again
+ * only while its transaction is known to have been rolled back whole. Before a try run again the request is
+ * put back as it stood before the first: its attributes, the mark of a failed answer, the caller, whose kept
+ * permissions are asked again, and the path's records as they were resolved, whether each exists among
+ * them, with each model a record that is not one holds and each model a loaded relation holds. A pending
+ * reauthentication is claimed again, and a count asked in the try that was rolled back is dropped. Each try
+ * run again is one warning in the log. The last try's failure, a refusal, any other failure and a wait for
+ * a lock that ran out are answered as they are. Whether work after the commit failed is forgotten as the
+ * call begins and once it has ended, so no later call in the same process reads it. An operation that keeps
+ * its own transactions ({@see KeepsOwnTransactions}) is run with the actor set and no transaction opened:
+ * it claims no reauthentication and keeps no answer, since it may declare neither, and its service opens
+ * its own after its check. An operation that is first-party only ({@see FirstPartyOnly}) and takes the key
+ * alone is the system's doing, with no credential, for the cause `frontendSignIn`, with the address the key
+ * stated, the connection's and the key that vouched: the key passes on what a person typed and is not who
+ * acted, and the first-party step refuses such a call that states no address, so the key is always named
+ * (API-13, AUD-1).
  */
 final readonly class WrapInTransaction
 {
@@ -122,7 +119,6 @@ final readonly class WrapInTransaction
      * Run the operation in one transaction, or with none where it keeps its own, and run the whole try again
      * where the database stopped it for a deadlock or a serialization failure and it may be run again.
      *
-     * @param  Request  $request  The request.
      * @param  Closure(Request): Response  $next  The operation, and the steps after this one.
      *
      * @throws \Throwable What the operation, the commit or the rollback threw, and was not run again for.
@@ -161,9 +157,6 @@ final readonly class WrapInTransaction
     /**
      * Forget all of the call once it has been answered, so that a later call in the same process that fails
      * before it reaches this step is never answered by what this one left.
-     *
-     * @param  Request  $request  The request.
-     * @param  Response  $response  Its answer.
      */
     public function terminate(Request $request, Response $response): void
     {
@@ -175,9 +168,7 @@ final readonly class WrapInTransaction
      * idempotency answer, and the commit. A try that ended with a failure it is run again for is rolled back
      * and answers null.
      *
-     * @param  Request  $request  The request.
      * @param  Closure(Request): Response  $next  The operation, and the steps after this one.
-     * @param  Actor  $actor  Who is acting.
      *
      * @throws \Throwable What the operation, the commit or the rollback threw, where the try is not run again.
      */
@@ -238,7 +229,6 @@ final readonly class WrapInTransaction
      * failure, is not the last, and did nothing a rollback does not undo. A try run again is logged once, at
      * warning, and what waits for the rollback to count it is dropped, since the next try asks it again.
      *
-     * @param  Request  $request  The request.
      * @param  ?\Throwable  $failure  What the try ended with; null for an answer that is not a failure.
      *
      * @throws \Throwable What the rollback threw.
@@ -270,7 +260,6 @@ final readonly class WrapInTransaction
      * may have changed in place: its attributes, the original ones its dirty check compares with, its relations, whether
      * it exists, which `save()` and `delete()` read to choose their statement, and whether it was just made.
      *
-     * @param  Request  $request  The request.
      * @param  array<string, mixed>  $attributes  Its attributes before the first try.
      * @param  list<array{record: Model, attributes: array<string, mixed>, original: array<string, mixed>, relations: array<string, mixed>, exists: bool, wasRecentlyCreated: bool}>  $records  Each model the path's records hold, as resolved.
      */
@@ -293,7 +282,6 @@ final readonly class WrapInTransaction
     /**
      * The Eloquent models the path's records hold, each with its own state as resolved.
      *
-     * @param  Request  $request  The request.
      * @return list<array{record: Model, attributes: array<string, mixed>, original: array<string, mixed>, relations: array<string, mixed>, exists: bool, wasRecentlyCreated: bool}>
      */
     private function pathRecordsOf(Request $request): array
@@ -353,8 +341,6 @@ final readonly class WrapInTransaction
     /**
      * The failure an answer that is not successful carries, where the router answered one thrown inside
      * the transaction; null for a refusal.
-     *
-     * @param  Response  $response  The answer.
      */
     private static function failureCarriedBy(Response $response): ?\Throwable
     {
@@ -365,9 +351,8 @@ final readonly class WrapInTransaction
 
     /**
      * Count a refusal against the caller where the answer writer withheld the whole answer of an operation
-     * that is not public, as the step for records counts one for a record the caller may not reach.
-     *
-     * @param  Request  $request  The request, answered, with no transaction of the layer's open.
+     * that is not public, as the step for records counts one for a record the caller may not reach. Asked
+     * once the request is answered and no transaction of the layer's is open.
      */
     private function countWithheld(Request $request): void
     {

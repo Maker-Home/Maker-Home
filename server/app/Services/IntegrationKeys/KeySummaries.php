@@ -25,12 +25,9 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The daily summary of the integration keys made and replaced (SEC-28, R72, docs/design.md section 6.3):
- * each system admin is told once a day, by name, which keys were made and which were given a new secret
+ * The daily summary of the integration keys made and replaced (SEC-28, INT-7): each system admin is told once a day, by name, which keys were made and which were given a new secret
  * on the organization's day before, so a key nobody meant to make or replace is seen by someone other
- * than the person who did it. A day with none sends nothing.
- *
- * It goes at a decent hour of the organization's day ({@see SENT_FROM_HOUR}): the scheduler runs it every
+ * than the person who did it. A day with none sends nothing. It goes at a decent hour of the organization's day ({@see SENT_FROM_HOUR}): the scheduler runs it every
  * hour, a run before that hour does nothing, and the origin of each summary is the day it is about, so
  * a later run sends nothing more and an admin a run could not reach now is handed it again by the next.
  * Each run covers the last {@see DAYS_CAUGHT_UP} whole days, oldest first, so a day whose summary was not
@@ -38,9 +35,7 @@ use Psr\Log\LoggerInterface;
  * runs from the start of one date of the organization's zone to the start of the next, as the zone has
  * them, so a day whose clocks go forward at midnight starts when that zone says it does. What was made is
  * read from the keys; what was replaced, from the audit trail, which records each new secret by the
- * field's name and never its value.
- *
- * A key is named by its short id, which nobody typed and which never changes (API-22), and each count is
+ * field's name and never its value. A key is named by its short id, which nobody typed and which never changes (API-22), and each count is
  * a number of its own, so no name a key's maker chose, or changed since, can make a list read as none or
  * as another key. The names a key's maker chose are a parameter apart. A day is handed only to a system
  * admin whose holding of the role began before the day ended, so a person made one is not handed the

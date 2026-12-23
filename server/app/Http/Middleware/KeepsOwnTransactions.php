@@ -11,17 +11,16 @@ use Illuminate\Routing\Route;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The declaration that an operation keeps its own transactions (API-10, R97, SEC-20): an
- * operation that checks a secret counts the guess before it checks it, outside any transaction, as a
- * count that must hold is written, and then opens its own. So the layer opens none for it: the
- * transaction step ({@see WrapInTransaction}) sets the actor and runs the operation as it is.
+ * The declaration that an operation keeps its own transactions, so the layer opens none for it (API-10,
+ * SEC-20, SEC-7).
  *
- * As a step it holds the layer to that: it throws where a transaction is open when the operation is
- * reached, which only a step out of order could have opened. Only a first-party operation that asks no
- * reauthentication and takes no idempotency key may declare it, since the layer's one transaction is where a
- * reauthentication is claimed and a first answer kept; the route walk holds that.
- *
- * Declared on a route as `KeepsOwnTransactions::class`.
+ * An operation that checks a secret counts the guess before it checks it, outside any transaction, as a
+ * count that must hold is written, and then opens its own; the transaction step ({@see WrapInTransaction})
+ * sets the actor and runs the operation as it is. As a step it holds the layer to that: it throws where a
+ * transaction is open when the operation is reached, which only a step out of order could have opened.
+ * Only a first-party operation that asks no reauthentication and takes no idempotency key may declare it,
+ * since the layer's one transaction is where a reauthentication is claimed and a first answer kept; the
+ * route walk holds that.
  */
 final readonly class KeepsOwnTransactions
 {
@@ -43,7 +42,6 @@ final readonly class KeepsOwnTransactions
     /**
      * Run the operation with no transaction open.
      *
-     * @param  Request  $request  The request.
      * @param  Closure(Request): Response  $next  The operation.
      *
      * @throws \LogicException When a transaction is open: a step is out of order.

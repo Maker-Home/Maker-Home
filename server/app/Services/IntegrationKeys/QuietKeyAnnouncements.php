@@ -19,7 +19,7 @@ use Psr\Clock\ClockInterface;
  *
  * Each announcement is claimed in `key_activity` in the transaction that announces it, so a second run
  * finds the claim and announces nothing: quiet is claimed by stamping when it was announced, heard by
- * clearing that stamp. A claim whose key is no longer expected to call, or no longer live, is cleared
+ * clearing that stamp. A claim whose key is not expected to call any more, or not live any more, is cleared
  * with nothing announced. A run answers the heard before the quiet, so a key heard from and quiet again
  * since is announced both ways in the one run.
  */
@@ -69,7 +69,7 @@ final readonly class QuietKeyAnnouncements
 
     /**
      * Announce a quiet key heard from, when it has called since its quiet was announced; clear the
-     * claim of a key no longer expected to call or no longer live.
+     * claim of a key not expected to call any more or not live any more.
      *
      * @param  IntegrationKey  $key  A key whose quiet was announced.
      * @param  CarbonImmutable  $now  The time of the run.

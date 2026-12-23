@@ -34,26 +34,23 @@ use Illuminate\Session\SessionManager;
 use Psr\Clock\ClockInterface;
 
 /**
- * The step after the first factor (SEC-2, SEC-21, SEC-59, API-13, D117): the one real
- * answer to {@see SecondFactorStep}, over the second factor part's checks.
+ * The step after the first factor (SEC-2, SEC-21, SEC-59, API-13): the one real answer to
+ * {@see SecondFactorStep}, over the second factor part's checks.
  *
  * A person who has a second factor set up is sent to the step's page for a sign-in, for a reauthentication
- * and before a change on the security page; one who has none needs no step. On a development machine no
+ * and before a change of how they sign in; one who has none needs no step. On a development machine no
  * one is asked for a second factor, nor led to set one up, whether or not they have one set up: there
- * every one of those answers nowhere, as {@see DevelopmentSignIns} decides (OPS-37). A sign-in in progress is
- * finished only here: the person's answer is checked for them, and the browser's sign-in session is
- * started with the first factor and proven with the second in the same transaction, so no session exists
- * for them until both are given. A sign-in in progress waits a few minutes for its second factor and is
- * then refused. A reauthentication is given on the session that asked for it, proven there with the second
- * factor, and only by the browser the pages' guard holds for that session. A second factor given for a
- * change is kept in the browser's session for that one change ({@see ChangeReauthentication}), which uses it up; one
- * given before a set-up or reset link sets a password is kept there for that link ({@see LinkReauthentication}), and
- * the sign-in the link then finishes starts with both factors.
- *
- * A check counts and claims before any transaction opens ({@see SecondFactorChecks}), so an answer is
- * checked first and only then is the transaction opened that starts the session; the sign-in step's flow
- * ({@see StepFlows}) opens it around the finish and the browser's sign-in, and the finish takes the person's lock on their
- * factors in it and reads again under the lock whether they still have one.
+ * every one of those answers nowhere (OPS-37). A sign-in in progress is finished only here: the person's
+ * answer is checked for them, and the browser's sign-in session is started with the first factor and
+ * proven with the second in the same transaction, so no session exists for them until both are given. A
+ * sign-in in progress waits a few minutes for its second factor and is then refused. A reauthentication
+ * is given on the session that asked for it, proven there with the second factor, and only by the browser
+ * the pages' guard holds for that session. A second factor given for a change is kept in the browser's
+ * session for that one change, which uses it up; one given before a set-up or reset link sets a password
+ * is kept there for that link, and the sign-in the link then finishes starts with both factors. A check
+ * counts and claims before any transaction opens, so an answer is checked first and only then is the
+ * transaction opened that starts the session; the finish takes the person's lock on their factors in it
+ * and reads again under the lock whether they still have one.
  */
 final readonly class SecondFactorPagesStep implements SecondFactorStep
 {
@@ -62,18 +59,9 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction a sign-in is finished in. Its default connection is asked at each call.
-     * @param  PersonRepository  $people  Finds the person of a sign-in in progress.
-     * @param  SignInAccounts  $accounts  Whether they may sign in.
-     * @param  SecondFactorStates  $factors  Whether a person has a second factor set up.
+     * @param  SignInAccounts  $accounts  Whether a person may sign in.
      * @param  SecondFactorService  $factorChanges  Takes the person's lock on their factors at the finish.
-     * @param  SecondFactorChecks  $checks  Checks an answer.
-     * @param  SignInSessionRepository  $sessions  Starts and proves the sign-in session.
-     * @param  ReauthenticationRepository  $reauthentications  Gives a reauthentication.
-     * @param  RoleGrantReader  $grants  Whether a person holds a role.
-     * @param  Teaching  $teaching  Whether a person teaches a class.
      * @param  SessionManager  $browser  The browser's session on the sign-in pages, where a reauthentication for a change is kept.
-     * @param  ClockInterface  $clock  The time now.
-     * @param  DevelopmentSignIns  $development  Whether the second factor is stood in for here.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -94,8 +82,6 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
     /**
      * The step's page for a person who has a second factor; nowhere for one who has none, and nowhere on a
      * development machine.
-     *
-     * @param  SignInInProgress  $signIn  The sign-in in progress.
      */
     #[\Override]
     public function getSignInStep(SignInInProgress $signIn): ?string
@@ -111,8 +97,6 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
     /**
      * The step's page for the reauthentication, for a person who has a second factor; nowhere for one who has
      * none, and nowhere on a development machine, so the password proves them there.
-     *
-     * @param  Reauthentication  $reauthentication  The reauthentication asked for.
      */
     #[\Override]
     public function getReauthenticationStep(Reauthentication $reauthentication): ?string
@@ -132,7 +116,6 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
      * this browser for this change, the change noted for the page to name; nowhere otherwise, the reauthentication
      * kept for the change being used up, and nowhere on a development machine.
      *
-     * @param  SignInSession  $session  The browser's live sign-in session.
      * @param  string  $change  The address of the form that makes the change.
      */
     #[\Override]
@@ -155,8 +138,6 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
      * The step's page before a set-up or reset link sets a password, for a person who has a second factor
      * and has not just given it in this browser for this link; nowhere otherwise, and nowhere on a
      * development machine.
-     *
-     * @param  SignInLink  $link  The link the browser opened.
      */
     #[\Override]
     public function getLinkStep(SignInLink $link): ?string
@@ -208,8 +189,6 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
      * The page of a person's second factors, for one who holds a permission through a role or a
      * certification, or teaches a class, and has none (SEC-2). A certification that carries nothing leads
      * nobody there, and nobody is led there on a development machine.
-     *
-     * @param  Person  $person  The person.
      */
     #[\Override]
     public function getSetUpStep(Person $person): ?string
@@ -220,7 +199,6 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
     /**
      * Keep in this browser where the person goes once their first second factor is set up.
      *
-     * @param  SignInSession  $session  The sign-in session the browser was just signed in to.
      * @param  string  $url  An address on the sign-in pages, with its query.
      */
     #[\Override]
@@ -232,12 +210,10 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
     /**
      * Start the browser's sign-in session with both factors, once the second is proven.
      *
-     * @param  SignInInProgress  $signIn  The sign-in the first factor began.
-     * @param  SignInFactor  $secondFactor  The second factor proven.
      * @param  string  $device  The device and browser.
      * @param  string  $url  The caller's address.
      * @return SignInSession|Refusal A refusal with code `noCredential` when the sign-in has waited too long,
-     *                               its person may no longer sign in, or their factors were reset: whether
+     *                               its person may not sign in now, or their factors were reset: whether
      *                               they still have one is read again under their lock, in the transaction
      *                               that starts the session, so a reset that commits first ends it here.
      *
@@ -269,11 +245,9 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
      * Give a reauthentication on the session that asked for it, with the second factor proven there, by the
      * browser signed in to that session.
      *
-     * @param  Reauthentication  $reauthentication  The reauthentication asked for, waiting to be given.
      * @param  SignInSession  $browser  The session the pages' guard holds for the browser.
-     * @param  SignInFactor  $secondFactor  The second factor proven.
-     * @return Reauthentication|Refusal A refusal with code `notFound` when the reauthentication no longer waits or the
-     *                                  browser is not signed in to its session.
+     * @return Reauthentication|Refusal A refusal with code `notFound` when the reauthentication's session is not live
+     *                                  or the browser is not signed in to it.
      *
      * @throws \LogicException For a factor that is not a second factor.
      */
@@ -295,7 +269,6 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
      * Check an answer, for a session or for a person signing in.
      *
      * @param  SignInSession|Person  $prover  The browser's live session, or the person signing in.
-     * @param  SecondFactorType  $way  What the person answered with.
      * @param  string  $answer  The code as typed, or the browser's public-key credential as JSON.
      * @param  ?string  $ceremony  What the server kept of the passkey's challenge, for a passkey.
      * @return true|Refusal The check's own answer; for a passkey answered with no challenge kept, a refusal
@@ -316,7 +289,6 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
      * The person of a sign-in in progress, while it waits, they may sign in and they still have a second
      * factor: one whose factors were reset meanwhile signs in again from the start.
      *
-     * @param  SignInInProgress  $signIn  The sign-in in progress.
      * @return Person|Refusal A refusal with code `noCredential` otherwise.
      */
     public function personSigningIn(SignInInProgress $signIn): Person|Refusal
@@ -331,7 +303,7 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
     }
 
     /**
-     * The refusal for a sign-in in progress that can no longer be finished.
+     * The refusal for a sign-in in progress that cannot be finished.
      */
     private static function ranOut(): Refusal
     {
@@ -351,7 +323,7 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
     }
 
     /**
-     * The refusal for a reauthentication that no longer waits.
+     * The refusal for a reauthentication that does not wait.
      */
     private static function notWaiting(): Refusal
     {

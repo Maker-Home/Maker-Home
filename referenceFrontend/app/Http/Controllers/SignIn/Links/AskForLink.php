@@ -17,14 +17,14 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /sign-in/link-request` and `POST /sign-in/reset`: ask for a sign-in link, from the sign-in form, or
- * for a reset link, from the reset page (SEC-16, SEC-20), by `requestSignInLink` with the
- * address typed. The server answers the same whether or not the address is on file, so the browser goes
- * back to the form's page, which says in place of the form that a link is on its way if the address is
- * known ({@see LinkPages::sent()}). A refusal, a wait among them,
- * comes back to the form it was sent from in the server's words, with only the address put back.
+ * `POST /sign-in/link-request` and `POST /sign-in/reset`: ask for a sign-in link or a reset link, by
+ * `requestSignInLink` with the address typed (SEC-16, SEC-20).
  *
- * The route gives the type of link and the form's page, so one class serves both forms.
+ * The server answers the same whether or not the address is on file, so the browser goes back to the
+ * form's page, which says in place of the form that a link is on its way if the address is known
+ * ({@see LinkPages::sent()}). A refusal, a wait among them, comes back to the form it was sent from in the
+ * server's words, with only the address put back. The route gives the type of link and the form's page,
+ * so one class serves both forms.
  */
 #[RespondsWith(PageReason::OtherAddress)]
 final readonly class AskForLink

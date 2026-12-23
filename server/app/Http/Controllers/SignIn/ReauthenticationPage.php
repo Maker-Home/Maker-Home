@@ -22,22 +22,22 @@ use Illuminate\Http\Response;
 use Illuminate\Routing\Redirector;
 
 /**
- * The page where a reauthentication is given (SEC-59, API-13, R37): the address the operation
- * `requestReauthentication` sends a person to.
+ * The page where a reauthentication is given (SEC-59, API-13): the address a client's browser is sent
+ * to once an operation has asked for one.
  *
  * It says in the server's own words what is about to be done, and the records it is for. The person of
  * the sign-in session that asked proves again: with their password, or with a new emailed link, sent to
  * their sign-in address and opened on the page it leads to; a person who has a second factor is sent to
- * the step after the first factor instead, which alone can record their reauthentication. The reauthentication is recorded for
- * that operation and those records, on that session, and the browser goes back to the address the
- * client gave, with its state, under a new browser session id and forgery secret. Only the browser
- * signed in to the session that asked can give it (R91). A browser that is not signed in to that session
- * while the reauthentication still waits is sent back to the client with the state and `error=signInNeeded`, and no
- * reauthentication is given: the client ends its sign-in, signs the person in again and asks again. A right
- * password shorter than the account now asks proves nothing: the page says so and offers the reset link.
- * A reauthentication that has been given or has run out, or whose session has ended, is answered with one page that
- * says it does not work, and so is a reauthentication a first-party frontend asked with no address to come back to.
- * Every rule of it is {@see Reauthenticating}'s; the page draws, and goes where the flow's outcome says.
+ * the step after the first factor instead, which alone can record their reauthentication. The
+ * reauthentication is recorded for that operation and those records, on that session, and the browser
+ * goes back to the address the client gave, with its state, under a new browser session id and forgery
+ * secret. Only the browser signed in to the session that asked can give it. A browser that is not signed
+ * in to that session while the reauthentication still waits is sent back to the client with the state
+ * and `error=signInNeeded`, and no reauthentication is given: the client ends its sign-in, signs the
+ * person in again and asks again. A right password shorter than the account now asks proves nothing: the
+ * page says so and offers the reset link. A reauthentication that has been given or has run out, or
+ * whose session has ended, is answered with one page that says it does not work, and so is a
+ * reauthentication a first-party frontend asked with no address to come back to.
  */
 final readonly class ReauthenticationPage extends SignInPageController
 {
@@ -64,9 +64,6 @@ final readonly class ReauthenticationPage extends SignInPageController
     /**
      * The page; a person who has a second factor goes on to the step after the first factor, where they
      * give it, since nothing else proves them.
-     *
-     * @param  Request  $request  The request, with the browser's session.
-     * @param  string  $reauthenticationId  The reauthentication's id, from the address.
      */
     public function show(Request $request, string $reauthenticationId): Response|RedirectResponse
     {
@@ -102,9 +99,6 @@ final readonly class ReauthenticationPage extends SignInPageController
     /**
      * Send a new emailed link that gives the reauthentication; a person who has a second factor goes on to the step
      * instead, and is sent no link, since a link never proves them.
-     *
-     * @param  PressRequest  $form  The press.
-     * @param  string  $reauthenticationId  The reauthentication's id.
      */
     public function link(PressRequest $form, string $reauthenticationId): RedirectResponse
     {
@@ -143,11 +137,9 @@ final readonly class ReauthenticationPage extends SignInPageController
     }
 
     /**
-     * Where the flow's outcome sends the browser: back to the form with what was wrong, where it says so,
-     * and otherwise on to its address; a reauthentication given with no address to go back to is one the pages do
-     * not give, answered as a link that does not work.
-     *
-     * @param  ReauthenticationOutcome  $outcome  The flow's outcome.
+     * Where an outcome sends the browser: back to the form with what was wrong, where it says so, and
+     * otherwise on to its address; a reauthentication given with no address to go back to is one the pages
+     * do not give, answered as a link that does not work.
      */
     private function respond(ReauthenticationOutcome $outcome): RedirectResponse
     {

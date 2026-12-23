@@ -21,9 +21,9 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One authenticator app a person set up as a second factor (SEC-2, D117): its name and
- * the secret the app and the server share, from which both work out each code. Made and removed only
- * through {@see SecondFactorService}.
+ * One authenticator app a person set up as a second factor (SEC-2): its name and the secret
+ * the app and the server share, from which both work out each code. Made and removed only through
+ * {@see SecondFactorService}.
  *
  * The secret is held only encrypted through the keyring, for its own purpose, never in Laravel's
  * encrypted cast (SEC-64), and is secret in the trail: an entry says it was set and never holds it. It is
@@ -66,8 +66,6 @@ final class Authenticator extends Model implements AuditedRecord
     }
 
     /**
-     * What each reference column refers to.
-     *
      * @return array<string, AuditReference>
      */
     #[\Override]
@@ -101,8 +99,6 @@ final class Authenticator extends Model implements AuditedRecord
     }
 
     /**
-     * The columns' PHP types.
-     *
      * @return array<string, string>
      */
     #[\Override]
